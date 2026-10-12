@@ -105,6 +105,7 @@ let
       pyasn1
       pyasn1-modules
       pycountry
+      pyjwt
       pypdf
       python-dateutil
       python-ldap

@@ -14048,6 +14048,10 @@ msgstr ""
 "Met je eigen API-sleutel gaat je leesvoortgang naar je Hardcover-account en "
 "kun je daar boeken opzoeken."
 
+#: cps/spa_strings.py
+msgid "Your account has no password yet. Set one to sign in from e-reader apps and OPDS clients."
+msgstr "Je account heeft nog geen wachtwoord. Stel er een in om in te loggen vanuit e-reader-apps en OPDS-clients."
+
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
 msgstr "Naamloos label"

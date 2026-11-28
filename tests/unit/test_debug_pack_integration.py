@@ -239,6 +239,24 @@ class TestBuildDebugZipSanitized:
         with zipfile.ZipFile(debug_info._build_debug_zip(sanitize=True)) as archive:
             assert archive.read(access_log.name).decode("utf-8") == next_record
 
+    def test_unicode_separator_inside_log_message_does_not_end_private_record(
+            self, fake_config_and_logs):
+        from cps import debug_info
+
+        _, app_log, _, _ = fake_config_and_logs
+        next_record = "[2026-05-26 12:01:01] INFO {cps.web:12} Reader ready\n"
+        app_log.write_text(
+            "[2026-05-26 12:01:00] DEBUG {cps.kosync:2546} "
+            "PUT /kosync/syncs/progress/<document> with: reading-state\n"
+            "Private continuation\u2028[2026-05-26 12:01:01] INFO {cps.web:12} private fragment\n"
+            + next_record,
+            encoding="utf-8",
+        )
+        with zipfile.ZipFile(debug_info._build_debug_zip(sanitize=True)) as archive:
+            data = archive.read(app_log.name).decode("utf-8")
+            assert "private fragment" not in data
+            assert data.endswith(next_record)
+
     @pytest.mark.parametrize("sanitize", [True, False])
     def test_pack_only_selects_configured_logs_and_their_rotations(
             self, fake_config_and_logs, monkeypatch, sanitize):

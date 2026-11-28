@@ -564,7 +564,6 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
         newline = raw.find(b"\n")
         if newline != -1:
             raw = raw[newline + 1:]  # the first line is cut mid-way
-    text = raw.decode("utf-8", errors="replace")
     if scrubber is None:
         install_paths = _install_path_patterns()
 
@@ -578,7 +577,10 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
     # bounded tail cannot establish what wrote its first lines. Resume at
     # a complete application header before emitting any of those bytes.
     in_progress_payload = cut
-    for line in text.splitlines(keepends=True):
+    for raw_line in io.BytesIO(raw):
+        # The log writer terminates records with LF. Unicode line
+        # separators within a message do not start a record.
+        line = raw_line.decode("utf-8", errors="replace")
         if in_progress_payload and not _APP_LOG_HEADER.match(line):
             continue
         payload = _KOSYNC_PAYLOAD_LOG.match(line.rstrip("\r\n"))

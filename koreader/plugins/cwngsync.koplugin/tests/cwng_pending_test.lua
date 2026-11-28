@@ -61,6 +61,19 @@ local function testStatusIsSentOnlyWhenItSaysSomethingNew()
     assertEqual(Pending.statusToSend("new", "finished"), "unread", "resetting a finished book")
 end
 
+local function testSharedPositionUsesObservationTimeWhenAvailable()
+    local entry = { captured_at = 120, queued_at = 160 }
+    assertEqual(Pending.shouldSendProgress(entry,
+        { percentage = 0.7362, observed_timestamp = 100, timestamp = 130 }, "kindle"), true,
+        "a later Kobo upload can still represent older reading")
+    assertEqual(Pending.shouldSendProgress(entry,
+        { percentage = 0.7362, observed_timestamp = 150, timestamp = 160 }, "kindle"), false,
+        "a newer Kobo observation beats an older local page captured now")
+    assertEqual(Pending.shouldSendProgress(entry,
+        { percentage = 0.7362, timestamp = 130 }, "kindle"), true,
+        "older servers retain the receipt-versus-queue comparison")
+end
+
 local function testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
     local queue = {}
     Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200 })
@@ -121,6 +134,7 @@ testOpeningABookWithoutReadingSendsNoPosition()
 testLatestCaptureWinsAndALateDeliveryCannotDropIt()
 testUnsentStatusAndHighlightsSurviveALaterPositionOnlyCapture()
 testAQueuedPositionNeverOverwritesNewerReadingElsewhere()
+testSharedPositionUsesObservationTimeWhenAvailable()
 testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
 testStatusIsSentOnlyWhenItSaysSomethingNew()
 print("cwng_pending_test.lua: all tests passed")

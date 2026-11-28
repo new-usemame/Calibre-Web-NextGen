@@ -123,7 +123,7 @@ local function testRecapturingAnOpenPageDoesNotMakeItNewerReading()
     plugin.device_id = "this-kindle"
 
     local now = os.time()
-    local remote = { percentage = 0.7362, timestamp = now - 30, device = "Kobo" }
+    local remote = { percentage = 0.7362, timestamp = now - 20, observed_timestamp = now - 30, device = "Kobo" }
     local sent_at
     local client = {
         get_progress = function(_, _, _, _, _, _, callback)

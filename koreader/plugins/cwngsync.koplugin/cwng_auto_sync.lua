@@ -146,6 +146,7 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
         progress = locator,
         percentage = percentage,
         captured_at = explicit and now or observed_at,
+        queued_at = now,
         status = Pending.statusToSend(summary.status,
             doc_settings and doc_settings:readSetting(PUSHED_STATUS_KEY)),
     }

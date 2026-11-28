@@ -246,17 +246,18 @@ def _timed(fn, fanout_started):
     the job returns — see FanOutResult.elapsed_ms for why the consumer's
     clock is not good enough.
 
-    An ordinary ``Exception`` is returned as a ``_JobFailure`` rather than
-    raised, so gevent does not log a traceback for it (see ``_JobFailure``).
-    Interpreter-level exits (KeyboardInterrupt, SystemExit, GreenletExit) are
-    not job failures and still propagate."""
+    Return ordinary failures to the caller without logging them in gevent.
+    Leave interpreter-level errors and exits to the executor's existing
+    exception handling, with their completion time captured in the worker."""
     def _run():
         try:
             return fn(), _elapsed_ms(fanout_started)
-        except Exception as exc:
-            # Carry the elapsed time out with the failure: callers report a
-            # duration for failed providers too.
-            return _JobFailure(exc, _elapsed_ms(fanout_started))
+        except BaseException as exc:
+            elapsed_ms = _elapsed_ms(fanout_started)
+            if isinstance(exc, Exception) and not isinstance(exc, SystemError):
+                return _JobFailure(exc, elapsed_ms)
+            exc._fan_out_elapsed_ms = elapsed_ms
+            raise
     return _run
 
 

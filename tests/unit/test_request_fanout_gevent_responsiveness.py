@@ -189,6 +189,58 @@ class TestFanOutKeepsHubResponsive:
         assert out["bad"].exception is boom
         assert out["bad"].value is None
 
+    def test_failing_job_is_reported_without_a_gevent_traceback(self, capsys):
+        """A provider that refuses on purpose (bol.com 403, #303) raises so the
+        search layer can name the failure. The caller gets the exception, but
+        gevent must not also print a traceback and a "failed with HTTPError"
+        line to stderr for every refusal."""
+        refusal = RuntimeError("403 Client Error: Forbidden")
+
+        def _raise():
+            raise refusal
+
+        jobs = [("ok", lambda: "fine"), ("bad", _raise)]
+        out = {key: res for key, res in parallel.fan_out(jobs, max_workers=2)}
+        assert out["bad"].exception is refusal
+        assert out["bad"].elapsed_ms >= 0
+        assert out["ok"].value == "fine"
+
+        captured = capsys.readouterr()
+        assert "Traceback" not in captured.err
+        assert "failed with" not in captured.err
+
+    def test_gevent_still_raises_system_error_on_the_hub_parent(self):
+        failure = SystemError("interpreter failure")
+
+        def fail():
+            raise failure
+
+        with pytest.raises(SystemError) as caught:
+            list(parallel.fan_out([("system", fail)], max_workers=1))
+        assert caught.value is failure
+
+    @pytest.mark.parametrize("gevent_pool", [True, False])
+    def test_exception_elapsed_records_worker_completion(self, monkeypatch, gevent_pool):
+        class StopJob(BaseException):
+            pass
+
+        caller_id = threading.get_ident()
+        caller_clock = iter([0.0, 1.0])
+
+        def monotonic():
+            return next(caller_clock) if threading.get_ident() == caller_id else 0.125
+
+        monkeypatch.setattr(parallel, "_HAVE_GEVENT_POOL", gevent_pool)
+        monkeypatch.setattr(parallel, "time", types.SimpleNamespace(monotonic=monotonic))
+        failure = StopJob()
+
+        def fail():
+            raise failure
+
+        [(_, result)] = list(parallel.fan_out([("stopped", fail)], max_workers=1))
+        assert result.exception is failure
+        assert result.elapsed_ms == 125
+
     def test_fan_out_yields_incrementally_as_jobs_complete(self):
         """Callers time each provider individually (duration_ms in the picker's
         per-provider status), so results must arrive as they finish rather

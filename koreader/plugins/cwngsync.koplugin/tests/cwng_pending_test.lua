@@ -61,6 +61,16 @@ local function testStatusIsSentOnlyWhenItSaysSomethingNew()
     assertEqual(Pending.statusToSend("new", "finished"), "unread", "resetting a finished book")
 end
 
+local function testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
+    local queue = {}
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200 })
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 100 })
+    assertEqual(queue.d1.captured_at, 200, "an automatic recapture cannot re-date a queued explicit push")
+
+    Pending.record(queue, { document = "d1", progress = "p41", percentage = 0.41, captured_at = 150 })
+    assertEqual(queue.d1.captured_at, 150, "a different position keeps its own timestamp")
+end
+
 local function testMovedMeansAwayFromWhereTheBookOpened()
     assertEqual(Pending.movedSince("/body/p[1]", "/body/p[1]"), false, "opened and closed where it opened")
     assertEqual(Pending.movedSince("/body/p[1]", "/body/p[9]"), true, "read on")
@@ -111,5 +121,6 @@ testOpeningABookWithoutReadingSendsNoPosition()
 testLatestCaptureWinsAndALateDeliveryCannotDropIt()
 testUnsentStatusAndHighlightsSurviveALaterPositionOnlyCapture()
 testAQueuedPositionNeverOverwritesNewerReadingElsewhere()
+testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
 testStatusIsSentOnlyWhenItSaysSomethingNew()
 print("cwng_pending_test.lua: all tests passed")

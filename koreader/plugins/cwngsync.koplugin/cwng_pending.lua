@@ -25,6 +25,13 @@ function Pending.record(queue, entry)
             entry.progress = previous.progress
             entry.percentage = previous.percentage
             entry.captured_at = previous.captured_at
+        elseif entry.progress ~= nil and entry.progress == previous.progress then
+            -- A retry of an explicit Push can still be queued. A capture of
+            -- that same position must keep the user's later timestamp.
+            local previous_time = tonumber(previous.captured_at)
+            if previous_time and previous_time > (tonumber(entry.captured_at) or 0) then
+                entry.captured_at = previous_time
+            end
         end
         if entry.status == nil then entry.status = previous.status end
         if entry.annotations == nil then entry.annotations = previous.annotations end

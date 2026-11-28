@@ -143,11 +143,13 @@ local function testRecapturingAnOpenPageDoesNotMakeItNewerReading()
         return sent_at
     end
 
-    plugin.last_page_turn_timestamp = now - 60
+    plugin:observePosition("page43", now - 60)
     assertEqual(captureAndDeliver(false), nil, "the Kobo read on after the last local page turn")
-    plugin.last_page_turn_timestamp = now - 10
+    plugin.getLastProgress = function() return "page44" end
+    plugin:observePosition("page44", now - 10)
     assertEqual(captureAndDeliver(false), now - 10, "a later local page turn keeps its own timestamp")
-    plugin.last_page_turn_timestamp = now - 60
+    plugin.getLastProgress = function() return "page43" end
+    plugin:observePosition("page43", now - 60)
     assert(captureAndDeliver(true) >= now, "an explicit push can choose the current page again")
 end
 

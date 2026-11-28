@@ -56,6 +56,27 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.76',
+    date: '2026-11-28',
+    items: [
+      {
+        title: 'Read Kobo table highlights in the web reader',
+        body: 'Highlights in or across tables now line up with the text. Select one from the annotations list to jump to that passage.',
+        category: 'Reading',
+      },
+      {
+        title: 'Know what Force Full Sync does on Kobo',
+        body: 'A large library can take several syncs to catch up. The confirmation explains that forcing another full sync restarts that work.',
+        category: 'Sync',
+      },
+      {
+        title: 'Share support packs with fewer private details',
+        body: 'Sanitized support packs now hide mail server identifiers, configured paths and older KOReader progress payloads. Packs include only the configured logs and their rotations.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
     version: 'v4.1.75',
     date: '2026-11-27',
     items: [

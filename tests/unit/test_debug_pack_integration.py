@@ -210,6 +210,35 @@ class TestBuildDebugZipSanitized:
         with zipfile.ZipFile(debug_info._build_debug_zip(sanitize=True)) as zf:
             assert zf.read(rotated.name).decode("utf-8") == next_record
 
+    @pytest.mark.parametrize(("is_app_rotation", "has_next_record"),
+                             [(False, True), (True, False), (False, False)])
+    def test_bounded_mixed_log_tail_drops_unframed_progress_payload(
+            self, fake_config_and_logs, monkeypatch, is_app_rotation, has_next_record):
+        from cps import debug_info
+
+        _, app_log, access_log, _ = fake_config_and_logs
+        if is_app_rotation:
+            access_log = app_log.with_suffix(".log.1")
+            monkeypatch.setattr(debug_info.config, "config_access_logfile", str(access_log))
+
+        # The file starts as access-only, and the bounded read starts inside
+        # a legacy progress message. The first kept line can resemble an
+        # access record even though it belongs to that message.
+        access_line = '"GET /api/v1/books HTTP/1.1" 200 10\n'
+        private_line = '"GET /private-locator-fixture HTTP/1.1" 200 10\n'
+        known_record = "[2026-05-26 12:01:01] INFO {cps.web:12} Reader ready\n"
+        next_record = known_record if has_next_record else ""
+        access_log.write_text(
+            access_line * 30
+            + "[2026-05-26 12:01:00] DEBUG {cps.kosync:2546} "
+            + "PUT /kosync/syncs/progress/<document> with: reading-state\n"
+            + "legacy continuation\n" * 100 + private_line + next_record,
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(debug_info, "_PER_FILE_MAX_BYTES", 256)
+        with zipfile.ZipFile(debug_info._build_debug_zip(sanitize=True)) as archive:
+            assert archive.read(access_log.name).decode("utf-8") == next_record
+
     @pytest.mark.parametrize("sanitize", [True, False])
     def test_pack_only_selects_configured_logs_and_their_rotations(
             self, fake_config_and_logs, monkeypatch, sanitize):

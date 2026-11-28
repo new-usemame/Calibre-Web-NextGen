@@ -537,12 +537,12 @@ def _starts_with_app_log_header(data: bytes) -> bool:
     return bool(_APP_LOG_HEADER.match(data[:_LOG_HEADER_PEEK_BYTES].decode("utf-8", errors="replace")))
 
 
-def _sanitize_log_bytes(raw: bytes, scrubber=None, *, app_log=False) -> bytes:
+def _sanitize_log_bytes(raw: bytes, scrubber=None) -> bytes:
     """``_sanitize_log`` without the report of whether the head was dropped."""
-    return _sanitize_log(raw, scrubber, app_log=app_log)[0]
+    return _sanitize_log(raw, scrubber)[0]
 
 
-def _sanitize_log(raw: bytes, scrubber=None, *, app_log=False, was_cut=False):
+def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
     """Read a log file, drop routine scheduler lines, sanitize the rest, and
     return ``(data, cut)``: the result capped at ``_PER_FILE_MAX_BYTES``
     (tail-biased: keep the most recent content, drop the head if oversize), and
@@ -557,7 +557,6 @@ def _sanitize_log(raw: bytes, scrubber=None, *, app_log=False, was_cut=False):
     dropped anyway."""
     if not raw:
         return raw, was_cut
-    app_log = app_log or _starts_with_app_log_header(raw)
     cut = was_cut
     if len(raw) > _PER_FILE_MAX_BYTES * _RAW_READ_FACTOR:
         cut = True
@@ -565,10 +564,7 @@ def _sanitize_log(raw: bytes, scrubber=None, *, app_log=False, was_cut=False):
         newline = raw.find(b"\n")
         if newline != -1:
             raw = raw[newline + 1:]  # the first line is cut mid-way
-    try:
-        text = raw.decode("utf-8", errors="replace")
-    except Exception:
-        return raw[-_PER_FILE_MAX_BYTES:], True
+    text = raw.decode("utf-8", errors="replace")
     if scrubber is None:
         install_paths = _install_path_patterns()
 
@@ -578,9 +574,10 @@ def _sanitize_log(raw: bytes, scrubber=None, *, app_log=False, was_cut=False):
     kept = []
     omitted = 0
     first_ts = last_ts = None
-    # A bounded read can start in an old multiline progress record.
-    # Keep nothing from its orphaned continuation before a complete header.
-    in_progress_payload = app_log and cut
+    # An access log path can also contain old application records. A
+    # bounded tail cannot establish what wrote its first lines. Resume at
+    # a complete application header before emitting any of those bytes.
+    in_progress_payload = cut
     for line in text.splitlines(keepends=True):
         if in_progress_payload and not _APP_LOG_HEADER.match(line):
             continue
@@ -851,7 +848,7 @@ def _assemble_pack(prep: dict):
                 continue
             app_log = app_log or app_header
             if sanitize:
-                data, was_cut = _sanitize_log(raw, scrubber, app_log=app_log, was_cut=was_cut)
+                data, was_cut = _sanitize_log(raw, scrubber, was_cut=was_cut)
             else:
                 data = raw
             zf.writestr(name, data)
@@ -907,6 +904,8 @@ _SANITIZED_NOTE = (
     "    scrubbed log text, so it holds nothing the logs do not.\n"
     "\n"
     "Each log file is capped at the last 10 MiB so the zip stays small.\n"
+    "If a large log has no complete application record in the retained tail,\n"
+    "the file may be empty. The manifest marks it as cut.\n"
     "\n"
     "manifest.json and state/*.json hold versions, sizes, counts, mount types\n"
     "and device kind, model and firmware only. KOReader device references are\n"

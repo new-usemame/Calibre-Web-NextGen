@@ -126,12 +126,19 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
     if not (ok_progress and ok_percent) or progress == nil then return nil end
     local doc_settings = self.ui.doc_settings
     local summary = doc_settings and doc_settings:readSetting("summary") or {}
+    local captured_at = os.time()
+    -- Sync now, sleep and close can all capture a page long after it was
+    -- read. Keep its page-turn time so it cannot replace newer remote reading.
+    local page_turn = self.last_page_turn_timestamp
+    if not explicit and page_turn and page_turn > 0 then
+        captured_at = page_turn
+    end
     local entry = {
         document = digest,
         file = self:getCurrentDocumentFile(),
         progress = tostring(progress),
         percentage = percentage,
-        captured_at = os.time(),
+        captured_at = captured_at,
         status = Pending.statusToSend(summary.status,
             doc_settings and doc_settings:readSetting(PUSHED_STATUS_KEY)),
     }

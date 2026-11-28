@@ -401,3 +401,21 @@ def test_an_unresolved_kobo_with_no_rows_of_its_own_still_proxies(app, session, 
     response = _get(app, None)
 
     assert response.get_data() == UPSTREAM
+
+
+def test_an_owned_book_annotation_get_is_logged_at_debug(
+        sticky_world, monkeypatch, caplog):
+    """A locally answered GET must leave a trace, like the PATCH line does."""
+    app, _session = sticky_world
+    caplog.set_level(logging.DEBUG, logger=rs.log.name)
+    _upstream_must_not_be_called(monkeypatch)
+
+    _ids(_get(app, KOBO_A))
+
+    lines = [r for r in caplog.records
+             if r.getMessage().startswith("ANNOTATION method=GET")]
+    assert len(lines) == 1
+    assert lines[0].levelno == logging.DEBUG
+    message = lines[0].getMessage()
+    assert "sticky=True" in message and "has_cursor=False" in message
+    assert f"device_id={KOBO_A}" in message

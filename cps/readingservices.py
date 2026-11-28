@@ -875,6 +875,16 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
         authority_history_known = True
         sticky = history == AUTHORITY_EVER
         has_cursor = request.args.get("pageOffsetToken") is not None
+        # Mirrors the DEBUG "ANNOTATION method=PATCH" line: without it a
+        # locally answered GET leaves no trace. A GET with no "Proxying GET"
+        # line after it was answered by CWNG.
+        log.debug(
+            "ANNOTATION method=GET user_id=%s book_id=%s device_id=%s "
+            "sticky=%s has_cursor=%s",
+            current_user.id, ownership.id,
+            getattr(g, "annotation_origin_device_id", None),
+            sticky, has_cursor,
+        )
         if sticky:
             from cps.services.kobo_annotation_authority import (
                 reanchor_after_download,

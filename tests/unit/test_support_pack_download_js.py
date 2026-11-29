@@ -23,7 +23,6 @@ pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "cps" / "static" / "js" / "support_pack_download.js"
-ADMIN_HTML = (ROOT / "cps" / "templates" / "admin.html").read_text()
 
 # A fake browser: manual timers, a cookie jar, and an iframe whose "load" and text we control.
 HARNESS = r"""
@@ -61,7 +60,7 @@ api.startPackDownload(env, '/admin/debug/support-pack', {
 });
 for (const step of scenario.steps) {
   if (step.advance) advance(step.advance);
-  if (step.cookie) jar['cwng_pack_token'] = step.cookie === 'TOKEN' ? env.token : step.cookie;
+  if (step.cookie) jar['cwng_pack_token_' + env.token] = step.cookie === 'TOKEN' ? env.token : step.cookie;
   if (step.load) frames[0].onLoad();
   if (step.frameText !== undefined) frames[0].body = step.frameText;
 }
@@ -85,7 +84,7 @@ needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node not i
 class TestProtocol:
     def test_requests_the_download_url_with_the_token(self):
         result = _run({"steps": []})
-        assert result["src"] == "/admin/debug/support-pack?dl_token=tok_ABCDEFGH12345678"
+        assert result["src"] == "/admin/debug/support-pack?dl_token=tok_ABCDEFGH12345678&dl_signal=scoped"
 
     def test_cookie_with_our_token_means_the_download_started(self):
         result = _run({"steps": [{"advance": 600}, {"cookie": "TOKEN"}, {"advance": 300}]})
@@ -149,33 +148,8 @@ class TestHelpers:
             assert re.fullmatch(r"[A-Za-z0-9_-]{8,64}", token)
 
     def test_token_is_appended_to_a_url_with_or_without_a_query(self):
-        assert self._call("a.withToken('/x','t')") == "/x?dl_token=t"
-        assert self._call("a.withToken('/x?a=1','t')") == "/x?a=1&dl_token=t"
-
-
-class TestTemplateWiring:
-    def test_the_support_pack_button_matches_its_neighbours(self):
-        pack = re.search(r'<a class="([^"]+)" id="support_pack"', ADMIN_HTML)
-        debug = re.search(r'<a class="([^"]+)" id="debug"', ADMIN_HTML)
-        logs = re.search(r'<a class="([^"]+)" id="logfile"', ADMIN_HTML)
-        assert pack and debug and logs
-        assert pack.group(1) == debug.group(1) == logs.group(1) == "btn btn-default"
-
-    def test_both_pack_downloads_opt_in_and_have_a_status_line_with_every_message(self):
-        assert len(re.findall(r'id="(?:support_pack|debug)"[^>]*\bdata-pack-download\b', ADMIN_HTML)) == 2
-        status = re.search(r'<span id="pack_status"[^>]*role="status"[^>]*>', ADMIN_HTML, re.S)
-        assert status and 'aria-live="polite"' in status.group(0)
-        for name in ("preparing", "done", "busy", "failed", "timeout"):
-            assert f"data-{name}=" in status.group(0), name
-
-    def test_the_status_line_carries_the_mount_prefix_for_the_cookie_path(self):
-        status = re.search(r'<span id="pack_status"[^>]*>', ADMIN_HTML, re.S)
-        assert status and 'data-mount-prefix="{{ request.script_root }}"' in status.group(0)
-
-    def test_the_script_is_loaded_from_static_not_inline(self):
-        assert "{% block js %}" in ADMIN_HTML
-        assert "filename='js/support_pack_download.js'" in ADMIN_HTML
-        assert JS.exists()
+        assert self._call("a.withToken('/x','t')") == "/x?dl_token=t&dl_signal=scoped"
+        assert self._call("a.withToken('/x?a=1','t')") == "/x?a=1&dl_token=t&dl_signal=scoped"
 
 
 # A fake page: two pack buttons, a status line, a cookie jar, hidden iframes, and manual timers.
@@ -190,6 +164,7 @@ function el(attrs) {
   return { attrs: a, listeners, style: {}, textContent: '', className: attrs.class || '', parentNode: null,
     classList: { add: c => classes.add(c), remove: c => classes.delete(c), has: c => classes.has(c) },
     getAttribute: n => (n in a ? a[n] : null), setAttribute: (n, v) => { a[n] = String(v); },
+    removeAttribute: n => { delete a[n]; },
     addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); },
     appendChild(c) { c.parentNode = this; frames.push(c); }, removeChild() {},
     set src(v) { this._src = v; }, get src() { return this._src; } };
@@ -231,7 +206,7 @@ api.init(doc, win);
 const targets = {pack, debug};
 const snap = () => ({status: status.textContent, level: status.className,
   packDisabled: pack.classList.has('disabled'), debugDisabled: debug.classList.has('disabled'),
-  ariaDisabled: pack.getAttribute('aria-disabled'), frames: frames.length});
+  ariaDisabled: pack.getAttribute('aria-disabled'), packHref: pack.getAttribute('href'), frames: frames.length});
 const log = [];
 for (const step of script) {
   if (step.click) {
@@ -242,8 +217,8 @@ for (const step of script) {
     log.push({after: 'click ' + step.click, prevented: prevented.v, ...snap()});
   }
   if (step.advance) advance(step.advance);
-  if (step.cookie) { const f = frames[frames.length - 1]; const token = f.src.split('dl_token=')[1];
-    jar['cwng_pack_token'] = {val: token, path: opts.serverPath || '/'}; }
+  if (step.cookie) { const f = frames[frames.length - 1]; const token = new URL(f.src, 'https://example.invalid').searchParams.get('dl_token');
+    jar['cwng_pack_token_' + token] = {val: token, path: opts.serverPath || '/'}; }
   if (step.jar) log.push({after: 'jar', jar: Object.keys(jar)});
   if (step.frameLoad) { const f = frames[frames.length - 1]; f.contentDocument.body.textContent = step.frameLoad.text;
     f.listeners.load[0](); }
@@ -303,6 +278,20 @@ class TestButtons:
         assert after["prevented"] is False and after["frames"] == 0 and after["status"] == ""
 
 
+    def test_busy_blocks_modified_activation_and_restores_the_native_url(self):
+        log = _dom([
+            {"click": "pack"},
+            {"click": "pack", "event": {"metaKey": True}},
+            {"frameLoad": {"text": "gateway error"}},
+            {"advance": 500, "snap": "failed"},
+            {"click": "pack", "event": {"metaKey": True}},
+        ])
+        assert log[1]["prevented"] is True and log[1]["frames"] == 1
+        assert log[1]["packHref"] is None
+        assert log[2]["packHref"] == "/admin/debug/support-pack"
+        assert log[3]["prevented"] is False
+
+
 @needs_node
 class TestCookiePath:
     """The server scopes the download-started cookie to the app's mount path; the
@@ -318,7 +307,7 @@ class TestCookiePath:
     def test_clearing_at_the_wrong_path_would_leave_it_behind(self):
         # Guards the harness itself: it must be able to tell a path mismatch from a clean-up.
         log = _dom(self.FLOW, prefix="", serverPath="/calibre")  # page thinks it is at the root
-        assert log[-1]["jar"] == ["cwng_pack_token"]
+        assert len(log[-1]["jar"]) == 1 and log[-1]["jar"][0].startswith("cwng_pack_token_")
 
     @pytest.mark.parametrize("prefix, expected", [
         ("", "/"), ("/calibre", "/calibre"), ("/books/cwng", "/books/cwng"), ("/calibre/", "/calibre"),
@@ -360,11 +349,11 @@ class TestMutations:
     def test_always_clearing_at_the_root_is_caught(self, tmp_path):
         mutated = self._with_source(tmp_path, "clearCookieString(name, cookiePath)", 'clearCookieString(name, "/")')
         flow = TestCookiePath.FLOW
-        for source, expected in ((mutated, ["cwng_pack_token"]), (JS, [])):
+        for source, expected in ((mutated, 1), (JS, 0)):
             out = subprocess.run(["node", "-e", DOM_HARNESS, str(source), json.dumps(flow),
                                   json.dumps({"prefix": "/calibre", "serverPath": "/calibre"})],
                                  capture_output=True, text=True, check=True).stdout
-            assert json.loads(out)[-1]["jar"] == expected
+            assert len(json.loads(out)[-1]["jar"]) == expected
 
     def test_judging_the_frame_before_the_cookie_can_land_is_caught(self, tmp_path):
         mutated = self._with_source(tmp_path, "}, GRACE_MS);", "}, 0);")

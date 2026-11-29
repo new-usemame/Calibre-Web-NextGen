@@ -397,3 +397,22 @@
 .menuStatusError {
   color: var(--danger-text);
 }
+
+.packNotice {
+  position: fixed;
+  z-index: var(--z-overlay);
+  inset-block-start: calc(var(--topbar-h) + var(--sp-2));
+  inset-inline-end: var(--sp-2);
+  width: min(20rem, calc(100vw - 2 * var(--sp-2)));
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: var(--elev-2);
+}
+
+.packNotice button {
+  min-height: 28px;
+  margin-inline-start: var(--sp-2);
+  color: var(--accent-text);
+}

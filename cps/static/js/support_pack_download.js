@@ -12,8 +12,8 @@
  * How it knows the download started, without holding the file in memory (saving
  * from a blob: URL is blocked by this app's CSP in Firefox, #2710): the page
  * makes up a random token, requests the normal download URL in a hidden iframe
- * with ?dl_token=<token>, and watches for the cwng_pack_token cookie that the
- * server sets, with that token, only on a successful download. An iframe means
+ * with a random token and watches for its own cwng_pack_token_<token> cookie,
+ * which the server sets only on a successful download. An iframe means
  * a failure (busy, 500, a proxy 504) loads into the hidden frame and cannot
  * replace the page; its text says why. Without JavaScript the link still works.
  */
@@ -64,7 +64,7 @@
   }
 
   function withToken(url, token) {
-    return url + (url.indexOf("?") === -1 ? "?" : "&") + "dl_token=" + token;
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "dl_token=" + token + "&dl_signal=scoped";
   }
 
   // What the hidden frame loaded when no download started: the server's 429 JSON
@@ -91,15 +91,16 @@
     var poll = null;
     var giveUp = null;
     var frame = null;
+    var cookieName = COOKIE + "_" + env.token;
 
     function signalled() {
-      return cookieValue(env.cookies(), COOKIE) === env.token;
+      return cookieValue(env.cookies(), cookieName) === env.token;
     }
     function stop() {
       finished = true;
       env.clearInterval(poll);
       env.clearTimeout(giveUp);
-      env.clearCookie(COOKIE);
+      env.clearCookie(cookieName);
       if (frame) {
         env.removeFrameLater(frame);
       }
@@ -135,6 +136,7 @@
     var status = doc.getElementById("pack_status");
     var buttons = Array.prototype.slice.call(doc.querySelectorAll("[data-pack-download]"));
     if (!status || !buttons.length) { return; }
+    var downloadUrls = buttons.map(function (button) { return button.getAttribute("href"); });
     var running = false;
     var clearTimer = null;
     // Where the server scoped the cookie (the template passes the mount prefix).
@@ -145,8 +147,18 @@
       status.className = level ? "pack-status text-" + level : "pack-status";
     }
     function lock(on) {
-      buttons.forEach(function (button) {
-        if (on) { button.classList.add("disabled"); } else { button.classList.remove("disabled"); }
+      buttons.forEach(function (button, index) {
+        if (on) {
+          button.classList.add("disabled");
+          button.removeAttribute("href");
+          button.setAttribute("role", "link");
+          button.setAttribute("tabindex", "0");
+        } else {
+          button.classList.remove("disabled");
+          button.setAttribute("href", downloadUrls[index]);
+          button.removeAttribute("role");
+          button.removeAttribute("tabindex");
+        }
         button.setAttribute("aria-disabled", on ? "true" : "false");
       });
     }
@@ -192,20 +204,23 @@
       };
     }
 
-    buttons.forEach(function (button) {
+    buttons.forEach(function (button, index) {
       button.addEventListener("click", function (event) {
-        // Let "open in new tab" and friends do what they always did.
+        if (running) {
+          event.preventDefault();
+          return;
+        }
+        // Preserve native modified clicks when there is no download in progress.
         if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey ||
             event.shiftKey || event.altKey) {
           return;
         }
         event.preventDefault();
-        if (running) { return; }
         running = true;
         win.clearTimeout(clearTimer);
         lock(true);
         say(message("preparing"), "info");
-        startPackDownload(buildEnv(), button.getAttribute("href"), {
+        startPackDownload(buildEnv(), downloadUrls[index], {
           onDone: function () {
             running = false;
             lock(false);

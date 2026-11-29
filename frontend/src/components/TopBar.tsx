@@ -15,6 +15,7 @@ import styles from './TopBar.module.css';
 import { canDownloadSupportPack, canUploadBooks, showsProjectSupport, SUPPORT_PACK_URL } from '../lib/permissions';
 import { usePackDownload, type PackStatus } from '../lib/usePackDownload';
 import { apiUrl } from '../lib/api';
+import { useAnnouncer } from '../lib/a11y/announcer';
 
 interface TopBarProps {
   userName: string;
@@ -146,6 +147,10 @@ function MenuItem({ icon, label, to, href, download, onDownload, busy, danger, t
     // File download from this server (the classic /admin/... endpoint): the
     // browser saves it, so no new tab and no SPA navigation.
     const activate = (event: MouseEvent<HTMLAnchorElement>) => {
+      if (busy) {
+        event.preventDefault();
+        return;
+      }
       const modified = event.defaultPrevented || event.button > 0
         || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
       if (!onDownload || modified) {
@@ -156,7 +161,9 @@ function MenuItem({ icon, label, to, href, download, onDownload, busy, danger, t
       onDownload();
     };
     return (
-      <a className={cls} href={href} download aria-busy={busy || undefined} onClick={activate}>
+      <a className={cls} href={busy ? undefined : href} download
+        role={busy ? 'link' : undefined} tabIndex={busy ? 0 : undefined}
+        aria-busy={busy || undefined} aria-disabled={busy || undefined} onClick={activate}>
         {inner}
       </a>
     );
@@ -196,6 +203,11 @@ function HelpMenu() {
   const unread = useWhatsNewUnread();
   const pack = usePackDownload(apiUrl(SUPPORT_PACK_URL));
   const packMessage = packStatusMessage(pack.status, t);
+  const announce = useAnnouncer();
+  useEffect(() => {
+    if (packMessage) announce(packMessage);
+  }, [announce, packMessage]);
+  const packStatusStyle = pack.status === 'started' || pack.preparing ? styles.menuStatus : styles.menuStatusError;
   // Prefill the issue with the version, the route SHAPE and a coarse browser,
   // instead of handing over a blank form and asking the reporter to look all
   // that up, which is what the .github/ISSUE_TEMPLATE/bug_report.yml form does.
@@ -239,15 +251,23 @@ function HelpMenu() {
             icon={<FileArchive size={15} />}
             label={t('Get Support Pack')} href={apiUrl(SUPPORT_PACK_URL)} download
             onDownload={pack.start} busy={pack.preparing}
-            trailing={pack.preparing ? <Spinner size={14} /> : undefined}
+            trailing={pack.preparing ? <span aria-hidden="true"><Spinner size={14} /></span> : undefined}
             onSelect={close} />}
           {canDownloadSupportPack(me) && packMessage && (
-            <p role="status" className={pack.status === 'started' || pack.preparing ? styles.menuStatus : styles.menuStatusError}>
+            <p className={packStatusStyle}>
               {packMessage}
             </p>
           )}
           <MenuItem icon={<BookOpen size={15} />} label={t('Documentation')} href={HELP_LINKS.docs} onSelect={close} />
           {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support on Ko-fi →')} href={KOFI_URL} onSelect={close} />}
+        </div>
+      )}
+      {!open && canDownloadSupportPack(me) && packMessage && !pack.preparing && (
+        <div className={styles.packNotice}>
+          <p className={packStatusStyle}>{packMessage}</p>
+          <button type="button" onClick={() => { pack.dismiss(); triggerRef.current?.focus(); }}>
+            {t('Dismiss')}
+          </button>
         </div>
       )}
     </div>

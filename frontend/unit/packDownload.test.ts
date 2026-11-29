@@ -17,15 +17,13 @@ import {
 } from '../src/lib/packDownload.ts';
 
 /** A fake browser: manual timers, a cookie jar, and a frame whose load and text we control. */
-function fakeBrowser(frameText = '') {
+function fakeBrowser(frameText = '', jar: Record<string, string> = {}, token = 'tok_ABCDEFGH12345678') {
   let now = 0;
   let nextId = 1;
   const timers = new Map<number, { fn: () => void; ms: number; at: number; every: boolean }>();
-  const jar: Record<string, string> = {};
   const housekeeping: string[] = [];
   const outcomes: string[] = [];
   const frames: { src: string; onLoad: () => void; body: string }[] = [];
-  const token = 'tok_ABCDEFGH12345678';
 
   const env: PackEnv = {
     token,
@@ -63,7 +61,7 @@ function fakeBrowser(frameText = '') {
   return {
     env, frames, housekeeping, outcomes, handlers, advance,
     start: () => startPackDownload(env, '/admin/debug/support-pack', handlers),
-    setCookie: (value = token) => { jar[PACK_COOKIE] = value; },
+    setCookie: (value = token) => { jar[`${PACK_COOKIE}_${token}`] = value; },
     timersLeft: () => timers.size,
   };
 }
@@ -71,7 +69,7 @@ function fakeBrowser(frameText = '') {
 test('requests the normal download URL with the token', () => {
   const b = fakeBrowser();
   b.start();
-  assert.equal(b.frames[0].src, '/admin/debug/support-pack?dl_token=tok_ABCDEFGH12345678');
+  assert.equal(b.frames[0].src, '/admin/debug/support-pack?dl_token=tok_ABCDEFGH12345678&dl_signal=scoped');
 });
 
 test('a cookie carrying our token means the download started, and everything is tidied', () => {
@@ -91,6 +89,21 @@ test("a cookie with someone else's token is ignored", () => {
   b.setCookie('another_tab_token_99');
   b.advance(2000);
   assert.deepEqual(b.outcomes, []);
+});
+
+test('a busy tab cannot erase another tab’s download signal', () => {
+  const jar: Record<string, string> = {};
+  const first = fakeBrowser('', jar);
+  const second = fakeBrowser('{"busy":true}', jar, 'other_tab_token_ABCD');
+  first.start();
+  second.start();
+  second.frames[0].onLoad();
+  first.setCookie();
+  second.advance(500);
+  first.advance(500);
+  assert.deepEqual(second.outcomes, ['error:busy:']);
+  assert.deepEqual(first.outcomes, ['done']);
+  assert.deepEqual(jar, {});
 });
 
 test('started is reported exactly once, even if the frame also fires load', () => {
@@ -169,8 +182,8 @@ test('tokens are the shape the server accepts (8-64 URL-safe characters)', () =>
 });
 
 test('the token is appended to a URL with or without a query', () => {
-  assert.equal(withToken('/x', 't'), '/x?dl_token=t');
-  assert.equal(withToken('/x?a=1', 't'), '/x?a=1&dl_token=t');
+  assert.equal(withToken('/x', 't'), '/x?dl_token=t&dl_signal=scoped');
+  assert.equal(withToken('/x?a=1', 't'), '/x?a=1&dl_token=t&dl_signal=scoped');
 });
 
 test('only JSON that says busy is busy; everything else is a failure', () => {

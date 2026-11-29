@@ -7,7 +7,7 @@
 // How it knows, without holding the file in memory (saving from a blob: URL is
 // blocked by this app's CSP in Firefox, #2710): the page makes up a random token,
 // requests the normal download URL in a hidden iframe with ?dl_token=<token>, and
-// watches for the cwng_pack_token cookie that the server sets, with that token,
+// watches for its own cwng_pack_token_<token> cookie, which the server sets
 // only on a successful download. An iframe means a failure (429 busy, 500, a
 // proxy's 504) loads into the hidden frame and cannot replace the app; its text
 // says why. The classic Admin page uses the same protocol
@@ -84,7 +84,7 @@ export function makeToken(random: () => number): string {
 }
 
 export function withToken(url: string, token: string): string {
-  return `${url}${url.includes('?') ? '&' : '?'}dl_token=${token}`;
+  return `${url}${url.includes('?') ? '&' : '?'}dl_token=${token}&dl_signal=scoped`;
 }
 
 /** What the hidden frame loaded when no download started: the server's 429 JSON
@@ -114,12 +114,13 @@ export function startPackDownload(
   let giveUp: unknown;
   let frame: PackFrame | null = null;
 
-  const signalled = () => cookieValue(env.cookies(), PACK_COOKIE) === env.token;
+  const cookieName = `${PACK_COOKIE}_${env.token}`;
+  const signalled = () => cookieValue(env.cookies(), cookieName) === env.token;
   const stop = () => {
     finished = true;
     env.clearInterval(poll);
     env.clearTimeout(giveUp);
-    env.clearCookie(PACK_COOKIE);
+    env.clearCookie(cookieName);
     if (frame) env.removeFrameLater(frame);
   };
   const done = () => {

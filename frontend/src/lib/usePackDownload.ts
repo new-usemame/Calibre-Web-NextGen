@@ -37,5 +37,10 @@ export function usePackDownload(url: string) {
     });
   }, [url]);
 
-  return { status, start, preparing: status === 'preparing' };
+  const dismiss = useCallback(() => {
+    window.clearTimeout(clearTimer.current);
+    setStatus('idle');
+  }, []);
+
+  return { status, start, dismiss, preparing: status === 'preparing' };
 }

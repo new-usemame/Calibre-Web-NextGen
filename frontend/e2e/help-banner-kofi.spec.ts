@@ -327,13 +327,35 @@ test('admin Help menu shows progress while a pack builds, ignores further clicks
   await expect(panel.getByText(/Preparing the pack/)).toBeVisible();
   await expect(packLink).toHaveAttribute('aria-busy', 'true');
   // Clicking again while it builds does nothing: still one request.
-  await packLink.click();
-  await packLink.click();
+  await expect(packLink).not.toHaveAttribute('href');
+  await packLink.dispatchEvent('click', { metaKey: true });
+  await packLink.dispatchEvent('click');
   expect(requests).toBe(1);
 
   release();
   await expect(panel.getByText(/A pack is already being prepared/)).toBeVisible();
   await expect(packLink).not.toHaveAttribute('aria-busy', 'true');
+  await expect(packLink).toHaveAttribute('href', '/admin/debug/support-pack');
+});
+
+test('admin still sees the download result after closing the Help menu', async ({ page }) => {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/admin/debug/support-pack*', async (route) => {
+    await held;
+    await route.fulfill({ status: 429, json: { busy: true } });
+  });
+  const trigger = page.getByRole('button', { name: /^Help(?: — new updates available)?$/ });
+  await trigger.click();
+  await page.getByRole('link', { name: 'Get Support Pack' }).click();
+  await expect(page.locator('[aria-live=polite].sr-only')).toContainText('Preparing the pack');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  release();
+  await expect(page.getByText(/A pack is already being prepared/).filter({ visible: true })).toBeVisible();
+  await expect(page.locator('[aria-live=polite].sr-only')).toContainText('A pack is already being prepared');
+  await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
+  await expect(trigger).toBeFocused();
 });
 
 test('Help menu renders the Ko-fi label from an authenticated translated catalog', async ({ page }) => {

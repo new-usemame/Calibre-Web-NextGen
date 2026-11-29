@@ -240,7 +240,8 @@ def test_amazon_503_is_reported_as_blocked(monkeypatch):
 
 
 @pytest.mark.parametrize("module_name,class_name", [("amazon", "Amazon"), ("amazonjp", "AmazonJp")])
-def test_amazon_refusal_logs_one_warning_and_no_traceback(monkeypatch, module_name, class_name):
+@pytest.mark.parametrize("status,result_status", [(403, "blocked"), (429, "rate_limited"), (503, "blocked")])
+def test_amazon_refusal_logs_one_warning_and_no_traceback(monkeypatch, module_name, class_name, status, result_status):
     """The refusal reaches the UI as ProviderRefused, so the log carries one
     WARN line. error_or_exception() prints a full traceback at DEBUG level,
     which repeated the same 503 as a stack trace on every cover-picker open."""
@@ -259,15 +260,16 @@ def test_amazon_refusal_logs_one_warning_and_no_traceback(monkeypatch, module_na
     )
     monkeypatch.setattr(module, "log", spy)
     cls = getattr(module, class_name)
-    monkeypatch.setattr(cls.session, "get", _raise(_http_error(503)))
+    monkeypatch.setattr(cls.session, "get", _raise(_http_error(status)))
     provider = cls()
     provider.active = True
 
     with pytest.raises(ProviderRefused) as refused:
         provider.search("dune")
-    assert refused.value.status == "blocked"
+    assert refused.value.status == result_status
     assert [kind for kind, _ in calls] == ["warning"]
-    assert "refused" in calls[0][1]
+    assert f"search refused (HTTP {status})" in calls[0][1]
+    assert "for url:" not in calls[0][1]
 
 
 def test_classifier_passes_a_refusal_through_unchanged():

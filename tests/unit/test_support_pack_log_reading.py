@@ -58,6 +58,13 @@ class TestReadLogTail:
         path.write_bytes(b"one\ntwo\n")
         assert debug_info._read_log_tail(str(path), 1000) == (b"one\ntwo\n", False, False)
 
+    def test_reads_regular_logs_without_posix_open_flags(self, tmp_path, monkeypatch):
+        path = tmp_path / "a.log"
+        path.write_bytes(b"one\n")
+        monkeypatch.delattr(os, "O_NONBLOCK", raising=False)
+        monkeypatch.delattr(os, "O_NOFOLLOW", raising=False)
+        assert debug_info._read_log_tail(str(path), 1000) == (b"one\n", False, False)
+
     def test_exactly_the_limit_is_not_cut(self, tmp_path):
         path = tmp_path / "a.log"
         path.write_bytes(b"x" * 100)
@@ -175,6 +182,7 @@ class TestInBuiltPack:
         assert self._logs(files)["calibre-web.log.1"] == {"file": "calibre-web.log.1", "status": "missing"}
         assert "from the first read" in files["tracebacks.txt"]  # the rest of the pack is intact
 
+    @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="POSIX named pipe required")
     @pytest.mark.parametrize("sanitize", [True, False])
     def test_non_regular_rotated_log_is_skipped(self, pack, sanitize):
         pipe = pack / "calibre-web.log.3"
@@ -219,6 +227,27 @@ class TestInBuiltPack:
             assert ("private-example-path" in archive_log) is not sanitize
             assert ("private-example-device" in files["tracebacks.txt"]) is not sanitize
             assert "Device inventory could not be stored" in archive_log
+            assert "ready" in archive_log
+
+    def test_koreader_pairing_details_stay_in_the_private_download(self, pack):
+        log_path = pack / "calibre-web.log"
+        log_path.write_text(
+            "[2026-11-20 19:00:00,000] INFO {cps.services.koreader_pairing:307} "
+            "KOReader pairing: private-example-device connected to sample-account\n"
+            "[2026-11-20 19:00:00,001] ERROR {cps.services.koreader_pairing:249} "
+            "KOReader pairing: could not open a request\n"
+            "Traceback (most recent call last):\n"
+            "  File \"/app/cps/koreader_pairing.py\", line 1, in start\n"
+            "    commit()\n"
+            "sqlalchemy.exc.OperationalError: private-example-pairing-data\n"
+            "[2026-11-20 19:00:01,000] INFO {cps.web:12} ready\n"
+        )
+        for sanitize in (True, False):
+            _, files = self._build(sanitize)
+            archive_log = files[log_path.name]
+            assert ("private-example-device" in archive_log) is not sanitize
+            assert ("private-example-pairing-data" in files["tracebacks.txt"]) is not sanitize
+            assert "KOReader pairing: could not open a request" in archive_log
             assert "ready" in archive_log
 
     def test_an_unreadable_log_is_recorded_as_unreadable(self, pack, monkeypatch):

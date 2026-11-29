@@ -400,15 +400,20 @@ _KOSYNC_PAYLOAD_LOG = re.compile(
 )
 
 
-# KOReader failures can include device details or database arguments in their
-# messages and traceback continuations. Keep their source and severity.
-_KOSYNC_FAILURE_LOG = re.compile(
-    r"^(\[[^\]\r\n]+\] +(?:WARN(?:ING)?|ERROR|CRIT(?:ICAL)?) "
-    r"\{cps\.(?:progress_syncing\.protocols\.)?kosync:\d+\} )(.*)$"
+# Sync failures and pairing records can carry private device or account details.
+# Keep the record's source and severity and allow-list messages without arguments.
+_KOREADER_PRIVATE_LOG = re.compile(
+    r"^(\[[^\]\r\n]+\] +(?:"
+    r"(?:WARN(?:ING)?|ERROR|CRIT(?:ICAL)?) \{cps\.(?:progress_syncing\.protocols\.)?kosync:\d+\}"
+    r"|[A-Z]+ \{cps\.services\.koreader_pairing:\d+\}"
+    r") )(.*)$"
 )
-_SAFE_KOSYNC_FAILURE_MESSAGES = frozenset({
+_SAFE_KOREADER_LOG_MESSAGES = frozenset({
     "Device inventory could not be stored",
     "KOReader inventory checksum lookup failed",
+    "KOReader pairing: could not open a request",
+    "KOReader pairing: could not complete an approved request",
+    "KOReader pairing: could not record a decision",
 })
 
 # APScheduler logs a "Running job" / "executed successfully" pair at INFO on
@@ -596,12 +601,12 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
         if omit_continuations and not _APP_LOG_HEADER.match(line):
             continue
         record = line.rstrip("\r\n")
-        failure = _KOSYNC_FAILURE_LOG.match(record)
+        private_record = _KOREADER_PRIVATE_LOG.match(record)
         payload = _KOSYNC_PAYLOAD_LOG.match(record)
-        omit_continuations = failure is not None or payload is not None
-        if failure:
-            header, message = failure.groups()
-            summary = message if message in _SAFE_KOSYNC_FAILURE_MESSAGES else "KOReader sync failure"
+        omit_continuations = private_record is not None or payload is not None
+        if private_record:
+            header, message = private_record.groups()
+            summary = message if message in _SAFE_KOREADER_LOG_MESSAGES else "KOReader diagnostic"
             line = f"{header}{summary} {REDACTED_PLACEHOLDER}\n"
         elif payload:
             line = payload.group(1) + REDACTED_PLACEHOLDER + "\n"
@@ -646,6 +651,27 @@ def _tail_within(lines, limit: int):
     return lines[start:]
 
 
+def _open_pack_log(path, flags):
+    flags |= getattr(os, "O_NONBLOCK", 0)
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is not None:
+        return os.open(path, flags | nofollow)
+
+    # Native Windows lacks these POSIX flags. Check the directory entry
+    # before open and validate its identity before reading the resulting file.
+    original = os.lstat(path)
+    if not stat.S_ISREG(original.st_mode):
+        raise OSError("Support pack log is not a regular file")
+    fd = os.open(path, flags)
+    try:
+        if not os.path.samestat(original, os.fstat(fd)):
+            raise OSError("Support pack log changed while opening")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
 def _read_log_tail(path: str, limit: int):
     """Return the bounded tail, whether it was cut, and the file's log format.
 
@@ -655,8 +681,7 @@ def _read_log_tail(path: str, limit: int):
     """
     # A rotated path can be replaced between discovery and open. Open
     # without waiting for a FIFO peer, then check the actual descriptor.
-    log_flags = os.O_NONBLOCK | os.O_NOFOLLOW
-    with open(path, "rb", opener=lambda name, flags: os.open(name, flags | log_flags)) as fd:
+    with open(path, "rb", opener=_open_pack_log) as fd:
         info = os.fstat(fd.fileno())
         if not stat.S_ISREG(info.st_mode):
             raise OSError("Support pack log is not a regular file")
@@ -915,7 +940,7 @@ _SANITIZED_NOTE = (
     "What was removed or replaced:\n"
     "  * Settings: credentials, SMTP identifiers, and configured file paths.\n"
     "  * KOReader document and device references, legacy progress payloads,\n"
-    "    and diagnostic details in KOReader warnings and errors.\n"
+    "    and private details in KOReader pairing records and sync errors.\n"
     "  * Logs: public IPs, /config/ and /calibre-library/ paths,\n"
     "          Authorization: Bearer/Basic header values, JWT-shaped tokens,\n"
     "          Kobo sync tokens in /kobo/<token>/ URLs, email addresses\n"

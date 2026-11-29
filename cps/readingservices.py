@@ -778,6 +778,7 @@ _OWNED_GET_WITHHELD_VALIDATORS = (
 
 def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
     """Proxy one owned GET and best-effort feed its response to M2 seeding."""
+    g.annotation_get_proxied = True
     seed_capture_id = None
     device_id = getattr(g, "annotation_origin_device_id", None)
     request_offset_token = request.args.get("pageOffsetToken")
@@ -836,6 +837,41 @@ def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
 
 
 def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
+    """Serve an owned book's annotation GET and trace it at DEBUG.
+
+    Mirrors the "ANNOTATION method=PATCH" line, in two parts: ``arrived`` is
+    logged before the authority lookup, ``answered`` once the response is
+    chosen. What the pair proves: ``status`` is what CWNG returned to the
+    device; ``proxied=False`` means CWNG did not ask Kobo, not whether the body
+    came from live rows or a saved snapshot; ``sticky=unknown`` means the
+    authority lookup failed before it was known. A request that raises logs
+    only ``arrived``.
+    """
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    has_cursor = request.args.get("pageOffsetToken") is not None
+    log.debug(
+        "ANNOTATION method=GET arrived user_id=%s book_id=%s device_id=%s "
+        "has_cursor=%s",
+        current_user.id, ownership.id, device_id, has_cursor,
+    )
+    g.annotation_get_sticky = None
+    g.annotation_get_proxied = False
+    response = _serve_owned_annotation_get(
+        capture_session, ownership, entitlement_id,
+    )
+    sticky = g.annotation_get_sticky
+    log.debug(
+        "ANNOTATION method=GET answered user_id=%s book_id=%s device_id=%s "
+        "status=%s sticky=%s proxied=%s",
+        current_user.id, ownership.id, device_id,
+        getattr(response, "status_code", None),
+        "unknown" if sticky is None else sticky,
+        g.annotation_get_proxied,
+    )
+    return response
+
+
+def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
     """Return one complete eligible local page, otherwise proxy upstream.
 
     The proxy leg is deliberately not byte-transparent: an owned book's GET
@@ -875,16 +911,7 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
         authority_history_known = True
         sticky = history == AUTHORITY_EVER
         has_cursor = request.args.get("pageOffsetToken") is not None
-        # Mirrors the DEBUG "ANNOTATION method=PATCH" line: without it a
-        # locally answered GET leaves no trace. A GET with no "Proxying GET"
-        # line after it was answered by CWNG.
-        log.debug(
-            "ANNOTATION method=GET user_id=%s book_id=%s device_id=%s "
-            "sticky=%s has_cursor=%s",
-            current_user.id, ownership.id,
-            getattr(g, "annotation_origin_device_id", None),
-            sticky, has_cursor,
-        )
+        g.annotation_get_sticky = sticky
         if sticky:
             from cps.services.kobo_annotation_authority import (
                 reanchor_after_download,

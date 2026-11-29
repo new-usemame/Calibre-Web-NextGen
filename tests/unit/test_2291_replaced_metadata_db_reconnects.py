@@ -15,6 +15,7 @@ rsync/Syncthing do.
 """
 
 from contextlib import closing
+from importlib.util import module_from_spec, spec_from_file_location
 import os
 import shutil
 import sqlite3
@@ -35,12 +36,6 @@ INSERT INTO library_id VALUES (1, 'test-library');
 CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, datatype TEXT,
     mark_for_delete INTEGER, editable INTEGER, display TEXT, is_multiple INTEGER, normalized INTEGER);
 """
-
-_CLASS_STATE = ("_init", "engine", "config", "session_factory", "_desktop_compat",
-                "book_metadata_edits_available",
-                "_metadata_db_path", "_metadata_db_identity", "_metadata_db_content",
-                "_replacement_checked_at", "_replacement_candidate", "_metadata_db_wal", "_retired_wal_identity")
-
 
 def _write_library(path, titles):
     con = sqlite3.connect(path)
@@ -67,8 +62,8 @@ def _titles(cdb):
 
 def _next_request(cdb, app_db):
     """What each request does: the hook, then a fresh snapshot."""
-    db.CalibreDB._replacement_checked_at = None  # the check interval has elapsed
-    reconnected = db.CalibreDB.reconnect_if_metadata_db_replaced(app_db)
+    type(cdb)._replacement_checked_at = None  # the check interval has elapsed
+    reconnected = cdb.reconnect_if_metadata_db_replaced(app_db)
     cdb.ensure_session()
     cdb.session.rollback()
     return reconnected
@@ -81,22 +76,27 @@ def library(tmp_path, monkeypatch, request):
         monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
         monkeypatch.setenv("DESKTOP_COMPAT_MODE", str(request.param == "desktop"))
     monkeypatch.delenv("NETWORK_SHARE_MODE", raising=False)
-    saved = {name: getattr(db.CalibreDB, name) for name in _CLASS_STATE}
+    # A real reconnect disposes custom-column tables and changes Books mappings.
+    # Give this library its own declarative registry, including its Books class.
+    spec = spec_from_file_location("cps._reconnect_test_db", db.__file__)
+    library_db = module_from_spec(spec)
+    spec.loader.exec_module(library_db)
+    catalog = library_db.CalibreDB
     lib = tmp_path / "library"
     lib.mkdir()
     _write_library(str(lib / "metadata.db"), ["Existing Book"])
     app_db = str(tmp_path / "app.db")
     sqlite3.connect(app_db).close()
-    db.CalibreDB.config = SimpleNamespace(config_calibre_dir=str(lib), db_configured=False,
-                                          invalidate=lambda *a: None)
-    db.CalibreDB.setup_db(str(lib), app_db)
-    cdb = db.CalibreDB(expire_on_commit=False, init=True)
-    yield str(lib), app_db, cdb
-    db.CalibreDB.dispose()
-    if db.CalibreDB.engine is not None:
-        db.CalibreDB.engine.dispose()
-    for name, value in saved.items():
-        setattr(db.CalibreDB, name, value)
+    catalog.config = SimpleNamespace(config_calibre_dir=str(lib), db_configured=False,
+                                     invalidate=lambda *a: None)
+    try:
+        catalog.setup_db(str(lib), app_db)
+        yield str(lib), app_db, catalog(expire_on_commit=False, init=True)
+    finally:
+        catalog.dispose()
+        if catalog.engine is not None:
+            catalog.engine.dispose()
+        library_db.Base.registry.dispose()
 
 
 def test_a_synced_library_is_visible_on_the_next_request(library):
@@ -126,14 +126,14 @@ def test_a_file_still_changing_is_adopted_once_it_settles(library):
 
 def test_edits_to_the_same_file_do_not_reconnect(library):
     lib, app_db, cdb = library
-    engine = db.CalibreDB.engine
+    engine = cdb.engine
     con = sqlite3.connect(os.path.join(lib, "metadata.db"))
     con.execute("INSERT INTO books(title) VALUES ('Added In Place')")
     con.commit()
     con.close()
 
     assert _next_request(cdb, app_db) is False
-    assert db.CalibreDB.engine is engine
+    assert cdb.engine is engine
     assert _titles(cdb) == ["Added In Place", "Existing Book"]
 
 
@@ -153,7 +153,7 @@ def test_checks_are_rate_limited_between_requests(library):
     assert _next_request(cdb, app_db) is False  # stamps the check time
 
     _sync_over(lib, ["Existing Book", "Synced Book"])
-    assert db.CalibreDB.reconnect_if_metadata_db_replaced(app_db) is False
+    assert cdb.reconnect_if_metadata_db_replaced(app_db) is False
     assert _titles(cdb) == ["Existing Book"]
 
 
@@ -164,13 +164,13 @@ def test_the_same_file_under_a_new_inode_number_does_not_reconnect(library):
     past = time.time() - 60
     os.utime(path, (past, past))  # long settled, so only the guard can stop a reconnect
     assert _next_request(cdb, app_db) is False
-    engine = db.CalibreDB.engine
+    engine = cdb.engine
     staged = os.path.join(lib, ".metadata.db.copy")
     shutil.copy2(path, staged)
     os.replace(staged, path)
 
     assert _next_request(cdb, app_db) is False
-    assert db.CalibreDB.engine is engine
+    assert cdb.engine is engine
 
 
 @pytest.mark.parametrize("library", ["static", "desktop"], indirect=True)
@@ -214,7 +214,7 @@ def test_reconnect_failure_does_not_acknowledge_an_unopened_file(library, monkey
     lib, app_db, cdb = library
     _sync_over(lib, ["Arrived after gap"])
     with monkeypatch.context() as patch:
-        patch.setattr(db.CalibreDB, "_reconnect", lambda *args: None)
+        patch.setattr(type(cdb), "_reconnect", lambda *args: None)
         assert not _next_request(cdb, app_db)
     assert _next_request(cdb, app_db)
     assert _titles(cdb) == ["Arrived after gap"]
@@ -270,16 +270,16 @@ def test_file_disappears_inside_real_reconnect_then_returns(library, monkeypatch
     cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old WAL title'"))
     cdb.session.commit()
     _sync_over(lib, ["Recovered"])
-    original = db.CalibreDB.setup_db
+    original = cdb.setup_db
 
     def missing_during_setup(*args):
         os.replace(path, staged)
         return original(*args)
 
     with monkeypatch.context() as patch:
-        patch.setattr(db.CalibreDB, "setup_db", missing_during_setup)
-        db.CalibreDB._replacement_checked_at = None
-        assert not db.CalibreDB.reconnect_if_metadata_db_replaced(app_db)
+        patch.setattr(type(cdb), "setup_db", missing_during_setup)
+        type(cdb)._replacement_checked_at = None
+        assert not cdb.reconnect_if_metadata_db_replaced(app_db)
     os.replace(staged, path)
     assert _next_request(cdb, app_db)
     assert _titles(cdb) == ["Recovered"]

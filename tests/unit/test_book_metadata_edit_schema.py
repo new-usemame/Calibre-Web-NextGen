@@ -23,7 +23,7 @@ def test_reconnect_creates_tracking_only_in_writable_local_mode(library, monkeyp
         monkeypatch.setenv("NETWORK_SHARE_MODE", "true")
 
     for _ in range(2):
-        db.CalibreDB.setup_db(lib, app_db)
+        cdb.setup_db(lib, app_db)
         assert cdb.book_metadata_edits_available == (mode == "normal")
         # A separate SQLite writer is how Calibre desktop accesses this file.
         with sqlite3.connect(lib + "/metadata.db", timeout=1) as connection:

@@ -2978,6 +2978,13 @@ msgstr "Modificado (do mais antigo → para o mais recente)"
 msgid "Manual (drag below)"
 msgstr "Manual (arraste abaixo)"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"A large library then arrives about 100 books per sync, so it can take many "
+"syncs to finish. Forcing another full sync part-way through starts again "
+"from the beginning."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Permitir a transferência direta de livros em formato MOBI 6 sem DRM"
@@ -5437,8 +5444,8 @@ msgid ""
 "A one-time full duplicate scan is needed. Use “Scan for duplicates” above to "
 "run it."
 msgstr ""
-"É necessária uma procura completa e única de duplicados. Utiliza “Procurar "duplicados" acima
-"para a executar."
+"É necessária uma procura completa e única de duplicados. Utiliza “Procurar "
+"duplicados” acima para a executar."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "A value cannot be pasted into itself"
@@ -6840,7 +6847,7 @@ msgstr "Criar um valor imediatamente abaixo deste"
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Create a value just below {name}"
-msgstr "Criar um valor imediatamente abaixo de {name}""
+msgstr "Criar um valor imediatamente abaixo de {name}"
 
 #: cps/spa_strings.py
 msgid "Covered by a rule"

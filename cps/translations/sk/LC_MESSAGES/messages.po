@@ -12788,23 +12788,23 @@ msgstr "Požiadavky na heslo:"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a letter"
-msgstr "písmeno"
+msgstr "písmena"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a lowercase letter"
-msgstr "malé písmeno"
+msgstr "malého písmena"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a number"
-msgstr "číslicu"
+msgstr "číslice"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a special character"
-msgstr "špeciálny znak"
+msgstr "špeciálneho znaku"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "an uppercase letter"
-msgstr "veľké písmeno"
+msgstr "veľkého písmena"
 
 #: cps/spa_strings.py
 msgid "at least 1 character"
@@ -12813,12 +12813,12 @@ msgstr "aspoň 1 znak"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "at least {count} characters"
-msgstr "aspoň {count} znakov"
+msgstr "počet znakov najmenej {count}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "including {rules}"
-msgstr "vrátane: {rules}"
+msgstr "vrátane {rules}"
 
 #: cps/spa_strings.py
 msgid "Keep"

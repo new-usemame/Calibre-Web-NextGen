@@ -234,6 +234,8 @@ class TestInBuiltPack:
         log_path.write_text(
             "[2026-11-20 19:00:00,000] INFO {cps.services.koreader_pairing:307} "
             "KOReader pairing: private-example-device connected to sample-account\n"
+            "[2026-11-20 19:00:00,000] INFO {cps.api.koreader_devices:119} "
+            "KOReader pairing: sample-account approved private-example-approved-device\n"
             "[2026-11-20 19:00:00,001] ERROR {cps.services.koreader_pairing:249} "
             "KOReader pairing: could not open a request\n"
             "Traceback (most recent call last):\n"
@@ -246,6 +248,7 @@ class TestInBuiltPack:
             _, files = self._build(sanitize)
             archive_log = files[log_path.name]
             assert ("private-example-device" in archive_log) is not sanitize
+            assert ("private-example-approved-device" in archive_log) is not sanitize
             assert ("private-example-pairing-data" in files["tracebacks.txt"]) is not sanitize
             assert "KOReader pairing: could not open a request" in archive_log
             assert "ready" in archive_log

@@ -405,7 +405,7 @@ _KOSYNC_PAYLOAD_LOG = re.compile(
 _KOREADER_PRIVATE_LOG = re.compile(
     r"^(\[[^\]\r\n]+\] +(?:"
     r"(?:WARN(?:ING)?|ERROR|CRIT(?:ICAL)?) \{cps\.(?:progress_syncing\.protocols\.)?kosync:\d+\}"
-    r"|[A-Z]+ \{cps\.services\.koreader_pairing:\d+\}"
+    r"|[A-Z]+ \{cps\.(?:services\.koreader_pairing|api\.koreader_devices):\d+\}"
     r") )(.*)$"
 )
 _SAFE_KOREADER_LOG_MESSAGES = frozenset({
@@ -414,6 +414,7 @@ _SAFE_KOREADER_LOG_MESSAGES = frozenset({
     "KOReader pairing: could not open a request",
     "KOReader pairing: could not complete an approved request",
     "KOReader pairing: could not record a decision",
+    "KOReader ready-made plugin: could not build the download",
 })
 
 # APScheduler logs a "Running job" / "executed successfully" pair at INFO on

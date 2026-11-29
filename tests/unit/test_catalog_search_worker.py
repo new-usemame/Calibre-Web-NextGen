@@ -5,16 +5,18 @@ from io import BytesIO
 from pathlib import Path
 import shutil
 import sqlite3
+from threading import get_ident
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import gevent
 import pytest
 from gevent.pywsgi import Input
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from cps import app, db, ub
+from cps import app, constants, db, ub
 from cps.services import catalog_search_worker as worker
 
 pytestmark = pytest.mark.unit
@@ -27,7 +29,7 @@ def search(tmp_path, monkeypatch):
     app_path = tmp_path / "app.db"
     app_engine = create_engine(f"sqlite:///{app_path}")
     ub.Base.metadata.create_all(app_engine, tables=[
-        ub.ArchivedBook.__table__, ub.ReadBook.__table__, ub.UserHiddenBook.__table__,
+        ub.User.__table__, ub.ArchivedBook.__table__, ub.ReadBook.__table__, ub.UserHiddenBook.__table__,
     ])
     app_engine.dispose()
 
@@ -39,7 +41,7 @@ def search(tmp_path, monkeypatch):
         db.Base.metadata.create_all(conn.execution_options(schema_translate_map={None: "calibre"}))
 
     config = SimpleNamespace(config_restricted_column=0, config_read_column=0,
-                             config_books_per_page=2)
+                             config_books_per_page=2, config_anonbrowse=1)
     viewer = SimpleNamespace(id=1, is_anonymous=False, filter_language=lambda: "all",
                              list_allowed_tags=lambda: [""], list_denied_tags=lambda: [""],
                              allowed_column_value="", denied_column_value="", has_own_library=False)
@@ -49,12 +51,17 @@ def search(tmp_path, monkeypatch):
     monkeypatch.setattr(books, "_rows_to_items", lambda rows, _: [row.Books.id for row in rows])
     monkeypatch.setattr(worker, "_pool", None)
     monkeypatch.setattr(worker, "_admission", None)
+    monkeypatch.setattr(worker, "_running", None)
     monkeypatch.delenv("CWNG_EXPERIMENTAL_SEARCH_THREADS", raising=False)
     monkeypatch.delenv("CWNG_EXPERIMENTAL_SEARCH_ADMISSION", raising=False)
 
     with Session(engine) as session:
         cdb = object.__new__(db.CalibreDB)
         cdb.session = session
+        cdb.engine = engine
+        cdb._metadata_db_path = str(tmp_path / "metadata.db")
+        identity = (tmp_path / "metadata.db").stat()
+        cdb._metadata_db_identity = (identity.st_dev, identity.st_ino)
         cdb.config = config
         cdb.get_cc_columns = lambda *args, **kwargs: []
         monkeypatch.setattr(books, "calibre_db", cdb)
@@ -137,6 +144,7 @@ def test_search_uses_current_visibility_after_worker_wait(search, monkeypatch, p
     select_page = worker.select_page
 
     def hide_after_query_is_built(*args, **kwargs):
+        monkeypatch.setattr(worker, "select_page", select_page)
         ub.session.add(ub.UserHiddenBook(user_id=1, book_id=1))
         ub.session.commit()
         return select_page(*args, **kwargs)
@@ -169,3 +177,180 @@ def test_search_rejects_results_across_metadata_replacement(search, monkeypatch,
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "1"
     assert "ids" not in response.get_json()
+
+
+@pytest.fixture
+def guest(search, monkeypatch):
+    from cps.api import books
+
+    # Retain the ORM instance. Another connection's commit must refresh both
+    # this identity-map entry and the detached Anonymous settings copy.
+    account = ub.User(name="Guest", role=constants.ROLE_ANONYMOUS)
+    ub.session.add(account)
+    ub.session.commit()
+    viewer = ub.Anonymous()
+    monkeypatch.setattr(books, "current_user", viewer)
+    monkeypatch.setattr(db, "current_user", viewer)
+    return account
+
+
+@pytest.fixture
+def worker_counts(monkeypatch):
+    monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+    monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_SINGLE_SCAN", "0")
+    serving_thread = get_ident()
+    counts = []
+
+    def record(_conn, _cursor, statement, *_args):
+        if statement.startswith("SELECT count(*)") and "books" in statement:
+            counts.append(get_ident())
+            assert counts[-1] != serving_thread, "catalog count ran on the serving thread"
+
+    event.listen(Engine, "before_cursor_execute", record)
+    try:
+        yield counts
+    finally:
+        event.remove(Engine, "before_cursor_execute", record)
+
+
+@pytest.fixture
+def commit_after_read(monkeypatch, tmp_path):
+    """Commit on a separate connection after the worker takes its snapshot."""
+    read = worker._read
+
+    def install(database, sql, params=()):
+        def read_then_commit(*args):
+            result = read(*args)
+            with sqlite3.connect(tmp_path / database) as conn:
+                conn.execute(sql, params)
+            return result
+
+        monkeypatch.setattr(worker, "_read", read_then_commit)
+
+    return install
+
+
+@pytest.mark.parametrize("select_all", [False, True])
+def test_guest_settings_refreshed_after_worker_read(search, guest, worker_counts, commit_after_read, select_all):
+    commit_after_read("app.db", "UPDATE user SET allowed_tags = 'private' WHERE id = ?", (guest.id,))
+    response = search(select_all=int(select_all))
+    assert response.status_code == 200
+    assert response.json["ids" if select_all else "items"] == []
+    assert response.json["total"] == 0
+    assert len(worker_counts) == 2
+
+
+@pytest.mark.parametrize("change", ["disabled", "deleted"])
+def test_guest_access_lost_during_search(search, guest, monkeypatch, tmp_path, change):
+    from cps.api import books
+
+    select_page = worker.select_page
+
+    def lose_access(*args, **kwargs):
+        page = select_page(*args, **kwargs)
+        if change == "disabled":
+            monkeypatch.setattr(books.config, "config_anonbrowse", 0)
+        else:
+            with sqlite3.connect(tmp_path / "app.db") as conn:
+                conn.execute("DELETE FROM user WHERE id = ?", (guest.id,))
+        return page
+
+    monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+    monkeypatch.setattr(worker, "select_page", lose_access)
+    response = search(select_all=1)
+    assert response.status_code == 503
+    assert response.json["error"]["code"] == "search_busy"
+
+
+@pytest.mark.parametrize("select_all", [False, True])
+@pytest.mark.parametrize("restrict", [False, True])
+def test_metadata_commit_during_worker_read(search, worker_counts, monkeypatch, tmp_path,
+                                            commit_after_read, restrict, select_all):
+    monkeypatch.setattr(db.current_user, "list_denied_tags", lambda: ["restricted"])
+    if restrict:
+        with sqlite3.connect(tmp_path / "metadata.db") as conn:
+            conn.execute("INSERT INTO tags(id, name) VALUES (1, 'restricted')")
+        commit_after_read("metadata.db", "INSERT OR IGNORE INTO books_tags_link(book, tag) VALUES (1, 1)")
+    else:
+        commit_after_read("metadata.db", "UPDATE books SET has_cover = 1 - has_cover WHERE id = 1")
+    response = search(select_all=int(select_all))
+    assert response.status_code == 200
+    ids = [3, 2, 4] if restrict else [1, 3, 2, 4]
+    assert response.json["ids" if select_all else "items"] == (ids if select_all else ids[:2])
+    assert response.json["total"] == len(ids)
+    assert len(worker_counts) == (2 if restrict else 1)
+
+
+@pytest.mark.parametrize("select_all", [False, True])
+def test_deleted_book_reselected_off_thread(search, worker_counts, commit_after_read, select_all):
+    commit_after_read("metadata.db", "DELETE FROM books WHERE id = 1")
+    response = search(select_all=int(select_all))
+    assert response.status_code == 200
+    assert response.json["total"] == 3
+    assert response.json["ids" if select_all else "items"] == ([3, 2, 4] if select_all else [3, 2])
+    assert len(worker_counts) == 2
+
+
+def test_continuously_changing_policy_returns_busy(search, guest, worker_counts, commit_after_read):
+    commit_after_read("app.db", "UPDATE user SET allowed_tags = CASE allowed_tags WHEN '' THEN 'private' "
+                      "ELSE '' END WHERE id = ?", (guest.id,))
+    response = search(select_all=1)
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "1"
+    assert len(worker_counts) == 2
+
+
+@pytest.mark.parametrize("select_all", [False, True])
+def test_guest_change_during_response_is_checked(search, guest, worker_counts, monkeypatch, tmp_path, select_all):
+    from cps.api import books
+
+    name = "_selection_response" if select_all else "_rows_to_items"
+    render = getattr(books, name)
+    guest_id = guest.id
+
+    def change_during_render(*args):
+        response = render(*args)
+        monkeypatch.setattr(books, name, render)
+        with sqlite3.connect(tmp_path / "app.db") as conn:
+            conn.execute("UPDATE user SET allowed_tags = 'private' WHERE id = ?", (guest_id,))
+        return response
+
+    monkeypatch.setattr(books, name, change_during_render)
+    response = search(select_all=int(select_all))
+    assert response.status_code == 200
+    assert response.json["total"] == 0
+    assert response.json["ids" if select_all else "items"] == []
+    assert len(worker_counts) == 2
+
+
+def test_language_policy_revalidated_against_metadata(search, worker_counts, monkeypatch, tmp_path,
+                                                      commit_after_read):
+    monkeypatch.setattr(db.current_user, "filter_language", lambda: "eng")
+    with sqlite3.connect(tmp_path / "metadata.db") as conn:
+        conn.execute("INSERT INTO languages(id, lang_code) VALUES (1, 'eng')")
+        conn.executemany("INSERT INTO books_languages_link(book, lang_code) VALUES (?, 1)", [(1,), (2,)])
+    commit_after_read("metadata.db", "DELETE FROM books_languages_link WHERE book = 1")
+    response = search(select_all=1)
+    assert response.status_code == 200
+    assert response.json == {"total": 1, "ids": [2]}
+    assert len(worker_counts) == 2
+
+
+def test_custom_column_visibility_rechecked_after_commit(search, worker_counts, monkeypatch,
+                                                       tmp_path, commit_after_read):
+    from cps.api import books
+
+    column_id = 29781
+    if column_id not in db.cc_classes:
+        db.CalibreDB.setup_db_cc_classes([SimpleNamespace(id=column_id, datatype="bool")])
+    monkeypatch.setattr(books.config, "config_restricted_column", column_id)
+    monkeypatch.setattr(db.current_user, "allowed_column_value", "true")
+    with sqlite3.connect(tmp_path / "metadata.db") as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS custom_column_29781 "
+                     "(id INTEGER PRIMARY KEY, book INTEGER, value BOOLEAN)")
+        conn.executemany("INSERT INTO custom_column_29781(book, value) VALUES (?, 1)", [(1,), (2,)])
+    commit_after_read("metadata.db", "UPDATE custom_column_29781 SET value = 0 WHERE book = 1")
+    response = search(select_all=1)
+    assert response.status_code == 200
+    assert response.json == {"total": 1, "ids": [2]}
+    assert len(worker_counts) == 2

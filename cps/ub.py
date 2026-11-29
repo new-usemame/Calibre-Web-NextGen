@@ -441,11 +441,15 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.role = None
         self.name = None
         self.auto_send_enabled = False
-        self.loadSettings()
+        if not self.loadSettings():
+            raise LookupError("Guest account is unavailable")
 
     def loadSettings(self):
-        data = session.query(User).filter(User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)\
-            .first()  # type: User
+        data = (session.query(User).populate_existing()
+                .filter(User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)
+                .first())
+        if data is None:
+            return False
         self.name = data.name
         self.role = data.role
         self.id=data.id
@@ -478,6 +482,7 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.theme = data.theme
         self.ui_font_body = data.ui_font_body
         self.ui_font_display = data.ui_font_display
+        return True
 
     def role_admin(self):
         return False

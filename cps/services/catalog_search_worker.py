@@ -1,5 +1,7 @@
-"""Local #2971 experiment. Offload catalog ID selection on file-backed libraries."""
+"""Select catalog search IDs on private, read-only SQLite connections under gevent."""
+import hashlib
 import os
+import struct
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -20,7 +22,7 @@ class SearchBusy(Exception):
 class SearchPage:
     total: int
     ids: list[int]
-    metadata_changed: bool
+    visibility_current: Callable[[], bool]
     check_source: Callable[[], None]
 
     @contextmanager
@@ -36,9 +38,11 @@ class SearchPage:
 _ADMISSION_WAIT_SECONDS = 0.25
 _pool = None
 _admission = None
+_running = None
 
 
-def _read(paths, count, page, combined):
+@contextmanager
+def _reader(paths):
     # The production engine uses StaticPool. Borrowing it here would still
     # block unrelated reads on its serialized SQLite connection.
     engine = create_engine("sqlite:///file::memory:?uri=true", poolclass=NullPool)
@@ -50,15 +54,39 @@ def _read(paths, count, page, combined):
                                      (Path(paths[schema]).as_uri() + "?mode=ro",))
             conn.exec_driver_sql("PRAGMA query_only = ON")
             conn.exec_driver_sql("BEGIN")
-            if combined is not None:
-                rows = conn.execute(combined).all()
-                if rows:
-                    return rows[0][1], [row[0] for row in rows]
-                # An empty page beyond the end still owes the exact total.
-                return conn.execute(count).scalar_one(), []
-            return conn.execute(count).scalar_one(), conn.execute(page).scalars().all()
+            yield conn
     finally:
         engine.dispose()
+
+
+def _visibility_digest(conn, visibility):
+    # Fixed-width integers in ID order keep the digest independent of an
+    # index's traversal order. Stream large selections in bounded batches.
+    signatures = []
+    for statement in visibility:
+        digest = hashlib.sha256()
+        ordered = statement.order_by(statement.selected_columns.id)
+        for ids in conn.execute(ordered).scalars().partitions(2048):
+            digest.update(struct.pack(f"<{len(ids)}q", *ids))
+        signatures.append(digest.digest())
+    return signatures
+
+
+def _read(paths, count, page, combined, visibility):
+    with _reader(paths) as conn:
+        snapshot = _visibility_digest(conn, visibility or ())
+        if combined is not None:
+            rows = conn.execute(combined).all()
+            if rows:
+                return rows[0][1], [row[0] for row in rows], snapshot
+            # An empty page beyond the end still owes the exact total.
+            return conn.execute(count).scalar_one(), [], snapshot
+        return conn.execute(count).scalar_one(), conn.execute(page).scalars().all(), snapshot
+
+
+def _read_visibility(paths, visibility):
+    with _reader(paths) as conn:
+        return _visibility_digest(conn, visibility)
 
 
 def _file_identity(path):
@@ -69,15 +97,15 @@ def _file_identity(path):
     return (info.st_dev, info.st_ino) if info.st_ino else None
 
 
-def _metadata_version(connection):
+def _data_version(connection, schema):
     # data_version sees other connections' commits. total_changes also covers
     # writes through CalibreDB's shared SQLite connection.
     return (connection.connection.driver_connection,
-            connection.exec_driver_sql("PRAGMA calibre.data_version").scalar_one(),
+            connection.exec_driver_sql(f"PRAGMA {schema}.data_version").scalar_one(),
             connection.exec_driver_sql("SELECT total_changes()").scalar_one())
 
 
-def select_page(session, count, page, environ, *, combined=None, calibre_db=None, watch_metadata=False):
+def select_page(session, count, page, environ, *, combined=None, calibre_db=None, visibility=None):
     try:
         from gevent.lock import BoundedSemaphore
         from gevent.pywsgi import Input
@@ -101,6 +129,8 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
     if None in identities.values():
         return None
 
+    if catalog_engine is not None and catalog_engine is not engine:
+        raise SearchBusy
     if calibre_db is not None:
         opened_path = calibre_db._metadata_db_path
         if (catalog_engine is engine or (opened_path and
@@ -110,8 +140,7 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
                 return None
             # PRAGMA database_list reports a filename, even if the live SQLite
             # handle still has the previous inode open after an atomic rename.
-            if ((catalog_engine is not None and catalog_engine is not engine)
-                    or identities[paths["calibre"]] != opened_identity):
+            if identities[paths["calibre"]] != opened_identity:
                 raise SearchBusy
             if opened_path:
                 identities[opened_path] = opened_identity
@@ -126,8 +155,7 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
             raise SearchBusy
 
     check_source()
-    metadata_version = _metadata_version(connection) if watch_metadata else None
-    global _pool, _admission
+    global _pool, _admission, _running
     if _pool is None:
         workers = int(os.environ.get("CWNG_EXPERIMENTAL_SEARCH_THREADS", "1"))
         admitted = int(os.environ.get("CWNG_EXPERIMENTAL_SEARCH_ADMISSION", "8"))
@@ -135,16 +163,43 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
             raise ValueError("Expected 1 <= search threads <= search admission <= 32")
         _pool = ThreadPool(workers)
         _admission = BoundedSemaphore(admitted)
+        _running = BoundedSemaphore(workers)
     if not _admission.acquire(timeout=_ADMISSION_WAIT_SECONDS):
         raise SearchBusy
     try:
-        check_source()
-        try:
-            total, ids = _pool.apply(_read, (paths, count, page, combined))
-            metadata_changed = watch_metadata and _metadata_version(session.connection()) != metadata_version
-            return SearchPage(total, ids, metadata_changed, check_source)
-        finally:
-            # Also check when an ATTACH or query fails during a replacement.
+        # Reserve a native slot across selection and its short verification.
+        # Time spent queued should never invalidate a later SQLite snapshot.
+        with _running:
             check_source()
+
+            def metadata_version():
+                return _data_version(session.connection(), "calibre") if visibility else None
+
+            observed = metadata_version()
+            try:
+                total, ids, snapshot = _pool.apply(_read, (paths, count, page, combined, visibility))
+                # Compare access in a fresh transaction only when a writer
+                # committed. Two short checks tolerate another write during
+                # verification without letting churn monopolize this slot.
+                for _ in range(2):
+                    latest = metadata_version()
+                    if observed == latest:
+                        break
+                    observed = latest
+                    if _pool.apply(_read_visibility, (paths, visibility)) != snapshot:
+                        return SearchPage(total, ids, lambda: False, check_source)
+
+                # The handler refreshes the viewer and their materialized
+                # predicates after this point. Cover that read and serialization.
+                app_version = _data_version(session.connection(), "app_settings")
+
+                def visibility_current():
+                    return (observed == metadata_version()
+                            and app_version == _data_version(session.connection(), "app_settings"))
+
+                return SearchPage(total, ids, visibility_current, check_source)
+            finally:
+                # Also check when an ATTACH or query fails during a replacement.
+                check_source()
     finally:
         _admission.release()

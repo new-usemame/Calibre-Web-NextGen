@@ -9,7 +9,7 @@ import os
 import tempfile
 from datetime import datetime, timezone
 
-from flask import Response, current_app, g, jsonify, request
+from flask import Response, current_app, jsonify, request
 from flask_babel import get_locale
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import String, and_, bindparam, cast, false, func, literal, or_, select
@@ -521,6 +521,46 @@ def _catalog_visibility(show_hidden=False, *, allow_archived=False, viewing_tag_
 def _catalog_query_signature(id_query):
     compiled = id_query.statement.compile(dialect=id_query.session.get_bind().dialect)
     return compiled.string, compiled.params
+
+
+def _worker_visibility_inputs(show_hidden, select_all):
+    """Metadata-side inputs to common_filters that can change in another transaction."""
+    if calibre_db.config.config_restricted_column:
+        # Custom columns have several storage layouts. Use the canonical
+        # predicate for those instead of duplicating the restriction logic.
+        visible = calibre_db.common_filters(True, allow_show_hidden=show_hidden)
+        return [select(db.Books.id).where(visible)]
+
+    # These sets are evidence of changes, never an authorization decision.
+    # The catalog query still applies common_filters on every attempt.
+    inputs = []
+    language = current_user.filter_language()
+    if language != "all":
+        link = db.books_languages_link
+        inputs.append(select(link.c.book.label("id")).distinct().join(
+            db.Languages, db.Languages.id == link.c.lang_code).where(db.Languages.lang_code == language))
+    link = db.books_tags_link
+    for names in (current_user.list_allowed_tags(), current_user.list_denied_tags()):
+        if names != [""]:
+            inputs.append(select(link.c.book.label("id")).distinct().join(
+                db.Tags, db.Tags.id == link.c.tag).where(db.Tags.name.in_(names)))
+    if select_all:
+        # Pages hydrate every returned ID. Select all also has to notice an
+        # ID disappearing from the catalog without any change to its tags.
+        inputs.append(select(db.Books.id))
+    return inputs
+
+
+def _refresh_search_viewer():
+    viewer = getattr(current_user, "_get_current_object", lambda: current_user)()
+    if isinstance(viewer, ub.Anonymous):
+        if not viewer.loadSettings():
+            raise catalog_search_worker.SearchBusy
+    elif _fresh_user(viewer) is None:
+        raise catalog_search_worker.SearchBusy
+    if viewer.is_anonymous and not config.config_anonbrowse:
+        raise catalog_search_worker.SearchBusy
+    user_library.invalidate_request_cache()
 
 
 def _tag_group_filter(path):
@@ -1297,25 +1337,7 @@ def list_books():
                 show_hidden=show_hidden if tag_path is None else False,
             ), sort_context)
 
-        def render_query(query, worker_page=None):
-            entries = None
-            if worker_page is not None:
-                total, ids = worker_page.total, worker_page.ids
-                if select_all:
-                    return _selection_response(ids, total)
-                rows = query.filter(db.Books.id.in_(ids)).all() if ids else []
-                by_id = {row.Books.id: row for row in rows}
-                if len(by_id) == len(ids):
-                    entries = [by_id[book_id] for book_id in ids]
-            if entries is None:
-                # Recompute the whole page and total together if a live
-                # predicate made any of the worker's IDs disappear.
-                id_query = query.with_entities(db.Books.id)
-                total = id_query.order_by(None).distinct().count()
-                if select_all:
-                    ids = [row[0] for row in id_query.order_by(*order).limit(per_page).all()]
-                    return _selection_response(ids, total)
-                entries = query.order_by(*order).offset(offset).limit(per_page).all()
+        def render_entries(entries, total):
             entries = calibre_db.order_authors(entries, list_return=True, combined=True)
             return jsonify(_with_sort({
                 "items": to_items(entries),
@@ -1324,12 +1346,15 @@ def list_books():
                 "total": total,
             }, sort_context))
 
-        try:
-            query = build_query()
-            worker_enabled = os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1"
-            if not (worker_enabled and search and (select_all or 0 < per_page <= 500)):
-                return render_query(query)
+        def render_inline(query):
+            id_query = query.with_entities(db.Books.id)
+            total = id_query.order_by(None).distinct().count()
+            if select_all:
+                ids = [row[0] for row in id_query.order_by(*order).limit(per_page).all()]
+                return _selection_response(ids, total)
+            return render_entries(query.order_by(*order).offset(offset).limit(per_page).all(), total)
 
+        def select_worker_page(query):
             id_query = query.with_entities(db.Books.id)
             counts = id_query.order_by(None).distinct()
             combined = None
@@ -1341,33 +1366,53 @@ def list_books():
                 combined = select(matches.c.id, func.count().over()).order_by(
                     matches.c.timestamp.desc(), matches.c.id.desc()
                 ).offset(offset).limit(per_page)
-            # With a language, tag, or custom-column policy, a metadata edit
-            # can change access while leaving the predicate's parameters intact.
-            watch_metadata = bool(calibre_db.config.config_restricted_column
-                                  or current_user.filter_language() != "all"
-                                  or current_user.list_allowed_tags() != [""]
-                                  or current_user.list_denied_tags() != [""])
-            worker_page = catalog_search_worker.select_page(
+            return catalog_search_worker.select_page(
                 query.session, select(func.count()).select_from(counts.subquery()),
                 id_query.order_by(*order).offset(offset).limit(per_page).statement, request.environ,
-                combined=combined, calibre_db=calibre_db, watch_metadata=watch_metadata,
+                combined=combined, calibre_db=calibre_db,
+                visibility=_worker_visibility_inputs(show_hidden and tag_path is None, select_all),
             )
-            if worker_page is None:
-                return render_query(query)
-            with worker_page.validate_source():
-                viewer = getattr(current_user, "_get_current_object", lambda: current_user)()
-                if _fresh_user(viewer) is None:
-                    raise catalog_search_worker.SearchBusy
-                # Re-read the canonical predicates, including empty sets that
-                # might have gained their first hide or membership.
-                g.pop("_user_library_filter_cache", None)
-                current_query = build_query()
-                if show_hidden:
-                    hidden_ids = _hidden_book_ids()
-                if (worker_page.metadata_changed or _catalog_query_signature(id_query)
-                        != _catalog_query_signature(current_query.with_entities(db.Books.id))):
-                    return render_query(current_query)
-                return render_query(current_query, worker_page)
+
+        try:
+            query = build_query()
+            worker_enabled = os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1"
+            if not (worker_enabled and search and (select_all or 0 < per_page <= 500)):
+                return render_inline(query)
+
+            # Re-select once under the new policy or metadata snapshot. Sustained
+            # churn gets the same retryable response as a full worker.
+            original_viewer = (current_user.id, current_user.is_anonymous)
+            for attempt in range(2):
+                signature = _catalog_query_signature(query.with_entities(db.Books.id))
+                worker_page = select_worker_page(query)
+                if worker_page is None:
+                    if attempt:
+                        raise catalog_search_worker.SearchBusy
+                    return render_inline(query)
+                with worker_page.validate_source():
+                    _refresh_search_viewer()
+                    if (current_user.id, current_user.is_anonymous) != original_viewer:
+                        raise catalog_search_worker.SearchBusy
+                    query = build_query()
+                    if (not worker_page.visibility_current() or signature
+                            != _catalog_query_signature(query.with_entities(db.Books.id))):
+                        continue
+                    if select_all:
+                        response = _selection_response(worker_page.ids, worker_page.total)
+                    else:
+                        ids = worker_page.ids
+                        rows = query.filter(db.Books.id.in_(ids)).all() if ids else []
+                        by_id = {row.Books.id: row for row in rows}
+                        if len(by_id) != len(ids):
+                            continue
+                        if show_hidden:
+                            hidden_ids = _hidden_book_ids()
+                        response = render_entries([by_id[i] for i in ids], worker_page.total)
+                    if worker_page.visibility_current():
+                        return response
+                    _refresh_search_viewer()
+                    query = build_query()
+            raise catalog_search_worker.SearchBusy
         except BookExportRequestError as exc:
             return jsonify({"error": {"code": exc.code, "message": exc.message}}), exc.status
         except catalog_search_worker.SearchBusy:

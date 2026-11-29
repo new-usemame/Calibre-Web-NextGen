@@ -26,8 +26,8 @@ pytestmark = pytest.mark.unit
 class _CountingFile:
     """A real file that records how many bytes were actually read from it."""
 
-    def __init__(self, path, mode, tally):
-        self._file = open(path, mode)  # the builtin: this module patches the name in debug_info only
+    def __init__(self, path, mode, tally, **kwargs):
+        self._file = open(path, mode, **kwargs)  # the builtin: this module patches the name in debug_info only
         self._tally = tally
 
     def __enter__(self):
@@ -83,7 +83,7 @@ class TestReadLogTail:
         path = tmp_path / "a.log"
         path.write_text(_numbered_lines(50_000))  # about 3 MB
         tally = []
-        monkeypatch.setattr(debug_info, "open", lambda p, m: _CountingFile(p, m, tally), raising=False)
+        monkeypatch.setattr(debug_info, "open", lambda p, m, **kw: _CountingFile(p, m, tally, **kw), raising=False)
         debug_info._read_log_tail(str(path), 4000)
         assert sum(tally) <= 4000 + debug_info._LOG_HEADER_PEEK_BYTES  # tail and bounded header
 
@@ -175,6 +175,51 @@ class TestInBuiltPack:
         assert self._logs(files)["calibre-web.log.1"] == {"file": "calibre-web.log.1", "status": "missing"}
         assert "from the first read" in files["tracebacks.txt"]  # the rest of the pack is intact
 
+    @pytest.mark.parametrize("sanitize", [True, False])
+    def test_non_regular_rotated_log_is_skipped(self, pack, sanitize):
+        pipe = pack / "calibre-web.log.3"
+        os.mkfifo(pipe)
+        # Keep the baseline open from blocking so a regression fails immediately.
+        peer = os.open(pipe, os.O_RDWR | os.O_NONBLOCK)
+        try:
+            names, files = self._build(sanitize)
+        finally:
+            os.close(peer)
+
+        assert pipe.name not in names
+        assert self._logs(files)[pipe.name] == {"file": pipe.name, "status": "unreadable"}
+        assert "calibre-web.log" in names
+
+    def test_rotated_log_symlink_does_not_export_its_target(self, pack):
+        target = pack / "other.txt"
+        target.write_text("private example")
+        link = pack / "calibre-web.log.3"
+        link.symlink_to(target.name)
+
+        names, files = self._build(True)
+        assert link.name not in names
+        assert self._logs(files)[link.name]["status"] == "unreadable"
+
+    def test_koreader_failure_details_stay_in_the_private_download(self, pack):
+        log_path = pack / "calibre-web.log"
+        log_path.write_text(
+            "[2026-11-20 19:00:00,000] ERROR {cps.progress_syncing.protocols.kosync:1773} "
+            "Device inventory could not be stored\n"
+            "Traceback (most recent call last):\n"
+            "  File \"/app/cps/kosync.py\", line 1, in inventory\n"
+            "    commit()\n"
+            "sqlalchemy.exc.OperationalError: private-example-device\n"
+            "[parameters: ('private-example-path', 'private-example-checksum')]\n"
+            "[2026-11-20 19:00:01,000] INFO {cps.web:12} ready\n"
+        )
+        for sanitize in (True, False):
+            _, files = self._build(sanitize)
+            archive_log = files[log_path.name]
+            assert ("private-example-path" in archive_log) is not sanitize
+            assert ("private-example-device" in files["tracebacks.txt"]) is not sanitize
+            assert "Device inventory could not be stored" in archive_log
+            assert "ready" in archive_log
+
     def test_an_unreadable_log_is_recorded_as_unreadable(self, pack, monkeypatch):
         real = debug_info._read_log_tail
 
@@ -241,7 +286,7 @@ class TestInBuiltPack:
         monkeypatch.setattr(debug_info, "_PER_FILE_MAX_BYTES", 10_000)
         monkeypatch.setattr(debug_info, "_RAW_READ_FACTOR", 2)
         tally = []
-        monkeypatch.setattr(debug_info, "open", lambda p, m: _CountingFile(p, m, tally), raising=False)
+        monkeypatch.setattr(debug_info, "open", lambda p, m, **kw: _CountingFile(p, m, tally, **kw), raising=False)
         _names, files = self._build(True)
         assert max(tally) <= 20_000  # no single read pulled in more than the bound
         entry = self._logs(files)["calibre-web.log"]

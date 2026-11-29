@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import threading
 import zipfile
 from datetime import datetime, timezone
@@ -399,6 +400,17 @@ _KOSYNC_PAYLOAD_LOG = re.compile(
 )
 
 
+# KOReader failures can include device details or database arguments in their
+# messages and traceback continuations. Keep their source and severity.
+_KOSYNC_FAILURE_LOG = re.compile(
+    r"^(\[[^\]\r\n]+\] +(?:WARNING|ERROR|CRITICAL) "
+    r"\{cps\.(?:progress_syncing\.protocols\.)?kosync:\d+\} )(.*)$"
+)
+_SAFE_KOSYNC_FAILURE_MESSAGES = frozenset({
+    "Device inventory could not be stored",
+    "KOReader inventory checksum lookup failed",
+})
+
 # APScheduler logs a "Running job" / "executed successfully" pair at INFO on
 # every run, and some jobs run every 5 seconds (#2673). Current releases keep
 # the executor logger at WARNING, but older rotated logs still hold the
@@ -576,16 +588,22 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
     # An access log path can also contain old application records. A
     # bounded tail cannot establish what wrote its first lines. Resume at
     # a complete application header before emitting any of those bytes.
-    in_progress_payload = cut
+    omit_continuations = cut
     for raw_line in io.BytesIO(raw):
         # The log writer terminates records with LF. Unicode line
         # separators within a message do not start a record.
         line = raw_line.decode("utf-8", errors="replace")
-        if in_progress_payload and not _APP_LOG_HEADER.match(line):
+        if omit_continuations and not _APP_LOG_HEADER.match(line):
             continue
-        payload = _KOSYNC_PAYLOAD_LOG.match(line.rstrip("\r\n"))
-        in_progress_payload = payload is not None
-        if payload:
+        record = line.rstrip("\r\n")
+        failure = _KOSYNC_FAILURE_LOG.match(record)
+        payload = _KOSYNC_PAYLOAD_LOG.match(record)
+        omit_continuations = failure is not None or payload is not None
+        if failure:
+            header, message = failure.groups()
+            summary = message if message in _SAFE_KOSYNC_FAILURE_MESSAGES else "KOReader sync failure"
+            line = f"{header}{summary} {REDACTED_PLACEHOLDER}\n"
+        elif payload:
             line = payload.group(1) + REDACTED_PLACEHOLDER + "\n"
         if _is_routine_scheduler_line(line):
             omitted += 1
@@ -635,8 +653,14 @@ def _read_log_tail(path: str, limit: int):
     log can share an access log's path, and its tail can start inside a record.
     A log that disappears before opening is reported by the caller.
     """
-    with open(path, "rb") as fd:
-        size = os.fstat(fd.fileno()).st_size
+    # A rotated path can be replaced between discovery and open. Open
+    # without waiting for a FIFO peer, then check the actual descriptor.
+    log_flags = os.O_NONBLOCK | os.O_NOFOLLOW
+    with open(path, "rb", opener=lambda name, flags: os.open(name, flags | log_flags)) as fd:
+        info = os.fstat(fd.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise OSError("Support pack log is not a regular file")
+        size = info.st_size
         if size <= limit:
             data = fd.read(size)
             return data, False, _starts_with_app_log_header(data)
@@ -777,6 +801,24 @@ def _prepare_pack(sanitize: bool) -> dict:
         (logger.get_accesslogfile(config.config_access_logfile), False),
         (logger.get_logfile(config.config_logfile), True),
     )
+    settings_dict = config.to_dict()
+    libs_dict = collect_stats()
+    names = None
+    if sanitize:
+        settings_dict = _redact_for_export(settings_dict)
+        names = _known_usernames()
+    return {
+        "sanitize": sanitize,
+        "log_sources": log_sources,
+        "settings": settings_dict,
+        "libs": libs_dict,
+        "paths": _resolve_state_paths(),
+        "integrations": _resolve_integration_inputs(),
+        "names": names,
+    }
+
+
+def _discover_log_files(log_sources):
     log_files = {}
     # RotatingFileHandler appends a positive integer to the full log path.
     # Check that suffix to distinguish a rotation from a neighboring file.
@@ -787,22 +829,7 @@ def _prepare_pack(sanitize: bool) -> dict:
             suffix = file_path[len(log_path):]
             if not suffix or re.fullmatch(r"\.[1-9][0-9]*", suffix):
                 log_files[file_path] = app_log
-
-    settings_dict = config.to_dict()
-    libs_dict = collect_stats()
-    names = None
-    if sanitize:
-        settings_dict = _redact_for_export(settings_dict)
-        names = _known_usernames()
-    return {
-        "sanitize": sanitize,
-        "log_files": log_files,
-        "settings": settings_dict,
-        "libs": libs_dict,
-        "paths": _resolve_state_paths(),
-        "integrations": _resolve_integration_inputs(),
-        "names": names,
-    }
+    return log_files
 
 
 def _assemble_pack(prep: dict):
@@ -827,6 +854,7 @@ def _assemble_pack(prep: dict):
 
     memory_zip = BytesIO()
     log_status = []
+    log_files = _discover_log_files(prep["log_sources"])
     with zipfile.ZipFile(memory_zip, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr('settings.txt', json.dumps(prep["settings"], sort_keys=True, indent=2))
         zf.writestr('libs.txt', json.dumps(prep["libs"], sort_keys=True, indent=2, cls=lazyEncoder))
@@ -837,7 +865,7 @@ def _assemble_pack(prep: dict):
         if sanitize:
             zf.writestr('SANITIZED.txt', note)
         digest = _TracebackDigest()
-        for fp, app_log in prep["log_files"].items():
+        for fp, app_log in log_files.items():
             name = os.path.basename(fp)
             try:
                 raw, was_cut, app_header = _read_log_tail(fp, _PER_FILE_MAX_BYTES * _RAW_READ_FACTOR)
@@ -859,7 +887,7 @@ def _assemble_pack(prep: dict):
                 # never describe a different version of the file.
                 digest.feed(data.decode("utf-8", errors="replace"))
             log_status.append({"file": name, "status": "included", "bytes": len(data), "cut_to_tail": was_cut})
-        app_log_path = next((path for path, app_log in prep["log_files"].items() if app_log), None)
+        app_log_path = next((path for path, app_log in log_files.items() if app_log), None)
         source_label = (os.path.basename(app_log_path).split(".log")[0] + ".log*"
                         if app_log_path else "no application log")
         zf.writestr('tracebacks.txt', digest.render(source_label))
@@ -886,7 +914,8 @@ _SANITIZED_NOTE = (
     "\n"
     "What was removed or replaced:\n"
     "  * Settings: credentials, SMTP identifiers, and configured file paths.\n"
-    "  * KOReader document and device references and legacy progress payloads.\n"
+    "  * KOReader document and device references, legacy progress payloads,\n"
+    "    and diagnostic details in KOReader warnings and errors.\n"
     "  * Logs: public IPs, /config/ and /calibre-library/ paths,\n"
     "          Authorization: Bearer/Basic header values, JWT-shaped tokens,\n"
     "          Kobo sync tokens in /kobo/<token>/ URLs, email addresses\n"

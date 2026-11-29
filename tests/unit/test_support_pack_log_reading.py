@@ -200,10 +200,11 @@ class TestInBuiltPack:
         assert link.name not in names
         assert self._logs(files)[link.name]["status"] == "unreadable"
 
-    def test_koreader_failure_details_stay_in_the_private_download(self, pack):
+    @pytest.mark.parametrize("level", ["WARN", "ERROR", "CRIT"])
+    def test_koreader_failure_details_stay_in_the_private_download(self, pack, level):
         log_path = pack / "calibre-web.log"
         log_path.write_text(
-            "[2026-11-20 19:00:00,000] ERROR {cps.progress_syncing.protocols.kosync:1773} "
+            f"[2026-11-20 19:00:00,000] {level} {{cps.progress_syncing.protocols.kosync:1773}} "
             "Device inventory could not be stored\n"
             "Traceback (most recent call last):\n"
             "  File \"/app/cps/kosync.py\", line 1, in inventory\n"

@@ -412,3 +412,10 @@ class TestDownloadFilename:
         monkeypatch.setattr(debug_info, "send_file", lambda *a, **kw: sent.update(kw) or "sent")
         debug_info.send_debug_sanitized()
         assert "attachment_filename" in sent and "download_name" not in sent
+
+def test_integration_queries_respect_the_database_time_budget(tmp_path, monkeypatch):
+    app_db = _seed(tmp_path / "app.db")
+    monkeypatch.setattr(sps, "DB_TIME_BUDGET_SECONDS", 0)
+    assert integ.collect_devices(app_db) == {"exists": True, "error": "TimeoutError"}
+    assert integ.collect_koreader(app_db) == {"exists": True, "error": "TimeoutError"}
+    assert integ.collect_email(None, None, app_db)["users"] == {"error": "TimeoutError"}

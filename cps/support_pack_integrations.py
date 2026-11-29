@@ -39,7 +39,7 @@ import re
 import sqlite3
 
 from . import support_pack_state
-from .support_pack_state import _error, _open_readonly
+from .support_pack_state import _open_readonly
 
 MAX_DEVICES_LISTED = 200
 MAX_KOSYNC_DEVICES = 50
@@ -112,6 +112,8 @@ class Unavailable:
 def _reason(ex: BaseException) -> str:
     """A short, safe reason: the exception type, or a plain-English category for
     the few SQLite failures worth telling apart. Never the message itself."""
+    if getattr(ex, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:
+        return "query timed out"
     message = str(ex).lower()
     if "locked" in message or "busy" in message:
         return "database locked"
@@ -122,20 +124,20 @@ def _reason(ex: BaseException) -> str:
     return type(ex).__name__
 
 
-def _columns(conn, table: str):
+def _columns(query, table: str):
     """The table's column names, or ``Unavailable`` if they could not be read.
     An empty set means the table genuinely does not exist."""
     try:
-        return {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')}
+        return {row[1] for row in query(f'PRAGMA table_info("{table}")')}
     except sqlite3.Error as ex:
         return Unavailable(_reason(ex))
 
 
-def _grouped(conn, sql: str):
+def _grouped(query, sql: str):
     """Run a ``key, count[, extra]`` GROUP BY query. ``{}`` means no rows;
     ``Unavailable`` means it could not be read (missing table, locked database)."""
     try:
-        return {row[0]: row[1:] for row in conn.execute(sql)}
+        return {row[0]: row[1:] for row in query(sql)}
     except sqlite3.Error as ex:
         return Unavailable(_reason(ex))
 
@@ -175,6 +177,16 @@ def _open_app_db(app_db_path):
     return _open_readonly(app_db_path)
 
 
+def _integration_query(conn):
+    return support_pack_state._bounded_query(conn, support_pack_state.DB_TIME_BUDGET_SECONDS)
+
+
+def _integration_error(ex):
+    if getattr(ex, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:
+        return {"error": "TimeoutError"}
+    return support_pack_state._error(ex)
+
+
 # ---------------------------------------------------------------- devices
 
 def collect_devices(app_db_path) -> dict:
@@ -183,26 +195,27 @@ def collect_devices(app_db_path) -> dict:
     if conn is None:
         return {"exists": False}
     try:
-        present = _columns(conn, "device")
+        query = _integration_query(conn)
+        present = _columns(query, "device")
         if isinstance(present, Unavailable):
             return {"exists": True, "unavailable": present.reason}
         if not present:
             return {"exists": True, "device_table": False}
         wanted = [c for c in _DEVICE_COLUMNS if c in present]
         select = ", ".join(wanted)
-        rows = conn.execute(
+        rows = query(
             f"SELECT {select} FROM device ORDER BY id LIMIT ?", (MAX_DEVICES_LISTED + 1,)
         ).fetchall()
         truncated = len(rows) > MAX_DEVICES_LISTED
         rows = rows[:MAX_DEVICES_LISTED]
 
         positions = _grouped(
-            conn,
+            query,
             "SELECT device_id, COUNT(*), SUM(CASE WHEN rehydrate_needed THEN 1 ELSE 0 END) "
             "FROM device_reading_position GROUP BY device_id",
         )
         nudges = _grouped(
-            conn, "SELECT device_id, COUNT(*) FROM kobo_share_place_nudge GROUP BY device_id"
+            query, "SELECT device_id, COUNT(*) FROM kobo_share_place_nudge GROUP BY device_id"
         )
         # Anything that could not be read is reported as unavailable, with the
         # reason, and its per-device values are null: never a zero.
@@ -251,13 +264,13 @@ def collect_devices(app_db_path) -> dict:
             })
 
         # Aggregates cover every device, not just the listed ones.
-        total, active, shared, users = conn.execute(
+        total, active, shared, users = query(
             "SELECT COUNT(*), "
             + ("SUM(CASE WHEN active THEN 1 ELSE 0 END)" if "active" in present else "NULL") + ", "
             + ("SUM(CASE WHEN share_place THEN 1 ELSE 0 END)" if "share_place" in present else "NULL") + ", "
             "COUNT(DISTINCT user_id) FROM device"
         ).fetchone()
-        grouped_kinds = _grouped(conn, "SELECT kind, COUNT(*) FROM device GROUP BY kind")
+        grouped_kinds = _grouped(query, "SELECT kind, COUNT(*) FROM device GROUP BY kind")
         if isinstance(grouped_kinds, Unavailable):
             unavailable["by_kind"] = grouped_kinds.reason
             by_kind = None
@@ -284,7 +297,7 @@ def collect_devices(app_db_path) -> dict:
         _fit_devices_to_budget(section)
         return section
     except Exception as ex:  # pylint: disable=broad-except
-        return {"exists": True, **_error(ex)}
+        return {"exists": True, **_integration_error(ex)}
     finally:
         conn.close()
 
@@ -298,12 +311,13 @@ def collect_koreader(app_db_path, sync_enabled=None) -> dict:
     if conn is None:
         return {"exists": False}
     try:
-        present = _columns(conn, "kosync_progress")
+        query = _integration_query(conn)
+        present = _columns(query, "kosync_progress")
         if isinstance(present, Unavailable):
             return {"exists": True, "unavailable": present.reason, "sync_enabled": sync_enabled}
         if not present:
             return {"exists": True, "kosync_table": False, "sync_enabled": sync_enabled}
-        total, users, devices, newest = conn.execute(
+        total, users, devices, newest = query(
             "SELECT COUNT(*), COUNT(DISTINCT user_id), COUNT(DISTINCT device_id), MAX(timestamp) "
             "FROM kosync_progress"
         ).fetchone()
@@ -316,14 +330,14 @@ def collect_koreader(app_db_path, sync_enabled=None) -> dict:
             "newest_sync_at": _utc(newest),
         }
         if "client_modified_at" in present:
-            out["rows_without_client_clock"] = conn.execute(
+            out["rows_without_client_clock"] = query(
                 "SELECT COUNT(*) FROM kosync_progress WHERE client_modified_at IS NULL"
             ).fetchone()[0]
         if "web_cfi" in present:
-            out["rows_with_browser_position"] = conn.execute(
+            out["rows_with_browser_position"] = query(
                 "SELECT COUNT(*) FROM kosync_progress WHERE web_cfi IS NOT NULL"
             ).fetchone()[0]
-        per_device = conn.execute(
+        per_device = query(
             "SELECT device_id, COUNT(*), MAX(timestamp) FROM kosync_progress "
             "GROUP BY device_id ORDER BY MAX(timestamp) DESC LIMIT ?",
             (MAX_KOSYNC_DEVICES,),
@@ -339,22 +353,22 @@ def collect_koreader(app_db_path, sync_enabled=None) -> dict:
         ]
         return out
     except Exception as ex:  # pylint: disable=broad-except
-        return {"exists": True, **_error(ex)}
+        return {"exists": True, **_integration_error(ex)}
     finally:
         conn.close()
 
 
 # ------------------------------------------------------------------ email
 
-def _account_counts(conn) -> dict:
+def _account_counts(query) -> dict:
     """How many accounts exist and how many have an eReader email or a custom
     subject. Counts only: never an address or a subject."""
-    present = _columns(conn, "user")
+    present = _columns(query, "user")
     if isinstance(present, Unavailable):
         return {"exists": True, "unavailable": present.reason}
     has_mail = "kindle_mail" in present
     has_subject = "kindle_mail_subject" in present
-    total, with_mail, with_subject = conn.execute(
+    total, with_mail, with_subject = query(
         'SELECT COUNT(*), '
         + ("SUM(CASE WHEN COALESCE(kindle_mail, '') != '' THEN 1 ELSE 0 END)" if has_mail else "NULL") + ", "
         + ("SUM(CASE WHEN COALESCE(kindle_mail_subject, '') != '' THEN 1 ELSE 0 END)" if has_subject else "NULL")
@@ -392,9 +406,9 @@ def collect_email(mail_settings, worker_tasks, app_db_path) -> dict:
         if conn is None:
             out["users"] = {"exists": False}
         else:
-            out["users"] = _account_counts(conn)
+            out["users"] = _account_counts(_integration_query(conn))
     except Exception as ex:  # pylint: disable=broad-except
-        out["users"] = _error(ex)
+        out["users"] = _integration_error(ex)
     finally:
         if conn is not None:
             conn.close()

@@ -60,16 +60,16 @@ class TestReasons:
 class TestHelpers:
     def test_columns_distinguishes_missing_from_unreadable(self, tmp_path):
         conn = sqlite3.connect(_db(tmp_path / "a.db", ["CREATE TABLE t (a, b)"]))
-        assert integ._columns(conn, "t") == {"a", "b"}
-        assert integ._columns(conn, "absent") == set()  # genuinely not there
+        assert integ._columns(conn.execute, "t") == {"a", "b"}
+        assert integ._columns(conn.execute, "absent") == set()  # genuinely not there
         conn.close()
-        broken = integ._columns(conn, "t")  # unreadable: the connection is closed
+        broken = integ._columns(conn.execute, "t")  # unreadable: the connection is closed
         assert isinstance(broken, integ.Unavailable) and broken.reason == "ProgrammingError"
 
     def test_grouped_distinguishes_no_rows_from_unreadable(self, tmp_path):
         conn = sqlite3.connect(_db(tmp_path / "a.db", ["CREATE TABLE t (k, n)"]))
-        assert integ._grouped(conn, "SELECT k, COUNT(*) FROM t GROUP BY k") == {}  # no rows: empty, fine
-        missing = integ._grouped(conn, "SELECT k, COUNT(*) FROM absent GROUP BY k")
+        assert integ._grouped(conn.execute, "SELECT k, COUNT(*) FROM t GROUP BY k") == {}  # no rows: empty, fine
+        missing = integ._grouped(conn.execute, "SELECT k, COUNT(*) FROM absent GROUP BY k")
         assert isinstance(missing, integ.Unavailable) and missing.reason == "table missing"
 
 
@@ -145,7 +145,7 @@ class TestOtherSections:
     def test_account_counts_unavailable_instead_of_zero(self, tmp_path):
         conn = sqlite3.connect(_db(tmp_path / "app.db", ['CREATE TABLE "user" (id INTEGER, kindle_mail TEXT)']))
         conn.close()
-        assert integ._account_counts(conn) == {"exists": True, "unavailable": "ProgrammingError"}
+        assert integ._account_counts(conn.execute) == {"exists": True, "unavailable": "ProgrammingError"}
 
     def test_email_section_carries_the_unavailable_users_marker(self, tmp_path, monkeypatch):
         path = _db(tmp_path / "app.db", ['CREATE TABLE "user" (id INTEGER)'])

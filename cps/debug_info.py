@@ -403,7 +403,7 @@ _KOSYNC_PAYLOAD_LOG = re.compile(
 # KOReader failures can include device details or database arguments in their
 # messages and traceback continuations. Keep their source and severity.
 _KOSYNC_FAILURE_LOG = re.compile(
-    r"^(\[[^\]\r\n]+\] +(?:WARNING|ERROR|CRITICAL) "
+    r"^(\[[^\]\r\n]+\] +(?:WARN(?:ING)?|ERROR|CRIT(?:ICAL)?) "
     r"\{cps\.(?:progress_syncing\.protocols\.)?kosync:\d+\} )(.*)$"
 )
 _SAFE_KOSYNC_FAILURE_MESSAGES = frozenset({

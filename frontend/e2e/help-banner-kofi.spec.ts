@@ -354,7 +354,9 @@ test('admin still sees the download result after closing the Help menu', async (
   release();
   await expect(page.getByRole('banner').getByText(/A pack is already being prepared/)).toBeVisible();
   await expect(page.locator('[aria-live=polite].sr-only')).toContainText('A pack is already being prepared');
+  await page.mouse.move(10, 200);
   await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(trigger).toBeFocused();
 });
 

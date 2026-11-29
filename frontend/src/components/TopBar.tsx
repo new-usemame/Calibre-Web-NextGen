@@ -217,60 +217,64 @@ function HelpMenu() {
     ? reportTarget('bug', collectContext(), '').url
     : HELP_LINKS.issue;
   return (
-    <div className={styles.menu} {...wrapperProps}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={styles.triggerSquare}
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-label={unread ? t('Help — new updates available') : t('Help')}
-        onClick={onTriggerClick}
-      >
-        <span className={styles.qmark} aria-hidden="true">?</span>
-        {unread && <span className={styles.triggerDot} aria-hidden="true" />}
-      </button>
-      {open && (
-        <div className={`${styles.panel} ${styles.panelHelp}`}>
-          <p className={styles.panelHead}>{t('Help & support')}</p>
-          <MenuItem
-            icon={<Sparkles size={15} />}
-            label={t("What's new")}
-            to="/whats-new"
-            trailing={unread ? <span className={styles.itemDot} aria-hidden="true" /> : undefined}
-            onSelect={close} />
-          {showProjectLinks && <MenuItem
-            icon={<IconWithBadge base={<Bug size={16} />} badge={<GithubMark />} />}
-            label={t('Report Issue on GitHub')} href={reportHref} onSelect={close} />}
-          {showProjectLinks && <MenuItem
-            icon={<IconWithBadge base={<Bug size={16} />} badge={<DiscordMark />} />}
-            label={t('Report Issue on Discord')} href={HELP_LINKS.discord} onSelect={close} />}
-          {showProjectLinks && <MenuItem icon={<DiscordMark size={15} />} label={t('Ask in Discord')} href={HELP_LINKS.discord} onSelect={close} />}
-          {hostSupport && <MenuItem icon={<LifeBuoy size={15} />} label={me.support?.label || t('Contact support')} href={hostSupport} onSelect={close} />}
-          {canDownloadSupportPack(me) && <MenuItem
-            icon={<FileArchive size={15} />}
-            label={t('Get Support Pack')} href={apiUrl(SUPPORT_PACK_URL)} download
-            onDownload={pack.start} busy={pack.preparing}
-            trailing={pack.preparing ? <span aria-hidden="true"><Spinner size={14} /></span> : undefined}
-            onSelect={close} />}
-          {canDownloadSupportPack(me) && packMessage && (
-            <p className={packStatusStyle}>
-              {packMessage}
-            </p>
-          )}
-          <MenuItem icon={<BookOpen size={15} />} label={t('Documentation')} href={HELP_LINKS.docs} onSelect={close} />
-          {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support on Ko-fi →')} href={KOFI_URL} onSelect={close} />}
-        </div>
-      )}
+    <>
+      <div className={styles.menu} {...wrapperProps}>
+        <button
+          ref={triggerRef}
+          type="button"
+          className={styles.triggerSquare}
+          aria-haspopup="true"
+          aria-expanded={open}
+          aria-label={unread ? t('Help — new updates available') : t('Help')}
+          onClick={onTriggerClick}
+        >
+          <span className={styles.qmark} aria-hidden="true">?</span>
+          {unread && <span className={styles.triggerDot} aria-hidden="true" />}
+        </button>
+        {open && (
+          <div className={`${styles.panel} ${styles.panelHelp}`}>
+            <p className={styles.panelHead}>{t('Help & support')}</p>
+            <MenuItem
+              icon={<Sparkles size={15} />}
+              label={t("What's new")}
+              to="/whats-new"
+              trailing={unread ? <span className={styles.itemDot} aria-hidden="true" /> : undefined}
+              onSelect={close} />
+            {showProjectLinks && <MenuItem
+              icon={<IconWithBadge base={<Bug size={16} />} badge={<GithubMark />} />}
+              label={t('Report Issue on GitHub')} href={reportHref} onSelect={close} />}
+            {showProjectLinks && <MenuItem
+              icon={<IconWithBadge base={<Bug size={16} />} badge={<DiscordMark />} />}
+              label={t('Report Issue on Discord')} href={HELP_LINKS.discord} onSelect={close} />}
+            {showProjectLinks && <MenuItem icon={<DiscordMark size={15} />} label={t('Ask in Discord')} href={HELP_LINKS.discord} onSelect={close} />}
+            {hostSupport && <MenuItem icon={<LifeBuoy size={15} />} label={me.support?.label || t('Contact support')} href={hostSupport} onSelect={close} />}
+            {canDownloadSupportPack(me) && <MenuItem
+              icon={<FileArchive size={15} />}
+              label={t('Get Support Pack')} href={apiUrl(SUPPORT_PACK_URL)} download
+              onDownload={pack.start} busy={pack.preparing}
+              trailing={pack.preparing ? <span aria-hidden="true"><Spinner size={14} /></span> : undefined}
+              onSelect={close} />}
+            {canDownloadSupportPack(me) && packMessage && (
+              <p className={packStatusStyle}>
+                {packMessage}
+              </p>
+            )}
+            <MenuItem icon={<BookOpen size={15} />} label={t('Documentation')} href={HELP_LINKS.docs} onSelect={close} />
+            {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support on Ko-fi →')} href={KOFI_URL} onSelect={close} />}
+          </div>
+        )}
+      </div>
       {!open && canDownloadSupportPack(me) && packMessage && !pack.preparing && (
         <div className={styles.packNotice}>
           <p className={packStatusStyle}>{packMessage}</p>
-          <button type="button" onClick={() => { pack.dismiss(); triggerRef.current?.focus(); }}>
-            {t('Dismiss')}
-          </button>
+          {pack.status !== 'started' && (
+            <button type="button" onClick={() => { pack.dismiss(); triggerRef.current?.focus(); }}>
+              {t('Dismiss')}
+            </button>
+          )}
         </div>
       )}
-    </div>
+    </>
   );
 }
 

@@ -523,7 +523,7 @@ def _catalog_query_signature(id_query):
     return compiled.string, compiled.params
 
 
-def _worker_visibility_inputs(show_hidden, select_all):
+def _worker_visibility_inputs(show_hidden):
     """Metadata-side inputs to common_filters that can change in another transaction."""
     if calibre_db.config.config_restricted_column:
         # Custom columns have several storage layouts. Use the canonical
@@ -544,14 +544,14 @@ def _worker_visibility_inputs(show_hidden, select_all):
         if names != [""]:
             inputs.append(select(link.c.book.label("id")).distinct().join(
                 db.Tags, db.Tags.id == link.c.tag).where(db.Tags.name.in_(names)))
-    if select_all:
-        # Pages hydrate every returned ID. Select all also has to notice an
-        # ID disappearing from the catalog without any change to its tags.
-        inputs.append(select(db.Books.id))
     return inputs
 
 
 def _refresh_search_viewer():
+    # ub.session may use a different connection from the catalog. Its own
+    # transaction must not pin the policy refresh to an older app.db snapshot.
+    if ub.session.connection().connection.driver_connection.in_transaction:
+        raise catalog_search_worker.SearchBusy
     viewer = getattr(current_user, "_get_current_object", lambda: current_user)()
     if isinstance(viewer, ub.Anonymous):
         if not viewer.loadSettings():
@@ -1370,7 +1370,8 @@ def list_books():
                 query.session, select(func.count()).select_from(counts.subquery()),
                 id_query.order_by(*order).offset(offset).limit(per_page).statement, request.environ,
                 combined=combined, calibre_db=calibre_db,
-                visibility=_worker_visibility_inputs(show_hidden and tag_path is None, select_all),
+                select_all=select_all,
+                visibility=() if select_all else _worker_visibility_inputs(show_hidden and tag_path is None),
             )
 
         try:

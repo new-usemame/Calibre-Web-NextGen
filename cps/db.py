@@ -173,6 +173,31 @@ def _cross_database_book_id_filter(metadata_session, app_session, values, *, inc
     return Books.id.in_(ids) if include else Books.id.notin_(ids)
 
 
+def _database_file_identity(path):
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    return stat.st_dev, stat.st_ino
+
+
+def _attach_catalog_databases(execute, connection_info, metadata_path, settings_path):
+    # Keep the observation with the physical SQLite connection. The reconnect
+    # monitor can independently advance its pathname baseline without reopening.
+    track = os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1" and not network_share_mode_enabled()
+    paths = {"calibre": metadata_path, "app_settings": settings_path}
+    if track:
+        before = {name: _database_file_identity(path) for name, path in paths.items()}
+    execute("ATTACH DATABASE ? AS calibre", (str(metadata_path),))
+    execute("ATTACH DATABASE ? AS app_settings", (str(settings_path),))
+    if track:
+        attached = {}
+        for name, path in paths.items():
+            identity = _database_file_identity(path)
+            attached[name] = (os.path.abspath(path), identity if identity == before[name] else None)
+        connection_info["catalog_attachments"] = attached
+
+
 def _register_sqlite_udfs(dbapi_connection, _connection_record):
     """Register Python UDFs (lower, uuid4, title_sort) once per SQLite
     connection — installed as a SQLAlchemy ``connect`` event listener.
@@ -1484,8 +1509,7 @@ class CalibreDB:
                         _register_sqlite_udfs(dbapi_connection, connection_record)
                         cur = dbapi_connection.cursor()
                         try:
-                            cur.execute("ATTACH DATABASE ? AS calibre", (_dbpath,))
-                            cur.execute("ATTACH DATABASE ? AS app_settings", (_app_db_path,))
+                            _attach_catalog_databases(cur.execute, connection_record.info, _dbpath, _app_db_path)
                             cur.execute("PRAGMA busy_timeout=60000")
                         finally:
                             cur.close()
@@ -1541,8 +1565,7 @@ class CalibreDB:
                                                poolclass=StaticPool)
                     event.listen(cls.engine, "connect", _register_sqlite_udfs)
                     with cls.engine.begin() as connection:
-                        connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
-                        connection.execute(text("attach database '{}' as app_settings;".format(app_db_path)))
+                        _attach_catalog_databases(connection.exec_driver_sql, connection.info, dbpath, app_db_path)
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
@@ -1618,6 +1641,7 @@ class CalibreDB:
                     conn.rollback()
                     log.warning("Book metadata edit tracking is unavailable", exc_info=True)
 
+            attached = conn.info.get("catalog_attachments", {}).get("calibre")
             # With NullPool (DESKTOP_COMPAT_MODE) the setup connection is not the
             # shared persistent connection — close it so the file lock is released
             # before normal request handling begins.
@@ -1630,6 +1654,10 @@ class CalibreDB:
             try:
                 st = os.stat(dbpath)
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
+                if attached:
+                    # If the path changed during ATTACH, force the monitor to
+                    # reopen once it settles. The worker rejects that connection.
+                    cls._metadata_db_identity = attached[1] or (0, 0)
                 cls._metadata_db_content = (st.st_size, st.st_mtime_ns)
                 cls._metadata_db_path = dbpath
             except OSError:
@@ -1676,9 +1704,11 @@ class CalibreDB:
                 cls._metadata_db_content = content
                 cls._replacement_candidate = None
                 return False
-            if content == cls._metadata_db_content:
-                # Same bytes under a new inode number: SMB mounts with
-                # noserverino renumber files the client re-looks-up.
+            worker_needs_reopen = (os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1"
+                                   and not network_share_mode_enabled())
+            if content == cls._metadata_db_content and not worker_needs_reopen:
+                # SMB noserverino can renumber an unchanged file. On the local
+                # worker path only a reopen establishes the new attachment.
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
                 return False
             observation = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
@@ -1990,10 +2020,9 @@ class CalibreDB:
         # Per-user hidden books — fork issue #64. allow_show_hidden=True is the
         # /hidden listing's escape hatch (so users can see + unhide).
         if not allow_show_hidden and not filter_user.is_anonymous:
-            hidden_books = (ub.session.query(ub.UserHiddenBook)
-                            .filter(ub.UserHiddenBook.user_id == int(filter_user.id))
-                            .all())
-            hidden_book_ids = [h.book_id for h in hidden_books]
+            hidden_books = (ub.session.query(ub.UserHiddenBook.book_id)
+                            .filter(ub.UserHiddenBook.user_id == int(filter_user.id)))
+            hidden_book_ids = [book_id for (book_id,) in hidden_books]
             hidden_filter = _cross_database_book_id_filter(
                 self.session, ub.session, hidden_book_ids, include=False
             )

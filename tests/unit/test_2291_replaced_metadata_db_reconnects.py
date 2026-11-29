@@ -14,6 +14,7 @@ snapshot reset still reads the old library. These tests drive the real
 rsync/Syncthing do.
 """
 
+from contextlib import closing
 import os
 import shutil
 import sqlite3
@@ -74,8 +75,11 @@ def _next_request(cdb, app_db):
 
 
 @pytest.fixture
-def library(tmp_path, monkeypatch):
+def library(tmp_path, monkeypatch, request):
     monkeypatch.delenv("DESKTOP_COMPAT_MODE", raising=False)
+    if getattr(request, "param", None):
+        monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+        monkeypatch.setenv("DESKTOP_COMPAT_MODE", str(request.param == "desktop"))
     monkeypatch.delenv("NETWORK_SHARE_MODE", raising=False)
     saved = {name: getattr(db.CalibreDB, name) for name in _CLASS_STATE}
     lib = tmp_path / "library"
@@ -167,3 +171,29 @@ def test_the_same_file_under_a_new_inode_number_does_not_reconnect(library):
 
     assert _next_request(cdb, app_db) is False
     assert db.CalibreDB.engine is engine
+
+
+@pytest.mark.parametrize("library", ["static", "desktop"], indirect=True)
+def test_worker_reconnects_after_same_size_and_mtime_replacement(library):
+    lib, app_db, cdb = library
+    path = os.path.join(lib, "metadata.db")
+    # Start with a settled, checkpointed file. The new library fits in the
+    # same pages, and a sync tool preserves the timestamps.
+    cdb.session.execute(db.text("PRAGMA calibre.wal_checkpoint(TRUNCATE)"))
+    past = time.time() - 60
+    os.utime(path, (past, past))
+    assert _next_request(cdb, app_db) is False
+    staged = os.path.join(lib, ".metadata.db.copy")
+    shutil.copyfile(path, staged)
+    with closing(sqlite3.connect(staged)) as conn, conn:
+        conn.execute("PRAGMA journal_mode=DELETE")
+        conn.execute("UPDATE books SET title = 'Replaced Book'")
+    shutil.copystat(path, staged)
+    assert os.stat(path).st_size == os.stat(staged).st_size
+    os.replace(staged, path)
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Replaced Book"]
+    opened_path, opened_id = cdb.session.connection().info["catalog_attachments"]["calibre"]
+    assert opened_path == path
+    assert opened_id == (os.stat(path).st_dev, os.stat(path).st_ino)

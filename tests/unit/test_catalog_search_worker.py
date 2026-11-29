@@ -30,13 +30,16 @@ def search(tmp_path, monkeypatch):
     app_engine = create_engine(f"sqlite:///{app_path}")
     ub.Base.metadata.create_all(app_engine, tables=[
         ub.User.__table__, ub.ArchivedBook.__table__, ub.ReadBook.__table__, ub.UserHiddenBook.__table__,
+        ub.UserLibraryBook.__table__,
     ])
     app_engine.dispose()
 
+    (tmp_path / "metadata.db").touch()
     engine = create_engine("sqlite://")
     with engine.begin() as conn:
-        conn.exec_driver_sql("ATTACH DATABASE ? AS calibre", (str(tmp_path / "metadata.db"),))
-        conn.exec_driver_sql("ATTACH DATABASE ? AS app_settings", (str(app_path),))
+        with monkeypatch.context() as enabled:
+            enabled.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+            db._attach_catalog_databases(conn.exec_driver_sql, conn.info, tmp_path / "metadata.db", app_path)
         db._register_sqlite_udfs(conn.connection, None)
         db.Base.metadata.create_all(conn.execution_options(schema_translate_map={None: "calibre"}))
 
@@ -163,14 +166,14 @@ def test_search_rejects_results_across_metadata_replacement(search, monkeypatch,
     monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
     read = worker._read
 
-    def replace_before_worker_opens(paths, *args):
-        live = Path(paths["calibre"])
+    def replace_before_worker_opens(source, *args):
+        live = Path(source.attachments["calibre"][0])
         replacement = tmp_path / "replacement.db"
         shutil.copyfile(live, replacement)
         with sqlite3.connect(replacement) as conn:
             conn.execute("DELETE FROM books WHERE id <> 4")
         replacement.replace(live)
-        return read(paths, *args)
+        return read(source, *args)
 
     monkeypatch.setattr(worker, "_read", replace_before_worker_opens)
     response = search(select_all=1)
@@ -354,3 +357,110 @@ def test_custom_column_visibility_rechecked_after_commit(search, worker_counts, 
     assert response.status_code == 200
     assert response.json == {"total": 1, "ids": [2]}
     assert len(worker_counts) == 2
+
+
+@pytest.mark.parametrize("source", ["calibre", "app_settings"])
+def test_select_all_rechecks_the_actual_filter(search, worker_counts, tmp_path, commit_after_read, source):
+    # Both filters keep exactly the same SQL text and binds across the change.
+    if source == "calibre":
+        with sqlite3.connect(tmp_path / "metadata.db") as conn:
+            conn.execute("INSERT INTO tags (id, name) VALUES (1, 'shelf')")
+            conn.executemany("INSERT INTO books_tags_link (book, tag) VALUES (?, 1)", [(1,), (2,)])
+        commit_after_read("metadata.db", "DELETE FROM books_tags_link WHERE book = 1")
+        params = {"tag": 1}
+    else:
+        for book_id in (1, 2):
+            ub.session.add(ub.ReadBook(user_id=1, book_id=book_id, read_status=ub.ReadBook.STATUS_FINISHED))
+        ub.session.commit()
+        commit_after_read("app.db", "UPDATE book_read_link SET read_status = 0 WHERE book_id = 1")
+        params = {"filter": "read"}
+
+    response = search(select_all=1, **params)
+    assert response.status_code == 200
+    assert response.json == {"total": 1, "ids": [2]}
+
+
+@pytest.mark.parametrize("select_all", [False, True])
+def test_hidden_book_id_is_read_from_current_row(search, worker_counts, commit_after_read, select_all):
+    # A row held by the app session can be stale after another writer reuses
+    # its primary key. Reload the projected book ID when rebuilding the filter.
+    retained = ub.session.query(ub.UserHiddenBook).one()
+    assert retained.book_id == 5
+    commit_after_read("app.db", "UPDATE user_hidden_book SET book_id = 1 WHERE id = ?", (retained.id,))
+    response = search(select_all=int(select_all))
+    assert response.status_code == 200
+    assert response.json["total"] == 4
+    assert response.json["ids" if select_all else "items"] == ([5, 3, 2, 4] if select_all else [5, 3])
+
+
+@pytest.mark.parametrize("select_all", [False, True])
+def test_membership_revoked_during_selection(search, worker_counts, commit_after_read, monkeypatch, select_all):
+    monkeypatch.setattr(db.current_user, "has_own_library", True)
+    ub.session.add_all([ub.UserLibraryBook(user_id=1, book_id=i) for i in (1, 2)])
+    ub.session.commit()
+    commit_after_read("app.db", "DELETE FROM user_library_book WHERE user_id = 1 AND book_id = 1")
+    response = search(select_all=int(select_all))
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["ids" if select_all else "items"] == [2]
+
+
+def test_pinned_request_snapshot_cannot_certify_a_selection(search, worker_counts):
+    conn = ub.session.connection()
+    conn.exec_driver_sql("BEGIN")
+    try:
+        conn.exec_driver_sql("SELECT id FROM calibre.books").all()
+        response = search(select_all=1)
+        assert response.status_code == 503
+        assert response.headers["Retry-After"] == "1"
+    finally:
+        ub.session.rollback()
+
+
+@pytest.mark.parametrize("when", ["before_selection", "during_response"])
+def test_request_attachment_survives_monitor_baseline_change(search, worker_counts, monkeypatch, tmp_path, when):
+    from cps.api import books
+
+    def replace():
+        path = tmp_path / "metadata.db"
+        staged = tmp_path / "next.db"
+        shutil.copy2(path, staged)
+        staged.replace(path)
+        # The monitor's pathname observation advances while the old handle lives.
+        books.calibre_db._metadata_db_identity = db._database_file_identity(path)
+
+    if when == "before_selection":
+        replace()
+    else:
+        render = books._selection_response
+
+        def render_then_swap(*args):
+            result = render(*args)
+            replace()
+            return result
+
+        monkeypatch.setattr(books, "_selection_response", render_then_swap)
+    response = search(select_all=1)
+    assert response.status_code == 503
+    assert "ids" not in response.json
+    assert response.headers["Retry-After"] == "1"
+
+
+def test_change_during_select_all_verification_is_observed(search, worker_counts, commit_after_read,
+                                                          monkeypatch, tmp_path):
+    # An unrelated commit triggers verification. A second writer changes the
+    # selection immediately after the verifier reads it.
+    commit_after_read("metadata.db", "UPDATE books SET has_cover = 1 - has_cover WHERE id = 1")
+    verify = worker._read_selection
+
+    def remove_after_verify(*args):
+        ids = verify(*args)
+        monkeypatch.setattr(worker, "_read_selection", verify)
+        with sqlite3.connect(tmp_path / "metadata.db") as conn:
+            conn.execute("DELETE FROM books WHERE id = 2")
+        return ids
+
+    monkeypatch.setattr(worker, "_read_selection", remove_after_verify)
+    response = search(select_all=1)
+    assert response.status_code == 200
+    assert response.json == {"ids": [1, 3, 4], "total": 3}

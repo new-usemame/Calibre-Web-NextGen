@@ -10,7 +10,7 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
 
-from ..db import _register_sqlite_udfs
+from ..db import _database_file_identity, _register_sqlite_udfs
 from ..sqlite_utils import network_share_mode_enabled
 
 
@@ -41,17 +41,29 @@ _admission = None
 _running = None
 
 
+@dataclass(frozen=True)
+class _CatalogSource:
+    attachments: dict[str, tuple[str, tuple[int, int] | None]]
+
+    def check(self):
+        for path, identity in self.attachments.values():
+            if identity is None or _database_file_identity(path) != identity:
+                raise SearchBusy
+
+
 @contextmanager
-def _reader(paths):
+def _reader(source):
     # The production engine uses StaticPool. Borrowing it here would still
     # block unrelated reads on its serialized SQLite connection.
     engine = create_engine("sqlite:///file::memory:?uri=true", poolclass=NullPool)
     try:
         with engine.connect() as conn:
             _register_sqlite_udfs(conn.connection, None)
-            for schema in ("calibre", "app_settings"):
+            source.check()
+            for schema, (path, _) in source.attachments.items():
                 conn.exec_driver_sql("ATTACH DATABASE ? AS " + schema,
-                                     (Path(paths[schema]).as_uri() + "?mode=ro",))
+                                     (Path(path).as_uri() + "?mode=ro",))
+            source.check()
             conn.exec_driver_sql("PRAGMA query_only = ON")
             conn.exec_driver_sql("BEGIN")
             yield conn
@@ -72,8 +84,8 @@ def _visibility_digest(conn, visibility):
     return signatures
 
 
-def _read(paths, count, page, combined, visibility):
-    with _reader(paths) as conn:
+def _read(source, count, page, combined, visibility):
+    with _reader(source) as conn:
         snapshot = _visibility_digest(conn, visibility or ())
         if combined is not None:
             rows = conn.execute(combined).all()
@@ -84,17 +96,14 @@ def _read(paths, count, page, combined, visibility):
         return conn.execute(count).scalar_one(), conn.execute(page).scalars().all(), snapshot
 
 
-def _read_visibility(paths, visibility):
-    with _reader(paths) as conn:
+def _read_visibility(source, visibility):
+    with _reader(source) as conn:
         return _visibility_digest(conn, visibility)
 
 
-def _file_identity(path):
-    try:
-        info = os.stat(path)
-    except OSError as exc:
-        raise SearchBusy from exc
-    return (info.st_dev, info.st_ino) if info.st_ino else None
+def _read_selection(source, page):
+    with _reader(source) as conn:
+        return conn.execute(page).scalars().all()
 
 
 def _data_version(connection, schema):
@@ -105,7 +114,7 @@ def _data_version(connection, schema):
             connection.exec_driver_sql("SELECT total_changes()").scalar_one())
 
 
-def select_page(session, count, page, environ, *, combined=None, calibre_db=None, visibility=None):
+def select_page(session, count, page, environ, *, combined=None, calibre_db=None, visibility=None, select_all=False):
     try:
         from gevent.lock import BoundedSemaphore
         from gevent.pywsgi import Input
@@ -125,34 +134,28 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
     if not paths.get("calibre") or not paths.get("app_settings"):
         return None
 
-    identities = {paths[schema]: _file_identity(paths[schema]) for schema in ("calibre", "app_settings")}
-    if None in identities.values():
-        return None
-
     if catalog_engine is not None and catalog_engine is not engine:
         raise SearchBusy
-    if calibre_db is not None:
-        opened_path = calibre_db._metadata_db_path
-        if (catalog_engine is engine or (opened_path and
-                os.path.realpath(opened_path) == os.path.realpath(paths["calibre"]))):
-            opened_identity = calibre_db._metadata_db_identity
-            if not opened_identity or not opened_identity[1]:
-                return None
-            # PRAGMA database_list reports a filename, even if the live SQLite
-            # handle still has the previous inode open after an atomic rename.
-            if identities[paths["calibre"]] != opened_identity:
-                raise SearchBusy
-            if opened_path:
-                identities[opened_path] = opened_identity
+    attachments = connection.info.get("catalog_attachments")
+    if not attachments:
+        # Connections opened without the experiment have no attachment proof.
+        return None
+    if any(identity is not None and not identity[1] for _, identity in attachments.values()):
+        # Filesystems without a usable inode can only serve this search inline.
+        return None
+    source = _CatalogSource(attachments)
+    driver = connection.connection.driver_connection
 
     def check_source():
+        # An explicit SQLite transaction can pin data_version to an old snapshot.
         if (session.bind is not bind or engine.pool is not pool
+                or session.connection().connection.driver_connection is not driver
+                or driver.in_transaction
                 or (calibre_db is not None and (
                     calibre_db.session is not session or calibre_db.engine is not catalog_engine
                     or calibre_db.session_factory is not catalog_factory))):
             raise SearchBusy
-        if any(_file_identity(path) != identity for path, identity in identities.items()):
-            raise SearchBusy
+        source.check()
 
     check_source()
     global _pool, _admission, _running
@@ -172,12 +175,25 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
         with _running:
             check_source()
 
+            def selection_version():
+                conn = session.connection()
+                return (_data_version(conn, "calibre"), _data_version(conn, "app_settings"))
+
             def metadata_version():
                 return _data_version(session.connection(), "calibre") if visibility else None
 
-            observed = metadata_version()
+            observed = selection_version() if select_all else metadata_version()
             try:
-                total, ids, snapshot = _pool.apply(_read, (paths, count, page, combined, visibility))
+                total, ids, snapshot = _pool.apply(_read, (source, count, page, combined, visibility))
+                if select_all:
+                    # Both databases participate in the selection. A write can
+                    # change the result of a JOIN without changing its SQL or
+                    # binds. Verify the complete ordered selection in that case.
+                    latest = selection_version()
+                    if latest != observed and _pool.apply(_read_selection, (source, page)) != ids:
+                        return SearchPage(total, ids, lambda: False, check_source)
+                    return SearchPage(total, ids, lambda: selection_version() == latest, check_source)
+
                 # Compare access in a fresh transaction only when a writer
                 # committed. Two short checks tolerate another write during
                 # verification without letting churn monopolize this slot.
@@ -186,7 +202,7 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
                     if observed == latest:
                         break
                     observed = latest
-                    if _pool.apply(_read_visibility, (paths, visibility)) != snapshot:
+                    if _pool.apply(_read_visibility, (source, visibility)) != snapshot:
                         return SearchPage(total, ids, lambda: False, check_source)
 
                 # The handler refreshes the viewer and their materialized

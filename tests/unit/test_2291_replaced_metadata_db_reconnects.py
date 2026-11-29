@@ -39,7 +39,7 @@ CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, data
 _CLASS_STATE = ("_init", "engine", "config", "session_factory", "_desktop_compat",
                 "book_metadata_edits_available",
                 "_metadata_db_path", "_metadata_db_identity", "_metadata_db_content",
-                "_replacement_checked_at", "_replacement_candidate")
+                "_replacement_checked_at", "_replacement_candidate", "_metadata_db_wal", "_retired_wal_identity")
 
 
 def _write_library(path, titles):
@@ -197,3 +197,89 @@ def test_worker_reconnects_after_same_size_and_mtime_replacement(library):
     opened_path, opened_id = cdb.session.connection().info["catalog_attachments"]["calibre"]
     assert opened_path == path
     assert opened_id == (os.stat(path).st_dev, os.stat(path).st_ino)
+
+
+@pytest.mark.parametrize("library", ["static"], indirect=True)
+def test_old_wal_frames_do_not_follow_main_file_replacement(library):
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old WAL title'"))
+    cdb.session.commit()
+    assert os.stat(os.path.join(lib, "metadata.db-wal")).st_size > 0
+    _sync_over(lib, ["Replacement title"])
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Replacement title"]
+
+
+def test_reconnect_failure_does_not_acknowledge_an_unopened_file(library, monkeypatch):
+    lib, app_db, cdb = library
+    _sync_over(lib, ["Arrived after gap"])
+    with monkeypatch.context() as patch:
+        patch.setattr(db.CalibreDB, "_reconnect", lambda *args: None)
+        assert not _next_request(cdb, app_db)
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Arrived after gap"]
+
+
+@pytest.mark.parametrize("library", ["static"], indirect=True)
+def test_old_wal_reader_delays_adoption_without_losing_frames(library):
+    lib, app_db, cdb = library
+    with closing(sqlite3.connect(os.path.join(lib, "metadata.db"))) as reader:
+        reader.execute("BEGIN")
+        reader.execute("SELECT title FROM books").fetchall()
+        cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Retained WAL title'"))
+        cdb.session.commit()
+        _sync_over(lib, ["Fresh library"])
+        assert not _next_request(cdb, app_db)
+        assert _titles(cdb) == ["Retained WAL title"]
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Fresh library"]
+
+
+@pytest.mark.parametrize("library", ["desktop"], indirect=True)
+def test_rollback_writer_delays_adoption_until_rollback(library):
+    lib, app_db, cdb = library
+    with closing(sqlite3.connect(os.path.join(lib, "metadata.db"))) as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        writer.execute("UPDATE books SET title = 'Uncommitted'")
+        _sync_over(lib, ["Replacement"])
+        assert not _next_request(cdb, app_db)
+        writer.rollback()
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Replacement"]
+
+
+@pytest.mark.parametrize("library", ["static"], indirect=True)
+def test_empty_wal_with_uncommitted_writer_is_not_retired(library):
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("PRAGMA calibre.wal_checkpoint(TRUNCATE)")).all()
+    with closing(sqlite3.connect(os.path.join(lib, "metadata.db"))) as writer:
+        writer.execute("UPDATE books SET title = 'Late old commit'")
+        assert os.stat(os.path.join(lib, "metadata.db-wal")).st_size == 0
+        _sync_over(lib, ["Replacement"])
+        assert not _next_request(cdb, app_db)
+        writer.commit()
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Replacement"]
+
+
+@pytest.mark.parametrize("library", ["static"], indirect=True)
+def test_file_disappears_inside_real_reconnect_then_returns(library, monkeypatch):
+    lib, app_db, cdb = library
+    path = os.path.join(lib, "metadata.db")
+    staged = path + ".returning"
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old WAL title'"))
+    cdb.session.commit()
+    _sync_over(lib, ["Recovered"])
+    original = db.CalibreDB.setup_db
+
+    def missing_during_setup(*args):
+        os.replace(path, staged)
+        return original(*args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db.CalibreDB, "setup_db", missing_during_setup)
+        db.CalibreDB._replacement_checked_at = None
+        assert not db.CalibreDB.reconnect_if_metadata_db_replaced(app_db)
+    os.replace(staged, path)
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Recovered"]

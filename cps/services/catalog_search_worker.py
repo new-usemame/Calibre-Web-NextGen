@@ -1,6 +1,7 @@
 """Select catalog search IDs on private, read-only SQLite connections under gevent."""
 import hashlib
 import os
+import sqlite3
 import struct
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import create_engine
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import NullPool
 
 from ..db import _database_file_identity, _register_sqlite_udfs
@@ -52,21 +54,31 @@ class _CatalogSource:
 
 
 @contextmanager
-def _reader(source):
+def _reader(source, *, snapshot=True):
     # The production engine uses StaticPool. Borrowing it here would still
     # block unrelated reads on its serialized SQLite connection.
     engine = create_engine("sqlite:///file::memory:?uri=true", poolclass=NullPool)
     try:
         with engine.connect() as conn:
             _register_sqlite_udfs(conn.connection, None)
+            if not snapshot:
+                conn.exec_driver_sql("PRAGMA busy_timeout = 0")
             source.check()
             for schema, (path, _) in source.attachments.items():
                 conn.exec_driver_sql("ATTACH DATABASE ? AS " + schema,
                                      (Path(path).as_uri() + "?mode=ro",))
             source.check()
             conn.exec_driver_sql("PRAGMA query_only = ON")
-            conn.exec_driver_sql("BEGIN")
+            if snapshot:
+                conn.exec_driver_sql("BEGIN")
             yield conn
+    except OperationalError as exc:
+        # A file can be unavailable just for ATTACH, even if its pathname
+        # is back by the time the final identity check runs.
+        code = getattr(exc.orig, "sqlite_errorcode", 0)
+        if code & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED, sqlite3.SQLITE_CANTOPEN):
+            raise SearchBusy from exc
+        raise
     finally:
         engine.dispose()
 
@@ -107,14 +119,13 @@ def _read_selection(source, page):
 
 
 def _data_version(connection, schema):
-    # data_version sees other connections' commits. total_changes also covers
-    # writes through CalibreDB's shared SQLite connection.
-    return (connection.connection.driver_connection,
-            connection.exec_driver_sql(f"PRAGMA {schema}.data_version").scalar_one(),
-            connection.exec_driver_sql("SELECT total_changes()").scalar_one())
+    # Read on a dedicated observer outside any transaction. On the writing
+    # connection data_version misses its own commits, and total_changes moves
+    # at statement execution, potentially well before COMMIT.
+    return connection.exec_driver_sql(f"PRAGMA {schema}.data_version").scalar_one()
 
 
-def select_page(session, count, page, environ, *, combined=None, calibre_db=None, visibility=None, select_all=False):
+def select_page(session, count, page, environ, *, combined=None, calibre_db=None, visibility=None, select_all=False, resources=None):
     try:
         from gevent.lock import BoundedSemaphore
         from gevent.pywsgi import Input
@@ -175,12 +186,13 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
         with _running:
             check_source()
 
+            conn = resources.enter_context(_reader(source, snapshot=False))
+
             def selection_version():
-                conn = session.connection()
                 return (_data_version(conn, "calibre"), _data_version(conn, "app_settings"))
 
             def metadata_version():
-                return _data_version(session.connection(), "calibre") if visibility else None
+                return _data_version(conn, "calibre") if visibility else None
 
             observed = selection_version() if select_all else metadata_version()
             try:
@@ -207,11 +219,11 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
 
                 # The handler refreshes the viewer and their materialized
                 # predicates after this point. Cover that read and serialization.
-                app_version = _data_version(session.connection(), "app_settings")
+                app_version = _data_version(conn, "app_settings")
 
                 def visibility_current():
                     return (observed == metadata_version()
-                            and app_version == _data_version(session.connection(), "app_settings"))
+                            and app_version == _data_version(conn, "app_settings"))
 
                 return SearchPage(total, ids, visibility_current, check_source)
             finally:

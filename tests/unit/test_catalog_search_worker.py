@@ -464,3 +464,42 @@ def test_change_during_select_all_verification_is_observed(search, worker_counts
     response = search(select_all=1)
     assert response.status_code == 200
     assert response.json == {"ids": [1, 3, 4], "total": 3}
+
+
+@pytest.mark.parametrize("commit", [True, False])
+def test_serving_connection_finishes_transaction_during_verification(
+        search, worker_counts, monkeypatch, tmp_path, commit):
+    from gevent.threadpool import ThreadPool
+    apply = ThreadPool.apply
+
+    def interleave(pool, fn, *args, **kwargs):
+        result = apply(pool, fn, *args, **kwargs)
+        if fn is worker._read:
+            # Force verification, then stage a change on the serving handle.
+            with sqlite3.connect(tmp_path / "metadata.db") as writer:
+                writer.execute("UPDATE books SET has_cover = 1 - COALESCE(has_cover, 0) WHERE id = 4")
+            ub.session.connection().exec_driver_sql("DELETE FROM calibre.books WHERE id = 1")
+        elif fn is worker._read_selection:
+            monkeypatch.setattr(ThreadPool, "apply", apply)
+            if commit:
+                ub.session.commit()
+            else:
+                ub.session.rollback()
+        return result
+
+    monkeypatch.setattr(ThreadPool, "apply", interleave)
+    response = search(select_all=1)
+    assert response.status_code == 200
+    expected = [3, 2, 4] if commit else [1, 3, 2, 4]
+    assert response.json == {"ids": expected, "total": len(expected)}
+
+
+def test_observer_retries_when_an_attachment_is_exclusively_locked(search, tmp_path):
+    conn = ub.session.connection()
+    source = worker._CatalogSource(conn.info["catalog_attachments"])
+    with sqlite3.connect(tmp_path / "metadata.db", timeout=0) as writer:
+        writer.execute("BEGIN EXCLUSIVE")
+        with pytest.raises(worker.SearchBusy), worker._reader(source, snapshot=False) as observer:
+            worker._data_version(observer, "calibre")
+    with worker._reader(source, snapshot=False) as observer:
+        assert worker._data_version(observer, "calibre") > 0

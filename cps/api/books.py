@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Catalog endpoints for /api/v1."""
+from contextlib import ExitStack
 import csv
 import io
 import json
@@ -1354,7 +1355,7 @@ def list_books():
                 return _selection_response(ids, total)
             return render_entries(query.order_by(*order).offset(offset).limit(per_page).all(), total)
 
-        def select_worker_page(query):
+        def select_worker_page(query, resources):
             id_query = query.with_entities(db.Books.id)
             counts = id_query.order_by(None).distinct()
             combined = None
@@ -1370,7 +1371,7 @@ def list_books():
                 query.session, select(func.count()).select_from(counts.subquery()),
                 id_query.order_by(*order).offset(offset).limit(per_page).statement, request.environ,
                 combined=combined, calibre_db=calibre_db,
-                select_all=select_all,
+                select_all=select_all, resources=resources,
                 visibility=() if select_all else _worker_visibility_inputs(show_hidden and tag_path is None),
             )
 
@@ -1384,31 +1385,32 @@ def list_books():
             # churn gets the same retryable response as a full worker.
             original_viewer = (current_user.id, current_user.is_anonymous)
             for attempt in range(2):
-                signature = _catalog_query_signature(query.with_entities(db.Books.id))
-                worker_page = select_worker_page(query)
-                if worker_page is None:
-                    if attempt:
-                        raise catalog_search_worker.SearchBusy
-                    return render_inline(query)
-                with worker_page.validate_source():
-                    _refresh_search_viewer()
-                    if (current_user.id, current_user.is_anonymous) != original_viewer:
-                        raise catalog_search_worker.SearchBusy
-                    query = build_query()
-                    if (not worker_page.visibility_current() or signature
-                            != _catalog_query_signature(query.with_entities(db.Books.id))):
-                        continue
-                    if select_all:
-                        response = _selection_response(worker_page.ids, worker_page.total)
-                    else:
-                        ids = worker_page.ids
-                        rows = query.filter(db.Books.id.in_(ids)).all() if ids else []
-                        by_id = {row.Books.id: row for row in rows}
-                        if len(by_id) != len(ids):
+                with ExitStack() as resources:
+                    signature = _catalog_query_signature(query.with_entities(db.Books.id))
+                    worker_page = select_worker_page(query, resources)
+                    if worker_page is None:
+                        if attempt:
+                            raise catalog_search_worker.SearchBusy
+                        return render_inline(query)
+                    with worker_page.validate_source():
+                        _refresh_search_viewer()
+                        if (current_user.id, current_user.is_anonymous) != original_viewer:
+                            raise catalog_search_worker.SearchBusy
+                        query = build_query()
+                        if (not worker_page.visibility_current() or signature
+                                != _catalog_query_signature(query.with_entities(db.Books.id))):
                             continue
-                        if show_hidden:
-                            hidden_ids = _hidden_book_ids()
-                        response = render_entries([by_id[i] for i in ids], worker_page.total)
+                        if select_all:
+                            response = _selection_response(worker_page.ids, worker_page.total)
+                        else:
+                            ids = worker_page.ids
+                            rows = query.filter(db.Books.id.in_(ids)).all() if ids else []
+                            by_id = {row.Books.id: row for row in rows}
+                            if len(by_id) != len(ids):
+                                continue
+                            if show_hidden:
+                                hidden_ids = _hidden_book_ids()
+                            response = render_entries([by_id[i] for i in ids], worker_page.total)
                     if worker_page.visibility_current():
                         return response
                     _refresh_search_viewer()

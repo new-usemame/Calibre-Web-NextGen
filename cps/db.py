@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
+from contextlib import ExitStack
 import os
 import re
 import json
@@ -12,7 +13,7 @@ import threading
 from datetime import datetime, timezone
 from urllib.parse import quote
 import unidecode
-from weakref import WeakSet, WeakKeyDictionary
+from weakref import WeakSet, WeakKeyDictionary, ref
 from uuid import uuid4
 import time
 import sqlite3
@@ -53,6 +54,65 @@ from .unicode_collation import unicode_initial, unicode_sort_key
 from .services.restriction_columns import restriction_predicate
 
 log = logger.create()
+
+
+def _retire_replaced_wal(path, old_wal, retired_wal):
+    """Checkpoint the displaced main file through its original SQLite handle."""
+    # A rollback-journal writer may also be in flight. PERSIST leaves a
+    # zero header when cold. Leave a live or ambiguous journal to its owner.
+    try:
+        with open(path + "-journal", "rb") as journal:
+            if any(journal.read(28)):
+                return False
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return False
+    wal = path + "-wal"
+    try:
+        stat = os.stat(wal)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    # A reopen can fail after the old SQLite handle was closed. Its
+    # checkpointed, empty WAL needs no second checkpoint on the next tick.
+    if stat.st_ino and retired_wal == (stat.st_dev, stat.st_ino) and stat.st_size == 0:
+        return True
+    if old_wal is None:
+        return False
+    handle, wal_id, shm_id = old_wal
+    driver = handle()
+    if (driver is None or not wal_id or not wal_id[1] or not shm_id or not shm_id[1]
+            or _database_file_identity(wal) != wal_id or _database_file_identity(path + "-shm") != shm_id):
+        return False
+    # Never wait for a concurrent SQLite user on the request thread. Leave
+    # the original connection intact and try again on the next monitor tick.
+    try:
+        if driver.in_transaction:
+            return False
+        timeout = driver.execute("PRAGMA busy_timeout").fetchone()[0]
+        driver.execute("PRAGMA busy_timeout=0")
+        try:
+            # Even a zero-length WAL can have an uncommitted writer. Acquire
+            # exclusive ownership before retiring it. SQLite keeps the lock
+            # on the displaced library until this connection closes.
+            driver.execute("PRAGMA calibre.locking_mode=EXCLUSIVE")
+            driver.execute("BEGIN EXCLUSIVE")
+            driver.commit()
+            busy, _, _ = driver.execute("PRAGMA calibre.wal_checkpoint(TRUNCATE)").fetchone()
+            retired = not busy and os.stat(wal).st_size == 0
+            if not retired:
+                driver.execute("PRAGMA calibre.locking_mode=NORMAL")
+            return retired
+        except (sqlite3.Error, OSError):
+            driver.rollback()
+            driver.execute("PRAGMA calibre.locking_mode=NORMAL")
+            raise
+        finally:
+            driver.execute(f"PRAGMA busy_timeout={timeout}")
+    except (sqlite3.Error, OSError):
+        return False
 
 
 class FilteredBookVisibilityUnavailable(RuntimeError):
@@ -1092,6 +1152,8 @@ class CalibreDB:
     # The metadata.db this process opened, as (path, (st_dev, st_ino)). A sync tool
     # that swaps in a new file leaves the open connection on the old one (#2291).
     _metadata_db_path = None
+    _metadata_db_wal = None
+    _retired_wal_identity = None
     _metadata_db_identity = None
     _metadata_db_content = None
     _replacement_checked_at = None
@@ -1642,6 +1704,12 @@ class CalibreDB:
                     log.warning("Book metadata edit tracking is unavailable", exc_info=True)
 
             attached = conn.info.get("catalog_attachments", {}).get("calibre")
+            cls._retired_wal_identity = None
+            cls._metadata_db_wal = None
+            if not desktop_compat:
+                cls._metadata_db_wal = (ref(conn.connection.driver_connection),
+                                        _database_file_identity(dbpath + "-wal"),
+                                        _database_file_identity(dbpath + "-shm"))
             # With NullPool (DESKTOP_COMPAT_MODE) the setup connection is not the
             # shared persistent connection — close it so the file lock is released
             # before normal request handling begins.
@@ -1651,6 +1719,7 @@ class CalibreDB:
                 except Exception:
                     pass
 
+            cls._metadata_db_path = dbpath
             try:
                 st = os.stat(dbpath)
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
@@ -1659,9 +1728,8 @@ class CalibreDB:
                     # reopen once it settles. The worker rejects that connection.
                     cls._metadata_db_identity = attached[1] or (0, 0)
                 cls._metadata_db_content = (st.st_size, st.st_mtime_ns)
-                cls._metadata_db_path = dbpath
             except OSError:
-                cls._metadata_db_identity = None
+                cls._metadata_db_identity = (0, 0)
             cls._replacement_candidate = None
 
             cls._init = True
@@ -1717,14 +1785,28 @@ class CalibreDB:
             if not settled:
                 cls._replacement_candidate = observation
                 return False
-            log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
-                     "reconnecting to the new file", path)
-            cls._reconnect(cls.config, app_db_path)
-            if cls._metadata_db_identity != observation[:2]:
-                # setup_db could not open the new file and logged why. Stop
-                # retrying this file every interval; a later swap is new work.
-                cls._metadata_db_identity = observation[:2]
-            return True
+            with ExitStack() as locks:
+                if not cls._reconnect_lock.acquire(blocking=False):
+                    return False
+                locks.callback(cls._reconnect_lock.release)
+                # Keep serving-thread and background writes on the old handle
+                # excluded through its close, including the post-checkpoint gap.
+                if cls._metadata_db_wal:
+                    driver = cls._metadata_db_wal[0]()
+                    if driver is not None:
+                        if not driver._cwa_sqlite_lock.acquire(blocking=False):
+                            return False
+                        locks.callback(driver._cwa_sqlite_lock.release)
+                if not _retire_replaced_wal(path, cls._metadata_db_wal, cls._retired_wal_identity):
+                    return False
+                if cls._metadata_db_wal:
+                    cls._retired_wal_identity = cls._metadata_db_wal[1]
+                log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
+                         "reconnecting to the new file", path)
+                cls._reconnect(cls.config, app_db_path)
+                # Only setup_db can attest that it opened the replacement. If
+                # the file disappeared mid-reconnect, keep the next tick eligible.
+                return cls._metadata_db_identity == observation[:2]
         finally:
             cls._replacement_check_gate.release()
 

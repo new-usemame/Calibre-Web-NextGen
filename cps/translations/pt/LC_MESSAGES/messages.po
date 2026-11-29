@@ -5444,7 +5444,7 @@ msgid ""
 "A one-time full duplicate scan is needed. Use “Scan for duplicates” above to "
 "run it."
 msgstr ""
-"É necessária uma procura completa e única de duplicados. Utiliza “Procurar "
+"É necessária uma verificação completa de duplicados uma única vez. Utiliza “Pesquisar por "
 "duplicados” acima para a executar."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html

@@ -206,3 +206,57 @@ def test_nonroot_runtime_directory_failure_is_not_hidden_by_a_later_success(
 
     assert result.returncode != 0
     assert not later.exists()
+
+
+def _root_squash_path(tmp_path: Path, *, app_user_body: str) -> str:
+    """PATH for a root PID 1 whose `install` is refused, as on a root-squashed share."""
+    path = _fake_root_path(
+        tmp_path, "0", install_body='echo "install: Permission denied" >&2\nexit 1'
+    )
+    _command_stub(tmp_path / "bin", "cwa-as-abc", app_user_body)
+    return path
+
+
+def test_root_runtime_directories_fall_back_to_the_app_user_when_root_is_squashed(
+    tmp_path: Path,
+):
+    """Root-squashed NFS refuses `install -d -o abc`, but the app user can write.
+
+    The directories must still be created so cwa-init does not abort and stop the
+    whole container before any service starts.
+    """
+    paths = [tmp_path / "share" / "converted", tmp_path / "share" / "imported"]
+    env = dict(os.environ, PATH=_root_squash_path(tmp_path, app_user_body='exec "$@"'))
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), *(str(path) for path in paths)],
+        text=True,
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    for path in paths:
+        assert path.is_dir()
+    assert "retrying as the app user" in result.stdout
+
+
+def test_root_runtime_directory_failure_is_reported_when_the_app_user_is_refused_too(
+    tmp_path: Path,
+):
+    blocked = tmp_path / "share" / "converted"
+    later = tmp_path / "share" / "imported"
+    env = dict(os.environ, PATH=_root_squash_path(tmp_path, app_user_body="exit 1"))
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), str(blocked), str(later)],
+        text=True,
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "not writable by the app user" in result.stderr
+    assert not later.exists()

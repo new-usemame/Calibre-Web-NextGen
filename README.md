@@ -440,7 +440,7 @@ Add Shelfmark next to `calibre-web` in the same compose file:
 
 Once Shelfmark is running, open it, choose **Settings → Security → Authentication Method → Calibre-Web Database**, then **Sync from Calibre-Web** to import your users. The [Shelfmark docs](https://github.com/calibrain/shelfmark#readme) cover Prowlarr, qBittorrent, SABnzbd and IRC setup.
 
-> Shelfmark moved to maintenance-only status in May 2026. The v1.3.0 build is stable and its CWA integration is settled, but new feature work has paused. To pin it, use `ghcr.io/calibrain/shelfmark:v1.3.0` instead of `:latest`.
+> Shelfmark is actively developed. Check its [releases page](https://github.com/calibrain/shelfmark/releases) for the current version and what changed.
 
 ---
 

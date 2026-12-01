@@ -352,10 +352,21 @@ def _re_send_shared_place(download_id, *, session, log):
     proof, so it rolls back only its own work (#2688).
     """
     table = ub.KoboDeviceBookDownload.__table__
+    row = None
     try:
         row = session.execute(
             select(table.c.device_id, table.c.book_id).where(table.c.id == download_id)
         ).first()
+        if row is not None:
+            # A KOReader place shared before this KEPUB existed has no span for it.
+            from .kobo_place_gate import convert_waiting_koreader_place
+            convert_waiting_koreader_place(row.device_id, row.book_id, session=session)
+            session.commit()
+    except Exception:
+        session.rollback()
+        log.warning("Could not convert the waiting KOReader place for download %s",
+                    download_id, exc_info=True)
+    try:
         if row is not None:
             from .kobo_place_gate import arm_download_place_nudge
             arm_download_place_nudge(row.device_id, row.book_id, session=session)

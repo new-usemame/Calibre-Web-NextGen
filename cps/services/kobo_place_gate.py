@@ -532,6 +532,83 @@ def arm_download_place_nudge(device_id, book_id, *, session):
     return True
 
 
+def convert_waiting_koreader_place(device_id, book_id, *, session):
+    """Convert the shared KOReader place for the KEPUB a Kobo just downloaded.
+
+    A KOReader XPointer becomes a Kobo span only when the report arrives, and
+    only if the library KEPUB exists then. A KEPUB made later, for example on
+    the first Kobo download, left the shared place with a percentage and no
+    span this Kobo can use, so the download sent no place. Convert the newest
+    KOReader report again, but only while it is still the shared place.
+    Returns whether the shared place changed.
+    """
+    from .. import calibre_db
+    from .koreader_position import KOREADER_LOCATION_TYPE
+    device = session.execute(
+        select(ub.Device.user_id, ub.Device.kind).where(ub.Device.id == int(device_id))
+    ).first()
+    if device is None or device.kind != "kobo" or not gates_enforced(device.user_id):
+        return False
+    state, mark = ub.KoboReadingState, ub.KoboBookmark
+    shared = session.execute(
+        select(mark.id, mark.progress_percent, mark.server_modified_at,
+               mark.span_kepub_identity, mark.shared_from_koreader,
+               mark.location_value, mark.location_source, mark.location_type,
+               mark.content_source_progress_percent)
+        .join(state, mark.kobo_reading_state_id == state.id)
+        .where(state.user_id == device.user_id, state.book_id == int(book_id))
+    ).first()
+    if shared is None or shared.progress_percent is None:
+        return False
+    book = calibre_db.get_book(int(book_id))
+    if book is None:
+        return False
+    _epub, kepub = _book_paths(book)
+    if shared.span_kepub_identity == _readable_kepub_identity(kepub):
+        return False
+    journal = ub.DeviceReadingPosition
+    report = session.execute(
+        select(journal.location_source, journal.location_value,
+               journal.progress_percent, journal.server_modified_at)
+        .join(ub.Device, journal.device_id == ub.Device.id)
+        .where(ub.Device.user_id == device.user_id, ub.Device.kind != "kobo",
+               journal.book_id == int(book_id),
+               journal.location_type == KOREADER_LOCATION_TYPE)
+        .order_by(journal.server_modified_at.desc()).limit(1)
+    ).first()
+    # The shared place must still be this report: the same percentage, and
+    # no later write. Else a newer place from another reader would be lost.
+    if (report is None or report.progress_percent != shared.progress_percent
+            or report.server_modified_at is None or shared.server_modified_at is None
+            or _naive_utc(report.server_modified_at) > _naive_utc(shared.server_modified_at)):
+        return False
+    location, identity = koreader_span(book_id, report.location_source, report.location_value)
+    if location is None:
+        return False
+    values = {"location_value": location.get("Value"),
+              "location_source": location.get("Source"),
+              "location_type": location.get("Type"),
+              "shared_from_koreader": True,
+              "span_kepub_identity": identity}
+    if not shared.shared_from_koreader:
+        # As in write_shared_bookmark: keep the last native Location.
+        values.update(native_location_value=shared.location_value,
+                      native_location_source=shared.location_source,
+                      native_location_type=shared.location_type,
+                      native_progress_percent=shared.progress_percent,
+                      native_content_source_progress_percent=shared.content_source_progress_percent)
+    # The clocks do not move: this is the same report, now with an exact span.
+    result = session.execute(update(mark.__table__).where(
+        mark.id == shared.id,
+        mark.server_modified_at == shared.server_modified_at,
+        mark.progress_percent == shared.progress_percent,
+    ).values(**values))
+    if result.rowcount == 1:
+        log.debug("Kobo download of book %s: converted the waiting KOReader place "
+                  "for the downloaded KEPUB", book_id)
+    return result.rowcount == 1
+
+
 def clear_share_place_nudges(device_id, *, session):
     nudge = ub.KoboSharePlaceNudge.__table__
     return session.execute(nudge.delete().where(

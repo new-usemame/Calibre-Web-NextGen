@@ -36,10 +36,11 @@ async function copyText(value: string): Promise<void> {
 // fetches its library, which registers it here; look again a few times.
 const DEVICE_RECHECK_DELAYS_MS = [8_000, 20_000, 45_000];
 
-export function KoboPairing({ devices, enabled, koreaderEnabled }: {
+export function KoboPairing({ devices, enabled, koreaderEnabled, isAdmin }: {
   devices: Device[];
   enabled: boolean;
   koreaderEnabled: boolean;
+  isAdmin: boolean;
 }) {
   const t = useT();
   const announce = useAnnouncer();
@@ -56,7 +57,7 @@ export function KoboPairing({ devices, enabled, koreaderEnabled }: {
   const seen = latestPairingDevice(devices);
   const mutationError = createToken.error ?? deleteToken.error ?? fullSync.error;
   const configured = !!token.data?.configured && !!token.data.sync_url;
-  const visibility = pairingVisibility(enabled, configured);
+  const visibility = pairingVisibility(enabled, configured, isAdmin);
   const serverUrl = token.data?.server_url
     ?? new URL(apiUrl('/'), window.location.origin).toString().replace(/\/$/, '');
 
@@ -154,6 +155,14 @@ export function KoboPairing({ devices, enabled, koreaderEnabled }: {
               {t("This account can't download books, so its Kobo will be refused when it syncs. An administrator can fix this by turning on Allow Downloads for the account.")}
             </p>
           )}
+          {!enabled && !token.isLoading && (!token.error || token.data) && (
+            <p role="status" className={styles.pairingStatus}>
+              {t('Kobo sync is not enabled on this server.')}{' '}
+              {visibility.disabledSettingsUrl ? (
+                <a href={visibility.disabledSettingsUrl}>{t('Enable Kobo sync in Basic settings')}</a>
+              ) : t('An administrator needs to enable Kobo sync.')}
+            </p>
+          )}
           {token.isLoading ? (
             <p role="status" className={styles.pairingStatus}>{t('Loading pairing details…')}</p>
           ) : token.error && !token.data ? (
@@ -167,9 +176,6 @@ export function KoboPairing({ devices, enabled, koreaderEnabled }: {
             </div>
           ) : visibility.showStockSetup && token.data?.sync_url ? (
             <>
-              {!enabled && (
-                <p role="status" className={styles.pairingStatus}>{t('Kobo sync is not enabled on this server.')}</p>
-              )}
               <div className={styles.pairingUrlBlock}>
                 <p className={styles.pairingLabel}>{t('Stock Kobo sync URL')}</p>
                 <div className={styles.pairingUrlRow}>
@@ -216,9 +222,7 @@ export function KoboPairing({ devices, enabled, koreaderEnabled }: {
                 {createToken.isPending ? t('Generating…') : t('Generate sync URL')}
               </button>
             </div>
-          ) : (
-            <p role="status" className={styles.pairingStatus}>{t('Kobo sync is not enabled on this server.')}</p>
-          )}
+          ) : null}
         </div>
 
         {visibility.showKoreader && (

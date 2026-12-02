@@ -9,28 +9,12 @@ import {
   koboConfigLine, latestPairingDevice, pairingVisibility,
 } from '../lib/koboPairing';
 import { relativeWhen } from '../lib/relativeTime';
+import { copyText } from '../lib/clipboard';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useT } from '../lib/i18n';
 import type { Device } from './DeviceInventory';
 import { KoreaderSetup } from './KoreaderSetup';
 import styles from '../pages/Devices.module.css';
-
-async function copyText(value: string): Promise<void> {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-  const input = document.createElement('textarea');
-  input.value = value;
-  input.setAttribute('readonly', '');
-  input.style.position = 'fixed';
-  input.style.opacity = '0';
-  document.body.appendChild(input);
-  input.select();
-  const copied = document.execCommand('copy');
-  input.remove();
-  if (!copied) throw new Error('copy failed');
-}
 
 // After a code is approved the device signs in within a poll or two and then
 // fetches its library, which registers it here; look again a few times.

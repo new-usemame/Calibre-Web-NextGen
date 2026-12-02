@@ -262,6 +262,8 @@ export interface CustomColumn {
 
 export interface BookDetail {
   id: number;
+  /** Absent on older servers. */
+  uuid?: string | null;
   title: string;
   authors: EntityRef[];
   series: EntityRef | null;

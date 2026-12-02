@@ -25,6 +25,7 @@ env = setmetatable({
             return nameDigest(value)
         end }
         elseif name == 'sync_logic' or name == 'cwng_pending' then return require(name)
+        elseif name == 'cwng_l10n' then return assert(loadfile('../cwng_l10n.lua', 't', env))()
         elseif name == 'cwng_auto_sync' then return assert(loadfile('../cwng_auto_sync.lua', 't', env))()
         elseif name == 'cwng_library_runtime' then return assert(loadfile('../cwng_library_runtime.lua', 't', env))()
         elseif name == 'ui/network/manager' then return { isConnected = function() return false end }

@@ -25,7 +25,7 @@ local time = require("ui/time")
 local util = require("util")
 local ffiUtil = require("ffi/util")
 local T = ffiUtil.template
-local _ = require("gettext")
+local _ = require("cwng_l10n")
 local bit = require("bit")
 local AutoSync = require("cwng_auto_sync")
 local Home = require("cwng_home")
@@ -46,7 +46,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.75",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.76",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,

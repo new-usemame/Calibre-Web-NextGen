@@ -260,3 +260,34 @@ def test_root_runtime_directory_failure_is_reported_when_the_app_user_is_refused
     assert result.returncode != 0
     assert "not writable by the app user" in result.stderr
     assert not later.exists()
+
+
+def test_network_share_creation_avoids_a_leftover_dir_from_failed_root_chown(tmp_path: Path):
+    target = tmp_path / "share" / "converted"
+    path = _fake_root_path(
+        tmp_path,
+        "0",
+        install_body=(
+            'mkdir -p -- "$6"\n'
+            'touch "$6/.root-install-leftover"\n'
+            'echo "install: cannot change ownership" >&2\nexit 1'
+        ),
+    )
+    _command_stub(
+        tmp_path / "bin",
+        "cwa-as-abc",
+        'if [ "$1" = mkdir ] && [ -e "$4/.root-install-leftover" ]; then exit 1; fi\n'
+        'exec "$@"',
+    )
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), str(target)],
+        text=True,
+        capture_output=True,
+        env=dict(os.environ, PATH=path, NETWORK_SHARE_MODE="true"),
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert target.is_dir()
+    assert not (target / ".root-install-leftover").exists()

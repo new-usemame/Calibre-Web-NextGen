@@ -7,9 +7,24 @@ if [ "$#" -eq 0 ]; then
   exit 0
 fi
 
+ensure_as_app_user() {
+  cwa-as-abc mkdir -p -- "$1" \
+    && cwa-as-abc test -d "$1" -a -w "$1" -a -x "$1"
+}
+
 uid="$(id -u)"
+network_share_mode="${NETWORK_SHARE_MODE:-}"
 if [ "$uid" = "0" ]; then
   for dir in "$@"; do
+    case "${network_share_mode,,}" in
+      true|1|yes|on)
+        # On a root-squashed share, install may create the directory before
+        # failing to set ownership. Let the app user create it when possible.
+        if ensure_as_app_user "$dir"; then
+          continue
+        fi
+        ;;
+    esac
     # Preserve the normal LinuxServer image ownership contract.
     if install_err="$(install -d -o abc -g abc "$dir" 2>&1)"; then
       continue
@@ -20,8 +35,7 @@ if [ "$uid" = "0" ]; then
     # the app user can create it or already owns a usable one, and only fail when
     # it cannot.
     echo "[cwa-init] could not create or chown ${dir} as root (NFS root squash?); retrying as the app user"
-    if cwa-as-abc mkdir -p -- "$dir" \
-        && cwa-as-abc test -d "$dir" -a -w "$dir" -a -x "$dir"; then
+    if ensure_as_app_user "$dir"; then
       continue
     fi
     [ -z "$install_err" ] || echo "$install_err" >&2

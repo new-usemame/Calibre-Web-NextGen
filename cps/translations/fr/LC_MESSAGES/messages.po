@@ -22971,3 +22971,6 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+msgid "Could not copy the selected text."
+msgstr "Impossible de copier le texte sélectionné."

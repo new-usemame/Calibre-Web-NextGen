@@ -21961,3 +21961,6 @@ msgstr "Toon gelezen/niet gelezen selectie"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+msgid "Could not copy the selected text."
+msgstr "Kan de geselecteerde tekst niet kopiëren."

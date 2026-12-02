@@ -42,14 +42,14 @@ function ShellContents({ userName, instanceName, onLogout, children }: AppShellP
   }, [visibleDrawer]);
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} cwng-app-shell`}>
       {/* First focusable element on the page (SC 2.4.1). */}
       <SkipLink />
       <TopBar userName={userName} instanceName={instanceName} onLogout={onLogout} onMenu={() => setDrawerOpen(true)} />
       <UserNoticeBanner />
       <UploadImportWatcher />
       <AnnouncementBanner />
-      <div className={styles.body}>
+      <div className={`${styles.body} cwng-app-body`}>
         {contextSidebar ? (
           <ContextSidebar
             context={contextSidebar}
@@ -62,7 +62,7 @@ function ShellContents({ userName, instanceName, onLogout, children }: AppShellP
         )}
         {/* The one <main> landmark (SC 1.3.1); tabIndex=-1 lets route changes
             move focus here (see useRouteA11y). */}
-        <main id="main" tabIndex={-1} className={styles.content}>
+        <main id="main" tabIndex={-1} className={`${styles.content} cwng-app-content`}>
           {children}
         </main>
       </div>

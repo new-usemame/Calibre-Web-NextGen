@@ -234,6 +234,24 @@ function CWNGSyncClient:authorize(username, password)
     end
 end
 
+local function performRequest(self, operation, timeouts, callback, label, inline)
+    socketutil:set_timeout(timeouts[1], timeouts[2])
+    if inline then
+        -- Suspend and Wi-Fi teardown need the reply before the event returns.
+        local ok, res = pcall(operation)
+        socketutil:reset_timeout()
+        return finish(callback, ok, res, label)
+    end
+    local co = coroutine.create(function()
+        local ok, res = pcall(operation)
+        finish(callback, ok, res, label)
+    end)
+    self.client:enable("AsyncHTTP", { thread = co })
+    coroutine.resume(co)
+    if UIManager.looper then UIManager:setInputTimeout() end
+    socketutil:reset_timeout()
+end
+
 function CWNGSyncClient:update_progress(
         username,
         password,
@@ -243,7 +261,8 @@ function CWNGSyncClient:update_progress(
         device,
         device_id,
         callback,
-        timestamp)
+        timestamp,
+        inline)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -251,26 +270,17 @@ function CWNGSyncClient:update_progress(
         username = username,
         password = password,
     })
-    -- Set *very* tight timeouts to avoid blocking for too long...
     self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
-    socketutil:set_timeout(PROGRESS_TIMEOUTS[1], PROGRESS_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:update_progress({
-                document = document,
-                progress = tostring(progress),
-                percentage = percentage,
-                device = device,
-                device_id = device_id,
-                timestamp = timestamp or os.time(),
-            })
-        end)
-        finish(callback, ok, res, "CWNGSyncClient:update_progress")
-    end)
-    self.client:enable("AsyncHTTP", {thread = co})
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, function()
+        return self.client:update_progress({
+            document = document,
+            progress = tostring(progress),
+            percentage = percentage,
+            device = device,
+            device_id = device_id,
+            timestamp = timestamp or os.time(),
+        })
+    end, PROGRESS_TIMEOUTS, callback, "CWNGSyncClient:update_progress", inline)
 end
 
 function CWNGSyncClient:get_progress(
@@ -279,7 +289,8 @@ function CWNGSyncClient:get_progress(
         document,
         device,
         device_id,
-        callback)
+        callback,
+        inline)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -287,26 +298,18 @@ function CWNGSyncClient:get_progress(
         username = username,
         password = password,
     })
-    socketutil:set_timeout(PROGRESS_TIMEOUTS[1], PROGRESS_TIMEOUTS[2])
     self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:get_progress({
-                document = document,
-                -- Tell the server this build can act on a percentage with no
-                -- locator (#1366). Servers that predate it ignore the
-                -- parameter; servers that understand it withhold those rows
-                -- from clients that stay silent, so sending it is what opts
-                -- this device into web-reader and Kobo positions.
-                position_kinds = "locator,percentage",
-            })
-        end)
-        finish(callback, ok, res, "CWNGSyncClient:get_progress")
-    end)
-    self.client:enable("AsyncHTTP", {thread = co})
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, function()
+        return self.client:get_progress({
+            document = document,
+            -- Tell the server this build can act on a percentage with no
+            -- locator (#1366). Servers that predate it ignore the
+            -- parameter; servers that understand it withhold those rows
+            -- from clients that stay silent, so sending it is what opts
+            -- this device into web-reader and Kobo positions.
+            position_kinds = "locator,percentage",
+        })
+    end, PROGRESS_TIMEOUTS, callback, "CWNGSyncClient:get_progress", inline)
 end
 
 function CWNGSyncClient:report_inventory(
@@ -364,7 +367,7 @@ function CWNGSyncClient:claim_delivery(
     socketutil:reset_timeout()
 end
 
-local function jsonRequest(self, operation, username, password, callback, label, device, device_id)
+local function jsonRequest(self, operation, username, password, callback, label, device, device_id, inline)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -372,15 +375,8 @@ local function jsonRequest(self, operation, username, password, callback, label,
     if device_id then
         self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
     end
-    socketutil:set_timeout(INVENTORY_TIMEOUTS[1], INVENTORY_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(operation)
-        finish(callback, ok, res, label)
-    end)
-    self.client:enable("AsyncHTTP", { thread = co })
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    local timeouts = inline and PROGRESS_TIMEOUTS or INVENTORY_TIMEOUTS
+    performRequest(self, operation, timeouts, callback, label, inline)
 end
 
 function CWNGSyncClient:refuse_delivery(
@@ -574,7 +570,7 @@ function CWNGSyncClient:get_library(
 end
 
 function CWNGSyncClient:update_read_status(
-        username, password, device, device_id, book_id, document, status, callback)
+        username, password, device, device_id, book_id, document, status, callback, inline)
     jsonRequest(self, function()
         return self.client:update_read_status({
             device = device,
@@ -583,7 +579,7 @@ function CWNGSyncClient:update_read_status(
             document = document,
             status = status,
         })
-    end, username, password, callback, "CWNGSyncClient:update_read_status", device, device_id)
+    end, username, password, callback, "CWNGSyncClient:update_read_status", device, device_id, inline)
 end
 
 -- Pairing runs before the device has any credentials, so these two calls go
@@ -733,8 +729,7 @@ function CWNGSyncClient:_sleep_screen_request(username, password, device, device
 end
 
 function CWNGSyncClient:report_sleep_screen_device(username, password, device, device_id, report)
-    -- Refresh on every sync, rather than trusting setup-time or another
-    -- server's capability. Older servers never receive an unsupported route.
+    -- Probe before reporting so older servers never receive this route.
     local ok, body, reason = self:authorize(username, password)
     if not ok then return false, nil, reason or "authentication_failed" end
     local available = type(body) == "table" and body.sleep_screen_v1 == true

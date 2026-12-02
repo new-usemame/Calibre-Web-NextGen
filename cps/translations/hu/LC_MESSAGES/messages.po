@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/crocodilestick/Calibre-Web-Automated\n"
 "POT-Creation-Date: 2026-07-17 21:21-0400\n"
-"PO-Revision-Date: 2026-12-02 21:23+0100\n"
+"PO-Revision-Date: 2026-12-03 00:19+0100\n"
 "Last-Translator: Gabor L. <nom@il.thx>\n"
 "Language-Team: \n"
 "Language: hu\n"
@@ -6322,7 +6322,7 @@ msgstr "Másolva a vágólapra."
 
 #: cps/spa_strings.py
 msgid "Could not copy the selected text."
-msgstr ""
+msgstr "A kijelölt szöveget nem sikerült másolni."
 
 #: cps/spa_strings.py
 msgid "Copy link"
@@ -14257,7 +14257,7 @@ msgstr "Importálási összefoglaló"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
-msgstr "új összefoglaló importálva"
+msgstr "új annotációk importálva"
 
 #: cps/templates/annotations_import.html
 msgid "existing annotations updated from a newer device copy"

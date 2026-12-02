@@ -23012,3 +23012,12 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr "Copie impossible. Sélectionnez l'UUID et copiez-le manuellement."
+
+msgid "Enable Kobo sync in Basic settings"
+msgstr "Activer la synchronisation Kobo dans les paramètres de base"
+
+msgid "An administrator needs to enable Kobo sync."
+msgstr "Un administrateur doit activer la synchronisation Kobo."

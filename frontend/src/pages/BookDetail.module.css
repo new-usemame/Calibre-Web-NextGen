@@ -376,6 +376,49 @@
   background: var(--accent-press);
 }
 
+/* Split "Read now": the main link keeps .actionPrimary and the chevron toggle
+   (the Menu trigger) joins it as one pill. Shown only when a book has more
+   than one readable format. */
+.readSplit {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.readSplitMain {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.readSplitToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--accent-press);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.readSplitToggle:hover,
+.readSplitToggle[aria-expanded='true'] {
+  background: var(--accent-hover);
+}
+
+.readSplitToggle:active {
+  background: var(--accent-press);
+}
+
+.readSplitToggle:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
 /* Send can be disabled (no recipient ticked or typed, #1763): make that visible. */
 .actionPrimary:disabled,
 .actionPrimary[aria-disabled='true'] {

@@ -444,6 +444,7 @@ export interface CcValueWriteResult {
 /** One row in an entity-browse list, with how many books reference it. */
 export interface EntityListItem extends EntityRef {
   count: number;
+  cover_url?: string;
 }
 
 export interface EntityList {

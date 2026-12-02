@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""#3035: CWNG records when a book is new to one specific Kobo.
+
+With the store proxy off CWNG may answer a Kobo's annotation GET from its own
+rows only when those rows are the device's complete set. That is provable in
+one case: the first download CWNG ever sees of the book on that Kobo (the
+Kobo held nothing of it before). A download row also comes from a re-download
+or from a book re-sent to a Kobo that already held it, and neither of those
+may start a new empty set.
+"""
+
+import logging
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from cps import ub
+from cps.services import kobo_post_download_restore as ledger
+
+pytestmark = pytest.mark.unit
+
+LOG = logging.getLogger("test_3035_empty_start")
+USER_ID = 3
+DEVICE_A = 1
+DEVICE_B = 2
+BOOK_ID = 654
+
+
+@pytest.fixture
+def session(monkeypatch):
+    engine = create_engine("sqlite:///:memory:", future=True)
+    ub.Base.metadata.create_all(engine)
+    database = sessionmaker(bind=engine, future=True)()
+    monkeypatch.setattr(ub, "session", database)
+    monkeypatch.setattr(ub, "session_commit", lambda: database.commit() or True)
+    monkeypatch.setattr(
+        "cps.services.kobo_removal.arm_own_restore", lambda *_a, **_k: None,
+    )
+    for device_id in (DEVICE_A, DEVICE_B):
+        database.add(ub.Device(
+            id=device_id, user_id=USER_ID, kind="kobo", display_name=f"Kobo {device_id}",
+            model="Kobo Clara BW", active=True, created_by="auto",
+        ))
+    database.commit()
+    yield database
+    database.close()
+    engine.dispose()
+
+
+def _row(session, device_id):
+    return session.query(ub.KoboDeviceBookDownload).filter_by(
+        device_id=device_id, book_id=BOOK_ID).one()
+
+
+def _download(device_id, **kwargs):
+    return ledger.record_download(
+        device_id=device_id, book_id=BOOK_ID, book_format="kepub", log=LOG, **kwargs,
+    )
+
+
+def test_first_download_on_a_kobo_marks_its_annotation_set_as_starting_empty(
+        session, caplog):
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    with caplog.at_level(logging.INFO, logger=LOG.name):
+        _download(DEVICE_A)
+
+    assert _row(session, DEVICE_A).annotation_empty_start_at is not None
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert any("annotation set starts empty" in r.getMessage() for r in caplog.records)
+
+
+def test_a_re_download_does_not_move_or_clear_the_start(session):
+    _download(DEVICE_A)
+    started = _row(session, DEVICE_A).annotation_empty_start_at
+
+    _download(DEVICE_A)
+    _download(DEVICE_A, completed=False)
+
+    assert _row(session, DEVICE_A).annotation_empty_start_at == started
+
+
+def test_the_start_is_per_kobo(session):
+    _download(DEVICE_A)
+
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert not ledger.annotation_set_is_tracked(DEVICE_B, BOOK_ID)
+    _download(DEVICE_B)
+    assert ledger.annotation_set_is_tracked(DEVICE_B, BOOK_ID)
+
+
+def test_a_row_created_by_a_re_send_never_counts_as_new(session):
+    """arm_pending_restore runs for a book re-sent to a Kobo that held it."""
+    ledger.arm_pending_restore(device_id=DEVICE_A, book_ids=[BOOK_ID], log=LOG)
+    session.commit()
+    assert _row(session, DEVICE_A).annotation_empty_start_at is None
+
+    _download(DEVICE_A)
+
+    assert _row(session, DEVICE_A).annotation_empty_start_at is None
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+
+def test_a_row_from_before_this_change_is_not_tracked(session):
+    session.add(ub.KoboDeviceBookDownload(device_id=DEVICE_A, book_id=BOOK_ID))
+    session.commit()
+
+    _download(DEVICE_A)
+
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+
+def test_unknown_device_or_book_is_not_tracked(session):
+    assert not ledger.annotation_set_is_tracked(None, BOOK_ID)
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, None)
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, 99999)

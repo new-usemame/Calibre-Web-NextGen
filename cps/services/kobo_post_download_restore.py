@@ -201,6 +201,31 @@ def arm_pending_restore(*, device_id, book_ids, log):
     return armed
 
 
+def annotation_set_is_tracked(device_id, book_id):
+    """True when CWNG saw this Kobo's first download of the book (#3035).
+
+    The device's annotation set then started empty, so the rows CWNG stores
+    from its uploads and deletions are the complete set. A book that was
+    already on the Kobo, or whose first download CWNG did not record, is
+    ``False``: CWNG cannot prove its rows cover the device.
+    """
+    if device_id is None or book_id is None:
+        return False
+    try:
+        row = (
+            ub.session.query(ub.KoboDeviceBookDownload.annotation_empty_start_at)
+            .filter(
+                ub.KoboDeviceBookDownload.device_id == int(device_id),
+                ub.KoboDeviceBookDownload.book_id == int(book_id),
+            )
+            .one_or_none()
+        )
+    except SQLAlchemyError:
+        ub.session.rollback()
+        return False
+    return row is not None and row[0] is not None
+
+
 def record_download(*, device_id, book_id, book_format, log, user_id=None,
                     completed=True, kepub_path=None):
     """Upsert the restore row after a download, or stage it before a response.
@@ -238,6 +263,15 @@ def record_download(*, device_id, book_id, book_format, log, user_id=None,
         )
         if row is None:
             row = ub.KoboDeviceBookDownload(device_id=device_id, book_id=book_id)
+            if unambiguous:
+                # First download CWNG has ever recorded for this exact Kobo and
+                # book: the Kobo held nothing of it before (#3035). A guessed
+                # attribution proves nothing about which Kobo got the file.
+                row.annotation_empty_start_at = _now()
+                log.info(
+                    "Kobo first download of book %s to device_id=%s: its "
+                    "annotation set starts empty", book_id, device_id,
+                )
             ub.session.add(row)
         # A guess says nothing about the file the guessed Kobo holds: the
         # fetcher may be another Kobo using a link from before downloads named

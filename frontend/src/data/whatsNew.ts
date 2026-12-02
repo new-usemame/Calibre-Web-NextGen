@@ -66,7 +66,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       },
       {
         title: 'See what happened in a support pack',
-        body: 'Sanitized packs include an error summary and activity for Kobo, KOReader and send-to-reader email. They flag unavailable data and keep important log messages when files rotate or reach the size limit.',
+        body: 'Sanitized packs include an error summary and activity for Kobo, KOReader and send-to-reader email. They flag unavailable data and include the recent log tail when a log exceeds the size limit.',
         category: 'Admin',
       },
       {

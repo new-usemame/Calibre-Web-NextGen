@@ -1597,9 +1597,9 @@
  },
  "issue#2958@2026-11-20T23:04:59Z": {
   "hash": "8d98ce95a25db9c7",
-  "verdict": "none",
-  "quote": "",
-  "evidence": "",
+  "verdict": "fixed",
+  "quote": "So the 401s and the sync error from #2958 are gone on a stock release.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2958#issuecomment-7204257132",
   "by": "review"
  },
  "issue#2962@2026-11-24T12:30:25Z": {
@@ -2932,25 +2932,11 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2922#issuecomment-6908073552",
   "by": "deepseek-v4.1-flash"
  },
- "pr#3013@2026-11-23T02:18:50Z": {
-  "hash": "ae5d8471eea994e1",
-  "verdict": "fixed",
-  "quote": "the pack still downloads and the manifest lists the file as `unreadable`.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3013#issuecomment-7160243629",
-  "by": "review"
- },
  "pr#3013@2026-11-29T11:47:50Z": {
   "hash": "337e2e045e746391",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "review"
- },
- "pr#3014@2026-11-23T02:18:49Z": {
-  "hash": "bc406ecfd7033656",
-  "verdict": "fixed",
-  "quote": "the cookie is set at `/calibre` and gone once the download starts.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3014#issuecomment-7160261455",
   "by": "review"
  },
  "pr#350@2026-06-04T18:03:57Z": {

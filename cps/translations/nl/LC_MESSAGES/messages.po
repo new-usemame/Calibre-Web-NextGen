@@ -6399,6 +6399,10 @@ msgid "Copied to clipboard."
 msgstr "Naar het klembord gekopieerd."
 
 #: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr "Kan de geselecteerde tekst niet kopiëren."
+
+#: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Link kopiëren"
 

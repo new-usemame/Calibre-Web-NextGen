@@ -25,7 +25,7 @@ local time = require("ui/time")
 local util = require("util")
 local ffiUtil = require("ffi/util")
 local T = ffiUtil.template
-local _ = require("gettext")
+local _ = require("cwng_l10n")
 local bit = require("bit")
 local AutoSync = require("cwng_auto_sync")
 local Home = require("cwng_home")
@@ -46,7 +46,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.75",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.76",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -2353,24 +2353,28 @@ end
 
 function CWNGSync:_onSuspend()
     logger.dbg("CWNGSync: onSuspend")
-    self:queueOpenBook(true)
+    self:pauseAutomaticSync()
+    if self.settings.auto_sync then self:sendOpenBookBeforeOffline() end
 end
 
 function CWNGSync:_onNetworkConnected()
     logger.dbg("CWNGSync: onNetworkConnected")
-    UIManager:scheduleIn(0.5, function()
+    if self.online_event_task then UIManager:unschedule(self.online_event_task) end
+    self.online_event_task = function()
+        self.online_event_task = nil
         if self:bundlePending() then
             self:importSetupBundle()
             return
         end
         self:onDeviceOnline()
-    end)
+    end
+    UIManager:scheduleIn(0.5, self.online_event_task)
 end
 
 function CWNGSync:_onNetworkDisconnecting()
     logger.dbg("CWNGSync: onNetworkDisconnecting")
-    -- Last chance while the connection is still up.
-    if self:hasCurrentDocument() then self:queueOpenBook(false) end
+    self:pauseAutomaticSync()
+    if self.settings.auto_sync then self:sendOpenBookBeforeOffline() end
 end
 
 -- A push the reader asked for goes through the same queue as automatic ones,
@@ -2412,8 +2416,8 @@ function CWNGSync:registerEvents()
     local online = configured and (auto or self:libraryEnabled())
     self.onCloseDocument = auto and self._onCloseDocument or nil
     self.onPageUpdate = configured and self._onPageUpdate or nil
-    self.onSuspend = auto and self._onSuspend or nil
-    self.onNetworkDisconnecting = auto and self._onNetworkDisconnecting or nil
+    self.onSuspend = online and self._onSuspend or nil
+    self.onNetworkDisconnecting = online and self._onNetworkDisconnecting or nil
     self.onResume = online and self._onResume or nil
     -- Also finishes a ready-made setup that was waiting for Wi-Fi.
     self.onNetworkConnected = self._onNetworkConnected
@@ -2653,6 +2657,10 @@ function CWNGSync:onCloseWidget()
     if self.online_retry_task then
         UIManager:unschedule(self.online_retry_task)
         self.online_retry_task = nil
+    end
+    if self.online_event_task then
+        UIManager:unschedule(self.online_event_task)
+        self.online_event_task = nil
     end
 end
 

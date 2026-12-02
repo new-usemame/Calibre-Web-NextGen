@@ -1,8 +1,8 @@
 --[[
 What leaving a book owes the server: its position, its read status and its
 highlights, captured while the book is still open and kept on the device until
-the server has them. Closing a book or putting the device to sleep never waits
-for Wi-Fi; the next connection delivers whatever is waiting.
+the server has them. On suspend or Wi-Fi teardown, only the open book's
+position and read status can go out. The next connection delivers the rest.
 
 The queue is keyed by document digest, so the latest capture of a book
 replaces an older one. `seq` tells a delivery that finished late whether it
@@ -55,15 +55,21 @@ function Pending.dropOtherAccounts(queue, owner)
     return dropped
 end
 
--- Drop the entry once the server has everything it carried, unless a newer
--- capture of the same book replaced it in the meantime.
-function Pending.settle(queue, document, seq)
+-- Settle the whole entry, or only the position and status delivered inline.
+-- A newer capture of the same book must survive either kind of settlement.
+function Pending.settle(queue, document, seq, reading)
     local entry = queue[document]
-    if entry and entry.seq == seq then
-        queue[document] = nil
-        return true
+    if not entry or entry.seq ~= seq then return false end
+    if reading then
+        if not reading.progress and not reading.status then return false end
+        if reading.progress then entry.progress, entry.percentage = nil, nil end
+        if reading.status then entry.status = nil end
+        if (entry.progress ~= nil and entry.percentage ~= nil) or entry.status or entry.annotations then
+            return true
+        end
     end
-    return false
+    queue[document] = nil
+    return true
 end
 
 -- Trim a capture to what the reader actually did. A book opened and closed

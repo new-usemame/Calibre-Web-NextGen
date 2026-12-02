@@ -32,4 +32,6 @@ Every guide covers both a **fresh install** and **switching from stock CWA**, an
 
 {{repo:docs/runtime-paths.md#runtime-path-overrides-for-packagers|heading}}
 
+{{repo:README.md#nixos|heading}}
+
 **Next:** **[[First Run]]** → **[[Updating]]**.

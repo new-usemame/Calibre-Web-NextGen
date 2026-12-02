@@ -6321,6 +6321,10 @@ msgid "Copied to clipboard."
 msgstr "Másolva a vágólapra."
 
 #: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Hivatkozás másolása"
 

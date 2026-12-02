@@ -58,52 +58,45 @@ assert(os.execute("mkdir -p " .. root))
 local first_image = readFile("fixtures/sleep-screen.png")
 local replacement_image = readFile("fixtures/sleep-screen-replacement.png")
 local asset_by_revision = { ["revision-1"] = first_image, ["revision-2"] = replacement_image }
-local desired = {
+local initial_manifest = {
     revision = "revision-1", state = "image", width = 8, height = 12,
     content_type = "image/png", size = #first_image, sha256 = "digest-1",
     download_path = "/syncs/sleep-screen/image?revision=revision-1", etag = '"manifest-1"',
 }
+local desired = copy(initial_manifest)
 local acked = {}
+local calls, worker_calls, manifest_etag = {}, {}, nil
+local in_worker = false
 
-local function callbackOf(arguments)
-    for index = #arguments, 1, -1 do
-        if type(arguments[index]) == "function" then return arguments[index] end
-    end
+local function count(name)
+    calls[name] = (calls[name] or 0) + 1
+    if in_worker then worker_calls[name] = (worker_calls[name] or 0) + 1 end
 end
 
-local transport = setmetatable({}, {
-    __index = function(_, method)
-        return function(_, ...)
-            local arguments = { ... }
-            local callback = callbackOf(arguments)
-            local name = tostring(method):lower()
-            local answer
-            if name:find("ack", 1, true) then
-                answer = { revision = desired.revision, status = desired.state == "remove" and "removed" or "applied" }
-                acked[#acked + 1] = answer
-            elseif name:find("image", 1, true) or name:find("download", 1, true) or name:find("asset", 1, true) then
-                answer = asset_by_revision[desired.revision]
-                for _, argument in ipairs(arguments) do
-                    if type(argument) == "string" and argument:match("%.part$") then
-                        local file = assert(io.open(argument, "wb"))
-                        file:write(answer or "")
-                        file:close()
-                    end
-                end
-            elseif name:find("report", 1, true) or name:find("device", 1, true)
-                    or name:find("capabil", 1, true) then
-                answer = {
-                    platform = "kindle", supported = true, screen_width = 8, screen_height = 12,
-                    plugin_version = "5.0.0", state = "none",
-                }
-            else
-                answer = copy(desired)
-            end
-            if callback then callback(true, answer, nil) end
-            return true, answer, nil
-        end
-    end,
-})
+local transport = {}
+
+function transport:authorize()
+    count("authorize")
+    return true, { sleep_screen_v1 = true }
+end
+
+function transport:_sleep_screen_request(_, _, _, _, method, path, body, etag, target)
+    count(method .. " " .. path)
+    if method == "PUT" then return true, {} end
+    if method == "POST" then
+        acked[#acked + 1] = copy(body)
+        return true, {}
+    end
+    if target then
+        local file = assert(io.open(target, "wb"))
+        file:write(asset_by_revision[desired.revision])
+        file:close()
+        return true, { status = 200 }
+    end
+    manifest_etag = etag
+    if etag == desired.etag then return true, { status = 304, etag = etag } end
+    return true, copy(desired)
+end
 
 local function install(name, value)
     package.preload[name] = function() return value end
@@ -111,6 +104,28 @@ local function install(name, value)
 end
 
 local connected = true
+local scheduled, workers = {}, {}
+local now = 1000
+local real_time = os.time
+os.time = function() return now end
+local function runScheduled()
+    local tasks = scheduled
+    scheduled = {}
+    for fn in pairs(tasks) do fn() end
+end
+local function finishWorkers()
+    while next(workers) or next(scheduled) do
+        for pid, worker in pairs(workers) do
+            if worker then
+                in_worker = true
+                worker()
+                in_worker = false
+                workers[pid] = false
+            end
+        end
+        runScheduled()
+    end
+end
 install("device", {
     model = "Kindle Paperwhite", home_dir = root,
     isKindle = function() return true end,
@@ -126,15 +141,24 @@ install("ui/network/manager", {
     willRerunWhenOnline = function() return false end,
 })
 install("ui/uimanager", {
-    nextTick = function(_, fn) fn() end,
-    scheduleIn = function() end,
-    unschedule = function() end,
+    nextTick = function(_, fn) scheduled[fn] = true end,
+    scheduleIn = function(_, _, fn) scheduled[fn] = true end,
+    unschedule = function(_, fn) if fn then scheduled[fn] = nil end end,
+    setInputTimeout = function() end,
     show = function() end,
 })
 install("logger", { info = function() end, warn = function() end, dbg = function() end })
 install("gettext", function(text) return text end)
-install("json", { encode = function() return "{}" end, decode = function() return {} end })
-install("random", { uuid = function() return "runtime-test-uuid" end })
+local packets = {}
+install("json", {
+    encode = function(value)
+        packets[#packets + 1] = copy(value)
+        return tostring(#packets)
+    end,
+    decode = function(value) return copy(packets[tonumber(value)]) end,
+})
+local uuid = 0
+install("random", { uuid = function() uuid = uuid + 1; return "runtime-test-" .. uuid end })
 install("ffi/sha2", { md5 = function() return "stable-test-md5" end, sha256 = function() return "digest-1" end })
 install("libs/libkoreader-lfs", {
     attributes = function(path)
@@ -164,7 +188,22 @@ install("util", {
         return ok ~= nil and closed ~= nil
     end,
 })
-install("ffi/util", { template = function(text) return text end, df = function() return 1024 * 1024, 1024 * 1024, 1024 * 1024 end })
+local next_pid = 0
+install("ffi/util", {
+    template = function(text) return text end,
+    df = function() return 1024 * 1024, 1024 * 1024, 1024 * 1024 end,
+    runInSubProcess = function(fn)
+        next_pid = next_pid + 1
+        workers[next_pid] = fn
+        return next_pid
+    end,
+    isSubProcessDone = function(pid)
+        if workers[pid] then return false end
+        workers[pid] = nil
+        return true
+    end,
+    terminateSubProcess = function(pid) workers[pid] = false end,
+})
 install("ui/widget/container/widgetcontainer", {
     extend = function(_, class) class.__index = class; return class end,
 })
@@ -179,18 +218,12 @@ install("Migration", { canStart = function() return true end, migrateSettings = 
 install("device_identity", { settle = function() return false end })
 install("ffi/archiver", {})
 install("docsettings", {})
-install("sync_logic", {})
-install("cwng_pending", {
-    dropOtherAccounts = function() return 0 end,
-    record = function() end,
-    settle = function() return false end,
-})
-install("cwng_library", {})
 install("cwng_home", {})
 install("cwng_setup", {})
 install("cwng_setup_flow", {})
 install("cwng_library_runtime", {
     accountOwner = function(self) return self.settings.server .. "|" .. self.settings.username end,
+    newSyncClient = function() return transport end,
     isConfigured = function(self)
         return self.settings and self.settings.server and self.settings.username and self.settings.password
     end,
@@ -210,6 +243,12 @@ install("time", { s = function(value) return value end })
 install("bit", {})
 install("optmath", {})
 install("Spore", {})
+local socket_timeouts = {}
+install("socketutil", {
+    set_timeout = function(_, block, total) socket_timeouts = {block, total} end,
+    reset_timeout = function() socket_timeouts = {} end,
+})
+setmetatable(transport, { __index = require("CWNGSyncClient") })
 install("CWNGSyncClient", { new = function() return transport end })
 install("server_capabilities", { gatesEnforced = function() return false end, remember = function() end })
 
@@ -228,6 +267,8 @@ plugin.getDeliveryRootPath = function() return nil end
 plugin.collectDeliveries = function() end
 plugin.hasCurrentDocument = function() return false end
 plugin.showConnectChoices = function() error("runtime test should remain connected") end
+plugin.bundlePending = function() return false end
+plugin:registerEvents()
 
 local function assertManaged(path, expected_message)
     assertEqual(settings:readSetting("screensaver_type"), "document_cover",
@@ -250,56 +291,292 @@ local function assertManaged(path, expected_message)
     return active
 end
 
--- The first call uses the real online entry point and a registered-device
--- manifest. Baseline fails at assertManaged because today's runtime leaves the
--- user's random-image settings alone and never fetches or installs the asset.
-local passed, failure = xpcall(function()
-plugin:onDeviceOnline(true)
-local first_active = assertManaged("first sync", "online sync applies the saved sleep screen")
-assertEqual(settings:readSetting("screensaver_message"), originals.screensaver_message,
-    "takeover leaves the user's message text alone")
-assertEqual(settings:readSetting("screensaver_dir"), originals.screensaver_dir,
-    "takeover leaves the random-image directory alone")
-assertEqual(settings:readSetting("screensaver_cycle_index"), originals.screensaver_cycle_index,
-    "takeover leaves random-image cycling alone")
+local function testSleepScreen()
+    plugin:onResume()
+    runScheduled()
+    assertEqual(calls.authorize, nil, "wake handler and its scheduled online task do not run authorization on the UI thread")
+    assertEqual(calls["GET /syncs/sleep-screen"], nil, "wake does not fetch the manifest on the UI thread")
+    finishWorkers()
+    local first_active = assertManaged("first sync", "online sync applies the saved sleep screen")
+    assertEqual(calls.authorize, 1, "wake authorizes the first check")
+    assertEqual(calls["PUT /syncs/sleep-screen/device"], 1, "wake reports capabilities the first time")
+    assertEqual(calls["GET /syncs/sleep-screen"], 1, "wake checks for a manifest")
+    assertEqual(worker_calls["GET " .. desired.download_path], 1, "the worker downloads the image")
+    assertEqual(worker_calls["POST /syncs/sleep-screen/ack"], 1, "the worker sends the receipt")
+    assertEqual(settings:readSetting("screensaver_message"), originals.screensaver_message,
+        "takeover leaves the user's message text alone")
+    assertEqual(settings:readSetting("screensaver_dir"), originals.screensaver_dir,
+        "takeover leaves the random-image directory alone")
+    assertEqual(settings:readSetting("screensaver_cycle_index"), originals.screensaver_cycle_index,
+        "takeover leaves random-image cycling alone")
 
-settings:saveSetting("screensaver_type", "random_image")
-plugin:onDeviceOnline(true)
-assertEqual(settings:readSetting("screensaver_type"), "random_image",
-    "a repeated manifest does not continually overwrite a user's later setting change")
+    settings:saveSetting("screensaver_type", "random_image")
+    now = now + 30
+    plugin:onNetworkConnected()
+    finishWorkers()
+    assertEqual(calls.authorize, 1, "reconnect reuses the successful capability report")
+    assertEqual(calls["PUT /syncs/sleep-screen/device"], 1, "reconnect skips reporting unchanged capabilities")
+    assertEqual(manifest_etag, '"manifest-1"', "reconnect checks a cached manifest conditionally")
+    assertEqual(calls["GET " .. desired.download_path], 1, "unchanged image is downloaded only once")
+    assertEqual(settings:readSetting("screensaver_type"), "random_image",
+        "a repeated manifest does not continually overwrite a user's later setting change")
 
-desired = {
-    revision = "revision-2", state = "image", width = 8, height = 12,
-    content_type = "image/png", size = #replacement_image, sha256 = "digest-1",
-    download_path = "/syncs/sleep-screen/image?revision=revision-2", etag = '"manifest-2"',
-}
-plugin:syncEverythingNow()
-local replacement_active = assertManaged("manual Sync now replaces the image", "manual Sync now installs a replacement")
-assert(replacement_active ~= first_active, "replacement uses a new managed image path")
-assertEqual(settings.durable.screensaver_message, originals.screensaver_message,
-    "replacement keeps the first pre-CWNG snapshot rather than snapshotting CWNG settings")
+    desired = {
+        revision = "revision-2", state = "image", width = 8, height = 12,
+        content_type = "image/png", size = #replacement_image, sha256 = "digest-1",
+        download_path = "/syncs/sleep-screen/image?revision=revision-2", etag = '"manifest-2"',
+    }
+    now = now + 30
+    plugin:onNetworkConnected()
+    finishWorkers()
+    local replacement_active = assertManaged("online change", "next reconnect installs a changed image")
+    assert(replacement_active ~= first_active, "replacement uses a new managed image path")
+    assertEqual(calls.authorize, 1, "changed image does not require a new capability report")
 
-desired = { revision = "revision-3", state = "remove", etag = '"manifest-3"' }
-connected = false
-plugin:syncEverythingNow()
-assertEqual(settings:readSetting("screensaver_type"), "document_cover",
-    "offline manual sync leaves the last working image installed")
-assertEqual(settings:readSetting("screensaver_document_cover"), replacement_active,
-    "offline removal does not delete the active image")
-connected = true
-plugin:onDeviceOnline(true)
-for key, value in pairs(originals) do
-    assertEqual(settings:readSetting(key), value, "remove restores original setting " .. key)
-    assertEqual(settings.durable[key], value, "remove durably restores original setting " .. key)
+    desired = copy(initial_manifest)
+    desired.revision = "revision-manual"
+    desired.download_path = "/syncs/sleep-screen/image?revision=revision-manual"
+    desired.etag = '"manifest-manual"'
+    asset_by_revision[desired.revision] = first_image
+    plugin:syncEverythingNow()
+    assertEqual(calls.authorize, 2, "manual Sync now authorizes immediately despite a recent automatic check")
+    assertEqual(calls["PUT /syncs/sleep-screen/device"], 2, "manual Sync now reports capabilities immediately")
+    assertEqual(calls["GET /syncs/sleep-screen"], 4, "manual Sync now checks the manifest immediately")
+    local manual_active = assertManaged("manual change", "manual Sync now installs a changed image immediately")
+    assert(manual_active ~= replacement_active, "manual replacement uses a new managed image path")
+    assertEqual(settings.durable.screensaver_message, originals.screensaver_message,
+        "replacement keeps the first pre-CWNG snapshot rather than snapshotting CWNG settings")
+
+    desired = { revision = "revision-3", state = "remove", etag = '"manifest-3"' }
+    connected = false
+    plugin:syncEverythingNow()
+    assertEqual(settings:readSetting("screensaver_type"), "document_cover",
+        "offline manual sync leaves the last working image installed")
+    assertEqual(settings:readSetting("screensaver_document_cover"), manual_active,
+        "offline removal does not delete the active image")
+    connected = true
+    now = now + 30
+    plugin:onNetworkConnected()
+    finishWorkers()
+    for key, value in pairs(originals) do
+        assertEqual(settings:readSetting(key), value, "remove restores original setting " .. key)
+        assertEqual(settings.durable[key], value, "remove durably restores original setting " .. key)
+    end
+    assertEqual(settings:readSetting("screensaver_document_cover"), nil,
+        "remove deletes a previously absent document-cover setting")
+    assertEqual(settings.durable.screensaver_document_cover, nil,
+        "remove durably deletes the previously absent document-cover setting")
+    assertEqual(settings:readSetting("screensaver_message"), originals.screensaver_message,
+        "remove keeps unrelated user settings unchanged")
+    assert(#acked > 0, "the runtime acknowledges a persisted apply or restore")
 end
-assertEqual(settings:readSetting("screensaver_document_cover"), nil,
-    "remove deletes a previously absent document-cover setting")
-assertEqual(settings.durable.screensaver_document_cover, nil,
-    "remove durably deletes the previously absent document-cover setting")
-assertEqual(settings:readSetting("screensaver_message"), originals.screensaver_message,
-    "remove keeps unrelated user settings unchanged")
-assert(#acked > 0, "the runtime acknowledges a persisted apply or restore")
+
+local function testCachedReconnect()
+    plugin:syncEverythingNow()
+    assertEqual(calls["GET " .. desired.download_path], 1, "manual sync initially retrieves the image")
+    calls, worker_calls = {}, {}
+    settings.data = copy(settings.durable)
+    package.loaded["main"] = nil
+    package.loaded["sleep_screen"] = nil
+    package.loaded["cwng_auto_sync"] = nil
+    setmetatable(plugin, require("main"))
+    plugin:registerEvents()
+    plugin:onNetworkConnected()
+    finishWorkers()
+    assertEqual(calls.authorize, nil, "a repeat connection needs no authorization probe for a known capability")
+    assertEqual(calls["PUT /syncs/sleep-screen/device"], nil, "a repeat connection needs no capability report")
+    assertEqual(calls["GET /syncs/sleep-screen"], 1, "a repeat connection only checks for changes")
+    assertEqual(manifest_etag, desired.etag, "the stored ETag makes the reconnect conditional")
+    assertEqual(calls["GET " .. desired.download_path], nil, "reconnect sends no image request")
+end
+
+local function testQueueOnExit(event)
+    local current_book, other_book = "book-digest", "other-digest"
+    local file = "/books/example.epub"
+    plugin.flushPending = nil
+    plugin.hasCurrentDocument = function() return true end
+    plugin.getDocumentDigest = function() return current_book end
+    plugin.getCurrentDocumentFile = function() return file end
+    plugin.getLastProgress = function() return "page42" end
+    plugin.getLastPercent = function() return 0.42 end
+    plugin.getProgress = function() end
+    plugin.getLibraryState = function() return { books = {} } end
+    plugin.settings.sync_annotations = true
+    local doc_settings = { summary = { status = "complete" } }
+    plugin.ui.doc_settings = {
+        readSetting = function(_, key) return doc_settings[key] end,
+        saveSetting = function(_, key, value) doc_settings[key] = value end,
+    }
+    plugin.ui.document = { file = file }
+    require("apps/reader/readerui").instance = plugin.ui
+    install("device_annotations", {
+        getProvider = function()
+            return { push_all_local = true, readAll = function()
+                return { { annotation_id = "highlight-id", highlighted_text = "keep me" } }
+            end }
+        end,
+    })
+    local pending = {
+        [other_book] = { document = other_book, progress = "page12", percentage = 0.12, seq = 1,
+            owner = plugin:accountOwner() },
+    }
+    -- Disconnect used to capture only progress. Give both original handlers
+    -- an open book with a pending highlight, as well as a second queued book.
+    pending[current_book] = { document = current_book, seq = 1, owner = plugin:accountOwner(),
+        annotations = { list = { { annotation_id = "highlight-id", highlighted_text = "keep me" } }, deletions = {} } }
+    plugin:writePending(pending)
+
+    local requests, hold, late_response, refuse_status = {}, false, nil, false
+    local spore = {}
+    function spore:reset_middlewares() self.async = false end
+    function spore:enable(name) if name == "AsyncHTTP" then self.async = true end end
+    local function request(method, params)
+        requests[#requests + 1] = { method = method, params = params, timeouts = socket_timeouts, async = spore.async }
+        return { status = 200, body = {} }
+    end
+    function spore:get_progress(params)
+        request("get_progress", params)
+        if hold then
+            local thread = coroutine.running()
+            late_response = function() assert(coroutine.resume(thread)) end
+            coroutine.yield()
+        end
+        return { status = 404 }
+    end
+    function spore:update_progress(params) return request("update_progress", params) end
+    function spore:update_read_status(params)
+        local response = request("update_read_status", params)
+        if refuse_status then response.status = 503 end
+        return response
+    end
+    function spore:push_annotations(params) return request("push_annotations", params) end
+    transport.client = spore
+    local ui_manager = require("ui/uimanager")
+    ui_manager.looper = {}
+
+    plugin[event](plugin)
+    local inline_count, scheduled_at_return = #requests, next(scheduled)
+    connected = false
+    runScheduled()
+    assertEqual(#requests, inline_count, event .. " starts no requests after returning and losing Wi-Fi")
+    assertEqual(scheduled_at_return, nil, event .. " leaves no queued continuation")
+    assertEqual(inline_count, 3, event .. " sends one progress pair and the changed status inline")
+    for index, method in ipairs({ "get_progress", "update_progress", "update_read_status" }) do
+        local r = requests[index]
+        assertEqual(r.method, method, "inline request order")
+        assertEqual(r.params.document, current_book, "the handler only sends the open book")
+        assertEqual(r.async, false, "inline transport bypasses AsyncHTTP even when a looper exists")
+        assertEqual(r.timeouts[1], 2, "inline uses the progress block timeout")
+        assertEqual(r.timeouts[2], 5, "inline uses the progress total timeout")
+    end
+    assertEqual(requests[2].params.progress, "page42", "the handler sends the saved position")
+    assertEqual(requests[2].params.percentage, 0.42, "the handler sends the saved percentage")
+    assertEqual(requests[3].params.status, "finished", "the handler sends the changed read status")
+    pending = settings.durable.cwngsync_pending
+    assertEqual(pending[current_book].progress, nil, "sent progress is settled")
+    assertEqual(pending[current_book].status, nil, "sent status is settled")
+    assertEqual(pending[current_book].annotations.list[1].annotation_id, "highlight-id", "highlight stays queued")
+    assertEqual(pending[other_book].progress, "page12", "the other book stays queued")
+
+    connected = true
+    plugin:onNetworkConnected()
+    finishWorkers()
+    local arrived = {}
+    for index = inline_count + 1, #requests do
+        local r = requests[index]
+        arrived[r.method .. " " .. r.params.document] = r
+    end
+    assertEqual(#requests - inline_count, 3, "reconnect sends only the other book's progress pair and the deferred highlight")
+    assertEqual(arrived["update_progress " .. other_book].params.progress, "page12", "other book goes out on reconnect")
+    assertEqual(arrived["push_annotations " .. current_book].params.annotations[1].annotation_id, "highlight-id",
+        "open book's highlight goes out on reconnect")
+    assertEqual(settings.durable.cwngsync_pending, nil, "reconnect settles the remaining queue")
+
+    doc_settings.summary.status = "new"
+    refuse_status = true
+    plugin[event](plugin)
+    pending = settings.durable.cwngsync_pending
+    assertEqual(pending[current_book].progress, nil, "status failure preserves settlement of the successful position")
+    assertEqual(pending[current_book].status, "unread", "transient status failure leaves status queued")
+    refuse_status = false
+    local before_reconnect = #requests
+    plugin:onNetworkConnected()
+    finishWorkers()
+    assertEqual(requests[before_reconnect + 1].method, "update_read_status", "reconnect retries status without resending progress")
+    assertEqual(settings.durable.cwngsync_pending, nil, "the retried status and annotations settle")
+
+    plugin.settings.sync_annotations = false
+    local before_unchanged_status = #requests
+    plugin[event](plugin)
+    assertEqual(#requests - before_unchanged_status, 2, "an unchanged status needs only the progress pair")
+    assertEqual(settings.durable.cwngsync_pending, nil, "an entry with no deferred work is removed")
+
+    hold = true
+    plugin:queueOpenBook(false)
+    assert(late_response, "an earlier flush has a request in flight")
+    hold = false
+    connected = false
+    plugin:onResume()
+    plugin:onNetworkConnected()
+    local before_exit = #requests
+    plugin[event](plugin)
+    late_response()
+    assertEqual(next(scheduled), nil, "the handler cancels scheduled online work")
+    assertEqual(#requests, before_exit, "the offline handler only records and late results start no requests")
+    assertEqual(settings.durable.cwngsync_pending[current_book].progress, "page42", "interrupted flush leaves progress queued")
+    connected = true
+    plugin:onNetworkConnected()
+    finishWorkers()
+    assertEqual(requests[before_exit + 2].method, "update_progress", "an immediate reconnect sends the waiting progress")
+    assertEqual(settings.durable.cwngsync_pending, nil, "the immediate reconnect settles progress")
+
+    plugin:writePending({
+        [other_book] = { document = other_book, progress = "page12", percentage = 0.12, seq = 1,
+            owner = plugin:accountOwner() },
+    })
+    plugin:queueOpenBook(false)
+    assert(next(scheduled), "a regular pending flush queues its next entry")
+    connected = false
+    plugin[event](plugin)
+    assertEqual(next(scheduled), nil, "the transition cancels an already-queued flush continuation")
+    connected = true
+    plugin:onNetworkConnected()
+    finishWorkers()
+    assertEqual(settings.durable.cwngsync_pending, nil, "the canceled continuation's entries settle on reconnect")
+    ui_manager.looper = nil
+end
+
+local function testCancelledWorker()
+    plugin:onNetworkDisconnecting()
+    plugin:onNetworkConnected()
+    runScheduled()
+    assert(next(workers), "reconnect starts the sleep-screen worker")
+    plugin:onSuspend()
+    finishWorkers()
+    assertEqual(calls["GET /syncs/sleep-screen"], nil, "suspend cancels the pending worker")
+    plugin:onResume()
+    runScheduled()
+    finishWorkers()
+    assertEqual(calls["GET /syncs/sleep-screen"], 1, "wake can start a new worker immediately")
+end
+
+local cases = {
+    wake = testSleepScreen,
+    cache = testCachedReconnect,
+    worker_cancel = testCancelledWorker,
+    suspend = function() testQueueOnExit("onSuspend") end,
+    disconnect = function() testQueueOnExit("onNetworkDisconnecting") end,
+}
+local passed, failure = xpcall(function()
+    for _, name in ipairs(arg[1] and { arg[1] } or { "cache", "wake", "worker_cancel", "suspend", "disconnect" }) do
+        calls, worker_calls = {}, {}
+        settings.data, settings.durable = copy(originals), copy(originals)
+        desired = copy(initial_manifest)
+        now = now + 30
+        cases[name]()
+    end
 end, debug.traceback)
+os.time = real_time
 os.execute("rm -rf " .. root)
 if not passed then error(failure, 0) end
-print("sleep screen runtime: online apply, manual replacement, and removal passed")
+print("sleep screen runtime: wake, reconnect, manual sync, suspend, and disconnect passed")

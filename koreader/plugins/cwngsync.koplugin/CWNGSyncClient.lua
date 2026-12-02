@@ -1,7 +1,7 @@
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local socketutil = require("socketutil")
-local _ = require("gettext")
+local _ = require("cwng_l10n")
 
 -- Push/Pull
 local PROGRESS_TIMEOUTS = { 2,  5 }

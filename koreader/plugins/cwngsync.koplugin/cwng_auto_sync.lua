@@ -454,7 +454,7 @@ function AutoSync:syncEverythingNow()
         self:syncSleepScreen()
         local InfoMessage = require("ui/widget/infomessage")
         local T = require("ffi/util").template
-        local _ = require("gettext")
+        local _ = require("cwng_l10n")
         local function afterQueue(ok, reason)
             if not ok and reason ~= "no book" and reason ~= "not connected" then
                 UIManager:show(InfoMessage:new{

@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/crocodilestick/Calibre-Web-Automated\n"
 "POT-Creation-Date: 2026-07-17 21:21-0400\n"
-"PO-Revision-Date: 2026-12-01 03:29+0100\n"
+"PO-Revision-Date: 2026-12-02 21:23+0100\n"
 "Last-Translator: Gabor L. <nom@il.thx>\n"
 "Language-Team: \n"
 "Language: hu\n"
@@ -14253,7 +14253,7 @@ msgstr "Importálási összefoglaló"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
-msgstr "új jegyzet importálva"
+msgstr "új összefoglaló importálva"
 
 #: cps/templates/annotations_import.html
 msgid "existing annotations updated from a newer device copy"
@@ -14898,8 +14898,8 @@ msgid ""
 "You can also use Last Resort Restore at the bottom of this page to try rebuilding "
 "your Calibre Database from the OPF files in your library."
 msgstr ""
-"Az oldal alján található Végső mentési visszaállítás lehetőséget is használhatod a "
-"Calibre-adatbázisod könyvtárad OPF fájljaiból történő újjáépítésére."
+"Az oldal alján található Végső helyreállítás funkcióval is megpróbálhatod "
+"újraépíteni a Calibre-adatbázisodat a könyvtáradban található OPF-fájlok alapján."
 
 #: cps/templates/config_db.html
 msgid "Location of Calibre Database (metadata.db file)"

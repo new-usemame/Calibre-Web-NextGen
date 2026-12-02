@@ -6365,6 +6365,10 @@ msgid "Copied to clipboard."
 msgstr "Copiado al portapapeles."
 
 #: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Copiar enlace"
 

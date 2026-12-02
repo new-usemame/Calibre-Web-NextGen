@@ -20,7 +20,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local T = require("ffi/util").template
-local _ = require("gettext")
+local _ = require("cwng_l10n")
 local Screen = Device.screen
 
 local PairingScreen = InputContainer:extend{

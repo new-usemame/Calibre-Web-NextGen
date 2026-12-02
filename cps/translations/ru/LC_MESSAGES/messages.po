@@ -6413,6 +6413,10 @@ msgid "Copied to clipboard."
 msgstr "Скопировано в буфер обмена."
 
 #: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Скопировать ссылку"
 

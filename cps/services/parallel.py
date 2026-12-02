@@ -191,7 +191,11 @@ def run_blocking(fn: Callable[[], Any]) -> Any:
         # nobody, and hopping again would only add a thread.
         return fn()
 
-    return pool.spawn(fn).get()
+    outcome = pool.spawn(_timed(fn, time.monotonic())).get()
+    if isinstance(outcome, _JobFailure):
+        raise outcome.exception
+    payload, _elapsed = outcome
+    return payload
 
 
 # Bound on concurrent offloaded blocking calls. These are network waits, so

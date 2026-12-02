@@ -408,7 +408,7 @@ class TestRunBlockingKeepsHubResponsive:
         result, error = parallel.run_blocking(lambda: (True, None))
         assert result is True and error is None
 
-    def test_run_blocking_reraises_in_the_caller(self):
+    def test_run_blocking_reraises_in_the_caller(self, capsys):
         """Both call sites keep their existing ``try/except`` around the call,
         so the exception has to surface in the caller rather than be captured
         the way fan_out captures one."""
@@ -420,6 +420,7 @@ class TestRunBlockingKeepsHubResponsive:
         with pytest.raises(RuntimeError) as excinfo:
             parallel.run_blocking(_raise)
         assert excinfo.value is boom
+        assert capsys.readouterr().err == ""
 
 
 class TestInlineRequestPathBlockingIsOffloaded:

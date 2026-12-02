@@ -291,3 +291,21 @@ def test_network_share_creation_avoids_a_leftover_dir_from_failed_root_chown(tmp
     assert result.returncode == 0, result.stderr
     assert target.is_dir()
     assert not (target / ".root-install-leftover").exists()
+
+
+def test_network_share_creation_fails_if_root_succeeds_but_app_cannot_use_it(tmp_path: Path):
+    target = tmp_path / "unsearchable" / "processed"
+    path = _fake_root_path(tmp_path, "0", install_body='exec mkdir -p -- "$6"')
+    _command_stub(tmp_path / "bin", "cwa-as-abc", "exit 1")
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), str(target)],
+        text=True,
+        capture_output=True,
+        env=dict(os.environ, PATH=path, NETWORK_SHARE_MODE="true"),
+        check=False,
+    )
+
+    assert target.is_dir(), "the root fallback must create the directory"
+    assert result.returncode != 0
+    assert "not writable by the app user" in result.stderr

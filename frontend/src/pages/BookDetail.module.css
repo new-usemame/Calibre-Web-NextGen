@@ -419,6 +419,43 @@
   outline-offset: 2px;
 }
 
+.lookupSplit {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.lookupSplit .lookupSplitMain {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: 0;
+}
+
+.lookupSplitToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  align-self: stretch;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.lookupSplitToggle:hover,
+.lookupSplitToggle[aria-expanded='true'] {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.lookupSplitToggle:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
 /* Send can be disabled (no recipient ticked or typed, #1763): make that visible. */
 .actionPrimary:disabled,
 .actionPrimary[aria-disabled='true'] {

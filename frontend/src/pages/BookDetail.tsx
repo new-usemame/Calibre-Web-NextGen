@@ -545,7 +545,7 @@ export function BookDetail() {
     book.formats.map((f) => f.format),
     canReadBooks(me),
   );
-  
+
   const readFormatSections: MenuSectionDef[] = [{
     id: 'read-formats',
     items: readTargets.map((target) => ({
@@ -553,6 +553,17 @@ export function BookDetail() {
       label: target.format.toUpperCase(),
       to: target.href,
       testId: `read-format-${target.format}`,
+    })),
+  }];
+
+  // Same formats for lookup reading (open without saving progress).
+  const lookupFormatSections: MenuSectionDef[] = [{
+    id: 'lookup-formats',
+    items: readTargets.map((target) => ({
+      id: `lookup-${target.format}`,
+      label: target.format.toUpperCase(),
+      to: withLookupMode(target.href, true),
+      testId: `lookup-format-${target.format}`,
     })),
   }];
 
@@ -812,12 +823,33 @@ export function BookDetail() {
           {/* Lookup reading sits beside Read now, not in the gear menu: people
               who use it open books this way often (#2223). */}
           {canAccessBook && primaryReadTarget ? (
-            <Link href={withLookupMode(primaryReadTarget, true)} className={styles.actionIcon}
-              aria-label={t('Open without saving progress')}
-              title={t('Open without saving progress')}
-              data-testid="open-lookup-action">
-              <Glasses size={17} aria-hidden="true" focusable={false} />
-            </Link>
+            readTargets.length > 1 ? (
+              <div className={styles.lookupSplit} data-testid="lookup-split">
+                <Link href={withLookupMode(primaryReadTarget, true)}
+                  className={`${styles.actionIcon} ${styles.lookupSplitMain}`}
+                  aria-label={t('Open without saving progress')}
+                  title={t('Open without saving progress')}
+                  data-testid="open-lookup-action">
+                  <Glasses size={17} aria-hidden="true" focusable={false} />
+                </Link>
+                <Menu
+                  label={t('Choose a format to open without saving progress')}
+                  title={t('Choose a format to open without saving progress')}
+                  icon={<ChevronDown size={14} aria-hidden="true" focusable={false} />}
+                  sections={lookupFormatSections}
+                  triggerClassName={styles.lookupSplitToggle}
+                  triggerTestId="lookup-format-menu"
+                  menuTestId="lookup-format-menu-list"
+                />
+              </div>
+            ) : (
+              <Link href={withLookupMode(primaryReadTarget, true)} className={styles.actionIcon}
+                aria-label={t('Open without saving progress')}
+                title={t('Open without saving progress')}
+                data-testid="open-lookup-action">
+                <Glasses size={17} aria-hidden="true" focusable={false} />
+              </Link>
+            )
           ) : null}
 
           {canSend && <button type="button" className={styles.actionSecondary}

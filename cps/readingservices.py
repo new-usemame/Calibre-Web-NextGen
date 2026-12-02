@@ -125,6 +125,9 @@ def proxy_to_kobo_reading_services(data=None, capture_session=None,
                 body=outgoing_body,
             )
 
+        # Only an owned annotation GET initializes this trace flag.
+        if "annotation_get_proxied" in g:
+            g.annotation_get_proxied = True
         readingservices_response = requests.request(
             method=request.method,
             url=kobo_url,
@@ -778,7 +781,6 @@ _OWNED_GET_WITHHELD_VALIDATORS = (
 
 def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
     """Proxy one owned GET and best-effort feed its response to M2 seeding."""
-    g.annotation_get_proxied = True
     seed_capture_id = None
     device_id = getattr(g, "annotation_origin_device_id", None)
     request_offset_token = request.args.get("pageOffsetToken")
@@ -842,9 +844,9 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
     Mirrors the "ANNOTATION method=PATCH" line, in two parts: ``arrived`` is
     logged before the authority lookup, ``answered`` once the response is
     chosen. What the pair proves: ``status`` is what CWNG returned to the
-    device; ``proxied=False`` means CWNG did not ask Kobo, not whether the body
-    came from live rows or a saved snapshot; ``sticky=unknown`` means the
-    authority lookup failed before it was known. A request that raises logs
+    device. ``proxied`` tracks whether CWNG attempted an upstream request.
+    When ``proxied=False``, check ``status`` for success or failure.
+    ``sticky=unknown`` means the authority lookup failed before it was known. A request that raises logs
     only ``arrived``.
     """
     device_id = getattr(g, "annotation_origin_device_id", None)

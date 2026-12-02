@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
+import requests
 from flask import Flask, g, make_response
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -468,14 +469,42 @@ def test_a_failed_authority_lookup_still_logs_arrival_and_the_snapshot_answer(
     assert "sticky=unknown" in answered and "proxied=False" in answered
 
 
+_REAL_PROXY = rs.proxy_to_kobo_reading_services
+
+
 def test_a_proxied_owned_get_is_logged_as_proxied(app, session, monkeypatch, caplog):
     _book_state(session, sticky=False)
     _rows(session)
     _trace_world(caplog)
-    _upstream_answers(monkeypatch)
+    monkeypatch.setattr(rs, "proxy_to_kobo_reading_services", _REAL_PROXY)
+    upstream = requests.Response()
+    upstream.status_code = 200
+    upstream._content = UPSTREAM
+    monkeypatch.setattr(rs.requests, "request", lambda **_kw: upstream)
 
     assert _get(app, KOBO_A).get_data() == UPSTREAM
 
     _arrived, answered = _get_trace(caplog)
     assert "status=200" in answered
     assert "sticky=False" in answered and "proxied=True" in answered
+
+
+def test_a_get_that_fails_before_the_upstream_call_is_not_logged_as_proxied(
+        app, session, monkeypatch, caplog):
+    _book_state(session, sticky=False)
+    _trace_world(caplog)
+    monkeypatch.setattr(rs, "proxy_to_kobo_reading_services", _REAL_PROXY)
+
+    def fail_if_sent(**_kwargs):
+        pytest.fail("a request with an incomplete body reached Kobo")
+
+    def failed_body_read(*_args, **_kwargs):
+        raise OSError("request body unavailable")
+
+    monkeypatch.setattr(rs.requests, "request", fail_if_sent)
+    monkeypatch.setattr(app.request_class, "get_data", failed_body_read)
+    response = _get(app, KOBO_A)
+
+    assert response.status_code == 500
+    _arrived, answered = _get_trace(caplog)
+    assert "status=500" in answered and "proxied=False" in answered

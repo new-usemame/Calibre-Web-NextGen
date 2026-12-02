@@ -16,6 +16,36 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.77] - 2026-12-02
+
+### Added
+
+- **The support pack download can now tell the page when it has started.** A page that offers the pack adds a random `dl_token` to the download URL and watches for a short-lived `cwng_pack_token` cookie, which is set only when the download succeeds. It lets the Admin page and the Help menu show "Preparing…" and then "Downloaded" without holding the file in memory, which Firefox's content security policy would block (#2728).
+
+- **The support pack now shows the reading devices and send-to-eReader path.** `state/devices.json` lists each device by kind, model, platform, firmware, last seen, Share my place and pending-sync counts (devices are short hashes such as `dev_1a2b3c4d`, accounts are `u1`, `u2`), `state/koreader.json` reports KOReader sync counts and the last sync per device, and `state/email.json` reports the SMTP shape (port, encryption, size limit, never the host), how many accounts have an eReader email, and send outcomes since start. No names, addresses, tokens, serials, document hashes or reading positions (#2728).
+
+- **The support pack now has a `tracebacks.txt` digest.** In a long log the tracebacks are a handful of lines among thousands, so the digest lifts them out: one entry per place an exception was raised, with how often and when it was seen and the most recent full traceback, most recently seen first. It is built from the same scrubbed text as the logs, so it holds nothing they do not, and it says so plainly when there are no tracebacks (#2728).
+
+### Changed
+
+- **Support pack and debug pack downloads now carry a date and time in their file name.** For example `20261120-021637Z-Calibre-Web-NextGen-support-pack.zip`, stamped in UTC with the time first so a folder sorts by date, so several packs from the same instance can be told apart in a Downloads folder or an issue (#2728).
+
+- **The sanitised support pack no longer carries routine scheduler lines.** APScheduler's per-run "Running job" and "executed successfully" lines (a job every 5 seconds is 17,280 pairs a day) made up almost all of an older log, so they are now counted in a note at the top of each log file instead, and the size cap is spent on lines worth reading. Building the pack from a log that was 97% those lines went from 8.6 seconds to 0.3. Failures, warnings and missed runs are kept, and the private debug pack retains routine lines within its read limit (#2728).
+
+### Fixed
+
+- **A metadata or cover source refusing a search no longer prints a traceback in the log (#3036).** When a source such as bol.com answers 403, the cover editor and metadata search still show it as blocked, but the log now carries only the one-line warning instead of a full gevent traceback.
+
+- **Filled 350 missing Slovak translations.** The Slovak interface is now fully translated.
+
+- **Downloading a support pack no longer freezes the app, and repeated clicks no longer pile up.** The pack was built on the request thread, which on a Raspberry Pi is seconds of work during which no other request is served, and each extra click queued another full build: fifteen clicks meant a reverse-proxy 504 and an app that stayed frozen until restarted. The build now runs off the request thread, and a second request while one is building is answered at once with "already being prepared" (HTTP 429 with `Retry-After`) instead of queueing (#2728).
+
+- **The support pack's download-started cookie is only sent when a download really starts, and stays within the app's own path.** It used to be set on any request that carried a token, including a `HEAD` request (which downloads nothing), and always for the whole site. It is now set only on a `GET` that returns the attachment, and is scoped to the app's mount path, so two instances on one host under different paths no longer share it (#2728).
+
+- **A log rotating while the support pack builds no longer fails the download, and the size cap holds on what is written.** A log that rotated away between the directory listing and the read used to abort the whole pack; it is now skipped and the manifest records each log as included, missing or unreadable. Logs are read from the tail at the file handle instead of whole, the 10 MiB cap now applies to the final bytes after scrubbing and the omission note (scrubbing can lengthen lines), and the traceback digest is built from the same bytes that go into the archive. The sanitized pack skips unframed text at the start of an oversized log tail before it applies the final size cap (#2728).
+
+- **The support pack no longer reports "0" for data it could not read.** A locked or unreadable table used to come out as "0 devices" or "0 pending", so a pack could look healthy having read nothing. Those values are now null with an `unavailable` note giving the reason (database locked, table missing, column missing), the manifest marks the section as not ok, and the device list trims itself to the section size cap while keeping its summary instead of being replaced by a truncation marker (#2728).
+
 ## [v4.1.76] - 2026-11-28
 
 ### Added

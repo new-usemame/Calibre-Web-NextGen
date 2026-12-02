@@ -56,6 +56,32 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.77',
+    date: '2026-12-02',
+    items: [
+      {
+        title: 'Keep using the library while a support pack builds',
+        body: 'Support pack downloads build in the background. If a pack is already being prepared, try again after it finishes. Download names include the date and time.',
+        category: 'Admin',
+      },
+      {
+        title: 'See what happened in a support pack',
+        body: 'Sanitized packs include an error summary and activity for Kobo, KOReader and send-to-reader email. They flag unavailable data and keep important log messages when files rotate or reach the size limit.',
+        category: 'Admin',
+      },
+      {
+        title: 'Use more of Calibre-Web NextGen in Slovak',
+        body: 'The completed Slovak translation covers the remaining untranslated screens and messages.',
+        category: 'Account',
+      },
+      {
+        title: 'Search for covers with fewer repeated errors in the log',
+        body: 'When a metadata source refuses a search, the cover picker still shows the source status and the log keeps the refusal without a gevent traceback.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.76',
     date: '2026-11-28',
     items: [

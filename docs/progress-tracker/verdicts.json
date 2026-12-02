@@ -384,6 +384,20 @@
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1420#issuecomment-5203808185",
   "by": "deepseek-v4.1-flash"
  },
+ "crocodilestick/Calibre-Web-Automated#1675@2026-11-22T14:04:59Z": {
+  "hash": "8bf851ae19165804",
+  "verdict": "content",
+  "quote": "That project is new to me but looks great, thank you!",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1675#issuecomment-7174800280",
+  "by": "review"
+ },
+ "crocodilestick/Calibre-Web-Automated#1681@2026-11-22T14:05:01Z": {
+  "hash": "6fe7e7e46f02a72d",
+  "verdict": "fixed",
+  "quote": "It appears to be retrieving information from google books without issue.",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1681#issuecomment-7082004722",
+  "by": "review"
+ },
  "crocodilestick/Calibre-Web-Automated#817@2026-05-08T20:08:29Z": {
   "hash": "17c5ea10f9ab85b9",
   "verdict": "none",
@@ -1393,11 +1407,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "issue#2687@2026-11-12T15:18:34Z": {
-  "hash": "1b3458db2005561f",
-  "verdict": "content",
-  "quote": "Thank you, I really appreciate your hard work on this project!",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687#issuecomment-6841101459",
-  "by": "deepseek-v4.1-flash"
+  "hash": "c16e4d725af0dc00",
+  "verdict": "fixed",
+  "quote": "I'm very happy to say this has completely resolved the issue.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687#issuecomment-7027200273",
+  "by": "review"
  },
  "issue#2688@2026-10-21T16:29:24Z": {
   "hash": "5b75ff1ac695c941",
@@ -1539,6 +1553,13 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/283#issuecomment-4517275960",
   "by": "deepseek-v4.1-flash"
  },
+ "issue#2840@2026-11-23T05:33:50Z": {
+  "hash": "433634d085c56410",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "review"
+ },
  "issue#2862@2026-11-09T20:17:26Z": {
   "hash": "bf51aa102dcfb9b7",
   "verdict": "fixed",
@@ -1573,6 +1594,20 @@
   "quote": "After changing the setting as directed, the sync now works as expected.",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2953#issuecomment-6903910958",
   "by": "deepseek-v4.1-flash"
+ },
+ "issue#2958@2026-11-20T23:04:59Z": {
+  "hash": "8d98ce95a25db9c7",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "review"
+ },
+ "issue#2962@2026-11-24T12:30:25Z": {
+  "hash": "e9c13723b31f0165",
+  "verdict": "not_fixed",
+  "quote": "I'm still having this issue with Libby on 4.1.75.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2962#issuecomment-7236804112",
+  "by": "review"
  },
  "issue#303@2026-07-14T02:47:33Z": {
   "hash": "75fa8fa41dc3c0dc",
@@ -1706,6 +1741,13 @@
   "quote": "it was again at the beggining, and the popup never appeared again",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-6413581350",
   "by": "deepseek-v4.1-flash"
+ },
+ "issue#324@2026-10-26T17:30:16Z": {
+  "hash": "b6956f398b1e1531",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "review"
  },
  "issue#331@2026-05-27T05:31:40Z": {
   "hash": "37e3645bd674d007",
@@ -2862,12 +2904,54 @@
   "evidence": "",
   "by": "review"
  },
+ "pr#2426@2026-11-19T04:09:17Z": {
+  "hash": "87961b3f963b3237",
+  "verdict": "content",
+  "quote": "Thanks @new-usemame, and agreed.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2426#issuecomment-7178930505",
+  "by": "review"
+ },
+ "pr#2503@2026-11-20T06:56:27Z": {
+  "hash": "4ac3c242e417cd3d",
+  "verdict": "content",
+  "quote": "Thanks a lot for including the fixes and making it even better",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2503#issuecomment-7032960950",
+  "by": "review"
+ },
+ "pr#2600@2026-11-20T09:57:30Z": {
+  "hash": "968a5e3ee2e88f87",
+  "verdict": "fixed",
+  "quote": "Looks like everything is working as expected.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2600#issuecomment-7069357709",
+  "by": "review"
+ },
  "pr#2922@2026-11-15T23:14:06Z": {
   "hash": "672d0f5d6554e421",
   "verdict": "none",
   "quote": "",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2922#issuecomment-6908073552",
   "by": "deepseek-v4.1-flash"
+ },
+ "pr#3013@2026-11-23T02:18:50Z": {
+  "hash": "ae5d8471eea994e1",
+  "verdict": "fixed",
+  "quote": "the pack still downloads and the manifest lists the file as `unreadable`.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3013#issuecomment-7160243629",
+  "by": "review"
+ },
+ "pr#3013@2026-11-29T11:47:50Z": {
+  "hash": "337e2e045e746391",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "review"
+ },
+ "pr#3014@2026-11-23T02:18:49Z": {
+  "hash": "bc406ecfd7033656",
+  "verdict": "fixed",
+  "quote": "the cookie is set at `/calibre` and gone once the download starts.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3014#issuecomment-7160261455",
+  "by": "review"
  },
  "pr#350@2026-06-04T18:03:57Z": {
   "hash": "3c8842bc19569824",

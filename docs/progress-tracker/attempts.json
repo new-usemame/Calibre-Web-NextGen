@@ -11875,8 +11875,8 @@
   "delivered_via": [
    "PR #2731"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
+  "outcome": "no_reply",
+  "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
@@ -12488,13 +12488,14 @@
   "title": "[Feature Request] Option to set `preserveAspectRatio=\"xMidYMid meet\"` in cover enforcer",
   "person": "NeonTink",
   "delivered_via": [
-   "PR #2910"
+   "PR #2910",
+   "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "Thank you, I really appreciate your hard work on this project!",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687#issuecomment-6841101459",
-  "judged_by": "deepseek-v4.1-flash",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "I'm very happy to say this has completely resolved the issue.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687#issuecomment-7027200273",
+  "judged_by": "review",
   "id": "issue#2687@2026-11-12T15:18:34Z"
  },
  {
@@ -13333,11 +13334,11 @@
    "merged",
    "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thanks @new-usemame, and agreed.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2426#issuecomment-7178930505",
+  "judged_by": "review",
   "id": "pr#2426@2026-11-19T04:09:17Z"
  },
  {
@@ -13496,21 +13497,6 @@
  },
  {
   "date": "2026-11-20",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687",
-  "title": "[Feature Request] Option to set `preserveAspectRatio=\"xMidYMid meet\"` in cover enforcer",
-  "person": "NeonTink",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "issue#2687@2026-11-20T12:44:24Z"
- },
- {
-  "date": "2026-11-20",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2800",
   "title": "New UI: Sort the Read List by Date Read",
   "person": "HLRobius",
@@ -13533,8 +13519,8 @@
   "delivered_via": [
    "PR #2984"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
+  "outcome": "no_reply",
+  "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
@@ -13563,11 +13549,11 @@
   "delivered_via": [
    "merged"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thanks a lot for including the fixes and making it even better",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2503#issuecomment-7032960950",
+  "judged_by": "review",
   "id": "pr#2503@2026-11-20T06:56:27Z"
  },
  {
@@ -13579,11 +13565,11 @@
    "merged",
    "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Looks like everything is working as expected.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2600#issuecomment-7069357709",
+  "judged_by": "review",
   "id": "pr#2600@2026-11-20T09:57:30Z"
  },
  {
@@ -13774,11 +13760,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "That project is new to me but looks great, thank you!",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1675#issuecomment-7174800280",
+  "judged_by": "review",
   "id": "crocodilestick/Calibre-Web-Automated#1675@2026-11-22T14:04:59Z"
  },
  {
@@ -13819,11 +13805,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "It appears to be retrieving information from google books without issue.",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1681#issuecomment-7082004722",
+  "judged_by": "review",
   "id": "crocodilestick/Calibre-Web-Automated#1681@2026-11-22T14:05:01Z"
  },
  {
@@ -13849,8 +13835,8 @@
   "delivered_via": [
    "PR #2969"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
+  "outcome": "no_reply",
+  "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
@@ -13956,11 +13942,11 @@
    "PR #2979",
    "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "not_fixed",
+  "basis": "reply: not_fixed",
+  "quote": "I'm still having this issue with Libby on 4.1.75.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2962#issuecomment-7236804112",
+  "judged_by": "review",
   "id": "issue#2962@2026-11-24T12:30:25Z"
  },
  {
@@ -14116,6 +14102,36 @@
  },
  {
   "date": "2026-11-28",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3045",
+  "title": "[bug] Highlight inside an HTML table syncs from Kobo but is not drawn in the new reader (CFI generated from XML-parsed DOM, resolved in HTML-parsed iframe)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3045@2026-11-28T22:59:47Z"
+ },
+ {
+  "date": "2026-11-28",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3037",
+  "title": "fix(parallel): don't print a gevent traceback for provider failures (#3036)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3037@2026-11-28T18:56:26Z"
+ },
+ {
+  "date": "2026-11-28",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3051",
   "title": "Warn that Force Full Sync restarts a page-by-page catch-up and log candidates_ahead (#3003)",
   "person": "sgreadly",
@@ -14128,5 +14144,50 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#3051@2026-11-28T12:26:36Z"
+ },
+ {
+  "date": "2026-11-29",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3057",
+  "title": "[bug] Book not showing any progress in cwn but in Hardcover",
+  "person": "lguerard",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3057@2026-11-29T01:38:27Z"
+ },
+ {
+  "date": "2026-11-29",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3013",
+  "title": "Support pack: integration sections, tracebacks digest, and faster one-at-a-time builds",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3013@2026-11-29T11:47:50Z"
+ },
+ {
+  "date": "2026-11-29",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3059",
+  "title": "Updated Slovak translation",
+  "person": "misko903",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3059@2026-11-29T05:30:04Z"
  }
 ]

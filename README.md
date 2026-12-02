@@ -13,6 +13,8 @@ Calibre-Web-NextGen (CWNG) is a self-hosted ebook library you use from a browser
 
 ## Switch from upstream CWA
 
+Stop CWA and back up its mounted config, Calibre library, and any ingest files you want to keep. Save the original Compose file and CWA image tag with the backup.
+
 Change one line in your compose file:
 
 ```diff
@@ -26,9 +28,15 @@ Then pull and recreate the container:
 docker compose pull && docker compose up -d
 ```
 
-Your library, settings, users, OAuth tokens and KOReader sync state live in your volumes and carry over. To switch back, reverse the line.
+Your library, settings, users, OAuth tokens and KOReader sync state live in your mounted volumes and carry over. NextGen applies database migrations to those volumes on startup.
 
 Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step guide for your platform. Each one covers a fresh install and a switch from CWA, button by button: [Synology](docs/install/synology.md) · [Unraid](docs/install/unraid.md) · [Portainer](docs/install/portainer.md) · [TrueNAS SCALE](docs/install/truenas.md) · [all guides](docs/install/). If your screens don't match, [open an issue](https://github.com/new-usemame/Calibre-Web-NextGen/issues) or [ask on Discord](https://discord.gg/B8NXZmcp32).
+
+### Returning to CWA
+
+Stop NextGen. Restore the pre-switch backups to separate folders, then point your original CWA configuration at those folders and start CWA with the previous image tag. Keep the NextGen volumes as a copy of your newer data. Books and changes made after the backup will be absent from the restored CWA instance.
+
+NextGen renames the Kobo annotation table and moves Hardcover sync state to a separate table. A rollback needs the original database and library backup as well as the original image.
 
 - New install? Start with the [Quick start](#quick-start).
 - Found a bug? [File it here](https://github.com/new-usemame/Calibre-Web-NextGen/issues/new?template=bug_report.yml).
@@ -115,8 +123,6 @@ Prefer separate pages with a sidebar? The same guides are on the searchable [doc
 ## Why this fork exists
 
 The goal is to get fixes to users quickly. Community pull requests, including ones waiting in CWA's queue, are reviewed and merged here, and bugs reported here get fixed whether or not someone has sent a patch. Feature work follows what people ask for in the issue tracker, and all of it ships in regular releases.
-
-The data format and configuration match upstream CWA, so switching images is reversible and needs no migration in either direction.
 
 ---
 
@@ -376,7 +382,7 @@ In the app, **Admin → NextGen Settings → Automatic updates** shows the same 
 
 ### From upstream CWA
 
-Change the `image:` line to `ghcr.io/new-usemame/calibre-web-nextgen:latest` and run `docker compose pull && docker compose up -d`, as in [Switch from upstream CWA](#switch-from-upstream-cwa). Settings, users, OAuth tokens and KOReader sync state are preserved. The data format is identical, so reverting is the same one-line change in reverse.
+Follow [Switch from upstream CWA](#switch-from-upstream-cwa) to back up your volumes and change the image. See [Returning to CWA](#returning-to-cwa) if you need to restore the previous installation.
 
 ### From stock Calibre-Web
 

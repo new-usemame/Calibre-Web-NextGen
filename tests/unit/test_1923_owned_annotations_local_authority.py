@@ -400,6 +400,237 @@ def test_owned_unseeded_patch_is_persisted_then_proxied(app, session, monkeypatc
     assert response.get_data() == upstream_body
 
 
+def _unseeded_owned_book(monkeypatch, session):
+    book = SimpleNamespace(id=BOOK_ID, uuid=OWNED, title="Flatland", identifiers=[])
+    monkeypatch.setattr(rs, "resolve_entitlement_ownership", lambda _content_id: book)
+    monkeypatch.setattr(rs, "_stage_patch_for_recovery", lambda *_a, **_k: None)
+    session.add(ub.KoboAnnotationBookState(
+        user_id=USER_ID, book_id=BOOK_ID, content_id=OWNED,
+        authority_status="unseeded", authority_revision=0,
+        generation_id="00000000-0000-0000-0000-000000000001",
+        opaque_content_status="unknown",
+    ))
+    session.commit()
+    return book
+
+
+_PROXY_OFF_PAYLOAD = {"updatedAnnotations": [{
+    "id": "proxy-off-upload", "type": "highlight",
+    "highlightedText": "saved here, never sent to Kobo", "location": {"span": {}},
+}]}
+
+
+def _first_download_recorded(session, tracked=True, device_id=DEVICE_ID):
+    """The Kobo's download row; ``tracked`` is the first-download marker (#3035)."""
+    session.add(ub.KoboDeviceBookDownload(
+        device_id=device_id, book_id=BOOK_ID,
+        restore_state="served",  # the post-download GET was already answered
+        annotation_empty_start_at=datetime(2026, 12, 2, 10, 0) if tracked else None,
+    ))
+    session.commit()
+
+
+def _two_way_gates_off(monkeypatch):
+    """The defaults: both two-way annotation options off (the #3035 setup)."""
+    monkeypatch.setattr(
+        rs.config, "config_kobo_two_way_annotation_sync", False, raising=False,
+    )
+    monkeypatch.setattr(
+        rs, "current_user",
+        SimpleNamespace(
+            id=USER_ID, name="reader", is_authenticated=True,
+            kobo_two_way_annotation_sync=False,
+        ),
+    )
+
+
+def test_proxy_off_owned_unseeded_patch_is_persisted_and_acknowledged_locally(
+        app, session, monkeypatch, caplog):
+    """#3035: with the proxy off Kobo rejects every CWNG token, so a saved
+    upload gets the local 204 instead of a forward that only returns 401."""
+    caplog.set_level("DEBUG", logger=rs.log.name)
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
+    _unseeded_owned_book(monkeypatch, session)
+    _first_download_recorded(session)
+    _two_way_gates_off(monkeypatch)
+    dispatched = []
+    monkeypatch.setattr(
+        "cps.services.annotation_sync.dispatch_annotation_sync",
+        lambda rows, *_a, **_k: dispatched.extend(rows) or True,
+    )
+    monkeypatch.setattr(
+        rs, "proxy_to_kobo_reading_services",
+        lambda **_kwargs: pytest.fail("proxy off: a CWNG token can never succeed at Kobo"),
+    )
+
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations", method="PATCH",
+        json=_PROXY_OFF_PAYLOAD,
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        response = rs.handle_annotations.__wrapped__(OWNED)
+
+    assert [row["id"] for row in dispatched] == ["proxy-off-upload"]
+    assert response.status_code == 204
+    assert response.get_data() == b""
+    assert response.headers["Content-Length"] == "0"
+    assert any(
+        "store proxy is off; acknowledging the annotation PATCH locally" in m
+        for m in (r.getMessage() for r in caplog.records)
+    )
+
+
+def test_proxy_off_patch_that_was_not_persisted_is_still_refused(
+        app, session, monkeypatch):
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
+    _unseeded_owned_book(monkeypatch, session)
+    monkeypatch.setattr(
+        "cps.services.annotation_sync.dispatch_annotation_sync",
+        lambda *_a, **_k: False,
+    )
+    monkeypatch.setattr(
+        rs, "proxy_to_kobo_reading_services",
+        lambda **_kwargs: pytest.fail("a failed local write must not be acknowledged"),
+    )
+
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations", method="PATCH",
+        json=_PROXY_OFF_PAYLOAD,
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        response = rs.handle_annotations.__wrapped__(OWNED)
+
+    assert response.status_code == 503
+
+
+def test_proxy_off_patch_for_unowned_content_is_still_forwarded(
+        app, session, monkeypatch):
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
+    monkeypatch.setattr(rs, "resolve_entitlement_ownership", lambda _content_id: None)
+    monkeypatch.setattr(rs, "_stage_patch_for_recovery", lambda *_a, **_k: None)
+    proxy_calls = []
+    monkeypatch.setattr(
+        rs, "proxy_to_kobo_reading_services",
+        lambda **_kwargs: proxy_calls.append(True) or make_response(b"{}", 202),
+    )
+
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations", method="PATCH",
+        json=_PROXY_OFF_PAYLOAD,
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        response = rs.handle_annotations.__wrapped__(OWNED)
+
+    assert proxy_calls == [True]
+    assert response.status_code == 202
+
+
+def test_proxy_off_owned_unseeded_get_is_answered_from_cwng_rows(
+        app, session, monkeypatch, caplog):
+    """#3035: the GET is answered here whenever the PATCH is, or a lone PATCH
+    ack makes the Kobo start GETting and the forwarded 401 empties its set."""
+    caplog.set_level("INFO", logger=rs.log.name)
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
+    _unseeded_owned_book(monkeypatch, session)
+    _first_download_recorded(session)
+    _two_way_gates_off(monkeypatch)
+    session.add(_annotation("saved-here", highlighted_text="kept for the device"))
+    session.commit()
+    monkeypatch.setattr(
+        rs, "proxy_to_kobo_reading_services",
+        lambda **_kwargs: pytest.fail("proxy off: a CWNG token can never succeed at Kobo"),
+    )
+
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations?limit=100", method="GET",
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        response = rs.handle_annotations.__wrapped__(OWNED)
+
+    assert response.status_code == 200
+    assert [a["id"] for a in json.loads(response.get_data())["annotations"]] == ["saved-here"]
+    assert any(
+        "store proxy is off; answering the annotation GET" in m
+        for m in (r.getMessage() for r in caplog.records)
+    )
+    # An expected proxy-off answer is not a degradation: no ERROR line.
+    assert not [r for r in caplog.records if r.levelname == "ERROR"]
+
+
+def test_proxy_off_owned_unseeded_get_with_no_rows_is_the_empty_set(
+        app, session, monkeypatch):
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
+    _unseeded_owned_book(monkeypatch, session)
+    _first_download_recorded(session)
+    _two_way_gates_off(monkeypatch)
+    monkeypatch.setattr(
+        rs, "proxy_to_kobo_reading_services",
+        lambda **_kwargs: pytest.fail("proxy off: a CWNG token can never succeed at Kobo"),
+    )
+
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations?limit=100", method="GET",
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        response = rs.handle_annotations.__wrapped__(OWNED)
+
+    assert response.status_code == 200
+    assert json.loads(response.get_data())["annotations"] == []
+
+
+def _proxy_counter(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        rs, "proxy_to_kobo_reading_services",
+        lambda **_kwargs: calls.append(True) or make_response(b"{}", 200),
+    )
+    return calls
+
+
+@pytest.mark.parametrize("setup", [
+    pytest.param("no_download_row", id="book-already-on-the-kobo-or-first-download-not-seen"),
+    pytest.param("row_without_start", id="re-download-or-re-sent-book"),
+    pytest.param("other_device", id="tracked-on-another-kobo-only"),
+    pytest.param("proxy_on", id="store-proxy-on"),
+])
+def test_untracked_book_keeps_the_existing_patch_and_get_behaviour(
+        app, session, monkeypatch, setup):
+    """#3035: only a book whose first download CWNG saw on this Kobo is answered
+    locally with the proxy off. Everything else is forwarded exactly as before,
+    PATCH and GET together."""
+    monkeypatch.setattr(
+        rs.config, "config_kobo_proxy", setup == "proxy_on", raising=False,
+    )
+    _unseeded_owned_book(monkeypatch, session)
+    _two_way_gates_off(monkeypatch)
+    if setup == "row_without_start":
+        _first_download_recorded(session, tracked=False)
+    elif setup == "other_device":
+        _first_download_recorded(session, device_id=DEVICE_ID + 1)
+    elif setup == "proxy_on":
+        _first_download_recorded(session)
+    proxied = _proxy_counter(monkeypatch)
+    monkeypatch.setattr(
+        "cps.services.annotation_sync.dispatch_annotation_sync",
+        lambda *_a, **_k: True,
+    )
+
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations", method="PATCH",
+        json=_PROXY_OFF_PAYLOAD,
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        patch = rs.handle_annotations.__wrapped__(OWNED)
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations?limit=100", method="GET",
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        get = rs.handle_annotations.__wrapped__(OWNED)
+
+    assert proxied == [True, True]  # both forwarded, as before this change
+    assert patch.status_code == 200 and get.status_code == 200
+
+
 def test_owned_seeded_patch_is_answered_locally(app, session, monkeypatch):
     _owned(monkeypatch, session, 0)
     monkeypatch.setattr(rs, "_stage_patch_for_recovery", lambda *_a, **_k: None)

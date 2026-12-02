@@ -679,6 +679,24 @@ def _proxy_annotation_request(capture_session, ownership, entitlement_id,
     return proxy_to_kobo_reading_services(**kwargs)
 
 
+def _store_proxy_off_tracked_book(book_id):
+    """True when, with the store proxy off, CWNG answers this book locally.
+
+    Both the annotation PATCH and the GET key on this one test, and must: a
+    PATCH acknowledged alone makes the Kobo start asking for the book's set,
+    and a forwarded GET is refused (Kobo rejects every CWNG token) and empties
+    it (#3035). It holds only for a book whose first download CWNG recorded on
+    this Kobo, so the Kobo's set started empty and CWNG has stored every
+    upload and deletion since. Any other book keeps the existing behaviour.
+    """
+    if getattr(config, "config_kobo_proxy", True):
+        return False
+    from .services.kobo_post_download_restore import annotation_set_is_tracked
+    return annotation_set_is_tracked(
+        getattr(g, "annotation_origin_device_id", None), book_id,
+    )
+
+
 def _owned_annotation_patch_ack(capture_session, ownership, entitlement_id):
     """The bare 204 shape Nickel receives from Kobo on a successful PATCH."""
     _record_annotation_decision(
@@ -954,6 +972,39 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                 response.headers["Content-Length"] = str(len(body))
                 response.headers["ETag"] = etag
                 return response
+        if (not sticky and _store_proxy_off_tracked_book(ownership.id)
+                and (rendered_off := render_authoritative_complete_set(
+                    user_id=current_user.id,
+                    book_id=ownership.id,
+                    entitlement_id=entitlement_id,
+                    page_limit=max(page_limit or 100, 2 ** 31 - 1),
+                    device_id=getattr(g, "annotation_origin_device_id", None),
+                    log=log,
+                    reason="store_proxy_off_local_answer_3035",
+                    expected=True,
+                )) is not None):
+            # Store proxy off, book new to this Kobo at its first download:
+            # Kobo refuses every CWNG token, so forwarding this GET only
+            # returns a 401 and Nickel then empties the book's highlights
+            # (#3035). CWNG's rows are the Kobo's complete set (it started
+            # empty), so answer from them, as the PATCH is acknowledged here
+            # too; the two must change together.
+            log.info(
+                "Kobo store proxy is off; answering the annotation GET from "
+                "CWNG rows for user_id=%s book_id=%s device_id=%s",
+                current_user.id, ownership.id,
+                getattr(g, "annotation_origin_device_id", None),
+            )
+            body, etag = rendered_off
+            _record_annotation_decision(
+                capture_session, ownership, "answered_locally_proxy_off",
+                entitlement_id,
+            )
+            response = make_response(body, 200)
+            response.headers["Content-Type"] = "application/json"
+            response.headers["Content-Length"] = str(len(body))
+            response.headers["ETag"] = etag
+            return response
         if not sticky and (has_cursor or not local_get_is_eligible(
             settings=config,
             user=current_user,
@@ -1610,6 +1661,23 @@ def handle_annotations(entitlement_id):
                     return make_response(jsonify({'error': 'Annotation capture temporarily unavailable'}), 503)
             patch_spool_outcome = "dispatch_completed"
             if book is not None and local_authority:
+                return _owned_annotation_patch_ack(
+                    capture_session, book, entitlement_id,
+                )
+            if (book is not None and not deterministic_update_rejection
+                    and _store_proxy_off_tracked_book(book.id)):
+                # Store proxy off, book new to this Kobo at its first download:
+                # every token CWNG issues is refused by Kobo (#2958, #3035), so
+                # forwarding a PATCH that is already saved only adds a 401 and
+                # a token refresh. Answer it here with the same 204 an
+                # authoritative book gets, once it is stored. Paired with the
+                # GET above: acknowledging the PATCH alone would make the Kobo
+                # start asking for the set.
+                log.debug(
+                    "Kobo store proxy is off; acknowledging the annotation "
+                    "PATCH locally for user_id=%s book_id=%s",
+                    getattr(current_user, "id", None), book.id,
+                )
                 return _owned_annotation_patch_ack(
                     capture_session, book, entitlement_id,
                 )

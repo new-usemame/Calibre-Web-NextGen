@@ -1,0 +1,3 @@
+### Fixed
+
+- **With the Kobo store proxy off, a highlight made in a book that was first downloaded through CWNG now stays on the Kobo (#3035).** CWNG sent the Kobo's highlight requests for such books on to Kobo's servers, which refuse every CWNG-issued token; the refused request for the book's highlights made the Kobo remove them from the device although CWNG had saved them. CWNG now answers both the highlight upload and the Kobo's request for the book's highlights itself, only for a book whose first download CWNG recorded on that Kobo, because then the Kobo held none before and CWNG's saved highlights are its complete set. A book that was already on the Kobo, a re-sent book and everything with the store proxy on behave as before.

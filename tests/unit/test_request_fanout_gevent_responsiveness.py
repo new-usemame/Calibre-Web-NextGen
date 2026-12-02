@@ -423,6 +423,22 @@ class TestRunBlockingKeepsHubResponsive:
         assert capsys.readouterr().err == ""
 
 
+    def test_run_blocking_preserves_system_exception_identity(self):
+        class WorkerSystemError(SystemError):
+            @property
+            def _fan_out_elapsed_ms(self):
+                return 0
+
+        failure = WorkerSystemError("interpreter failure")
+
+        def fail():
+            raise failure
+
+        with pytest.raises(WorkerSystemError) as caught:
+            parallel.run_blocking(fail)
+        assert caught.value is failure
+
+
 class TestInlineRequestPathBlockingIsOffloaded:
     """Guard: the two inline blocking calls that froze the app must stay
     offloaded. Pins fork #1111, whose root cause was the CALL SITE rather

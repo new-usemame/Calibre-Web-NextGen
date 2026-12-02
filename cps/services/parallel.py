@@ -191,7 +191,7 @@ def run_blocking(fn: Callable[[], Any]) -> Any:
         # nobody, and hopping again would only add a thread.
         return fn()
 
-    outcome = pool.spawn(_timed(fn, time.monotonic())).get()
+    outcome = pool.spawn(_capture_outcome(fn)).get()
     if isinstance(outcome, _JobFailure):
         raise outcome.exception
     payload, _elapsed = outcome
@@ -245,22 +245,25 @@ class _JobFailure:
         self.elapsed_ms = elapsed_ms
 
 
-def _timed(fn, fanout_started):
-    """Wrap ``fn`` so the finish time is captured in the worker, the instant
-    the job returns — see FanOutResult.elapsed_ms for why the consumer's
-    clock is not good enough.
+def _capture_outcome(fn, fanout_started=None):
+    """Wrap ``fn`` to transport its outcome out of the worker.
+
+    Fan-out passes a start time so completion is measured in the worker.
+    Single jobs do not need elapsed time.
 
     Return ordinary failures to the caller without logging them in gevent.
     Leave interpreter-level errors and exits to the executor's existing
     exception handling, with their completion time captured in the worker."""
     def _run():
         try:
-            return fn(), _elapsed_ms(fanout_started)
+            value = fn()
+            return value, _elapsed_ms(fanout_started) if fanout_started is not None else 0
         except BaseException as exc:
-            elapsed_ms = _elapsed_ms(fanout_started)
+            elapsed_ms = _elapsed_ms(fanout_started) if fanout_started is not None else 0
             if isinstance(exc, Exception) and not isinstance(exc, SystemError):
                 return _JobFailure(exc, elapsed_ms)
-            exc._fan_out_elapsed_ms = elapsed_ms
+            if fanout_started is not None:
+                exc._fan_out_elapsed_ms = elapsed_ms
             raise
     return _run
 
@@ -292,7 +295,7 @@ def _fan_out_gevent(jobs, workers, fanout_started) -> Iterator[Tuple[Any, FanOut
     try:
         greenlets = {}
         for key, fn in jobs:
-            greenlets[pool.spawn(_timed(fn, fanout_started))] = key
+            greenlets[pool.spawn(_capture_outcome(fn, fanout_started))] = key
 
         for greenlet in gevent.iwait(list(greenlets)):
             key = greenlets[greenlet]
@@ -310,7 +313,7 @@ def _fan_out_stdlib(jobs, workers, fanout_started) -> Iterator[Tuple[Any, FanOut
     executor is safe and semantically identical."""
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
     try:
-        futures = {pool.submit(_timed(fn, fanout_started)): key for key, fn in jobs}
+        futures = {pool.submit(_capture_outcome(fn, fanout_started)): key for key, fn in jobs}
         for future in concurrent.futures.as_completed(futures):
             key = futures[future]
             yield key, _result_from(

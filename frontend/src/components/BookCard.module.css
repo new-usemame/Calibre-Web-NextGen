@@ -422,11 +422,20 @@
   position: absolute;
   inset: 0 0 auto;
   aspect-ratio: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
   padding: var(--sp-2);
   pointer-events: none;
   opacity: 0;
 }
 .wrap:hover .coverActions, .wrap:focus-within .coverActions { opacity: 1; }
+.coverRead {
+  composes: trigger from './BookCardActions.module.css';
+  flex: none;
+}
+
 .favoriteBadge {
   width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
   border-radius: var(--r-full); background: var(--cover-control-bg); color: var(--cover-control-fg);

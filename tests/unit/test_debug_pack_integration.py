@@ -188,8 +188,9 @@ class TestBuildDebugZipSanitized:
             assert zf.read(app_name).decode("utf-8") == next_record
             assert zf.read(access_name).decode("utf-8").endswith(access_record)
 
+    @pytest.mark.parametrize("long_payload", [False, True])
     def test_app_rotation_keeps_its_format_when_it_matches_an_access_path(
-            self, fake_config_and_logs, monkeypatch):
+            self, fake_config_and_logs, monkeypatch, long_payload):
         from cps import debug_info
 
         directory, _, _, _ = fake_config_and_logs
@@ -199,7 +200,8 @@ class TestBuildDebugZipSanitized:
         rotated.write_text(
             "[2026-05-26 12:01:00] DEBUG {cps.kosync:2546} "
             "PUT /kosync/syncs/progress/<document> with: private-start\n"
-            "private-continued-request\nprivate-second-line\n" + next_record,
+            + ("long-private-continuation\n" * 100 if long_payload else "")
+            + "private-continued-request\nprivate-second-line\n" + next_record,
             encoding="utf-8",
         )
         monkeypatch.setattr(debug_info.config, "config_logfile", str(app_log))
@@ -207,6 +209,53 @@ class TestBuildDebugZipSanitized:
         monkeypatch.setattr(debug_info, "_PER_FILE_MAX_BYTES", len(next_record) + len("private-second-line\n") + 8)
         with zipfile.ZipFile(debug_info._build_debug_zip(sanitize=True)) as zf:
             assert zf.read(rotated.name).decode("utf-8") == next_record
+
+    @pytest.mark.parametrize(("is_app_rotation", "has_next_record"),
+                             [(False, True), (True, False), (False, False)])
+    def test_bounded_mixed_log_tail_drops_unframed_progress_payload(
+            self, fake_config_and_logs, monkeypatch, is_app_rotation, has_next_record):
+        from cps import debug_info
+
+        _, app_log, access_log, _ = fake_config_and_logs
+        if is_app_rotation:
+            access_log = app_log.with_suffix(".log.1")
+            monkeypatch.setattr(debug_info.config, "config_access_logfile", str(access_log))
+
+        # The file starts as access-only, and the bounded read starts inside
+        # a legacy progress message. The first kept line can resemble an
+        # access record even though it belongs to that message.
+        access_line = '"GET /api/v1/books HTTP/1.1" 200 10\n'
+        private_line = '"GET /private-locator-fixture HTTP/1.1" 200 10\n'
+        known_record = "[2026-05-26 12:01:01] INFO {cps.web:12} Reader ready\n"
+        next_record = known_record if has_next_record else ""
+        access_log.write_text(
+            access_line * 30
+            + "[2026-05-26 12:01:00] DEBUG {cps.kosync:2546} "
+            + "PUT /kosync/syncs/progress/<document> with: reading-state\n"
+            + "legacy continuation\n" * 100 + private_line + next_record,
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(debug_info, "_PER_FILE_MAX_BYTES", 256)
+        with zipfile.ZipFile(debug_info._build_debug_zip(sanitize=True)) as archive:
+            assert archive.read(access_log.name).decode("utf-8") == next_record
+
+    def test_unicode_separator_inside_log_message_does_not_end_private_record(
+            self, fake_config_and_logs):
+        from cps import debug_info
+
+        _, app_log, _, _ = fake_config_and_logs
+        next_record = "[2026-05-26 12:01:01] INFO {cps.web:12} Reader ready\n"
+        app_log.write_text(
+            "[2026-05-26 12:01:00] DEBUG {cps.kosync:2546} "
+            "PUT /kosync/syncs/progress/<document> with: reading-state\n"
+            "Private continuation\u2028[2026-05-26 12:01:01] INFO {cps.web:12} private fragment\n"
+            + next_record,
+            encoding="utf-8",
+        )
+        with zipfile.ZipFile(debug_info._build_debug_zip(sanitize=True)) as archive:
+            data = archive.read(app_log.name).decode("utf-8")
+            assert "private fragment" not in data
+            assert data.endswith(next_record)
 
     @pytest.mark.parametrize("sanitize", [True, False])
     def test_pack_only_selects_configured_logs_and_their_rotations(
@@ -226,6 +275,40 @@ class TestBuildDebugZipSanitized:
             assert archive.read(configured.name) == b"active record\n"
             assert archive.read(rotated.name) == b"rotated record\n"
             assert neighboring.name not in archive.namelist()
+
+    @pytest.mark.parametrize("sanitize", [True, False])
+    @pytest.mark.parametrize("document", ["fixture-document", "fixture-title Draft, revision.epub"])
+    def test_pack_masks_identifiers_in_ordinary_koreader_diagnostics(
+            self, fake_config_and_logs, sanitize, document):
+        from urllib.parse import quote
+
+        from cps.debug_info import _build_debug_zip
+
+        _, log_path, access_path, _ = fake_config_and_logs
+        log_path.write_text(
+            "[2026-11-28 12:01:01] DEBUG {cps.kosync:42} "
+            f"Progress found: <KOSyncProgress user=3 doc={document}>\n"
+            "[2026-11-28 12:01:02] INFO {cps.progress_syncing.protocols.kosync:43} "
+            f"Preserved furthest kosync progress: user=3, document={document}, "
+            "incoming=22.00%, accepted=23.00%, incoming_device_id='fixture-device'\n"
+            "[2026-11-28 12:01:03] INFO {cps.kosync:45} "
+            "No book found for checksum: fixture-checksum\n"
+            "[2026-11-28 12:01:04] INFO {cps.web:44} document=public-fixture-line\n",
+            encoding="utf-8",
+        )
+        access_path.write_text(
+            f'"GET /kosync/syncs/progress/{quote(document)} HTTP/1.1" 200 10\n',
+            encoding="utf-8",
+        )
+        with zipfile.ZipFile(_build_debug_zip(sanitize=sanitize)) as archive:
+            text = archive.read(log_path.name) + archive.read(access_path.name)
+        assert (document.encode() in text) is not sanitize
+        assert (b"revision.epub" in text) == (not sanitize and "revision.epub" in document)
+        assert (b"fixture-checksum" in text) is not sanitize
+        assert (b"fixture-device" in text) is not sanitize
+        assert b"accepted=23.00%" in text
+        assert b"document=public-fixture-line" in text
+        assert b"HTTP/1.1" in text
 
     def test_sanitized_pack_includes_marker(self, fake_config_and_logs):
         from cps.debug_info import _build_debug_zip

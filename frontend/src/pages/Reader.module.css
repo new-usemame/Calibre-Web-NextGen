@@ -78,6 +78,13 @@
   color: var(--reader-chrome-text);
 }
 
+/* Retain the bar's layout box and its keyboard/accessibility controls when
+ * the toolbar is hidden. A toolbar focus reveals it again. */
+.barHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .bookTitle {
   flex: 1 1 auto;
   /* Without min-width:0 a flex item will not shrink below its content's
@@ -176,16 +183,42 @@
   transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
-.navZone:hover {
-  color: var(--accent);
-  background: var(--reader-chrome-hover);
+@media (hover: hover) {
+  .navZone:hover {
+    color: var(--accent);
+    background: var(--reader-chrome-hover);
+  }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .navZone {
+    position: absolute;
+    bottom: 0;
+    z-index: 38;
+    width: 44px;
+    height: 44px;
+    opacity: 0.75;
+  }
+  .navLeft { left: 0; }
+  .navRight { right: 0; }
+  .navZone svg { width: 18px; height: 18px; }
+  .navZone:focus-visible { opacity: 1; }
 }
 
 @media (max-width: 600px) {
-  .navZone { width: 44px; }
   .bar { gap: 2px; padding-inline: 2px; }
   .bookTitle { display: none; }
   .barControls { gap: 0; margin-left: auto; }
+}
+
+.touchLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 37; /* below the page buttons and in-book link targets */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .viewerOverlay {
@@ -619,6 +652,28 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .hiliteNote:hover { background: var(--reader-chrome-border); }
+
+.hilitePopTouch {
+  width: max-content;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 16px;
+  padding: 4px 8px;
+}
+.hilitePopTouch .hiliteLabel { display: none; }
+.hilitePopTouch .hiliteNote {
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 8px;
+}
+.hiliteCopyError {
+  order: 1;
+  flex-basis: 100%;
+  color: var(--reader-chrome-text);
+  font-size: 13px;
+  text-align: center;
+}
 
 /* When the tapped highlight carries a note the popover stops being a single
  * pill row and stacks the note underneath, so the pill radius has to relax. */

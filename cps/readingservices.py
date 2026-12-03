@@ -963,6 +963,18 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
             )
             if restored is not None:
                 body, etag = restored
+                # Same evidence trace as the proxy-off local answer (#3035):
+                # the validator the Kobo presented, and the ETag CWNG sends.
+                log.info(
+                    "Kobo post-download restore answered the annotation GET "
+                    "user_id=%s book_id=%s device_id=%s device_etag=%s "
+                    "served_etag=%s",
+                    current_user.id, ownership.id,
+                    getattr(g, "annotation_origin_device_id", None),
+                    (request.headers.get("If-None-Match") or "").strip()[:16]
+                    or "none",
+                    str(etag)[:16],
+                )
                 _record_annotation_decision(
                     capture_session, ownership, "restored_after_download",
                     entitlement_id,

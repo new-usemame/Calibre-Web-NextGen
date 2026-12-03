@@ -375,6 +375,32 @@ def test_first_get_after_download_is_answered_from_local_rows(app, session, monk
     assert json.loads(again.get_data()) == payload
 
 
+@pytest.mark.parametrize("validator,expected", [
+    (None, "device_etag=none"),
+    ('W/"CWNG:0123456789abcdef"', 'device_etag=W/"CWNG:01234567'),
+])
+def test_restore_get_logs_the_validator_the_kobo_presented(
+        app, session, monkeypatch, caplog, validator, expected):
+    """#3035: evidence trace for the 'is our copy the device's set' question."""
+    caplog.set_level(logging.INFO, logger=rs.log.name)
+    _unseeded_owned(monkeypatch, session)
+    session.add(_highlight("f843c039-80ab-4022-be22-8415e6e2db33", "these are techniques"))
+    session.commit()
+    ledger.record_download(device_id=DEVICE_ID, book_id=BOOK_ID, book_format="kepub",
+                           log=logging.getLogger("test"))
+    headers = {"If-None-Match": validator} if validator else {}
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations?limit=100", headers=headers,
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        response = rs.handle_annotations.__wrapped__(OWNED)
+
+    assert response.status_code == 200
+    lines = [r.getMessage() for r in caplog.records
+             if "post-download restore answered the annotation GET" in r.getMessage()]
+    assert len(lines) == 1 and expected in lines[0] and "served_etag=W/\"CWNG:" in lines[0]
+
+
 def test_restore_is_scoped_to_the_device_that_downloaded(app, session, monkeypatch):
     _unseeded_owned(monkeypatch, session)
     session.add(_highlight("a-1", "some passage"))

@@ -1,3 +1,3 @@
 ### Fixed
 
-- Ingest keeps reusable tag and custom-column folders after removing the imported book file. (#2718)
+- **Ingest keeps reusable label folders.** Folders that supply tags or custom-column values stay in place after their imported book files are removed. (#2718)

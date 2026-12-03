@@ -10,10 +10,12 @@ version get one background sweep that never touches a live write.
 
 import io
 import os
+import stat
 import time
 
 from PIL import Image
 import pytest
+from requests import Response
 from werkzeug.datastructures import FileStorage
 
 
@@ -22,7 +24,7 @@ pytestmark = pytest.mark.unit
 
 def _jpeg():
     output = io.BytesIO()
-    Image.new("RGB", (8, 11), (21, 84, 160)).save(output, format="JPEG")
+    Image.new("RGB", (8, 11), (21, 84, 160)).save(output, format="JPEG", comment=b"line 1\nline 2")
     return output.getvalue()
 
 
@@ -83,6 +85,50 @@ def test_published_and_discarded_stages_leave_nothing_to_scavenge(layout):
     assert os.listdir(helper._cover_stage_registry_dir()) == []
     assert helper.scavenge_staged_cover_files() == 0
     assert (book_dir / "cover.jpg").read_bytes() == _jpeg_from(published)
+
+
+@pytest.mark.parametrize("image_format", ["JPEG", "PNG"])
+def test_downloaded_cover_publishes_without_fchmod(layout, monkeypatch, image_format):
+    helper, _library, book_dir, _temp = layout
+    monkeypatch.delattr(helper.os, "fchmod", raising=False)
+    if image_format == "JPEG":
+        cover_bytes = _jpeg()
+    else:
+        output = io.BytesIO()
+        Image.new("RGB", (8, 11), (21, 84, 160)).save(output, format="PNG")
+        cover_bytes = output.getvalue()
+    download = Response()
+    download._content = cover_bytes
+    download.status_code = 200
+    download.headers["Content-Type"] = "image/" + image_format.lower()
+    target = book_dir / "cover.jpg"
+
+    staged, error = helper.save_cover_from_filestorage(str(book_dir), target.name, download)
+
+    assert error is None
+    assert target.read_bytes() == b"old cover"
+    assert staged.publish() == (True, None)
+    if image_format == "JPEG":
+        assert target.read_bytes() == cover_bytes
+    with Image.open(target) as published:
+        published.load()
+        assert published.format == "JPEG"
+        assert published.size == (8, 11)
+    assert not os.path.exists(staged.staged_path)
+    assert os.listdir(helper._cover_stage_registry_dir()) == []
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX mode bits")
+def test_cover_replacement_keeps_existing_posix_mode(layout):
+    helper, _library, book_dir, _temp = layout
+    target = book_dir / "cover.jpg"
+    target.chmod(0o640)
+
+    staged, error = helper.save_cover_from_filestorage(str(book_dir), target.name, _upload())
+
+    assert error is None
+    assert staged.publish() == (True, None)
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
 
 
 def _jpeg_from(handle):

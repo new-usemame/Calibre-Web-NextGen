@@ -2772,6 +2772,11 @@ msgstr "修改时间（最旧 → 最近）"
 msgid "Manual (drag below)"
 msgstr "手动（在下方拖动）"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2793,6 +2798,25 @@ msgstr ""
 "仅适用于此目录。服务器的上传格式设置也必须允许 MOBI。常规转换设置仍然适用；未"
 "经转换的 MOBI 可以下载，但无法在网页阅读器中打开。下载客户端需要单独启用此格"
 "式。"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -7603,6 +7627,10 @@ msgstr "产生同步 URL"
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr "正在产生…"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "获取支持诊断包"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -13790,21 +13818,17 @@ msgstr ""
 "径均已移除。"
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "获取支持诊断包"
-
-#: cps/templates/admin.html
-msgid ""
-"Full unredacted pack. Admin/private use only — contains secrets and IPs."
-msgstr "完整数据包，未移除敏感信息。仅限管理员或私下使用，包含密钥和 IP 地址。"
+msgid "View Logs"
+msgstr "查看日志文件"
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "下载 Debug 包"
 
 #: cps/templates/admin.html
-msgid "View Logs"
-msgstr "查看日志文件"
+msgid ""
+"Full unredacted pack. Admin/private use only — contains secrets and IPs."
+msgstr "完整数据包，未移除敏感信息。仅限管理员或私下使用，包含密钥和 IP 地址。"
 
 #: cps/templates/admin.html
 msgid "Restart"

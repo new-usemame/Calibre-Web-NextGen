@@ -22,9 +22,9 @@ Stop CWA and back up its appdata and library shares before changing the image. S
 4. **Apply.** Unraid pulls the NextGen image and recreates the container with all your data
    mounted. Open the WebUI and log in. Everything's there.
 
-> Keeping the same container name and paths means it's a true in-place swap. If you'd rather
-> keep CWA around as a fallback, instead follow "Fresh install" below with a **different**
-> container name but the **same** library share, and only one of the two running at a time.
+> To keep the old CWA container available, leave it stopped. Before restarting it,
+> follow [Returning to CWA](../../README.md#returning-to-cwa) and point it at the restored
+> copies of the appdata and library shares.
 
 ## Fresh install
 

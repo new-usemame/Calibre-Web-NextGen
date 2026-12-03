@@ -13,7 +13,7 @@ Calibre-Web-NextGen (CWNG) is a self-hosted ebook library you use from a browser
 
 ## Switch from upstream CWA
 
-Stop CWA and back up its mounted config, Calibre library, and any ingest files you want to keep. Save the original Compose file and CWA image tag with the backup.
+Stop CWA and back up its mounted config, Calibre library, and any ingest files you want to keep. Save the original Compose file with the backup. Record the running CWA image digest or save a local copy of that image so you can restore the same build later.
 
 Change one line in your compose file:
 
@@ -34,7 +34,7 @@ Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step
 
 ### Returning to CWA
 
-Stop NextGen. Restore the pre-switch backups to separate folders, then point your original CWA configuration at those folders and start CWA with the previous image tag. Keep the NextGen volumes as a copy of your newer data. Books and changes made after the backup will be absent from the restored CWA instance.
+Stop NextGen. Restore the pre-switch backups to separate folders, then point your original CWA configuration at those folders and start CWA with the saved image or digest. Keep the NextGen volumes as a copy of your newer data. Books and changes made after the backup will be absent from the restored CWA instance.
 
 NextGen renames the Kobo annotation table and moves Hardcover sync state to a separate table. A rollback needs the original database and library backup as well as the original image.
 

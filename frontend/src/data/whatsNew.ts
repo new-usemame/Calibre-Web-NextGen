@@ -57,8 +57,43 @@ export interface WhatsNewRelease {
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
     version: 'v4.1.77',
-    date: '2026-12-02',
+    date: '2026-12-03',
     items: [
+      {
+        title: 'Turn web reader pages with a tap or swipe',
+        body: 'In the EPUB reader on your phone, swipe or tap either edge to turn a page. Tap the middle for the toolbar or hold a word to start a highlight.',
+        category: 'Reading',
+      },
+      {
+        title: 'Keep folders that label incoming books',
+        body: 'After ingest uses a folder to apply a tag or custom-column value, the folder stays ready for the next book.',
+        category: 'Library',
+      },
+      {
+        title: 'See when a support pack is ready to download',
+        body: 'Open Get Support Pack from the Help menu in the new interface or from Classic Admin. Both show a message while the pack builds and when the download starts.',
+        category: 'Admin',
+      },
+      {
+        title: 'Finish syncing before KOReader sleeps',
+        body: 'CWNGsync sends your position before suspend or a Wi-Fi disconnect, then pauses sync work. The plugin also has Slovak and Czech menus.',
+        category: 'Sync',
+      },
+      {
+        title: 'Connect an older Kobo over TLS',
+        body: 'The Kobo sync FAQ explains how to check the minimum TLS version if an older device cannot connect.',
+        category: 'Sync',
+      },
+      {
+        title: 'Start with processed-book folders on NFS',
+        body: 'On an NFS share with root squash, the container creates the processed-book backup folders as the app user when needed.',
+        category: 'Admin',
+      },
+      {
+        title: 'Keep routine scheduler lines out of the normal log',
+        body: 'Scheduled-job start and success messages now appear at DEBUG level. Errors and missed runs still show at their usual level.',
+        category: 'Under the hood',
+      },
       {
         title: 'Keep using the library while a support pack builds',
         body: 'Support pack downloads build in the background. If a pack is already being prepared, try again after it finishes. Download names include the date and time.',

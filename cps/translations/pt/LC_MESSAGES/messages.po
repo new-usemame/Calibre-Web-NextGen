@@ -8112,7 +8112,7 @@ msgstr "Agrupar por"
 
 #: cps/spa_strings.py
 msgid "Group claim"
-msgstr "Reclamação de grupo"
+msgstr "Atributo de grupos (claim)"
 
 #: cps/spa_strings.py
 msgid "Group members field"
@@ -8702,7 +8702,7 @@ msgstr "Localização indisponível"
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "Lock cover"
-msgstr "Bloquear cap"
+msgstr "Bloquear capa"
 
 #: cps/spa_strings.py
 msgid "Lock the 2:3 proportions"
@@ -8816,20 +8816,20 @@ msgstr "Filtro de utilizador membro"
 
 #: cps/spa_strings.py
 msgid "Merge and rename"
-msgstr "Unir e mudar o nome"
+msgstr "Fundir e mudar o nome"
 
 #: cps/spa_strings.py
 msgid "Merge into the kept copy"
-msgstr "Unir na cópia mantida"
+msgstr "Fundir na cópia mantida"
 
 #: cps/spa_strings.py
 msgid "Merge formats into the newest copy"
-msgstr "Unir formatos na cópia mais recente"
+msgstr "Fundir formatos na cópia mais recente"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Merge into {name}"
-msgstr "Unir em {name}"
+msgstr "Fundir em {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8837,22 +8837,22 @@ msgid ""
 "Merge one copy into “{title}”? Formats it lacks are copied over, then that "
 "copy is deleted."
 msgstr ""
-"Queres unir uma cópia em “{title}”? Os formatos que lhe faltam são copiados e em seguida, "
-"essa cópia é eliminada."
+"Queres fundir uma cópia com “{title}”? Os formatos em falta são copiados "
+"para “{title}” e a cópia selecionada é eliminada."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Merge the other selected values into {name}"
-msgstr "Unir os outros valores selecionados em {name}"
+msgstr "Fundir os outros valores selecionados em {name}"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Merge the selected values into {name}"
-msgstr "Unir os valores selecionados em {name}"
+msgstr "Fundir os valores selecionados em {name}"
 
 #: cps/spa_strings.py
 msgid "Merge this copy"
-msgstr "Unir esta cópia"
+msgstr "Fundir esta cópia"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8860,8 +8860,8 @@ msgid ""
 "Merge {n} copies into “{title}”? Formats it lacks are copied over, then "
 "those copies are deleted."
 msgstr ""
-"Queres unir {n} cópias em “{title}”? Os formatos que lhe faltam são "
-"copiados e, em seguida, essas cópias são eliminadas."
+"Queres fundir {n} cópias com “{title}”? Os formatos em falta são copiados "
+"para “{title}” e as cópias selecionadas são eliminadas."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9216,7 +9216,7 @@ msgstr "Sem resultados para {items} com os filtros selecionados."
 
 #: cps/spa_strings.py
 msgid "No new device check-in yet."
-msgstr "Ainda não há registo de um novo dispositivo."
+msgstr "Ainda não houve um novo contacto do dispositivo."
 
 #: cps/spa_strings.py
 msgid "No pages found in this comic."
@@ -9458,16 +9458,16 @@ msgid ""
 "On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose "
 "Connect with a code."
 msgstr ""
-"No leitor de e-books, abre Ferramentas ▸ Biblioteca CWNG ▸ Ligar este "
-"dispositivo e escolhe Ligar com um código."
+"No leitor de e-books, abre Ferramentas ▸ CWNG library ▸ Connect this "
+"device e escolhe Connect with a code (easiest)."
 
 #: cps/spa_strings.py
 msgid ""
 "On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose "
 "Sign in with username and password."
 msgstr ""
-"No leitor de e-books, abre Ferramentas ▸ Biblioteca CWNG ▸ Ligar este "
-"dispositivo e escolhe Iniciar sessão com nome de utilizador e palavra-passe."
+"No leitor de e-books, abre Ferramentas ▸ CWNG library ▸ Connect this "
+"device e escolhe Sign in with username and password."
 
 #: cps/spa_strings.py
 msgid "On this device"

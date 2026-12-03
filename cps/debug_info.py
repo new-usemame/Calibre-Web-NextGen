@@ -424,7 +424,9 @@ _SAFE_KOREADER_LOG_MESSAGES = frozenset({
 # to reproduce at. They are the bulk of such a log and say nothing a
 # maintainer needs, so the sanitised pack counts them instead of carrying
 # them. Failures, warnings and missed runs do not match and are kept.
-_ROUTINE_SCHEDULER_MARKER = "INFO {apscheduler.executors.default:"
+_ROUTINE_SCHEDULER_HEADER = re.compile(
+    r"^\[[^\]\r\n]+\] +(?:INFO|DEBUG) \{apscheduler\.executors\.default:\d+\} "
+)
 _LOG_TIMESTAMP_PATTERN = re.compile(r"^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})")
 # Bound the work on a pathological file: past this many times the cap, only the
 # tail is even looked at.
@@ -539,8 +541,8 @@ class _TracebackDigest:
 
 
 def _is_routine_scheduler_line(line: str) -> bool:
-    """A successful-run line from the APScheduler executor, at INFO."""
-    return (_ROUTINE_SCHEDULER_MARKER in line
+    """A successful-run line from the APScheduler executor, at INFO or DEBUG."""
+    return (_ROUTINE_SCHEDULER_HEADER.match(line) is not None
             and (" executed successfully" in line or ' Running job "' in line))
 
 

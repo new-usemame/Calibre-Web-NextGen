@@ -128,7 +128,7 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
     let space: ConnectedDevice['space'] = null;
     try { space = await conn.space(); } catch { /* the entries are still worth showing */ }
     if (connections.current.get(id) === conn) {
-      patch(id, { entries: files.map((f, i) => ({ ...f, book: matched[i]?.book ?? null })), space });
+      patch(id, { entries: files.map((f, i) => ({ ...f, book: matched[i]?.book ?? null })), space, error: null });
     }
   }, [patch]);
 
@@ -216,6 +216,17 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
     }
   }, [load, patch, verifyAccess]);
 
+  // The USB operation has succeeded. Report any follow-up listing failure on
+  // the device page while still returning the result of the operation.
+  const refreshAfterMutation = useCallback(async (id: string, connection: KindleConnection) => {
+    if (connections.current.get(id) !== connection) return;
+    try {
+      await load(id, connection);
+    } catch (error) {
+      if (connections.current.get(id) === connection) patch(id, { error: describeKindleError(error) });
+    }
+  }, [load, patch]);
+
   const send = useCallback(async (
     id: string, bookId: number, onPhase?: (phase: string) => void,
   ): Promise<DeviceSendResult> => {
@@ -239,12 +250,12 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
         await verifyAccess(access);
         if (connections.current.get(id) !== conn) throw new Error('This Kindle has disconnected.');
       });
-      await load(id, conn);
+      await refreshAfterMutation(id, conn);
       return { format: plan.format, converted: plan.converted };
     } finally {
       if (connections.current.get(id) === conn) patch(id, { busy: null });
     }
-  }, [load, patch, verifyAccess]);
+  }, [patch, refreshAfterMutation, verifyAccess]);
 
   const read = useCallback(async (
     id: string, conn: KindleConnection | undefined, entry: DeviceEntry,
@@ -268,11 +279,11 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
         await verifyAccess(access);
         if (connections.current.get(id) !== conn) throw new Error('This Kindle has disconnected.');
       });
-      await load(id, conn);
+      await refreshAfterMutation(id, conn);
     } finally {
       if (connections.current.get(id) === conn) patch(id, { busy: null });
     }
-  }, [load, patch, verifyAccess]);
+  }, [patch, refreshAfterMutation, verifyAccess]);
 
   /** Ask for a Kindle (chooser or the one remembered one) and connect it. */
   const pickAndAttach = useCallback(async (): Promise<string | null> => {

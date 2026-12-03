@@ -3053,6 +3053,11 @@ msgstr "Modificado (do mais antigo → para o mais recente)"
 msgid "Manual (drag below)"
 msgstr "Manual (arraste abaixo)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -3076,6 +3081,25 @@ msgstr ""
 "conversão; sem conversão, o formato MOBI pode ser transferido, mas não pode "
 "ser aberto no leitor Web. Os clientes de transferência têm uma opção de "
 "ativação de formatos separada."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8025,6 +8049,10 @@ msgstr "Gerar URL de sincronização"
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr "A gerar…"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -14223,21 +14251,17 @@ msgid ""
 msgstr ""
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr ""
-
-#: cps/templates/admin.html
-msgid ""
-"Full unredacted pack. Admin/private use only — contains secrets and IPs."
-msgstr ""
+msgid "View Logs"
+msgstr "Ver historial"
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "Descarregar pacote de depuração"
 
 #: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Ver historial"
+msgid ""
+"Full unredacted pack. Admin/private use only — contains secrets and IPs."
+msgstr ""
 
 #: cps/templates/admin.html
 msgid "Restart"

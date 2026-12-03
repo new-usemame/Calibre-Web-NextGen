@@ -8336,7 +8336,7 @@ msgstr "A importar"
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "In KOReader, enable Use server filenames for the OPDS catalog."
-msgstr "No KOReader, ativa a opção Usar nomes de ficheiro do servidor para o catálogo OPDS."
+msgstr "No KOReader, ativa a opção Digitar nomes de ficheiro do servidor para o catálogo OPDS."
 
 #: cps/spa_strings.py
 msgid "In your book"

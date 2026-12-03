@@ -2910,6 +2910,11 @@ msgstr "Data modyfikacji (od najstarszych)"
 msgid "Manual (drag below)"
 msgstr "Ręcznie (przeciągnij poniżej)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2927,6 +2932,25 @@ msgid ""
 "allow MOBI. Normal conversion settings apply; without conversion, MOBI can "
 "be downloaded but cannot be opened in the web reader. Download clients have "
 "a separate format opt-in."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7685,6 +7709,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Pobierz pakiet wsparcia"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -13795,8 +13823,12 @@ msgstr ""
 "Hasła, tokeny, adresy IP i ścieżki instalacji zostały usunięte."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Pobierz pakiet wsparcia"
+msgid "View Logs"
+msgstr "Podgląd dziennika"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Pobierz pakiet Debug"
 
 #: cps/templates/admin.html
 msgid ""
@@ -13804,14 +13836,6 @@ msgid ""
 msgstr ""
 "Pełny, nieocenzurowany pakiet. Tylko do użytku administracyjnego/prywatnego "
 "— zawiera dane poufne i adresy IP."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Pobierz pakiet Debug"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Podgląd dziennika"
 
 #: cps/templates/admin.html
 msgid "Restart"

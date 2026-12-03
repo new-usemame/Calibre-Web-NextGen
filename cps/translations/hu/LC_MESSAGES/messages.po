@@ -2871,6 +2871,11 @@ msgstr "Módosítva (legrégebbi → legutóbbi)"
 msgid "Manual (drag below)"
 msgstr "Kézi (húzd át alább)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2894,6 +2899,25 @@ msgstr ""
 "konvertálási beállítások érvényesek; konvertálás nélkül a MOBI letölthető, "
 "de a webes olvasóban nem nyitható meg. A letöltőkliensek formátumonként "
 "külön engedélyezhetők."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -7626,6 +7650,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Generating…"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13801,21 +13829,17 @@ msgid ""
 msgstr ""
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr ""
-
-#: cps/templates/admin.html
-msgid ""
-"Full unredacted pack. Admin/private use only — contains secrets and IPs."
-msgstr ""
+msgid "View Logs"
+msgstr "Logok megjelenítése"
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "Hibakeresési csomag letöltése"
 
 #: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Logok megjelenítése"
+msgid ""
+"Full unredacted pack. Admin/private use only — contains secrets and IPs."
+msgstr ""
 
 #: cps/templates/admin.html
 msgid "Restart"

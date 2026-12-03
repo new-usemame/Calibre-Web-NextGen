@@ -129,6 +129,29 @@ def test_a_report_that_is_no_longer_the_shared_place_is_not_converted(
     assert (after.progress_percent, after.location_value, after.server_modified_at) == kept
 
 
+def test_a_kobo_span_at_the_same_percentage_is_not_replaced(monkeypatch, no_kepub):
+    """A Kobo saved its own span at the same percentage as the KOReader
+    report. The percentages match, but the Kobo owns the shared place now, so
+    the download must not bring the older KOReader span back."""
+    sw = no_kepub
+    late, own = span_rows()[300], span_rows()[5]
+    sw.push(late["xpointer"], 40)
+    other = sw.kobo_device("Kobo Other", checked=True)
+    sw.put(other, own["source"], own["span"], 40, after_now(60))
+    before = _shared_bookmark(sw)
+    kept = (before.progress_percent, before.location_value, before.server_modified_at,
+            before.shared_from_koreader)
+    assert kept[0] == 40 and kept[1] is not None and not kept[3]
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.progress_percent, after.location_value, after.server_modified_at,
+            after.shared_from_koreader) == kept
+
+
 def test_a_place_with_a_matching_span_is_left_alone(monkeypatch, sw):
     """With the KEPUB present at the push the span is already exact."""
     sw.koreader_device = sw.koreader("koreader-1", "KOReader", checked=True)

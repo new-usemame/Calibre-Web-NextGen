@@ -552,13 +552,13 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     state, mark = ub.KoboReadingState, ub.KoboBookmark
     shared = session.execute(
         select(mark.id, mark.progress_percent, mark.server_modified_at,
-               mark.span_kepub_identity, mark.shared_from_koreader,
-               mark.location_value, mark.location_source, mark.location_type,
-               mark.content_source_progress_percent)
+               mark.span_kepub_identity, mark.shared_from_koreader)
         .join(state, mark.kobo_reading_state_id == state.id)
         .where(state.user_id == device.user_id, state.book_id == int(book_id))
     ).first()
-    if shared is None or shared.progress_percent is None:
+    # A Kobo that saved its own Location owns the shared place, even at the
+    # same percentage: its write clears shared_from_koreader.
+    if shared is None or shared.progress_percent is None or not shared.shared_from_koreader:
         return False
     book = calibre_db.get_book(int(book_id))
     if book is None:
@@ -588,20 +588,13 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     values = {"location_value": location.get("Value"),
               "location_source": location.get("Source"),
               "location_type": location.get("Type"),
-              "shared_from_koreader": True,
               "span_kepub_identity": identity}
-    if not shared.shared_from_koreader:
-        # As in write_shared_bookmark: keep the last native Location.
-        values.update(native_location_value=shared.location_value,
-                      native_location_source=shared.location_source,
-                      native_location_type=shared.location_type,
-                      native_progress_percent=shared.progress_percent,
-                      native_content_source_progress_percent=shared.content_source_progress_percent)
     # The clocks do not move: this is the same report, now with an exact span.
     result = session.execute(update(mark.__table__).where(
         mark.id == shared.id,
         mark.server_modified_at == shared.server_modified_at,
         mark.progress_percent == shared.progress_percent,
+        mark.shared_from_koreader.is_(True),
     ).values(**values))
     if result.rowcount == 1:
         log.debug("Kobo download of book %s: converted the waiting KOReader place "

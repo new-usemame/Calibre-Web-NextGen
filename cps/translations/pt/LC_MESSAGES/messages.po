@@ -11783,6 +11783,9 @@ msgid ""
 "Change and enter the address the e-reader can use, such as http://"
 "192.168.1.20:8083."
 msgstr ""
+"Este endereço só funciona neste computador. Escolhe Alterar e escreve "
+"um endereço acessível ao leitor de e-books, como "
+"http://192.168.1.20:8083."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12022,6 +12025,9 @@ msgid ""
 "Type the address above, then this account's username and its password or one "
 "of its app passwords."
 msgstr ""
+"Introduz o endereço acima e, depois, o nome de utilizador e a "
+"palavra-passe desta conta ou uma das suas palavras-passe de "
+"aplicação."
 
 #: cps/spa_strings.py cps/templates/book_table.html
 msgid "Unarchive"
@@ -12119,6 +12125,9 @@ msgid ""
 "Unzip the download and copy the cwngsync.koplugin folder into koreader/"
 "plugins on the e-reader (on a Kobo, .adds/koreader/plugins)."
 msgstr ""
+"Extrai o ficheiro ZIP e copia a pasta cwngsync.koplugin para "
+"koreader/plugins no leitor de e-books (num Kobo, "
+".adds/koreader/plugins)."
 
 #: cps/spa_strings.py
 msgid "Update failed."
@@ -12352,7 +12361,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "When it asks for your CWNG address, type the address above."
-msgstr ""
+msgstr "Quando o leitor pedir o endereço do CWNG, escreve o endereço acima."
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "When locked, fetching metadata will not overwrite this cover."

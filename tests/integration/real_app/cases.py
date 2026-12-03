@@ -416,6 +416,18 @@ def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, mon
     _, wide_bytes, wide_file = books['Minimal Wide']
     assert wide_file.read_bytes() == wide_bytes
 
+    # Auto-sort adopts the submitted order even if the lead has an older
+    # per-author sort value that doesn't match the generated book sort.
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': [edited_id],
+        'authors': 'Lead Writer & BI & Other Reader',
+        'checkA': 'true',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        assert calibre_db.get_book(edited_id).path.split('/')[0] == 'Lead Writer'
+
     # A different spelling of the same directory is safe, including on APFS.
     response = client.post(f'/api/v1/books/{edited_id}/metadata',
                            json={'authors': 'LEAD WRITER & BI'}, headers=headers)

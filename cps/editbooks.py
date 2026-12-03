@@ -379,13 +379,17 @@ def edit_selected_books():
 
             if 'authors' in changes:
                 vals['value'] = changes['authors']
+                auto_sort = vals.get('checkA') == "true"
                 input_authors, author_change = handle_author_on_edit(
-                    book, vals['value'], vals.get('checkA') == "true", renamed_authors=renamed_here)
+                    book, vals['value'], auto_sort, renamed_authors=renamed_here)
+                path_author = input_authors[0]
                 # With auto-sort off, the submitted order can differ from the
                 # saved order. Use the saved lead for the directory and for
                 # recognizing a spelling changed by an earlier book.
-                ordered_authors = calibre_db.order_authors([book])
-                path_author = ordered_authors[0].name if ordered_authors else input_authors[0]
+                if not auto_sort:
+                    ordered_authors = calibre_db.order_authors([book])
+                    if ordered_authors:
+                        path_author = ordered_authors[0].name
                 author_path_changed = author_change or path_author in renamed_in_batch
                 if author_change:
                     metadata_changed = True

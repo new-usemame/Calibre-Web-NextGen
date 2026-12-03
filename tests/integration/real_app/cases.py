@@ -436,8 +436,8 @@ def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, mon
 
     response = client.post('/ajax/editselectedbooks', json={
         'selections': selected,
-        'authors': 'Bi & Other Reader',
-        'checkA': 'true',
+        'authors': 'Other Reader & Bi',
+        'checkA': 'false',
     }, headers=headers)
     assert response.get_json(force=True)['success']
     with real_app.app_context():

@@ -360,7 +360,7 @@ def edit_selected_books():
             title_changed = False
             author_path_changed = False
             renamed_here = set()
-            input_authors = [author.name for author in book.authors]
+            path_author = book.authors[0].name if book.authors else None
 
             if 'title' in changes:
                 vals['value'] = changes['title']
@@ -381,12 +381,12 @@ def edit_selected_books():
                 vals['value'] = changes['authors']
                 input_authors, author_change = handle_author_on_edit(
                     book, vals['value'], vals.get('checkA') == "true", renamed_authors=renamed_here)
-                author_path_changed = author_change
-                if not author_change and input_authors[0] in renamed_in_batch:
-                    # A previous book in this batch already changed the shared
-                    # spelling. Move this book only if it has that lead author.
-                    ordered_authors = calibre_db.order_authors([book])
-                    author_path_changed = bool(ordered_authors and ordered_authors[0].name == input_authors[0])
+                # With auto-sort off, the submitted order can differ from the
+                # saved order. Use the saved lead for the directory and for
+                # recognizing a spelling changed by an earlier book.
+                ordered_authors = calibre_db.order_authors([book])
+                path_author = ordered_authors[0].name if ordered_authors else input_authors[0]
+                author_path_changed = author_change or path_author in renamed_in_batch
                 if author_change:
                     metadata_changed = True
                     log_payload['authors'] = vals.get('value', "")
@@ -425,7 +425,7 @@ def edit_selected_books():
             # Update directory structure once if title or authors changed
             update_path = title_changed or author_path_changed
             if update_path:
-                rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), input_authors[0])
+                rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), path_author)
                 if rename_error:
                     calibre_db.session.rollback()
                     log.error("Bulk edit failed to rename book %s: %s", resolved_book_id, rename_error)

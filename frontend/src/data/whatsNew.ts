@@ -75,8 +75,8 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         category: 'Admin',
       },
       {
-        title: 'Finish syncing before KOReader sleeps',
-        body: 'CWNGsync sends your position before suspend or a Wi-Fi disconnect, then pauses sync work. The plugin also has Slovak and Czech menus.',
+        title: 'Pause syncing when KOReader sleeps',
+        body: 'CWNGsync pauses when the reader sleeps or Wi-Fi drops. With auto-sync on, it tries to send your current place while still connected. The plugin also has Slovak and Czech menus.',
         category: 'Sync',
       },
       {
@@ -106,7 +106,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       },
       {
         title: 'Use more of Calibre-Web NextGen in Slovak',
-        body: 'The completed Slovak translation covers the remaining untranslated screens and messages.',
+        body: 'More screens and messages are available in Slovak.',
         category: 'Account',
       },
       {

@@ -43,7 +43,7 @@ is for things you can see or feel when running the app.
 
 - **A metadata or cover source refusing a search no longer prints a traceback in the log (#3036).** When a source such as bol.com answers 403, the cover editor and metadata search still show it as blocked, but the log now carries only the one-line warning instead of a full gevent traceback.
 
-- **Filled 350 missing Slovak translations.** The Slovak interface is now fully translated.
+- **Filled 350 missing Slovak translations.** More screens and messages are available in Slovak.
 
 - **Downloading a support pack no longer freezes the app, and repeated clicks no longer pile up.** The pack was built on the request thread, which on a Raspberry Pi is seconds of work during which no other request is served, and each extra click queued another full build: fifteen clicks meant a reverse-proxy 504 and an app that stayed frozen until restarted. The build now runs off the request thread, and a second request while one is building is answered at once with "already being prepared" (HTTP 429 with `Retry-After`) instead of queueing (#2728).
 
@@ -59,7 +59,7 @@ is for things you can see or feel when running the app.
 
 - **The web EPUB reader is easier to use on phones (#3047).** Swipe or tap a page edge to turn pages, and tap the middle to show or hide the toolbar without moving your place. The text uses more of the screen, and you can long-press and drag to highlight or copy a passage.
 
-- **KOReader no longer keeps syncing after your reader sleeps or Wi-Fi drops.** Before suspend or disconnect, cwngsync still sends the open book's position and read status while Wi-Fi is up. Highlights and other books now wait for the next connection, instead of running after Wi-Fi is gone and stalling the reader on network timeouts. After wake, the sleep-screen check runs in the background and reuses a recent capability report instead of repeating the full handshake. Reported by @aakashsethi20.
+- **KOReader no longer keeps syncing after your reader sleeps or Wi-Fi drops.** With auto-sync on, CWNGsync tries to send the open book's position and read status while it still has a connection. Highlights and other books now wait for the next connection, instead of running after Wi-Fi is gone and stalling the reader on network timeouts. After wake, the sleep-screen check runs in the background and reuses a recent capability report instead of repeating the full handshake. Reported by @aakashsethi20.
 
 - **The container starts when `CWA_PROCESSED_BOOKS_DIR` is on an NFS share with root squash.** Network share mode creates the backup folders as the app user when it has access, instead of stopping with "could not prepare required runtime directories". Reported by @sgreadly.
 
@@ -67,7 +67,7 @@ is for things you can see or feel when running the app.
 
 - **The Admin page and the Help menu clear the support pack's download-started cookie where the server sets it.** The server now scopes that cookie to the app's mount path instead of the whole site, so when Calibre-Web-NextGen is served under a sub-path (for example `/calibre`) both pages remove it with the same path. Without this the browser would keep a stale cookie for its short lifetime (#2728).
 
-- **The new UI's "Get Support Pack" item now shows progress.** It used to do nothing visible while the pack built, so people clicked again. The Help menu now stays open, shows a spinner and "Preparing the pack…", ignores further clicks until the download starts, then confirms it, and explains if the server is busy, the build fails, or it takes too long. The messages are translated (French and Dutch included) and shared with the classic Admin page (#2728).
+- **The new UI’s Help menu has "Get Support Pack".** While the pack builds, the menu stays open, shows a spinner and "Preparing the pack…", ignores further clicks until the download starts, then confirms it, and explains if the server is busy, the build fails, or it takes too long. The messages are translated (French and Dutch included) and shared with the classic Admin page (#2728).
 
 ## [v4.1.76] - 2026-11-28
 

@@ -9,7 +9,7 @@ import ePub from 'epubjs';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
   SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
-  Search, MapPin,
+  Search, MapPin, Copy,
 } from 'lucide-react';
 import {
   type ReaderSettings, isWorthResending, useBook, useBookmark, useReaderSettings,
@@ -37,6 +37,9 @@ import {
 import { hasNativeAnchor, resolveNativeAnnotations } from '../lib/reader/nativeAnnotations';
 import { readerFontFaceCss, readerFontFamily, BUILTIN_READER_FONTS, type ReaderFont } from '../lib/readerFonts';
 import { restoreBookAttributeNamespaces } from '../lib/reader/attributeNamespaces';
+import { useMediaQuery } from '../lib/useMediaQuery';
+import type { PageSide, TapZone } from '../lib/reader/touchGestures';
+import { ReaderTouchLayer, type TouchSelection } from './ReaderTouchLayer';
 import styles from './Reader.module.css';
 
 /*
@@ -317,6 +320,38 @@ function liveSelection(rendition: any): boolean {
   } catch { return false; /* a disposed frame has no selection */ }
 }
 
+function clearReaderSelection(rendition: any) {
+  try {
+    (rendition?.getContents?.() || []).forEach((contents: any) => contents.window?.getSelection?.()?.removeAllRanges());
+  } catch { /* a disposed frame has no selection */ }
+}
+
+function SelectionCopy({ text }: { text: string }) {
+  const t = useT();
+  const announce = useAnnouncer();
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('copied');
+      announce(t('Copied to clipboard.'));
+    } catch {
+      setStatus('failed');
+    }
+  };
+  return (
+    <>
+      <button type="button" className={styles.hiliteNote} onClick={copy}>
+        <Copy size={15} aria-hidden="true" focusable={false} />
+        <span>{status === 'copied' ? t('Copied') : t('Copy')}</span>
+      </button>
+      {status === 'failed' && (
+        <span className={styles.hiliteCopyError} role="alert">{t('Could not copy the selected text.')}</span>
+      )}
+    </>
+  );
+}
+
 export function Reader({ id }: { id: string }) {
   const t = useT();
   const announce = useAnnouncer();
@@ -342,6 +377,10 @@ export function Reader({ id }: { id: string }) {
   const readingSources = useReadingSources(id, placesOpen);
 
   const viewerRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLElement>(null);
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const touchSelectionRef = useRef<TouchSelection | null>(null);
   const placesTriggerRef = useRef<HTMLButtonElement>(null);
   const tocRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLElement>(null);
@@ -680,7 +719,17 @@ export function Reader({ id }: { id: string }) {
    */
   const closeToc = useCallback(() => setTocOpen(false), []);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
-  const closePendingSel = useCallback(() => setPendingSel(null), []);
+  const closePendingSel = useCallback(() => {
+    if (touchSelectionRef.current) {
+      clearReaderSelection(renditionRef.current);
+      touchSelectionRef.current = null;
+    }
+    setPendingSel(null);
+  }, []);
+  useEffect(() => {
+    setChromeVisible(true);
+    if (!coarsePointer && touchSelectionRef.current) closePendingSel();
+  }, [id, coarsePointer, closePendingSel]);
   const closeActiveHl = useCallback(() => setActiveHl(null), []);
   const closeComposer = useCallback(() => setComposer(null), []);
   const closeAnnDrawer = useCallback(() => setAnnOpen(false), []);
@@ -930,9 +979,8 @@ export function Reader({ id }: { id: string }) {
     } catch {
       return false;
     }
-    try {
-      (renditionRef.current?.getContents?.() || []).forEach((c: any) => c.window?.getSelection?.().removeAllRanges());
-    } catch { /* noop */ }
+    clearReaderSelection(renditionRef.current);
+    touchSelectionRef.current = null;
     return true;
   }, [id, paintHighlight]);
 
@@ -1444,6 +1492,45 @@ export function Reader({ id }: { id: string }) {
   const leftLabel = rtl ? t('Next page') : t('Previous page');
   const rightLabel = rtl ? t('Previous page') : t('Next page');
 
+  function clearTouchPopover(): boolean {
+    if (!pendingSel && !activeHl && !liveSelection(renditionRef.current)) return false;
+    clearReaderSelection(renditionRef.current);
+    touchSelectionRef.current = null;
+    setPendingSel(null);
+    setActiveHl(null);
+    return true;
+  }
+
+  function turnFromTouch(side: PageSide) {
+    if (pendingSel || activeHl || liveSelection(renditionRef.current)) return;
+    if (side === 'left') goLeft();
+    else goRight();
+  }
+
+  function onTouchTap(zone: TapZone, x: number, y: number) {
+    if (clearTouchPopover()) return;
+    // The marks pane proxies taps from inside the frame. The coarse-pointer
+    // layer intercepts those taps, so dispatch to the matching parent SVG mark.
+    const marks = viewerRef.current?.querySelectorAll('g.cwng-hl, g.cwng-hl-noted');
+    const mark = Array.from(marks ?? []).reverse().find((group) =>
+      Array.from(group.children).some((child) => {
+        const rect = child.getBoundingClientRect();
+        return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+      }),
+    );
+    if (mark) {
+      mark.dispatchEvent(new MouseEvent('click'));
+      return;
+    }
+    if (zone === 'middle') {
+      const focused = document.activeElement as HTMLElement | null;
+      if (toolbarRef.current?.contains(focused)) focused?.blur();
+      setChromeVisible((visible) => !visible);
+    } else {
+      turnFromTouch(zone);
+    }
+  }
+
   /* ================= in-book links and footnote popups =================
    *
    * epub.js's own link handling cannot be used, and neither can any listener
@@ -1819,6 +1906,9 @@ export function Reader({ id }: { id: string }) {
           applyDocumentTheme(view.contents.document, appearance.theme);
           applyDocumentTypography(view.contents.document, appearance);
           view.expand();
+          // epub.js attaches annotations before this hook. Typography can
+          // move their text without changing the iframe's outer dimensions.
+          view.pane?.render();
         });
 
         // C10 (SC 4.1.2): epub.js renders each section into an <iframe> with no
@@ -2050,9 +2140,21 @@ export function Reader({ id }: { id: string }) {
 
         stopSelectionObserver = observeReaderSelections(rendition);
         // Capture a text selection → offer a highlight-color popover.
-        rendition.on('selected', (cfiRange: string, contents: any) => {
+        rendition.on('selected', (cfiRange: string, contents: any, origin?: 'touch-layer') => {
           let text = '';
-          try { text = (contents?.window?.getSelection?.().toString() || '').trim(); } catch { /* noop */ }
+          try {
+            const selection: Selection | null = contents?.window?.getSelection?.();
+            const touch = touchSelectionRef.current;
+            if (origin !== 'touch-layer' && touch && touch.contents === contents) {
+              const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+              // epub.js or the parent poller can see the painted range during
+              // a drag or after release. The layer commits it exactly once.
+              if (range && range.compareBoundaryPoints(Range.START_TO_START, touch.range) === 0 &&
+                  range.compareBoundaryPoints(Range.END_TO_END, touch.range) === 0) return;
+              touchSelectionRef.current = null;
+            }
+            text = selection?.toString().trim() || '';
+          } catch { /* disposed frame */ }
           if (cfiRange) {
             if (autoResumePendingRef.current) actedOnPlaceholderRef.current = true;
             setActiveHl(null);
@@ -2069,6 +2171,7 @@ export function Reader({ id }: { id: string }) {
       loadAnnotationsRef.current = null;
       setAnnLoad('loading');
       stopSelectionObserver?.();
+      touchSelectionRef.current = null;
       archiveRef.current = null;
       linkSyncTimers.current.forEach(clearTimeout); linkSyncTimers.current = [];
       linkAnchorsRef.current = new Map();
@@ -2220,7 +2323,9 @@ export function Reader({ id }: { id: string }) {
   return (
     <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`}>
       {/* Top bar */}
-      <header className={styles.bar}>
+      <header ref={toolbarRef}
+        className={coarsePointer && !chromeVisible ? `${styles.bar} ${styles.barHidden}` : styles.bar}
+        onFocus={coarsePointer ? () => setChromeVisible(true) : undefined}>
         {/* Page heading for the reader view (SC 1.3.1), visually the bar title. */}
         <VisuallyHidden as="h1">{book.title}</VisuallyHidden>
         <Link href={`/book/${id}`} className={styles.iconBtn} title={t('Close reader')} aria-label={t('Close reader')}>
@@ -2661,13 +2766,19 @@ export function Reader({ id }: { id: string }) {
 
       {/* Viewer + page-turn zones */}
       <div className={styles.stage}>
-        <button className={styles.navZone} onClick={goLeft} aria-label={leftLabel}>
+        <button className={`${styles.navZone} ${styles.navLeft}`}
+          onClick={() => { if (!coarsePointer || !clearTouchPopover()) goLeft(); }} aria-label={leftLabel}>
           <ChevronLeft size={28} aria-hidden="true" focusable={false} />
         </button>
         <div ref={viewerRef} className={styles.viewer} />
-        <button className={styles.navZone} onClick={goRight} aria-label={rightLabel}>
+        <button className={`${styles.navZone} ${styles.navRight}`}
+          onClick={() => { if (!coarsePointer || !clearTouchPopover()) goRight(); }} aria-label={rightLabel}>
           <ChevronRight size={28} aria-hidden="true" focusable={false} />
         </button>
+        {coarsePointer && rendered && !renderError && (
+          <ReaderTouchLayer renditionRef={renditionRef} selectionRef={touchSelectionRef}
+            onTap={onTouchTap} onTurn={turnFromTouch} />
+        )}
 
         {!rendered && !renderError && (
           <div className={styles.viewerOverlay}>
@@ -2698,7 +2809,7 @@ export function Reader({ id }: { id: string }) {
               data-testid="reader-link-hit"
               data-href={hit.href}
               aria-label={t('Follow link: {label}', { label: hit.label })}
-              onClick={() => activateLinkByKey(hit.key)}
+              onClick={() => { if (!coarsePointer || !clearTouchPopover()) activateLinkByKey(hit.key); }}
             />
           ))}
         </div>
@@ -2733,7 +2844,8 @@ export function Reader({ id }: { id: string }) {
 
       {/* Highlight color popover for the current selection */}
       {pendingSel && (
-        <div ref={popRef} className={styles.hilitePop} role="dialog" aria-modal="true"
+        <div ref={popRef} className={coarsePointer ? `${styles.hilitePop} ${styles.hilitePopTouch}` : styles.hilitePop}
+          role="dialog" aria-modal="true"
           aria-label={t('Highlight color')} tabIndex={-1}>
           <span className={styles.hiliteLabel}>{t('Highlight')}</span>
           {HILITE_ORDER.map((c) => (
@@ -2744,7 +2856,8 @@ export function Reader({ id }: { id: string }) {
             <StickyNote size={15} aria-hidden="true" focusable={false} />
             <span>{t('Add note')}</span>
           </button>
-          <button className={styles.hiliteCancel} onClick={() => setPendingSel(null)} aria-label={t('Cancel')}>
+          {coarsePointer && pendingSel.text && <SelectionCopy key={pendingSel.cfiRange} text={pendingSel.text} />}
+          <button className={styles.hiliteCancel} onClick={closePendingSel} aria-label={t('Cancel')}>
             <X size={16} aria-hidden="true" focusable={false} />
           </button>
         </div>

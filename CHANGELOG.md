@@ -16,6 +16,41 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.76] - 2026-11-28
+
+### Added
+
+- **Force Full Sync now warns that a large Kobo library can take many syncs to catch up.** Both interfaces explain that forcing another full sync during catch-up starts it over. The Kobo sync log also shows `candidates_ahead` for each newly built page. It counts the books selected for the current catch-up, including the current page, books the Kobo already holds and books CWNG needs to check again. Switching between Global Library and My Library can change which books are in scope. (#3003)
+
+### Fixed
+
+- **Kobo highlights inside or ending in a table are now drawn in the web reader (#3045).** Selecting one in the annotations list also jumps to the highlighted passage instead of the start of the chapter. Reported by @sgreadly.
+
+- **Sanitized support packs hide private settings and older KOReader progress payloads.** SMTP identifiers and configured paths are redacted. New KOReader debug logs record the progress route without printing the request or response body. Both pack types collect only configured logs and their rotations.\n
+
+## [v4.1.75] - 2026-11-27
+
+### Fixed
+
+- **More of the app is available in European Portuguese and Simplified Chinese.** European Portuguese covers more of Hardcover review, shelves and annotations. Simplified Chinese covers more of cover recovery and custom-value controls. Thanks to @SLLIM20 in #3034 and @systemannounce in #3042.
+
+
+- **Opening several books in KOReader no longer scans the device library each time.** Automatic delivery checks share a five-minute interval across the reader and file browser. Manual collection stays immediate, and the server processes large inventory reports in batches.
+
+- **Metadata sources now distinguish empty searches from service failures (#3025).** Google Books, Open Library and Deutsche Nationalbibliothek report failures through the existing source status messages. Reported by @Rol3333.
+
+- **Routine cover thumbnail jobs no longer crowd the INFO log (#3027).** Single-book jobs log their start and successful finish at DEBUG. Batch summaries and cover failures remain visible at the default log level. Reported by @Rol3333.
+
+- **Kobo downloads can restore your shared reading position after on-demand KEPUB conversion.** A completed download now records the converted file so the next sync can send the matching bookmark.
+
+- **Kobo Store calls CWNG has no route for now reach the Kobo Store instead of getting a 404.** With the Kobo Store proxy on, a `/v1/` or `/v2/` store call CWNG doesn't recognise, such as one Kobo adds in a firmware update, is passed to the store and the store's answer comes back. With the proxy off it gets the same empty answer as other store calls. This is one part of the Libby "Network Error" in #2962; the OverDrive calls Libby makes are tracked there separately.
+
+- **Ingest and library conversion avoid redundant ownership writes on large libraries.** Only entries with a different owner or group are handed to chown. Adapted from [CWA #1521](https://github.com/crocodilestick/Calibre-Web-Automated/pull/1521) by @manut999.
+
+- **Deleting books or removing commonly used metadata can finish faster on large libraries.** A lookup for a remaining link replaces loading every book attached to that tag, author, language, series, or publisher. Backported from [CWA #1665](https://github.com/crocodilestick/Calibre-Web-Automated/pull/1665) by @manut999.
+
+- **Deleting a book preserves shared custom-column values on other books.** Single-value text and enumeration entries remain available until their last book is removed. Backported from [CWA #1669](https://github.com/crocodilestick/Calibre-Web-Automated/pull/1669) by @wheezer256.
+
 ## [v4.1.74] - 2026-11-23
 
 ### Added

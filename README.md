@@ -803,7 +803,7 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4429 | 0 |
 | Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4429 | 171 |
 | Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4429 | 0 |
-| Portuguese (`pt`) | `████████░░░░░░░░░░░░` 40% | 1790/4429 | 338 |
+| Portuguese (`pt`) | `███████████░░░░░░░░░` 56% | 2472/4429 | 338 |
 | Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4429 | 118 |
 | Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4429 | 1 |
 | Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4429 | 296 |

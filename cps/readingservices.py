@@ -989,13 +989,19 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
             # (#3035). CWNG's rows are the Kobo's complete set (it started
             # empty), so answer from them, as the PATCH is acknowledged here
             # too; the two must change together.
+            body, etag = rendered_off
+            # Trace for the evidence question (#3035): does the Kobo present a
+            # validator, i.e. a set it already holds for this book, and is it
+            # the ETag CWNG last sent? Hashes only; the prefix is enough to compare.
+            device_etag = (request.headers.get("If-None-Match") or "").strip()
             log.info(
                 "Kobo store proxy is off; answering the annotation GET from "
-                "CWNG rows for user_id=%s book_id=%s device_id=%s",
+                "CWNG rows for user_id=%s book_id=%s device_id=%s "
+                "device_etag=%s served_etag=%s",
                 current_user.id, ownership.id,
                 getattr(g, "annotation_origin_device_id", None),
+                device_etag[:16] or "none", str(etag)[:16],
             )
-            body, etag = rendered_off
             _record_annotation_decision(
                 capture_session, ownership, "answered_locally_proxy_off",
                 entitlement_id,

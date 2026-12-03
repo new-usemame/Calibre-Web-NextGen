@@ -554,6 +554,8 @@ def test_proxy_off_owned_unseeded_get_is_answered_from_cwng_rows(
         "store proxy is off; answering the annotation GET" in m
         for m in (r.getMessage() for r in caplog.records)
     )
+    # The trace says whether the device presented a validator (none here).
+    assert any("device_etag=none served_etag=" in r.getMessage() for r in caplog.records)
     # An expected proxy-off answer is not a degradation: no ERROR line.
     assert not [r for r in caplog.records if r.levelname == "ERROR"]
 

@@ -2930,6 +2930,11 @@ msgstr "Upravené (najstaršie → nedávne)"
 msgid "Manual (drag below)"
 msgstr "Ručne (presuňte nižšie)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2955,6 +2960,25 @@ msgstr ""
 "formátov nahrávania na serveri. Platia bežné nastavenia prevodu; bez prevodu "
 "je možné MOBI stiahnuť, ale nedá sa otvoriť vo webovej čítačke. Sťahovací "
 "klienti majú samostatné povolenie formátov."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -7885,6 +7909,10 @@ msgstr "Vygenerovať URL synchronizácie"
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr "Generuje sa…"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Získať balík pre podporu"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -14296,8 +14324,12 @@ msgstr ""
 "tokeny, IP adresy a inštalačné cesty sú odstránené."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Získať balík pre podporu"
+msgid "View Logs"
+msgstr "Zobraziť denníky"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Stiahnuť ladiaci balík"
 
 #: cps/templates/admin.html
 msgid ""
@@ -14305,14 +14337,6 @@ msgid ""
 msgstr ""
 "Úplný neupravený balík. Len na súkromné použitie správcu — obsahuje tajné "
 "údaje a IP adresy."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Stiahnuť ladiaci balík"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Zobraziť denníky"
 
 #: cps/templates/admin.html
 msgid "Restart"

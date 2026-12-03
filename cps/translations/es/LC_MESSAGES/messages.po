@@ -2958,6 +2958,11 @@ msgstr "Modificado (más antiguo → más reciente)"
 msgid "Manual (drag below)"
 msgstr "Manual (arrastra abajo)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2975,6 +2980,25 @@ msgid ""
 "allow MOBI. Normal conversion settings apply; without conversion, MOBI can "
 "be downloaded but cannot be opened in the web reader. Download clients have "
 "a separate format opt-in."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7815,6 +7839,10 @@ msgstr "Generar URL de sincronización"
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr "Generando…"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Obtener paquete de soporte"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -14032,8 +14060,12 @@ msgstr ""
 "contraseñas, tokens, IPs y rutas de instalación."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Obtener paquete de soporte"
+msgid "View Logs"
+msgstr "Ver archivos de registro"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Descargar Paquete de Debug"
 
 #: cps/templates/admin.html
 msgid ""
@@ -14041,14 +14073,6 @@ msgid ""
 msgstr ""
 "Paquete completo sin censurar. Solo para uso privado del administrador; "
 "contiene secretos e IPs."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Descargar Paquete de Debug"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Ver archivos de registro"
 
 #: cps/templates/admin.html
 msgid "Restart"

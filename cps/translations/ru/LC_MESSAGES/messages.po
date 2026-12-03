@@ -2952,6 +2952,11 @@ msgstr "По дате изменения (сначала старые)"
 msgid "Manual (drag below)"
 msgstr "Вручную (перетащите ниже)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2974,6 +2979,25 @@ msgstr ""
 "также должна разрешать MOBI. Применяются обычные настройки конвертации; без "
 "конвертации MOBI можно скачать, но нельзя открыть в веб-читалке. Клиенты "
 "загрузки имеют отдельную настройку выбора формата."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6413,6 +6437,10 @@ msgid "Copied to clipboard."
 msgstr "Скопировано в буфер обмена."
 
 #: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Скопировать ссылку"
 
@@ -7889,6 +7917,10 @@ msgstr "Сгенерировать URL для синхронизации"
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr "Генерация…"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Получить пакет поддержки"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -14279,8 +14311,12 @@ msgstr ""
 "токены, IP-адреса и пути установки удалены."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Получить пакет поддержки"
+msgid "View Logs"
+msgstr "Просмотр логов"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Скачать отладочный пакет"
 
 #: cps/templates/admin.html
 msgid ""
@@ -14288,14 +14324,6 @@ msgid ""
 msgstr ""
 "Полный неотредактированный пакет. Только для административного/частного "
 "использования - содержит секреты и IP-адреса."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Скачать отладочный пакет"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Просмотр логов"
 
 #: cps/templates/admin.html
 msgid "Restart"

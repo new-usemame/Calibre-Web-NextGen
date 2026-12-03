@@ -2884,6 +2884,13 @@ msgstr ""
 msgid "Manual (drag below)"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+"Er wordt al een pakket voorbereid. Wacht een paar seconden en probeer het "
+"daarna opnieuw."
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2911,6 +2918,31 @@ msgstr ""
 "instellingen zijn van toepassing; zonder conversie kan MOBI worden "
 "gedownload, maar niet worden geopend in de weblezer. Downloadclients hebben "
 "een aparte opt-in voor formaten."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+"Het pakket wordt voorbereid… dit kan even duren. Klik alstublieft niet "
+"nogmaals."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+"Het pakket kon niet worden gemaakt. Probeer het opnieuw of bekijk de "
+"logboeken."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+"Dit duurt langer dan verwacht. Als er niets wordt gedownload, wacht dan een "
+"minuut en probeer het opnieuw."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr "De download is gestart."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6399,6 +6431,10 @@ msgid "Copied to clipboard."
 msgstr "Naar het klembord gekopieerd."
 
 #: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr "Kan de geselecteerde tekst niet kopiëren."
+
+#: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Link kopiëren"
 
@@ -7890,6 +7926,10 @@ msgstr "Synchronisatie-URL genereren"
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr "Genereren…"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Ondersteuningspakket ophalen"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -14384,21 +14424,17 @@ msgid ""
 msgstr ""
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr ""
-
-#: cps/templates/admin.html
-msgid ""
-"Full unredacted pack. Admin/private use only — contains secrets and IPs."
-msgstr ""
+msgid "View Logs"
+msgstr "Logboeken bekijken"
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "Download foutopsporingspakket"
 
 #: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Logboeken bekijken"
+msgid ""
+"Full unredacted pack. Admin/private use only — contains secrets and IPs."
+msgstr ""
 
 #: cps/templates/admin.html
 msgid "Restart"

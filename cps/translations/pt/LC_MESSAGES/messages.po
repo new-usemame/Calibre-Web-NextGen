@@ -8829,7 +8829,7 @@ msgstr "Unir formatos na cópia mais recente"
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Merge into {name}"
-msgstr "Unir em {name}""
+msgstr "Unir em {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format

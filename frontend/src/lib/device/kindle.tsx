@@ -22,9 +22,8 @@ import type {
 const EJECTED_KEY = 'cwng:device-ejected';
 const LABEL = 'Kindle';
 
-/** Message worth showing for a USB failure, or null for the user closing the device chooser. */
-export function describeKindleError(err: unknown): string | null {
-  if (err instanceof DOMException && err.name === 'NotFoundError') return null;
+/** Message worth showing for a USB failure. */
+export function describeKindleError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   if (/claim|access denied|busy|in use/i.test(message)) {
     return 'Another program (Calibre, Android File Transfer, OpenMTP) may be using the Kindle. '
@@ -166,15 +165,14 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
       if (activeAccess.current === access) {
         await drop(id);
         if (activeAccess.current === access) {
-          const message = describeKindleError(err);
-          if (message === null) forget(id); else patch(id, { status: 'error', error: message });
+          patch(id, { status: 'error', error: describeKindleError(err) });
         }
       }
       throw err;
     } finally {
       attaching.current.delete(id);
     }
-  }, [drop, forget, load, patch, setEjected, verifyAccess]);
+  }, [drop, load, patch, setEjected, verifyAccess]);
 
   const connectedUsb = useCallback((d: UsbDeviceLike) => connections.current.has(deviceId(d)), []);
 
@@ -289,12 +287,11 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
   const pickAndAttach = useCallback(async (): Promise<string | null> => {
     const access = activeAccess.current;
     if (!supported || !access) return null;
-    try {
-      return await attach(await pickKindle(connectedUsb), access);
-    } catch (err) {
-      if (describeKindleError(err) === null) return null; // closed the chooser
-      throw err;
-    }
+    const device = await pickKindle(connectedUsb).catch((error) => {
+      if (error instanceof DOMException && error.name === 'NotFoundError') return null;
+      throw error;
+    });
+    return device ? attach(device, access) : null;
   }, [attach, connectedUsb, supported]);
 
   // Pick up Kindles the browser already has permission for, and follow plug/unplug.

@@ -56,7 +56,7 @@ local function loadPlugin(settings, device, files)
     local shown = {}
     local ticks = {}
     local real = {
-        device_identity = true, json = false,
+        device_identity = true, cwng_l10n = true, json = false,
     }
     local env
     local function fakeRequire(name)
@@ -96,6 +96,7 @@ local function loadPlugin(settings, device, files)
         end },
     }, { __index = _G })
     package.loaded.device_identity = nil
+    package.loaded.cwng_l10n = nil
     local plugin = assert(loadfile(main_path, "t", env))()
     -- KOReader makes one instance for the file browser and another for each
     -- book it opens, all from the one loaded module.

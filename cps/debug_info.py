@@ -424,7 +424,9 @@ _SAFE_KOREADER_LOG_MESSAGES = frozenset({
 # to reproduce at. They are the bulk of such a log and say nothing a
 # maintainer needs, so the sanitised pack counts them instead of carrying
 # them. Failures, warnings and missed runs do not match and are kept.
-_ROUTINE_SCHEDULER_MARKER = "INFO {apscheduler.executors.default:"
+_ROUTINE_SCHEDULER_HEADER = re.compile(
+    r"^\[[^\]\r\n]+\] +(?:INFO|DEBUG) \{apscheduler\.executors\.default:\d+\} "
+)
 _LOG_TIMESTAMP_PATTERN = re.compile(r"^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})")
 # Bound the work on a pathological file: past this many times the cap, only the
 # tail is even looked at.
@@ -539,8 +541,8 @@ class _TracebackDigest:
 
 
 def _is_routine_scheduler_line(line: str) -> bool:
-    """A successful-run line from the APScheduler executor, at INFO."""
-    return (_ROUTINE_SCHEDULER_MARKER in line
+    """A successful-run line from the APScheduler executor, at INFO or DEBUG."""
+    return (_ROUTINE_SCHEDULER_HEADER.match(line) is not None
             and (" executed successfully" in line or ' Running job "' in line))
 
 
@@ -1060,8 +1062,8 @@ def _pack_filename(stem: str, now=None) -> str:
 
 
 # Download-start signal for the pages that offer the pack. A page generates a
-# random token, requests the normal download URL with ``?dl_token=<token>``, and
-# watches for this cookie. It appears only on a successful download, so the page
+# random token, requests the normal download URL with a token, and watches
+# for the corresponding cookie. It appears only on a successful download, so the page
 # can tell "started" from "busy" or "failed" without holding the file in memory:
 # saving from a blob: URL is blocked by this app's CSP in Firefox (#2710).
 PACK_TOKEN_COOKIE = "cwng_pack_token"
@@ -1099,7 +1101,11 @@ def _send_zip(memory_zip, filename: str, token=None):
         # token. It has to be the mount path rather than the download route: a
         # cookie is only visible to pages under its Path, and the page that
         # watches for it is not under /admin/debug.
-        response.set_cookie(PACK_TOKEN_COOKIE, token, max_age=PACK_TOKEN_COOKIE_SECONDS,
+        # A distinct name lets overlapping tabs acknowledge their own downloads.
+        cookie_name = PACK_TOKEN_COOKIE
+        if request.args.get("dl_signal") == "scoped":
+            cookie_name += "_" + token
+        response.set_cookie(cookie_name, token, max_age=PACK_TOKEN_COOKIE_SECONDS,
                             path=mount_cookie_path(), samesite="Lax", secure=request.is_secure)
     return response
 

@@ -87,6 +87,15 @@ class TestCookieOnDownload:
         assert kwargs["path"] == "/" and kwargs["samesite"] == "Lax" and kwargs["secure"] is False
         assert "httponly" not in kwargs  # the page's script has to read it
 
+    def test_scoped_downloads_set_independent_cookies(self, served, endpoint):
+        run, state = served
+        identifiers = [TOKEN, "another_tab_token_99"]
+        for token in identifiers:
+            run(endpoint, {"dl_token": token, "dl_signal": "scoped"}, script_root="/calibre")
+            (name, value, kwargs), = state["response"].cookies
+            assert (name, value) == (f"cwng_pack_token_{token}", token)
+            assert kwargs["path"] == "/calibre"
+
     def test_cookie_is_secure_over_https(self, served, endpoint):
         run, state = served
         run(endpoint, {"dl_token": TOKEN}, secure=True)

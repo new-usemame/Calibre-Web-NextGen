@@ -145,8 +145,8 @@ msgid ""
 "Hardcover matching started for every book without a Hardcover ID. Check "
 "Tasks for progress."
 msgstr ""
-"Spárovanie s Hardcover sa spustilo pre všetky knihy bez ID Hardcover. Priebeh"
-" sledujte v Úlohách."
+"Spárovanie s Hardcover sa spustilo pre všetky knihy bez ID Hardcover. "
+"Priebeh sledujte v Úlohách."
 
 #: cps/admin.py
 msgid "The next Hardcover auto-fetch will search this book again."
@@ -2930,6 +2930,11 @@ msgstr "Upravené (najstaršie → nedávne)"
 msgid "Manual (drag below)"
 msgstr "Ručne (presuňte nižšie)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2955,6 +2960,25 @@ msgstr ""
 "formátov nahrávania na serveri. Platia bežné nastavenia prevodu; bez prevodu "
 "je možné MOBI stiahnuť, ale nedá sa otvoriť vo webovej čítačke. Sťahovací "
 "klienti majú samostatné povolenie formátov."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5213,8 +5237,8 @@ msgid ""
 "Turn it off for a device someone else reads on."
 msgstr ""
 "Zariadenia so zapnutou touto voľbou otvoria každú knihu tam, kde ste "
-"naposledy skončili na ktoromkoľvek z nich. Vypnite ju na zariadení, na ktorom"
-" číta niekto iný."
+"naposledy skončili na ktoromkoľvek z nich. Vypnite ju na zariadení, na "
+"ktorom číta niekto iný."
 
 #: cps/spa_strings.py
 msgid "Could not save Share my place. Try again."
@@ -5244,11 +5268,11 @@ msgid ""
 "percentage, so the page Hardcover shows changes. The Kobo keeps its own "
 "value."
 msgstr ""
-"Predvolene vypnuté. Keď je zapnuté a toto Kobo má aktuálny KEPUB, jeho miesto"
-" sa zdieľa ako percento, ktoré tam zobrazuje CrossPoint, nie ako celé číslo, "
-"ktoré hlási Kobo. KOReader, CrossPoint, Hardcover a stránka knihy dostanú "
-"toto percento, takže sa zmení strana zobrazená v Hardcover. Kobo si ponechá "
-"vlastnú hodnotu."
+"Predvolene vypnuté. Keď je zapnuté a toto Kobo má aktuálny KEPUB, jeho "
+"miesto sa zdieľa ako percento, ktoré tam zobrazuje CrossPoint, nie ako celé "
+"číslo, ktoré hlási Kobo. KOReader, CrossPoint, Hardcover a stránka knihy "
+"dostanú toto percento, takže sa zmení strana zobrazená v Hardcover. Kobo si "
+"ponechá vlastnú hodnotu."
 
 #: cps/spa_strings.py
 msgid "Books on this device"
@@ -5282,8 +5306,8 @@ msgid ""
 "the device at its next sync; your place, highlights and notes stay saved."
 msgstr ""
 "Vyberte, ktoré knihy si toto zariadenie ponechá. Knihy, ktoré odoberiete, sa "
-"zo zariadenia odstránia pri ďalšej synchronizácii; vaše miesto, zvýraznenia a"
-" poznámky zostanú uložené."
+"zo zariadenia odstránia pri ďalšej synchronizácii; vaše miesto, zvýraznenia "
+"a poznámky zostanú uložené."
 
 #: cps/spa_strings.py
 msgid ""
@@ -5298,8 +5322,8 @@ msgid ""
 "The shelf chosen for this device is no longer available. It uses your "
 "account setting until you choose again."
 msgstr ""
-"Polica vybraná pre toto zariadenie už nie je dostupná. Kým nevyberiete znova,"
-" použije sa nastavenie vášho účtu."
+"Polica vybraná pre toto zariadenie už nie je dostupná. Kým nevyberiete "
+"znova, použije sa nastavenie vášho účtu."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5321,8 +5345,8 @@ msgid ""
 "Kobo and in KOReader? Your read status is not changed. A device that still "
 "holds its own position can send it back the next time it syncs."
 msgstr ""
-"Vymazať uloženú pozíciu čítania knihy „{title}“ vo webovej čítačke, na Kobo a"
-" v KOReaderi? Stav prečítania sa nezmení. Zariadenie, ktoré si stále drží "
+"Vymazať uloženú pozíciu čítania knihy „{title}“ vo webovej čítačke, na Kobo "
+"a v KOReaderi? Stav prečítania sa nezmení. Zariadenie, ktoré si stále drží "
 "vlastnú pozíciu, ju môže pri ďalšej synchronizácii poslať späť."
 
 #: cps/spa_strings.py
@@ -6400,6 +6424,10 @@ msgstr "Skopírované do schránky"
 #: cps/spa_strings.py
 msgid "Copied to clipboard."
 msgstr "Skopírované do schránky."
+
+#: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Copy link"
@@ -7882,6 +7910,10 @@ msgstr "Vygenerovať URL synchronizácie"
 msgid "Generating…"
 msgstr "Generuje sa…"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Získať balík pre podporu"
+
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
 msgstr "Pomenujte svoju inteligentnú policu."
@@ -8372,8 +8404,8 @@ msgid ""
 "the file extension is added automatically."
 msgstr ""
 "Ak chcete ponechať existujúci názov súboru, nechajte prázdne. Príklad: "
-"{series} #{series_index} - {title}. K dispozícii sú polia {title}, {authors},"
-" {series} a {series_index}; prípona súboru sa pridá automaticky."
+"{series} #{series_index} - {title}. K dispozícii sú polia {title}, "
+"{authors}, {series} a {series_index}; prípona súboru sa pridá automaticky."
 
 #: cps/spa_strings.py
 msgid "Leave blank to show any number of books. The minimum is inclusive."
@@ -9318,10 +9350,10 @@ msgid ""
 "rule covers stay as they are. Nothing changes in the library until you apply "
 "the preview."
 msgstr ""
-"Jedna mapa na pole. Pravidlo zmení hodnotu na inú (premenovanie), na niekoľko"
-" (rozdelenie) alebo na žiadnu (vypustenie), pričom sa nerozlišujú veľké "
-"písmená ani diakritika. Hodnoty, ktoré nepokrýva žiadne pravidlo, zostanú, "
-"ako sú. V knižnici sa nič nezmení, kým nepoužijete náhľad."
+"Jedna mapa na pole. Pravidlo zmení hodnotu na inú (premenovanie), na "
+"niekoľko (rozdelenie) alebo na žiadnu (vypustenie), pričom sa nerozlišujú "
+"veľké písmená ani diakritika. Hodnoty, ktoré nepokrýva žiadne pravidlo, "
+"zostanú, ako sú. V knižnici sa nič nezmení, kým nepoužijete náhľad."
 
 #: cps/spa_strings.py
 msgid "Only values without a rule"
@@ -14292,8 +14324,12 @@ msgstr ""
 "tokeny, IP adresy a inštalačné cesty sú odstránené."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Získať balík pre podporu"
+msgid "View Logs"
+msgstr "Zobraziť denníky"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Stiahnuť ladiaci balík"
 
 #: cps/templates/admin.html
 msgid ""
@@ -14301,14 +14337,6 @@ msgid ""
 msgstr ""
 "Úplný neupravený balík. Len na súkromné použitie správcu — obsahuje tajné "
 "údaje a IP adresy."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Stiahnuť ladiaci balík"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Zobraziť denníky"
 
 #: cps/templates/admin.html
 msgid "Restart"
@@ -14906,8 +14934,8 @@ msgid ""
 "New value, placed just below {name}. Same level, so the name cannot contain "
 "a dot."
 msgstr ""
-"Nová hodnota, umiestnená tesne pod {name}. Je na rovnakej úrovni, preto názov"
-" nemôže obsahovať bodku."
+"Nová hodnota, umiestnená tesne pod {name}. Je na rovnakej úrovni, preto "
+"názov nemôže obsahovať bodku."
 
 #: cps/templates/cc_value_editor.html
 msgid "This will merge into existing value(s). There is no undo. Continue?"
@@ -14937,8 +14965,8 @@ msgid ""
 "To merge, tick two or more values, then use Merge on the one that should "
 "survive."
 msgstr ""
-"Ak chcete zlúčiť, začiarknite dve alebo viac hodnôt a potom použite Zlúčiť na"
-" tej, ktorá má zostať."
+"Ak chcete zlúčiť, začiarknite dve alebo viac hodnôt a potom použite Zlúčiť "
+"na tej, ktorá má zostať."
 
 #: cps/templates/cc_value_editor.html
 msgid "Number of books"
@@ -17073,9 +17101,9 @@ msgid ""
 "This matches Calibre's own 'Preserve cover aspect ratio' option. Applies to "
 "covers written from now on; KEPUB files are not changed."
 msgstr ""
-"Keď služba vynucovania zapíše do EPUB novú obálku, jej stránka obálky zachová"
-" proporcie obrázka namiesto roztiahnutia na celú obrazovku. Zodpovedá to "
-"voľbe Calibre „Zachovať pomer strán obálky“. Platí pre obálky zapísané od "
+"Keď služba vynucovania zapíše do EPUB novú obálku, jej stránka obálky "
+"zachová proporcie obrázka namiesto roztiahnutia na celú obrazovku. Zodpovedá "
+"to voľbe Calibre „Zachovať pomer strán obálky“. Platí pre obálky zapísané od "
 "tejto chvíle; súbory KEPUB sa nemenia."
 
 #: cps/templates/cwa_settings.html
@@ -17318,8 +17346,8 @@ msgid ""
 "metadata will replace existing data as-is from the preferred provider."
 msgstr ""
 "Ak je zapnuté, načítané metadáta iba doplnia, čo knihe chýba (napríklad "
-"prázdny popis, chýbajúcu sériu alebo obálku) a pridajú nové štítky, ale nikdy"
-" nenahradia údaje, ktoré už kniha má. Ak je vypnuté, načítané metadáta "
+"prázdny popis, chýbajúcu sériu alebo obálku) a pridajú nové štítky, ale "
+"nikdy nenahradia údaje, ktoré už kniha má. Ak je vypnuté, načítané metadáta "
 "nahradia existujúce údaje tak, ako ich dodá preferovaný poskytovateľ."
 
 #: cps/templates/cwa_settings.html
@@ -20774,8 +20802,8 @@ msgid ""
 msgstr ""
 "Platí iba pri výbere Moja knižnica vyššie. Používateľ začne bez kníh a z "
 "globálnej knižnice si pridá, čo chce, preto potrebuje rolu prehliadania "
-"globálnej knižnice. Nie je dostupné pre účet, ktorý už synchronizuje knihy do"
-" Kobo."
+"globálnej knižnice. Nie je dostupné pre účet, ktorý už synchronizuje knihy "
+"do Kobo."
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"

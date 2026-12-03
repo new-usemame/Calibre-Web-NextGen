@@ -3104,8 +3104,9 @@ def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=No
             os.close(fd)
             fd = None
         else:
-            # Windows can only flush a writable file descriptor.
-            sync_mode = os.O_RDWR if os.name == "nt" else os.O_RDONLY
+            # Windows needs a writable descriptor to flush, and a text-mode
+            # open can strip a trailing EOF byte from the image.
+            sync_mode = os.O_RDWR | os.O_BINARY if os.name == "nt" else os.O_RDONLY
             sync_fd = os.open(staged_path, sync_mode)
             try:
                 os.fsync(sync_fd)

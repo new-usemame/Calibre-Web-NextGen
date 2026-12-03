@@ -118,6 +118,26 @@ def test_downloaded_cover_publishes_without_fchmod(layout, monkeypatch, image_fo
     assert os.listdir(helper._cover_stage_registry_dir()) == []
 
 
+def test_external_cover_writer_keeps_trailing_byte_until_normalized(layout):
+    helper, _library, book_dir, _temp = layout
+
+    class BitmapWriter:
+        def save(self, path):
+            Image.new("RGB", (12, 15), (26, 84, 160)).save(path, format="BMP")
+            with open(path, "rb") as staged_file:
+                assert staged_file.read().endswith(b"\x1a")
+
+    target = book_dir / "cover.jpg"
+    staged, error = helper.save_cover_from_filestorage(str(book_dir), target.name, BitmapWriter())
+
+    assert error is None
+    assert staged.publish() == (True, None)
+    with Image.open(target) as published:
+        published.load()
+        assert published.format == "JPEG"
+        assert published.size == (12, 15)
+
+
 @pytest.mark.skipif(os.name != "posix", reason="requires POSIX mode bits")
 def test_cover_replacement_keeps_existing_posix_mode(layout):
     helper, _library, book_dir, _temp = layout

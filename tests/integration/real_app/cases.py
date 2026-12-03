@@ -363,9 +363,11 @@ def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, mon
         primary = db.Authors('bi', 'bi', '')
         lead = db.Authors('Lead Writer', 'Lead Writer', '')
         wide = db.Authors('ＢＩ', 'ＢＩ', '')
+        other = db.Authors('Other Reader', 'Reader, Other', '')
         now = datetime.now(timezone.utc)
         for title, folder, authors, author_sort, filename in (
-            ('Minimal Primary', primary_folder, [primary], 'bi', 'test_minimal_valid.epub'),
+            ('Minimal Primary', primary_folder, [primary, other], 'bi  &  Reader, Other', 'test_minimal_valid.epub'),
+            ('Second Primary', primary_folder, [primary, other], 'bi & Reader, Other', 'test_noteref_links.epub'),
             ('Minimal Secondary', 'Lead Writer', [lead, primary], 'Writer, Lead & bi', 'test_rich_metadata.epub'),
             ('Minimal Wide', 'BI', [wide], 'ＢＩ', 'test_ltr_horizontal.epub'),
         ):
@@ -406,7 +408,10 @@ def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, mon
     assert 'errors' not in result
     assert set(result['authors'].split(' & ')) == {'Lead Writer', 'BI'}
     primary_id, primary_bytes, primary_file = books['Minimal Primary']
-    assert client.get(f'/api/v1/books/{primary_id}/metadata').get_json()['authors'] == 'BI'
+    metadata = client.get(f'/api/v1/books/{primary_id}/metadata').get_json()
+    assert set(metadata['authors'].split(' & ')) == {'BI', 'Other Reader'}
+    sort = client.get(f'/ajax/sort_value/authors/{primary_id}').get_json(force=True)
+    assert sort['author_sort'] == 'BI  &  Reader, Other'
     assert primary_file.read_bytes() == primary_bytes
     _, wide_bytes, wide_file = books['Minimal Wide']
     assert wide_file.read_bytes() == wide_bytes
@@ -417,4 +422,17 @@ def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, mon
     result = response.get_json()
     assert response.status_code == 200 and 'errors' not in result
     assert set(result['authors'].split(' & ')) == {'LEAD WRITER', 'BI'}
+    check_originals()
+
+    second_primary_id = books['Second Primary'][0]
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': [primary_id, second_primary_id],
+        'authors': 'BI & Other Reader',
+        'checkA': 'true',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        for book_id in (primary_id, second_primary_id):
+            assert calibre_db.get_book(book_id).path.split('/')[0] == 'BI'
     check_originals()

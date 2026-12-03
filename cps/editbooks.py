@@ -357,7 +357,6 @@ def edit_selected_books():
 
             # Apply changes without committing or updating directory structure yet
             title_changed = False
-            authors_changed = False
             input_authors = [author.name for author in book.authors]
 
             if 'title' in changes:
@@ -379,7 +378,6 @@ def edit_selected_books():
                 vals['value'] = changes['authors']
                 input_authors, author_change = handle_author_on_edit(book, vals['value'], vals.get('checkA', None) == "true")
                 if author_change:
-                    authors_changed = True
                     metadata_changed = True
                     log_payload['authors'] = vals.get('value', "")
 
@@ -415,7 +413,10 @@ def edit_selected_books():
                     log_payload['comments'] = vals.get('value', "")
 
             # Update directory structure once if title or authors changed
-            if title_changed or authors_changed:
+            # A previous selection may already have changed the shared
+            # spelling. Each selected book still gets its own path update.
+            update_path = title_changed or 'authors' in changes
+            if update_path:
                 rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), input_authors[0])
                 if rename_error:
                     calibre_db.session.rollback()
@@ -436,7 +437,7 @@ def edit_selected_books():
                 failed_books.append({
                     'book_id': resolved_book_id,
                     'stage': 'commit',
-                    'files_may_be_inconsistent': title_changed or authors_changed,
+                    'files_may_be_inconsistent': update_path,
                 })
                 continue
 
@@ -1568,8 +1569,11 @@ def prepare_authors(authr):
             db.Books.authors.any(db.Authors.id == author.id)).all()
         for book in books:
             if book.author_sort:
-                parts = book.author_sort.split(' & ')
-                book.author_sort = ' & '.join(author.sort if part == old_sort else part for part in parts)
+                parts = book.author_sort.split('&')
+                book.author_sort = '&'.join(
+                    part.replace(old_sort, author.sort, 1) if part.strip() == old_sort else part
+                    for part in parts
+                )
         # Paths belong to individual books. An author folder can contain books
         # by a different author whose name sanitizes to the same directory.
         # Only the caller editing a book may move that book's files.

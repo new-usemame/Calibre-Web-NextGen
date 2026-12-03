@@ -341,3 +341,80 @@ def test_duplicate_resolution_confirms_the_preview_through_real_routes(real_app)
         backup = Path(duplicate_resolution_root())
         for book_id in (first, second):
             assert list(backup.glob(f'*/book_{book_id}/original.txt')), list(backup.rglob('*'))
+
+
+def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, monkeypatch):
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from cps import calibre_db, constants, db
+
+    library = Path(real_app.config['CWA_TEST_ROOT']) / 'library'
+    fixtures = Path(__file__).resolve().parents[2] / 'fixtures' / 'sample_books'
+    monkeypatch.setattr(constants, 'CWA_METADATA_CHANGE_LOGS_DIR', str(library.parent / 'edits'))
+    (library / 'BI').mkdir()
+    # Where both spellings resolve to the same directory, use a legacy name
+    # to keep the two source folders distinct and exercise the same collision.
+    primary_folder = 'bi' if not (library / 'bi').exists() else 'bi (legacy)'
+
+    books = {}
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        session = calibre_db.session
+        primary = db.Authors('bi', 'bi', '')
+        lead = db.Authors('Lead Writer', 'Lead Writer', '')
+        wide = db.Authors('ＢＩ', 'ＢＩ', '')
+        now = datetime.now(timezone.utc)
+        for title, folder, authors, author_sort, filename in (
+            ('Minimal Primary', primary_folder, [primary], 'bi', 'test_minimal_valid.epub'),
+            ('Minimal Secondary', 'Lead Writer', [lead, primary], 'Writer, Lead & bi', 'test_rich_metadata.epub'),
+            ('Minimal Wide', 'BI', [wide], 'ＢＩ', 'test_ltr_horizontal.epub'),
+        ):
+            book = db.Books(title, title, author_sort, now, now, '1.0', now, '', None, [], [])
+            book.authors = authors
+            session.add(book)
+            session.flush()
+            book.path = f'{folder}/{title} ({book.id})'
+            stored_name = f'{title} original'
+            original = (fixtures / filename).read_bytes()
+            book.data.append(db.Data(book.id, 'EPUB', len(original), stored_name))
+            file = library / book.path / f'{stored_name}.epub'
+            file.parent.mkdir(parents=True)
+            file.write_bytes(original)
+            books[title] = (book.id, original, file)
+        session.commit()
+
+    client = real_app.test_client()
+    token = client.get('/api/v1/auth/csrf').get_json()['csrf_token']
+    assert client.post('/api/v1/auth/login', json={
+        'username': 'admin', 'password': 'admin123',
+    }, headers={'X-CSRFToken': token}).status_code == 200
+    headers = {'X-CSRFToken': client.get('/api/v1/auth/csrf').get_json()['csrf_token']}
+
+    def check_originals():
+        for title, (book_id, original, _) in books.items():
+            response = client.get(f'/show/{book_id}/epub?lookup=1')
+            assert response.status_code == 200, title
+            assert response.data == original, title
+
+    check_originals()
+    edited_id = books['Minimal Secondary'][0]
+    response = client.post(f'/api/v1/books/{edited_id}/metadata',
+                           json={'authors': 'Lead Writer & BI'}, headers=headers)
+    assert response.status_code == 200
+    check_originals()
+    result = response.get_json()
+    assert 'errors' not in result
+    assert set(result['authors'].split(' & ')) == {'Lead Writer', 'BI'}
+    primary_id, primary_bytes, primary_file = books['Minimal Primary']
+    assert client.get(f'/api/v1/books/{primary_id}/metadata').get_json()['authors'] == 'BI'
+    assert primary_file.read_bytes() == primary_bytes
+    _, wide_bytes, wide_file = books['Minimal Wide']
+    assert wide_file.read_bytes() == wide_bytes
+
+    # A different spelling of the same directory is safe, including on APFS.
+    response = client.post(f'/api/v1/books/{edited_id}/metadata',
+                           json={'authors': 'LEAD WRITER & BI'}, headers=headers)
+    result = response.get_json()
+    assert response.status_code == 200 and 'errors' not in result
+    assert set(result['authors'].split(' & ')) == {'LEAD WRITER', 'BI'}
+    check_originals()

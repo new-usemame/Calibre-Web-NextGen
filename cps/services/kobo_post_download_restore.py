@@ -202,10 +202,13 @@ def arm_pending_restore(*, device_id, book_ids, log):
 
 
 def annotation_set_is_tracked(device_id, book_id):
-    """True when CWNG saw this Kobo's first download of the book (#3035).
+    """True when CWNG saw this Kobo's first download of the book (#3035)
+    and the whole file has since been delivered.
 
-    The device's annotation set then started empty, so the rows CWNG stores
-    from its uploads and deletions are the complete set. A book that was
+    The row is created before the file is sent, so the start marker alone is
+    set while a transfer may still stop part-way. ``completed_at`` is written
+    only after the full body streamed, and a later download attempt clears it
+    until that attempt completes too, so both must hold. A book that was
     already on the Kobo, or whose first download CWNG did not record, is
     ``False``: CWNG cannot prove its rows cover the device.
     """
@@ -213,7 +216,10 @@ def annotation_set_is_tracked(device_id, book_id):
         return False
     try:
         row = (
-            ub.session.query(ub.KoboDeviceBookDownload.annotation_empty_start_at)
+            ub.session.query(
+                ub.KoboDeviceBookDownload.annotation_empty_start_at,
+                ub.KoboDeviceBookDownload.completed_at,
+            )
             .filter(
                 ub.KoboDeviceBookDownload.device_id == int(device_id),
                 ub.KoboDeviceBookDownload.book_id == int(book_id),
@@ -223,7 +229,7 @@ def annotation_set_is_tracked(device_id, book_id):
     except SQLAlchemyError:
         ub.session.rollback()
         return False
-    return row is not None and row[0] is not None
+    return row is not None and row[0] is not None and row[1] is not None
 
 
 def record_download(*, device_id, book_id, book_format, log, user_id=None,

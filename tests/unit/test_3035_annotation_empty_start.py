@@ -71,6 +71,33 @@ def test_first_download_on_a_kobo_marks_its_annotation_set_as_starting_empty(
     assert any("annotation set starts empty" in r.getMessage() for r in caplog.records)
 
 
+def test_the_start_only_counts_once_the_whole_file_was_delivered(session):
+    """#3035: the row is created before the body is sent, so a transfer that
+    stops there must not make CWNG treat the Kobo's set as empty."""
+    _download(DEVICE_A, completed=False)
+
+    row = _row(session, DEVICE_A)
+    assert row.annotation_empty_start_at is not None
+    assert row.completed_at is None
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A)  # the retry that streams to the end
+
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert _row(session, DEVICE_A).annotation_empty_start_at is not None
+
+
+def test_an_interrupted_re_download_suspends_the_start_until_it_completes(session):
+    _download(DEVICE_A)
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A, completed=False)
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A)
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+
 def test_a_re_download_does_not_move_or_clear_the_start(session):
     _download(DEVICE_A)
     started = _row(session, DEVICE_A).annotation_empty_start_at

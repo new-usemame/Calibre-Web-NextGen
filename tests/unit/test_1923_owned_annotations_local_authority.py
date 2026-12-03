@@ -425,6 +425,7 @@ def _first_download_recorded(session, tracked=True, device_id=DEVICE_ID):
     session.add(ub.KoboDeviceBookDownload(
         device_id=device_id, book_id=BOOK_ID,
         restore_state="served",  # the post-download GET was already answered
+        completed_at=datetime(2026, 12, 2, 10, 0),  # the whole file was delivered
         annotation_empty_start_at=datetime(2026, 12, 2, 10, 0) if tracked else None,
     ))
     session.commit()

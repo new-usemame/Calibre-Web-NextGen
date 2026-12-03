@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  getPrimaryReadTarget, getReaderContentUrl, isReadableFormat, SERVER_READABLE_FORMATS,
+  getPrimaryReadTarget, getReadTargets, getReaderContentUrl, isReadableFormat, SERVER_READABLE_FORMATS,
 } from '../../src/lib/readerTarget.ts';
 
 const SPA_FORMATS = ['epub', 'kepub'];

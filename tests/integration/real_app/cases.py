@@ -425,14 +425,23 @@ def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, mon
     check_originals()
 
     second_primary_id = books['Second Primary'][0]
+    selected = [primary_id, second_primary_id]
     response = client.post('/ajax/editselectedbooks', json={
-        'selections': [primary_id, second_primary_id],
-        'authors': 'BI & Other Reader',
+        'selections': selected,
+        'authors': 'Other Reader & BI',
+        'checkA': 'false',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    assert primary_file.read_bytes() == primary_bytes
+
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': selected,
+        'authors': 'Bi & Other Reader',
         'checkA': 'true',
     }, headers=headers)
     assert response.get_json(force=True)['success']
     with real_app.app_context():
         calibre_db.ensure_session()
-        for book_id in (primary_id, second_primary_id):
-            assert calibre_db.get_book(book_id).path.split('/')[0] == 'BI'
+        for book_id in selected:
+            assert calibre_db.get_book(book_id).path.split('/')[0] == 'Bi'
     check_originals()

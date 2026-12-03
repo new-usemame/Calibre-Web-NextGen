@@ -333,6 +333,7 @@ def edit_selected_books():
     if len(selections) != 0:
         successful_books = []
         failed_books = []
+        renamed_in_batch = set()
         for book_id in selections:
             vals = {
                 "pk": book_id,
@@ -357,6 +358,8 @@ def edit_selected_books():
 
             # Apply changes without committing or updating directory structure yet
             title_changed = False
+            author_path_changed = False
+            renamed_here = set()
             input_authors = [author.name for author in book.authors]
 
             if 'title' in changes:
@@ -376,7 +379,14 @@ def edit_selected_books():
 
             if 'authors' in changes:
                 vals['value'] = changes['authors']
-                input_authors, author_change = handle_author_on_edit(book, vals['value'], vals.get('checkA', None) == "true")
+                input_authors, author_change = handle_author_on_edit(
+                    book, vals['value'], vals.get('checkA') == "true", renamed_authors=renamed_here)
+                author_path_changed = author_change
+                if not author_change and input_authors[0] in renamed_in_batch:
+                    # A previous book in this batch already changed the shared
+                    # spelling. Move this book only if it has that lead author.
+                    ordered_authors = calibre_db.order_authors([book])
+                    author_path_changed = bool(ordered_authors and ordered_authors[0].name == input_authors[0])
                 if author_change:
                     metadata_changed = True
                     log_payload['authors'] = vals.get('value', "")
@@ -413,9 +423,7 @@ def edit_selected_books():
                     log_payload['comments'] = vals.get('value', "")
 
             # Update directory structure once if title or authors changed
-            # A previous selection may already have changed the shared
-            # spelling. Each selected book still gets its own path update.
-            update_path = title_changed or 'authors' in changes
+            update_path = title_changed or author_path_changed
             if update_path:
                 rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), input_authors[0])
                 if rename_error:
@@ -442,6 +450,7 @@ def edit_selected_books():
                 continue
 
             successful_books.append(resolved_book_id)
+            renamed_in_batch.update(renamed_here)
             if metadata_changed and log_payload:
                 try:
                     log_payload.setdefault('title', book.title)
@@ -1553,7 +1562,7 @@ def prepare_authors(authr):
     if input_authors == ['']:
         input_authors = [_('Unknown')]
 
-    renamed = False
+    renamed = set()
     for name in input_authors:
         # SQLite's lower UDF strips accents. Prefer the exact name or a real
         # case variant before renaming an existing row (#3403).
@@ -1577,7 +1586,7 @@ def prepare_authors(authr):
         # Paths belong to individual books. An author folder can contain books
         # by a different author whose name sanitizes to the same directory.
         # Only the caller editing a book may move that book's files.
-        renamed = True
+        renamed.add(name)
 
     return input_authors, renamed
 
@@ -2578,8 +2587,11 @@ def handle_title_on_edit(book, book_title):
     return False
 
 
-def handle_author_on_edit(book, author_name, update_stored=True):
-    input_authors, change = prepare_authors(author_name)
+def handle_author_on_edit(book, author_name, update_stored=True, *, renamed_authors=None):
+    input_authors, renamed = prepare_authors(author_name)
+    if renamed_authors is not None:
+        renamed_authors.update(renamed)
+    change = bool(renamed)
 
     # Search for each author if author is in database, if not, author name and sorted author name is generated new
     # everything then is assembled for sorted author field in database

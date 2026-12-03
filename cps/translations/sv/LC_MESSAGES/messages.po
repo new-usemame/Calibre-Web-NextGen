@@ -2894,6 +2894,11 @@ msgstr "Ändrad (äldst → senast)"
 msgid "Manual (drag below)"
 msgstr "Manuell (dra nedan)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2911,6 +2916,25 @@ msgid ""
 "allow MOBI. Normal conversion settings apply; without conversion, MOBI can "
 "be downloaded but cannot be opened in the web reader. Download clients have "
 "a separate format opt-in."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7759,6 +7783,10 @@ msgstr "Skapa synkroniseringswebbadress"
 #: cps/spa_strings.py
 msgid "Generating…"
 msgstr "Skapar…"
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Hämta supportpaket"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -13952,8 +13980,12 @@ msgstr ""
 "adresser och installationssökvägar har tagits bort."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Hämta supportpaket"
+msgid "View Logs"
+msgstr "Visa loggfiler"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Hämta felsökningspaketet"
 
 #: cps/templates/admin.html
 msgid ""
@@ -13961,14 +13993,6 @@ msgid ""
 msgstr ""
 "Fullständigt ocensurerat paket. Endast för administratör/privat användning — "
 "innehåller hemligheter och IP-adresser."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Hämta felsökningspaketet"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Visa loggfiler"
 
 #: cps/templates/admin.html
 msgid "Restart"

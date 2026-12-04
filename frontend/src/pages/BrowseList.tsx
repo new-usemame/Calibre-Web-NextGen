@@ -5,6 +5,7 @@ import { useEntityList, usePagedEntityList, useMe, useRenameTag, useDeleteTag, t
 import type { TagConflict } from '../lib/queries';
 import { ApiError } from '../lib/api';
 import { SpinnerCentered } from '../components/Spinner';
+import { BookCover } from '../components/BookCover';
 import { EmptyState } from '../components/EmptyState';
 import { useI18n } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -295,6 +296,11 @@ function BrowseListContent({ plural, title }: BrowseListProps) {
             ) : (
               <li key={String(e.id)}>
                 <Link href={href} className={styles.item}>
+                  {!compact && plural === 'series' && e.cover_url && (
+                    <div className={styles.seriesCover} aria-hidden="true">
+                      <BookCover coverUrl={e.cover_url} title={e.name} />
+                    </div>
+                  )}
                   <span className={styles.name}>{e.name}</span>
                   <span className={styles.badge}>{e.count}</span>
                 </Link>

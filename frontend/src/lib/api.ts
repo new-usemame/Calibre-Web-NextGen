@@ -262,6 +262,8 @@ export interface CustomColumn {
 
 export interface BookDetail {
   id: number;
+  /** Absent on older servers. */
+  uuid?: string | null;
   title: string;
   authors: EntityRef[];
   series: EntityRef | null;
@@ -442,6 +444,7 @@ export interface CcValueWriteResult {
 /** One row in an entity-browse list, with how many books reference it. */
 export interface EntityListItem extends EntityRef {
   count: number;
+  cover_url?: string;
 }
 
 export interface EntityList {

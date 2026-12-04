@@ -158,6 +158,9 @@
   transform: translateY(-1px);
 }
 
+.seriesCover { flex: 0 0 48px; }
+.seriesCover + .name { flex: 1; }
+
 .name {
   color: var(--text);
   font-weight: var(--fw-medium);

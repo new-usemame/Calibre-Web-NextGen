@@ -1825,40 +1825,7 @@ class CalibreDB:
                 locks.callback(cls._reconnect_lock.release)
                 if path != cls._metadata_db_path or adopted != (cls._metadata_db_resolved, cls._metadata_db_identity):
                     return False
-                try:
-                    CatalogFile(path, resolved, identity).check()
-                except CatalogOpenChanged:
-                    return False
-                # Keep serving-thread and background writes on the old handle
-                # excluded through its close, including the post-checkpoint gap.
-                if cls._metadata_db_wal:
-                    driver = cls._metadata_db_wal[0]()
-                    if driver is not None:
-                        if not driver._cwa_sqlite_lock.acquire(blocking=False):
-                            return False
-                        locks.callback(driver._cwa_sqlite_lock.release)
-                # A retargeted link uses different sidecar names. Require the
-                # destination to pass the same checks without the old handle or WAL proof.
-                old_wal = cls._metadata_db_wal if same_target else None
-                retired_wal = cls._retired_wal_identity if same_target else None
-                if not _retire_replaced_wal(resolved, old_wal, retired_wal):
-                    return False
-                if not same_target and identity == cls._metadata_db_identity:
-                    # A renamed or hard-linked main file still has the same data.
-                    # Its previous pathname can hold committed pages in a live WAL.
-                    old_wal = cls._metadata_db_wal
-                    if not _retire_replaced_wal(cls._metadata_db_resolved, old_wal,
-                                                cls._retired_wal_identity):
-                        return False
-                if old_wal:
-                    cls._retired_wal_identity = old_wal[1]
-                log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
-                         "reconnecting to the new file", path)
-                cls._reconnect(cls.config, app_db_path, identity, resolved)
-                # Only setup_db can attest that it opened the replacement. If
-                # the file disappeared mid-reconnect, keep the next tick eligible.
-                return (not cls._reopen_pending and cls._metadata_db_identity == identity
-                        and cls._metadata_db_resolved == resolved)
+                return bool(cls._reconnect(cls.config, app_db_path, identity, resolved))
         finally:
             cls._replacement_check_gate.release()
 
@@ -3046,16 +3013,63 @@ class CalibreDB:
                     Base.metadata.remove(table)
 
     def reconnect_db(self, config, app_db_path):
-        self._reconnect(config, app_db_path)
+        return self._reconnect(config, app_db_path)
+
+    @classmethod
+    def _prepare_replacement(cls, metadata, locks):
+        # Keep writes on the old handle excluded through its close, including
+        # the gap after its WAL has been checkpointed.
+        old_wal = cls._metadata_db_wal
+        driver = old_wal[0]() if old_wal else None
+        if driver is not None:
+            if not driver._cwa_sqlite_lock.acquire(blocking=False):
+                return False
+            locks.callback(driver._cwa_sqlite_lock.release)
+
+        if metadata.resolved == cls._metadata_db_resolved:
+            if not _retire_replaced_wal(metadata.resolved, old_wal, cls._retired_wal_identity):
+                return False
+        else:
+            # A different filename must use its own sidecars. When the main
+            # file is unchanged, also checkpoint any commits at its old name.
+            if not _retire_replaced_wal(metadata.resolved, None, None):
+                return False
+            if metadata.identity == cls._metadata_db_identity:
+                if not _retire_replaced_wal(cls._metadata_db_resolved, old_wal, cls._retired_wal_identity):
+                    return False
+            else:
+                old_wal = None
+        if old_wal:
+            cls._retired_wal_identity = old_wal[1]
+        return True
 
     @classmethod
     def _reconnect(cls, config, app_db_path, expected_identity=None, expected_resolved=None):
-        # Use lock to ensure atomic reconnect operation
-        with cls._reconnect_lock:
-            if expected_identity is not None:
-                cls._reopen_pending = True
+        with cls._reconnect_lock, ExitStack() as locks:
+            if config.config_calibre_dir and cls._metadata_db_path is not None:
+                path = os.path.join(config.config_calibre_dir, "metadata.db")
+                metadata = CatalogFile.at_path(path)
+                same_file = metadata.identity == cls._metadata_db_identity
+                same_target = metadata.resolved == cls._metadata_db_resolved
+                if (expected_identity is not None or same_file or same_target
+                        or metadata.path == os.path.abspath(cls._metadata_db_path)):
+                    if (metadata.identity is None
+                            or (expected_identity is not None and metadata.identity != expected_identity)
+                            or (expected_resolved is not None and metadata.resolved != expected_resolved)):
+                        return False
+                    try:
+                        metadata.check()
+                    except CatalogOpenChanged:
+                        return False
+                    if cls._reopen_pending or not (same_file and same_target):
+                        if not cls._prepare_replacement(metadata, locks):
+                            return False
+                        log.info("Reconnecting to replaced metadata.db at %s", path)
+                    expected_identity, expected_resolved = metadata.identity, metadata.resolved
+                    cls._reopen_pending = True
             cls.setup_db(config.config_calibre_dir, app_db_path, expected_identity, expected_resolved)
             cls.update_config(config)
+            return cls._init and not cls._reopen_pending
 
     @classmethod
     def refresh_for_new_data(cls):

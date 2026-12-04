@@ -18,6 +18,7 @@ from contextlib import closing
 import ctypes
 import errno
 from importlib.util import module_from_spec, spec_from_file_location
+from inspect import unwrap
 import os
 from pathlib import Path
 import shutil
@@ -26,6 +27,8 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from flask import Flask
+from flask_babel import Babel
 
 from cps import catalog_files, db
 from cps.catalog_files import catalog_open_watch_supported
@@ -450,8 +453,11 @@ def test_watch_setup_permission_failure_keeps_library_readable(library, monkeypa
 
 
 @pytest.mark.parametrize("rename_target", [True, False], ids=["rename", "hardlink"])
-def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target):
+@pytest.mark.parametrize("trigger", ["monitor", "admin", "endpoint"])
+def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target, trigger, monkeypatch):
     """Changing the attachment name must leave a live WAL with its owning handle."""
+    from cps import admin
+
     library_dir, app_db, connection = library
     folder = Path(library_dir)
     link = folder / "metadata.db"
@@ -469,6 +475,29 @@ def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target
     past = time.time() - 60
     os.utime(old_target, (past, past))
 
+    monkeypatch.setattr(admin, "calibre_db", connection)
+    monkeypatch.setattr(admin, "config", cls.config)
+    monkeypatch.setattr(admin.ub, "app_DB_path", app_db)
+    monkeypatch.setattr(admin.cli_param, "reconnect_enable", True)
+    app = Flask(__name__)
+    Babel(app)
+
+    def reconnect():
+        if trigger == "monitor":
+            return _next_request(connection, app_db)
+        if trigger == "admin":
+            with app.test_request_context("/shutdown", method="POST", json={"parameter": 2}):
+                response = app.make_response(unwrap(admin.shutdown)())
+        else:
+            with app.test_request_context("/reconnect"):
+                response = app.make_response(admin.reconnect())
+        if response.status_code == 503:
+            assert response.headers["Retry-After"] == "1"
+            assert response.get_json()["text"]
+            return False
+        assert response.status_code == 200
+        return True
+
     with closing(sqlite3.connect(old_target)) as old_reader:
         old_reader.execute("PRAGMA journal_mode = WAL")
         old_reader.execute("UPDATE books SET title = 'Saved in old WAL'")
@@ -484,7 +513,10 @@ def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target
         pending_link.symlink_to(new_target.name)
         pending_link.replace(link)
 
-        assert _next_request(connection, app_db) is False
+        old_engine = connection.engine
+        assert reconnect() is False
+        assert connection.engine is old_engine
+        assert _titles(connection) == ["Saved in old WAL"]
 
-    assert _next_request(connection, app_db) is True
+    assert reconnect() is True
     assert _titles(connection) == ["Saved in old WAL"]

@@ -755,9 +755,9 @@ $(function() {
             dataType: "json",
             url: getPath() + "/shutdown",
             data: JSON.stringify({"parameter":2}),
-            success: function success(data) {
+            complete: function(xhr) {
                 $("#spinner2").hide();
-                $("#DialogContent").html(data.text);
+                $("#DialogContent").text(xhr.responseJSON ? xhr.responseJSON.text : xhr.statusText);
                 $("#DialogFinished").removeClass("hidden");
             }
         });

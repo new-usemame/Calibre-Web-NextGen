@@ -246,7 +246,8 @@ def shutdown():
 
     if task == 2:
         log.warning("reconnecting to calibre database")
-        calibre_db.reconnect_db(config, ub.app_DB_path)
+        if not calibre_db.reconnect_db(config, ub.app_DB_path):
+            return _reconnect_unavailable()
         show_text['text'] = _('Success! Database Reconnected')
         return json.dumps(show_text)
 
@@ -688,12 +689,17 @@ def hardcover_allow_retry(book_id):
     return redirect(url_for('admin.hardcover_missing_ids', status=request.form.get('status', 'all')))
 
 
+def _reconnect_unavailable():
+    return jsonify(text=_('Could not reconnect to the Calibre database. Try again shortly.')), 503, {'Retry-After': '1'}
+
+
 # method is available without login and not protected by CSRF to make it easy reachable, is per default switched off
 # needed for docker applications, as changes on metadata.db from host are not visible to application
 @admi.route("/reconnect", methods=['GET'])
 def reconnect():
     if cli_param.reconnect_enable:
-        calibre_db.reconnect_db(config, ub.app_DB_path)
+        if not calibre_db.reconnect_db(config, ub.app_DB_path):
+            return _reconnect_unavailable()
         return json.dumps({})
     else:
         log.debug("'/reconnect' was accessed but is not enabled")

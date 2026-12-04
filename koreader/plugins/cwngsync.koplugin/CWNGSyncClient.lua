@@ -2,6 +2,7 @@ local Worker = require("cwng_network_worker")
 local logger = require("logger")
 local socketutil = require("socketutil")
 local _ = require("cwng_l10n")
+local unpack = table.unpack or unpack
 
 -- Push/Pull
 local PROGRESS_TIMEOUTS = { 2,  5 }
@@ -779,7 +780,10 @@ local function offload(name, method)
         end, DOWNLOAD_DEADLINE)
         if path then inflight_files[path] = nil end
         if not ran then
-            if path then return false, nil, nil, "background download failed" end
+            if path then
+                os.remove(path)
+                return false, nil, nil, "background download failed"
+            end
             return false, nil, "background request failed"
         end
         return ok, body, detail, reason, status

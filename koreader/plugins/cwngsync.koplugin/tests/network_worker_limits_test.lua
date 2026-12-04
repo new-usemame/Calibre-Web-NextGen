@@ -40,6 +40,21 @@ end
 
 local Worker = require("cwng_network_worker")
 
+-- A KOReader launcher hook can raise. Every failed request must release its
+-- slot and standby hold so subsequent requests can still run.
+local launcher = package.loaded["ffi/util"]
+local normal_launch = launcher.runInSubProcess
+launcher.runInSubProcess = function() error("worker startup hook failed") end
+local failures = 0
+for _ = 1, 3 do
+    Worker.start(function()
+        local ok = pcall(Worker.await, function() end)
+        if not ok then failures = failures + 1 end
+    end)()
+end
+assert(failures == 3 and holds == 0 and #queue == 0)
+launcher.runInSubProcess = normal_launch
+
 -- Five slow requests: never more than two children alive.
 local finished = 0
 for i = 1, 5 do

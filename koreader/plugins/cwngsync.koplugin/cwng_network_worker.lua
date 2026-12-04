@@ -64,7 +64,7 @@ function Worker.await(task, deadline)
         UI:allowStandby()
         error("CWNG could not allocate worker reply")
     end
-    local pid = ffiutil.runInSubProcess(function()
+    local started_worker, worker_pid = pcall(ffiutil.runInSubProcess, function()
         collectgarbage("stop")
         local result = pack(pcall(task))
         if not result[1] then
@@ -73,7 +73,8 @@ function Worker.await(task, deadline)
         assert(reply:write(buffer.encode(result)))
         assert(reply:flush())
     end)
-    if not pid then
+    local pid = started_worker and tonumber(worker_pid)
+    if not pid or pid <= 0 then
         reply:close()
         release()
         UI:allowStandby()

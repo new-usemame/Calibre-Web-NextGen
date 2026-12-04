@@ -142,3 +142,65 @@ def test_unknown_device_or_book_is_not_tracked(session):
     assert not ledger.annotation_set_is_tracked(None, BOOK_ID)
     assert not ledger.annotation_set_is_tracked(DEVICE_A, None)
     assert not ledger.annotation_set_is_tracked(DEVICE_A, 99999)
+
+
+def _state(session, etag=None, device_id=None):
+    session.add(ub.KoboAnnotationBookState(
+        user_id=USER_ID, book_id=BOOK_ID, content_id="b1d6d0f0",
+        last_served_etag=etag, last_served_device_id=device_id,
+    ))
+    session.commit()
+
+
+@pytest.mark.parametrize("served,device,validator,ok,reason", [
+    (None, None, "", True, "no_validator_and_no_set_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_A, "", False, "no_validator_after_a_set_was_served"),
+    (None, None, 'W/"CWNG:g:2:aa"', False, "validator_but_no_set_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_A, 'W/"CWNG:g:2:aa"', True, "validator_matches_last_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_A, 'W/"CWNG:g:1:bb"', False, "validator_differs_from_last_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_B, 'W/"CWNG:g:2:aa"', False, "last_set_served_to_another_kobo"),
+    ('W/"CWNG:g:2:aa"', None, 'W/"CWNG:g:2:aa"', False, "last_set_served_to_another_kobo"),
+])
+def test_baseline_evidence(session, served, device, validator, ok, reason):
+    if served is not None or device is not None:
+        _state(session, served, device)
+
+    assert ledger.annotation_baseline_evidence(
+        user_id=USER_ID, device_id=DEVICE_A, book_id=BOOK_ID, device_etag=validator,
+    ) == (ok, reason)
+
+
+def test_proof_needs_the_tracked_book_and_is_cleared_by_the_next_download(session):
+    _download(DEVICE_A)
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+    assert ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A, completed=False)  # the next download is staged
+
+    assert _row(session, DEVICE_A).annotation_set_proven_at is None
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def test_proof_without_a_completed_download_does_not_count(session):
+    _download(DEVICE_A, completed=False)
+    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def test_re_sending_the_book_clears_the_proof(session):
+    _download(DEVICE_A)
+    ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+    row = _row(session, DEVICE_A)
+    row.restore_state = ledger.RESTORE_EMPTY  # the post-download GET was answered
+    session.commit()
+    assert _row(session, DEVICE_A).annotation_set_proven_at is not None
+
+    ledger.arm_pending_restore(device_id=DEVICE_A, book_ids=[BOOK_ID], log=LOG)
+    session.commit()
+
+    assert _row(session, DEVICE_A).annotation_set_proven_at is None
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)

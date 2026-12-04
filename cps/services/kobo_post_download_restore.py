@@ -190,6 +190,7 @@ def arm_pending_restore(*, device_id, book_ids, log):
             row.kepub_file_identity = None
             row.restored_at = None
             row.restored_count = None
+            row.annotation_set_proven_at = None
             armed += 1
         ub.session.flush()
     except SQLAlchemyError:
@@ -230,6 +231,100 @@ def annotation_set_is_tracked(device_id, book_id):
         ub.session.rollback()
         return False
     return row is not None and row[0] is not None and row[1] is not None
+
+
+def annotation_set_is_proven(device_id, book_id):
+    """True when the book is tracked and its post-download GET found evidence
+    that CWNG's rows are this Kobo's set (#3035)."""
+    if not annotation_set_is_tracked(device_id, book_id):
+        return False
+    try:
+        row = (
+            ub.session.query(ub.KoboDeviceBookDownload.annotation_set_proven_at)
+            .filter(
+                ub.KoboDeviceBookDownload.device_id == int(device_id),
+                ub.KoboDeviceBookDownload.book_id == int(book_id),
+            )
+            .one_or_none()
+        )
+    except SQLAlchemyError:
+        ub.session.rollback()
+        return False
+    return row is not None and row[0] is not None
+
+
+def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):
+    """Whether CWNG knows this Kobo's set for the book, as ``(ok, reason)``.
+
+    A GET replaces the Kobo's set, and a download is when Nickel empties and
+    refills it, so CWNG may answer from its own rows only when it can show it
+    is not dropping highlights it never held. The device's If-None-Match is
+    the evidence (measured on a Clara BW: a book's first download presents
+    none, a re-download presents the ETag CWNG last served):
+
+    * no validator and CWNG has never served a set for the book: the Kobo
+      holds no set for it from any server;
+    * the validator is exactly the ETag CWNG last served to this Kobo: the
+      Kobo's set is the one CWNG knows, and every change since reached CWNG as
+      an upload or deletion, which it stores.
+
+    Anything else (a validator CWNG did not serve, one served to another Kobo,
+    none after a set was served) is a set CWNG cannot vouch for.
+    """
+    try:
+        state = (
+            ub.session.query(
+                ub.KoboAnnotationBookState.last_served_etag,
+                ub.KoboAnnotationBookState.last_served_device_id,
+            )
+            .filter(
+                ub.KoboAnnotationBookState.user_id == int(user_id),
+                ub.KoboAnnotationBookState.book_id == int(book_id),
+            )
+            .one_or_none()
+        )
+    except SQLAlchemyError:
+        ub.session.rollback()
+        return False, "lookup_failed"
+    served_etag = state[0] if state else None
+    served_device = state[1] if state else None
+    device_etag = (device_etag or "").strip()
+    if not device_etag:
+        if served_etag:
+            return False, "no_validator_after_a_set_was_served"
+        return True, "no_validator_and_no_set_served"
+    if not served_etag:
+        return False, "validator_but_no_set_served"
+    if served_device is None or int(served_device) != int(device_id):
+        return False, "last_set_served_to_another_kobo"
+    if device_etag != served_etag:
+        return False, "validator_differs_from_last_served"
+    return True, "validator_matches_last_served"
+
+
+def mark_annotation_set_proven(device_id, book_id, log):
+    """Record that the GET after this download found the evidence."""
+    try:
+        row = (
+            ub.session.query(ub.KoboDeviceBookDownload)
+            .filter(
+                ub.KoboDeviceBookDownload.device_id == int(device_id),
+                ub.KoboDeviceBookDownload.book_id == int(book_id),
+            )
+            .one_or_none()
+        )
+        if row is None:
+            return False
+        row.annotation_set_proven_at = _now()
+        ub.session.commit()
+        return True
+    except SQLAlchemyError:
+        ub.session.rollback()
+        log.warning(
+            "Could not record annotation evidence device_id=%s book_id=%s",
+            device_id, book_id, exc_info=True,
+        )
+        return False
 
 
 def record_download(*, device_id, book_id, book_format, log, user_id=None,
@@ -298,6 +393,9 @@ def record_download(*, device_id, book_id, book_format, log, user_id=None,
             row.book_format = (book_format or "")[:16] or None
         row.downloaded_at = _now()
         if not keeps_proof:
+            # Nickel replaces its set for the book at every download, so the
+            # evidence for the previous one says nothing about this one (#3035).
+            row.annotation_set_proven_at = None
             row.completed_at = row.downloaded_at if completed and unambiguous else None
             # An ambiguous restore attribution must never become exact-place proof,
             # even when the guessed device successfully receives the whole file.

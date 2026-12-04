@@ -686,15 +686,56 @@ def _store_proxy_off_tracked_book(book_id):
     PATCH acknowledged alone makes the Kobo start asking for the book's set,
     and a forwarded GET is refused (Kobo rejects every CWNG token) and empties
     it (#3035). It holds only for a book whose first download CWNG recorded on
-    this Kobo, so the Kobo's set started empty and CWNG has stored every
-    upload and deletion since. Any other book keeps the existing behaviour.
+    this Kobo and whose post-download GET found evidence that CWNG's rows are
+    the Kobo's set, so CWNG has stored every upload and deletion since. Any
+    other book keeps the existing behaviour.
     """
+    if getattr(config, "config_kobo_proxy", True):
+        return False
+    from .services.kobo_post_download_restore import annotation_set_is_proven
+    return annotation_set_is_proven(
+        getattr(g, "annotation_origin_device_id", None), book_id,
+    )
+
+
+def _store_proxy_off_get_candidate(book_id):
+    """Proxy off and the book's first download was recorded and completed on
+    this Kobo: the GET may be answered locally if it finds the evidence."""
     if getattr(config, "config_kobo_proxy", True):
         return False
     from .services.kobo_post_download_restore import annotation_set_is_tracked
     return annotation_set_is_tracked(
         getattr(g, "annotation_origin_device_id", None), book_id,
     )
+
+
+def _proxy_off_local_get_gate(book_id):
+    """Decide whether this GET may be answered from CWNG's rows (#3035).
+
+    Returns ``"proven"`` when an earlier GET of this download already found the
+    evidence, the reason string when this GET does, or ``None`` (logged) when
+    CWNG cannot show its rows are the Kobo's set, so the existing behaviour
+    stays. Nickel replaces its set at every download, so a set CWNG never
+    served could hold highlights CWNG never received.
+    """
+    from .services.kobo_post_download_restore import (
+        annotation_baseline_evidence, annotation_set_is_proven,
+    )
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    if annotation_set_is_proven(device_id, book_id):
+        return "proven"
+    ok, reason = annotation_baseline_evidence(
+        user_id=current_user.id, device_id=device_id, book_id=book_id,
+        device_etag=request.headers.get("If-None-Match"),
+    )
+    if ok:
+        return reason
+    log.info(
+        "Kobo store proxy is off but not answering the annotation GET from "
+        "CWNG rows: no evidence the Kobo's set is CWNG's (%s) user_id=%s "
+        "book_id=%s device_id=%s", reason, current_user.id, book_id, device_id,
+    )
+    return None
 
 
 def _owned_annotation_patch_ack(capture_session, ownership, entitlement_id):
@@ -983,8 +1024,12 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                 response.headers["Content-Length"] = str(len(body))
                 response.headers["ETag"] = etag
                 return response
-        if (not sticky and _store_proxy_off_tracked_book(ownership.id)
-                and (rendered_off := render_authoritative_complete_set(
+        proxy_off_gate = (
+            _proxy_off_local_get_gate(ownership.id)
+            if not sticky and _store_proxy_off_get_candidate(ownership.id)
+            else None
+        )
+        if (proxy_off_gate and (rendered_off := render_authoritative_complete_set(
                     user_id=current_user.id,
                     book_id=ownership.id,
                     entitlement_id=entitlement_id,
@@ -1001,6 +1046,14 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
             # empty), so answer from them, as the PATCH is acknowledged here
             # too; the two must change together.
             body, etag = rendered_off
+            if proxy_off_gate != "proven":
+                from .services.kobo_post_download_restore import (
+                    mark_annotation_set_proven,
+                )
+                mark_annotation_set_proven(
+                    getattr(g, "annotation_origin_device_id", None),
+                    ownership.id, log,
+                )
             # Trace for the evidence question (#3035): does the Kobo present a
             # validator, i.e. a set it already holds for this book, and is it
             # the ETag CWNG last sent? Whole values: the ETag is generation,
@@ -1009,10 +1062,10 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
             log.info(
                 "Kobo store proxy is off; answering the annotation GET from "
                 "CWNG rows for user_id=%s book_id=%s device_id=%s "
-                "device_etag=%s served_etag=%s",
+                "device_etag=%s served_etag=%s evidence=%s",
                 current_user.id, ownership.id,
                 getattr(g, "annotation_origin_device_id", None),
-                device_etag or "none", etag,
+                device_etag or "none", etag, proxy_off_gate,
             )
             _record_annotation_decision(
                 capture_session, ownership, "answered_locally_proxy_off",

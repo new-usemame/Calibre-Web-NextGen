@@ -420,13 +420,14 @@ _PROXY_OFF_PAYLOAD = {"updatedAnnotations": [{
 }]}
 
 
-def _first_download_recorded(session, tracked=True, device_id=DEVICE_ID):
+def _first_download_recorded(session, tracked=True, device_id=DEVICE_ID, proven=False):
     """The Kobo's download row; ``tracked`` is the first-download marker (#3035)."""
     session.add(ub.KoboDeviceBookDownload(
         device_id=device_id, book_id=BOOK_ID,
         restore_state="served",  # the post-download GET was already answered
         completed_at=datetime(2026, 12, 2, 10, 0),  # the whole file was delivered
         annotation_empty_start_at=datetime(2026, 12, 2, 10, 0) if tracked else None,
+        annotation_set_proven_at=datetime(2026, 12, 2, 10, 0) if proven else None,
     ))
     session.commit()
 
@@ -452,7 +453,7 @@ def test_proxy_off_owned_unseeded_patch_is_persisted_and_acknowledged_locally(
     caplog.set_level("DEBUG", logger=rs.log.name)
     monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
     _unseeded_owned_book(monkeypatch, session)
-    _first_download_recorded(session)
+    _first_download_recorded(session, proven=True)
     _two_way_gates_off(monkeypatch)
     dispatched = []
     monkeypatch.setattr(
@@ -579,6 +580,113 @@ def test_proxy_off_owned_unseeded_get_with_no_rows_is_the_empty_set(
 
     assert response.status_code == 200
     assert json.loads(response.get_data())["annotations"] == []
+
+
+def _download_row(session):
+    session.expire_all()
+    return session.query(ub.KoboDeviceBookDownload).filter_by(
+        device_id=DEVICE_ID, book_id=BOOK_ID).one()
+
+
+def _get(app, headers=None):
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations?limit=100", method="GET",
+        headers=headers or {},
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        return rs.handle_annotations.__wrapped__(OWNED)
+
+
+def _patch(app):
+    with app.test_request_context(
+        f"/api/v3/content/{OWNED}/annotations", method="PATCH", json=_PROXY_OFF_PAYLOAD,
+    ):
+        g.annotation_origin_device_id = DEVICE_ID
+        return rs.handle_annotations.__wrapped__(OWNED)
+
+
+def _reset_proof(session):
+    """What staging the next download does."""
+    row = _download_row(session)
+    row.annotation_set_proven_at = None
+    session.commit()
+
+
+def _proxy_off_world(monkeypatch, session):
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
+    _unseeded_owned_book(monkeypatch, session)
+    _two_way_gates_off(monkeypatch)
+    _first_download_recorded(session)
+    monkeypatch.setattr(
+        "cps.services.annotation_sync.dispatch_annotation_sync", lambda *_a, **_k: True,
+    )
+    return _proxy_counter(monkeypatch)
+
+
+def test_first_get_with_no_validator_and_nothing_served_proves_the_set_and_enables_the_patch_ack(
+        app, session, monkeypatch, caplog):
+    """#3035: a first download presents no If-None-Match and CWNG has never
+    served the book, so the Kobo holds no set for it from any server."""
+    caplog.set_level("INFO", logger=rs.log.name)
+    proxied = _proxy_off_world(monkeypatch, session)
+    assert _download_row(session).annotation_set_proven_at is None
+
+    before = _patch(app)  # no proof yet: the PATCH keeps the existing behaviour
+    assert proxied == [True]
+
+    response = _get(app)
+
+    assert response.status_code == 200
+    assert proxied == [True]  # the GET was answered here
+    assert _download_row(session).annotation_set_proven_at is not None
+    assert any("evidence=no_validator_and_no_set_served" in r.getMessage()
+               for r in caplog.records)
+    assert before.status_code == 200
+    ack = _patch(app)
+    assert ack.status_code == 204
+    assert proxied == [True]  # and now the PATCH is acknowledged, not forwarded
+
+
+def test_get_whose_validator_is_the_last_served_etag_is_proven_again_after_a_download(
+        app, session, monkeypatch, caplog):
+    """The Kobo's set is the one CWNG served, so every change since reached
+    CWNG as an upload or deletion."""
+    caplog.set_level("INFO", logger=rs.log.name)
+    proxied = _proxy_off_world(monkeypatch, session)
+    first = _get(app)
+    etag = first.headers["ETag"]
+    _reset_proof(session)  # the book is downloaded again
+
+    response = _get(app, headers={"If-None-Match": etag})
+
+    assert response.status_code == 200 and proxied == []
+    assert _download_row(session).annotation_set_proven_at is not None
+    assert any("evidence=validator_matches_last_served" in r.getMessage()
+               for r in caplog.records)
+
+
+@pytest.mark.parametrize("case", ["foreign_validator", "no_validator_after_a_set_was_served"])
+def test_get_without_evidence_keeps_the_existing_behaviour_and_the_patch_stays_forwarded(
+        app, session, monkeypatch, caplog, case):
+    """A validator CWNG never served, or none after it served a set, may mean
+    the Kobo holds highlights CWNG never received: do not replace its set."""
+    caplog.set_level("INFO", logger=rs.log.name)
+    proxied = _proxy_off_world(monkeypatch, session)
+    _get(app)
+    _reset_proof(session)
+    proxied.clear()
+    headers = {"If-None-Match": 'W/"CWNG:from-somewhere-else:9:00ff"'} \
+        if case == "foreign_validator" else {}
+
+    response = _get(app, headers=headers)
+
+    assert proxied == [True]  # forwarded exactly as before
+    assert response.status_code == 200
+    assert _download_row(session).annotation_set_proven_at is None
+    assert any("not answering the annotation GET from CWNG rows" in r.getMessage()
+               for r in caplog.records)
+    _patch(app)
+    assert proxied == [True, True]  # PATCH and GET are forwarded together
 
 
 def _proxy_counter(monkeypatch):

@@ -1843,6 +1843,13 @@ class CalibreDB:
                 retired_wal = cls._retired_wal_identity if same_target else None
                 if not _retire_replaced_wal(resolved, old_wal, retired_wal):
                     return False
+                if not same_target and identity == cls._metadata_db_identity:
+                    # A renamed or hard-linked main file still has the same data.
+                    # Its previous pathname can hold committed pages in a live WAL.
+                    old_wal = cls._metadata_db_wal
+                    if not _retire_replaced_wal(cls._metadata_db_resolved, old_wal,
+                                                cls._retired_wal_identity):
+                        return False
                 if old_wal:
                     cls._retired_wal_identity = old_wal[1]
                 log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "

@@ -447,3 +447,44 @@ def test_watch_setup_permission_failure_keeps_library_readable(library, monkeypa
     cls.setup_db(folder, app_db)
     assert _titles(connection) == ["Existing Book"]
     assert "catalog_attachments" not in connection.session.connection().info
+
+
+@pytest.mark.parametrize("rename_target", [True, False], ids=["rename", "hardlink"])
+def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target):
+    """Changing the attachment name must leave a live WAL with its owning handle."""
+    library_dir, app_db, connection = library
+    folder = Path(library_dir)
+    link = folder / "metadata.db"
+    old_target = folder / "old.sqlite"
+    new_target = folder / "new.sqlite"
+    cls = type(connection)
+
+    cls.dispose()
+    if cls.engine is not None:
+        cls.engine.dispose()
+    link.rename(old_target)
+    link.symlink_to(old_target.name)
+    cls.setup_db(str(folder), app_db)
+    assert _titles(connection) == ["Existing Book"]
+    past = time.time() - 60
+    os.utime(old_target, (past, past))
+
+    with closing(sqlite3.connect(old_target)) as old_reader:
+        old_reader.execute("PRAGMA journal_mode = WAL")
+        old_reader.execute("UPDATE books SET title = 'Saved in old WAL'")
+        old_reader.commit()
+        old_reader.execute("BEGIN")
+        assert old_reader.execute("SELECT title FROM books").fetchone() == ("Saved in old WAL",)
+
+        if rename_target:
+            old_target.rename(new_target)
+        else:
+            new_target.hardlink_to(old_target)
+        pending_link = folder / "metadata-next"
+        pending_link.symlink_to(new_target.name)
+        pending_link.replace(link)
+
+        assert _next_request(connection, app_db) is False
+
+    assert _next_request(connection, app_db) is True
+    assert _titles(connection) == ["Saved in old WAL"]

@@ -1185,9 +1185,13 @@ function CWNGSync:getInventoryBooks()
     return paths, root_path
 end
 
-function CWNGSync:buildInventory(paths, root_path)
+function CWNGSync:buildInventory(paths, root_path, garbage_budget)
     local inventory = {}
     for _, file_path in ipairs(paths) do
+        if garbage_budget and collectgarbage("count") > garbage_budget then
+            collectgarbage("restart")
+            garbage_budget = nil
+        end
         local checksum = self:getDocumentDigest(file_path)
         local ok, attributes = pcall(lfs.attributes, file_path)
         local lpath = inventoryRelativePath(file_path, root_path)
@@ -1225,9 +1229,20 @@ function CWNGSync:reportInventory(interactive, ensure_networking, on_complete)
         return
     end
 
-    local paths, root_path = self:getInventoryBooks()
-    local inventory = self:buildInventory(paths, root_path)
-    local free_space, total_space = self:getStorageSpace(root_path)
+    local owner, password = self:accountOwner(), self.settings.password
+    local scanned, inventory, free_space, total_space = pcall(Worker.await, function()
+        local paths, root_path = self:getInventoryBooks()
+        if not root_path then error("library folder unavailable") end
+        local items = self:buildInventory(paths, root_path, collectgarbage("count") + 4096)
+        return items, self:getStorageSpace(root_path)
+    end, 300)
+    if not scanned or self:accountOwner() ~= owner or self.settings.password ~= password
+            or not NetworkMgr:isConnected() then
+        local reason = scanned and _("Connection changed during inventory") or _("Library scan failed")
+        if interactive then UIManager:show(InfoMessage:new{ text = reason, timeout = 5 }) end
+        if on_complete then on_complete(false, nil, reason) end
+        return
+    end
     local CWNGSyncClient = require("CWNGSyncClient")
     local client = CWNGSyncClient:new{
         service_url = self.settings.server .. "/kosync",
@@ -1267,6 +1282,8 @@ function CWNGSync:reportInventory(interactive, ensure_networking, on_complete)
             end
         end)
 end
+
+CWNGSync.reportInventory = Worker.start(CWNGSync.reportInventory)
 
 function CWNGSync:getDeliveryRootPath()
     local function usableRoot(candidate)

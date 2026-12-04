@@ -222,7 +222,24 @@ local function performRequest(self, operation, timeouts, callback, label, inline
         else finish(callback, ok, response, label) end
     end
     if inline then return complete(pcall(request)) end
-    Worker.start(function() complete(pcall(Worker.await, request)) end)()
+    -- A little longer than the socket's own limits, which are tried first.
+    Worker.start(function() complete(pcall(Worker.await, request, timeouts[1] + timeouts[2] + 30)) end)()
+end
+
+-- The worker runs with the garbage collector stopped (cwng_network_worker.lua).
+-- Each received chunk of a book is a new string, so a large download would
+-- otherwise hold the whole book in memory as garbage. Past a modest budget the
+-- collector is switched back on: one cycle, paid once per download.
+local GARBAGE_BUDGET_KB = 16 * 1024
+local function boundedGarbage(sink)
+    local budget = collectgarbage("count") + GARBAGE_BUDGET_KB
+    return function(chunk, err)
+        if budget and collectgarbage("count") > budget then
+            budget = nil
+            collectgarbage("restart")
+        end
+        return sink(chunk, err)
+    end
 end
 
 function CWNGSyncClient:update_progress(
@@ -464,7 +481,7 @@ function CWNGSyncClient:download_delivery(
                 ["X-CWNG-Device-Name"] = device,
                 ["X-CWNG-Claim-Token"] = delivery.claim_token,
             },
-            sink = ltn12.sink.file(handle),
+            sink = boundedGarbage(ltn12.sink.file(handle)),
         })
     end)
     -- LuaSocket normally closes this through the sink's end-of-stream call.
@@ -575,7 +592,7 @@ function CWNGSyncClient:download_file(
                 ["X-CWNG-Device-ID"] = device_id,
                 ["X-CWNG-Device-Name"] = device,
             },
-            sink = ltn12.sink.file(handle),
+            sink = boundedGarbage(ltn12.sink.file(handle)),
         })
     end)
     pcall(handle.close, handle)
@@ -748,6 +765,8 @@ function CWNGSyncClient:push_annotations(username, password, document, annotatio
     end, ANNOTATION_TIMEOUTS, callback, "CWNGSyncClient:push_annotations")
 end
 
+-- A whole book over slow Wi-Fi; the socket's own limits normally end it first.
+local DOWNLOAD_DEADLINE = 15 * 60
 local inflight_files = {}
 local function offload(name, method)
     return function(self, ...)
@@ -757,7 +776,7 @@ local function offload(name, method)
         if path then inflight_files[path] = true end
         local ran, ok, body, detail, reason, status = pcall(Worker.await, function()
             return method(self, unpack(args, 1, args.n))
-        end)
+        end, DOWNLOAD_DEADLINE)
         if path then inflight_files[path] = nil end
         if not ran then
             if path then return false, nil, nil, "background download failed" end

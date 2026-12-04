@@ -3,15 +3,13 @@
 For Unraid's **Docker** tab. Works whether you're installing fresh or switching from the
 standard Calibre-Web-Automated (CWA) image.
 
-**Your books, users, settings and Read checkmarks live in the appdata + library shares you
-map into the container, not in the image, so switching keeps everything and is reversible.**
-
 > **Needs hardware verification:** these Unraid labels and steps are docs-verified, but we do not
 > yet have a real Unraid walkthrough or screenshots. Please use the help links below if your screen differs.
 
 ## Switching from CWA (fastest path)
 
-If you already run CWA on Unraid, you only need to change the image it uses:
+Stop CWA and back up its appdata and library shares before changing the image. See
+[Returning to CWA](../../README.md#returning-to-cwa).
 
 1. **Docker** tab → click your existing Calibre-Web-Automated container → **Edit**.
 2. Set **Repository** to:
@@ -24,9 +22,9 @@ If you already run CWA on Unraid, you only need to change the image it uses:
 4. **Apply.** Unraid pulls the NextGen image and recreates the container with all your data
    mounted. Open the WebUI and log in. Everything's there.
 
-> Keeping the same container name and paths means it's a true in-place swap. If you'd rather
-> keep CWA around as a fallback, instead follow "Fresh install" below with a **different**
-> container name but the **same** library share, and only one of the two running at a time.
+> To keep the old CWA container available, leave it stopped. Before restarting it,
+> follow [Returning to CWA](../../README.md#returning-to-cwa) and point it at the restored
+> copies of the appdata and library shares.
 
 ## Fresh install
 

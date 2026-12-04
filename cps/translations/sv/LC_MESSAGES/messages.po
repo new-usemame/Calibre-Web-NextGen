@@ -3188,8 +3188,9 @@ msgstr "Lägg till bok i det här biblioteket"
 msgid "Added book {book} to {name}."
 msgstr "Lade till boken {book} i {name}."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr "Bläddra i det globala biblioteket"
 
@@ -6915,6 +6916,10 @@ msgstr "Standardfiltret för biblioteket har sparats."
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Standardroller för nya OAuth-användare:"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."

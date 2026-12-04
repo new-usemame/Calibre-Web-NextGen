@@ -377,7 +377,8 @@ def test_first_get_after_download_is_answered_from_local_rows(app, session, monk
 
 @pytest.mark.parametrize("validator,expected", [
     (None, "device_etag=none"),
-    ('W/"CWNG:0123456789abcdef"', 'device_etag=W/"CWNG:01234567'),
+    ('W/"CWNG:0123456789abcdef:7:fedcba9876543210"',
+     'device_etag=W/"CWNG:0123456789abcdef:7:fedcba9876543210"'),
 ])
 def test_restore_get_logs_the_validator_the_kobo_presented(
         app, session, monkeypatch, caplog, validator, expected):

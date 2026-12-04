@@ -971,9 +971,8 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                     "served_etag=%s",
                     current_user.id, ownership.id,
                     getattr(g, "annotation_origin_device_id", None),
-                    (request.headers.get("If-None-Match") or "").strip()[:16]
-                    or "none",
-                    str(etag)[:16],
+                    (request.headers.get("If-None-Match") or "").strip() or "none",
+                    etag,
                 )
                 _record_annotation_decision(
                     capture_session, ownership, "restored_after_download",
@@ -1004,7 +1003,8 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
             body, etag = rendered_off
             # Trace for the evidence question (#3035): does the Kobo present a
             # validator, i.e. a set it already holds for this book, and is it
-            # the ETag CWNG last sent? Hashes only; the prefix is enough to compare.
+            # the ETag CWNG last sent? Whole values: the ETag is generation,
+            # revision and a digest, and only the full string tells sets apart.
             device_etag = (request.headers.get("If-None-Match") or "").strip()
             log.info(
                 "Kobo store proxy is off; answering the annotation GET from "
@@ -1012,7 +1012,7 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                 "device_etag=%s served_etag=%s",
                 current_user.id, ownership.id,
                 getattr(g, "annotation_origin_device_id", None),
-                device_etag[:16] or "none", str(etag)[:16],
+                device_etag or "none", etag,
             )
             _record_annotation_decision(
                 capture_session, ownership, "answered_locally_proxy_off",

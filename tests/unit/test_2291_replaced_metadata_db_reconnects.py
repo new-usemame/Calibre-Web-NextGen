@@ -25,6 +25,7 @@ from types import SimpleNamespace
 import pytest
 
 from cps import db
+from cps.catalog_files import catalog_open_watch_supported
 
 SCHEMA = """
 CREATE TABLE books (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT 'Unknown',
@@ -73,6 +74,8 @@ def _next_request(cdb, app_db):
 def library(tmp_path, monkeypatch, request):
     monkeypatch.delenv("DESKTOP_COMPAT_MODE", raising=False)
     if getattr(request, "param", None):
+        if not catalog_open_watch_supported():
+            pytest.skip("catalog attachment verification needs local Linux file watches")
         monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
         monkeypatch.setenv("DESKTOP_COMPAT_MODE", str(request.param == "desktop"))
     monkeypatch.delenv("NETWORK_SHARE_MODE", raising=False)
@@ -194,9 +197,9 @@ def test_worker_reconnects_after_same_size_and_mtime_replacement(library):
 
     assert _next_request(cdb, app_db) is True
     assert _titles(cdb) == ["Replaced Book"]
-    opened_path, opened_id = cdb.session.connection().info["catalog_attachments"]["calibre"]
-    assert opened_path == path
-    assert opened_id == (os.stat(path).st_dev, os.stat(path).st_ino)
+    attachment = cdb.session.connection().info["catalog_attachments"]["calibre"]
+    assert attachment.path == path
+    assert attachment.identity == (os.stat(path).st_dev, os.stat(path).st_ino)
 
 
 @pytest.mark.parametrize("library", ["static"], indirect=True)
@@ -331,5 +334,63 @@ def test_desktop_request_waits_for_monitor_to_adopt_replacement(library):
     # new path while the old database may still have open SQLite sidecars.
     with pytest.raises(setup_globals["CatalogTemporarilyUnavailable"]):
         _titles(cdb)
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Replacement"]
+
+
+@pytest.mark.parametrize("library", ["static", "desktop"], indirect=True)
+def test_reconnect_discards_a_handle_opened_during_an_ancestor_swap(library, monkeypatch):
+    lib, app_db, cdb = library
+    ancestor = os.path.dirname(lib)
+    parked = ancestor + ".parked"
+    temporary = ancestor + ".temporary"
+    path = os.path.join(lib, "metadata.db")
+    _sync_over(lib, ["Intended replacement"])
+    os.mkdir(temporary)
+    os.mkdir(os.path.join(temporary, os.path.basename(lib)))
+    _write_library(os.path.join(temporary, os.path.relpath(path, ancestor)), ["Temporary wrong library"])
+    shutil.copyfile(app_db, os.path.join(temporary, os.path.basename(app_db)))
+    setup_globals = cdb.setup_db.__func__.__globals__
+    attach = setup_globals["_attach_catalog_databases"]
+    opened = []
+
+    def swap_at_attach(execute, *args):
+        def interleave(statement, parameters):
+            if statement != "ATTACH DATABASE ? AS calibre":
+                return execute(statement, parameters)
+            os.rename(ancestor, parked)
+            os.rename(temporary, ancestor)
+            try:
+                result = execute(statement, parameters)
+                opened.append(True)
+                return result
+            finally:
+                os.rename(ancestor, temporary)
+                os.rename(parked, ancestor)
+
+        return attach(interleave, *args)
+
+    with monkeypatch.context() as patch:
+        patch.setitem(setup_globals, "_attach_catalog_databases", swap_at_attach)
+        type(cdb)._replacement_checked_at = None
+        assert not cdb.reconnect_if_metadata_db_replaced(app_db)
+    assert opened
+    assert cdb.session_factory is None
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Intended replacement"]
+
+
+@pytest.mark.parametrize("library", ["static"], indirect=True)
+def test_invalidated_static_connection_reattaches_and_can_reconnect(library):
+    lib, app_db, cdb = library
+    session = cdb.session
+    session.connection().invalidate()
+    session.rollback()
+    assert _titles(cdb) == ["Existing Book"]
+    assert cdb.session.connection().info["catalog_attachments"]["calibre"].identity
+
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old WAL title'"))
+    cdb.session.commit()
+    _sync_over(lib, ["Replacement"])
     assert _next_request(cdb, app_db)
     assert _titles(cdb) == ["Replacement"]

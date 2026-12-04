@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import os
 import re
 import json
@@ -48,6 +48,8 @@ from flask_babel import get_locale
 from flask import flash, url_for, has_request_context, g
 
 from . import logger, ub, isoLanguages, hierarchy
+from .catalog_files import CatalogFile, CatalogOpenChanged, catalog_open_watch_supported, guard_catalog_open
+from .catalog_files import file_identity as _database_file_identity
 from .pagination import Pagination
 from .string_helper import strip_whitespaces, title_sort_name
 from .sqlite_utils import network_share_mode_enabled
@@ -234,14 +236,6 @@ def _cross_database_book_id_filter(metadata_session, app_session, values, *, inc
     return Books.id.in_(ids) if include else Books.id.notin_(ids)
 
 
-def _database_file_identity(path):
-    try:
-        stat = os.stat(path)
-    except OSError:
-        return None
-    return stat.st_dev, stat.st_ino
-
-
 class CatalogTemporarilyUnavailable(Exception):
     """The configured catalog is between SQLite connections."""
 
@@ -256,32 +250,31 @@ def _metadata_db_uri(path):
 
 
 def _attach_catalog_databases(execute, connection_info, metadata_path, settings_path, expected_identity=None):
-    # Keep the observation with the physical SQLite connection. The reconnect
-    # monitor can independently advance its pathname baseline without reopening.
-    track = os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1" and not network_share_mode_enabled()
-    metadata_identity = _database_file_identity(metadata_path)
-    if metadata_identity is None or (expected_identity is not None and metadata_identity != expected_identity):
-        raise CatalogTemporarilyUnavailable
+    track = (os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1"
+             and not network_share_mode_enabled() and catalog_open_watch_supported())
+    metadata = CatalogFile.at_path(metadata_path, expected_identity)
+    attachments = {"calibre": metadata}
     if track:
-        settings_identity = _database_file_identity(settings_path)
+        attachments["app_settings"] = CatalogFile.at_path(settings_path)
+    connection_info.pop("metadata_db_identity", None)
+    connection_info.pop("catalog_attachments", None)
     try:
-        execute("ATTACH DATABASE ? AS calibre", (_metadata_db_uri(metadata_path),))
+        with guard_catalog_open(tuple(attachments.values()), watch=track):
+            execute("ATTACH DATABASE ? AS calibre", (_metadata_db_uri(metadata.resolved),))
+            settings = _metadata_db_uri(attachments["app_settings"].resolved) if track else str(settings_path)
+            execute("ATTACH DATABASE ? AS app_settings", (settings,))
+    except CatalogOpenChanged as exc:
+        raise CatalogTemporarilyUnavailable(str(exc)) from exc
     except (OperationalError, sqlite3.OperationalError) as exc:
         original = getattr(exc, "orig", exc)
         if (getattr(original, "sqlite_errorcode", 0) & 255 == sqlite3.SQLITE_CANTOPEN
                 and _database_file_identity(metadata_path) is None):
             raise CatalogTemporarilyUnavailable from exc
         raise
-    if _database_file_identity(metadata_path) != metadata_identity:
-        raise CatalogTemporarilyUnavailable
-    execute("ATTACH DATABASE ? AS app_settings", (str(settings_path),))
-    connection_info["metadata_db_identity"] = metadata_identity
+    connection_info["metadata_db_identity"] = metadata.identity
     if track:
-        connection_info["catalog_attachments"] = {
-            "calibre": (os.path.abspath(metadata_path), metadata_identity),
-            "app_settings": (os.path.abspath(settings_path),
-                             settings_identity if _database_file_identity(settings_path) == settings_identity else None),
-        }
+        # Publish only after every attachment opened through a stable path.
+        connection_info["catalog_attachments"] = attachments
 
 
 def _register_sqlite_udfs(dbapi_connection, _connection_record):
@@ -1583,6 +1576,24 @@ class CalibreDB:
             nsm = network_share_mode_enabled()
             desktop_compat = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
 
+            def _attach_and_configure(dbapi_connection, connection_record):
+                # Both pools can open a fresh physical connection after setup.
+                # Keep it on the adopted file until the monitor accepts a swap.
+                published = cls.engine is engine
+                adopted = cls._metadata_db_identity if published else identity
+                try:
+                    with closing(dbapi_connection.cursor()) as cursor:
+                        _attach_catalog_databases(cursor.execute, connection_record.info, dbpath, app_db_path, adopted)
+                        # Allow existing external writers the same wait as before.
+                        cursor.execute("PRAGMA busy_timeout=60000")
+                except Exception:
+                    dbapi_connection.close()
+                    raise
+                if published and not desktop_compat:
+                    cls._metadata_db_wal = (ref(dbapi_connection),
+                                            _database_file_identity(dbpath + "-wal"),
+                                            _database_file_identity(dbpath + "-shm"))
+
             try:
                 if desktop_compat:
                     # DESKTOP_COMPAT_MODE: use NullPool so every SQLAlchemy session
@@ -1599,18 +1610,6 @@ class CalibreDB:
                     # (60s) — heavy calibre desktop use while the server is active can stall
                     # the web UI. They serialise rather than corrupt.
                     from sqlalchemy.pool import NullPool
-
-                    def _attach_and_configure(dbapi_connection, connection_record):
-                        _register_sqlite_udfs(dbapi_connection, connection_record)
-                        cur = dbapi_connection.cursor()
-                        try:
-                            # A fresh NullPool connection can race the monitor.
-                            # Keep it on the adopted file until sidecar checks pass.
-                            adopted = cls._metadata_db_identity if cls.engine is engine else identity
-                            _attach_catalog_databases(cur.execute, connection_record.info, dbpath, app_db_path, adopted)
-                            cur.execute("PRAGMA busy_timeout=60000")
-                        finally:
-                            cur.close()
 
                     # One-time startup only: per-connection mode switches checkpoint the WAL
                     # and destroy any frames Calibre desktop wrote, corrupting its transactions.
@@ -1649,6 +1648,7 @@ class CalibreDB:
                                                              'factory': _SerializedSqliteConnection},
                                                poolclass=NullPool)
                     cleanup.callback(engine.dispose)
+                    event.listen(engine, "connect", _register_sqlite_udfs)
                     event.listen(engine, "connect", _attach_and_configure)
                     log.warning(
                         "DESKTOP_COMPAT_MODE=true: using per-request SQLite connections. "
@@ -1669,8 +1669,8 @@ class CalibreDB:
                                                poolclass=StaticPool)
                     cleanup.callback(engine.dispose)
                     event.listen(engine, "connect", _register_sqlite_udfs)
+                    event.listen(engine, "connect", _attach_and_configure)
                     with engine.begin() as connection:
-                        _attach_catalog_databases(connection.exec_driver_sql, connection.info, dbpath, app_db_path, identity)
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
@@ -1682,16 +1682,6 @@ class CalibreDB:
                                 log.warning("WAL mode disabled for calibre/app_settings (%s)", reason)
                         except Exception:
                             pass
-                        # Wait up to 60s for any external writer (calibredb
-                        # during ingest) before failing the query. Required
-                        # for fork issue #192 — without this, transient
-                        # locks on mergerfs/SMB/NFS surface as immediate
-                        # apsw.BusyError and crash the import.
-                        try:
-                            connection.execute(text("PRAGMA busy_timeout=60000"))
-                        except Exception:
-                            pass
-
                 conn = connections.enter_context(engine.connect())
                 if conn.info["metadata_db_identity"] != identity:
                     raise CatalogTemporarilyUnavailable

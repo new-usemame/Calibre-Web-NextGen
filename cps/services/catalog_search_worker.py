@@ -12,7 +12,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import NullPool
 
-from ..db import _database_file_identity, _register_sqlite_udfs
+from ..catalog_files import CatalogFile, CatalogOpenChanged, guard_catalog_open
+from ..db import _register_sqlite_udfs
 from ..sqlite_utils import network_share_mode_enabled
 
 
@@ -46,12 +47,14 @@ _running = None
 
 @dataclass(frozen=True)
 class _CatalogSource:
-    attachments: dict[str, tuple[str, tuple[int, int] | None]]
+    attachments: dict[str, CatalogFile]
 
     def check(self):
-        for path, identity in self.attachments.values():
-            if identity is None or _database_file_identity(path) != identity:
-                raise SearchBusy
+        try:
+            for file in self.attachments.values():
+                file.check()
+        except CatalogOpenChanged as exc:
+            raise SearchBusy from exc
 
 
 @contextmanager
@@ -64,15 +67,16 @@ def _reader(source, *, snapshot=True):
             _register_sqlite_udfs(conn.connection, None)
             if not snapshot:
                 conn.exec_driver_sql("PRAGMA busy_timeout = 0")
-            source.check()
-            for schema, (path, _) in source.attachments.items():
-                conn.exec_driver_sql("ATTACH DATABASE ? AS " + schema,
-                                     (Path(path).as_uri() + "?mode=ro",))
-            source.check()
+            with guard_catalog_open(tuple(source.attachments.values()), watch=True):
+                for schema, file in source.attachments.items():
+                    conn.exec_driver_sql("ATTACH DATABASE ? AS " + schema,
+                                         (Path(file.resolved).as_uri() + "?mode=ro",))
             conn.exec_driver_sql("PRAGMA query_only = ON")
             if snapshot:
                 conn.exec_driver_sql("BEGIN")
             yield conn
+    except CatalogOpenChanged as exc:
+        raise SearchBusy from exc
     except OperationalError as exc:
         # A file can be unavailable just for ATTACH, even if its pathname
         # is back by the time the final identity check runs.
@@ -158,9 +162,11 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
     if not attachments:
         # Connections opened without the experiment have no attachment proof.
         return None
-    if any(identity is not None and not identity[1] for _, identity in attachments.values()):
+    if any(not file.identity or not file.identity[1] for file in attachments.values()):
         # Filesystems without a usable inode can only serve this search inline.
         return None
+    if any(paths.get(schema) != file.resolved for schema, file in attachments.items()):
+        raise SearchBusy
     source = _CatalogSource(attachments)
     driver = connection.connection.driver_connection
 

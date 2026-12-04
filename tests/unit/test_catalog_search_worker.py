@@ -17,6 +17,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from cps import app, constants, db, ub
+from cps import catalog_files
 from cps.services import catalog_search_worker as worker
 
 pytestmark = pytest.mark.unit
@@ -26,6 +27,8 @@ pytestmark = pytest.mark.unit
 def search(tmp_path, monkeypatch, request):
     from cps.api import books
 
+    if not catalog_files.catalog_open_watch_supported():
+        pytest.skip("catalog attachment verification needs local Linux file watches")
     app_path = tmp_path / "app.db"
     app_engine = create_engine(f"sqlite:///{app_path}")
     ub.Base.metadata.create_all(app_engine, tables=[
@@ -169,7 +172,7 @@ def test_search_rejects_results_across_metadata_replacement(search, monkeypatch,
     read = worker._read
 
     def replace_before_worker_opens(source, *args):
-        live = Path(source.attachments["calibre"][0])
+        live = Path(source.attachments["calibre"].path)
         replacement = tmp_path / "replacement.db"
         shutil.copyfile(live, replacement)
         with sqlite3.connect(replacement) as conn:
@@ -182,6 +185,103 @@ def test_search_rejects_results_across_metadata_replacement(search, monkeypatch,
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "1"
     assert "ids" not in response.get_json()
+
+
+@pytest.mark.parametrize("select_all", [False, True])
+@pytest.mark.parametrize("phase", ["observer", "selection", "verification"])
+@pytest.mark.parametrize("schema,filename", [("calibre", "metadata.db"), ("app_settings", "app.db")])
+def test_search_rejects_a_database_swapped_only_during_attach(
+        search, worker_counts, commit_after_read, monkeypatch, tmp_path, select_all, phase, schema, filename):
+    from sqlalchemy.engine import Connection
+
+    live = tmp_path / filename
+    temporary = tmp_path / "temporary.db"
+    parked = tmp_path / "parked.db"
+    shutil.copyfile(live, temporary)
+    if schema == "calibre":
+        with sqlite3.connect(temporary) as writer:
+            writer.execute("DELETE FROM books WHERE id = 1")
+    else:
+        with sqlite3.connect(temporary) as writer:
+            writer.execute("INSERT INTO archived_book (user_id, book_id, is_archived) VALUES (1, 1, 1)")
+    serving = get_ident()
+    execute = Connection.exec_driver_sql
+    matching_opens = 0
+    if phase == "verification":
+        monkeypatch.setattr(db.current_user, "list_denied_tags", lambda: ["restricted"])
+        commit_after_read("metadata.db", "UPDATE books SET has_cover = 1 - COALESCE(has_cover, 0) WHERE id = 4")
+    open_to_swap = 2 if phase == "verification" else 1
+
+    def swap_at_attach(connection, statement, *args, **kwargs):
+        nonlocal matching_opens
+        if (statement != f"ATTACH DATABASE ? AS {schema}"
+                or (get_ident() == serving) != (phase == "observer")):
+            return execute(connection, statement, *args, **kwargs)
+        matching_opens += 1
+        if matching_opens != open_to_swap:
+            return execute(connection, statement, *args, **kwargs)
+        live.rename(parked)
+        temporary.rename(live)
+        try:
+            return execute(connection, statement, *args, **kwargs)
+        finally:
+            live.rename(temporary)
+            parked.rename(live)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Connection, "exec_driver_sql", swap_at_attach)
+        response = search(select_all=int(select_all))
+    assert matching_opens == open_to_swap
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "1"
+    assert response.json["error"]["code"] == "search_busy"
+    assert not {"total", "ids", "items"} & response.json.keys()
+    assert worker._admission.counter == 8
+    assert worker._running.counter == 1
+
+    recovered = search(select_all=int(select_all))
+    assert recovered.status_code == 200
+    assert recovered.json["total"] == 4
+    assert recovered.json["ids" if select_all else "items"] == ([1, 3, 2, 4] if select_all else [1, 3])
+
+
+def test_search_retries_when_the_attachment_watch_cannot_be_opened(search, worker_counts, monkeypatch):
+    with monkeypatch.context() as patch:
+        patch.setattr(catalog_files, "_inotify_functions", lambda: (lambda _: -1, None))
+        response = search()
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "1"
+    assert not worker_counts
+    assert search().status_code == 200
+
+
+def test_search_uses_inline_when_the_serving_connection_has_no_watch_proof(search, monkeypatch):
+    ub.session.connection().info.pop("catalog_attachments")
+    monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+    response = search()
+    assert response.status_code == 200
+    assert (response.json["total"], response.json["items"]) == (4, [1, 3])
+    assert worker._pool is None
+
+
+def test_unrelated_file_rename_during_attach_does_not_reject_search(search, worker_counts, monkeypatch, tmp_path):
+    from sqlalchemy.engine import Connection
+
+    staged = tmp_path / "unrelated.partial"
+    staged.touch()
+    execute = Connection.exec_driver_sql
+
+    def rename_sibling(connection, statement, *args, **kwargs):
+        if statement == "ATTACH DATABASE ? AS calibre" and staged.exists():
+            staged.rename(tmp_path / "unrelated.finished")
+        return execute(connection, statement, *args, **kwargs)
+
+    monkeypatch.setattr(Connection, "exec_driver_sql", rename_sibling)
+    response = search()
+    assert (tmp_path / "unrelated.finished").exists()
+    assert response.status_code == 200
+    assert response.json["total"] == 4
+    assert len(worker_counts) == 1
 
 
 @pytest.fixture

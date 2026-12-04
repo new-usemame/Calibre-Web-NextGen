@@ -11687,7 +11687,7 @@ msgid ""
 msgstr ""
 "Esta conta não pode transferir livros, pelo que o Kobo será recusado ao "
 "sincronizar. Um administrador pode corrigir isto ativando Permitir "
-"transferências na conta."
+"descarregamentos na conta."
 
 #: cps/spa_strings.py
 msgid "This account cannot use book sources, or the feature is switched off."
@@ -11869,7 +11869,7 @@ msgid ""
 "you did not just ask for a code on your own e-reader, choose Deny."
 msgstr ""
 "Este pedido veio de uma rede diferente da que estás a utilizar. Se não "
-"pediste agora mesmo um código no teu próprio leitor de e-books, escolhe Recusar."
+"pediste agora mesmo um código no teu próprio leitor de e-books, escolhe Negar."
 
 #: cps/spa_strings.py
 msgid "This request needs an administrator to approve it again."
@@ -12143,7 +12143,7 @@ msgstr "Alterações não guardadas nas regras."
 
 #: cps/spa_strings.py
 msgid "Unseeded books"
-msgstr "Livros sem semeadores"
+msgstr "Livros sem importação inicial de anotações"
 
 #: cps/spa_strings.py
 msgid "Unsupported rule"
@@ -12832,7 +12832,7 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} assigned to {name}."
-msgstr "{n} atribuídos a {name}."
+msgstr "Foi possível atribuir {n} a {name}."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12887,7 +12887,7 @@ msgstr "{n} ignorados porque foram alterados desde a pré-visualização ou fica
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{ok} of {total} assigned to {name}."
-msgstr "{ok} de {total} atribuídos a {name}."
+msgstr "Foi possível atribuir {ok} de {total} a {name}."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12907,7 +12907,7 @@ msgstr "{rating} em 5"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{seeded} of {total} books seeded"
-msgstr "{seeded} de {total} livros semeados"
+msgstr "Importação inicial de anotações concluída em {seeded} de {total} livros"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13563,7 +13563,7 @@ msgid "Username cannot be empty"
 msgstr "O nome de utilizador não pode estar vazio"
 
 #: cps/web.py
-#, fuzzy, python-format
+#, python-format
 msgid "you are now logged in as: '%(nickname)s'"
 msgstr "iniciaste agora sessão como: '%(nickname)s'"
 
@@ -13933,7 +13933,6 @@ msgid "Auto-fetching Hardcover IDs"
 msgstr "A obter automaticamente IDs do Hardcover"
 
 #: cps/tasks/auto_send.py
-#, fuzzy
 msgid "Preparing to send to eReader..."
 msgstr "A preparar o envio para o dispositivo de leitura..."
 
@@ -13942,12 +13941,10 @@ msgid "Checking available formats..."
 msgstr "A verificar os formatos disponíveis..."
 
 #: cps/tasks/auto_send.py
-#, fuzzy
 msgid "Sending to eReader..."
 msgstr "A enviar para o dispositivo de leitura..."
 
 #: cps/tasks/auto_send.py
-#, fuzzy
 msgid "Auto-send completed successfully"
 msgstr "Envio automático concluído com sucesso"
 
@@ -14034,17 +14031,14 @@ msgid "Building duplicate index: no books"
 msgstr "A criar índice de duplicados: sem livros"
 
 #: cps/tasks/duplicate_scan.py
-#, fuzzy
 msgid "Finding duplicate groups"
 msgstr "A encontrar grupos de duplicados"
 
 #: cps/tasks/duplicate_scan.py
-#, fuzzy
 msgid "Updating duplicate cache"
 msgstr "A atualizar a cache de duplicados"
 
 #: cps/tasks/duplicate_scan.py
-#, fuzzy
 msgid "Duplicate scan pending: manual scan required"
 msgstr "Análise de duplicados pendente: análise manual necessária"
 
@@ -14068,13 +14062,12 @@ msgid "Syncing shelf additions to Hardcover"
 msgstr "A sincronizar adições às estantes com o Hardcover"
 
 #: cps/tasks/hardcover_sync.py
-#, fuzzy
 msgid "Hardcover Sync"
 msgstr "Sincronização do Hardcover"
 
 #: cps/tasks/hardcover_sync.py
 msgid "Marking books read on Hardcover"
-msgstr "A marcar livros como lidos no Hardcove"
+msgstr "A marcar livros como lidos no Hardcover"
 
 #: cps/tasks/hardcover_sync.py
 msgid "Syncing reading progress to Hardcover"

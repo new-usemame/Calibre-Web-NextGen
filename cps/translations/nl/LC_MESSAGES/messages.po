@@ -7018,6 +7018,10 @@ msgid "Default library filter saved."
 msgstr "Standaard bibliotheekfilter opgeslagen."
 
 #: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr "Standaardrollen voor nieuwe OAuth-gebruikers (beheerd via omgevingsvariabelen)"
+
+#: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Standaardrollen voor nieuwe OAuth-gebruikers:"
 

@@ -30,10 +30,10 @@ import tempfile
 from types import SimpleNamespace
 
 import pytest
-from flask import Flask
 from sqlalchemy import create_engine, inspect as sa_inspect, text
 
 from cps import oauth_bb, ub, admin
+from cps import app
 from cps import constants
 
 pytestmark = pytest.mark.unit
@@ -149,9 +149,8 @@ def test_generic_settings_save_global_library_role(monkeypatch, provider_role, g
             monkeypatch.setattr(oauth_bb, "get_oauth_blueprints", lambda: [None, None, provider])
             monkeypatch.setattr(oauth_bb, "current_user", None)
             monkeypatch.setattr(oauth_bb, "bind_oauth_or_register", lambda *args: "signed in")
-            application = Flask(__name__)
-            application.secret_key = "test"
-            with application.test_request_context():
+            monkeypatch.setitem(app.config, "SECRET_KEY", "test")
+            with app.test_request_context():
                 assert oauth_bb.register_user_from_generic_oauth() == "signed in"
 
             new_reader = session.query(ub.User).filter_by(name="new-reader").one()

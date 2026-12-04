@@ -57,7 +57,7 @@ export interface WhatsNewRelease {
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
     version: 'v4.1.77',
-    date: '2026-12-03',
+    date: '2026-12-04',
     items: [
       {
         title: 'Turn web reader pages with a tap or swipe',
@@ -78,6 +78,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Pause syncing when KOReader sleeps',
         body: 'CWNGsync pauses when the reader sleeps or Wi-Fi drops. With auto-sync on, it tries to send your current place while still connected. The plugin also has Slovak and Czech menus.',
         category: 'Sync',
+      },
+      {
+        title: 'Trace Kobo annotation requests in the debug log',
+        body: 'The debug log shows when an annotation request arrived, how it finished, and whether Calibre-Web NextGen tried the Kobo Store.',
+        category: 'Admin',
       },
       {
         title: 'Connect an older Kobo over TLS',

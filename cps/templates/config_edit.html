@@ -704,6 +704,10 @@
               <input type="checkbox" name="config_generic_oauth_default_edit_shelf_role" id="config_generic_oauth_default_edit_shelf_role" {% if generic.get('oauth_default_role_edit_shelf') %}checked{% endif %} style="accent-color: var(--color-secondary);">
               <label for="config_generic_oauth_default_edit_shelf_role">{{_('Allow Editing Public Shelves')}}</label>
             </div>
+            <div>
+              <input type="checkbox" name="config_generic_oauth_default_browse_global_role" id="config_generic_oauth_default_browse_global_role" {% if generic.get('oauth_default_role_browse_global') %}checked{% endif %} style="accent-color: var(--color-secondary);">
+              <label for="config_generic_oauth_default_browse_global_role">{{_('Browse global library')}}</label>
+            </div>
           </div>
           <div class="help-block">{{_('These permissions are applied only when a new user is created via Generic OAuth. Admin group membership still grants admin privileges when OAuth group-based admin management is enabled. Existing users are not changed.')}}</div>          
           <div class="form-group">

@@ -3275,8 +3275,9 @@ msgstr "Afegeix un llibre a aquesta biblioteca"
 msgid "Added book {book} to {name}."
 msgstr "S'ha afegit el llibre {book} a {name}."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr "Explora la biblioteca global"
 
@@ -7078,6 +7079,10 @@ msgstr "S'ha desat el filtre de biblioteca predeterminat."
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Rols predeterminats per als usuaris OAuth nous:"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."

@@ -3127,8 +3127,9 @@ msgstr ""
 msgid "Added book {book} to {name}."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr ""
 
@@ -6745,6 +6746,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
 msgstr ""
 
 #: cps/spa_strings.py

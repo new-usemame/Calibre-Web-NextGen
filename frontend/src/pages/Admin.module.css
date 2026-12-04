@@ -368,6 +368,16 @@
   cursor: pointer;
   flex: none;
 }
+.oauthDefaultRoles {
+  margin-block-end: var(--sp-3);
+  padding-block-end: var(--sp-3);
+  border-block-end: 1px solid var(--border);
+}
+.oauthDefaultRoles[data-managed='true'] .checkField,
+.oauthDefaultRoles[data-managed='true'] .checkField input[type='checkbox'] {
+  color: var(--text-muted);
+  cursor: default;
+}
 .fieldset {
   border: 1px solid var(--border);
   border-radius: var(--r-md);

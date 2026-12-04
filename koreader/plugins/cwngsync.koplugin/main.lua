@@ -846,6 +846,7 @@ function CWNGSync:doLogin(username, password, menu)
         G_reader_settings:flush()
         self:registerEvents()
         self:checkBuiltinProgressSync()
+        self:onlineSoon()
         if menu then
             menu:updateItems()
         end

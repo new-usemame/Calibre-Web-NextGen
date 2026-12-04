@@ -171,6 +171,8 @@ do
     local reader = instance({ server = "https://reader.invalid", username = "first", password = "synthetic",
         auto_sync = true }, "/books/Account switch.epub")
     local page, online_passes = "page1", 0
+    local summary = { status = "reading" }
+    reader.ui.doc_settings = { readSetting = function(_, key) if key == "summary" then return summary end end }
     reader.path = "."
     reader.ui.document.info = { has_pages = false }
     reader.ui.rolling = { getLastProgress = function() return page end, getLastPercent = function() return .2 end }
@@ -184,15 +186,21 @@ do
     reader:recordOpenedPosition()
     reader:onDeviceOnline(true)
     page = "page2"
+    summary.status = "complete"
     reader:schedulePeriodicPush()
+    reader:_onNetworkConnected()
     reader:logout()
     assert(not scheduled[reader.periodic_push_task], "the outgoing account's capture timer is canceled")
     reader:doLogin("second", "synthetic")
-    reader:onDeviceOnline()
+    assert(reader.online_retry_task and scheduled[reader.online_retry_task],
+        "sign-in schedules reconciliation even when it retired the old reconnect event")
+    reader.online_retry_task()
     assert(online_passes == 2, "the new connection is not debounced by the previous account")
     local digest = reader:getDocumentDigest()
-    assert(not reader:readPending()[digest], "the new account has no outgoing progress from the previous reader")
+    reader:recordOpenBook(false)
+    assert(not reader:readPending()[digest], "unchanged progress and completion stay with the previous reader")
     reader.settings.username = "first"
-    assert(reader:readPending()[digest].progress == "page2", "the previous reader still owns the last page")
+    local saved = reader:readPending()[digest]
+    assert(saved.progress == "page2" and saved.status == "finished", "the prior account retains its changes")
     online = false
 end

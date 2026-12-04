@@ -148,6 +148,14 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
         status = Pending.statusToSend(summary.status,
             doc_settings and doc_settings:readSetting(PUSHED_STATUS_KEY)),
     }
+    local inherited = self.inherited_read_status
+    if inherited and inherited.file == entry.file then
+        if inherited.status == summary.status then
+            entry.status = nil
+        else
+            self.inherited_read_status = nil
+        end
+    end
     local moved = explicit or Pending.movedSince(self.opened_progress, progress)
     if with_annotations and self.settings.sync_annotations then
         local DeviceAnnotations = require("device_annotations")
@@ -476,6 +484,11 @@ function AutoSync:prepareConnectionChange()
     self:pauseAutomaticSync()
     self:recordOpenedPosition()
     self:recordOpenedAnnotations()
+    local document = self:hasCurrentDocument() and self.ui.doc_settings
+    if document then
+        local summary = document:readSetting("summary") or {}
+        self.inherited_read_status = { file = self:getCurrentDocumentFile(), status = summary.status }
+    end
 end
 
 -- Checking the delivery queue scans the device and uploads its inventory.

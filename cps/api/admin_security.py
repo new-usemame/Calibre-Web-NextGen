@@ -34,10 +34,10 @@ before this ships. It must NOT be admin-auto-merged.
 """
 import json
 
-from flask import jsonify, request
+from flask import current_app, jsonify, request
 
 from . import api_v1
-from .. import ub, config, constants, logger
+from .. import ub, config, constants, logger, oauth_config
 from ..cw_login import current_user
 from ..usermanagement import login_required_if_no_ano
 from .admin import _require_admin, _err
@@ -71,23 +71,6 @@ _LDAP_ENCRYPTION_LEVELS = [
     {"id": 2, "name": "SSL"},
 ]
 
-# Generic-OAuth default-role bits (the roles auto-granted to a new OAuth-created
-# user). The legacy form posts one checkbox per role (config_generic_oauth_default_
-# <key>_role); the helper ORs them into the oauth_default_role bitmask. We expose
-# the bitmask as a {key: bool} dict and rebuild the checkbox keys on POST. Keys
-# match the legacy form-field stems so _selected_generic_oauth_default_role reads
-# them unchanged.
-_OAUTH_DEFAULT_ROLE_BITS = {
-    "download": constants.ROLE_DOWNLOAD,
-    "viewer": constants.ROLE_VIEWER,
-    "upload": constants.ROLE_UPLOAD,
-    "edit": constants.ROLE_EDIT,
-    "delete": constants.ROLE_DELETE_BOOKS,
-    "passwd": constants.ROLE_PASSWD,
-    "edit_shelf": constants.ROLE_EDIT_SHELFS,
-}
-
-
 def _generic_oauth_row():
     """The generic OIDC provider row (the SPA-configurable one). Reading the DB
     table reflects current state even before a restart rebuilds the in-memory
@@ -110,9 +93,19 @@ def _builtin_oauth_rows():
     return sorted(rows, key=lambda r: order.get(r.provider_name, 99))
 
 
+def _oauth_default_role_choices(role):
+    return {key: bool(role & bit) for key, bit in oauth_config.ADMIN_DEFAULT_ROLE_BITS.items()}
+
+
 def _security_payload():
     """Current security config for the SPA form. Secrets are reduced to booleans."""
     g = _generic_oauth_row()
+    environment = current_app.extensions.get(oauth_config.ENVIRONMENT_EXTENSION, {})
+    roles_managed = bool(environment.get("managed"))
+    provider_role = g.oauth_default_role if g else None
+    if roles_managed:
+        provider_role = (environment.get("settings") or {}).get("oauth_default_role")
+    default_role = oauth_config.effective_default_role(provider_role, config.config_default_role)
     oauth_generic = {
         "client_id": (g.oauth_client_id if g else "") or "",
         "has_secret": bool(g and g.oauth_client_secret),
@@ -131,8 +124,8 @@ def _security_payload():
         "group_claim": (g.oauth_group_claim if g else "") or "groups",
         "require_group": bool(g and g.oauth_require_group),
         "allowed_groups": (g.oauth_allowed_groups if g else "") or "",
-        "default_roles": {key: bool((int(g.oauth_default_role) if (g and g.oauth_default_role) else 0) & bit)
-                          for key, bit in _OAUTH_DEFAULT_ROLE_BITS.items()},
+        "default_roles": _oauth_default_role_choices(default_role),
+        "default_roles_managed": roles_managed,
     }
     return {
         "login_type": config.config_login_type,
@@ -333,7 +326,18 @@ def admin_update_security():
         to_save["config_generic_oauth_allowed_groups"] = str(gen.get("allowed_groups") or "")
         put_bool("config_generic_oauth_require_group", gen.get("require_group"))
         default_roles = gen.get("default_roles") or {}
-        for key in _OAUTH_DEFAULT_ROLE_BITS:
+        if "browse_global" not in default_roles:
+            stored_role = current.oauth_default_role if current else None
+            current_role = oauth_config.effective_default_role(
+                stored_role, config.config_default_role)
+            current_choices = _oauth_default_role_choices(current_role)
+            # Older forms displayed an inherited role with every box blank.
+            # Treat a save of those blank choices as keeping inheritance.
+            if stored_role is None and not any(default_roles.get(key) for key in current_choices):
+                default_roles = current_choices
+            else:
+                default_roles = {**default_roles, "browse_global": current_choices["browse_global"]}
+        for key in oauth_config.ADMIN_DEFAULT_ROLE_BITS:
             put_bool("config_generic_oauth_default_%s_role" % key, default_roles.get(key))
 
         # Built-in GitHub/Google providers: the helper iterates these too and

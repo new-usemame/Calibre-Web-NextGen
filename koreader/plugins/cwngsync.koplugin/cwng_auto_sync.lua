@@ -81,18 +81,31 @@ local function isFinalRefusal(reason)
     return code ~= nil and code >= 400 and code < 500 and not RETRY_LATER[code]
 end
 
+local ACCOUNT_QUEUES = "cwngsync_account_queues"
+
 function AutoSync:readPending()
-    local queue = G_reader_settings:readSetting(PENDING_KEY)
-    return type(queue) == "table" and queue or {}
+    local owner = self:accountOwner()
+    local accounts = G_reader_settings:readSetting(ACCOUNT_QUEUES) or {}
+    local legacy = G_reader_settings:readSetting(PENDING_KEY)
+    if type(legacy) == "table" and self:isConfigured() then
+        for document, entry in pairs(legacy) do
+            local key = entry.owner or owner
+            accounts[key] = accounts[key] or {}
+            entry.owner = key
+            accounts[key][document] = accounts[key][document] or entry
+        end
+        G_reader_settings:saveSetting(ACCOUNT_QUEUES, accounts)
+        G_reader_settings:delSetting(PENDING_KEY)
+        G_reader_settings:flush()
+    end
+    return accounts[owner] or {}
 end
 
 function AutoSync:writePending(queue)
-    if next(queue) == nil then
-        G_reader_settings:delSetting(PENDING_KEY)
-    else
-        G_reader_settings:saveSetting(PENDING_KEY, queue)
-    end
-    pcall(G_reader_settings.flush, G_reader_settings)
+    local accounts = G_reader_settings:readSetting(ACCOUNT_QUEUES) or {}
+    accounts[self:accountOwner()] = next(queue) and queue or nil
+    G_reader_settings:saveSetting(ACCOUNT_QUEUES, accounts)
+    G_reader_settings:flush()
 end
 
 -- Write one setting into a book's sidecar, through the reader when the book
@@ -258,7 +271,7 @@ end
 -- since), then read status, then highlights. The inline path only sends the
 -- reading fields that can be settled before the event returns.
 function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
-    local s = self.settings
+    local s = {username = self.settings.username, password = self.settings.password}
     local steps = {}
     local settled = {}
     local function finish(ok, reason) done(ok, reason, settled) end

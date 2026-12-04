@@ -24,7 +24,7 @@ env = setmetatable({
             hashed[#hashed + 1] = value
             return nameDigest(value)
         end }
-        elseif name == 'sync_logic' or name == 'cwng_pending' then return require(name)
+        elseif name == 'cwng_setup' or name == 'sync_logic' or name == 'cwng_pending' then return require(name)
         elseif name == 'cwng_l10n' then return assert(loadfile('../cwng_l10n.lua', 't', env))()
         elseif name == 'cwng_auto_sync' then return assert(loadfile('../cwng_auto_sync.lua', 't', env))()
         elseif name == 'cwng_library_runtime' then return assert(loadfile('../cwng_library_runtime.lua', 't', env))()
@@ -91,15 +91,15 @@ q.ui.rolling = { getLastProgress = function() return '/body/p[7]' end,
     getLastPercent = function() return 0.37 end }
 q:queueOpenBook(false, nil, true)
 local old_id = 'binary</books/Title - Author.epub>'
-local captured = assert(data.cwngsync_pending[old_id])
+local captured = assert(q:readPending()[old_id])
 assert(captured.percentage == 0.37 and captured.progress == '/body/p[7]', 'real capture records reader position')
 q:setDocumentMatching('filename')
-assert(data.cwngsync_pending[old_id] == captured and captured.document == old_id,
+assert(q:readPending()[old_id] == captured and captured.document == old_id,
     'changing method cannot rewrite an offline capture identity')
 q:queueOpenBook(false, nil, true)
 local name_id = nameDigest('Title - Author.epub')
-assert(data.cwngsync_pending[old_id] == captured, 'new captures preserve old offline work')
-assert(data.cwngsync_pending[name_id].document == name_id and data.cwngsync_pending[name_id].percentage == 0.37,
+assert(q:readPending()[old_id] == captured, 'new captures preserve old offline work')
+assert(q:readPending()[name_id].document == name_id and q:readPending()[name_id].percentage == 0.37,
     'future automatic captures use filename identity and the real reader position')
 print('document matching automatic/offline capture tests passed')
 
@@ -118,4 +118,21 @@ if real_md5 then
     assert(nameDigest('More Everything Forever - Adam Becker.epub') == '9ea1b31e133214bb1169acce6ff4affb',
         'real KOReader sha2 must agree with the server filename-channel oracle')
     print('real KOReader SHA2 filename oracle passed')
+end
+
+-- Editing the actual Advanced-menu destination invalidates the old sign-in.
+do
+    local old="https://old.invalid"
+    local plugin=instance({server=old,username="reader",password="synthetic"})
+    plugin.restoreSleepScreen=function() return true end
+    plugin.registerEvents=function() end
+    plugin.checkBuiltinProgressSync=function() end
+    local paired=0
+    plugin.showConnectChoices=function() paired=paired+1 end
+    plugin:setServer(old.."/")
+    assert(plugin.settings.password=="synthetic" and paired==0)
+    plugin:setServer("new.invalid")
+    assert(plugin.settings.server=="https://new.invalid")
+    assert(not plugin.settings.password and not plugin.settings.username and paired==1)
+    assert(not plugin:isConfigured() and not data.cwngsync.password)
 end

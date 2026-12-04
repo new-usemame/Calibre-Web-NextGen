@@ -688,24 +688,25 @@ end
 
 function CWNGSync:setServer(server)
     logger.dbg("CWNGSync: Setting server to:", server)
-    if server == "" then
-        if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
-        self.settings.server = nil
-        self:checkBuiltinProgressSync()
-        return
-    end
-    -- Stored the way setup stores it, so the same server typed with a slash
-    -- at the end is still the same server.
-    local normalized = Setup.normalizeServer(server)
-    if not normalized then
+    local normalized = server ~= "" and Setup.normalizeServer(server) or nil
+    if server ~= "" and not normalized then
         UIManager:show(InfoMessage:new{
             text = T(_("%1 is not a server address. Type it like books.example.com or http://192.168.1.20:8083."), server),
         })
         return
     end
-    if normalized ~= self.settings.server and self.restoreSleepScreen and not self:restoreSleepScreen() then return end
+    if normalized == self.settings.server then return end
+    if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
+    if self:isConfigured() then self:readPending() end -- bind legacy captures before switching
+    self.settings.username, self.settings.password = nil, nil
+    ServerCapabilities.remember(self.settings, nil)
     self.settings.server = normalized
-    UIManager:nextTick(function() self:checkBuiltinProgressSync() end)
+    self.last_typed_server = normalized
+    G_reader_settings:saveSetting(self.settings_key, self.settings)
+    G_reader_settings:flush()
+    self:registerEvents()
+    self:checkBuiltinProgressSync()
+    if normalized then self:showConnectChoices() end
 end
 
 function CWNGSync:checkBuiltinProgressSync()
@@ -851,6 +852,7 @@ function CWNGSync:doLogin(username, password, menu)
 end
 
 function CWNGSync:logout(menu)
+    if self:isConfigured() then self:readPending() end
     if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
     self.settings.password = nil
     ServerCapabilities.remember(self.settings, nil)

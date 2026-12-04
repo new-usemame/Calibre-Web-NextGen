@@ -68,6 +68,7 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
   const supported = ownerId !== undefined && isWebUsbSupported();
   const [slots, setSlots] = useState<Record<string, Slot>>({});
   const connections = useRef(new Map<string, KindleConnection>());
+  const releasing = useRef(new Map<string, Promise<void>>());
   const activeAccess = useRef<{ ownerId: number; controller: AbortController } | null>(null);
   const attaching = useRef(new Set<string>());
   const ejected = useRef<Set<string> | null>(null);
@@ -93,12 +94,21 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
     writeEjected(ids);
   }, []);
 
+  const releaseConnection = useCallback((id: string, conn: KindleConnection) => {
+    const release = conn.close().catch(() => undefined);
+    releasing.current.set(id, release);
+    void release.then(() => {
+      if (releasing.current.get(id) === release) releasing.current.delete(id);
+    });
+    return release;
+  }, []);
+
   const clearConnections = useCallback(() => {
-    const open = [...connections.current.values()];
+    const open = [...connections.current];
     connections.current.clear();
     setSlots({});
-    for (const connection of open) void connection.close().catch(() => undefined);
-  }, []);
+    for (const [id, conn] of open) void releaseConnection(id, conn);
+  }, [releaseConnection]);
 
   const verifyAccess = useCallback(async (access = activeAccess.current) => {
     if (!access || activeAccess.current !== access) throw new Error('Kindle USB access changed.');
@@ -135,8 +145,8 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
     const conn = connections.current.get(id);
     connections.current.delete(id);
     patch(id, { entries: [], space: null });
-    if (conn) { try { await conn.close(); } catch { /* the device is already gone */ } }
-  }, [patch]);
+    if (conn) await releaseConnection(id, conn);
+  }, [patch, releaseConnection]);
 
   /** Open a Kindle and read what is on it. Resolves with its id. */
   const attach = useCallback(async (device: UsbDeviceLike, scope = activeAccess.current): Promise<string> => {
@@ -147,6 +157,12 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
     attaching.current.add(id);
     patch(id, { status: 'connecting', error: null, name: device.productName || LABEL });
     try {
+      // The old owner or a disconnect handler may still be releasing this USB device.
+      const release = releasing.current.get(id);
+      if (release) {
+        await release;
+        if (activeAccess.current !== access) throw new Error('Kindle USB access changed.');
+      }
       const conn = await KindleConnection.open(device);
       try {
         await verifyAccess(access);
@@ -244,16 +260,27 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
         throw new Error(`Could not download the Kindle book (${response.status}).`);
       }
       const bytes = new Uint8Array(await response.arrayBuffer());
-      await conn.send(plan.filename, bytes, (p: SendPhase) => onPhase?.(p), async () => {
-        await verifyAccess(access);
-        if (connections.current.get(id) !== conn) throw new Error('This Kindle has disconnected.');
-      });
+      try {
+        await conn.send(plan.filename, bytes, (p: SendPhase) => onPhase?.(p), async () => {
+          await verifyAccess(access);
+          if (connections.current.get(id) !== conn) throw new Error('This Kindle has disconnected.');
+        });
+      } catch (error) {
+        if (conn.needsReconnect && activeAccess.current === access && connections.current.get(id) === conn) {
+          await releaseConnection(id, conn);
+          if (activeAccess.current === access && connections.current.get(id) === conn) {
+            connections.current.delete(id);
+            patch(id, { status: 'error', error: describeKindleError(error), entries: [], space: null, busy: null });
+          }
+        }
+        throw error;
+      }
       await refreshAfterMutation(id, conn);
       return { format: plan.format, converted: plan.converted };
     } finally {
-      if (connections.current.get(id) === conn) patch(id, { busy: null });
+      if (activeAccess.current === access && connections.current.get(id) === conn) patch(id, { busy: null });
     }
-  }, [patch, refreshAfterMutation, verifyAccess]);
+  }, [patch, refreshAfterMutation, releaseConnection, verifyAccess]);
 
   const read = useCallback(async (
     id: string, conn: KindleConnection | undefined, entry: DeviceEntry,
@@ -316,7 +343,7 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
       if (e.device.vendorId === AMAZON_VENDOR_ID) void adoptGranted();
     };
     const onDisconnect = (e: { device: UsbDeviceLike }) => {
-      if (e.device.vendorId !== AMAZON_VENDOR_ID) return;
+      if (activeAccess.current !== access || e.device.vendorId !== AMAZON_VENDOR_ID) return;
       const id = deviceId(e.device);
       setEjected(id, false); // unplugged: the next plug-in is a fresh start
       void drop(id).then(() => {

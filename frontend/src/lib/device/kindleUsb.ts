@@ -74,15 +74,19 @@ export function createKindleDeviceKeys(
 export const AMAZON_VENDOR_ID = 0x1949;
 
 const OP = {
-  OpenSession: 0x1002, CloseSession: 0x1003, GetStorageIDs: 0x1004, GetObjectHandles: 0x1007,
+  OpenSession: 0x1002, CloseSession: 0x1003, GetStorageIDs: 0x1004, GetStorageInfo: 0x1005, GetObjectHandles: 0x1007,
   GetObjectInfo: 0x1008, GetObject: 0x1009, SendObjectInfo: 0x100c, SendObject: 0x100d, DeleteObject: 0x100b,
 } as const;
 const USB_TRANSFER_TIMEOUT_MS = 30_000;
 const RC_OK = 0x2001;
+const RC_SESSION_NOT_OPEN = 0x2003;
+const RC_INVALID_TRANSACTION_ID = 0x2004;
 const RC_SESSION_ALREADY_OPEN = 0x201e;
 const FMT_UNDEFINED = 0x3000;
 const FMT_FOLDER = 0x3001;
 export const ROOT_HANDLE = 0xffffffff;
+
+const READ_OPERATIONS = new Set<number>([OP.GetStorageIDs, OP.GetStorageInfo, OP.GetObjectHandles, OP.GetObjectInfo, OP.GetObject]);
 
 export class MtpError extends Error {
   code: number;
@@ -117,12 +121,16 @@ class Reader {
   u32(): number { const v = this.dv.getUint32(this.p, true); this.p += 4; return v; }
   string(): string {
     const n = this.u8[this.p++];
+    if (n === undefined) throw new MtpError('Missing MTP string', 0);
+    if (n === 0) return '';
     let s = '';
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n - 1; i++) {
       const c = this.dv.getUint16(this.p, true);
       this.p += 2;
-      if (c) s += String.fromCharCode(c);
+      if (!c) throw new MtpError('Invalid MTP string', 0);
+      s += String.fromCharCode(c);
     }
+    if (this.u16() !== 0) throw new MtpError('Invalid MTP string', 0);
     return s;
   }
   u32Array(): number[] {
@@ -133,7 +141,7 @@ class Reader {
   }
 }
 
-export interface MtpObject { handle: number; format: number; size: number; parent: number; name: string; isFolder: boolean }
+export interface MtpObject { handle: number; storageId: number; format: number; size: number; parent: number; name: string; isFolder: boolean }
 
 export interface MtpInterface { number: number; config: number; alt: number; epIn: number; epOut: number; packetSize: number }
 
@@ -244,35 +252,49 @@ export class MtpSession {
     }
   }
 
-  private async readContainer(): Promise<{ type: number; code: number; tid: number; payload: Uint8Array }> {
+  private async readContainer(tid: number, op: number, expectData: boolean): Promise<{ type: number; code: number; payload: Uint8Array }> {
     await this.fill(12);
     const dv = new DataView(this.buffer.buffer, this.buffer.byteOffset, 12);
     const length = dv.getUint32(0, true);
-    if (length < 12 || length === 0xffffffff) throw new MtpError('Unsupported MTP data container length', 0);
+    const type = dv.getUint16(4, true);
+    const code = dv.getUint16(6, true);
+    if (length < 12 || length === 0xffffffff) this.failTransfer('Unsupported MTP data container length');
+    if (dv.getUint32(8, true) !== tid) this.failTransfer('MTP response did not match the current transaction');
+    if (type === 2) {
+      if (!expectData || code !== op) this.failTransfer('Unexpected MTP data container');
+    } else if (type === 3) {
+      const responseClass = code & 0xf000;
+      if (length > 32 || length % 4 !== 0 || (responseClass !== 0x2000 && responseClass !== 0xa000)
+          || (op === OP.SendObject && length !== 12)) {
+        this.failTransfer('Invalid MTP response container');
+      }
+    } else {
+      this.failTransfer('Unexpected MTP container type');
+    }
     await this.fill(length);
-    const container = {
-      type: dv.getUint16(4, true), code: dv.getUint16(6, true),
-      tid: dv.getUint32(8, true), payload: this.buffer.slice(12, length),
-    };
+    const payload = this.buffer.slice(12, length);
     this.buffer = this.buffer.slice(length);
-    return container;
+    return { type, code, payload };
   }
 
   async transact(code: number, params: number[] = [], data?: Uint8Array): Promise<{ params: number[]; data: Uint8Array | null }> {
+    if (this.transferFailure) throw this.transferFailure;
     const tid = this.sessionOpen ? ++this.transactionId : 0;
     await this.write(this.container(1, code, tid, params));
     if (data) await this.write(this.container(2, code, tid, [], data));
     let received: Uint8Array | null = null;
     for (;;) {
-      const c = await this.readContainer();
-      if ((c.type === 2 || c.type === 3) && c.tid !== tid) {
-        throw new MtpError('MTP response did not match the current transaction', 0);
-      }
+      const c = await this.readContainer(tid, code, received === null && READ_OPERATIONS.has(code));
       if (c.type === 2) {
         received = c.payload;
-      } else if (c.type === 3) {
+      } else {
+        if (this.buffer.length) this.failTransfer('Unexpected data after MTP response');
         if (c.code !== RC_OK) {
-          throw new MtpError(`MTP operation 0x${code.toString(16)} failed (0x${c.code.toString(16)})`, c.code);
+          const error = new MtpError(`MTP operation 0x${code.toString(16)} failed (0x${c.code.toString(16)})`, c.code);
+          if (c.code === RC_INVALID_TRANSACTION_ID || (this.sessionOpen && c.code === RC_SESSION_NOT_OPEN)) {
+            this.transferFailure = error;
+          }
+          throw error;
         }
         const r = new Reader(c.payload);
         const out: number[] = [];
@@ -295,10 +317,15 @@ export class MtpSession {
   async close(): Promise<void> {
     if (!this.sessionOpen) return;
     try {
+      if (this.transferFailure) throw this.transferFailure;
       await this.transact(OP.CloseSession);
     } finally {
       this.sessionOpen = false;
     }
+  }
+
+  get isUsable(): boolean {
+    return this.transferFailure === null;
   }
 
   async storageId(): Promise<number> {
@@ -310,7 +337,7 @@ export class MtpSession {
 
   /** Capacity and free space of a storage, in bytes. */
   async storageInfo(storageId: number): Promise<{ capacity: number; free: number }> {
-    const r = await this.transact(0x1005, [storageId]);
+    const r = await this.transact(OP.GetStorageInfo, [storageId]);
     const rd = new Reader(r.data ?? new Uint8Array(0));
     rd.u16(); rd.u16(); rd.u16();
     const u64 = () => {
@@ -325,21 +352,27 @@ export class MtpSession {
   async objectInfo(handle: number): Promise<MtpObject> {
     const r = await this.transact(OP.GetObjectInfo, [handle]);
     const rd = new Reader(r.data ?? new Uint8Array(0));
-    rd.u32();
+    const storageId = rd.u32();
     const format = rd.u16();
     rd.u16();
     const size = rd.u32();
     rd.u16(); rd.u32(); rd.u32(); rd.u32(); rd.u32(); rd.u32(); rd.u32();
     const parent = rd.u32();
     rd.u16(); rd.u32(); rd.u32();
-    return { handle, format, size, parent, name: rd.string(), isFolder: format === FMT_FOLDER };
+    return { handle, storageId, format, size, parent, name: rd.string(), isFolder: format === FMT_FOLDER };
+  }
+
+  private async objectHandles(storageId: number, parent: number): Promise<number[]> {
+    const r = await this.transact(OP.GetObjectHandles, [storageId, 0, parent]);
+    const rd = new Reader(r.data ?? new Uint8Array(0));
+    const handles = rd.u32Array();
+    if (rd.p !== rd.u8.length) throw new MtpError('Invalid MTP object handle list', 0);
+    return handles;
   }
 
   async list(storageId: number, parent: number): Promise<MtpObject[]> {
-    const r = await this.transact(OP.GetObjectHandles, [storageId, 0, parent]);
-    const handles = r.data ? new Reader(r.data).u32Array() : [];
     const out: MtpObject[] = [];
-    for (const h of handles) out.push(await this.objectInfo(h));
+    for (const h of await this.objectHandles(storageId, parent)) out.push(await this.objectInfo(h));
     return out;
   }
 
@@ -353,7 +386,18 @@ export class MtpSession {
     await this.transact(OP.DeleteObject, [handle, 0]);
   }
 
-  async upload(storageId: number, parent: number, name: string, bytes: Uint8Array): Promise<void> {
+  async upload(
+    storageId: number, parent: number, name: string, bytes: Uint8Array,
+    beforeMutation?: () => Promise<void>, existingHandles: readonly number[] = [],
+  ): Promise<void> {
+    // A zero association selector enumerates the whole storage, including nested files.
+    // Keep the destination listing too, even if the broader listing omitted a handle.
+    const previous = await this.objectHandles(storageId, 0)
+      .then((handles) => new Set([...handles, ...existingHandles]))
+      .catch((error) => {
+        if (!this.isUsable) throw error;
+        return null;
+      });
     const fn = encodeMtpString(name);
     const empty = encodeMtpString('');
     const info = new Uint8Array(52 + fn.length + empty.length * 3);
@@ -362,8 +406,26 @@ export class MtpSession {
     dv.setUint32(8, bytes.length, true);
     dv.setUint32(38, parent, true);
     info.set(fn, 52);
-    await this.transact(OP.SendObjectInfo, [storageId, parent], info);
-    await this.transact(OP.SendObject, [], bytes);
+    await beforeMutation?.();
+    const allocation = await this.transact(OP.SendObjectInfo, [storageId, parent], info);
+    try {
+      await this.transact(OP.SendObject, [], bytes);
+    } catch (error) {
+      const [allocatedStorage, allocatedParent, handle] = allocation.params;
+      if (this.sessionOpen && this.isUsable && error instanceof MtpError && error.code !== 0 && previous
+          && allocation.params.length === 3 && allocatedStorage === storageId && allocatedParent === parent
+          && handle !== 0 && handle !== ROOT_HANDLE && handle !== parent && !previous.has(handle)) {
+        try {
+          const object = await this.objectInfo(handle);
+          if (object.storageId === storageId && object.parent === parent && object.name === name
+              && !object.isFolder && object.size !== 0xffffffff && object.size < bytes.length) {
+            await beforeMutation?.();
+            await this.remove(handle);
+          }
+        } catch { /* The original send error is more useful than a failed cleanup. */ }
+      }
+      throw error;
+    }
   }
 }
 
@@ -543,10 +605,15 @@ export class KindleConnection {
       for (let suffix = 2; taken.has(filenameKey(target)); suffix += 1) {
         target = `${stem} (${suffix})${extension}`;
       }
-      await checkAccess?.();
-      if (this.closed || this.closing) throw new MtpError('The Kindle is no longer connected.', 0);
-      await this.session.upload(this.storage, this.docs, target, bytes);
+      await this.session.upload(this.storage, this.docs, target, bytes, async () => {
+        await checkAccess?.();
+        if (this.closed || this.closing) throw new MtpError('The Kindle is no longer connected.', 0);
+      }, files.map((file) => file.handle));
     });
+  }
+
+  get needsReconnect(): boolean {
+    return !this.session.isUsable;
   }
 
   get isOpen(): boolean {
@@ -585,7 +652,9 @@ export async function sendToKindle(
   const connection = await KindleConnection.open(device, onPhase);
   try {
     await connection.send(filename, bytes, onPhase);
-  } finally {
-    await connection.close();
+  } catch (error) {
+    await connection.close().catch(() => undefined);
+    throw error;
   }
+  await connection.close();
 }

@@ -31,7 +31,7 @@ const objectInfo = (name: string, format: number, size: number, parent = 0) => c
   encodeMtpString(name), new Uint8Array([0, 0, 0]));
 
 /** A fake Kindle: root has /documents (handle 7) holding one stale copy of the book (handle 8). */
-function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: string; sendResult?: number; closeResult?: number; closeTidOffset?: number; extra?: Array<[number, { name: string; format: number; size: number; parent: number }]> } = {}) {
+function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: string; sendResult?: number; sendTidOffset?: number; failedUploadSize?: number; closeResult?: number; closeTidOffset?: number; extra?: Array<[number, { name: string; format: number; size: number; parent: number }]> } = {}) {
   const existingName = opts.existing ?? 'Dune - Frank Herbert.azw3';
   const objects = new Map<number, { name: string; format: number; size: number; parent: number }>([
     [7, { name: 'documents', format: 0x3001, size: 0, parent: 0 }],
@@ -54,7 +54,10 @@ function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: strin
       for (let i = 0; i < nameLen - 1; i++) name += String.fromCharCode(pendingInfo![53 + i * 2]);
       const result = opts.sendResult ?? 0x2001;
       if (result === 0x2001) log.uploaded = { name, bytes: u8.slice(12), parent: pendingParent };
-      queue.push(container(3, result, tid));
+      if (result !== 0x2001 && opts.failedUploadSize !== undefined) {
+        objects.set(99, { name, format: 0x3000, size: opts.failedUploadSize, parent: pendingParent });
+      }
+      queue.push(container(3, result, tid + (opts.sendTidOffset ?? 0)));
       return;
     }
     if (type !== 1) return;
@@ -71,8 +74,12 @@ function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: strin
       const handles = [...objects].filter(([, o]) => (parent === 0xffffffff ? o.parent === 0 : o.parent === parent)).map(([h]) => h);
       queue.push(container(2, code, tid, cat(le32(handles.length, ...handles))), container(3, 0x2001, tid));
     } else if (code === OP.GetObjectInfo) {
-      const o = objects.get(p0)!;
-      queue.push(container(2, code, tid, objectInfo(o.name, o.format, o.size, o.parent)), container(3, 0x2001, tid));
+      const o = objects.get(p0);
+      if (o) {
+        queue.push(container(2, code, tid, objectInfo(o.name, o.format, o.size, o.parent)), container(3, 0x2001, tid));
+      } else {
+        queue.push(container(3, 0x2009, tid));
+      }
     } else if (code === OP.GetObject) {
       queue.push(container(2, code, tid, opts.contents?.get(p0) ?? new Uint8Array(0)), container(3, 0x2001, tid));
     } else if (code === OP.DeleteObject) { log.deleted.push(p0); objects.delete(p0); queue.push(container(3, 0x2001, tid)); }
@@ -268,6 +275,57 @@ test('a rejected upload preserves the existing copy and does not delete a same-n
   });
   await assert.rejects(sendToKindle(device, 'Dune.azw3', new Uint8Array(4)), /failed/);
   assert.deepEqual(log.deleted, []);
+});
+
+test('a rejected upload cleans up its own short object and preserves the earlier copy', async () => {
+  const { device, log, objects } = fakeKindle({
+    existing: 'Dune.azw3',
+    sendResult: 0x2002,
+    failedUploadSize: 2,
+  });
+  const connection = await KindleConnection.open(device);
+  try {
+    await assert.rejects(connection.send('Dune.azw3', new Uint8Array(4)), /failed/);
+    assert.deepEqual(log.deleted, [99]);
+    assert.equal(objects.get(8)?.name, 'Dune.azw3');
+    assert.equal(objects.has(99), false);
+  } finally {
+    await connection.close();
+  }
+});
+
+test('a rejected upload does not erase a complete object after an ambiguous failure', async () => {
+  const { device, log, objects } = fakeKindle({
+    existing: 'Dune.azw3',
+    sendResult: 0x2002,
+    failedUploadSize: 4,
+  });
+  const connection = await KindleConnection.open(device);
+  try {
+    await assert.rejects(connection.send('Dune.azw3', new Uint8Array(4)), /failed/);
+    assert.deepEqual(log.deleted, []);
+    assert.equal(objects.get(99)?.name, 'Dune (2).azw3');
+  } finally {
+    await connection.close();
+  }
+});
+
+test('a mismatched send response requires reconnect without deleting a partial object', async () => {
+  const { device, log } = fakeKindle({ sendResult: 0x2002, sendTidOffset: 1, failedUploadSize: 2 });
+  const connection = await KindleConnection.open(device);
+  await assert.rejects(connection.send('Incomplete.azw3', new Uint8Array(4)), /did not match/);
+  assert.equal(connection.needsReconnect, true);
+  await assert.rejects(connection.close(), /did not match/);
+  assert.deepEqual(log.deleted, []);
+  assert.equal(device.opened, false);
+
+  const reconnected = await KindleConnection.open(device);
+  try {
+    assert.equal(reconnected.needsReconnect, false);
+    assert.ok((await reconnected.listBooks()).some(file => file.name === 'Incomplete.azw3'));
+  } finally {
+    await reconnected.close();
+  }
 });
 
 test('eject requires a successful acknowledgment for the same MTP transaction', async () => {

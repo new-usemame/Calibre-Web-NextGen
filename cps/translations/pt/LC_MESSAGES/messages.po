@@ -11751,7 +11751,7 @@ msgid ""
 "review before book sources can be switched on."
 msgstr ""
 "Esta base de dados contém permissões da antiga Loja experimental. Precisam "
-"de revisão antes de as origens de livros poderem ser ativadas.
+"de revisão antes de as origens de livros poderem ser ativadas."
 
 #: cps/spa_strings.py
 msgid "This device cannot show a custom KOReader sleep screen."

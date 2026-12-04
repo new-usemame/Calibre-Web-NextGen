@@ -2,7 +2,9 @@ import { BookReview } from '../components/BookReview';
 import { PersonalRating } from '../components/PersonalRating';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, Fragment } from 'react';
 import { Link, useParams, useLocation } from 'wouter';
-import { Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon, Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw, TabletSmartphone, Settings, Upload as UploadIcon } from 'lucide-react';
+import { 
+  Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon, Plus, X, BookOpen, BookCheck, BookPlus,
+  BookX, RotateCcw, Glasses, Trash2, RefreshCw, TabletSmartphone, Settings, Upload as UploadIcon, ChevronDown } from 'lucide-react';
 import {
   useBook, useToggleRead, useStopReading, useClearReadingPosition, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
   useSendToEreader, useMe, useAccount, useUpdateMetadata, useDeleteBook, useReloadMetadata,
@@ -25,7 +27,7 @@ import type { ReadingStatus, CustomColumn, CustomColumnValue, EntityRef, Deliver
 import { ApiError, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { formatCustomColumnDate, formatPublishedDate } from '../lib/customColumnDisplay';
-import { getPrimaryReadTarget, withLookupMode } from '../lib/readerTarget';
+import { getPrimaryReadTarget, getReadTargets, withLookupMode } from '../lib/readerTarget';
 import { hasRecipients, splitAddresses, toggleRecipients } from '../lib/sendRecipients';
 import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
@@ -529,11 +531,41 @@ export function BookDetail() {
     );
   }
 
+  // Every format the browser can open. With more than one, "Read now" becomes
+  // a split button: the main part keeps opening the default target and the
+  // chevron lists the others. With one, the plain button below stays as is.
   const primaryReadTarget = getPrimaryReadTarget(
     book.id,
     book.formats.map((f) => f.format),
     canReadBooks(me),
   );
+
+  const readTargets = getReadTargets(
+    book.id,
+    book.formats.map((f) => f.format),
+    canReadBooks(me),
+  );
+
+  const readFormatSections: MenuSectionDef[] = [{
+    id: 'read-formats',
+    items: readTargets.map((target) => ({
+      id: `read-${target.format}`,
+      label: target.format.toUpperCase(),
+      to: target.href,
+      testId: `read-format-${target.format}`,
+    })),
+  }];
+
+  // Same formats for lookup reading (open without saving progress).
+  const lookupFormatSections: MenuSectionDef[] = [{
+    id: 'lookup-formats',
+    items: readTargets.map((target) => ({
+      id: `lookup-${target.format}`,
+      label: target.format.toUpperCase(),
+      to: withLookupMode(target.href, true),
+      testId: `lookup-format-${target.format}`,
+    })),
+  }];
 
   // The membership endpoint returns ids only, and both it and the shelf list
   // apply the same server-side visibility filter (own shelves + public ones),
@@ -763,20 +795,61 @@ export function BookDetail() {
       <div className={styles.actions} data-testid="book-actions">
         <div className={styles.actionsGroup}>
           {canAccessBook && primaryReadTarget ? (
-            <Link href={primaryReadTarget} className={styles.actionPrimary}>
-              {t('Read now')}
-            </Link>
+            readTargets.length > 1 ? (
+              <div className={styles.readSplit} data-testid="read-split">
+                <Link href={primaryReadTarget} className={`${styles.actionPrimary} ${styles.readSplitMain}`}>
+                  {t('Read now')}
+                </Link>
+                <Menu
+                  label={t('Choose a format to read')}
+                  title={t('Choose a format to read')}
+                  icon={<ChevronDown size={16} aria-hidden="true" focusable={false} />}
+                  sections={readFormatSections}
+                  triggerClassName={styles.readSplitToggle}
+                  triggerTestId="read-format-menu"
+                  menuTestId="read-format-menu-list"
+                />
+              </div>
+            ) : (
+              <Link href={primaryReadTarget} className={styles.actionPrimary}>
+                {t('Read now')}
+              </Link>
+            )
+            // <Link href={primaryReadTarget} className={styles.actionPrimary}>
+            //   {t('Read now')}
+            // </Link>
           ) : null}
 
           {/* Lookup reading sits beside Read now, not in the gear menu: people
               who use it open books this way often (#2223). */}
           {canAccessBook && primaryReadTarget ? (
-            <Link href={withLookupMode(primaryReadTarget, true)} className={styles.actionIcon}
-              aria-label={t('Open without saving progress')}
-              title={t('Open without saving progress')}
-              data-testid="open-lookup-action">
-              <Glasses size={17} aria-hidden="true" focusable={false} />
-            </Link>
+            readTargets.length > 1 ? (
+              <div className={styles.lookupSplit} data-testid="lookup-split">
+                <Link href={withLookupMode(primaryReadTarget, true)}
+                  className={`${styles.actionIcon} ${styles.lookupSplitMain}`}
+                  aria-label={t('Open without saving progress')}
+                  title={t('Open without saving progress')}
+                  data-testid="open-lookup-action">
+                  <Glasses size={17} aria-hidden="true" focusable={false} />
+                </Link>
+                <Menu
+                  label={t('Choose a format to open without saving progress')}
+                  title={t('Choose a format to open without saving progress')}
+                  icon={<ChevronDown size={14} aria-hidden="true" focusable={false} />}
+                  sections={lookupFormatSections}
+                  triggerClassName={styles.lookupSplitToggle}
+                  triggerTestId="lookup-format-menu"
+                  menuTestId="lookup-format-menu-list"
+                />
+              </div>
+            ) : (
+              <Link href={withLookupMode(primaryReadTarget, true)} className={styles.actionIcon}
+                aria-label={t('Open without saving progress')}
+                title={t('Open without saving progress')}
+                data-testid="open-lookup-action">
+                <Glasses size={17} aria-hidden="true" focusable={false} />
+              </Link>
+            )
           ) : null}
 
           {canSend && <button type="button" className={styles.actionSecondary}

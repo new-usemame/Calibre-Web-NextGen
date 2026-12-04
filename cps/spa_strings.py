@@ -60,6 +60,8 @@ _("Format deleted.")
 _("Read now")
 _("Open details for {title}")
 _("Read {title}")
+_("Choose a format to read")
+_("Choose a format to open without saving progress")
 
 # Built-in magic-shelf names are canonical English database identity but are
 # translated as request-local display text by the SPA API. They do not appear

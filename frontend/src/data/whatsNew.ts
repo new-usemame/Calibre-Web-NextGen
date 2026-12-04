@@ -65,6 +65,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         category: 'Reading',
       },
       {
+        title: 'Give new OAuth users access to the Global Library',
+        body: 'Turn on Browse global library under the Generic OAuth default permissions. It takes effect when a user signs in and creates an account.',
+        category: 'Admin',
+      },
+      {
         title: 'Keep folders that label incoming books',
         body: 'After ingest uses a folder to apply a tag or custom-column value, the folder stays ready for the next book.',
         category: 'Library',

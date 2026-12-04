@@ -73,6 +73,8 @@ is for things you can see or feel when running the app.
 
 - **The new UI’s Help menu has "Get Support Pack".** While the pack builds, the menu stays open, shows a spinner and "Preparing the pack…", ignores further clicks until the download starts, then confirms it, and explains if the server is busy, the build fails, or it takes too long. The messages are translated (French and Dutch included) and shared with the classic Admin page (#2728).
 
+- **Generic OAuth can grant new accounts access to browse the Global Library (#3073).** In either admin interface, enable **Browse global library** in the Generic OAuth default permissions. Existing accounts keep their current permissions.
+
 ## [v4.1.76] - 2026-11-28
 
 ### Added

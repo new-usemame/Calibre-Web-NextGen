@@ -89,6 +89,7 @@ def test_serialize_book_detail_empty():
     )
     out = serialize_book_detail(book, read=False, archived=False)
 
+    assert out["uuid"] is None
     assert out["cover_url"] is None
     assert out["cover_srcset"] is None
     assert out["pubdate"] is None
@@ -184,7 +185,7 @@ def test_detail_endpoint_found():
     from cps import ub
 
     STATUS_FINISHED = ub.ReadBook.STATUS_FINISHED
-    fake_book = _make_book()
+    fake_book = _make_book(uuid="9a3a1ad2-693f-4aee-a007-a88008810011")
 
     app = flask.Flask(__name__)
     app.config["WTF_CSRF_ENABLED"] = False
@@ -205,6 +206,7 @@ def test_detail_endpoint_found():
     data = json.loads(resp.get_data(as_text=True))
     assert resp.status_code == 200
     assert data["id"] == 42
+    assert data["uuid"] == fake_book.uuid
     assert data["read"] is True
     assert data["archived"] is False
     assert data["title"] == "Dune"

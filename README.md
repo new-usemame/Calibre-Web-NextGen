@@ -13,6 +13,8 @@ Calibre-Web-NextGen (CWNG) is a self-hosted ebook library you use from a browser
 
 ## Switch from upstream CWA
 
+Stop CWA and back up its mounted config, Calibre library, and any ingest files you want to keep. Save the original Compose file with the backup. Record the running CWA image digest or save a local copy of that image so you can restore the same build later.
+
 Change one line in your compose file:
 
 ```diff
@@ -26,9 +28,15 @@ Then pull and recreate the container:
 docker compose pull && docker compose up -d
 ```
 
-Your library, settings, users, OAuth tokens and KOReader sync state live in your volumes and carry over. To switch back, reverse the line.
+Your library, settings, users, OAuth tokens and KOReader sync state live in your mounted volumes and carry over. NextGen applies database migrations to those volumes on startup.
 
 Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step guide for your platform. Each one covers a fresh install and a switch from CWA, button by button: [Synology](docs/install/synology.md) · [Unraid](docs/install/unraid.md) · [Portainer](docs/install/portainer.md) · [TrueNAS SCALE](docs/install/truenas.md) · [all guides](docs/install/). If your screens don't match, [open an issue](https://github.com/new-usemame/Calibre-Web-NextGen/issues) or [ask on Discord](https://discord.gg/B8NXZmcp32).
+
+### Returning to CWA
+
+Stop NextGen. Restore the pre-switch backups to separate folders, then point your original CWA configuration at those folders and start CWA with the saved image or digest. Keep the NextGen volumes as a copy of your newer data. Books and changes made after the backup will be absent from the restored CWA instance.
+
+NextGen renames the Kobo annotation table and moves Hardcover sync state to a separate table. A rollback needs the original database and library backup as well as the original image.
 
 - New install? Start with the [Quick start](#quick-start).
 - Found a bug? [File it here](https://github.com/new-usemame/Calibre-Web-NextGen/issues/new?template=bug_report.yml).
@@ -115,8 +123,6 @@ Prefer separate pages with a sidebar? The same guides are on the searchable [doc
 ## Why this fork exists
 
 The goal is to get fixes to users quickly. Community pull requests, including ones waiting in CWA's queue, are reviewed and merged here, and bugs reported here get fixed whether or not someone has sent a patch. Feature work follows what people ask for in the issue tracker, and all of it ships in regular releases.
-
-The data format and configuration match upstream CWA, so switching images is reversible and needs no migration in either direction.
 
 ---
 
@@ -376,7 +382,7 @@ In the app, **Admin → NextGen Settings → Automatic updates** shows the same 
 
 ### From upstream CWA
 
-Change the `image:` line to `ghcr.io/new-usemame/calibre-web-nextgen:latest` and run `docker compose pull && docker compose up -d`, as in [Switch from upstream CWA](#switch-from-upstream-cwa). Settings, users, OAuth tokens and KOReader sync state are preserved. The data format is identical, so reverting is the same one-line change in reverse.
+Follow [Switch from upstream CWA](#switch-from-upstream-cwa) to back up your volumes and change the image. See [Returning to CWA](#returning-to-cwa) if you need to restore the previous installation.
 
 ### From stock Calibre-Web
 
@@ -792,35 +798,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4435 | 1 |
-| German (`de`) | `████████████████████` 100% | 4427/4435 | 0 |
-| Slovak (`sk`) | `████████████████████` 100% | 4428/4435 | 0 |
-| French (`fr`) | `████████████████████` 99% | 4373/4435 | 1 |
-| Russian (`ru`) | `██████████████████░░` 92% | 4082/4435 | 0 |
-| ca (`ca`) | `██████████████████░░` 92% | 4082/4435 | 0 |
-| Dutch (`nl`) | `███████████████░░░░░` 77% | 3405/4435 | 280 |
-| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4435 | 0 |
-| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4435 | 0 |
-| Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4435 | 0 |
-| Portuguese (`pt`) | `██████████████░░░░░░` 68% | 3027/4435 | 338 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4435 | 171 |
-| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4435 | 0 |
-| Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4435 | 118 |
-| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4435 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4435 | 296 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4435 | 233 |
-| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4435 | 301 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4435 | 255 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4435 | 341 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4435 | 342 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4435 | 380 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 12% | 509/4435 | 389 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4435 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4435 | 416 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4435 | 337 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4435 | 370 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4435 | 368 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4435 | 329 |
+| German (`de`) | `████████████████████` 100% | 4427/4438 | 0 |
+| Slovak (`sk`) | `████████████████████` 100% | 4428/4438 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4438 | 1 |
+| French (`fr`) | `████████████████████` 99% | 4376/4438 | 1 |
+| Russian (`ru`) | `██████████████████░░` 92% | 4082/4438 | 0 |
+| ca (`ca`) | `██████████████████░░` 92% | 4082/4438 | 0 |
+| Dutch (`nl`) | `███████████████░░░░░` 77% | 3410/4438 | 280 |
+| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4438 | 0 |
+| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4438 | 0 |
+| Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4438 | 0 |
+| Portuguese (`pt`) | `██████████████░░░░░░` 68% | 3027/4438 | 338 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4438 | 171 |
+| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4438 | 0 |
+| Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4438 | 118 |
+| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4438 | 1 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4438 | 296 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4438 | 233 |
+| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4438 | 301 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4438 | 255 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4438 | 341 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4438 | 342 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4438 | 380 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 12% | 509/4438 | 389 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4438 | 356 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4438 | 416 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4438 | 337 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4438 | 370 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4438 | 368 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4438 | 329 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

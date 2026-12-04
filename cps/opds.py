@@ -1167,11 +1167,14 @@ def feed_shelf(book_id):
     pagination = list()
     # user is allowed to access shelf
     authorize_opds_entity(shelf, entity_type='shelf')
+    sort_order = [ub.BookShelf.order.asc()]
+    if request.args.get("sort") == "new":
+        sort_order = [ub.BookShelf.date_added.desc(), ub.BookShelf.id.desc()]
     result, __, pagination = fill_opds_indexpage((int(off) / (int(config.config_books_per_page)) + 1),
                                                  config.config_books_per_page,
                                                  db.Books,
                                                  ub.BookShelf.shelf == shelf.id,
-                                                 [ub.BookShelf.order.asc()],
+                                                 sort_order,
                                                  True, config.config_read_column,
                                                  ub.BookShelf, ub.BookShelf.book_id == db.Books.id,
                                                  allow_public_shelf_books=bool(shelf.is_public))

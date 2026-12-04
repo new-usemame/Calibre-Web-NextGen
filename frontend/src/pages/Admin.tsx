@@ -906,6 +906,7 @@ function SecurityConfigForm() {
             {OAUTH_DEFAULT_ROLE_FIELDS.map(({ key, label }) => (
               <label key={key} className={styles.checkField}>
                 <input type="checkbox" checked={Boolean(f.oauth.generic.default_roles?.[key])}
+                  disabled={f.oauth.generic.default_roles_managed}
                   onChange={(e) => setGenRole(key, e.target.checked)} /><span>{t(label)}</span>
               </label>
             ))}

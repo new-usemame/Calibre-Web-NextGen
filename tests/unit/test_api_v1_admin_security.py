@@ -253,12 +253,16 @@ def test_get_exposes_oauth_group_access_fields():
 
 
 @pytest.mark.parametrize(
-    ("provider_role", "allowed"),
-    [(None, True), (0, False), (constants.ROLE_BROWSE_GLOBAL, True)],
+    ("provider_role", "environment", "allowed"),
+    [(None, {}, True), (0, {}, False), (constants.ROLE_BROWSE_GLOBAL, {}, True),
+     (constants.ROLE_BROWSE_GLOBAL, {"managed": True, "settings": {"oauth_default_role": 0}}, False),
+     (0, {"managed": True, "settings": {"oauth_default_role": constants.ROLE_BROWSE_GLOBAL}}, True)],
 )
-def test_generic_security_get_reports_global_library_default(provider_role, allowed):
+def test_generic_security_get_reports_global_library_default(provider_role, environment, allowed):
     from cps.api import admin_security as mod
     from cps.api import admin as admin_mod
+    from cps.oauth_config import ENVIRONMENT_EXTENSION
+    from flask import current_app
 
     row = _fake_generic_row()
     row.oauth_default_role = provider_role
@@ -266,13 +270,16 @@ def test_generic_security_get_reports_global_library_default(provider_role, allo
          patch.object(mod, "config", _fake_config(config_default_role=constants.ROLE_BROWSE_GLOBAL)), \
          patch.object(mod, "_generic_oauth_row", lambda: row), \
          patch.object(mod, "_builtin_oauth_rows", _fake_builtin_rows):
+        current_app.extensions[ENVIRONMENT_EXTENSION] = environment
         response = inspect.unwrap(mod.admin_get_security)()
-    assert response.get_json()["oauth"]["generic"]["default_roles"]["browse_global"] is allowed
+    generic = response.get_json()["oauth"]["generic"]
+    assert generic["default_roles"]["browse_global"] is allowed
+    assert generic["default_roles_managed"] is bool(environment)
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("browse_selection", [True, False, None])
-def test_post_oauth_preserves_group_access_fields(browse_selection):
+@pytest.mark.parametrize("browse_selection,legacy_inherit", [(True, False), (False, False), (None, False), (None, True)])
+def test_post_oauth_preserves_group_access_fields(browse_selection, legacy_inherit):
     """REGRESSION (#494/#495 merge): the SPA OAuth save must forward the group-
     access fields into to_save, otherwise the legacy helper resets them — silently
     disabling require_group (a security control) and clearing allowed groups."""
@@ -285,8 +292,8 @@ def test_post_oauth_preserves_group_access_fields(browse_selection):
         return (False, None)
 
     provider = _fake_generic_row()
-    provider.oauth_default_role |= constants.ROLE_BROWSE_GLOBAL
-    roles = {"download": True, "edit": True}
+    provider.oauth_default_role = None if legacy_inherit else constants.ROLE_BROWSE_GLOBAL
+    roles = {"download": not legacy_inherit, "edit": not legacy_inherit, "viewer": False}
     if browse_selection is not None:
         roles["browse_global"] = browse_selection
     body = {"login_type": 2, "oauth": {"generic": {
@@ -294,7 +301,8 @@ def test_post_oauth_preserves_group_access_fields(browse_selection):
         "group_claim": "roles", "default_roles": roles}}}
     with _ctx(method="POST", body=body):
         with patch.object(admin_mod, "current_user", _admin()), \
-             patch.object(mod, "config", _fake_config(config_login_type=2)), \
+             patch.object(mod, "config", _fake_config(
+                 config_login_type=2, config_default_role=constants.ROLE_VIEWER | constants.ROLE_BROWSE_GLOBAL)), \
              patch.object(mod, "_generic_oauth_row", lambda: provider), \
              patch.object(mod, "_builtin_oauth_rows", _fake_builtin_rows), \
              patch.object(mod, "_configuration_oauth_helper", fake_oauth_helper), \
@@ -306,8 +314,9 @@ def test_post_oauth_preserves_group_access_fields(browse_selection):
     assert captured.get("config_generic_oauth_group_claim") == "roles"
     assert captured.get("config_generic_oauth_allowed_groups") == "g1, g2"
     assert captured.get("config_generic_oauth_require_group") == "on"          # checkbox present = true
-    assert captured.get("config_generic_oauth_default_download_role") == "on"
-    assert captured.get("config_generic_oauth_default_edit_role") == "on"
+    assert captured.get("config_generic_oauth_default_download_role") == (None if legacy_inherit else "on")
+    assert captured.get("config_generic_oauth_default_edit_role") == (None if legacy_inherit else "on")
+    assert captured.get("config_generic_oauth_default_viewer_role") == ("on" if legacy_inherit else None)
     assert captured.get("config_generic_oauth_default_browse_global_role") == (
         None if browse_selection is False else "on"
     )

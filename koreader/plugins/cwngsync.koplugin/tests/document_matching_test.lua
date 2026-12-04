@@ -35,6 +35,8 @@ env = setmetatable({
             file_reads = file_reads + 1
             return 'binary<' .. path .. '>'
         end }
+        elseif name == 'CWNGSyncClient' then
+            return { new = function() return { authorize = function() return true, {} end } end }
         elseif name == 'device_identity' then return { settle = function() end }
         elseif name == 'ffi/util' then return { template = function(value) return value end }
         end
@@ -135,4 +137,21 @@ do
     assert(plugin.settings.server=="https://new.invalid")
     assert(not plugin.settings.password and not plugin.settings.username and paired==1)
     assert(not plugin:isConfigured() and not data.cwngsync.password)
+end
+
+-- Advanced Login after declining the immediate reconnect restores the actual
+-- capture handlers for a book that is already open.
+do
+    local reader = instance({ server = "https://reader.invalid", auto_sync = true })
+    reader.path = "."
+    reader._onCloseDocument = function() end
+    reader._onPageUpdate = function() end
+    reader._onSuspend = function() end
+    reader.restoreSleepScreen = function() return true end
+    reader.checkBuiltinProgressSync = function() end
+    reader:registerEvents()
+    assert(not reader.onCloseDocument)
+    reader:doLogin("reader", "synthetic")
+    assert(reader.onCloseDocument == reader._onCloseDocument and reader.onPageUpdate == reader._onPageUpdate
+        and reader.onSuspend == reader._onSuspend, "successful sign-in restores automatic capture")
 end

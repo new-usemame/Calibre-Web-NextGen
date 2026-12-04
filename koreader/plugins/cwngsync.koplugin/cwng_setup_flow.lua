@@ -120,6 +120,10 @@ function SetupFlow:connectWith(config, how, on_done)
         return
     end
     if self.isConfigured and self:isConfigured() then self:readPending() end
+    if self.settings.server ~= config.server or self.settings.username ~= config.username
+            or self.settings.password ~= config.password then
+        self:cancelPendingFlush()
+    end
     self.settings.server = config.server
     ServerCapabilities.remember(self.settings, body)
     if self.checkBuiltinProgressSync then self:checkBuiltinProgressSync() end
@@ -402,6 +406,7 @@ function SetupFlow:disconnect()
         return false
     end
     if self:isConfigured() then self:readPending() end
+    self:cancelPendingFlush()
     self.settings.password = nil
     self.settings.username = nil
     G_reader_settings:saveSetting(self.settings_key, self.settings)

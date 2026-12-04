@@ -380,9 +380,13 @@ function AutoSync:flushPending(on_done)
     if not self:isConfigured() then return finish(false, "not connected") end
     -- A run whose callbacks never came back (a request lost in a suspend)
     -- must not hold the queue forever.
-    if shared.flushing and os.time() - shared.flushing.started_at < 120 then return finish(true) end
+    local owner, password = self:accountOwner(), self.settings.password
+    local active = shared.flushing
+    if active and active.owner == owner and active.password == password
+            and os.time() - active.started_at < 120 then return finish(true) end
+    self:cancelPendingFlush()
     local queue = self:readPending()
-    local dropped = Pending.dropOtherAccounts(queue, self:accountOwner())
+    local dropped = Pending.dropOtherAccounts(queue, owner)
     if dropped > 0 then
         logger.info("CWNGSync: dropped", dropped, "unsent captures from a previous account")
         self:writePending(queue)
@@ -394,10 +398,15 @@ function AutoSync:flushPending(on_done)
     if #documents == 0 then return finish(true) end
     if not NetworkMgr:isConnected() then return finish(false, "offline") end
 
-    local run = { started_at = os.time() }
+    local run = { started_at = os.time(), owner = owner, password = password }
     shared.flushing = run
     local function isCurrent()
-        return shared.flushing == run
+        if shared.flushing ~= run then return false end
+        if self:accountOwner() ~= owner or self.settings.password ~= password then
+            self:cancelPendingFlush()
+            return false
+        end
+        return true
     end
     local client = self:newSyncClient()
     local index = 0
@@ -432,14 +441,18 @@ function AutoSync:flushPending(on_done)
     nextEntry()
 end
 
-function AutoSync:pauseAutomaticSync()
-    -- The next connection can deliver immediately, including after a brief drop.
-    -- Callbacks from an interrupted flush must leave the queue for that run.
-    shared.last_online = nil
+function AutoSync:cancelPendingFlush()
     if shared.flushing and shared.flushing.next_entry then
         UIManager:unschedule(shared.flushing.next_entry)
     end
     shared.flushing = nil
+end
+
+function AutoSync:pauseAutomaticSync()
+    -- The next connection can deliver immediately, including after a brief drop.
+    -- Callbacks from an interrupted flush must leave the queue for that run.
+    shared.last_online = nil
+    self:cancelPendingFlush()
     for _, key in ipairs({ "online_retry_task", "online_event_task" }) do
         if self[key] then
             UIManager:unschedule(self[key])

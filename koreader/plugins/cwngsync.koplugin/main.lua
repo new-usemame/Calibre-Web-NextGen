@@ -698,6 +698,7 @@ function CWNGSync:setServer(server)
     if normalized == self.settings.server then return end
     if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
     if self:isConfigured() then self:readPending() end -- bind legacy captures before switching
+    self:cancelPendingFlush()
     self.settings.username, self.settings.password = nil, nil
     ServerCapabilities.remember(self.settings, nil)
     self.settings.server = normalized
@@ -812,7 +813,7 @@ function CWNGSync:doLogin(username, password, menu)
     }
     Device:setIgnoreInput(true)
     local ok, status, body, reason = pcall(client.authorize, client, username, password)
-    if ok and reason == nil then
+    if ok and not status and reason == nil then
         ServerCapabilities.remember(self.settings, body)
         G_reader_settings:saveSetting(self.settings_key, self.settings)
         self:checkBuiltinProgressSync()
@@ -835,8 +836,17 @@ function CWNGSync:doLogin(username, password, menu)
             Device:setIgnoreInput(false)
             return
         end
+        if username ~= self.settings.username or password ~= self.settings.password then
+            if self:isConfigured() then self:readPending() end
+            self:cancelPendingFlush()
+        end
         self.settings.username = username
         self.settings.password = password
+        ServerCapabilities.remember(self.settings, body)
+        G_reader_settings:saveSetting(self.settings_key, self.settings)
+        G_reader_settings:flush()
+        self:registerEvents()
+        self:checkBuiltinProgressSync()
         if menu then
             menu:updateItems()
         end
@@ -854,9 +864,11 @@ end
 function CWNGSync:logout(menu)
     if self:isConfigured() then self:readPending() end
     if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
+    self:cancelPendingFlush()
     self.settings.password = nil
     ServerCapabilities.remember(self.settings, nil)
     G_reader_settings:saveSetting(self.settings_key, self.settings)
+    self:registerEvents()
     self:checkBuiltinProgressSync()
     if menu then
         menu:updateItems()

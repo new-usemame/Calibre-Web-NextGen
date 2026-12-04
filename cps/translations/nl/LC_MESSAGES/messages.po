@@ -6435,6 +6435,18 @@ msgstr "Naar het klembord gekopieerd."
 msgid "Could not copy the selected text."
 msgstr "Kan de geselecteerde tekst niet kopiëren."
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "UUID kopiëren"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr "Kopiëren mislukt. Selecteer de UUID en kopieer deze handmatig."
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Link kopiëren"
@@ -8360,6 +8372,14 @@ msgstr "Kobo-synchronisatie-URL is klaar."
 #: cps/spa_strings.py
 msgid "Kobo sync is not enabled on this server."
 msgstr "Kobo-synchronisatie is niet ingeschakeld op deze server."
+
+#: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr "Kobo-synchronisatie inschakelen in Basisinstellingen"
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr "Een beheerder moet Kobo-synchronisatie inschakelen."
 
 #: cps/spa_strings.py
 msgid "Kobo sync on"
@@ -18581,20 +18601,12 @@ msgid "ID"
 msgstr ""
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr ""
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr ""
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "UUID kopiëren"
 
 #: cps/templates/detail.html
 #, fuzzy
@@ -22004,12 +22016,3 @@ msgstr "Toon gelezen/niet gelezen selectie"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
-
-msgid "Could not copy. Select the UUID and copy it manually."
-msgstr "Kopiëren mislukt. Selecteer de UUID en kopieer deze handmatig."
-
-msgid "Enable Kobo sync in Basic settings"
-msgstr "Kobo-synchronisatie inschakelen in Basisinstellingen"
-
-msgid "An administrator needs to enable Kobo sync."
-msgstr "Een beheerder moet Kobo-synchronisatie inschakelen."

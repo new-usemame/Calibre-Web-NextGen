@@ -6441,6 +6441,18 @@ msgstr "Скопировано в буфер обмена."
 msgid "Could not copy the selected text."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "Копировать UUID"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Скопировать ссылку"
@@ -8348,6 +8360,14 @@ msgstr "URL для синхронизации Kobo готов."
 #: cps/spa_strings.py
 msgid "Kobo sync is not enabled on this server."
 msgstr "Синхронизация Kobo не включена на этом сервере."
+
+#: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Kobo sync on"
@@ -18805,20 +18825,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "UUID скопирован в буфер обмена"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "Не удалось скопировать UUID"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "Копировать UUID"
 
 #: cps/templates/detail.html
 msgid "File sizes"

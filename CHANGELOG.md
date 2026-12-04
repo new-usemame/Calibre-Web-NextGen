@@ -31,7 +31,7 @@ is for things you can see or feel when running the app.
 
 - **Administrators can download the support pack from the Help menu.** In the new UI, the `?` menu beside the account menu now has a "Get Support Pack" item that saves the sanitised pack straight away. It appears for administrators only, as the pack is admin-only on the server (#2728).
 
-- **Kobo annotation GETs are now traced at DEBUG (#3035).** Each authenticated owned-book request logs an `arrived` line before CWNG looks up who holds the book's annotations, and an `answered` line with the HTTP status, whether CWNG already holds the book (`sticky`) and whether CWNG attempted an upstream request (`proxied`). `proxied=False` means CWNG did not attempt to contact Kobo; it does not say whether the body came from live rows or a saved snapshot. A request with an `arrived` line and no `answered` line failed before a response was chosen.
+- **Kobo annotation GETs are now traced at DEBUG (#3035).** An authenticated Kobo annotation GET logs an `arrived` line when CWNG finds the book in the live library. An `answered` line records the HTTP status, whether CWNG already holds the book (`sticky`), and whether CWNG attempted an upstream request (`proxied`). `proxied=False` means CWNG did not attempt to contact Kobo; it does not say whether the body came from live rows or a saved snapshot. A request with an `arrived` line and no `answered` line failed before a response was chosen.
 
 ### Changed
 

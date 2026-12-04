@@ -3139,8 +3139,9 @@ msgstr ""
 msgid "Added book {book} to {name}."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr ""
 
@@ -6180,6 +6181,18 @@ msgstr ""
 msgid "Could not copy the selected text."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "UUIDをコピー"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr ""
@@ -6757,6 +6770,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8020,6 +8037,14 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Kobo sync is not enabled on this server."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -17912,20 +17937,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "UUIDをクリップボードにコピーしました"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "UUIDをコピーできませんでした"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "UUIDをコピー"
 
 #: cps/templates/detail.html
 msgid "File sizes"

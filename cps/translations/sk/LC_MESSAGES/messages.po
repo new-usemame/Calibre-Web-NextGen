@@ -3228,8 +3228,9 @@ msgstr "Pridať knihu do tejto knižnice"
 msgid "Added book {book} to {name}."
 msgstr "Kniha {book} bola pridaná do {name}."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr "Prehliadať globálnu knižnicu"
 
@@ -6429,6 +6430,18 @@ msgstr "Skopírované do schránky."
 msgid "Could not copy the selected text."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "Kopírovať UUID"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Kopírovať odkaz"
@@ -7012,6 +7025,10 @@ msgstr "Predvolený filter knižnice bol uložený."
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Predvolené roly pre nových používateľov OAuth:"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -8330,6 +8347,14 @@ msgstr "URL synchronizácie Kobo je pripravená."
 #: cps/spa_strings.py
 msgid "Kobo sync is not enabled on this server."
 msgstr "Synchronizácia Kobo nie je na tomto serveri zapnutá."
+
+#: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Kobo sync on"
@@ -18798,20 +18823,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "UUID skopírované do schránky"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "Nepodarilo sa skopírovať UUID"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "Kopírovať UUID"
 
 #: cps/templates/detail.html
 msgid "File sizes"

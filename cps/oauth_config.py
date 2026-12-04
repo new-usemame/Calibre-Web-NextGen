@@ -31,6 +31,12 @@ DEFAULT_ROLE_BITS = {
     "passwd": constants.ROLE_PASSWD,
     "delete_books": constants.ROLE_DELETE_BOOKS,
     "edit_shelves": constants.ROLE_EDIT_SHELFS,
+    "browse_global": constants.ROLE_BROWSE_GLOBAL,
+}
+# The admin forms and API retain their existing field names for these two roles.
+_ADMIN_ROLE_KEYS = {"delete_books": "delete", "edit_shelves": "edit_shelf"}
+ADMIN_DEFAULT_ROLE_BITS = {
+    _ADMIN_ROLE_KEYS.get(key, key): bit for key, bit in DEFAULT_ROLE_BITS.items()
 }
 ENVIRONMENT_FIELDS = frozenset({
     "ENABLED", "CLIENT_ID", "CLIENT_SECRET", "CLIENT_SECRET_FILE",
@@ -93,6 +99,14 @@ def _role_mask(raw):
     for name in selected:
         role |= DEFAULT_ROLE_BITS[name]
     return role
+
+
+def effective_default_role(provider_role, config_default_role):
+    """Inherit the global role for an unset provider and honor explicit zero."""
+    try:
+        return int(provider_role)
+    except (TypeError, ValueError):
+        return config_default_role
 
 
 def resolve_environment_provider(environ=None, metadata_loader=None):

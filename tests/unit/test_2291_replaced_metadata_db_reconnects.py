@@ -82,7 +82,7 @@ def library(tmp_path, monkeypatch, request):
     library_db = module_from_spec(spec)
     spec.loader.exec_module(library_db)
     catalog = library_db.CalibreDB
-    lib = tmp_path / "library"
+    lib = tmp_path / "library #1"
     lib.mkdir()
     _write_library(str(lib / "metadata.db"), ["Existing Book"])
     app_db = str(tmp_path / "app.db")
@@ -262,13 +262,19 @@ def test_empty_wal_with_uncommitted_writer_is_not_retired(library):
     assert _titles(cdb) == ["Replacement"]
 
 
-@pytest.mark.parametrize("library", ["static"], indirect=True)
-def test_file_disappears_inside_real_reconnect_then_returns(library, monkeypatch):
+@pytest.mark.parametrize("library", ["static", "desktop"], indirect=True)
+@pytest.mark.parametrize("original_returns", [False, True])
+def test_file_disappears_inside_real_reconnect_then_returns(library, monkeypatch, original_returns):
+    from cps import app
+    from cps.api import books
+
     lib, app_db, cdb = library
     path = os.path.join(lib, "metadata.db")
     staged = path + ".returning"
+    original_file = path + ".original"
     cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old WAL title'"))
     cdb.session.commit()
+    os.rename(path, original_file)
     _sync_over(lib, ["Recovered"])
     original = cdb.setup_db
 
@@ -280,6 +286,50 @@ def test_file_disappears_inside_real_reconnect_then_returns(library, monkeypatch
         patch.setattr(type(cdb), "setup_db", missing_during_setup)
         type(cdb)._replacement_checked_at = None
         assert not cdb.reconnect_if_metadata_db_replaced(app_db)
-    os.replace(staged, path)
+    assert not os.path.exists(path)
+    assert cdb.engine is None
+    assert cdb.session_factory is None
+    monkeypatch.setattr(books, "calibre_db", cdb)
+    with app.test_request_context("/api/v1/books?search=title"):
+        response = app.make_response(books.list_books.__wrapped__())
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "1"
+    os.replace(original_file if original_returns else staged, path)
     assert _next_request(cdb, app_db)
-    assert _titles(cdb) == ["Recovered"]
+    assert _titles(cdb) == ["Old WAL title" if original_returns else "Recovered"]
+
+
+@pytest.mark.parametrize("library", ["desktop"], indirect=True)
+def test_desktop_attach_does_not_create_a_missing_metadata_db(library, monkeypatch):
+    lib, app_db, cdb = library
+    path = os.path.join(lib, "metadata.db")
+    parked = path + ".parked"
+    setup_globals = cdb.setup_db.__func__.__globals__
+    make_uri = setup_globals["_metadata_db_uri"]
+
+    def move_before_attach(filename):
+        uri = make_uri(filename)
+        os.rename(path, parked)
+        return uri
+
+    with monkeypatch.context() as patch:
+        patch.setitem(setup_globals, "_metadata_db_uri", move_before_attach)
+        with pytest.raises(setup_globals["CatalogTemporarilyUnavailable"]):
+            _titles(cdb)
+    assert not os.path.exists(path)
+    os.rename(parked, path)
+    assert not _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Existing Book"]
+
+
+@pytest.mark.parametrize("library", ["desktop"], indirect=True)
+def test_desktop_request_waits_for_monitor_to_adopt_replacement(library):
+    lib, app_db, cdb = library
+    setup_globals = cdb.setup_db.__func__.__globals__
+    _sync_over(lib, ["Replacement"])
+    # A request that arrives before the next monitor tick must not attach the
+    # new path while the old database may still have open SQLite sidecars.
+    with pytest.raises(setup_globals["CatalogTemporarilyUnavailable"]):
+        _titles(cdb)
+    assert _next_request(cdb, app_db)
+    assert _titles(cdb) == ["Replacement"]

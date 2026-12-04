@@ -11,6 +11,7 @@ import re
 import json
 import threading
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import quote
 import unidecode
 from weakref import WeakSet, WeakKeyDictionary, ref
@@ -241,21 +242,46 @@ def _database_file_identity(path):
     return stat.st_dev, stat.st_ino
 
 
-def _attach_catalog_databases(execute, connection_info, metadata_path, settings_path):
+class CatalogTemporarilyUnavailable(Exception):
+    """The configured catalog is between SQLite connections."""
+
+
+def _metadata_db_uri(path):
+    uri = Path(os.path.abspath(path)).as_uri()
+    if not uri.startswith("file:///"):
+        # SQLite requires an empty URI authority, including for Windows UNC paths.
+        uri = "file://" + uri.removeprefix("file:")
+    mode = "rw" if os.access(path, os.W_OK) else "ro"
+    return f"{uri}?mode={mode}"
+
+
+def _attach_catalog_databases(execute, connection_info, metadata_path, settings_path, expected_identity=None):
     # Keep the observation with the physical SQLite connection. The reconnect
     # monitor can independently advance its pathname baseline without reopening.
     track = os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1" and not network_share_mode_enabled()
-    paths = {"calibre": metadata_path, "app_settings": settings_path}
+    metadata_identity = _database_file_identity(metadata_path)
+    if metadata_identity is None or (expected_identity is not None and metadata_identity != expected_identity):
+        raise CatalogTemporarilyUnavailable
     if track:
-        before = {name: _database_file_identity(path) for name, path in paths.items()}
-    execute("ATTACH DATABASE ? AS calibre", (str(metadata_path),))
+        settings_identity = _database_file_identity(settings_path)
+    try:
+        execute("ATTACH DATABASE ? AS calibre", (_metadata_db_uri(metadata_path),))
+    except (OperationalError, sqlite3.OperationalError) as exc:
+        original = getattr(exc, "orig", exc)
+        if (getattr(original, "sqlite_errorcode", 0) & 255 == sqlite3.SQLITE_CANTOPEN
+                and _database_file_identity(metadata_path) is None):
+            raise CatalogTemporarilyUnavailable from exc
+        raise
+    if _database_file_identity(metadata_path) != metadata_identity:
+        raise CatalogTemporarilyUnavailable
     execute("ATTACH DATABASE ? AS app_settings", (str(settings_path),))
+    connection_info["metadata_db_identity"] = metadata_identity
     if track:
-        attached = {}
-        for name, path in paths.items():
-            identity = _database_file_identity(path)
-            attached[name] = (os.path.abspath(path), identity if identity == before[name] else None)
-        connection_info["catalog_attachments"] = attached
+        connection_info["catalog_attachments"] = {
+            "calibre": (os.path.abspath(metadata_path), metadata_identity),
+            "app_settings": (os.path.abspath(settings_path),
+                             settings_identity if _database_file_identity(settings_path) == settings_identity else None),
+        }
 
 
 def _register_sqlite_udfs(dbapi_connection, _connection_record):
@@ -1158,6 +1184,7 @@ class CalibreDB:
     _metadata_db_content = None
     _replacement_checked_at = None
     _replacement_candidate = None
+    _reopen_pending = False
     _replacement_check_gate = threading.Lock()
 
     def __init__(self, expire_on_commit=True, init=False):
@@ -1314,6 +1341,10 @@ class CalibreDB:
             # Double-check after acquiring lock (another thread may have recreated it)
             if self.session is not None:
                 return
+
+            if type(self)._reopen_pending:
+                # The replacement monitor owns retries, including sidecar checks.
+                raise CatalogTemporarilyUnavailable
             
             # Try to recreate session from factory
             if self.session_factory is not None:
@@ -1519,12 +1550,18 @@ class CalibreDB:
             raise
 
     @classmethod
-    def setup_db(cls, config_calibre_dir, app_db_path):
+    def setup_db(cls, config_calibre_dir, app_db_path, expected_identity=None):
         # Wrap entire method in lock to ensure atomic setup operation
         # RLock is reentrant, so nested calls (e.g., from reconnect_db) are safe
-        with cls._reconnect_lock:
-            # Always call dispose to clean up old sessions/connections
+        with cls._reconnect_lock, ExitStack() as cleanup, ExitStack() as connections:
             cls.dispose()
+            old_engine = cls.engine
+            cls.engine = None
+            cls.session_factory = None
+            cls._init = False
+            cls._metadata_db_wal = None
+            if old_engine is not None:
+                old_engine.dispose()
             cls.book_metadata_edits_available = False
 
             if not config_calibre_dir:
@@ -1534,9 +1571,10 @@ class CalibreDB:
                 return None
 
             dbpath = os.path.join(config_calibre_dir, "metadata.db")
-            if not os.path.exists(dbpath):
-                log.error(f"setup_db failed: metadata.db not found at {dbpath}")
-                if cls.config:
+            identity = _database_file_identity(dbpath)
+            if identity is None or (expected_identity is not None and identity != expected_identity):
+                log.error("setup_db failed: metadata.db unavailable or replaced at %s", dbpath)
+                if cls.config and not cls._reopen_pending:
                     if hasattr(cls.config, "invalidate"):
                         cls.config.invalidate()
                 return None
@@ -1562,16 +1600,14 @@ class CalibreDB:
                     # the web UI. They serialise rather than corrupt.
                     from sqlalchemy.pool import NullPool
 
-                    # Capture paths in a closure so the connect listener can reach them
-                    # without keeping a reference to cls (avoids accidental retention).
-                    _dbpath = dbpath
-                    _app_db_path = app_db_path
-
                     def _attach_and_configure(dbapi_connection, connection_record):
                         _register_sqlite_udfs(dbapi_connection, connection_record)
                         cur = dbapi_connection.cursor()
                         try:
-                            _attach_catalog_databases(cur.execute, connection_record.info, _dbpath, _app_db_path)
+                            # A fresh NullPool connection can race the monitor.
+                            # Keep it on the adopted file until sidecar checks pass.
+                            adopted = cls._metadata_db_identity if cls.engine is engine else identity
+                            _attach_catalog_databases(cur.execute, connection_record.info, dbpath, app_db_path, adopted)
                             cur.execute("PRAGMA busy_timeout=60000")
                         finally:
                             cur.close()
@@ -1584,7 +1620,12 @@ class CalibreDB:
                         for _dbfile in (dbpath, app_db_path):
                             for attempt in range(10):
                                 try:
-                                    _startup_conn = _sqlite3.connect(_dbfile, timeout=6)
+                                    if _dbfile == dbpath and _database_file_identity(dbpath) != identity:
+                                        raise CatalogTemporarilyUnavailable
+                                    _startup_conn = _sqlite3.connect(
+                                        _metadata_db_uri(dbpath) if _dbfile == dbpath else _dbfile,
+                                        timeout=6, uri=_dbfile == dbpath,
+                                    )
                                     try:
                                         mode = _startup_conn.execute("PRAGMA journal_mode=DELETE").fetchone()[0]
                                     finally:
@@ -1592,6 +1633,8 @@ class CalibreDB:
                                     if mode == 'delete':
                                         break
                                     # Mode didn't switch (another connection holds WAL); retry.
+                                except CatalogTemporarilyUnavailable:
+                                    raise
                                 except Exception:
                                     pass
                                 _time.sleep(1)
@@ -1599,14 +1642,14 @@ class CalibreDB:
                                 log.warning("DESKTOP_COMPAT_MODE: could not convert %s to DELETE "
                                             "journal mode after 10 attempts; WAL may still be active.", _dbfile)
 
-                    cls.engine = create_engine('sqlite://',
+                    engine = create_engine('sqlite://',
                                                echo=False,
                                                isolation_level="SERIALIZABLE",
-                                               connect_args={'check_same_thread': False, 'timeout': 30,
+                                               connect_args={'check_same_thread': False, 'timeout': 30, 'uri': True,
                                                              'factory': _SerializedSqliteConnection},
                                                poolclass=NullPool)
-                    event.listen(cls.engine, "connect", _attach_and_configure)
-                    cls._desktop_compat = True
+                    cleanup.callback(engine.dispose)
+                    event.listen(engine, "connect", _attach_and_configure)
                     log.warning(
                         "DESKTOP_COMPAT_MODE=true: using per-request SQLite connections. "
                         "calibre desktop can access the library between web requests. "
@@ -1616,18 +1659,18 @@ class CalibreDB:
                             "DESKTOP_COMPAT_MODE=true without NETWORK_SHARE_MODE=true: "
                             "behaviour is technically valid on a local library but untested.")
                 else:
-                    cls._desktop_compat = False
-                    cls.engine = create_engine('sqlite://',
+                    engine = create_engine('sqlite://',
                                                echo=False,
                                                isolation_level="SERIALIZABLE",
                                                # factory: GIL↔sqlite-mutex deadlock
                                                # guard, see _SerializedSqliteConnection
-                                               connect_args={'check_same_thread': False, 'timeout': 30,
+                                               connect_args={'check_same_thread': False, 'timeout': 30, 'uri': True,
                                                              'factory': _SerializedSqliteConnection},
                                                poolclass=StaticPool)
-                    event.listen(cls.engine, "connect", _register_sqlite_udfs)
-                    with cls.engine.begin() as connection:
-                        _attach_catalog_databases(connection.exec_driver_sql, connection.info, dbpath, app_db_path)
+                    cleanup.callback(engine.dispose)
+                    event.listen(engine, "connect", _register_sqlite_udfs)
+                    with engine.begin() as connection:
+                        _attach_catalog_databases(connection.exec_driver_sql, connection.info, dbpath, app_db_path, identity)
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
@@ -1649,38 +1692,26 @@ class CalibreDB:
                         except Exception:
                             pass
 
-                conn = cls.engine.connect()
-                # conn.text_factory = lambda b: b.decode(errors = 'ignore') possible fix for #1302
+                conn = connections.enter_context(engine.connect())
+                if conn.info["metadata_db_identity"] != identity:
+                    raise CatalogTemporarilyUnavailable
             except Exception as ex:
                 log.error(f"setup_db failed during engine creation: {ex}")
-                if cls.config:
+                if cls.config and not cls._reopen_pending:
                     if hasattr(cls.config, "invalidate"):
                         cls.config.invalidate(ex)
                 return None
 
-            if cls.config:
-                cls.config.db_configured = True
-
-            if not cc_classes:
-                try:
-                    cc = conn.execute(text("SELECT id, datatype FROM custom_columns"))
-                    cls.setup_db_cc_classes(cc)
-                except OperationalError as e:
-                    log.error_or_exception(e)
-                    if cls.config:
-                        if hasattr(cls.config, "invalidate"):
-                            cls.config.invalidate(e)
-                    return None
-
             try:
+                cc = conn.execute(text("SELECT id, datatype FROM calibre.custom_columns")).all()
                 cols = conn.execute(text("PRAGMA calibre.table_info(books)")).fetchall()
-                Books._has_isbn_column = any(row[1] == "isbn" for row in cols)
-            except Exception:
-                Books._has_isbn_column = False
-
-            cls.session_factory = _make_session_factory(cls.engine)
-            for inst in cls.instances:
-                inst.init_session()
+                if not cols:
+                    raise ValueError("missing Calibre books table")
+            except (OperationalError, ValueError) as exc:
+                log.error_or_exception(exc)
+                if cls.config and not cls._reopen_pending and hasattr(cls.config, "invalidate"):
+                    cls.config.invalidate(exc)
+                return None
 
             # Ensure progress syncing tables exist in metadata.db (book checksums).
             # The table is a schema invariant — its existence must not depend on
@@ -1703,37 +1734,35 @@ class CalibreDB:
                     conn.rollback()
                     log.warning("Book metadata edit tracking is unavailable", exc_info=True)
 
-            attached = conn.info.get("catalog_attachments", {}).get("calibre")
+            try:
+                st = os.stat(dbpath)
+            except OSError:
+                return None
+            if (st.st_dev, st.st_ino) != identity:
+                return None
+
+            if not cc_classes:
+                cls.setup_db_cc_classes(cc)
+            Books._has_isbn_column = any(row[1] == "isbn" for row in cols)
             cls._retired_wal_identity = None
-            cls._metadata_db_wal = None
             if not desktop_compat:
                 cls._metadata_db_wal = (ref(conn.connection.driver_connection),
                                         _database_file_identity(dbpath + "-wal"),
                                         _database_file_identity(dbpath + "-shm"))
-            # With NullPool (DESKTOP_COMPAT_MODE) the setup connection is not the
-            # shared persistent connection — close it so the file lock is released
-            # before normal request handling begins.
-            if desktop_compat:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
-
             cls._metadata_db_path = dbpath
-            try:
-                st = os.stat(dbpath)
-                cls._metadata_db_identity = (st.st_dev, st.st_ino)
-                if attached:
-                    # If the path changed during ATTACH, force the monitor to
-                    # reopen once it settles. The worker rejects that connection.
-                    cls._metadata_db_identity = attached[1] or (0, 0)
-                cls._metadata_db_content = (st.st_size, st.st_mtime_ns)
-            except OSError:
-                cls._metadata_db_identity = (0, 0)
+            cls._metadata_db_identity = identity
+            cls._metadata_db_content = (st.st_size, st.st_mtime_ns)
             cls._replacement_candidate = None
-
+            cls._desktop_compat = desktop_compat
+            cls.engine = engine
+            cls.session_factory = _make_session_factory(engine)
+            cls._reopen_pending = False
             cls._init = True
-        # End of with cls._reconnect_lock
+            if cls.config:
+                cls.config.db_configured = True
+            for inst in cls.instances:
+                inst.init_session()
+            cleanup.pop_all()
 
     @classmethod
     def reconnect_if_metadata_db_replaced(cls, app_db_path):
@@ -1768,19 +1797,21 @@ class CalibreDB:
                 cls._replacement_candidate = None
                 return False
             content = (st.st_size, st.st_mtime_ns)
-            if (st.st_dev, st.st_ino) == cls._metadata_db_identity:
+            same_file = (st.st_dev, st.st_ino) == cls._metadata_db_identity
+            if same_file and not cls._reopen_pending:
                 cls._metadata_db_content = content
                 cls._replacement_candidate = None
                 return False
             worker_needs_reopen = (os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1"
                                    and not network_share_mode_enabled())
-            if content == cls._metadata_db_content and not worker_needs_reopen:
+            if (content == cls._metadata_db_content and not worker_needs_reopen and not cls._reopen_pending
+                    and (not cls._desktop_compat or network_share_mode_enabled())):
                 # SMB noserverino can renumber an unchanged file. On the local
                 # worker path only a reopen establishes the new attachment.
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
                 return False
             observation = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
-            settled = (observation == cls._replacement_candidate
+            settled = (same_file or observation == cls._replacement_candidate
                        or time.time() - st.st_mtime >= METADATA_DB_SETTLE_SECONDS)
             if not settled:
                 cls._replacement_candidate = observation
@@ -1803,10 +1834,10 @@ class CalibreDB:
                     cls._retired_wal_identity = cls._metadata_db_wal[1]
                 log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
                          "reconnecting to the new file", path)
-                cls._reconnect(cls.config, app_db_path)
+                cls._reconnect(cls.config, app_db_path, observation[:2])
                 # Only setup_db can attest that it opened the replacement. If
                 # the file disappeared mid-reconnect, keep the next tick eligible.
-                return cls._metadata_db_identity == observation[:2]
+                return not cls._reopen_pending and cls._metadata_db_identity == observation[:2]
         finally:
             cls._replacement_check_gate.release()
 
@@ -2997,26 +3028,12 @@ class CalibreDB:
         self._reconnect(config, app_db_path)
 
     @classmethod
-    def _reconnect(cls, config, app_db_path):
+    def _reconnect(cls, config, app_db_path, expected_identity=None):
         # Use lock to ensure atomic reconnect operation
         with cls._reconnect_lock:
-            # Be resilient if database wasn't initialized yet
-            try:
-                cls.dispose()
-            except Exception:
-                # Ignore dispose errors during reconnect
-                pass
-
-            # engine is a class-level attribute that may be None before first setup
-            try:
-                if getattr(cls, 'engine', None) is not None:
-                    cls.engine.dispose()
-            except Exception:
-                # Ignore engine dispose errors; we'll rebuild below
-                pass
-
-            # Rebuild engine/session factory and update config
-            cls.setup_db(config.config_calibre_dir, app_db_path)
+            if expected_identity is not None:
+                cls._reopen_pending = True
+            cls.setup_db(config.config_calibre_dir, app_db_path, expected_identity)
             cls.update_config(config)
 
     @classmethod

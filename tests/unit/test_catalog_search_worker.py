@@ -23,19 +23,20 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
-def search(tmp_path, monkeypatch):
+def search(tmp_path, monkeypatch, request):
     from cps.api import books
 
     app_path = tmp_path / "app.db"
     app_engine = create_engine(f"sqlite:///{app_path}")
     ub.Base.metadata.create_all(app_engine, tables=[
         ub.User.__table__, ub.ArchivedBook.__table__, ub.ReadBook.__table__, ub.UserHiddenBook.__table__,
-        ub.UserLibraryBook.__table__,
+        ub.UserLibraryBook.__table__, ub.UserBookCover.__table__, ub.Shelf.__table__, ub.BookShelf.__table__,
+        ub.BookRating.__table__, ub.FavoriteBook.__table__,
     ])
     app_engine.dispose()
 
     (tmp_path / "metadata.db").touch()
-    engine = create_engine("sqlite://")
+    engine = create_engine("sqlite://", connect_args={"uri": True})
     with engine.begin() as conn:
         with monkeypatch.context() as enabled:
             enabled.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
@@ -51,7 +52,8 @@ def search(tmp_path, monkeypatch):
     monkeypatch.setattr(books, "config", config)
     monkeypatch.setattr(db, "current_user", viewer)
     monkeypatch.setattr(books, "current_user", viewer)
-    monkeypatch.setattr(books, "_rows_to_items", lambda rows, _: [row.Books.id for row in rows])
+    if not getattr(request, "param", False):
+        monkeypatch.setattr(books, "_rows_to_items", lambda rows, _, **kwargs: [row.Books.id for row in rows])
     monkeypatch.setattr(worker, "_pool", None)
     monkeypatch.setattr(worker, "_admission", None)
     monkeypatch.setattr(worker, "_running", None)
@@ -233,6 +235,25 @@ def commit_after_read(monkeypatch, tmp_path):
     return install
 
 
+@pytest.fixture
+def commit_before_hydration(monkeypatch, tmp_path):
+    read = worker._read
+
+    def install(sql, params=()):
+        def interleave(source, count, page, combined, visibility, hydrate):
+            def edit_then_hydrate(connection, ids):
+                monkeypatch.setattr(worker, "_read", read)
+                with sqlite3.connect(tmp_path / "metadata.db") as writer:
+                    writer.execute(sql, params)
+                return hydrate(connection, ids)
+
+            return read(source, count, page, combined, visibility, edit_then_hydrate)
+
+        monkeypatch.setattr(worker, "_read", interleave)
+
+    return install
+
+
 @pytest.mark.parametrize("select_all", [False, True])
 def test_guest_settings_refreshed_after_worker_read(search, guest, worker_counts, commit_after_read, select_all):
     commit_after_read("app.db", "UPDATE user SET allowed_tags = 'private' WHERE id = ?", (guest.id,))
@@ -294,6 +315,83 @@ def test_deleted_book_reselected_off_thread(search, worker_counts, commit_after_
     assert len(worker_counts) == 2
 
 
+@pytest.mark.parametrize("search", [True], indirect=True)
+@pytest.mark.parametrize("book_id,new_title,expected", [
+    (1, "Café Zebra", (4, [(2, "Café Bravo"), (3, "Café Charlie")])),
+    (4, "Removed from search", (3, [(1, "Café Alpha"), (2, "Café Bravo")])),
+])
+def test_edit_between_selection_and_hydration_uses_one_snapshot(
+        search, worker_counts, commit_before_hydration, tmp_path, book_id, new_title, expected):
+    path = tmp_path / "metadata.db"
+    with sqlite3.connect(path) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        titles = [(f"Café {word}", f"Café {word}", index) for index, word in
+                  enumerate(("Alpha", "Bravo", "Charlie", "Delta"), 1)]
+        writer.executemany("UPDATE books SET title = ?, sort = ? WHERE id = ?", titles)
+
+    def page_snapshot(response):
+        assert response.status_code == 200
+        return response.json["total"], [(item["id"], item["title"]) for item in response.json["items"]]
+
+    commit_before_hydration("UPDATE books SET title = ?, sort = ? WHERE id = ?", (new_title, new_title, book_id))
+    assert page_snapshot(search(sort="abc")) == (4, [(1, "Café Alpha"), (2, "Café Bravo")])
+    assert len(worker_counts) == 1
+    assert page_snapshot(search(sort="abc")) == expected
+
+
+@pytest.mark.parametrize("search", [True], indirect=True)
+def test_custom_sort_values_come_from_the_selected_snapshot(
+        search, worker_counts, commit_before_hydration, monkeypatch, tmp_path):
+    from sqlalchemy import Column, Integer, Table
+    from sqlalchemy.orm import registry
+    from cps import custom_column_sort
+    from cps.api import books
+
+    class Score:
+        pass
+
+    mapping = registry()
+    mapping.map_imperatively(Score, Table(
+        "custom_column_12", mapping.metadata,
+        Column("book", Integer, primary_key=True), Column("value", Integer),
+    ))
+    monkeypatch.setitem(db.cc_classes, 12, Score)
+    monkeypatch.setattr(custom_column_sort, "calibre_db", books.calibre_db)
+    monkeypatch.setattr(books.config, "config_sortable_custom_columns", "12", raising=False)
+    with sqlite3.connect(tmp_path / "metadata.db") as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        writer.execute("INSERT INTO custom_columns (id, label, name, datatype) VALUES (12, 'score', 'Score', 'int')")
+        writer.execute("CREATE TABLE custom_column_12 (book INTEGER PRIMARY KEY, value INTEGER)")
+        writer.executemany("INSERT INTO custom_column_12 VALUES (?, ?)", [(1, 10), (2, 20), (3, 30), (4, 40)])
+
+    def sorted_page():
+        response = search(sort="cc-12-asc")
+        assert response.status_code == 200
+        assert response.json["sort"] == "cc-12-asc"
+        return [(item["id"], item["custom_columns"]["12"][0]["value"]) for item in response.json["items"]]
+
+    try:
+        commit_before_hydration("UPDATE custom_column_12 SET value = 50 WHERE book = 1")
+        assert sorted_page() == [(1, 10), (2, 20)]
+        assert len(worker_counts) == 1
+        assert sorted_page() == [(2, 20), (3, 30)]
+    finally:
+        mapping.dispose()
+
+
+def test_select_all_recounts_when_a_commit_changes_only_the_total(
+        search, monkeypatch, commit_after_read, worker_counts):
+    from cps.api import books
+
+    monkeypatch.setattr(books, "MAX_SELECT_ALL_BOOKS", 2)
+    commit_after_read("metadata.db", "DELETE FROM books WHERE id = 4")
+    with patch.object(books, "_selection_response", wraps=books._selection_response) as render:
+        response = search(select_all=1)
+    assert response.status_code == 413
+    render.assert_called_once_with([1, 3, 2], 3)
+    assert len(worker_counts) == 3  # original count, verification, fresh selection
+
+
 def test_continuously_changing_policy_returns_busy(search, guest, worker_counts, commit_after_read):
     commit_after_read("app.db", "UPDATE user SET allowed_tags = CASE allowed_tags WHEN '' THEN 'private' "
                       "ELSE '' END WHERE id = ?", (guest.id,))
@@ -301,6 +399,8 @@ def test_continuously_changing_policy_returns_busy(search, guest, worker_counts,
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "1"
     assert len(worker_counts) == 2
+    assert worker._admission.counter == 8
+    assert worker._running.counter == 1
 
 
 @pytest.mark.parametrize("select_all", [False, True])
@@ -311,8 +411,8 @@ def test_guest_change_during_response_is_checked(search, guest, worker_counts, m
     render = getattr(books, name)
     guest_id = guest.id
 
-    def change_during_render(*args):
-        response = render(*args)
+    def change_during_render(*args, **kwargs):
+        response = render(*args, **kwargs)
         monkeypatch.setattr(books, name, render)
         with sqlite3.connect(tmp_path / "app.db") as conn:
             conn.execute("UPDATE user SET allowed_tags = 'private' WHERE id = ?", (guest_id,))

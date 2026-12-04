@@ -9,13 +9,14 @@ import math
 import os
 import tempfile
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from flask import Response, current_app, jsonify, request
 from flask_babel import get_locale
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import String, and_, bindparam, cast, false, func, literal, or_, select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql.functions import coalesce
 
 from . import api_v1
@@ -146,10 +147,11 @@ def _sort_context(requested_sort):
     }
 
 
-def _with_sort(payload, context):
+def _with_sort(payload, context, definitions=None):
     # Definitions belong to the page, not every book. Keep them alongside the
     # sort metadata so every /books collection variant has the same contract.
-    definitions, _values = _list_custom_column_data([])
+    if definitions is None:
+        definitions, _values = _list_custom_column_data([])
     payload.update(sort=context["sort"], sort_persistable=context["sort_persistable"],
                    custom_sort_options=context["custom_sort_options"],
                    custom_column_definitions=definitions)
@@ -215,7 +217,7 @@ def _row_read_status(e):
     return getattr(e, "read_status", None)
 
 
-def _list_custom_column_data(entries):
+def _list_custom_column_data(entries, *, session=None):
     """Return selected custom-field definitions and values for one list page.
 
     Custom-sort configuration is the display allowlist: it contains only live,
@@ -224,14 +226,16 @@ def _list_custom_column_data(entries):
     an N+1 query on a large grid).
     """
     try:
-        columns = load_configured_columns(config) or []
+        columns = (load_configured_columns(config) if session is None
+                   else load_configured_columns(config, session=session)) or []
         book_ids = [int(getattr(entry, "Books", entry).id) for entry in entries]
         values = {book_id: {} for book_id in book_ids}
         for column in columns:
             model = db.cc_classes.get(column.id)
             if model is None or not book_ids:
                 continue
-            rows = (calibre_db.session.query(model)
+            catalog_session = calibre_db.session if session is None else session
+            rows = (catalog_session.query(model)
                     .filter(model.book.in_(book_ids)).all())
             for row in rows:
                 value = serialize_custom_column_value(getattr(row, "value", None), column.datatype)
@@ -342,18 +346,16 @@ def _optional_ratings_for_books(user_id, book_ids):
                 for book_id in book_ids}
 
 
-def _rows_to_items(entries, hidden_ids=None, custom_values=None):
+def _rows_to_items(entries, hidden_ids=None, custom_values=None, *,
+                   statuses=None, personal_ratings=None, favorites_only=False):
     """Serialize one list page after resolving its in-progress ids in bulk."""
     entries = list(entries)
     if custom_values is None:
         _definitions, custom_values = _list_custom_column_data(entries)
-    statuses = [
-        (getattr(entry, "Books", entry).id, _row_read_status(entry))
-        for entry in entries
-    ]
-    status_by_id = read_statuses_for_books(
-        statuses, config.config_read_column, current_user)
-    in_progress_ids = {book_id for book_id, status in status_by_id.items()
+    if statuses is None:
+        carriers = [(getattr(entry, "Books", entry).id, _row_read_status(entry)) for entry in entries]
+        statuses = read_statuses_for_books(carriers, config.config_read_column, current_user)
+    in_progress_ids = {book_id for book_id, status in statuses.items()
                        if status == "in_progress"}
     books = [getattr(entry, "Books", entry) for entry in entries]
     overrides = user_cover.overrides_for_user(
@@ -361,9 +363,9 @@ def _rows_to_items(entries, hidden_ids=None, custom_values=None):
     shelves_by_book = _visible_shelves_by_book([int(book.id) for book in books])
     user_id = _real_user_id()
     page_ids = [int(book.id) for book in books]
-    favorite_ids = set()
+    favorite_ids = set(page_ids) if favorites_only else set()
     page_ratings = _optional_ratings_for_books(user_id, page_ids)
-    if user_id is not None and page_ids:
+    if user_id is not None and page_ids and not favorites_only:
         try:
             favorite_ids = {int(row[0]) for row in (
                 ub.session.query(ub.FavoriteBook.book_id)
@@ -381,11 +383,13 @@ def _rows_to_items(entries, hidden_ids=None, custom_values=None):
         item = _row_to_item(
             entry, in_progress_ids, hidden_ids,
             cover_override=overrides.get(int(book.id)),
-            read_status_by_id=status_by_id,
+            read_status_by_id=statuses,
             custom_columns=(custom_values or {}).get(int(book.id)),
         )
         item["shelves"] = shelves_by_book.get(int(book.id), [])
         item["favorited"] = None if favorite_ids is None else int(book.id) in favorite_ids
+        if personal_ratings is not None:
+            page_ratings[int(book.id)]["personal_rating"] = personal_ratings.get(int(book.id))
         item.update(page_ratings[int(book.id)])
         items.append(item)
     return items
@@ -1279,6 +1283,16 @@ def export_book_list():
 @api_v1.route("/books")
 @login_required_if_no_ano
 def list_books():
+    try:
+        if request.args.get("search") and getattr(calibre_db, "_reopen_pending", False) is True:
+            raise db.CatalogTemporarilyUnavailable
+        return _list_books()
+    except (db.CatalogTemporarilyUnavailable, catalog_search_worker.SearchBusy):
+        return jsonify({"error": {"code": "search_busy",
+                                 "message": "Please retry the search."}}), 503, {"Retry-After": "1"}
+
+
+def _list_books():
     select_all = request.args.get("select_all", "").strip().lower() in (
         "1", "true", "yes", "on"
     )
@@ -1338,14 +1352,14 @@ def list_books():
                 show_hidden=show_hidden if tag_path is None else False,
             ), sort_context)
 
-        def render_entries(entries, total):
+        def render_entries(entries, total, definitions=None, **snapshot):
             entries = calibre_db.order_authors(entries, list_return=True, combined=True)
             return jsonify(_with_sort({
-                "items": to_items(entries),
+                "items": _rows_to_items(entries, hidden_ids, **snapshot),
                 "page": page,
                 "per_page": per_page,
                 "total": total,
-            }, sort_context))
+            }, sort_context, definitions))
 
         def render_inline(query):
             id_query = query.with_entities(db.Books.id)
@@ -1367,11 +1381,35 @@ def list_books():
                 combined = select(matches.c.id, func.count().over()).order_by(
                     matches.c.timestamp.desc(), matches.c.id.desc()
                 ).offset(offset).limit(per_page)
+            statement = query.order_by(None).statement
+            user_id = _real_user_id()
+            viewer = SimpleNamespace(id=user_id, is_authenticated=user_id is not None, is_anonymous=user_id is None)
+            read_column = config.config_read_column
+            use_snapshot_scores = sort_context["sort"] in PERSONAL_RATING_SORTS or personal_rating is not None
+
+            def hydrate(connection, ids):
+                with Session(bind=connection, autoflush=False) as session:
+                    rows = session.execute(statement.where(db.Books.id.in_(ids))).unique().all() if ids else []
+                    definitions, custom_values = _list_custom_column_data(rows, session=session)
+                    statuses = read_statuses_for_books(
+                        [(row.Books.id, _row_read_status(row)) for row in rows],
+                        read_column, viewer, session=session,
+                    )
+                    scores = None
+                    if use_snapshot_scores and user_id is not None and ids:
+                        scores = dict(session.query(ub.BookRating.book_id, ub.BookRating.rating).filter(
+                            ub.BookRating.user_id == user_id, ub.BookRating.book_id.in_(ids),
+                            ub.BookRating.rating > 0,
+                        ).all())
+                    return rows, definitions, dict(custom_values=custom_values, statuses=statuses,
+                                                   personal_ratings=scores, favorites_only=filter_val == "favorites")
+
             return catalog_search_worker.select_page(
                 query.session, select(func.count()).select_from(counts.subquery()),
                 id_query.order_by(*order).offset(offset).limit(per_page).statement, request.environ,
                 combined=combined, calibre_db=calibre_db,
-                select_all=select_all, resources=resources,
+                selection_limit=per_page if select_all else None,
+                hydrate=None if select_all else hydrate, resources=resources,
                 visibility=() if select_all else _worker_visibility_inputs(show_hidden and tag_path is None),
             )
 
@@ -1386,7 +1424,7 @@ def list_books():
             original_viewer = (current_user.id, current_user.is_anonymous)
             for attempt in range(2):
                 with ExitStack() as resources:
-                    signature = _catalog_query_signature(query.with_entities(db.Books.id))
+                    signature = _catalog_query_signature(query.with_entities(db.Books.id).order_by(*order))
                     worker_page = select_worker_page(query, resources)
                     if worker_page is None:
                         if attempt:
@@ -1396,31 +1434,42 @@ def list_books():
                         _refresh_search_viewer()
                         if (current_user.id, current_user.is_anonymous) != original_viewer:
                             raise catalog_search_worker.SearchBusy
+                        sort_context = _sort_context(sort)
+                        order = sort_context["order"]
                         query = build_query()
                         if (not worker_page.visibility_current() or signature
-                                != _catalog_query_signature(query.with_entities(db.Books.id))):
+                                != _catalog_query_signature(query.with_entities(db.Books.id).order_by(*order))):
                             continue
                         if select_all:
                             response = _selection_response(worker_page.ids, worker_page.total)
                         else:
                             ids = worker_page.ids
-                            rows = query.filter(db.Books.id.in_(ids)).all() if ids else []
+                            rows, definitions, snapshot = worker_page.hydrated
                             by_id = {row.Books.id: row for row in rows}
                             if len(by_id) != len(ids):
                                 continue
+                            if ids:
+                                visible_ids = query.session.query(db.Books.id).filter(
+                                    db.Books.id.in_(ids), calibre_db.common_filters(
+                                        True, allow_show_hidden=show_hidden and tag_path is None,
+                                    ),
+                                ).all()
+                                if {book_id for book_id, in visible_ids} != set(ids):
+                                    continue
                             if show_hidden:
                                 hidden_ids = _hidden_book_ids()
-                            response = render_entries([by_id[i] for i in ids], worker_page.total)
+                            response = render_entries([by_id[i] for i in ids], worker_page.total,
+                                                      definitions, **snapshot)
                     if worker_page.visibility_current():
+                        worker_page.check_source()
                         return response
                     _refresh_search_viewer()
+                    sort_context = _sort_context(sort)
+                    order = sort_context["order"]
                     query = build_query()
             raise catalog_search_worker.SearchBusy
         except BookExportRequestError as exc:
             return jsonify({"error": {"code": exc.code, "message": exc.message}}), exc.status
-        except catalog_search_worker.SearchBusy:
-            return jsonify({"error": {"code": "search_busy",
-                                     "message": "Please retry the search."}}), 503, {"Retry-After": "1"}
 
     series_join = (db.books_series_link, db.Books.id == db.books_series_link.c.book, db.Series)
 

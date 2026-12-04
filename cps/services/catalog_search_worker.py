@@ -1,4 +1,4 @@
-"""Select catalog search IDs on private, read-only SQLite connections under gevent."""
+"""Select and load catalog search pages on private read-only SQLite connections."""
 import hashlib
 import os
 import sqlite3
@@ -24,6 +24,7 @@ class SearchBusy(Exception):
 class SearchPage:
     total: int
     ids: list[int]
+    hydrated: tuple | None
     visibility_current: Callable[[], bool]
     check_source: Callable[[], None]
 
@@ -96,16 +97,17 @@ def _visibility_digest(conn, visibility):
     return signatures
 
 
-def _read(source, count, page, combined, visibility):
+def _read(source, count, page, combined, visibility, hydrate):
     with _reader(source) as conn:
         snapshot = _visibility_digest(conn, visibility or ())
-        if combined is not None:
-            rows = conn.execute(combined).all()
-            if rows:
-                return rows[0][1], [row[0] for row in rows], snapshot
+        rows = conn.execute(combined).all() if combined is not None else None
+        if rows:
+            total, ids = rows[0][1], [row[0] for row in rows]
+        else:
             # An empty page beyond the end still owes the exact total.
-            return conn.execute(count).scalar_one(), [], snapshot
-        return conn.execute(count).scalar_one(), conn.execute(page).scalars().all(), snapshot
+            total = conn.execute(count).scalar_one()
+            ids = conn.execute(page).scalars().all() if rows is None else []
+        return total, ids, snapshot, hydrate(conn, ids) if hydrate is not None else None
 
 
 def _read_visibility(source, visibility):
@@ -113,9 +115,13 @@ def _read_visibility(source, visibility):
         return _visibility_digest(conn, visibility)
 
 
-def _read_selection(source, page):
+def _read_selection(source, count, page, limit):
     with _reader(source) as conn:
-        return conn.execute(page).scalars().all()
+        ids = conn.execute(page).scalars().all()
+        # Select all starts at offset zero with distinct IDs. Only the limit
+        # probe can hide a change in the total beyond the selected IDs.
+        total = len(ids) if len(ids) < limit else conn.execute(count).scalar_one()
+        return total, ids
 
 
 def _data_version(connection, schema):
@@ -125,7 +131,8 @@ def _data_version(connection, schema):
     return connection.exec_driver_sql(f"PRAGMA {schema}.data_version").scalar_one()
 
 
-def select_page(session, count, page, environ, *, combined=None, calibre_db=None, visibility=None, select_all=False, resources=None):
+def select_page(session, count, page, environ, *, combined=None, calibre_db=None,
+                visibility=None, selection_limit=None, hydrate=None, resources=None):
     try:
         from gevent.lock import BoundedSemaphore
         from gevent.pywsgi import Input
@@ -192,19 +199,29 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
                 return (_data_version(conn, "calibre"), _data_version(conn, "app_settings"))
 
             def metadata_version():
-                return _data_version(conn, "calibre") if visibility else None
+                return _data_version(conn, "calibre")
 
-            observed = selection_version() if select_all else metadata_version()
+            select_all = selection_limit is not None
+            observed = selection_version() if select_all else metadata_version() if visibility else None
             try:
-                total, ids, snapshot = _pool.apply(_read, (source, count, page, combined, visibility))
+                total, ids, snapshot, hydrated = _pool.apply(
+                    _read, (source, count, page, combined, visibility, hydrate)
+                )
                 if select_all:
                     # Both databases participate in the selection. A write can
                     # change the result of a JOIN without changing its SQL or
                     # binds. Verify the complete ordered selection in that case.
                     latest = selection_version()
-                    if latest != observed and _pool.apply(_read_selection, (source, page)) != ids:
-                        return SearchPage(total, ids, lambda: False, check_source)
-                    return SearchPage(total, ids, lambda: selection_version() == latest, check_source)
+                    if latest != observed and _pool.apply(
+                        _read_selection, (source, count, page, selection_limit)
+                    ) != (total, ids):
+                        return SearchPage(total, ids, hydrated, lambda: False, check_source)
+                    return SearchPage(total, ids, hydrated, lambda: selection_version() == latest, check_source)
+
+                if not visibility:
+                    # The snapshot stands on its own. Fence only the live
+                    # page-membership check and response construction.
+                    observed = metadata_version()
 
                 # Compare access in a fresh transaction only when a writer
                 # committed. Two short checks tolerate another write during
@@ -215,7 +232,7 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
                         break
                     observed = latest
                     if _pool.apply(_read_visibility, (source, visibility)) != snapshot:
-                        return SearchPage(total, ids, lambda: False, check_source)
+                        return SearchPage(total, ids, hydrated, lambda: False, check_source)
 
                 # The handler refreshes the viewer and their materialized
                 # predicates after this point. Cover that read and serialization.
@@ -225,7 +242,7 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
                     return (observed == metadata_version()
                             and app_version == _data_version(conn, "app_settings"))
 
-                return SearchPage(total, ids, visibility_current, check_source)
+                return SearchPage(total, ids, hydrated, visibility_current, check_source)
             finally:
                 # Also check when an ATTACH or query fails during a replacement.
                 check_source()

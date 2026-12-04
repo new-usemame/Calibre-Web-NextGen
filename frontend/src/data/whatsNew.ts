@@ -81,7 +81,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       },
       {
         title: 'Trace Kobo annotation requests in the debug log',
-        body: 'When NextGen finds the book in your library, the debug log shows the Kobo’s annotation request, the response, and whether NextGen tried the Kobo Store.',
+        body: 'When NextGen finds the book in your library, the debug log records the Kobo’s annotation request and its HTTP status once a response is chosen.',
         category: 'Admin',
       },
       {

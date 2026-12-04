@@ -31,7 +31,7 @@ const objectInfo = (name: string, format: number, size: number, parent = 0) => c
   encodeMtpString(name), new Uint8Array([0, 0, 0]));
 
 /** A fake Kindle: root has /documents (handle 7) holding one stale copy of the book (handle 8). */
-function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: string; sendResult?: number; sendTidOffset?: number; failedUploadSize?: number; closeResult?: number; closeTidOffset?: number; extra?: Array<[number, { name: string; format: number; size: number; parent: number }]> } = {}) {
+function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: string; sendResult?: number; sendTidOffset?: number; failedUploadSize?: number; closeResult?: number; closeTidOffset?: number; staleSession?: boolean; extra?: Array<[number, { name: string; format: number; size: number; parent: number }]> } = {}) {
   const existingName = opts.existing ?? 'Dune - Frank Herbert.azw3';
   const objects = new Map<number, { name: string; format: number; size: number; parent: number }>([
     [7, { name: 'documents', format: 0x3001, size: 0, parent: 0 }],
@@ -39,7 +39,7 @@ function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: strin
     ...(opts.extra ?? []),
   ]);
   const queue: Uint8Array[] = [];
-  const log = { released: [] as number[], closed: false, deleted: [] as number[], uploaded: null as null | { name: string; bytes: Uint8Array; parent: number }, zlp: 0 };
+  const log = { allocations: 0, released: [] as number[], closed: false, deleted: [] as number[], uploaded: null as null | { name: string; bytes: Uint8Array; parent: number }, zlp: 0 };
   let pendingInfo: Uint8Array | null = null;
   let pendingParent = 0;
 
@@ -47,7 +47,7 @@ function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: strin
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
     const type = dv.getUint16(4, true), code = dv.getUint16(6, true), tid = dv.getUint32(8, true);
     const p0 = u8.length >= 16 ? dv.getUint32(12, true) : 0;
-    if (type === 2 && code === OP.SendObjectInfo) { pendingInfo = u8.slice(12); queue.push(container(3, 0x2001, tid, new Uint8Array(0), [0x10001, pendingParent, 99])); return; }
+    if (type === 2 && code === OP.SendObjectInfo) { log.allocations++; pendingInfo = u8.slice(12); queue.push(container(3, 0x2001, tid, new Uint8Array(0), [0x10001, pendingParent, 99])); return; }
     if (type === 2 && code === OP.SendObject) {
       const nameLen = pendingInfo![52];
       let name = '';
@@ -62,12 +62,13 @@ function fakeKindle(opts: { contents?: Map<number, Uint8Array>; existing?: strin
     }
     if (type !== 1) return;
     if (code === OP.SendObjectInfo) { pendingParent = dv.getUint32(16, true); return; }
-    if (code === OP.OpenSession) queue.push(container(3, 0x2001, tid));
+    if (code === OP.OpenSession) queue.push(container(3, opts.staleSession ? 0x201e : 0x2001, tid));
     else if (code === OP.CloseSession) queue.push(container(3, opts.closeResult ?? 0x2001, tid + (opts.closeTidOffset ?? 0)));
     else if (code === 0x1005) {
       const u64 = (n: number) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n), true); return b; };
       queue.push(container(2, code, tid, cat(new Uint8Array(6), u64(8_000_000_000), u64(5_000_000_000), le32(0), encodeMtpString('Internal Storage'), encodeMtpString(''))), container(3, 0x2001, tid));
     }
+    else if (code === OP.GetStorageIDs && opts.staleSession) queue.push(container(3, 0x2004, tid));
     else if (code === OP.GetStorageIDs) queue.push(container(2, code, tid, cat(le32(1, 0x10001))), container(3, 0x2001, tid));
     else if (code === OP.GetObjectHandles) {
       const parent = dv.getUint32(20, true);
@@ -326,6 +327,39 @@ test('a mismatched send response requires reconnect without deleting a partial o
   } finally {
     await reconnected.close();
   }
+});
+
+test('a send stops when the account loses access before the payload starts', async () => {
+  const { device, log } = fakeKindle();
+  const connection = await KindleConnection.open(device);
+  await assert.rejects(connection.send('Queued.azw3', new Uint8Array(4), undefined, async () => {
+    if (log.allocations) throw new Error('Kindle USB access changed.');
+  }), /access changed/);
+  assert.equal(log.uploaded, null);
+  await assert.rejects(connection.close(), /access changed/);
+  assert.equal(device.opened, false);
+});
+
+test('failed-send cleanup preserves a file that is complete when cleanup is permitted', async () => {
+  const { device, log, objects } = fakeKindle({ sendResult: 0x2002, failedUploadSize: 2 });
+  const connection = await KindleConnection.open(device);
+  try {
+    await assert.rejects(connection.send('Queued.azw3', new Uint8Array(4), undefined, async () => {
+      const file = objects.get(99);
+      if (file) file.size = 4;
+    }), /failed/);
+    assert.deepEqual(log.deleted, []);
+    assert.equal(objects.get(99)?.size, 4);
+  } finally {
+    await connection.close();
+  }
+});
+
+test('a Kindle that retains a broken session gives physical reconnect instructions', async () => {
+  const { device, log } = fakeKindle({ staleSession: true });
+  await assert.rejects(KindleConnection.open(device), /Unplug your Kindle/);
+  assert.equal(device.opened, false);
+  assert.deepEqual(log.released, [0]);
 });
 
 test('eject requires a successful acknowledgment for the same MTP transaction', async () => {

@@ -219,14 +219,23 @@ export class MtpSession {
     }
   }
 
-  private async write(u8: Uint8Array): Promise<void> {
+  private async write(u8: Uint8Array, assertCurrent?: () => void): Promise<void> {
     const CHUNK = 1 << 20;
+    const writeChecked = (packet: Uint8Array) => {
+      try {
+        assertCurrent?.();
+      } catch (error) {
+        this.transferFailure = error instanceof Error ? error : new MtpError('Kindle USB access changed.', 0);
+        throw this.transferFailure;
+      }
+      return this.writePacket(packet);
+    };
     for (let o = 0; o < u8.length; o += CHUNK) {
-      await this.writePacket(u8.subarray(o, o + CHUNK));
+      await writeChecked(u8.subarray(o, o + CHUNK));
     }
     // A transfer ending exactly on a packet boundary is closed with a zero-length packet.
     if (u8.length % this.iface.packetSize === 0) {
-      await this.writePacket(new Uint8Array(0));
+      await writeChecked(new Uint8Array(0));
     }
   }
 
@@ -277,11 +286,13 @@ export class MtpSession {
     return { type, code, payload };
   }
 
-  async transact(code: number, params: number[] = [], data?: Uint8Array): Promise<{ params: number[]; data: Uint8Array | null }> {
+  async transact(
+    code: number, params: number[] = [], data?: Uint8Array, assertCurrent?: () => void,
+  ): Promise<{ params: number[]; data: Uint8Array | null }> {
     if (this.transferFailure) throw this.transferFailure;
     const tid = this.sessionOpen ? ++this.transactionId : 0;
-    await this.write(this.container(1, code, tid, params));
-    if (data) await this.write(this.container(2, code, tid, [], data));
+    await this.write(this.container(1, code, tid, params), assertCurrent);
+    if (data) await this.write(this.container(2, code, tid, [], data), assertCurrent);
     let received: Uint8Array | null = null;
     for (;;) {
       const c = await this.readContainer(tid, code, received === null && READ_OPERATIONS.has(code));
@@ -290,7 +301,10 @@ export class MtpSession {
       } else {
         if (this.buffer.length) this.failTransfer('Unexpected data after MTP response');
         if (c.code !== RC_OK) {
-          const error = new MtpError(`MTP operation 0x${code.toString(16)} failed (0x${c.code.toString(16)})`, c.code);
+          const message = c.code === RC_INVALID_TRANSACTION_ID
+            ? 'Unplug your Kindle, plug it back in, and try again.'
+            : `MTP operation 0x${code.toString(16)} failed (0x${c.code.toString(16)})`;
+          const error = new MtpError(message, c.code);
           if (c.code === RC_INVALID_TRANSACTION_ID || (this.sessionOpen && c.code === RC_SESSION_NOT_OPEN)) {
             this.transferFailure = error;
           }
@@ -382,13 +396,13 @@ export class MtpSession {
     return r.data ?? new Uint8Array(0);
   }
 
-  async remove(handle: number): Promise<void> {
-    await this.transact(OP.DeleteObject, [handle, 0]);
+  async remove(handle: number, assertCurrent?: () => void): Promise<void> {
+    await this.transact(OP.DeleteObject, [handle, 0], undefined, assertCurrent);
   }
 
   async upload(
     storageId: number, parent: number, name: string, bytes: Uint8Array,
-    beforeMutation?: () => Promise<void>, existingHandles: readonly number[] = [],
+    beforeMutation?: () => Promise<void>, existingHandles: readonly number[] = [], assertCurrent?: () => void,
   ): Promise<void> {
     // A zero association selector enumerates the whole storage, including nested files.
     // Keep the destination listing too, even if the broader listing omitted a handle.
@@ -407,20 +421,27 @@ export class MtpSession {
     dv.setUint32(38, parent, true);
     info.set(fn, 52);
     await beforeMutation?.();
-    const allocation = await this.transact(OP.SendObjectInfo, [storageId, parent], info);
+    const allocation = await this.transact(OP.SendObjectInfo, [storageId, parent], info, assertCurrent);
     try {
-      await this.transact(OP.SendObject, [], bytes);
+      await beforeMutation?.();
+    } catch (error) {
+      // The allocation is pending. Release this session without sending any payload.
+      this.transferFailure = error instanceof Error ? error : new MtpError('Kindle USB access changed.', 0);
+      throw this.transferFailure;
+    }
+    try {
+      await this.transact(OP.SendObject, [], bytes, assertCurrent);
     } catch (error) {
       const [allocatedStorage, allocatedParent, handle] = allocation.params;
       if (this.sessionOpen && this.isUsable && error instanceof MtpError && error.code !== 0 && previous
           && allocation.params.length === 3 && allocatedStorage === storageId && allocatedParent === parent
           && handle !== 0 && handle !== ROOT_HANDLE && handle !== parent && !previous.has(handle)) {
         try {
+          await beforeMutation?.();
           const object = await this.objectInfo(handle);
           if (object.storageId === storageId && object.parent === parent && object.name === name
               && !object.isFolder && object.size !== 0xffffffff && object.size < bytes.length) {
-            await beforeMutation?.();
-            await this.remove(handle);
+            await this.remove(handle, assertCurrent);
           }
         } catch { /* The original send error is more useful than a failed cleanup. */ }
       }
@@ -592,6 +613,7 @@ export class KindleConnection {
   /** Write a book into documents/ without replacing any existing file or folder. */
   send(
     filename: string, bytes: Uint8Array, onPhase?: (phase: SendPhase) => void, checkAccess?: () => Promise<void>,
+    assertCurrent?: () => void,
   ): Promise<void> {
     return this.run(async () => {
       onPhase?.('sending');
@@ -608,7 +630,7 @@ export class KindleConnection {
       await this.session.upload(this.storage, this.docs, target, bytes, async () => {
         await checkAccess?.();
         if (this.closed || this.closing) throw new MtpError('The Kindle is no longer connected.', 0);
-      }, files.map((file) => file.handle));
+      }, files.map((file) => file.handle), assertCurrent);
     });
   }
 

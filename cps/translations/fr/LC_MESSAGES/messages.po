@@ -23185,3 +23185,7 @@ msgstr "Actualisation en cours…"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Débranchez votre Kindle, rebranchez-le, puis réessayez."

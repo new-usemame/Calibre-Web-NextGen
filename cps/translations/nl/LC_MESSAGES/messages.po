@@ -22177,3 +22177,7 @@ msgstr "Vernieuwen…"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Koppel je Kindle los, sluit hem weer aan en probeer het opnieuw."

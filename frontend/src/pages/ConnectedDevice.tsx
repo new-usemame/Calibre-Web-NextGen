@@ -113,7 +113,7 @@ export function ConnectedDevice({ id }: { id: string }) {
     return (
       <div className={styles.container}>
         <EmptyState icon={Usb} title={t('Device not connected')}
-          message={connectError ?? t('Plug in your device with a USB cable, unlock it, and connect it here.')}>
+          message={connectError ? t(connectError) : t('Plug in your device with a USB cable, unlock it, and connect it here.')}>
           {sources.map((source) => (
             <button key={source.kind} type="button" className={styles.primary} data-testid="device-connect"
               onClick={() => { void connectVia(source); }}>
@@ -142,8 +142,8 @@ export function ConnectedDevice({ id }: { id: string }) {
       <div className={styles.container}>
         <EmptyState icon={Usb}
           title={ejected ? t('{name} ejected', { name: device.name || device.label }) : t('No {name} connected', { name: device.label })}
-          message={device.error
-            ?? (ejected
+          message={device.error ? t(device.error)
+            : (ejected
               ? t('It is safe to unplug. Connect again to see its books.')
               : t('Plug in your {name} with a USB cable, unlock it, and connect it here.', { name: device.label }))}>
           <button type="button" className={styles.primary} onClick={() => { void device.connect().catch(() => undefined); }}

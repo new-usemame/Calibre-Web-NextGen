@@ -144,7 +144,7 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
   const drop = useCallback(async (id: string) => {
     const conn = connections.current.get(id);
     connections.current.delete(id);
-    patch(id, { entries: [], space: null });
+    patch(id, { entries: [], space: null, busy: null });
     if (conn) await releaseConnection(id, conn);
   }, [patch, releaseConnection]);
 
@@ -155,7 +155,7 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
     if (connections.current.has(id)) return id;
     if (attaching.current.has(id)) throw new Error('This Kindle is already connecting.');
     attaching.current.add(id);
-    patch(id, { status: 'connecting', error: null, name: device.productName || LABEL });
+    patch(id, { status: 'connecting', error: null, busy: null, name: device.productName || LABEL });
     try {
       // The old owner or a disconnect handler may still be releasing this USB device.
       const release = releasing.current.get(id);
@@ -260,11 +260,15 @@ export function useKindleDevices(ownerId: number | undefined): { devices: Connec
         throw new Error(`Could not download the Kindle book (${response.status}).`);
       }
       const bytes = new Uint8Array(await response.arrayBuffer());
+      const assertCurrent = () => {
+        if (activeAccess.current !== access) throw new Error('Kindle USB access changed.');
+        if (connections.current.get(id) !== conn) throw new Error('This Kindle has disconnected.');
+      };
       try {
         await conn.send(plan.filename, bytes, (p: SendPhase) => onPhase?.(p), async () => {
           await verifyAccess(access);
-          if (connections.current.get(id) !== conn) throw new Error('This Kindle has disconnected.');
-        });
+          assertCurrent();
+        }, assertCurrent);
       } catch (error) {
         if (conn.needsReconnect && activeAccess.current === access && connections.current.get(id) === conn) {
           await releaseConnection(id, conn);

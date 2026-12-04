@@ -66,7 +66,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       },
       {
         title: 'Give new OAuth users access to the Global Library',
-        body: 'Turn on Browse global library under the Generic OAuth default permissions. It takes effect when a user signs in and creates an account.',
+        body: 'Turn on Browse global library in Generic OAuth default permissions. If you configure OAuth through environment variables, add browse_global to GENERIC_OAUTH_DEFAULT_ROLE and restart. The default applies when a new account is created.',
         category: 'Admin',
       },
       {

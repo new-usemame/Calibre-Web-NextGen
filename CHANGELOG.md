@@ -41,6 +41,8 @@ is for things you can see or feel when running the app.
 
 ### Fixed
 
+- **An Amazon search refusal no longer prints a traceback in the debug log (#3038).** When Amazon or Amazon.co.jp answers with an error such as 503, the cover editor and metadata search still show the source as blocked. The cover picker, metadata search, and per-provider preview log one warning with the HTTP status and leave the search URL out of it.
+
 - **A metadata or cover source refusing a search no longer prints a traceback in the log (#3036).** When a source such as bol.com answers 403, the cover editor and metadata search still show it as blocked, but the log now carries only the one-line warning instead of a full gevent traceback.
 
 - **Filled 350 missing Slovak translations.** More screens and messages are available in Slovak.

@@ -1,7 +1,46 @@
 package.path = "../?.lua;" .. package.path
 -- The worker's memory guards: at most two children at once, a child past its
 -- deadline is killed, and a child runs with the garbage collector stopped.
-local ffi = require("ffi")
+local has_ffi, ffi = pcall(require, "ffi")
+if not has_ffi then
+    local fixture = dofile("fixtures/scheduled_worker.lua")
+    local Worker = require("cwng_network_worker")
+    fixture.launch_error = true
+    local failures = 0
+    for _ = 1, 3 do
+        Worker.start(function()
+            local ok = pcall(Worker.await, function() end)
+            if not ok then failures = failures + 1 end
+        end)()
+    end
+    assert(failures == 3 and fixture.holds == 0, "every failed launch releases its slot")
+    fixture.launch_error = false
+    local finished = 0
+    for index = 1, 5 do
+        Worker.start(function()
+            local result = Worker.await(function()
+                assert(not collectgarbage("isrunning"), "the child starts with GC stopped")
+                return index
+            end)
+            assert(result == index and not fixture.in_child)
+            finished = finished + 1
+        end)()
+    end
+    assert(fixture.active == 2 and fixture.holds == 5 and finished == 0)
+    fixture.runUntil(function() return finished == 5 end)
+    assert(fixture.peak == 2 and fixture.active == 0 and fixture.holds == 0)
+    fixture.stall_next = true
+    local outcome
+    Worker.start(function()
+        local ok, err = pcall(Worker.await, function() error("stalled child ran") end, 1)
+        outcome = not ok and tostring(err):find("timeout", 1, true)
+    end)()
+    fixture.now = fixture.now + 2
+    fixture.runUntil(function() return outcome ~= nil end)
+    assert(fixture.killed == 1 and fixture.active == 0 and fixture.holds == 0)
+    print("network_worker_limits scheduler tests passed")
+    return
+end
 ffi.cdef[[int fork(void); void _exit(int); int waitpid(int,int*,int); int usleep(unsigned int); int kill(int,int);]]
 local queue, holds = {}, 0
 package.loaded["ui/uimanager"] = {

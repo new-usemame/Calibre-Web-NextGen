@@ -1,3 +1,4 @@
+dofile("fixtures/inline_worker.lua")
 -- Behavioural coverage for Runtime:syncLibrary's paging.
 --
 -- The production runtime is loaded with KOReader's modules stubbed and a fake

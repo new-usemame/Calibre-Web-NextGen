@@ -27,11 +27,10 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from flask import Flask
-from flask_babel import Babel
 
 from cps import catalog_files, db
 from cps.catalog_files import catalog_open_watch_supported
+from tests.unit.value_map_world import app
 
 SCHEMA = """
 CREATE TABLE books (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT 'Unknown',
@@ -454,7 +453,7 @@ def test_watch_setup_permission_failure_keeps_library_readable(library, monkeypa
 
 @pytest.mark.parametrize("rename_target", [True, False], ids=["rename", "hardlink"])
 @pytest.mark.parametrize("trigger", ["monitor", "admin", "endpoint"])
-def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target, trigger, monkeypatch):
+def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target, trigger, monkeypatch, app):
     """Changing the attachment name must leave a live WAL with its owning handle."""
     from cps import admin
 
@@ -479,8 +478,6 @@ def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target
     monkeypatch.setattr(admin, "config", cls.config)
     monkeypatch.setattr(admin.ub, "app_DB_path", app_db)
     monkeypatch.setattr(admin.cli_param, "reconnect_enable", True)
-    app = Flask(__name__)
-    Babel(app)
 
     def reconnect():
         if trigger == "monitor":

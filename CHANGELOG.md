@@ -95,6 +95,8 @@ is for things you can see or feel when running the app.
   layout with `.cwng-app-shell`, `.cwng-app-body`, `.cwng-app-content`, and
   `.cwng-app-top-bar`.
 
+- **Corrected the instructions for switching back to Calibre-Web-Automated.** Back up the CWA volumes before switching so you can restore the original database and library if you return. (#3065)
+
 ## [v4.1.76] - 2026-11-28
 
 ### Added

@@ -104,6 +104,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         category: 'Admin',
       },
       {
+        title: 'Keep a way back to Calibre-Web-Automated',
+        body: 'The install guides explain what to back up before switching. To return to CWA, start the original image with restored copies of the pre-switch volumes.',
+        category: 'Admin',
+      },
+      {
         title: 'Keep folders that label incoming books',
         body: 'After ingest uses a folder to apply a tag or custom-column value, the folder stays ready for the next book.',
         category: 'Library',

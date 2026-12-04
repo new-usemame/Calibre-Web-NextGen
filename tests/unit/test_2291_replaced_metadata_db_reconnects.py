@@ -15,8 +15,11 @@ rsync/Syncthing do.
 """
 
 from contextlib import closing
+import ctypes
+import errno
 from importlib.util import module_from_spec, spec_from_file_location
 import os
+from pathlib import Path
 import shutil
 import sqlite3
 import time
@@ -24,7 +27,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cps import db
+from cps import catalog_files, db
 from cps.catalog_files import catalog_open_watch_supported
 
 SCHEMA = """
@@ -394,3 +397,53 @@ def test_invalidated_static_connection_reattaches_and_can_reconnect(library):
     _sync_over(lib, ["Replacement"])
     assert _next_request(cdb, app_db)
     assert _titles(cdb) == ["Replacement"]
+
+
+def test_replacing_the_symlink_target_adopts_the_new_catalog(library, monkeypatch):
+    folder, app_db, connection = library
+    folder = Path(folder)
+    original = folder / "metadata.db"
+    target = folder / "catalog.sqlite"
+    replacement = folder / "replacement.sqlite"
+    cls = type(connection)
+    cls.dispose()
+    if cls.engine is not None:
+        cls.engine.dispose()
+    original.rename(target)
+    original.symlink_to(target.name)
+    if catalog_files.catalog_open_watch_supported():
+        monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+    cls.setup_db(str(folder), app_db)
+    assert _titles(connection) == ["Existing Book"]
+    with closing(sqlite3.connect(target)) as old_reader:
+        old_reader.execute("PRAGMA journal_mode = WAL")
+        old_reader.execute("UPDATE books SET title = 'Uncheckpointed title'")
+        old_reader.commit()
+        old_reader.execute("BEGIN")
+        assert old_reader.execute("SELECT title FROM books").fetchone() == ("Uncheckpointed title",)
+        _write_library(replacement, ["Replacement"])
+        os.utime(replacement, (0, 0))
+        replacement.replace(target)
+        adopted = _next_request(connection, app_db)
+        if adopted:
+            assert _titles(connection) == ["Replacement"]
+    if not adopted:
+        assert _next_request(connection, app_db)
+    assert _titles(connection) == ["Replacement"]
+
+
+@pytest.mark.parametrize("desktop", ["true", "false"])
+def test_watch_setup_permission_failure_keeps_library_readable(library, monkeypatch, desktop):
+    folder, app_db, connection = library
+    cls = type(connection)
+
+    def deny_watch(*_):
+        ctypes.set_errno(errno.EACCES)
+        return -1
+
+    monkeypatch.setattr(catalog_files, "_inotify_functions", lambda: (lambda _: os.dup(0), deny_watch))
+    monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+    monkeypatch.setenv("DESKTOP_COMPAT_MODE", desktop)
+    cls.setup_db(folder, app_db)
+    assert _titles(connection) == ["Existing Book"]
+    assert "catalog_attachments" not in connection.session.connection().info

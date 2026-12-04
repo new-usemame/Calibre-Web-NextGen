@@ -1,9 +1,10 @@
 """Tie SQLite attachments to stable local paths during their open."""
 
 from collections import defaultdict
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager
 import ctypes
 from dataclasses import dataclass
+import errno
 from functools import lru_cache
 import os
 from pathlib import Path
@@ -13,6 +14,10 @@ import sys
 
 class CatalogOpenChanged(Exception):
     """The catalog file could not be identified throughout the open."""
+
+
+class CatalogWatchUnavailable(CatalogOpenChanged):
+    """A path watch could not be established before SQLite opened."""
 
 
 def file_identity(path):
@@ -97,12 +102,12 @@ def _check_path_events(fd, names_by_watch):
 def _watch_paths(files):
     functions = _inotify_functions()
     if functions is None:
-        raise CatalogOpenChanged("Catalog path watches are unavailable")
+        raise CatalogWatchUnavailable("Catalog path watches are unavailable")
     init, add = functions
     fd = init(os.O_NONBLOCK | os.O_CLOEXEC)
     if fd < 0:
         error = ctypes.get_errno()
-        raise CatalogOpenChanged(f"Could not start catalog path watch: {os.strerror(error)}")
+        raise CatalogWatchUnavailable(f"Could not start catalog path watch: {os.strerror(error)}")
     try:
         # Watch each directory entry in the resolved path. Watching just the
         # final directory misses a rename of an ancestor during ATTACH.
@@ -116,7 +121,10 @@ def _watch_paths(files):
             watch = add(fd, os.fsencode(directory), _ENTRY_CHANGED | _DIRECTORY_CHANGED | _WATCH_DIRECTORY)
             if watch < 0:
                 error = ctypes.get_errno()
-                raise CatalogOpenChanged(f"Could not watch catalog directory {directory}: {os.strerror(error)}")
+                message = f"Could not watch catalog directory {directory}: {os.strerror(error)}"
+                if error in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP):
+                    raise CatalogOpenChanged(message)
+                raise CatalogWatchUnavailable(message)
             names_by_watch[watch].update(entries[directory])
         try:
             yield
@@ -127,16 +135,23 @@ def _watch_paths(files):
 
 
 @contextmanager
-def guard_catalog_open(files, *, watch):
-    """Bracket SQLite's real pathname opens and validate before using them."""
-    with _watch_paths(files) if watch else nullcontext():
+def guard_catalog_open(files, *, watch, allow_unwatched=False):
+    """Bracket SQLite's pathname opens and report whether they were watched."""
+    with ExitStack() as watch_scope:
+        if watch:
+            try:
+                watch_scope.enter_context(_watch_paths(files))
+            except CatalogWatchUnavailable:
+                if not allow_unwatched:
+                    raise
+                watch = False
         for file in files:
             file.check()
             # SQLite must receive the same resolved path that was watched.
             if os.path.realpath(file.resolved) != file.resolved:
                 raise CatalogOpenChanged(f"Catalog path changed: {file.path}")
         try:
-            yield
+            yield watch
         finally:
             for file in files:
                 file.check()

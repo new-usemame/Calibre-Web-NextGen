@@ -899,8 +899,10 @@ function SecurityConfigForm() {
             <label className={styles.checkField}><input type="checkbox" checked={f.oauth.generic.require_group}
               onChange={(e) => setGen('require_group', e.target.checked)} /><span>{t('Require group membership')}</span></label>
           </div>
-          <div className={styles.newRow}>
-            <span className={styles.settingsHint} style={{ margin: 0, alignSelf: 'center' }}>{t('Default roles for new OAuth users:')}</span>
+          <div className={styles.newRow} role="group" aria-labelledby="generic-oauth-default-roles">
+            <span id="generic-oauth-default-roles" className={styles.settingsHint} style={{ gridColumn: '1 / -1', margin: 0 }}>
+              {t('Default roles for new OAuth users:')}
+            </span>
             {OAUTH_DEFAULT_ROLE_FIELDS.map(({ key, label }) => (
               <label key={key} className={styles.checkField}>
                 <input type="checkbox" checked={Boolean(f.oauth.generic.default_roles?.[key])}

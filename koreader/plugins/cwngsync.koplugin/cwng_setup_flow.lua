@@ -119,10 +119,9 @@ function SetupFlow:connectWith(config, how, on_done)
         if on_done then on_done(false, "unreachable") end
         return
     end
-    if self.isConfigured and self:isConfigured() then self:readPending() end
     if self.settings.server ~= config.server or self.settings.username ~= config.username
             or self.settings.password ~= config.password then
-        self:cancelPendingFlush()
+        self:prepareConnectionChange()
     end
     self.settings.server = config.server
     ServerCapabilities.remember(self.settings, body)
@@ -405,8 +404,7 @@ function SetupFlow:disconnect()
         UIManager:show(InfoMessage:new{ text = _("Could not restore your previous sleep screen. Try again."), timeout = 5 })
         return false
     end
-    if self:isConfigured() then self:readPending() end
-    self:cancelPendingFlush()
+    self:prepareConnectionChange()
     self.settings.password = nil
     self.settings.username = nil
     G_reader_settings:saveSetting(self.settings_key, self.settings)

@@ -5,6 +5,7 @@ local function stub()
         __call = function() return stub() end })
 end
 local data, hashed, file_reads, flushed = {}, {}, 0, 0
+local scheduled, online = {}, false
 local real_md5 = os.getenv('CWNG_REAL_MD5') == '1' and require('ffi/sha2').md5 or nil
 local function nameDigest(value) return real_md5 and real_md5(value) or ('hash<' .. value .. '>') end
 local reader_settings = {
@@ -28,7 +29,13 @@ env = setmetatable({
         elseif name == 'cwng_l10n' then return assert(loadfile('../cwng_l10n.lua', 't', env))()
         elseif name == 'cwng_auto_sync' then return assert(loadfile('../cwng_auto_sync.lua', 't', env))()
         elseif name == 'cwng_library_runtime' then return assert(loadfile('../cwng_library_runtime.lua', 't', env))()
-        elseif name == 'ui/network/manager' then return { isConnected = function() return false end }
+        elseif name == 'ui/network/manager' then return { isConnected = function() return online end }
+        elseif name == 'ui/uimanager' then
+            return {
+                show = function() end,
+                scheduleIn = function(_, _, task) scheduled[task] = true end,
+                unschedule = function(_, task) if task then scheduled[task] = nil end end,
+            }
         elseif name == 'optmath' then return { roundPercent = function(value) return value end }
         elseif name == 'libs/libkoreader-lfs' then return { attributes = function() return { size = 4096, modification = 1700000000 } end }
         elseif name == 'util' then return { partialMD5 = function(path)
@@ -37,6 +44,7 @@ env = setmetatable({
         end }
         elseif name == 'CWNGSyncClient' then
             return { new = function() return { authorize = function() return true, {} end } end }
+        elseif name == 'device_annotations' then return { getProvider = function() return nil end }
         elseif name == 'device_identity' then return { settle = function() end }
         elseif name == 'ffi/util' then return { template = function(value) return value end }
         end
@@ -46,6 +54,7 @@ env = setmetatable({
 local plugin = assert(loadfile('../main.lua', 't', env))()
 local function instance(settings, path)
     return setmetatable({ settings_key = 'cwngsync', settings = settings or {},
+        cancelSleepScreenSync = function() end,
         ui = { document = { file = path or '/books/Title - Author.epub' } },
         push_timestamp = 100, pull_timestamp = 100,
     }, { __index = plugin })
@@ -154,4 +163,36 @@ do
     reader:doLogin("reader", "synthetic")
     assert(reader.onCloseDocument == reader._onCloseDocument and reader.onPageUpdate == reader._onPageUpdate
         and reader.onSuspend == reader._onSuspend, "successful sign-in restores automatic capture")
+end
+
+-- Switching from an open book preserves the previous reader's latest page
+-- and starts the next connection without the previous reader's debounce.
+do
+    local reader = instance({ server = "https://reader.invalid", username = "first", password = "synthetic",
+        auto_sync = true }, "/books/Account switch.epub")
+    local page, online_passes = "page1", 0
+    reader.path = "."
+    reader.ui.document.info = { has_pages = false }
+    reader.ui.rolling = { getLastProgress = function() return page end, getLastPercent = function() return .2 end }
+    reader.restoreSleepScreen = function() return true end
+    reader.checkBuiltinProgressSync = function() end
+    reader.flushPending = function() online_passes = online_passes + 1 end
+    reader.cancelSleepScreenSync = function() end
+    reader.syncSleepScreen = function() end
+    reader.periodic_push_task = function() reader:queueOpenBook(false) end
+    online = true
+    reader:recordOpenedPosition()
+    reader:onDeviceOnline(true)
+    page = "page2"
+    reader:schedulePeriodicPush()
+    reader:logout()
+    assert(not scheduled[reader.periodic_push_task], "the outgoing account's capture timer is canceled")
+    reader:doLogin("second", "synthetic")
+    reader:onDeviceOnline()
+    assert(online_passes == 2, "the new connection is not debounced by the previous account")
+    local digest = reader:getDocumentDigest()
+    assert(not reader:readPending()[digest], "the new account has no outgoing progress from the previous reader")
+    reader.settings.username = "first"
+    assert(reader:readPending()[digest].progress == "page2", "the previous reader still owns the last page")
+    online = false
 end

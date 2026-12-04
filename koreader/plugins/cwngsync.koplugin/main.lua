@@ -115,6 +115,7 @@ function CWNGSync:init()
 
     -- Like AutoSuspend, we need an instance-specific task for scheduling/resource management reasons.
     self.periodic_push_task = function()
+        if not self.periodic_push_scheduled then return end
         self.periodic_push_scheduled = false
         self.page_update_counter = 0
         -- Position only; highlights go when the book is closed or the device
@@ -697,8 +698,7 @@ function CWNGSync:setServer(server)
     end
     if normalized == self.settings.server then return end
     if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
-    if self:isConfigured() then self:readPending() end -- bind legacy captures before switching
-    self:cancelPendingFlush()
+    self:prepareConnectionChange()
     self.settings.username, self.settings.password = nil, nil
     ServerCapabilities.remember(self.settings, nil)
     self.settings.server = normalized
@@ -837,8 +837,7 @@ function CWNGSync:doLogin(username, password, menu)
             return
         end
         if username ~= self.settings.username or password ~= self.settings.password then
-            if self:isConfigured() then self:readPending() end
-            self:cancelPendingFlush()
+            self:prepareConnectionChange()
         end
         self.settings.username = username
         self.settings.password = password
@@ -862,9 +861,8 @@ function CWNGSync:doLogin(username, password, menu)
 end
 
 function CWNGSync:logout(menu)
-    if self:isConfigured() then self:readPending() end
     if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
-    self:cancelPendingFlush()
+    self:prepareConnectionChange()
     self.settings.password = nil
     ServerCapabilities.remember(self.settings, nil)
     G_reader_settings:saveSetting(self.settings_key, self.settings)

@@ -467,6 +467,17 @@ function AutoSync:pauseAutomaticSync()
     self:cancelSleepScreenSync()
 end
 
+-- Preserve the outgoing reader's last change while its settings still own it.
+function AutoSync:prepareConnectionChange()
+    if self:isConfigured() then
+        if self.settings.auto_sync then self:recordOpenBook(true) end
+        self:readPending()
+    end
+    self:pauseAutomaticSync()
+    self:recordOpenedPosition()
+    self:recordOpenedAnnotations()
+end
+
 -- Checking the delivery queue scans the device and uploads its inventory.
 -- A tiny timestamp on disk shares the cooldown across book opens and restarts.
 function AutoSync:checkDeliveriesIfDue()

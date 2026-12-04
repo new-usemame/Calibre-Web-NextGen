@@ -87,7 +87,7 @@ local function newPlugin()
     local plugin = setmetatable({ settings = {}, device_id = "device", path = ".", settings_key = "cwngsync" },
         { __index = SetupFlow })
     function plugin:registerEvents() end
-    function plugin:cancelPendingFlush() end
+    function plugin:prepareConnectionChange() end
     function plugin:applyReaderDefaults() end
     function plugin:syncLibrary() end
     function plugin:login(_, callback) callback("reader", "secret") end

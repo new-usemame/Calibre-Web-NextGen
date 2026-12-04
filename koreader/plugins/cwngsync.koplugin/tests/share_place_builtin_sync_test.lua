@@ -103,7 +103,7 @@ for _, authenticate in ipairs({login,connect}) do
     local plugin={settings={server='https://cwng.invalid'},settings_key='cwngsync',path='..',
         checkBuiltinProgressSync=check,registerEvents=function() end,
         isConfigured=function(self) return self.settings.password ~= nil end,
-        readPending=function() end,cancelPendingFlush=function() end,
+        readPending=function() end,prepareConnectionChange=function() end,
         applyReaderDefaults=function() end,syncLibrary=function() end}
     for _, reply in ipairs({{share_place_gates=true},{share_place_gates=false},{},{share_place_gates='true'}}) do
         body=reply; authorized=true; saved=nil; guarded=nil

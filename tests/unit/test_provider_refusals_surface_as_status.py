@@ -239,6 +239,41 @@ def test_amazon_503_is_reported_as_blocked(monkeypatch):
     assert refused.value.status == "blocked"
 
 
+@pytest.mark.parametrize("module_name,class_name", [("amazon", "Amazon"), ("amazonjp", "AmazonJp")])
+@pytest.mark.parametrize("status,result_status", [(403, "blocked"), (429, "rate_limited"), (503, "blocked")])
+def test_amazon_refusal_logs_one_warning_and_no_traceback(
+    monkeypatch, caplog, module_name, class_name, status, result_status,
+):
+    from importlib import import_module
+
+    from cps.search_metadata import _classify_provider_failure
+    from cps.services import cover_picker
+
+    module = import_module(f"cps.metadata_provider.{module_name}")
+    cls = getattr(module, class_name)
+    monkeypatch.setattr(cls.session, "get", _raise(_http_error(status)))
+    provider = cls()
+    provider.active = True
+
+    with caplog.at_level(logging.DEBUG):
+        candidates, statuses = cover_picker.gather_cover_candidates(
+            providers=[provider], query="dune", static_cover="", locale="en",
+            classify_failure=_classify_provider_failure,
+        )
+
+    assert candidates == []
+    assert [outcome.status for outcome in statuses] == [result_status]
+    refusal_logs = [
+        entry for entry in caplog.records
+        if entry.levelno >= logging.WARNING and entry.name in {module.log.name, cover_picker.log.name}
+    ]
+    assert len(refusal_logs) == 1
+    assert class_name in refusal_logs[0].getMessage()
+    assert f"HTTP {status}" in refusal_logs[0].getMessage()
+    assert not refusal_logs[0].exc_info
+    assert "for url:" not in caplog.text
+
+
 def test_classifier_passes_a_refusal_through_unchanged():
     from cps.search_metadata import _classify_provider_failure
     from cps.services.Metadata import ProviderRefused

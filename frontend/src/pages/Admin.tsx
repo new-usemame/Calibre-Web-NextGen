@@ -26,7 +26,7 @@ import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
 import styles from './Admin.module.css';
 
 // Default-role checkboxes auto-granted to new OAuth users. Keys MUST match
-// _OAUTH_DEFAULT_ROLE_BITS in cps/api/admin_security.py.
+// ADMIN_DEFAULT_ROLE_BITS in cps/oauth_config.py.
 const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'download', label: 'Download' },
   { key: 'viewer', label: 'View' },
@@ -35,6 +35,7 @@ const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'delete', label: 'Delete books' },
   { key: 'passwd', label: 'Change password' },
   { key: 'edit_shelf', label: 'Edit public shelves' },
+  { key: 'browse_global', label: 'Browse global library' },
 ];
 
 // Order + labels for the role toggles shown per user.

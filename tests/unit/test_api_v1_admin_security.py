@@ -38,7 +38,7 @@ def _fake_config(**over):
     """A config stand-in carrying every attribute _security_payload reads, with a
     secret bind password + a value for each scalar."""
     base = dict(
-        config_login_type=0,
+        config_login_type=0, config_default_role=0,
         config_ldap_provider_url="ldap.example.org", config_ldap_port=389,
         config_ldap_encryption=0, config_ldap_authentication=2,
         config_ldap_serv_username="cn=admin,dc=example,dc=org",
@@ -252,8 +252,27 @@ def test_get_exposes_oauth_group_access_fields():
     assert g["default_roles"]["upload"] is False
 
 
+@pytest.mark.parametrize(
+    ("provider_role", "allowed"),
+    [(None, True), (0, False), (constants.ROLE_BROWSE_GLOBAL, True)],
+)
+def test_generic_security_get_reports_global_library_default(provider_role, allowed):
+    from cps.api import admin_security as mod
+    from cps.api import admin as admin_mod
+
+    row = _fake_generic_row()
+    row.oauth_default_role = provider_role
+    with _ctx(), patch.object(admin_mod, "current_user", _admin()), \
+         patch.object(mod, "config", _fake_config(config_default_role=constants.ROLE_BROWSE_GLOBAL)), \
+         patch.object(mod, "_generic_oauth_row", lambda: row), \
+         patch.object(mod, "_builtin_oauth_rows", _fake_builtin_rows):
+        response = inspect.unwrap(mod.admin_get_security)()
+    assert response.get_json()["oauth"]["generic"]["default_roles"]["browse_global"] is allowed
+
+
 @pytest.mark.unit
-def test_post_oauth_preserves_group_access_fields(monkeypatch):
+@pytest.mark.parametrize("browse_selection", [True, False, None])
+def test_post_oauth_preserves_group_access_fields(browse_selection):
     """REGRESSION (#494/#495 merge): the SPA OAuth save must forward the group-
     access fields into to_save, otherwise the legacy helper resets them — silently
     disabling require_group (a security control) and clearing allowed groups."""
@@ -265,13 +284,18 @@ def test_post_oauth_preserves_group_access_fields(monkeypatch):
         captured.update(to_save)
         return (False, None)
 
+    provider = _fake_generic_row()
+    provider.oauth_default_role |= constants.ROLE_BROWSE_GLOBAL
+    roles = {"download": True, "edit": True}
+    if browse_selection is not None:
+        roles["browse_global"] = browse_selection
     body = {"login_type": 2, "oauth": {"generic": {
         "client_id": "cid", "require_group": True, "allowed_groups": "g1, g2",
-        "group_claim": "roles", "default_roles": {"download": True, "edit": True}}}}
+        "group_claim": "roles", "default_roles": roles}}}
     with _ctx(method="POST", body=body):
         with patch.object(admin_mod, "current_user", _admin()), \
              patch.object(mod, "config", _fake_config(config_login_type=2)), \
-             patch.object(mod, "_generic_oauth_row", _fake_generic_row), \
+             patch.object(mod, "_generic_oauth_row", lambda: provider), \
              patch.object(mod, "_builtin_oauth_rows", _fake_builtin_rows), \
              patch.object(mod, "_configuration_oauth_helper", fake_oauth_helper), \
              patch.object(mod, "_config_int", lambda *a, **k: False), \
@@ -284,6 +308,9 @@ def test_post_oauth_preserves_group_access_fields(monkeypatch):
     assert captured.get("config_generic_oauth_require_group") == "on"          # checkbox present = true
     assert captured.get("config_generic_oauth_default_download_role") == "on"
     assert captured.get("config_generic_oauth_default_edit_role") == "on"
+    assert captured.get("config_generic_oauth_default_browse_global_role") == (
+        None if browse_selection is False else "on"
+    )
     assert "config_generic_oauth_default_upload_role" not in captured          # unchecked = absent
     # built-in github/google keys supplied (preserved current values) so the
     # legacy helper doesn't KeyError on config_<id>_oauth_client_id.

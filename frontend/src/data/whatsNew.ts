@@ -65,6 +65,40 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         category: 'Reading',
       },
       {
+        title: 'Open the web reader from a book cover',
+        body: 'Hover over a cover or focus it with the keyboard to get Read now. On a touchscreen, open the cover’s actions menu.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Sync new OPDS shelf books in KOReader',
+        body: 'Add ?sort=new to your regular shelf’s OPDS URL. Newly added or re-added books appear first, so KOReader can pick them up in a normal sync.',
+        category: 'Sync',
+        link: { to: '/shelves', label: 'Open your shelves' },
+      },
+      {
+        title: 'See your series covers in the grid',
+        body: 'The Series grid uses the first book with a cover in each series that you can see.',
+        category: 'Library',
+      },
+      {
+        title: 'Find the Kobo sync setting during pairing',
+        body: 'If Kobo sync is off, administrators can open Basic settings from the pairing screen. Other readers see who can enable it.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Copy a book’s UUID',
+        body: 'Open the book’s details and select Copy next to the UUID when the book has one.',
+        category: 'Library',
+      },
+      {
+        title: 'Apply custom CSS to the new interface',
+        body: 'Custom CSS from Admin → Display now applies in the new interface. The release notes list the selectors for the page layout.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
         title: 'Give new OAuth users access to the Global Library',
         body: 'Turn on Browse global library in Generic OAuth default permissions. If you configure OAuth through environment variables, add browse_global to GENERIC_OAUTH_DEFAULT_ROLE and restart. The default applies when a new account is created.',
         category: 'Admin',

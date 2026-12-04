@@ -33,6 +33,18 @@ is for things you can see or feel when running the app.
 
 - **Kobo annotation GETs are now traced at DEBUG (#3035).** When an authenticated request finds the book in the live library, CWNG logs that it arrived. When CWNG chooses a response, it logs the HTTP status and whether it tried Kobo Reading Services. The `sticky` field records whether CWNG previously established authority over the annotation set.
 
+- **Put recently added shelf books first in OPDS.** Add `?sort=new` to a regular shelf’s feed URL so KOReader’s incremental sync can pick up new additions. The default feed keeps the shelf’s manual order. Reported by @TheRealBomber. (#2782)
+
+- **Open the web reader directly from a book cover in the new UI (#757).**
+  The Read now button appears on hover or keyboard focus. On touch devices,
+  Read now is available from the cover's actions menu.
+
+- **Copy a book's UUID from its details in the new UI (#2150).** The action
+  appears alongside the identifiers when the book has a UUID.
+
+- **The new UI's Series grid shows cover art (#1765).** Each series uses the
+  first book with a cover in the reader's visible library, in series order.
+
 ### Changed
 
 - **Support pack and debug pack downloads now carry a date and time in their file name.** For example `20261120-021637Z-Calibre-Web-NextGen-support-pack.zip`, stamped in UTC with the time first so a folder sorts by date, so several packs from the same instance can be told apart in a Downloads folder or an issue (#2728).
@@ -74,6 +86,14 @@ is for things you can see or feel when running the app.
 - **The new UI’s Help menu has "Get Support Pack".** While the pack builds, the menu stays open, shows a spinner and "Preparing the pack…", ignores further clicks until the download starts, then confirms it, and explains if the server is busy, the build fails, or it takes too long. The messages are translated (French and Dutch included) and shared with the classic Admin page (#2728).
 
 - **Generic OAuth can grant new accounts access to browse the Global Library (#3073).** Enable **Browse global library** in Generic OAuth default permissions. For an environment-managed provider, add `browse_global` to `GENERIC_OAUTH_DEFAULT_ROLE` and restart. Existing accounts keep their current permissions.
+
+- **Kobo pairing in the new UI explains how to enable disabled Kobo sync (#1040).**
+  Administrators get a direct link to the setting in Basic settings, and other
+  readers are told to contact an administrator.
+
+- **Custom CSS from Admin → Display applies to the new UI (#2263).** Target the
+  layout with `.cwng-app-shell`, `.cwng-app-body`, `.cwng-app-content`, and
+  `.cwng-app-top-bar`.
 
 ## [v4.1.76] - 2026-11-28
 

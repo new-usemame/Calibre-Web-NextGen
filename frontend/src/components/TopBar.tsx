@@ -364,7 +364,7 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
     });
   };
   return (
-    <header className={styles.bar}>
+    <header className={`${styles.bar} cwng-app-top-bar`}>
       <div className={styles.left}>
         {onMenu && (
           <button className={styles.menuBtn} onClick={onMenu} aria-label={t('Open navigation')}>

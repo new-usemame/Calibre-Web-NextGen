@@ -1,3 +1,4 @@
+dofile("fixtures/inline_worker.lua")
 -- Exercise the production HTTP transport, including bounded chunks rather
 -- than trusting Content-Length and no redirects carrying Basic credentials.
 package.path="../?.lua;"..package.path

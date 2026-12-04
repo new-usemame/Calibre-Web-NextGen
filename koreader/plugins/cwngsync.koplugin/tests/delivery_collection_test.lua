@@ -54,6 +54,7 @@ local function newHarness(options)
     local wait_for_network = options.wait_for_network or false
     local client = {}
     local env = {
+        Worker = {start = function(fn) return fn end},
         type = type,
         tostring = tostring,
         pcall = pcall,

@@ -1,3 +1,4 @@
+local Worker = require("cwng_network_worker")
 local BookList = require("ui/widget/booklist")
 local ConfirmBox = require("ui/widget/confirmbox")
 local Delivery = require("delivery")
@@ -1527,7 +1528,7 @@ function CWNGSync:collectDeliveries(
         self.device_id,
         free_space,
         total_space,
-        function(ok, body, reason)
+        Worker.start(function(ok, body, reason)
             if not ok or type(body) ~= "table" then
                 logger.warn("CWNGSync: delivery claim failed", reason or "unknown error")
                 if interactive then
@@ -1639,9 +1640,7 @@ function CWNGSync:collectDeliveries(
                     self:clearDeliveryReceipt(delivery.id)
                     logger.info("CWNGSync: queued book installed", installed.lpath)
                     if remaining > 1 then
-                        -- Not nextTick: as with deletions, each claim and
-                        -- download blocks, and a chain of tasks due at once
-                        -- holds the screen until the last book (#2329).
+                        -- Yield between installs so input can run.
                         UIManager:scheduleIn(0.5, function()
                             self:collectDeliveries(
                                 interactive, false, remaining - 1, collected + 1,
@@ -1657,7 +1656,7 @@ function CWNGSync:collectDeliveries(
                         releaseCollection()
                     end
                 end)
-        end)
+        end))
 end
 
 function CWNGSync:refreshLibraryViews(changed_files)

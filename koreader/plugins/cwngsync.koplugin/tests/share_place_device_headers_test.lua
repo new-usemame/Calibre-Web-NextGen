@@ -1,3 +1,4 @@
+dofile("fixtures/inline_worker.lua")
 package.path = table.concat({
     "./?.lua",
     "../?.lua",

@@ -1,4 +1,4 @@
-local UIManager = require("ui/uimanager")
+local Worker = require("cwng_network_worker")
 local logger = require("logger")
 local socketutil = require("socketutil")
 local _ = require("cwng_l10n")
@@ -183,32 +183,7 @@ function CWNGSyncClient:init()
         if args.device_id then req.headers["X-CWNG-Device-ID"] = args.device_id end
         if args.device then req.headers["X-CWNG-Device-Name"] = args.device end
     end
-    package.loaded["Spore.Middleware.AsyncHTTP"] = {}
-    require("Spore.Middleware.AsyncHTTP").call = function(args, req)
-        -- disable async http if Turbo looper is missing
-        if not UIManager.looper then return end
-        req:finalize()
-        local result
-        require("httpclient"):new():request({
-            url = req.url,
-            method = req.method,
-            body = req.env.spore.payload,
-            on_headers = function(headers)
-                for header, value in pairs(req.headers) do
-                    if type(header) == "string" then
-                        headers:add(header, value)
-                    end
-                end
-            end,
-        }, function(res)
-            result = res
-            -- Turbo HTTP client uses code instead of status
-            -- change to status so that Spore can understand
-            result.status = res.code
-            coroutine.resume(args.thread)
-        end)
-        return coroutine.create(function() coroutine.yield(result) end)
-    end
+
 end
 
 function CWNGSyncClient:authorize(username, password)
@@ -235,21 +210,19 @@ function CWNGSyncClient:authorize(username, password)
 end
 
 local function performRequest(self, operation, timeouts, callback, label, inline)
-    socketutil:set_timeout(timeouts[1], timeouts[2])
-    if inline then
-        -- Suspend and Wi-Fi teardown need the reply before the event returns.
-        local ok, res = pcall(operation)
+    local function request()
+        socketutil:set_timeout(timeouts[1], timeouts[2])
+        local ok, response = pcall(operation)
         socketutil:reset_timeout()
-        return finish(callback, ok, res, label)
+        if not ok then return { failure = describeFailure(response) } end
+        return { status = response.status, body = response.body }
     end
-    local co = coroutine.create(function()
-        local ok, res = pcall(operation)
-        finish(callback, ok, res, label)
-    end)
-    self.client:enable("AsyncHTTP", { thread = co })
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    local function complete(ok, response)
+        if ok and response.failure then finish(callback, false, response.failure, label)
+        else finish(callback, ok, response, label) end
+    end
+    if inline then return complete(pcall(request)) end
+    Worker.start(function() complete(pcall(Worker.await, request)) end)()
 end
 
 function CWNGSyncClient:update_progress(
@@ -321,23 +294,15 @@ function CWNGSyncClient:report_inventory(
         username = username,
         password = password,
     })
-    socketutil:set_timeout(INVENTORY_TIMEOUTS[1], INVENTORY_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:report_inventory({
-                device = device,
-                device_id = device_id,
-                inventory = inventory,
-                free_space = free_space,
-                total_space = total_space,
-            })
-        end)
-        finish(callback, ok, res, "CWNGSyncClient:report_inventory")
-    end)
-    self.client:enable("AsyncHTTP", {thread = co})
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, function()
+        return self.client:report_inventory({
+            device = device,
+            device_id = device_id,
+            inventory = inventory,
+            free_space = free_space,
+            total_space = total_space,
+        })
+    end, INVENTORY_TIMEOUTS, callback, "CWNGSyncClient:report_inventory")
 end
 
 function CWNGSyncClient:claim_delivery(
@@ -349,22 +314,14 @@ function CWNGSyncClient:claim_delivery(
         username = username,
         password = password,
     })
-    socketutil:set_timeout(INVENTORY_TIMEOUTS[1], INVENTORY_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:claim_delivery({
-                device = device,
-                device_id = device_id,
-                free_space = free_space,
-                total_space = total_space,
-            })
-        end)
-        finish(callback, ok, res, "CWNGSyncClient:claim_delivery")
-    end)
-    self.client:enable("AsyncHTTP", {thread = co})
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, function()
+        return self.client:claim_delivery({
+            device = device,
+            device_id = device_id,
+            free_space = free_space,
+            total_space = total_space,
+        })
+    end, INVENTORY_TIMEOUTS, callback, "CWNGSyncClient:claim_delivery")
 end
 
 local function jsonRequest(self, operation, username, password, callback, label, device, device_id, inline)
@@ -449,26 +406,18 @@ function CWNGSyncClient:complete_delivery(
         username = username,
         password = password,
     })
-    socketutil:set_timeout(INVENTORY_TIMEOUTS[1], INVENTORY_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:complete_delivery({
-                device = device,
-                device_id = device_id,
-                delivery_id = delivery_id,
-                claim_token = claim_token,
-                lpath = lpath,
-                checksum = checksum,
-                size = size,
-                mtime = mtime,
-            })
-        end)
-        finish(callback, ok, res, "CWNGSyncClient:complete_delivery")
-    end)
-    self.client:enable("AsyncHTTP", {thread = co})
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, function()
+        return self.client:complete_delivery({
+            device = device,
+            device_id = device_id,
+            delivery_id = delivery_id,
+            claim_token = claim_token,
+            lpath = lpath,
+            checksum = checksum,
+            size = size,
+            mtime = mtime,
+        })
+    end, INVENTORY_TIMEOUTS, callback, "CWNGSyncClient:complete_delivery")
 end
 
 local function responseHeader(headers, wanted)
@@ -550,23 +499,15 @@ function CWNGSyncClient:get_library(
     self.client:enable("GinClient")
     self.client:enable("CWNGSyncAuth", { username = username, password = password })
     self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
-    socketutil:set_timeout(timeouts[1], timeouts[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:get_library({
-                device = device,
-                device_id = device_id,
-                cursor = cursor,
-                limit = limit,
-                if_revision = if_revision,
-            })
-        end)
-        finish(callback, ok, res, "CWNGSyncClient:get_library")
-    end)
-    self.client:enable("AsyncHTTP", { thread = co })
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, function()
+        return self.client:get_library({
+            device = device,
+            device_id = device_id,
+            cursor = cursor,
+            limit = limit,
+            if_revision = if_revision,
+        })
+    end, timeouts, callback, "CWNGSyncClient:get_library")
 end
 
 function CWNGSyncClient:update_read_status(
@@ -588,15 +529,7 @@ local function publicJsonRequest(self, operation, callback, label)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
-    socketutil:set_timeout(AUTH_TIMEOUTS[1], AUTH_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(operation)
-        finish(callback, ok, res, label)
-    end)
-    self.client:enable("AsyncHTTP", { thread = co })
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, operation, AUTH_TIMEOUTS, callback, label)
 end
 
 function CWNGSyncClient:pair_start(device, device_id, callback)
@@ -765,19 +698,11 @@ function CWNGSyncClient:pull_annotations(username, password, document, device, d
         password = password,
     })
     self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
-    socketutil:set_timeout(ANNOTATION_TIMEOUTS[1], ANNOTATION_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:pull_annotations({
-                document = document,
-            })
-        end)
-        finish(callback, ok, res, "CWNGSyncClient:pull_annotations")
-    end)
-    self.client:enable("AsyncHTTP", {thread = co})
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+    performRequest(self, function()
+        return self.client:pull_annotations({
+            document = document,
+        })
+    end, ANNOTATION_TIMEOUTS, callback, "CWNGSyncClient:pull_annotations")
 end
 
 -- Phase 2: push annotations for a document (device -> server).
@@ -811,24 +736,38 @@ function CWNGSyncClient:push_annotations(username, password, document, annotatio
         username = username,
         password = password,
     })
-    socketutil:set_timeout(ANNOTATION_TIMEOUTS[1], ANNOTATION_TIMEOUTS[2])
-    local co = coroutine.create(function()
-        local ok, res = pcall(function()
-            return self.client:push_annotations({
-                document = document,
-                annotations = annotations,
-                deleted = (deleted and #deleted > 0) and deleted or nil,
-                delete_source = (deleted and #deleted > 0) and "koreader" or nil,
-                device = device,
-                device_id = device_id,
-            })
+    performRequest(self, function()
+        return self.client:push_annotations({
+            document = document,
+            annotations = annotations,
+            deleted = (deleted and #deleted > 0) and deleted or nil,
+            delete_source = (deleted and #deleted > 0) and "koreader" or nil,
+            device = device,
+            device_id = device_id,
+        })
+    end, ANNOTATION_TIMEOUTS, callback, "CWNGSyncClient:push_annotations")
+end
+
+local inflight_files = {}
+local function offload(name, method)
+    return function(self, ...)
+        local args = { n = select("#", ...), ... }
+        local path = (name == "download_file" or name == "download_delivery") and args[6]
+        if path and inflight_files[path] then return false, nil, nil, "download already in progress" end
+        if path then inflight_files[path] = true end
+        local ran, ok, body, detail, reason, status = pcall(Worker.await, function()
+            return method(self, unpack(args, 1, args.n))
         end)
-        finish(callback, ok, res, "CWNGSyncClient:push_annotations")
-    end)
-    self.client:enable("AsyncHTTP", {thread = co})
-    coroutine.resume(co)
-    if UIManager.looper then UIManager:setInputTimeout() end
-    socketutil:reset_timeout()
+        if path then inflight_files[path] = nil end
+        if not ran then
+            if path then return false, nil, nil, "background download failed" end
+            return false, nil, "background request failed"
+        end
+        return ok, body, detail, reason, status
+    end
+end
+for _, name in ipairs({ "download_delivery", "download_file" }) do
+    CWNGSyncClient[name] = offload(name, CWNGSyncClient[name])
 end
 
 return CWNGSyncClient

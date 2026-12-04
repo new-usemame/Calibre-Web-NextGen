@@ -1,3 +1,4 @@
+local Worker = require("cwng_network_worker")
 --[[
 Runtime half of the CWNG library folder. library.lua decides what the folder
 must hold; this file talks to the server and the disk, and is mixed into the
@@ -902,13 +903,13 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
     end
     -- As with the list's callback: an error in a step ends the sync rather
     -- than leaving it marked as running for good.
-    step = function()
+    step = Worker.start(function()
         local ran, err = pcall(stepOnce)
         if not ran then
             logger.warn("CWNGSync: library sync failed", err)
             done(false, _("something went wrong while updating the library"))
         end
-    end
+    end)
     step()
 end
 
@@ -1163,7 +1164,7 @@ function Runtime:openLibraryPlaceholder(file, open_real)
         return false
     end
     local title = manifestTitle(state, book_id, file)
-    NetworkMgr:runWhenConnected(function()
+    NetworkMgr:runWhenConnected(Worker.start(function()
         local message = InfoMessage:new{ text = T(_("Downloading %1…"), title) }
         UIManager:show(message)
         UIManager:forceRePaint()
@@ -1181,7 +1182,7 @@ function Runtime:openLibraryPlaceholder(file, open_real)
                     title, require("CWNGSyncClient").plainReason(reason)),
             })
         end
-    end)
+    end))
     return true
 end
 
@@ -1242,7 +1243,7 @@ function Runtime:rescueOpenedPlaceholder()
     local ui = self.ui
     UIManager:nextTick(function()
         ui:onClose()
-        NetworkMgr:runWhenConnected(function()
+        NetworkMgr:runWhenConnected(Worker.start(function()
             local message = InfoMessage:new{ text = T(_("Downloading %1…"), title) }
             UIManager:show(message)
             UIManager:forceRePaint()
@@ -1257,7 +1258,7 @@ function Runtime:rescueOpenedPlaceholder()
                     text = T(_("Could not download %1.\n\n%2"), title, require("CWNGSyncClient").plainReason(reason)),
                 })
             end
-        end)
+        end))
     end)
     return true
 end

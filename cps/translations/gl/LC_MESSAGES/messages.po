@@ -2849,6 +2849,11 @@ msgstr ""
 msgid "Manual (drag below)"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2866,6 +2871,25 @@ msgid ""
 "allow MOBI. Normal conversion settings apply; without conversion, MOBI can "
 "be downloaded but cannot be opened in the web reader. Download clients have "
 "a separate format opt-in."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7580,6 +7604,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Generating…"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13714,21 +13742,17 @@ msgid ""
 msgstr ""
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr ""
-
-#: cps/templates/admin.html
-msgid ""
-"Full unredacted pack. Admin/private use only — contains secrets and IPs."
-msgstr ""
+msgid "View Logs"
+msgstr "Ver arquivos de rexistro"
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "Descargar o paquete de depuración"
 
 #: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Ver arquivos de rexistro"
+msgid ""
+"Full unredacted pack. Admin/private use only — contains secrets and IPs."
+msgstr ""
 
 #: cps/templates/admin.html
 msgid "Restart"

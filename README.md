@@ -738,6 +738,7 @@ Almost always one of these:
 2. A Kobo account is signed in and **Proxy unknown requests to Kobo Store** is off, so the device's store calls get an empty response mid-sync. Turn that setting on, or sign out of the Kobo account on the device.
 3. Behind a reverse proxy, the proxy can't reach the container. Confirm the proxy target is `http://<host>:8083` and the certificate is valid.
 4. nginx is dropping the sync response because its default buffers are too small for Kobo's library-sync headers. The CWNG log shows the request arriving and nothing else; the nginx error log shows `upstream sent too big header`. Raise the buffers as shown in [nginx buffer sizes](#nginx-buffer-sizes).
+5. The HTTPS endpoint requires TLS 1.3. If an older Kobo such as the Glo HD can't sync, check the minimum TLS version on your reverse proxy or CDN. Allowing TLS 1.2 fixed sync on a Glo HD behind Cloudflare.
 
 ### "Database is locked" / app frozen
 
@@ -791,35 +792,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| German (`de`) | `████████████████████` 100% | 4427/4429 | 0 |
-| Slovak (`sk`) | `████████████████████` 100% | 4428/4429 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4429 | 1 |
-| French (`fr`) | `████████████████████` 99% | 4367/4429 | 1 |
-| Russian (`ru`) | `██████████████████░░` 92% | 4082/4429 | 0 |
-| ca (`ca`) | `██████████████████░░` 92% | 4082/4429 | 0 |
-| Dutch (`nl`) | `███████████████░░░░░` 77% | 3398/4429 | 280 |
-| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4429 | 0 |
-| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4429 | 0 |
-| Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4429 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4429 | 171 |
-| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4429 | 0 |
-| Portuguese (`pt`) | `████████░░░░░░░░░░░░` 40% | 1790/4429 | 338 |
-| Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4429 | 118 |
-| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4429 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4429 | 296 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4429 | 233 |
-| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4429 | 301 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4429 | 255 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4429 | 341 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4429 | 342 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4429 | 380 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 12% | 509/4429 | 389 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4429 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4429 | 416 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4429 | 337 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4429 | 370 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4429 | 368 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4429 | 329 |
+| Slovak (`sk`) | `████████████████████` 100% | 4428/4434 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4434 | 1 |
+| German (`de`) | `████████████████████` 100% | 4427/4434 | 0 |
+| French (`fr`) | `████████████████████` 99% | 4372/4434 | 1 |
+| Russian (`ru`) | `██████████████████░░` 92% | 4082/4434 | 0 |
+| ca (`ca`) | `██████████████████░░` 92% | 4082/4434 | 0 |
+| Dutch (`nl`) | `███████████████░░░░░` 77% | 3404/4434 | 280 |
+| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4434 | 0 |
+| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4434 | 0 |
+| Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4434 | 0 |
+| Portuguese (`pt`) | `██████████████░░░░░░` 68% | 3027/4434 | 338 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4434 | 171 |
+| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4434 | 0 |
+| Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4434 | 118 |
+| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4434 | 1 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4434 | 296 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4434 | 233 |
+| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4434 | 301 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4434 | 255 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4434 | 341 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4434 | 342 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4434 | 380 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 12% | 509/4434 | 389 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4434 | 356 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4434 | 416 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4434 | 337 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4434 | 370 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4434 | 368 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4434 | 329 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

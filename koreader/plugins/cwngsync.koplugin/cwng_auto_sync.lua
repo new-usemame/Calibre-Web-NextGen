@@ -184,18 +184,22 @@ function AutoSync:recordOpenBook(with_annotations, explicit)
     end
     local queue = self:readPending()
     entry.owner = self:accountOwner()
+    if self.pending_pull and self.pending_pull.document == entry.document then
+        entry.awaiting_pull = true
+        entry.pull_baseline = self.pending_pull.baseline
+    end
     Pending.record(queue, entry)
     self:writePending(queue)
     return true, nil, entry.document
 end
 
 -- Capture and deliver during normal use or on an explicit push.
-function AutoSync:queueOpenBook(with_annotations, on_done, explicit)
+function AutoSync:queueOpenBook(with_annotations, on_done, explicit, retry_held)
     local captured, reason = self:recordOpenBook(with_annotations, explicit)
     if reason then
         if on_done then on_done(false, reason) end
     elseif NetworkMgr:isConnected() then
-        self:flushPending(on_done)
+        self:flushPending(on_done, retry_held or (self.pending_pull and self.pending_pull.failed))
     elseif on_done then
         if captured then on_done(false, "offline") else on_done(true) end
     end
@@ -258,7 +262,7 @@ end
 -- since), then read status, then highlights. The inline path only sends the
 -- reading fields that can be settled before the event returns.
 function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
-    local s = self.settings
+    local s = {username = self.settings.username, password = self.settings.password}
     local steps = {}
     local settled = {}
     local function finish(ok, reason) done(ok, reason, settled) end
@@ -345,7 +349,7 @@ function AutoSync:sendOpenBookBeforeOffline()
     local _, _, document = self:recordOpenBook(true)
     if not document or not NetworkMgr:isConnected() then return end
     local entry = self:readPending()[document]
-    if not entry or (entry.owner ~= nil and entry.owner ~= self:accountOwner()) then return end
+    if not entry or entry.awaiting_pull or (entry.owner ~= nil and entry.owner ~= self:accountOwner()) then return end
     if not entry.status and (entry.progress == nil or entry.percentage == nil) then return end
 
     local seq = entry.seq
@@ -359,63 +363,155 @@ function AutoSync:sendOpenBookBeforeOffline()
     if not delivered then logger.warn("CWNGSync: queued sync failed", err) end
 end
 
+-- Recheck a capture even if its book has since been closed. A real
+-- difference needs a reader decision; network errors leave the capture durable.
+function AutoSync:compareHeld(client, entry, done)
+    local owner = self:accountOwner()
+    client:get_progress(self.settings.username, self.settings.password, entry.document,
+        Device.model, self.device_id, function(ok, body, reason)
+            if self:accountOwner() ~= owner then return done(nil, "account changed") end
+            if not ok then
+                if reason == "HTTP 404" then return done(true) end
+                return done(nil, reason or "position comparison failed")
+            end
+            local remote = decodeBody(body)
+            if type(remote) ~= "table" then return done(nil, "invalid position response") end
+            if entry.percentage == nil then return done(true) end
+            if remote.percentage == nil then
+                if next(remote) == nil or remote.book_known == false then return done(true) end
+                -- Some clients receive metadata even when there is no position.
+                if remote.position_kinds_available then return done(nil, "server position unavailable") end
+                if not remote.progress then return done(true) end
+                return done(nil, "invalid position response")
+            end
+            if remote.progress ~= nil and (remote.progress == entry.pull_baseline or remote.progress == entry.progress) then
+                return done(true)
+            end
+            local percentage = tonumber(remote.percentage)
+            if not percentage then return done(nil, "invalid position response") end
+            local ConfirmBox = require("ui/widget/confirmbox")
+            local name = (entry.file or entry.document):match("[^/]+$")
+            done(nil, "position awaiting choice")
+            UIManager:show(ConfirmBox:new{
+                dismissable = false,
+                text = string.format("Reading position for %s: Kindle %.1f%%, server %.1f%%.", name,
+                    entry.percentage * 100, percentage * 100),
+                ok_text = "Use Kindle position", cancel_text = "Keep server position",
+                ok_callback = function() done(true, nil, os.time()) end,
+                cancel_callback = function() done(false) end,
+            })
+        end)
+end
+
+-- A manual pull can arrive while a different plugin instance is uploading.
+function AutoSync:afterActiveFlush(callback)
+    if not shared.flushing then return false end
+    table.insert(shared.flushing, callback)
+    return true
+end
+
 -- Deliver everything queued, one request at a time. on_done(ok, reason).
-function AutoSync:flushPending(on_done)
+function AutoSync:flushPending(on_done, retry_held)
+    if shared.flushing then
+        if retry_held then shared.flushing.retry_held = true end
+        if on_done then table.insert(shared.flushing, on_done) end
+        return
+    end
+    local waiters = { retry_held = retry_held }
+    if on_done then table.insert(waiters, on_done) end
+    shared.flushing = waiters
     local function finish(ok, reason)
-        if on_done then on_done(ok, reason) end
+        if shared.flushing ~= waiters then return end
+        shared.flushing = nil
+        for _, callback in ipairs(waiters) do
+            local called, err = pcall(callback, ok, reason)
+            if not called then logger.warn("CWNGSync: flush callback failed", err) end
+        end
     end
     if not self:isConfigured() then return finish(false, "not connected") end
-    -- A run whose callbacks never came back (a request lost in a suspend)
-    -- must not hold the queue forever.
-    if shared.flushing and os.time() - shared.flushing.started_at < 120 then return finish(true) end
-    local queue = self:readPending()
-    local dropped = Pending.dropOtherAccounts(queue, self:accountOwner())
-    if dropped > 0 then
-        logger.info("CWNGSync: dropped", dropped, "unsent captures from a previous account")
-        self:writePending(queue)
-    end
-    local documents = {}
-    for document, entry in pairs(queue) do
-        if type(entry) == "table" then documents[#documents + 1] = document end
-    end
-    if #documents == 0 then return finish(true) end
-    if not NetworkMgr:isConnected() then return finish(false, "offline") end
-
-    local run = { started_at = os.time() }
-    shared.flushing = run
+    local owner = self:accountOwner()
     local function isCurrent()
-        return shared.flushing == run
+        return shared.flushing == waiters and self:accountOwner() == owner
     end
-    local client = self:newSyncClient()
-    local index = 0
+    local client
     local function nextEntry()
-        if not isCurrent() then return end
-        index = index + 1
-        local document = documents[index]
-        if not document then
-            shared.flushing = nil
-            return finish(true)
-        end
-        local entry = queue[document]
-        local seq = entry.seq
-        local delivered, err = pcall(self.deliverPending, self, client, entry, function(ok, reason)
-            if not isCurrent() then return end
-            if not ok then
-                shared.flushing = nil
-                logger.info("CWNGSync: queued sync kept for later:", reason)
-                return finish(false, reason)
+        if shared.flushing ~= waiters then return end
+        if self:accountOwner() ~= owner then return finish(false, "account changed") end
+        local queue = self:readPending()
+        if Pending.dropOtherAccounts(queue, owner) > 0 then self:writePending(queue) end
+        local held
+        for document, entry in pairs(queue) do
+            if entry.awaiting_pull then
+                held = entry
+            else
+                if not NetworkMgr:isConnected() then return finish(false, "offline") end
+                if not client then
+                    local ok, value = pcall(self.newSyncClient, self)
+                    if not ok then return finish(false, tostring(value)) end
+                    client = value
+                end
+                local seq = entry.seq
+                local called, err = pcall(self.deliverPending, self, client, entry, function(ok, reason)
+                    if not isCurrent() then return finish(false, "account changed") end
+                    if not ok then return finish(false, reason) end
+                    local current = self:readPending()
+                    if self:accountOwner() == owner and Pending.settle(current, document, seq) then
+                        self:writePending(current)
+                    end
+                    UIManager:nextTick(nextEntry)
+                end, isCurrent)
+                if not called then finish(false, tostring(err)) end
+                return
             end
-            local current = self:readPending()
-            if Pending.settle(current, document, seq) then self:writePending(current) end
-            UIManager:nextTick(nextEntry)
-        end, isCurrent)
-        if not delivered and isCurrent() then
-            shared.flushing = nil
-            logger.warn("CWNGSync: queued sync failed", err)
-            finish(false, tostring(err))
         end
+        if held then
+            if not waiters.retry_held then return finish(false, "position awaiting comparison") end
+            if not NetworkMgr:isConnected() then return finish(false, "offline") end
+            local waiting_for_choice = false
+            local function compared(use_local, reason, chosen_at)
+                -- Release the network queue while a reader considers a conflict.
+                if not waiting_for_choice and not isCurrent() then return end
+                if reason == "position awaiting choice" then waiting_for_choice = true end
+                if use_local == nil then return finish(false, reason) end
+                if self:accountOwner() ~= owner then
+                    if not waiting_for_choice then finish(false, "account changed") end
+                    return
+                end
+                local current = self:readPending()
+                local entry = current[held.document]
+                if entry and entry.seq == held.seq and entry.awaiting_pull then
+                    entry.awaiting_pull, entry.pull_baseline = nil, nil
+                    if chosen_at then entry.captured_at = chosen_at end
+                    if not use_local then
+                        entry.progress, entry.percentage = nil, nil
+                        if not entry.status and not entry.annotations then current[held.document] = nil end
+                    end
+                    self:writePending(current)
+                    if self.pending_pull and self.pending_pull.document == held.document then
+                        self.pending_pull = nil
+                    end
+                end
+                if waiting_for_choice then
+                    self:flushPending(function()
+                        if not use_local and self:accountOwner() == owner and self.hasCurrentDocument
+                                and self:hasCurrentDocument() and self:getDocumentDigest() == held.document then
+                            self:getProgress(false, true)
+                        end
+                    end, true)
+                else
+                    UIManager:nextTick(nextEntry)
+                end
+            end
+            local started, err = pcall(function()
+                client = client or self:newSyncClient()
+                self:compareHeld(client, held, compared)
+            end)
+            if not started and not waiting_for_choice then finish(false, tostring(err)) end
+            return
+        end
+        finish(true)
     end
-    run.next_entry = nextEntry
+    waiters.next_entry = nextEntry
     nextEntry()
 end
 
@@ -475,14 +571,14 @@ function AutoSync:onDeviceOnline(force)
     local library = self:libraryEnabled()
     if not auto and not library then return end
     self:syncSleepScreen(true)
-    self:flushPending(function()
-        if auto and self:hasCurrentDocument() then
+    self:flushPending(function(ok)
+        if ok and auto and self:hasCurrentDocument() then
             self:getProgress(false, false)
         end
         if library then self:syncLibrary({}) end
         self:syncDeviceCapabilities(false, false)
         self:checkDeliveriesIfDue()
-    end)
+    end, true)
 end
 
 -- After waking, look for the connection the device restores by itself; never
@@ -527,14 +623,14 @@ function AutoSync:syncEverythingNow()
             self:collectDeliveries(false, false)
             if self:libraryEnabled() then
                 self:syncLibrary({ force = true, interactive = true })
-            else
+            elseif ok then
                 UIManager:show(InfoMessage:new{ text = _("Synced with CWNG."), timeout = 2 })
             end
         end
         if self:hasCurrentDocument() then
-            self:queueOpenBook(true, afterQueue)
+            self:queueOpenBook(true, afterQueue, nil, true)
         else
-            self:flushPending(afterQueue)
+            self:flushPending(afterQueue, true)
         end
     end)
 end

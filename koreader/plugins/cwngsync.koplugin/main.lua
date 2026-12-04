@@ -310,8 +310,8 @@ function CWNGSync:onReaderReady()
     -- Only when already online: opening a book never asks for Wi-Fi.
     if self.settings.auto_sync and self:isConfigured() and NetworkMgr:isConnected() then
         UIManager:nextTick(function()
-            self:flushPending(function()
-                self:getProgress(false, false)
+            self:flushPending(function(ok, reason)
+                if ok or reason == "position awaiting comparison" then self:getProgress(false, false) end
                 if self.settings.sync_annotations then self:syncAnnotations(false) end
                 -- Check for books sent from the website while reading.
                 self:syncDeviceCapabilities(false, false)
@@ -2111,6 +2111,14 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         return
     end
 
+    local original_document = self.ui.document
+    if self:afterActiveFlush(function(ok)
+        if ok and require("apps/reader/readerui").instance == self.ui
+                and self.ui.document == original_document then
+            self:getProgress(ensure_networking, interactive)
+        end
+    end) then return end
+
     local now = UIManager:getElapsedTimeSinceBoot()
     if not interactive and now - self.pull_timestamp <= API_CALL_DEBOUNCE_DELAY then
         logger.dbg("CWNGSync: We've already pulled progress less than 25s ago!")
@@ -2127,6 +2135,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         service_spec = self.path .. "/api.json"
     }
     local current_file = self:getCurrentDocumentFile()
+    local opened_document = self.ui.document
+    local requested_page = self.ui:getCurrentPage()
     logger.dbg("CWNGSync: [Pull] start for", current_file)
     local doc_digest = self:getDocumentDigest()
     if not doc_digest then
@@ -2139,6 +2149,29 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         end
         return
     end
+    local request = { document = doc_digest, baseline = self:getLastProgress() }
+    self.pending_pull = request
+    local owner = self:accountOwner()
+    local function stillOpen()
+        return self.pending_pull == request and self:accountOwner() == owner
+            and require("apps/reader/readerui").instance == self.ui
+            and self.ui.document == opened_document
+    end
+    local function release(discard_local)
+        if self.pending_pull ~= request then return end
+        self.pending_pull = nil
+        local queue = self:readPending()
+        local entry = queue[doc_digest]
+        if entry and entry.owner == owner and entry.awaiting_pull then
+            entry.awaiting_pull = nil
+            if discard_local then
+                entry.progress, entry.percentage = nil, nil
+                if not entry.status and not entry.annotations then queue[doc_digest] = nil end
+            end
+            self:writePending(queue)
+            self:flushPending()
+        end
+    end
     local ok, err = pcall(client.get_progress,
         client,
         self.settings.username,
@@ -2146,11 +2179,14 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         doc_digest,
         Device.model,
         self.device_id,
-        function(ok, body)
+        function(ok, body, reason)
+            if not stillOpen() then return end
             logger.dbg("CWNGSync: [Pull] progress for", current_file)
             logger.dbg("CWNGSync: ok:", ok, "body:", body)
 
             if not ok or not body then
+                request.failed = true
+                if not ok and reason == "HTTP 404" then release(false) end
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "with failure")
                 if interactive then
                     showSyncError()
@@ -2183,6 +2219,7 @@ function CWNGSync:getProgress(ensure_networking, interactive)
             local remote = SyncLogic.resolveRemotePosition(body)
 
             if not body.percentage then
+                release(false)
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "with no remote progress")
                 if interactive then
                     UIManager:show(InfoMessage:new{
@@ -2203,8 +2240,33 @@ function CWNGSync:getProgress(ensure_networking, interactive)
 
             local progress = self:getLastProgress()
             local percentage = self:getLastPercent()
+            local function offer(text)
+                UIManager:show(ConfirmBox:new{
+                    text = text, ok_text = _("Resume"), cancel_text = _("Keep reading here"),
+                    ok_callback = function()
+                        if not stillOpen() then return end
+                        self:syncToProgress(remote)
+                        release(true)
+                    end,
+                    cancel_callback = function()
+                        if not stillOpen() then return end
+                        self:queueOpenBook(false, nil, true)
+                        release(false)
+                    end,
+                })
+            end
+            local entry = self:readPending()[doc_digest]
+            local differs = remote.kind == "locator" and body.progress ~= progress
+                or tonumber(body.percentage) ~= percentage
+            if (self.ui:getCurrentPage() ~= requested_page or (entry and entry.awaiting_pull))
+                and differs then
+                offer(T(_("Resume at the saved position (%1%) or keep reading here?"),
+                    Math.round(tonumber(body.percentage) * 100)))
+                return
+            end
             if SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, interactive, percentage) then
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "latest progress already belongs to this device")
+                release(false)
                 return
             end
 
@@ -2220,6 +2282,7 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                         timeout = 3,
                     })
                 end
+                release(false)
                 return
             end
 
@@ -2230,19 +2293,14 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                 -- than jump back (#2380). With no local position it applies
                 -- straight away, like any other device's.
                 if percentage > 0 and SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id) then
-                    UIManager:show(ConfirmBox:new{
-                        text = T(_("The latest position on the server, %1%, was saved from this device. Go to it?"),
-                                 Math.round(body.percentage * 100)),
-                        ok_callback = function()
-                            self:syncToProgress(remote)
-                            showSyncedMessage()
-                        end,
-                    })
+                    offer(T(_("The latest position on the server, %1%, was saved from this device. Go to it?"),
+                                 Math.round(body.percentage * 100)))
                     return
                 end
                 -- If user actively pulls progress from other devices,
                 -- we always update the progress without further confirmation.
                 self:syncToProgress(remote)
+                release(true)
                 showSyncedMessage()
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "interactive sync applied", {
                     remote_progress = body.progress,
@@ -2268,34 +2326,30 @@ function CWNGSync:getProgress(ensure_networking, interactive)
             if self_older then
                 if self.settings.sync_forward == SYNC_STRATEGY.SILENT then
                     self:syncToProgress(remote)
+                    release(true)
                     showSyncedMessage()
                     logger.dbg("CWNGSync: [Pull] end for", current_file, "auto-applied newer remote progress")
                 elseif self.settings.sync_forward == SYNC_STRATEGY.PROMPT then
                     logger.dbg("CWNGSync: [Pull] awaiting prompt to apply newer remote progress for", current_file)
-                    UIManager:show(ConfirmBox:new{
-                        text = T(_("Sync to latest location %1% from device '%2'?"),
+                    offer(T(_("Sync to latest location %1% from device '%2'?"),
                                  Math.round(body.percentage * 100),
-                                 body.device),
-                        ok_callback = function()
-                            self:syncToProgress(remote)
-                        end,
-                    })
+                                 body.device))
+                else
+                    release(false)
                 end
             else -- if not self_older then
                 if self.settings.sync_backward == SYNC_STRATEGY.SILENT then
                     self:syncToProgress(remote)
+                    release(true)
                     showSyncedMessage()
                     logger.dbg("CWNGSync: [Pull] end for", current_file, "auto-applied older remote progress")
                 elseif self.settings.sync_backward == SYNC_STRATEGY.PROMPT then
                     logger.dbg("CWNGSync: [Pull] awaiting prompt to apply older remote progress for", current_file)
-                    UIManager:show(ConfirmBox:new{
-                        text = T(_("Sync to previous location %1% from device '%2'?"),
+                    offer(T(_("Sync to previous location %1% from device '%2'?"),
                                  Math.round(body.percentage * 100),
-                                 body.device),
-                        ok_callback = function()
-                            self:syncToProgress(remote)
-                        end,
-                    })
+                                 body.device))
+                else
+                    release(false)
                 end
             end
         end)

@@ -1,3 +1,4 @@
+dofile("fixtures/inline_worker.lua")
 -- Exercise every progress caller, including an offline report delivered later.
 package.path = '../?.lua;./?.lua;' .. package.path
 package.loaded['device'] = { model = 'Kindle' }
@@ -78,6 +79,7 @@ for _, method in ipairs({'getProgress','pullLibraryProgress','updateProgress'}) 
         local args
         local client={get_progress=function(_,...) args={...} end,update_progress=function(_,...) args={...} end}
         local plugin={settings={username='reader',password='secret',server='https://cwng.invalid'},
+            ui={document={},getCurrentPage=function() return 1 end},afterActiveFlush=function() return false end, accountOwner=function() return 'owner' end,
             device_id='raw',path='..',pull_timestamp=0,push_timestamp=0,
             hasCurrentDocument=function() return true end,
             getCurrentDocumentFile=function() return '/books/b.epub' end,

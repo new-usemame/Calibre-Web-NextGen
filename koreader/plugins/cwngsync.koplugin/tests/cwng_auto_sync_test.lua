@@ -168,3 +168,73 @@ testANoteWrittenWithoutTurningAPageIsSent()
 testABookOnlyGlancedAtSendsNothing()
 
 print("cwng_auto_sync tests passed")
+
+-- Two callers share a slow flush. It must drain captures added during the
+-- upload before either caller pulls. An unresolved book stays on disk.
+do
+    local q = { a = {owner="owner", document="a", seq=1},
+                held = {owner="owner", document="held", seq=1, awaiting_pull=true} }
+    local completions, sent, acknowledge = {}, {}, nil
+    local plugin = setmetatable({
+        isConfigured=function() return true end,
+        accountOwner=function() return "owner" end,
+        readPending=function() return q end,
+        writePending=function(_,value) q=value end,
+        newSyncClient=function() return {} end,
+        deliverPending=function(_, _, entry, done)
+            sent[#sent+1] = entry.document
+            acknowledge = done
+        end,
+    }, {__index=AutoSync})
+    local function waiter(ok) completions[#completions+1] = ok end
+    plugin:flushPending(waiter)
+    local clock = os.time
+    os.time = function() return clock()+200 end
+    plugin:flushPending(waiter)
+    os.time = clock
+    assert(#sent==1 and #completions==0)
+    q.b = {owner="owner", document="b", seq=1}
+    acknowledge(true)
+    assert(#sent==2 and #completions==0)
+    acknowledge(true)
+    assert(#completions==2 and completions[1]==false and completions[2]==false and q.held and not q.a and not q.b)
+    q.held.awaiting_pull=nil
+    plugin:flushPending(waiter)
+    plugin:flushPending(waiter)
+    acknowledge(false,"timeout")
+    assert(#completions==4 and not completions[3] and not completions[4] and q.held)
+end
+
+-- No open book: a failed comparison stays durable and is retried on reconnect.
+do
+    local entry = {owner="O", document="A", file="A.epub", seq=1, progress="here",
+        percentage=.4, awaiting_pull=true, pull_baseline="start"}
+    local queue = { A=entry }
+    local mock = {}
+    local plugin = setmetatable({
+        settings={username="reader",password="test"}, isConfigured=function() return true end,
+        accountOwner=function() return "O" end, readPending=function() return queue end,
+        writePending=function(_,value) queue=value end, newSyncClient=function() return mock end,
+    }, {__index=AutoSync})
+    local outcome
+    local function flush() plugin:flushPending(function(ok,why) outcome={ok,why} end,true) end
+    function mock:get_progress(_,_,_,_,_,cb) cb(false,nil,"timeout") end
+    flush()
+    assert(outcome[1]==false and queue.A.awaiting_pull)
+    function mock:get_progress(_,_,_,_,_,cb) cb(true,{progress="start",percentage=.1}) end
+    local uploaded
+    function mock:update_progress(_,_,_,pos,_,_,_,cb) uploaded=pos; cb(true) end
+    flush()
+    assert(outcome[1] and uploaded=="here" and not queue.A)
+    queue.A=entry
+    entry.awaiting_pull=true
+    function mock:get_progress(_,_,_,_,_,cb) cb(true,{progress="another",percentage=.8}) end
+    package.loaded["ui/widget/confirmbox"]={new=function(_,options) return options end}
+    local prompt
+    package.loaded["ui/uimanager"].show=function(_,dialog) prompt=dialog end
+    uploaded=nil
+    flush()
+    assert(not outcome[1] and outcome[2]=="position awaiting choice" and queue.A and not uploaded)
+    prompt.cancel_callback()
+    assert(not queue.A and not uploaded)
+end

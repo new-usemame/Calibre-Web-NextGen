@@ -21,6 +21,8 @@ function Pending.record(queue, entry)
     -- survive a later capture that carries no change of its own, from the
     -- same account.
     if previous and previous.owner == entry.owner then
+        entry.awaiting_pull = entry.awaiting_pull or previous.awaiting_pull
+        entry.pull_baseline = entry.pull_baseline or previous.pull_baseline
         if entry.percentage == nil then
             entry.progress = previous.progress
             entry.percentage = previous.percentage

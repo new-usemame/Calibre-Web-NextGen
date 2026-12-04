@@ -51,11 +51,16 @@ local THIS_MODEL, THIS_ID = "Kobo_spaBW", "kobo-device-id"
 -- is where the open book currently is (0-1, KOReader's rounding).
 local function pull(opts)
     local seen = { messages = {}, synced_to = nil, confirms = 0 }
+    local page = 1
+    local ui = {document={}, getCurrentPage=function() return page end}
+    local reader = {instance=ui}
+    local queue = {}
     local env = {
         pcall = pcall, type = type, tonumber = tonumber, require = function(name)
+            if name == "apps/reader/readerui" then return reader end
             if name == "CWNGSyncClient" then
                 local Client = {
-                    get_progress = function(_, _, _, _, device, device_id, callback) callback(true, opts.remote) end,
+                    get_progress = function(_, _, _, _, device, device_id, callback) if opts.delay then seen.reply=function() callback(true, opts.remote) end else callback(true, opts.remote) end end,
                 }
                 Client.new = function(_, o) return setmetatable(o, { __index = Client }) end
                 return Client
@@ -78,7 +83,7 @@ local function pull(opts)
             show = function(_, widget)
                 if widget.ok_callback then
                     seen.confirms = seen.confirms + 1
-                    widget.ok_callback()
+                    if opts.delay then seen.choice=widget else widget.ok_callback() end
                 else
                     table.insert(seen.messages, widget.text)
                 end
@@ -97,6 +102,9 @@ local function pull(opts)
     }
     local CWNGSync = loadGetProgress(env)
     local plugin = setmetatable({
+        ui=ui, afterActiveFlush=function() return false end, accountOwner=function() return "owner" end,
+        readPending=function() return queue end, writePending=function(_,q) queue=q end,
+        flushPending=function() end, queueOpenBook=function() end,
         settings = {
             username = "u", password = "p", server = "http://cwng",
             sync_forward = env.SYNC_STRATEGY.PROMPT, sync_backward = env.SYNC_STRATEGY.DISABLE,
@@ -113,6 +121,9 @@ local function pull(opts)
         syncToProgress = function(_, remote) seen.synced_to = remote end,
     }, { __index = CWNGSync })
     plugin:getProgress(false, opts.interactive)
+    seen.turn=function() page=page+1; queue.digest={owner="owner",awaiting_pull=true,percentage=0.01} end
+    seen.close=function() reader.instance=nil end
+    seen.pending=function() return queue.digest end
     return seen
 end
 
@@ -212,3 +223,21 @@ testOtherDeviceStillApplies()
 testPolicy()
 
 print("same_device_pull tests passed")
+
+local function delayed()
+    local state=pull{ remote=ownPush(.4,"remote"), local_percent=.01, local_progress="local", delay=true }
+    state.turn()
+    state.reply()
+    assert(state.choice and not state.synced_to and state.pending().awaiting_pull)
+    return state
+end
+local accepted=delayed()
+accepted.choice.ok_callback()
+assert(accepted.synced_to.progress=="remote" and not accepted.pending())
+local kept=delayed()
+kept.choice.cancel_callback()
+assert(not kept.synced_to and kept.pending().percentage==.01 and not kept.pending().awaiting_pull)
+local closed=delayed()
+closed.close()
+closed.choice.ok_callback()
+assert(not closed.synced_to and closed.pending().awaiting_pull)

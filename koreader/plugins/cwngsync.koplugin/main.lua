@@ -470,13 +470,14 @@ function CWNGSync:getAdvancedMenuItems()
             {
                 text = _("Set NextGen Server"),
                 keep_menu_open = true,
-                tap_input_func = function()
-                    return {
+                callback = function(menu)
+                    menu:onInput{
                         -- @translators Server address defined by user for progress sync.
                         title = _("NextGen Server Address"),
                         input = self.settings.server or "https://",
                         callback = function(input)
                             self:setServer(input)
+                            menu:updateItems()
                         end,
                     }
                 end,

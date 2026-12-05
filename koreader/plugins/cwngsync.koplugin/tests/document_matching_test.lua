@@ -142,7 +142,15 @@ do
     plugin.showConnectChoices=function() paired=paired+1 end
     plugin:setServer(old.."/")
     assert(plugin.settings.password=="synthetic" and paired==0)
-    plugin:setServer("new.invalid")
+    local setting = assert(find(plugin:getAdvancedMenuItems(), "Set NextGen Server"))
+    local refreshed = 0
+    local menu = {
+        onInput = function(_, options) options.callback("new.invalid") end,
+        updateItems = function() refreshed = refreshed + 1 end,
+    }
+    assert(type(setting.callback) == "function", "the address editor can refresh its parent menu")
+    setting.callback(menu)
+    assert(refreshed == 1, "changing the address refreshes Login in the still-open menu")
     assert(plugin.settings.server=="https://new.invalid")
     assert(not plugin.settings.password and not plugin.settings.username and paired==1)
     assert(not plugin:isConfigured() and not data.cwngsync.password)

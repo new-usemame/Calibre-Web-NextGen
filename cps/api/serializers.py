@@ -375,6 +375,7 @@ def serialize_book_detail(book, read=False, archived=False, favorited=False, hid
 
     return {
         "id": bid,
+        "uuid": getattr(book, "uuid", None) or None,
         "title": book.title,
         # Un-escape the Calibre '|' comma in author names (#730), same as the
         # list serializer above and every classic display path.

@@ -10,11 +10,10 @@ from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import NullPool, StaticPool
 
-from ..catalog_files import CatalogFile, CatalogOpenChanged, guard_catalog_open
+from ..catalog_files import CatalogFile, CatalogOpenChanged, guard_catalog_open, search_worker_enabled
 from ..db import _register_sqlite_udfs
-from ..sqlite_utils import network_share_mode_enabled
 
 
 class SearchBusy(Exception):
@@ -25,7 +24,7 @@ class SearchBusy(Exception):
 class SearchPage:
     total: int
     ids: list[int]
-    hydrated: tuple | None
+    hydrated: tuple
     visibility_current: Callable[[], bool]
     check_source: Callable[[], None]
 
@@ -111,21 +110,12 @@ def _read(source, count, page, combined, visibility, hydrate):
             # An empty page beyond the end still owes the exact total.
             total = conn.execute(count).scalar_one()
             ids = conn.execute(page).scalars().all() if rows is None else []
-        return total, ids, snapshot, hydrate(conn, ids) if hydrate is not None else None
+        return total, ids, snapshot, hydrate(conn, ids)
 
 
 def _read_visibility(source, visibility):
     with _reader(source) as conn:
         return _visibility_digest(conn, visibility)
-
-
-def _read_selection(source, count, page, limit):
-    with _reader(source) as conn:
-        ids = conn.execute(page).scalars().all()
-        # Select all starts at offset zero with distinct IDs. Only the limit
-        # probe can hide a change in the total beyond the selected IDs.
-        total = len(ids) if len(ids) < limit else conn.execute(count).scalar_one()
-        return total, ids
 
 
 def _data_version(connection, schema):
@@ -135,8 +125,8 @@ def _data_version(connection, schema):
     return connection.exec_driver_sql(f"PRAGMA {schema}.data_version").scalar_one()
 
 
-def select_page(session, count, page, environ, *, combined=None, calibre_db=None,
-                visibility=None, selection_limit=None, hydrate=None, resources=None):
+def select_page(session, count, page, environ, *, calibre_db, hydrate, resources,
+                combined=None, visibility=()):
     try:
         from gevent.lock import BoundedSemaphore
         from gevent.pywsgi import Input
@@ -144,11 +134,13 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
     except ImportError:
         return None
 
-    if not isinstance(environ.get("wsgi.input"), Input) or network_share_mode_enabled():
+    if not search_worker_enabled() or not isinstance(environ.get("wsgi.input"), Input):
         return None
     bind = session.bind
-    catalog_engine = calibre_db.engine if calibre_db is not None else None
-    catalog_factory = calibre_db.session_factory if calibre_db is not None else None
+    catalog_engine = calibre_db.engine
+    catalog_factory = calibre_db.session_factory
+    if not isinstance(catalog_engine.pool, StaticPool):
+        return None
     connection = session.connection()
     engine = connection.engine
     pool = engine.pool
@@ -175,9 +167,8 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
         if (session.bind is not bind or engine.pool is not pool
                 or session.connection().connection.driver_connection is not driver
                 or driver.in_transaction
-                or (calibre_db is not None and (
-                    calibre_db.session is not session or calibre_db.engine is not catalog_engine
-                    or calibre_db.session_factory is not catalog_factory))):
+                or calibre_db.session is not session or calibre_db.engine is not catalog_engine
+                or calibre_db.session_factory is not catalog_factory):
             raise SearchBusy
         source.check()
 
@@ -201,29 +192,14 @@ def select_page(session, count, page, environ, *, combined=None, calibre_db=None
 
             conn = resources.enter_context(_reader(source, snapshot=False))
 
-            def selection_version():
-                return (_data_version(conn, "calibre"), _data_version(conn, "app_settings"))
-
             def metadata_version():
                 return _data_version(conn, "calibre")
 
-            select_all = selection_limit is not None
-            observed = selection_version() if select_all else metadata_version() if visibility else None
+            observed = metadata_version() if visibility else None
             try:
                 total, ids, snapshot, hydrated = _pool.apply(
                     _read, (source, count, page, combined, visibility, hydrate)
                 )
-                if select_all:
-                    # Both databases participate in the selection. A write can
-                    # change the result of a JOIN without changing its SQL or
-                    # binds. Verify the complete ordered selection in that case.
-                    latest = selection_version()
-                    if latest != observed and _pool.apply(
-                        _read_selection, (source, count, page, selection_limit)
-                    ) != (total, ids):
-                        return SearchPage(total, ids, hydrated, lambda: False, check_source)
-                    return SearchPage(total, ids, hydrated, lambda: selection_version() == latest, check_source)
-
                 if not visibility:
                     # The snapshot stands on its own. Fence only the live
                     # page-membership check and response construction.

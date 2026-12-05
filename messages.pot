@@ -40,10 +40,6 @@ msgid "Success! Database Reconnected"
 msgstr ""
 
 #: cps/admin.py
-msgid "Could not reconnect to the Calibre database. Try again shortly."
-msgstr ""
-
-#: cps/admin.py
 msgid "Unknown command"
 msgstr ""
 

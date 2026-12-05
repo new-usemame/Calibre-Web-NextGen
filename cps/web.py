@@ -1663,13 +1663,6 @@ def _probe_metadata_db():
         # one library to another while retaining exactly the same spelling.
         resolved_db_path = db_path.resolve(strict=True)
         db_identity = _metadata_db_identity(resolved_db_path)
-        adopted_path = calibre_db._metadata_db_path
-        if adopted_path and os.path.abspath(db_path) == os.path.abspath(adopted_path):
-            adopted = (calibre_db._metadata_db_resolved, calibre_db._metadata_db_identity)
-            if calibre_db._reopen_pending or (str(resolved_db_path), db_identity) != adopted:
-                # Even a read-only open can create WAL sidecars. Leave the
-                # destination untouched until the serving connection adopts it.
-                return False
         db_uri = resolved_db_path.as_uri() + "?mode=ro"
         # mode=ro prevents a missing metadata.db from being created by the
         # liveness probe. timeout=0 makes writer contention observable rather

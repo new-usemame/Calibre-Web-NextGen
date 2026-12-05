@@ -25,6 +25,7 @@ from .. import (
     calibre_db, config, constants, db, ub, isoLanguages, logger, user_library, tag_hierarchy,
 )
 from ..annotations import count_user_annotations
+from ..catalog_files import search_worker_enabled
 from ..cw_login import current_user
 from ..services import catalog_search_worker, user_cover, discover_source
 from ..shelf import sort_shelves_for_user
@@ -1284,10 +1285,8 @@ def export_book_list():
 @login_required_if_no_ano
 def list_books():
     try:
-        if request.args.get("search") and getattr(calibre_db, "_reopen_pending", False) is True:
-            raise db.CatalogTemporarilyUnavailable
         return _list_books()
-    except (db.CatalogTemporarilyUnavailable, catalog_search_worker.SearchBusy):
+    except catalog_search_worker.SearchBusy:
         return jsonify({"error": {"code": "search_busy",
                                  "message": "Please retry the search."}}), 503, {"Retry-After": "1"}
 
@@ -1373,7 +1372,7 @@ def _list_books():
             id_query = query.with_entities(db.Books.id)
             counts = id_query.order_by(None).distinct()
             combined = None
-            if (not select_all and sort_context["sort"] == "new"
+            if (sort_context["sort"] == "new"
                     and os.environ.get("CWNG_EXPERIMENTAL_SEARCH_SINGLE_SCAN") == "1"):
                 # Each ID has a single timestamp, even when the joins produce
                 # duplicates. Count the distinct, visible IDs before paging.
@@ -1407,16 +1406,13 @@ def _list_books():
             return catalog_search_worker.select_page(
                 query.session, select(func.count()).select_from(counts.subquery()),
                 id_query.order_by(*order).offset(offset).limit(per_page).statement, request.environ,
-                combined=combined, calibre_db=calibre_db,
-                selection_limit=per_page if select_all else None,
-                hydrate=None if select_all else hydrate, resources=resources,
-                visibility=() if select_all else _worker_visibility_inputs(show_hidden and tag_path is None),
+                combined=combined, calibre_db=calibre_db, hydrate=hydrate, resources=resources,
+                visibility=_worker_visibility_inputs(show_hidden and tag_path is None),
             )
 
         try:
             query = build_query()
-            worker_enabled = os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1"
-            if not (worker_enabled and search and (select_all or 0 < per_page <= 500)):
+            if select_all or not search or not 0 < per_page <= 500 or not search_worker_enabled():
                 return render_inline(query)
 
             # Re-select once under the new policy or metadata snapshot. Sustained
@@ -1440,26 +1436,23 @@ def _list_books():
                         if (not worker_page.visibility_current() or signature
                                 != _catalog_query_signature(query.with_entities(db.Books.id).order_by(*order))):
                             continue
-                        if select_all:
-                            response = _selection_response(worker_page.ids, worker_page.total)
-                        else:
-                            ids = worker_page.ids
-                            rows, definitions, snapshot = worker_page.hydrated
-                            by_id = {row.Books.id: row for row in rows}
-                            if len(by_id) != len(ids):
+                        ids = worker_page.ids
+                        rows, definitions, snapshot = worker_page.hydrated
+                        by_id = {row.Books.id: row for row in rows}
+                        if len(by_id) != len(ids):
+                            continue
+                        if ids:
+                            visible_ids = query.session.query(db.Books.id).filter(
+                                db.Books.id.in_(ids), calibre_db.common_filters(
+                                    True, allow_show_hidden=show_hidden and tag_path is None,
+                                ),
+                            ).all()
+                            if {book_id for book_id, in visible_ids} != set(ids):
                                 continue
-                            if ids:
-                                visible_ids = query.session.query(db.Books.id).filter(
-                                    db.Books.id.in_(ids), calibre_db.common_filters(
-                                        True, allow_show_hidden=show_hidden and tag_path is None,
-                                    ),
-                                ).all()
-                                if {book_id for book_id, in visible_ids} != set(ids):
-                                    continue
-                            if show_hidden:
-                                hidden_ids = _hidden_book_ids()
-                            response = render_entries([by_id[i] for i in ids], worker_page.total,
-                                                      definitions, **snapshot)
+                        if show_hidden:
+                            hidden_ids = _hidden_book_ids()
+                        response = render_entries([by_id[i] for i in ids], worker_page.total,
+                                                  definitions, **snapshot)
                     if worker_page.visibility_current():
                         worker_page.check_source()
                         return response

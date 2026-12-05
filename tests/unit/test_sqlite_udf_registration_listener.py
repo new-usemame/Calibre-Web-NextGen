@@ -32,7 +32,6 @@ These tests pin the contract:
 """
 
 import ast
-import inspect
 import re
 import threading
 import time
@@ -119,14 +118,15 @@ class TestSourcePinConnectListener:
         ), "module-level _register_sqlite_udfs(...) function must exist in cps/db.py"
 
     def test_main_engine_registers_listener(self):
-        """Register the listener on the candidate engine before publishing it."""
+        """``setup_db`` registers the listener before opening the persistent engine."""
+        import inspect
         from cps.db import CalibreDB
 
         src = inspect.getsource(CalibreDB.setup_db)
         assert re.search(
             r'event\.listen\(\s*engine\s*,\s*["\']connect["\']\s*,\s*_register_sqlite_udfs\s*\)',
             src,
-        ), "setup_db must register the SQLite UDF connect listener on the candidate engine"
+        ), "setup_db must register the UDF listener on the persistent engine"
 
     def test_check_engine_registers_listener(self):
         """``check_valid_db`` builds a temp engine for DB validation — must

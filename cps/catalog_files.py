@@ -11,6 +11,28 @@ from pathlib import Path
 import struct
 import sys
 
+from .sqlite_utils import environment_flag_enabled, network_share_mode_enabled
+from .support_pack_state import mount_for, read_mounts
+
+
+_LOCAL_FILESYSTEMS = frozenset({
+    "bcachefs", "btrfs", "ext2", "ext3", "ext4", "f2fs", "jfs", "overlay",
+    "ramfs", "reiserfs", "tmpfs", "xfs", "zfs",
+})
+
+
+def search_worker_enabled():
+    return (os.environ.get("CWNG_EXPERIMENTAL_SEARCH_WORKER") == "1"
+            and sys.platform == "linux"
+            and not environment_flag_enabled("DESKTOP_COMPAT_MODE")
+            and not network_share_mode_enabled())
+
+
+def local_catalog_paths(*paths):
+    mounts = read_mounts()
+    return all((mount := mount_for(path, mounts)) and mount[1] in _LOCAL_FILESYSTEMS
+               for path in paths)
+
 
 class CatalogOpenChanged(Exception):
     """The catalog file could not be identified throughout the open."""
@@ -39,6 +61,18 @@ class CatalogFile:
         path = os.path.abspath(path)
         resolved = os.path.realpath(path)
         return cls(path, resolved, file_identity(resolved) if expected_identity is None else expected_identity)
+
+    def has_sidecars(self):
+        """Treat files we cannot inspect as potentially live SQLite state."""
+        for suffix in ("-wal", "-shm", "-journal"):
+            try:
+                os.lstat(self.resolved + suffix)
+            except FileNotFoundError:
+                continue
+            except OSError:
+                return True
+            return True
+        return False
 
     def check(self):
         if (self.identity is None or os.path.realpath(self.path) != self.resolved

@@ -52,17 +52,17 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 24 open, 2,024 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 28 open, 2,029 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 290 happy, 85 not fixed, 539 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 296 happy, 83 not fixed, 526 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On November 28, 2026, 24 pull requests were open and 2,024 closed, 1,846 of them merged. Of 914 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 77% of the time. 10 replies wait to be judged and are left out.
+On December 2, 2026, 28 pull requests were open and 2,029 closed, 1,851 of them merged. Of 905 fixes delivered to a person, 33% heard back happy, 9% not fixed and 58% got no reply. When someone did answer, the answer was happy 78% of the time.
 
-A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went, and every close in a close-and-reopen cycle counts. No reply means nothing came back. Each reply is judged against [a written rubric](docs/progress-tracker/JUDGING.md) by one model and checked by a second; where they disagree the thread is reread and settled. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
+A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
 <details><summary>The numbers by month</summary>
 
@@ -70,11 +70,12 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 |---|---:|---:|---:|---:|---:|---:|
 | May 2026 | 270 | 266 | 2 | 38 | 16 | 169 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
-| Jul 2026 | 359 | 362 | 3 | 107 | 26 | 70 |
-| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 71 |
-| Sep 2026 | 224 | 218 | 12 | 23 | 5 | 32 |
-| Oct 2026 | 279 | 241 | 35 | 38 | 5 | 71 |
-| Nov 2026 | 170 | 196 | 44 | 17 | 6 | 100 |
+| Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
+| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
+| Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
+| Oct 2026 | 279 | 241 | 35 | 38 | 5 | 67 |
+| Nov 2026 | 175 | 201 | 43 | 24 | 5 | 104 |
+| Dec 2026 | 4 | 0 | 27 | 0 | 0 | 0 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 

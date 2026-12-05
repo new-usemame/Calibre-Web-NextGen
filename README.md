@@ -13,6 +13,8 @@ Calibre-Web-NextGen (CWNG) is a self-hosted ebook library you use from a browser
 
 ## Switch from upstream CWA
 
+Stop CWA and back up its mounted config, Calibre library, and any ingest files you want to keep. Save the original Compose file with the backup. Record the running CWA image digest or save a local copy of that image so you can restore the same build later.
+
 Change one line in your compose file:
 
 ```diff
@@ -26,9 +28,15 @@ Then pull and recreate the container:
 docker compose pull && docker compose up -d
 ```
 
-Your library, settings, users, OAuth tokens and KOReader sync state live in your volumes and carry over. To switch back, reverse the line.
+Your library, settings, users, OAuth tokens and KOReader sync state live in your mounted volumes and carry over. NextGen applies database migrations to those volumes on startup.
 
 Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step guide for your platform. Each one covers a fresh install and a switch from CWA, button by button: [Synology](docs/install/synology.md) · [Unraid](docs/install/unraid.md) · [Portainer](docs/install/portainer.md) · [TrueNAS SCALE](docs/install/truenas.md) · [all guides](docs/install/). If your screens don't match, [open an issue](https://github.com/new-usemame/Calibre-Web-NextGen/issues) or [ask on Discord](https://discord.gg/B8NXZmcp32).
+
+### Returning to CWA
+
+Stop NextGen. Restore the pre-switch backups to separate folders, then point your original CWA configuration at those folders and start CWA with the saved image or digest. Keep the NextGen volumes as a copy of your newer data. Books and changes made after the backup will be absent from the restored CWA instance.
+
+NextGen renames the Kobo annotation table and moves Hardcover sync state to a separate table. A rollback needs the original database and library backup as well as the original image.
 
 - New install? Start with the [Quick start](#quick-start).
 - Found a bug? [File it here](https://github.com/new-usemame/Calibre-Web-NextGen/issues/new?template=bug_report.yml).
@@ -44,17 +52,17 @@ Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 24 open, 2,024 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 28 open, 2,029 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 290 happy, 85 not fixed, 539 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 296 happy, 83 not fixed, 526 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On November 28, 2026, 24 pull requests were open and 2,024 closed, 1,846 of them merged. Of 914 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 77% of the time. 10 replies wait to be judged and are left out.
+On December 2, 2026, 28 pull requests were open and 2,029 closed, 1,851 of them merged. Of 905 fixes delivered to a person, 33% heard back happy, 9% not fixed and 58% got no reply. When someone did answer, the answer was happy 78% of the time.
 
-A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went, and every close in a close-and-reopen cycle counts. No reply means nothing came back. Each reply is judged against [a written rubric](docs/progress-tracker/JUDGING.md) by one model and checked by a second; where they disagree the thread is reread and settled. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
+A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
 <details><summary>The numbers by month</summary>
 
@@ -62,11 +70,12 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 |---|---:|---:|---:|---:|---:|---:|
 | May 2026 | 270 | 266 | 2 | 38 | 16 | 169 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
-| Jul 2026 | 359 | 362 | 3 | 107 | 26 | 70 |
-| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 71 |
-| Sep 2026 | 224 | 218 | 12 | 23 | 5 | 32 |
-| Oct 2026 | 279 | 241 | 35 | 38 | 5 | 71 |
-| Nov 2026 | 170 | 196 | 44 | 17 | 6 | 100 |
+| Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
+| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
+| Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
+| Oct 2026 | 279 | 241 | 35 | 38 | 5 | 67 |
+| Nov 2026 | 175 | 201 | 43 | 24 | 5 | 104 |
+| Dec 2026 | 4 | 0 | 27 | 0 | 0 | 0 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -115,8 +124,6 @@ Prefer separate pages with a sidebar? The same guides are on the searchable [doc
 ## Why this fork exists
 
 The goal is to get fixes to users quickly. Community pull requests, including ones waiting in CWA's queue, are reviewed and merged here, and bugs reported here get fixed whether or not someone has sent a patch. Feature work follows what people ask for in the issue tracker, and all of it ships in regular releases.
-
-The data format and configuration match upstream CWA, so switching images is reversible and needs no migration in either direction.
 
 ---
 
@@ -376,7 +383,7 @@ In the app, **Admin → NextGen Settings → Automatic updates** shows the same 
 
 ### From upstream CWA
 
-Change the `image:` line to `ghcr.io/new-usemame/calibre-web-nextgen:latest` and run `docker compose pull && docker compose up -d`, as in [Switch from upstream CWA](#switch-from-upstream-cwa). Settings, users, OAuth tokens and KOReader sync state are preserved. The data format is identical, so reverting is the same one-line change in reverse.
+Follow [Switch from upstream CWA](#switch-from-upstream-cwa) to back up your volumes and change the image. See [Returning to CWA](#returning-to-cwa) if you need to restore the previous installation.
 
 ### From stock Calibre-Web
 

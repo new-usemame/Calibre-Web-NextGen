@@ -3,10 +3,6 @@
 For DSM 7.2+ with **Container Manager**. Works whether you're installing fresh or switching
 from the standard Calibre-Web-Automated (CWA) image.
 
-**Your books, users, settings and the Read checkmarks you've set all live in the folders
-mapped into the container; nothing gets converted or deleted, and you can undo the whole
-thing in one click** by starting your old container again.
-
 **Hardware verification:** the update steps below were recorded on a real DSM 7.2 Container
 Manager system by @uschi1 in [issue #527](https://github.com/new-usemame/Calibre-Web-NextGen/issues/527#issuecomment-4951503223).
 The project-creation steps still need a clean-install recording on Synology hardware.
@@ -23,7 +19,8 @@ The project-creation steps still need a clean-install recording on Synology hard
    `/config`, `/calibre-library`, and `/cwa-book-ingest`.
 3. On the **Umgebung / Environment** tab, note `PUID`, `PGID`, `TZ`.
 4. Back in **Container**, select it → **Aktion / Action → Anhalten / Stop**.
-   **Leave it. Don't delete it.** A stopped container is your instant undo.
+   Keep the old container and back up its mounted folders before starting NextGen. See
+   [Returning to CWA](../../README.md#returning-to-cwa).
 
 *(Fresh install? Skip the four steps above and just decide which Synology folders you want for
 `/config`, `/calibre-library` and `/cwa-book-ingest`, and your `PUID`/`PGID`, usually your

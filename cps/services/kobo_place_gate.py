@@ -543,6 +543,8 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     Returns whether the shared place changed.
     """
     from .. import calibre_db
+    from ..progress_syncing.models import KOSyncProgress
+    from .device_registry import find_koreader_device
     from .koreader_position import KOREADER_LOCATION_TYPE
     device = session.execute(
         select(ub.Device.user_id, ub.Device.kind).where(ub.Device.id == int(device_id))
@@ -567,26 +569,40 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     _epub, kepub = _book_paths(book)
     if shared.span_kepub_identity == _readable_kepub_identity(kepub):
         return False
+    # The shared KOReader row identifies the winning reader and pointer.
+    # The receipt links it to this bookmark, even for a percentage-only update
+    # that retained the older locator origin flag.
+    winner_query = select(KOSyncProgress.device_id, KOSyncProgress.progress,
+                          KOSyncProgress.client_modified_at).where(
+        KOSyncProgress.user_id == device.user_id,
+        KOSyncProgress.document == str(book_id),
+        KOSyncProgress.timestamp == shared.server_modified_at,
+    )
+    winner = session.execute(winner_query).one_or_none()
+    if (winner is None
+            or effective_clock(winner.client_modified_at, shared.server_modified_at) != shared.last_modified):
+        return False
+    source = find_koreader_device(user_id=device.user_id, device_id=winner.device_id, session=session)
+    if source is None:
+        return False
     journal = ub.DeviceReadingPosition
-    # KOReader writes the same server receipt into its journal and the shared
-    # bookmark. A percentage-only Kobo write retains the locator origin flag
-    # but replaces the receipt, so it cannot authorize a different locator.
-    reports = session.execute(
-        select(journal.location_source, journal.location_value)
+    observation = (
+        select(journal.location_source)
         .join(ub.Device, journal.device_id == ub.Device.id)
-        .where(ub.Device.user_id == device.user_id, ub.Device.kind != "kobo",
+        .where(ub.Device.id == source.id, ub.Device.user_id == device.user_id,
                ub.Device.active.is_(True), ub.Device.share_place.is_(True),
                journal.book_id == int(book_id),
                journal.server_modified_at == shared.server_modified_at,
+               journal.client_modified_at == winner.client_modified_at,
                journal.progress_percent == shared.progress_percent,
-               journal.location_type == KOREADER_LOCATION_TYPE)
-        .limit(2)
-    ).all()
-    if len(reports) != 1:
+               journal.location_type == KOREADER_LOCATION_TYPE,
+               journal.location_value == winner.progress)
+    )
+    document = session.execute(observation).scalar_one_or_none()
+    if document is None:
         return False
-    report = reports[0]
-    location, identity = koreader_span(book_id, report.location_source, report.location_value)
-    if location is None:
+    location, identity = koreader_span(book_id, document, winner.progress)
+    if location is None or identity != _readable_kepub_identity(kepub):
         return False
     values = {"location_value": location.get("Value"),
               "location_source": location.get("Source"),
@@ -597,9 +613,14 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
               "server_modified_at": shared.server_modified_at}
     result = session.execute(update(mark.__table__).where(
         mark.id == shared.id,
+        mark.last_modified == shared.last_modified,
         mark.server_modified_at == shared.server_modified_at,
         mark.progress_percent == shared.progress_percent,
         mark.shared_from_koreader.is_(True),
+        winner_query.where(KOSyncProgress.device_id == winner.device_id,
+                           KOSyncProgress.client_modified_at == winner.client_modified_at,
+                           KOSyncProgress.progress == winner.progress).exists(),
+        observation.where(journal.location_source == document).exists(),
     ).values(**values))
     if result.rowcount == 1:
         log.debug("Kobo download of book %s: converted the waiting KOReader place "

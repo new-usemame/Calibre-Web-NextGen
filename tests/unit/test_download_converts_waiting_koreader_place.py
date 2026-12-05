@@ -204,3 +204,42 @@ def test_later_received_older_report_cannot_hide_the_winner(monkeypatch, no_kepu
     sw.convert_on_download()
     _download(monkeypatch, sw)
     assert sw.synced_location(sw.checked) == span_location(public["source"], public["span"])
+
+
+def test_an_opt_out_during_conversion_stops_the_update(monkeypatch, no_kepub):
+    from cps.services import kobo_place_gate
+    sw = no_kepub
+    public = span_rows()[300]
+    sw.push(public["xpointer"], 40)
+    sw.settle(sw.checked)
+    convert = kobo_place_gate.koreader_span
+
+    def convert_then_opt_out(*args):
+        converted = convert(*args)
+        sw.share(sw.koreader_device, False)
+        return converted
+
+    monkeypatch.setattr(kobo_place_gate, "koreader_span", convert_then_opt_out)
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+    assert _shared_bookmark(sw).location_value is None
+
+
+def test_another_journal_entry_with_the_same_receipt_is_not_the_winner(monkeypatch, no_kepub):
+    sw = no_kepub
+    public, private = span_rows()[300], span_rows()[5]
+    sw.push(public["xpointer"], 40, client_at=after_now())
+    private_reader = sw.koreader("private", "Private reader", checked=False)
+    sw.push(private["xpointer"], 40, raw_id="private", name="Private reader")
+    # Simulate a server receipt shared by two workers at clock resolution.
+    private_report = sw.session.query(ub.DeviceReadingPosition).filter_by(
+        device_id=private_reader.id, book_id=sw.book.id).one()
+    private_report.server_modified_at = _shared_bookmark(sw).server_modified_at
+    sw.session.commit()
+    sw.share(sw.koreader_device, False)
+    sw.share(private_reader, True)
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+    assert _shared_bookmark(sw).location_value is None

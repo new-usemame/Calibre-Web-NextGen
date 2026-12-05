@@ -81,18 +81,31 @@ local function isFinalRefusal(reason)
     return code ~= nil and code >= 400 and code < 500 and not RETRY_LATER[code]
 end
 
+local ACCOUNT_QUEUES = "cwngsync_account_queues"
+
 function AutoSync:readPending()
-    local queue = G_reader_settings:readSetting(PENDING_KEY)
-    return type(queue) == "table" and queue or {}
+    local owner = self:accountOwner()
+    local accounts = G_reader_settings:readSetting(ACCOUNT_QUEUES) or {}
+    local legacy = G_reader_settings:readSetting(PENDING_KEY)
+    if type(legacy) == "table" and self:isConfigured() then
+        for document, entry in pairs(legacy) do
+            local key = entry.owner or owner
+            accounts[key] = accounts[key] or {}
+            entry.owner = key
+            accounts[key][document] = accounts[key][document] or entry
+        end
+        G_reader_settings:saveSetting(ACCOUNT_QUEUES, accounts)
+        G_reader_settings:delSetting(PENDING_KEY)
+        G_reader_settings:flush()
+    end
+    return accounts[owner] or {}
 end
 
 function AutoSync:writePending(queue)
-    if next(queue) == nil then
-        G_reader_settings:delSetting(PENDING_KEY)
-    else
-        G_reader_settings:saveSetting(PENDING_KEY, queue)
-    end
-    pcall(G_reader_settings.flush, G_reader_settings)
+    local accounts = G_reader_settings:readSetting(ACCOUNT_QUEUES) or {}
+    accounts[self:accountOwner()] = next(queue) and queue or nil
+    G_reader_settings:saveSetting(ACCOUNT_QUEUES, accounts)
+    G_reader_settings:flush()
 end
 
 -- Write one setting into a book's sidecar, through the reader when the book
@@ -135,6 +148,14 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
         status = Pending.statusToSend(summary.status,
             doc_settings and doc_settings:readSetting(PUSHED_STATUS_KEY)),
     }
+    local inherited = self.inherited_read_status
+    if inherited and inherited.file == entry.file then
+        if inherited.status == summary.status then
+            entry.status = nil
+        else
+            self.inherited_read_status = nil
+        end
+    end
     local moved = explicit or Pending.movedSince(self.opened_progress, progress)
     if with_annotations and self.settings.sync_annotations then
         local DeviceAnnotations = require("device_annotations")
@@ -258,7 +279,7 @@ end
 -- since), then read status, then highlights. The inline path only sends the
 -- reading fields that can be settled before the event returns.
 function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
-    local s = self.settings
+    local s = {username = self.settings.username, password = self.settings.password}
     local steps = {}
     local settled = {}
     local function finish(ok, reason) done(ok, reason, settled) end
@@ -367,9 +388,13 @@ function AutoSync:flushPending(on_done)
     if not self:isConfigured() then return finish(false, "not connected") end
     -- A run whose callbacks never came back (a request lost in a suspend)
     -- must not hold the queue forever.
-    if shared.flushing and os.time() - shared.flushing.started_at < 120 then return finish(true) end
+    local owner, password = self:accountOwner(), self.settings.password
+    local active = shared.flushing
+    if active and active.owner == owner and active.password == password
+            and os.time() - active.started_at < 120 then return finish(true) end
+    self:cancelPendingFlush()
     local queue = self:readPending()
-    local dropped = Pending.dropOtherAccounts(queue, self:accountOwner())
+    local dropped = Pending.dropOtherAccounts(queue, owner)
     if dropped > 0 then
         logger.info("CWNGSync: dropped", dropped, "unsent captures from a previous account")
         self:writePending(queue)
@@ -381,10 +406,15 @@ function AutoSync:flushPending(on_done)
     if #documents == 0 then return finish(true) end
     if not NetworkMgr:isConnected() then return finish(false, "offline") end
 
-    local run = { started_at = os.time() }
+    local run = { started_at = os.time(), owner = owner, password = password }
     shared.flushing = run
     local function isCurrent()
-        return shared.flushing == run
+        if shared.flushing ~= run then return false end
+        if self:accountOwner() ~= owner or self.settings.password ~= password then
+            self:cancelPendingFlush()
+            return false
+        end
+        return true
     end
     local client = self:newSyncClient()
     local index = 0
@@ -419,14 +449,18 @@ function AutoSync:flushPending(on_done)
     nextEntry()
 end
 
-function AutoSync:pauseAutomaticSync()
-    -- The next connection can deliver immediately, including after a brief drop.
-    -- Callbacks from an interrupted flush must leave the queue for that run.
-    shared.last_online = nil
+function AutoSync:cancelPendingFlush()
     if shared.flushing and shared.flushing.next_entry then
         UIManager:unschedule(shared.flushing.next_entry)
     end
     shared.flushing = nil
+end
+
+function AutoSync:pauseAutomaticSync()
+    -- The next connection can deliver immediately, including after a brief drop.
+    -- Callbacks from an interrupted flush must leave the queue for that run.
+    shared.last_online = nil
+    self:cancelPendingFlush()
     for _, key in ipairs({ "online_retry_task", "online_event_task" }) do
         if self[key] then
             UIManager:unschedule(self[key])
@@ -439,6 +473,22 @@ function AutoSync:pauseAutomaticSync()
         self.page_update_counter = 0
     end
     self:cancelSleepScreenSync()
+end
+
+-- Preserve the outgoing reader's last change while its settings still own it.
+function AutoSync:prepareConnectionChange()
+    if self:isConfigured() then
+        if self.settings.auto_sync then self:recordOpenBook(true) end
+        self:readPending()
+    end
+    self:pauseAutomaticSync()
+    self:recordOpenedPosition()
+    self:recordOpenedAnnotations()
+    local document = self:hasCurrentDocument() and self.ui.doc_settings
+    if document then
+        local summary = document:readSetting("summary") or {}
+        self.inherited_read_status = { file = self:getCurrentDocumentFile(), status = summary.status }
+    end
 end
 
 -- Checking the delivery queue scans the device and uploads its inventory.

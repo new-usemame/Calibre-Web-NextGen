@@ -25,6 +25,7 @@ const SUBPATH_URL = process.env.E2E_SUBPATH_URL;
 const STORAGE = 'e2e/.auth/state.json';
 const isCI = !!process.env.CI;
 const WEBKIT_READER_SPEC = /native-reader-keyboard-scroll\.spec\.ts/;
+const READER_TOUCH_SPEC = /reader-touch\.spec\.ts/;
 const IPAD_TOUCH_SPECS = /(?:book-card-actions|card-hover-on-touch|mobile|sidebar|sidebar-drawer-a11y|sidebar-pin)\.spec\.ts/;
 const CATALOG_LAYOUT_SPEC = /catalog-layout-watchdog\.spec\.ts/;
 // In-book link routing is a TOUCH-first surface: the reported failure (#reader
@@ -306,7 +307,7 @@ export default defineConfig({
 
     {
       name: 'webkit-reader-mobile',
-      testMatch: [/paused-reading-states\.spec\.ts/, /reader-selection\.spec\.ts/, /reader-native-annotations\.spec\.ts/, /reader-drawer-edit\.spec\.ts/],
+      testMatch: [/paused-reading-states\.spec\.ts/, /reader-selection\.spec\.ts/, /reader-native-annotations\.spec\.ts/, /reader-drawer-edit\.spec\.ts/, READER_TOUCH_SPEC],
       use: { ...devices['iPhone 13'], storageState: STORAGE },
       dependencies: ['setup'],
     },

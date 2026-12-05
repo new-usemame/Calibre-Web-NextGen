@@ -141,6 +141,78 @@ def test_processor_derives_labels_from_original_watched_source(monkeypatch, tmp_
     assert processor._folder_label_metadata() is None
 
 
+@pytest.mark.parametrize(
+    ("target", "nested", "folders", "keep_parent"),
+    [
+        ("tags", False, ("SF",), True),
+        ("#owner", True, ("James", "SF"), True),
+        ("tags", True, (" ",), True),
+        ("tags", False, ("James", "staging"), False),
+        ("disabled", False, ("staging",), False),
+        ("tags", False, (), True),
+    ],
+)
+def test_cleanup_removes_imported_file_and_preserves_its_label_folder(
+    monkeypatch, tmp_path, target, nested, folders, keep_parent
+):
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "scripts"))
+    from ingest_processor import NewBookProcessor
+
+    root = tmp_path / "incoming"
+    parent = root.joinpath(*folders)
+    parent.mkdir(parents=True)
+    processor = object.__new__(NewBookProcessor)
+    processor.ingest_folder = str(root)
+    processor.ingest_ignored_formats = []
+    processor.cwa_settings = {
+        "auto_ingest_folder_label_target": target,
+        "auto_ingest_folder_label_nested": nested,
+    }
+
+    source = parent / "finished.epub"
+    source.write_bytes(b"imported book")
+    processor.filepath = str(source)
+    processor.filename = source.name
+    processor.delete_current_file()
+
+    assert not source.exists()
+    assert parent.is_dir() is keep_parent
+    assert root.is_dir()
+    if keep_parent:
+        next_book = parent / "next.epub"
+        next_book.write_bytes(b"another book")
+        processor.filepath = str(next_book)
+        processor.filename = next_book.name
+        processor.delete_current_file()
+        assert not next_book.exists()
+        assert parent.is_dir()
+
+
+def test_cleanup_of_an_explicit_filename_leaves_other_working_directories(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "scripts"))
+    from ingest_processor import NewBookProcessor
+
+    root = tmp_path / "incoming"
+    root.mkdir()
+    working_dir = tmp_path / "working"
+    unrelated = working_dir / "unrelated"
+    unrelated.mkdir(parents=True)
+    monkeypatch.chdir(working_dir)
+    source = Path("finished.epub")
+    source.write_bytes(b"imported book")
+    processor = object.__new__(NewBookProcessor)
+    processor.ingest_folder = str(root)
+    processor.ingest_ignored_formats = []
+    processor.cwa_settings = {}
+    processor.filepath = str(source)
+    processor.filename = source.name
+
+    processor.delete_current_file()
+
+    assert not source.exists()
+    assert unrelated.is_dir()
+
+
 def test_folder_label_target_accepts_only_existing_multivalue_text_columns():
     from cps.services.ingest_folder_labels import (
         IngestFolderLabelError,

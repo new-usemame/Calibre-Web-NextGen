@@ -116,6 +116,43 @@ local function testABookOnlyGlancedAtSendsNothing()
     assertEqual(plugin:captureOpenBook(true), nil, "opening and closing a book says nothing")
 end
 
+local function testRecapturingAnOpenPageDoesNotMakeItNewerReading()
+    local plugin = openBook({})
+    plugin.getLastProgress = function() return "page43" end
+    plugin.getLastPercent = function() return 0.7223 end
+    plugin.device_id = "this-kindle"
+
+    local now = os.time()
+    local remote = { percentage = 0.7362, timestamp = now - 20, observed_timestamp = now - 30, device = "Kobo" }
+    local sent_at
+    local client = {
+        get_progress = function(_, _, _, _, _, _, callback)
+            callback(true, remote)
+        end,
+        update_progress = function(_, _, _, _, _, _, _, _, callback, timestamp)
+            sent_at = timestamp
+            callback(true)
+        end,
+    }
+    local function captureAndDeliver(explicit)
+        local entry = plugin:captureOpenBook(false, explicit)
+        local delivered
+        sent_at = nil
+        plugin:deliverPending(client, entry, function(ok) delivered = ok end)
+        assertEqual(delivered, true, "the queue can settle")
+        return sent_at
+    end
+
+    plugin:observePosition("page43", now - 60)
+    assertEqual(captureAndDeliver(false), nil, "the Kobo read on after the last local page turn")
+    plugin.getLastProgress = function() return "page44" end
+    plugin:observePosition("page44", now - 10)
+    assertEqual(captureAndDeliver(false), now - 10, "a later local page turn keeps its own timestamp")
+    plugin.getLastProgress = function() return "page43" end
+    plugin:observePosition("page43", now - 60)
+    assert(captureAndDeliver(true) >= now, "an explicit push can choose the current page again")
+end
+
 local function testAutomaticDeliveryCooldown()
     local real_time = os.time
     local now, checks = 1000, 0
@@ -212,5 +249,6 @@ testAQueuedHighlightSaysWhichDeviceMadeIt()
 testAHighlightMadeWithoutTurningAPageIsSent()
 testANoteWrittenWithoutTurningAPageIsSent()
 testABookOnlyGlancedAtSendsNothing()
+testRecapturingAnOpenPageDoesNotMakeItNewerReading()
 
 print("cwng_auto_sync tests passed")

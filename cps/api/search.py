@@ -46,7 +46,7 @@ def _filter_shelf_count(query, shelf_count):
         return query
     operator, count = shelf_count
     visibility = ub.Shelf.is_public == 1
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and not current_user.is_anonymous:
         visibility = or_(visibility, ub.Shelf.user_id == int(current_user.id))
     counts = (calibre_db.session.query(
         ub.BookShelf.book_id,

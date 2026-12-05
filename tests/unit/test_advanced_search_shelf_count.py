@@ -81,9 +81,10 @@ def test_shelf_count_applies_to_pages_selection_and_export(search_app, operator,
         assert result["total"] == len(expected)
 
 
-def test_anonymous_reader_counts_only_public_shelves(search_app):
+@pytest.mark.parametrize("authenticated", [False, True], ids=["anonymous", "guest-account"])
+def test_anonymous_reader_counts_only_public_shelves(search_app, authenticated):
     app, actor = search_app
-    actor.is_authenticated = False
+    actor.is_authenticated = authenticated
     actor.is_anonymous = True
     with app.test_request_context(json={"shelf_count": {"operator": "exactly", "count": 0}}):
         result = unwrap(search_api.advanced_search)().get_json()

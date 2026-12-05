@@ -1556,15 +1556,14 @@ class CalibreDB:
                             "behaviour is technically valid on a local library but untested.")
                 else:
                     cls._desktop_compat = False
-                    engine = create_engine(
-                        'sqlite://',
-                        echo=False,
-                        isolation_level="SERIALIZABLE",
-                        # GIL↔sqlite-mutex deadlock guard, see _SerializedSqliteConnection.
-                        connect_args={'check_same_thread': False, 'timeout': 30,
-                                      'factory': _SerializedSqliteConnection, 'uri': bool(search_files)},
-                        poolclass=StaticPool,
-                    )
+                    # GIL↔sqlite-mutex deadlock guard, see _SerializedSqliteConnection.
+                    engine = create_engine('sqlite://',
+                                           echo=False,
+                                           isolation_level="SERIALIZABLE",
+                                           connect_args={'check_same_thread': False, 'timeout': 30,
+                                                         'factory': _SerializedSqliteConnection,
+                                                         'uri': bool(search_files)},
+                                           poolclass=StaticPool)
                     event.listen(engine, "connect", _register_sqlite_udfs)
                     if search_replacement is None:
                         cls.engine = engine

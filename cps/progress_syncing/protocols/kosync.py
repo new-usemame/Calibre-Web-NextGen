@@ -2738,6 +2738,7 @@ def update_progress():
                             update_book_read_status(user, book_id, proposed_percentage,
                                                     shared_accepted=True,
                                                     client_at=report.client_at,
+                                                    report_received_at=report.server_at,
                                                     source_document=journal_document,
                                                     source_progress=journal_progress)
                     except Exception:

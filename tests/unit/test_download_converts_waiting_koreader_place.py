@@ -1,0 +1,245 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""A KOReader place shared before the library had a KEPUB reaches a Kobo exactly.
+
+CWNG converts a KOReader XPointer to a Kobo span only when the report
+arrives, and the conversion needs the library KEPUB. A KEPUB made later,
+for example on the first Kobo download, left the shared place with a
+percentage and no Location, so the Kobo was sent no place at all. A proven
+download now converts the waiting report against the KEPUB it delivered.
+"""
+
+import os
+import shutil
+from datetime import timezone
+
+import pytest
+
+from cps import ub
+from tests.unit.share_place_span_world import (  # noqa: F401  (fixture)
+    after_now, span_location, span_rows, sw,
+)
+from tests.unit.test_share_place_kobo_download_proof import _download as _serve
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def gates_enforced(monkeypatch):
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
+
+
+@pytest.fixture
+def no_kepub(sw, tmp_path):
+    """The library holds only the EPUB until the Kobo first downloads it."""
+    sw.koreader_device = sw.koreader("koreader-1", "KOReader", checked=True)
+    sw.checked = sw.kobo_device("Kobo Checked", checked=True)
+    sw.saved_kepub = str(tmp_path / "saved.kepub.epub")
+    shutil.move(sw.kepub, sw.saved_kepub)
+
+    def convert_on_download():
+        shutil.copyfile(sw.saved_kepub, sw.kepub)
+        # The conversion writes a new file, so its identity is new as well.
+        stamp = after_now(-30).replace(tzinfo=timezone.utc).timestamp()
+        os.utime(sw.kepub, (stamp, stamp))
+    sw.convert_on_download = convert_on_download
+    return sw
+
+
+def _download(monkeypatch, sw):
+    """Serve the download, then wait for its completion work to end.
+
+    The conversion runs off the hub, so the server greenlet yields after the
+    Kobo has read the last byte. Wait for it before the next sync."""
+    import gevent.event
+    from cps.services import kobo_post_download_restore
+    done = gevent.event.Event()
+    resend = kobo_post_download_restore._re_send_shared_place
+
+    def tracked(*args, **kwargs):
+        try:
+            return resend(*args, **kwargs)
+        finally:
+            done.set()
+    monkeypatch.setattr(kobo_post_download_restore, "_re_send_shared_place", tracked)
+    served = _serve(monkeypatch, sw)
+    assert done.wait(5), "the download completion did not run"
+    sw.session.expire_all()
+    return served
+
+
+def _shared_bookmark(sw):
+    return (sw.session.query(ub.KoboBookmark)
+            .join(ub.KoboReadingState,
+                  ub.KoboBookmark.kobo_reading_state_id == ub.KoboReadingState.id)
+            .filter(ub.KoboReadingState.user_id == sw.reader.id,
+                    ub.KoboReadingState.book_id == sw.book.id)
+            .one())
+
+
+def test_a_place_shared_before_the_kepub_existed_reaches_the_kobo_exactly(
+        monkeypatch, no_kepub):
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40)
+    before = _shared_bookmark(sw)
+    assert before.location_value is None
+    clocks = before.last_modified, before.server_modified_at
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    served = _download(monkeypatch, sw)
+    assert served.status == 200 and served.complete
+
+    after = _shared_bookmark(sw)
+    assert (after.last_modified, after.server_modified_at) == clocks
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_the_newest_waiting_report_is_the_one_converted(monkeypatch, no_kepub):
+    """Two readers shared a place before the KEPUB existed. The Kobo gets the
+    newer one, never the older report of the other reader."""
+    sw = no_kepub
+    early, late = span_rows()[5], span_rows()[300]
+    sw.push(late["xpointer"], 40)
+    sw.koreader("koreader-2", "KOReader 2", checked=True)
+    sw.push(early["xpointer"], 3, raw_id="koreader-2", name="KOReader 2",
+            client_at=after_now(30))
+    assert _shared_bookmark(sw).progress_percent == 3
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert sw.synced_location(sw.checked) == span_location(early["source"], early["span"])
+
+
+def test_a_report_that_is_no_longer_the_shared_place_is_not_converted(
+        monkeypatch, no_kepub):
+    """A Kobo wrote a newer place after the KOReader report. The download must
+    not turn the shared place back into the older KOReader place."""
+    sw = no_kepub
+    late, own = span_rows()[300], span_rows()[5]
+    sw.push(late["xpointer"], 40)
+    other = sw.kobo_device("Kobo Other", checked=True)
+    sw.put(other, own["source"], own["span"], 5, after_now(60))
+    before = _shared_bookmark(sw)
+    kept = (before.progress_percent, before.location_value, before.server_modified_at)
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.progress_percent, after.location_value, after.server_modified_at) == kept
+
+
+def test_a_kobo_span_at_the_same_percentage_is_not_replaced(monkeypatch, no_kepub):
+    """A Kobo saved its own span at the same percentage as the KOReader
+    report. The percentages match, but the Kobo owns the shared place now, so
+    the download must not bring the older KOReader span back."""
+    sw = no_kepub
+    late, own = span_rows()[300], span_rows()[5]
+    sw.push(late["xpointer"], 40)
+    other = sw.kobo_device("Kobo Other", checked=True)
+    sw.put(other, own["source"], own["span"], 40, after_now(60))
+    before = _shared_bookmark(sw)
+    kept = (before.progress_percent, before.location_value, before.server_modified_at,
+            before.shared_from_koreader)
+    assert kept[0] == 40 and kept[1] is not None and not kept[3]
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.progress_percent, after.location_value, after.server_modified_at,
+            after.shared_from_koreader) == kept
+
+
+def test_a_place_with_a_matching_span_is_left_alone(monkeypatch, sw):
+    """With the KEPUB present at the push the span is already exact."""
+    sw.koreader_device = sw.koreader("koreader-1", "KOReader", checked=True)
+    sw.checked = sw.kobo_device("Kobo Checked", checked=True)
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40)
+    before = _shared_bookmark(sw)
+    stamp = (before.server_modified_at, before.span_kepub_identity)
+    sw.settle(sw.checked)
+
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.server_modified_at, after.span_kepub_identity) == stamp
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+def test_private_place_cannot_supply_a_missing_shared_span(monkeypatch, no_kepub):
+    sw = no_kepub
+    public, private = span_rows()[300], span_rows()[5]
+    sw.push(public["xpointer"], 40, client_at=after_now(-60))
+    sw.koreader("private", "Private reader", checked=False)
+    sw.push(private["xpointer"], 40, raw_id="private", name="Private reader",
+            client_at=after_now(-30))
+
+    writer = sw.kobo_device("Other Kobo", checked=True)
+    sw.put(writer, None, None, 40, after_now())
+    before = _shared_bookmark(sw)
+    assert before.shared_from_koreader and before.location_value is None
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+    assert _shared_bookmark(sw).location_value is None
+
+
+def test_later_received_older_report_cannot_hide_the_winner(monkeypatch, no_kepub):
+    sw = no_kepub
+    public, older = span_rows()[300], span_rows()[5]
+    sw.push(public["xpointer"], 40, client_at=after_now())
+    sw.koreader("older", "Other reader", checked=True)
+    sw.push(older["xpointer"], 40, raw_id="older", name="Other reader",
+            client_at=after_now(-60))
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+    assert sw.synced_location(sw.checked) == span_location(public["source"], public["span"])
+
+
+def test_an_opt_out_during_conversion_stops_the_update(monkeypatch, no_kepub):
+    from cps.services import kobo_place_gate
+    sw = no_kepub
+    public = span_rows()[300]
+    sw.push(public["xpointer"], 40)
+    sw.settle(sw.checked)
+    convert = kobo_place_gate.koreader_span
+
+    def convert_then_opt_out(*args):
+        converted = convert(*args)
+        sw.share(sw.koreader_device, False)
+        return converted
+
+    monkeypatch.setattr(kobo_place_gate, "koreader_span", convert_then_opt_out)
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+    assert _shared_bookmark(sw).location_value is None
+
+
+def test_another_journal_entry_with_the_same_receipt_is_not_the_winner(monkeypatch, no_kepub):
+    sw = no_kepub
+    public, private = span_rows()[300], span_rows()[5]
+    sw.push(public["xpointer"], 40, client_at=after_now())
+    private_reader = sw.koreader("private", "Private reader", checked=False)
+    sw.push(private["xpointer"], 40, raw_id="private", name="Private reader")
+    # Simulate a server receipt shared by two workers at clock resolution.
+    private_report = sw.session.query(ub.DeviceReadingPosition).filter_by(
+        device_id=private_reader.id, book_id=sw.book.id).one()
+    private_report.server_modified_at = _shared_bookmark(sw).server_modified_at
+    sw.session.commit()
+    sw.share(sw.koreader_device, False)
+    sw.share(private_reader, True)
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+    assert _shared_bookmark(sw).location_value is None

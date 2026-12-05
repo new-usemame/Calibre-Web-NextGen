@@ -364,39 +364,30 @@ def downloadFile(path, filename, output):
 
 def moveGdriveFolderRemote(origin_file, target_folder, single_book=False):
     drive = getDrive(Gdrive.Instance().drive)
-    previous_parents = ",".join([parent["id"] for parent in origin_file.get('parents')])
-    children = drive.auth.service.children().list(folderId=previous_parents).execute()
     if single_book:
-        gFileTargetDir = getFileFromEbooksFolder(None, target_folder, nocase=True)
-        if gFileTargetDir:
-            # Move the file to the new folder
+        previous_parents = [parent['id'] for parent in origin_file['parents']]
+        root_id = getEbooksFolderId(drive)
+        destination = getFolderInFolder(root_id, target_folder, drive)
+        if destination is None:
+            destination = drive.CreateFile({
+                'title': target_folder,
+                'parents': [{'kind': 'drive#fileLink', 'id': root_id}],
+                'mimeType': 'application/vnd.google-apps.folder',
+            })
+            destination.Upload()
+        if destination['id'] not in previous_parents:
             drive.auth.service.files().update(fileId=origin_file['id'],
-                                              addParents=gFileTargetDir['id'],
-                                              removeParents=previous_parents,
+                                              addParents=destination['id'],
+                                              removeParents=','.join(previous_parents),
                                               fields='id, parents').execute()
-        else:
-            gFileTargetDir = drive.CreateFile(
-                {'title': target_folder, 'parents': [{"kind": "drive#fileLink", 'id': getEbooksFolderId()}],
-                 "mimeType": "application/vnd.google-apps.folder"})
-            gFileTargetDir.Upload()
-            # Move the file to the new folder
-            drive.auth.service.files().update(fileId=origin_file['id'],
-                                              addParents=gFileTargetDir['id'],
-                                              removeParents=previous_parents,
-                                              fields='id, parents').execute()
+        # Keep the original parent. Its other children may be on a later page
+        # or may arrive between moving the book and removing its old parent.
+        return destination['title']
     elif origin_file['title'] != target_folder:
-        #gFileTargetDir = getFileFromEbooksFolder(None, target_folder, nocase=True)
-        #if gFileTargetDir:
         deleteDatabasePath(origin_file['title'])
-        # Folder is not existing, create, and move folder
         drive.auth.service.files().patch(fileId=origin_file['id'],
                                          body={'title': target_folder},
                                          fields='title').execute()
-
-    # if previous_parents has no children anymore, delete original fileparent
-    if len(children['items']) == 1:
-        deleteDatabaseEntry(previous_parents)
-        drive.auth.service.files().delete(fileId=previous_parents).execute()
 
 
 def copyToDrive(drive, uploadFile, createRoot, replaceFiles,

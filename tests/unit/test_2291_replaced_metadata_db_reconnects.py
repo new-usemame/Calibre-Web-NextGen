@@ -14,7 +14,7 @@ snapshot reset still reads the old library. These tests drive the real
 rsync/Syncthing do.
 """
 
-from contextlib import closing
+from contextlib import ExitStack, closing
 import ctypes
 import errno
 from importlib.util import module_from_spec, spec_from_file_location
@@ -451,12 +451,40 @@ def test_watch_setup_permission_failure_keeps_library_readable(library, monkeypa
     assert "catalog_attachments" not in connection.session.connection().info
 
 
-@pytest.mark.parametrize("rename_target", [True, False], ids=["rename", "hardlink"])
-@pytest.mark.parametrize("trigger", ["monitor", "admin", "endpoint"])
-def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target, trigger, monkeypatch, app):
-    """Changing the attachment name must leave a live WAL with its owning handle."""
+@pytest.fixture
+def reconnect(library, monkeypatch, app):
     from cps import admin
 
+    _, app_db, connection = library
+    monkeypatch.setattr(admin, "calibre_db", connection)
+    monkeypatch.setattr(admin, "config", connection.config)
+    monkeypatch.setattr(admin.ub, "app_DB_path", app_db)
+    monkeypatch.setattr(admin.cli_param, "reconnect_enable", True)
+
+    def run(trigger):
+        if trigger == "monitor":
+            type(connection)._replacement_checked_at = None
+            return connection.reconnect_if_metadata_db_replaced(app_db)
+        if trigger == "admin":
+            with app.test_request_context("/shutdown", method="POST", json={"parameter": 2}):
+                response = app.make_response(unwrap(admin.shutdown)())
+        else:
+            with app.test_request_context("/reconnect"):
+                response = app.make_response(admin.reconnect())
+        if response.status_code == 503:
+            assert response.headers["Retry-After"] == "1"
+            assert response.get_json()["text"]
+            return False
+        assert response.status_code == 200
+        return True
+
+    return run
+
+
+@pytest.mark.parametrize("rename_target", [True, False], ids=["rename", "hardlink"])
+@pytest.mark.parametrize("trigger", ["monitor", "admin", "endpoint"])
+def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target, trigger, reconnect):
+    """Changing the attachment name must leave a live WAL with its owning handle."""
     library_dir, app_db, connection = library
     folder = Path(library_dir)
     link = folder / "metadata.db"
@@ -474,27 +502,6 @@ def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target
     past = time.time() - 60
     os.utime(old_target, (past, past))
 
-    monkeypatch.setattr(admin, "calibre_db", connection)
-    monkeypatch.setattr(admin, "config", cls.config)
-    monkeypatch.setattr(admin.ub, "app_DB_path", app_db)
-    monkeypatch.setattr(admin.cli_param, "reconnect_enable", True)
-
-    def reconnect():
-        if trigger == "monitor":
-            return _next_request(connection, app_db)
-        if trigger == "admin":
-            with app.test_request_context("/shutdown", method="POST", json={"parameter": 2}):
-                response = app.make_response(unwrap(admin.shutdown)())
-        else:
-            with app.test_request_context("/reconnect"):
-                response = app.make_response(admin.reconnect())
-        if response.status_code == 503:
-            assert response.headers["Retry-After"] == "1"
-            assert response.get_json()["text"]
-            return False
-        assert response.status_code == 200
-        return True
-
     with closing(sqlite3.connect(old_target)) as old_reader:
         old_reader.execute("PRAGMA journal_mode = WAL")
         old_reader.execute("UPDATE books SET title = 'Saved in old WAL'")
@@ -511,9 +518,82 @@ def test_retargeting_the_same_inode_waits_for_the_old_wal(library, rename_target
         pending_link.replace(link)
 
         old_engine = connection.engine
-        assert reconnect() is False
+        assert reconnect(trigger) is False
         assert connection.engine is old_engine
         assert _titles(connection) == ["Saved in old WAL"]
 
-    assert reconnect() is True
+    assert reconnect(trigger) is True
     assert _titles(connection) == ["Saved in old WAL"]
+
+
+@pytest.mark.parametrize("library", ["desktop"], indirect=True)
+@pytest.mark.parametrize("trigger", ["monitor", "admin", "endpoint"])
+def test_desktop_retries_when_the_renamed_catalog_is_safe(library, trigger, reconnect, monkeypatch):
+    from cps import web
+
+    library_dir, app_db, connection = library
+    folder = Path(library_dir)
+    link = folder / "metadata.db"
+    old_target = folder / "old.sqlite"
+    new_target = folder / "new.sqlite"
+    old_wal = folder / "old.sqlite-wal"
+    catalog = type(connection)
+
+    catalog.dispose()
+    catalog.engine.dispose()
+    link.rename(old_target)
+    link.symlink_to(old_target.name)
+    catalog.setup_db(library_dir, app_db)
+    assert _titles(connection) == ["Existing Book"]
+    connection.session.close()
+    monkeypatch.setattr(web, "calibre_db", connection)
+    monkeypatch.setattr(web, "cwa_get_library_location", lambda: library_dir)
+    monkeypatch.setattr(web, "_metadata_db_last_good", (None, 0.0))
+
+    def retarget(target):
+        pending = folder / "metadata-next"
+        pending.symlink_to(target.name)
+        pending.replace(link)
+
+    unavailable = catalog.setup_db.__func__.__globals__["CatalogTemporarilyUnavailable"]
+    settled_mtime = time.time() - 60
+    with ExitStack() as readers:
+        with closing(sqlite3.connect(old_target)) as writer:
+            writer.execute("PRAGMA journal_mode = WAL")
+            writer.execute("UPDATE books SET title = 'Saved in old WAL'")
+            writer.commit()
+            reader = readers.enter_context(closing(sqlite3.connect(old_target.as_uri() + "?mode=ro", uri=True)))
+            reader.execute("BEGIN")
+            assert reader.execute("SELECT title FROM books").fetchone() == ("Saved in old WAL",)
+
+        old_target.rename(new_target)
+        os.utime(new_target, (settled_mtime, settled_mtime))
+        retarget(new_target)
+        assert reconnect(trigger) is False
+        with pytest.raises(unavailable):
+            _titles(connection)
+
+    # A read-only reader can close without checkpointing the committed pages.
+    assert old_wal.stat().st_size > 0
+    assert reconnect(trigger) is False
+    with pytest.raises(unavailable):
+        _titles(connection)
+
+    # Restore the filename for SQLite to checkpoint its own WAL. Rename again
+    # after that connection closes, so the destination is self-contained.
+    new_target.rename(old_target)
+    retarget(old_target)
+    with closing(sqlite3.connect(old_target)) as original:
+        assert original.execute("SELECT title FROM books").fetchone() == ("Saved in old WAL",)
+        assert original.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone() == (0, 0, 0)
+    assert not old_wal.exists()
+    old_target.rename(new_target)
+    os.utime(new_target, (settled_mtime, settled_mtime))
+    retarget(new_target)
+
+    # A read-only health probe can still create SQLite sidecars in a writable directory.
+    assert web._probe_metadata_db() is False
+    assert not (folder / "new.sqlite-wal").exists()
+    assert reconnect(trigger) is True
+    assert _titles(connection) == ["Saved in old WAL"]
+    assert web._probe_metadata_db() is True

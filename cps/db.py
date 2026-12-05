@@ -12,6 +12,7 @@ import threading
 from datetime import datetime, timezone
 from urllib.parse import quote
 import unidecode
+from pathlib import Path
 from weakref import WeakSet, WeakKeyDictionary
 from uuid import uuid4
 import time
@@ -46,6 +47,8 @@ from flask_babel import get_locale
 from flask import flash, url_for, has_request_context, g
 
 from . import logger, ub, isoLanguages, hierarchy
+from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
+                            local_catalog_paths, search_worker_enabled)
 from .pagination import Pagination
 from .string_helper import strip_whitespaces, title_sort_name
 from .sqlite_utils import network_share_mode_enabled
@@ -171,6 +174,19 @@ def _cross_database_book_id_filter(metadata_session, app_session, values, *, inc
     else:
         ids = values
     return Books.id.in_(ids) if include else Books.id.notin_(ids)
+
+
+def _attach_search_catalog(connection, metadata, settings, *, replacement=False):
+    """Record proof on the serving connection used by the search worker."""
+    with guard_catalog_open((metadata, settings), watch=True, allow_unwatched=not replacement) as watched:
+        if replacement and metadata.has_sidecars():
+            raise CatalogOpenChanged("SQLite sidecars are present at the replacement path")
+        for schema, file in (("calibre", metadata), ("app_settings", settings)):
+            mode = "rw" if os.access(file.resolved, os.W_OK) else "ro"
+            connection.exec_driver_sql(f"ATTACH DATABASE ? AS {schema}",
+                                       (Path(file.resolved).as_uri() + f"?mode={mode}",))
+    if watched:
+        connection.info["catalog_attachments"] = {"calibre": metadata, "app_settings": settings}
 
 
 def _register_sqlite_udfs(dbapi_connection, _connection_record):
@@ -1067,6 +1083,7 @@ class CalibreDB:
     # The metadata.db this process opened, as (path, (st_dev, st_ino)). A sync tool
     # that swaps in a new file leaves the open connection on the old one (#2291).
     _metadata_db_path = None
+    _search_catalog_file = None
     _metadata_db_identity = None
     _metadata_db_content = None
     _replacement_checked_at = None
@@ -1432,13 +1449,13 @@ class CalibreDB:
             raise
 
     @classmethod
-    def setup_db(cls, config_calibre_dir, app_db_path):
+    def setup_db(cls, config_calibre_dir, app_db_path, *, search_replacement=None):
         # Wrap entire method in lock to ensure atomic setup operation
         # RLock is reentrant, so nested calls (e.g., from reconnect_db) are safe
         with cls._reconnect_lock:
-            # Always call dispose to clean up old sessions/connections
-            cls.dispose()
-            cls.book_metadata_edits_available = False
+            if search_replacement is None:
+                cls.dispose()
+                cls.book_metadata_edits_available = False
 
             if not config_calibre_dir:
                 log.error("setup_db failed: config_calibre_dir is None or empty")
@@ -1449,7 +1466,7 @@ class CalibreDB:
             dbpath = os.path.join(config_calibre_dir, "metadata.db")
             if not os.path.exists(dbpath):
                 log.error(f"setup_db failed: metadata.db not found at {dbpath}")
-                if cls.config:
+                if search_replacement is None and cls.config:
                     if hasattr(cls.config, "invalidate"):
                         cls.config.invalidate()
                 return None
@@ -1458,6 +1475,14 @@ class CalibreDB:
             nsm = network_share_mode_enabled()
             desktop_compat = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
 
+            search_files = None
+            if search_worker_enabled() and local_catalog_paths(dbpath, app_db_path):
+                metadata = search_replacement or CatalogFile.at_path(dbpath)
+                search_files = (metadata, CatalogFile.at_path(app_db_path))
+            elif search_replacement is not None:
+                return None
+
+            engine = None
             try:
                 if desktop_compat:
                     # DESKTOP_COMPAT_MODE: use NullPool so every SQLAlchemy session
@@ -1531,18 +1556,29 @@ class CalibreDB:
                             "behaviour is technically valid on a local library but untested.")
                 else:
                     cls._desktop_compat = False
-                    cls.engine = create_engine('sqlite://',
-                                               echo=False,
-                                               isolation_level="SERIALIZABLE",
-                                               # factory: GIL↔sqlite-mutex deadlock
-                                               # guard, see _SerializedSqliteConnection
-                                               connect_args={'check_same_thread': False, 'timeout': 30,
-                                                             'factory': _SerializedSqliteConnection},
-                                               poolclass=StaticPool)
-                    event.listen(cls.engine, "connect", _register_sqlite_udfs)
-                    with cls.engine.begin() as connection:
-                        connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
-                        connection.execute(text("attach database '{}' as app_settings;".format(app_db_path)))
+                    # GIL↔sqlite-mutex deadlock guard, see _SerializedSqliteConnection.
+                    engine = create_engine('sqlite://',
+                                           echo=False,
+                                           isolation_level="SERIALIZABLE",
+                                           connect_args={'check_same_thread': False, 'timeout': 30,
+                                                         'factory': _SerializedSqliteConnection,
+                                                         'uri': bool(search_files)},
+                                           poolclass=StaticPool)
+                    event.listen(engine, "connect", _register_sqlite_udfs)
+                    if search_replacement is None:
+                        cls.engine = engine
+                    with engine.begin() as connection:
+                        if search_files:
+                            _attach_search_catalog(connection, *search_files,
+                                                   replacement=search_replacement is not None)
+                        else:
+                            connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
+                            connection.execute(text("attach database '{}' as app_settings;".format(app_db_path)))
+                        if search_replacement is not None:
+                            # Validate the candidate before discarding the active connection.
+                            connection.exec_driver_sql("SELECT id, datatype FROM calibre.custom_columns LIMIT 0")
+                            connection.exec_driver_sql("SELECT id, title FROM calibre.books LIMIT 0")
+                            search_replacement.check()
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
@@ -1564,14 +1600,23 @@ class CalibreDB:
                         except Exception:
                             pass
 
-                conn = cls.engine.connect()
+                conn = (cls.engine if desktop_compat else engine).connect()
                 # conn.text_factory = lambda b: b.decode(errors = 'ignore') possible fix for #1302
             except Exception as ex:
                 log.error(f"setup_db failed during engine creation: {ex}")
-                if cls.config:
+                if search_replacement is not None and engine is not None:
+                    engine.dispose()
+                if search_replacement is None and cls.config:
                     if hasattr(cls.config, "invalidate"):
                         cls.config.invalidate(ex)
                 return None
+
+            if search_replacement is not None:
+                old_engine = cls.engine
+                cls.dispose()
+                old_engine.dispose()
+                cls.engine = engine
+                cls.book_metadata_edits_available = False
 
             if cls.config:
                 cls.config.db_configured = True
@@ -1627,6 +1672,8 @@ class CalibreDB:
                 except Exception:
                     pass
 
+            attachments = conn.info.get("catalog_attachments", {}) if search_files else {}
+            cls._search_catalog_file = attachments.get("calibre")
             try:
                 st = os.stat(dbpath)
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
@@ -1634,10 +1681,15 @@ class CalibreDB:
                 cls._metadata_db_path = dbpath
             except OSError:
                 cls._metadata_db_identity = None
+            if cls._search_catalog_file is not None:
+                cls._metadata_db_identity = cls._search_catalog_file.identity
+                cls._metadata_db_path = dbpath
             cls._replacement_candidate = None
 
             cls._init = True
         # End of with cls._reconnect_lock
+
+        return True if search_replacement is not None else None
 
     @classmethod
     def reconnect_if_metadata_db_replaced(cls, app_db_path):
@@ -1672,21 +1724,34 @@ class CalibreDB:
                 cls._replacement_candidate = None
                 return False
             content = (st.st_size, st.st_mtime_ns)
-            if (st.st_dev, st.st_ino) == cls._metadata_db_identity:
+            search_source = cls._search_catalog_file if search_worker_enabled() else None
+            identity = (st.st_dev, st.st_ino)
+            resolved = os.path.realpath(path) if search_source else None
+            if identity == cls._metadata_db_identity and (not search_source or resolved == search_source.resolved):
                 cls._metadata_db_content = content
                 cls._replacement_candidate = None
                 return False
-            if content == cls._metadata_db_content:
+            if not search_source and content == cls._metadata_db_content:
                 # Same bytes under a new inode number: SMB mounts with
                 # noserverino renumber files the client re-looks-up.
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
                 return False
-            observation = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+            observation = (*identity, *content, resolved)
             settled = (observation == cls._replacement_candidate
                        or time.time() - st.st_mtime >= METADATA_DB_SETTLE_SECONDS)
             if not settled:
                 cls._replacement_candidate = observation
                 return False
+            if search_source:
+                replacement = CatalogFile.at_path(path, identity)
+                # A replacement must have been published without live sidecars.
+                # When the inode moved, sidecars at its former name still belong to it.
+                if replacement.resolved != resolved or replacement.has_sidecars():
+                    return False
+                if identity == search_source.identity and search_source.has_sidecars():
+                    return False
+                return bool(cls.setup_db(cls.config.config_calibre_dir, app_db_path,
+                                         search_replacement=replacement))
             log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
                      "reconnecting to the new file", path)
             cls._reconnect(cls.config, app_db_path)
@@ -1990,10 +2055,9 @@ class CalibreDB:
         # Per-user hidden books — fork issue #64. allow_show_hidden=True is the
         # /hidden listing's escape hatch (so users can see + unhide).
         if not allow_show_hidden and not filter_user.is_anonymous:
-            hidden_books = (ub.session.query(ub.UserHiddenBook)
-                            .filter(ub.UserHiddenBook.user_id == int(filter_user.id))
-                            .all())
-            hidden_book_ids = [h.book_id for h in hidden_books]
+            hidden_books = (ub.session.query(ub.UserHiddenBook.book_id)
+                            .filter(ub.UserHiddenBook.user_id == int(filter_user.id)))
+            hidden_book_ids = [book_id for (book_id,) in hidden_books]
             hidden_filter = _cross_database_book_id_filter(
                 self.session, ub.session, hidden_book_ids, include=False
             )

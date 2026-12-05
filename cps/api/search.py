@@ -8,16 +8,18 @@ the legacy UI and the SPA.
 """
 import re
 from datetime import datetime
+from operator import eq, ge, le
 
 from ..unicode_collation import locale_sort_key
 from flask import jsonify, request
 from flask_babel import gettext as _
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from . import api_v1
 from .books import (MAX_SELECT_ALL_BOOKS, _rows_to_items, _selection_response,
                     _sort_context, _with_sort)
-from .. import calibre_db, config, db
+from .. import calibre_db, config, db, ub
+from ..cw_login import current_user
 from ..usermanagement import login_required_if_no_ano
 from ..search import build_adv_search_query
 
@@ -25,6 +27,38 @@ from ..search import build_adv_search_query
 _READ_STATUS = {"all": "Any", "read": "True", "unread": "False",
                 "in_progress": "in_progress", "did_not_finish": "did_not_finish",
                 "on_hold": "on_hold"}
+_SHELF_COUNT_OPERATORS = {"exactly": (eq, "="), "at_least": (ge, "≥"), "at_most": (le, "≤")}
+
+
+def _parse_shelf_count(value):
+    if value is None:
+        return None
+    operator = value.get("operator") if isinstance(value, dict) else None
+    count = value.get("count") if isinstance(value, dict) else None
+    if (not isinstance(operator, str) or operator not in _SHELF_COUNT_OPERATORS
+            or type(count) is not int or not 0 <= count <= 2**31 - 1):
+        raise ValueError(_("Choose a shelf count comparison and a non-negative whole number."))
+    return operator, count
+
+
+def _filter_shelf_count(query, shelf_count):
+    if shelf_count is None:
+        return query
+    operator, count = shelf_count
+    visibility = ub.Shelf.is_public == 1
+    if current_user.is_authenticated:
+        visibility = or_(visibility, ub.Shelf.user_id == int(current_user.id))
+    counts = (calibre_db.session.query(
+        ub.BookShelf.book_id,
+        func.count(ub.BookShelf.shelf.distinct()).label("shelf_count"),
+    ).join(ub.Shelf, ub.Shelf.id == ub.BookShelf.shelf)
+      .filter(visibility)
+      .group_by(ub.BookShelf.book_id)
+      .subquery())
+    compare, _symbol = _SHELF_COUNT_OPERATORS[operator]
+    return query.outerjoin(counts, counts.c.book_id == db.Books.id).filter(
+        compare(func.coalesce(counts.c.shelf_count, 0), count)
+    )
 
 
 def _as_str_list(value):
@@ -198,6 +232,10 @@ def search_options():
 @login_required_if_no_ano
 def advanced_search():
     data = request.get_json(silent=True) or {}
+    try:
+        shelf_count = _parse_shelf_count(data.get("shelf_count"))
+    except ValueError as error:
+        return jsonify({"error": {"code": "invalid_shelf_count", "message": str(error)}}), 400
     select_all = bool(data.get("select_all"))
     page = max(1, int(data.get("page", 1) or 1))
     per_page = int(data.get("per_page", config.config_books_per_page) or config.config_books_per_page)
@@ -209,6 +247,7 @@ def advanced_search():
     columns = calibre_db.get_cc_columns(config, filter_config_custom_read=True)
     term = _json_to_term(data, columns)
     query, criteria = build_adv_search_query(term)
+    query = _filter_shelf_count(query, shelf_count)
     # build_adv_search_query always adds a BookShelf outerjoin (shelf include/
     # exclude support), so a book on N shelves yields N identical result rows.
     # DISTINCT collapses them — the selected (Books, is_archived, read_status)
@@ -233,6 +272,11 @@ def advanced_search():
                     .replace("Read Status = 'True'", "Read")
                     .replace("Read Status = 'False'", "Unread"))
     criteria_str = _humanize_bool_criteria(criteria_str, columns)
+    if shelf_count is not None:
+        operator, count = shelf_count
+        _compare, symbol = _SHELF_COUNT_OPERATORS[operator]
+        shelf_criteria = _("Regular shelves %(symbol)s %(count)s", symbol=symbol, count=count)
+        criteria_str = " + ".join(filter(None, (criteria_str, shelf_criteria)))
 
     return jsonify(_with_sort({
         "items": _rows_to_items(rows),

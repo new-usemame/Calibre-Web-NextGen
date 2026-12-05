@@ -46,6 +46,8 @@ from sqlalchemy.orm import backref, relationship, sessionmaker, Session, scoped_
 from werkzeug.security import generate_password_hash
 
 from . import constants, logger
+from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
+                            local_catalog_paths, search_worker_enabled)
 from .sqlite_utils import network_share_mode_enabled
 from .string_helper import strip_whitespaces
 
@@ -6376,6 +6378,28 @@ def _shared_app_db_engine():
         return _task_engine
 
 
+def _track_search_settings_file(engine):
+    """Record the file opened by each request connection for search validation."""
+    @event.listens_for(engine, 'do_connect')
+    def _identify_settings_open(dialect, record, args, kwargs):
+        settings = CatalogFile.at_path(args[0])
+        if settings.identity is None:
+            return None  # Let SQLite create app.db during initialization.
+
+        connection = None
+        try:
+            with guard_catalog_open((settings,), watch=True, allow_unwatched=True) as watched:
+                if watched:
+                    connection = dialect.connect(settings.resolved, *args[1:], **kwargs)
+        except CatalogOpenChanged:
+            # Keep the regular app connection usable but withhold proof from search.
+            pass
+        else:
+            if connection is not None:
+                record.info['search_settings_file'] = settings
+        return connection
+
+
 def init_db(app_db_path):
     # Open session for database connection
     global session
@@ -6384,6 +6408,9 @@ def init_db(app_db_path):
     app_DB_path = app_db_path
     database_exists = os.path.exists(app_db_path)
     engine = _create_app_db_engine(app_db_path)
+    track_search_settings = search_worker_enabled() and local_catalog_paths(app_db_path)
+    if track_search_settings:
+        _track_search_settings_file(engine)
 
     Session = scoped_session(sessionmaker())
     Session.configure(bind=engine)
@@ -6405,6 +6432,10 @@ def init_db(app_db_path):
         _ensure_kobo_opaque_present_guards(engine)
         create_admin_user(session)
         create_anonymous_user(session)
+        if track_search_settings:
+            # The first connection created app.db. Requests need an observed open.
+            session.close()
+            engine.dispose()
 
 
 def _healthcheck_app_db(app_db_path: str) -> None:

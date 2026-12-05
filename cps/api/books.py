@@ -554,10 +554,6 @@ def _worker_visibility_inputs(show_hidden):
 
 
 def _refresh_search_viewer():
-    # ub.session may use a different connection from the catalog. Its own
-    # transaction must not pin the policy refresh to an older app.db snapshot.
-    if ub.session.connection().connection.driver_connection.in_transaction:
-        raise catalog_search_worker.SearchBusy
     viewer = getattr(current_user, "_get_current_object", lambda: current_user)()
     if isinstance(viewer, ub.Anonymous):
         if not viewer.loadSettings():
@@ -1384,7 +1380,8 @@ def _list_books():
             user_id = _real_user_id()
             viewer = SimpleNamespace(id=user_id, is_authenticated=user_id is not None, is_anonymous=user_id is None)
             read_column = config.config_read_column
-            use_snapshot_scores = sort_context["sort"] in PERSONAL_RATING_SORTS or personal_rating is not None
+            use_snapshot_scores = (filter_val == "rated" or personal_rating is not None
+                                   or sort_context["sort"] in PERSONAL_RATING_SORTS)
 
             def hydrate(connection, ids):
                 with Session(bind=connection, autoflush=False) as session:

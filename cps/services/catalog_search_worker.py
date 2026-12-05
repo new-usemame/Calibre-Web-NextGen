@@ -9,9 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import create_engine
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.pool import NullPool, StaticPool
 
+from .. import ub
 from ..catalog_files import CatalogFile, CatalogOpenChanged, guard_catalog_open, search_worker_enabled
 from ..db import _register_sqlite_udfs
 
@@ -161,6 +162,8 @@ def select_page(session, count, page, environ, *, calibre_db, hydrate, resources
         raise SearchBusy
     source = _CatalogSource(attachments)
     driver = connection.connection.driver_connection
+    settings_session = ub.session
+    attached_settings = attachments["app_settings"]
 
     def check_source():
         # An explicit SQLite transaction can pin data_version to an old snapshot.
@@ -171,6 +174,20 @@ def select_page(session, count, page, environ, *, calibre_db, hydrate, resources
                 or calibre_db.session_factory is not catalog_factory):
             raise SearchBusy
         source.check()
+        # Visibility is refreshed on the request's own app.db connection.
+        # A catalog reopen can attach a new file while that connection is still
+        # on the old one. Compare proven opens and require a fresh read view.
+        if settings_session is None or ub.session is not settings_session:
+            raise SearchBusy
+        try:
+            settings_connection = settings_session.connection()
+            settings_file = settings_connection.info.get("search_settings_file")
+            if (settings_file is None or settings_file.identity != attached_settings.identity
+                    or settings_file.resolved != attached_settings.resolved
+                    or settings_connection.connection.driver_connection.in_transaction):
+                raise SearchBusy
+        except SQLAlchemyError as exc:
+            raise SearchBusy from exc
 
     check_source()
     global _pool, _admission, _running

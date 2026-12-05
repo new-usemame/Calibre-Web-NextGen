@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The gevent catalog worker must paginate the same visible books as Flask."""
+from contextlib import closing
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -31,13 +32,14 @@ def search(tmp_path, monkeypatch, request):
     if not catalog_files.catalog_open_watch_supported():
         pytest.skip("catalog attachment verification needs local Linux file watches")
     app_path = tmp_path / "app.db"
-    app_engine = create_engine(f"sqlite:///{app_path}")
+    app_engine = ub._create_app_db_engine(app_path)
+    ub._track_search_settings_file(app_engine)
     ub.Base.metadata.create_all(app_engine, tables=[
         ub.User.__table__, ub.ArchivedBook.__table__, ub.ReadBook.__table__, ub.UserHiddenBook.__table__,
         ub.UserLibraryBook.__table__, ub.UserBookCover.__table__, ub.Shelf.__table__, ub.BookShelf.__table__,
         ub.BookRating.__table__, ub.FavoriteBook.__table__,
     ])
-    app_engine.dispose()
+    app_engine.dispose()  # The bootstrap connection created the file.
 
     (tmp_path / "metadata.db").touch()
     engine = create_engine("sqlite://", connect_args={"uri": True}, poolclass=StaticPool)
@@ -49,7 +51,7 @@ def search(tmp_path, monkeypatch, request):
 
     config = SimpleNamespace(config_restricted_column=0, config_read_column=0,
                              config_books_per_page=2, config_anonbrowse=1)
-    viewer = SimpleNamespace(id=1, is_anonymous=False, filter_language=lambda: "all",
+    viewer = SimpleNamespace(id=1, is_authenticated=True, is_anonymous=False, filter_language=lambda: "all",
                              list_allowed_tags=lambda: [""], list_denied_tags=lambda: [""],
                              allowed_column_value="", denied_column_value="", has_own_library=False)
     monkeypatch.setattr(books, "config", config)
@@ -63,7 +65,7 @@ def search(tmp_path, monkeypatch, request):
     monkeypatch.delenv("CWNG_EXPERIMENTAL_SEARCH_THREADS", raising=False)
     monkeypatch.delenv("CWNG_EXPERIMENTAL_SEARCH_ADMISSION", raising=False)
 
-    with Session(engine) as session:
+    with Session(engine) as session, Session(app_engine) as app_session:
         cdb = object.__new__(db.CalibreDB)
         cdb.session = session
         cdb.engine = engine
@@ -73,7 +75,7 @@ def search(tmp_path, monkeypatch, request):
         cdb.config = config
         cdb.get_cc_columns = lambda *args, **kwargs: []
         monkeypatch.setattr(books, "calibre_db", cdb)
-        monkeypatch.setattr(ub, "session", session)
+        monkeypatch.setattr(ub, "session", app_session)
 
         for book_id, day in [(1, 3), (2, 2), (3, 2), (4, 1), (5, 4)]:
             stamp = datetime(2026, 1, day)
@@ -81,8 +83,9 @@ def search(tmp_path, monkeypatch, request):
                             f"book-{book_id}", 0, [], [])
             book.id = book_id
             session.add(book)
-        session.add(ub.UserHiddenBook(user_id=viewer.id, book_id=5))
         session.commit()
+        app_session.add(ub.UserHiddenBook(user_id=viewer.id, book_id=5))
+        app_session.commit()
 
         def request_books(*, gevent_input=True, **params):
             environ = {"wsgi.input": Input(BytesIO(), 0)} if gevent_input else {}
@@ -96,6 +99,7 @@ def search(tmp_path, monkeypatch, request):
             if worker._pool is not None:
                 worker._pool.kill()
     engine.dispose()
+    app_engine.dispose()
 
 
 @pytest.mark.parametrize(("params", "single_scan", "expected"), [
@@ -267,12 +271,22 @@ def test_search_retries_when_the_attachment_watch_cannot_be_opened(search, worke
 
 
 def test_search_uses_inline_when_the_serving_connection_has_no_watch_proof(search, monkeypatch):
-    ub.session.connection().info.pop("catalog_attachments")
+    from cps.api import books
+
+    books.calibre_db.session.connection().info.pop("catalog_attachments")
     monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
     response = search()
     assert response.status_code == 200
     assert (response.json["total"], response.json["items"]) == (4, [1, 3])
     assert worker._pool is None
+
+
+def test_search_retries_when_request_settings_file_is_unproven(search, worker_counts):
+    ub.session.connection().info.pop("search_settings_file", None)
+    response = search()
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "1"
+    assert not worker_counts
 
 
 def test_unrelated_file_rename_during_attach_does_not_reject_search(search, worker_counts, monkeypatch, tmp_path):
@@ -448,6 +462,23 @@ def test_edit_between_selection_and_hydration_uses_one_snapshot(
 
 
 @pytest.mark.parametrize("search", [True], indirect=True)
+def test_rated_page_uses_rating_from_selection_snapshot(search, worker_counts, commit_after_read):
+    ub.session.add(ub.BookRating(user_id=1, book_id=1, rating=10))
+    ub.session.commit()
+    commit_after_read("app.db", "UPDATE book_rating SET rating = 8 WHERE user_id = 1 AND book_id = 1")
+
+    response = search(filter="rated")
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert [(item["id"], item["personal_rating"]) for item in response.json["items"]] == [(1, 10)]
+    assert len(worker_counts) == 1
+
+    refreshed = search(filter="rated")
+    assert refreshed.status_code == 200
+    assert (refreshed.json["total"], refreshed.json["items"]) == (0, [])
+
+
+@pytest.mark.parametrize("search", [True], indirect=True)
 def test_custom_sort_values_come_from_the_selected_snapshot(
         search, worker_counts, commit_before_hydration, monkeypatch, tmp_path):
     from sqlalchemy import Column, Integer, Table
@@ -576,16 +607,58 @@ def test_membership_revoked_during_selection(search, worker_counts, commit_after
     assert response.json["items"] == [2]
 
 
-def test_pinned_request_snapshot_cannot_certify_a_selection(search, worker_counts):
-    conn = ub.session.connection()
+@pytest.mark.parametrize("settings", [False, True])
+def test_pinned_request_snapshot_cannot_certify_a_selection(search, worker_counts, settings):
+    from cps.api import books
+
+    session = ub.session if settings else books.calibre_db.session
+    conn = session.connection()
     conn.exec_driver_sql("BEGIN")
     try:
-        conn.exec_driver_sql("SELECT id FROM calibre.books").all()
+        conn.exec_driver_sql("SELECT id FROM user" if settings else "SELECT id FROM calibre.books").all()
         response = search()
         assert response.status_code == 503
         assert response.headers["Retry-After"] == "1"
     finally:
-        ub.session.rollback()
+        session.rollback()
+
+
+def test_catalog_reopen_cannot_certify_visibility_against_old_settings(search, worker_counts, monkeypatch, tmp_path):
+    from cps.api import books
+
+    restored_settings = tmp_path / "restored-app.db"
+    with closing(sqlite3.connect(tmp_path / "app.db")) as old, \
+            closing(sqlite3.connect(restored_settings)) as restored, restored:
+        old.backup(restored)
+        restored.execute("UPDATE user_hidden_book SET book_id = 1 WHERE user_id = 1")
+
+    engine = create_engine("sqlite://", connect_args={"uri": True}, poolclass=StaticPool)
+    app_engine = ub._create_app_db_engine(restored_settings)
+    ub._track_search_settings_file(app_engine)
+    try:
+        with engine.begin() as conn:
+            db._attach_search_catalog(conn, catalog_files.CatalogFile.at_path(tmp_path / "metadata.db"),
+                                      catalog_files.CatalogFile.at_path(restored_settings))
+            db._register_sqlite_udfs(conn.connection, None)
+        with Session(engine) as catalog_session, Session(app_engine) as settings_session:
+            monkeypatch.setattr(books.calibre_db, "engine", engine)
+            monkeypatch.setattr(books.calibre_db, "session", catalog_session)
+
+            response = search()
+            assert response.status_code == 503
+            assert response.headers["Retry-After"] == "1"
+            assert response.json["error"]["code"] == "search_busy"
+            assert not {"total", "items"} & response.json.keys()
+            assert not worker_counts
+
+            monkeypatch.setattr(ub, "session", settings_session)
+            recovered = search()
+            assert recovered.status_code == 200
+            assert (recovered.json["total"], recovered.json["items"]) == (4, [5, 3])
+            assert len(worker_counts) == 1
+    finally:
+        app_engine.dispose()
+        engine.dispose()
 
 
 @pytest.mark.parametrize("when", ["before_selection", "during_response"])
@@ -618,7 +691,9 @@ def test_request_attachment_survives_monitor_baseline_change(search, worker_coun
 
 
 def test_observer_retries_when_an_attachment_is_exclusively_locked(search, tmp_path):
-    conn = ub.session.connection()
+    from cps.api import books
+
+    conn = books.calibre_db.session.connection()
     source = worker._CatalogSource(conn.info["catalog_attachments"])
     with sqlite3.connect(tmp_path / "metadata.db", timeout=0) as writer:
         writer.execute("BEGIN EXCLUSIVE")

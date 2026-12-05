@@ -2831,7 +2831,7 @@ class InPlaceStagedCoverWrite(StagedCoverWrite):
             # this path exists to do without, and it must fail loudly instead.
             fd = os.open(
                 self.target_path,
-                os.O_WRONLY | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0),
+                os.O_WRONLY | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0),
             )
             try:
                 _write_all(fd, content)
@@ -2935,8 +2935,9 @@ def _validate_and_normalize_staged_cover(staged_path):
         else:
             normalized = decoded.convert("RGB")
 
-    normalized.save(staged_path, format="JPEG")
-    with open(staged_path, "rb") as staged_file:
+    with open(staged_path, "wb") as staged_file:
+        normalized.save(staged_file, format="JPEG")
+        staged_file.flush()
         os.fsync(staged_file.fileno())
     with PILImage.open(staged_path) as verified:
         if verified.format != "JPEG":
@@ -2996,9 +2997,9 @@ def _create_cover_stage(directory, prefix):
         # An unwritable registry must not cost the user their cover; the
         # stage is then only found by a full sweep.
         log.error("Could not register cover stage %s: %s", staged_path, ex)
+    flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(staged_path,
-                     os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        fd = os.open(staged_path, flags, 0o600)
     except BaseException:
         _forget_cover_stage(staged_path)
         raise
@@ -3070,11 +3071,12 @@ def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=No
     in_place = False
     try:
         fd, staged_path, in_place = _open_cover_stage(filepath, saved_filename)
-        try:
-            staged_mode = os.stat(target).st_mode & 0o777
-        except OSError:
-            staged_mode = 0o644
-        os.fchmod(fd, staged_mode)
+        if hasattr(os, "fchmod"):
+            try:
+                staged_mode = os.stat(target).st_mode & 0o777
+            except OSError:
+                staged_mode = 0o644
+            os.fchmod(fd, staged_mode)
         if isinstance(img, requests.Response):
             content_len = len(img.content) if img.content is not None else 0
             ct = img.headers.get("content-type") if hasattr(img, "headers") else None
@@ -3103,7 +3105,10 @@ def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=No
             os.close(fd)
             fd = None
         else:
-            sync_fd = os.open(staged_path, os.O_RDONLY)
+            # Windows needs a writable descriptor to flush, and a text-mode
+            # open can strip a trailing EOF byte from the image.
+            sync_mode = os.O_RDWR | os.O_BINARY if os.name == "nt" else os.O_RDONLY
+            sync_fd = os.open(staged_path, sync_mode)
             try:
                 os.fsync(sync_fd)
             finally:

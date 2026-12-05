@@ -5,6 +5,7 @@ local function stub()
         __call = function() return stub() end })
 end
 local data, hashed, file_reads, flushed = {}, {}, 0, 0
+local scheduled, online = {}, false
 local real_md5 = os.getenv('CWNG_REAL_MD5') == '1' and require('ffi/sha2').md5 or nil
 local function nameDigest(value) return real_md5 and real_md5(value) or ('hash<' .. value .. '>') end
 local reader_settings = {
@@ -24,17 +25,26 @@ env = setmetatable({
             hashed[#hashed + 1] = value
             return nameDigest(value)
         end }
-        elseif name == 'sync_logic' or name == 'cwng_pending' then return require(name)
+        elseif name == 'cwng_setup' or name == 'sync_logic' or name == 'cwng_pending' then return require(name)
         elseif name == 'cwng_l10n' then return assert(loadfile('../cwng_l10n.lua', 't', env))()
         elseif name == 'cwng_auto_sync' then return assert(loadfile('../cwng_auto_sync.lua', 't', env))()
         elseif name == 'cwng_library_runtime' then return assert(loadfile('../cwng_library_runtime.lua', 't', env))()
-        elseif name == 'ui/network/manager' then return { isConnected = function() return false end }
+        elseif name == 'ui/network/manager' then return { isConnected = function() return online end }
+        elseif name == 'ui/uimanager' then
+            return {
+                show = function() end,
+                scheduleIn = function(_, _, task) scheduled[task] = true end,
+                unschedule = function(_, task) if task then scheduled[task] = nil end end,
+            }
         elseif name == 'optmath' then return { roundPercent = function(value) return value end }
         elseif name == 'libs/libkoreader-lfs' then return { attributes = function() return { size = 4096, modification = 1700000000 } end }
         elseif name == 'util' then return { partialMD5 = function(path)
             file_reads = file_reads + 1
             return 'binary<' .. path .. '>'
         end }
+        elseif name == 'CWNGSyncClient' then
+            return { new = function() return { authorize = function() return true, {} end } end }
+        elseif name == 'device_annotations' then return { getProvider = function() return nil end }
         elseif name == 'device_identity' then return { settle = function() end }
         elseif name == 'ffi/util' then return { template = function(value) return value end }
         end
@@ -44,6 +54,7 @@ env = setmetatable({
 local plugin = assert(loadfile('../main.lua', 't', env))()
 local function instance(settings, path)
     return setmetatable({ settings_key = 'cwngsync', settings = settings or {},
+        cancelSleepScreenSync = function() end,
         ui = { document = { file = path or '/books/Title - Author.epub' } },
         push_timestamp = 100, pull_timestamp = 100,
     }, { __index = plugin })
@@ -91,15 +102,15 @@ q.ui.rolling = { getLastProgress = function() return '/body/p[7]' end,
     getLastPercent = function() return 0.37 end }
 q:queueOpenBook(false, nil, true)
 local old_id = 'binary</books/Title - Author.epub>'
-local captured = assert(data.cwngsync_pending[old_id])
+local captured = assert(q:readPending()[old_id])
 assert(captured.percentage == 0.37 and captured.progress == '/body/p[7]', 'real capture records reader position')
 q:setDocumentMatching('filename')
-assert(data.cwngsync_pending[old_id] == captured and captured.document == old_id,
+assert(q:readPending()[old_id] == captured and captured.document == old_id,
     'changing method cannot rewrite an offline capture identity')
 q:queueOpenBook(false, nil, true)
 local name_id = nameDigest('Title - Author.epub')
-assert(data.cwngsync_pending[old_id] == captured, 'new captures preserve old offline work')
-assert(data.cwngsync_pending[name_id].document == name_id and data.cwngsync_pending[name_id].percentage == 0.37,
+assert(q:readPending()[old_id] == captured, 'new captures preserve old offline work')
+assert(q:readPending()[name_id].document == name_id and q:readPending()[name_id].percentage == 0.37,
     'future automatic captures use filename identity and the real reader position')
 print('document matching automatic/offline capture tests passed')
 
@@ -118,4 +129,86 @@ if real_md5 then
     assert(nameDigest('More Everything Forever - Adam Becker.epub') == '9ea1b31e133214bb1169acce6ff4affb',
         'real KOReader sha2 must agree with the server filename-channel oracle')
     print('real KOReader SHA2 filename oracle passed')
+end
+
+-- Editing the actual Advanced-menu destination invalidates the old sign-in.
+do
+    local old="https://old.invalid"
+    local plugin=instance({server=old,username="reader",password="synthetic"})
+    plugin.restoreSleepScreen=function() return true end
+    plugin.registerEvents=function() end
+    plugin.checkBuiltinProgressSync=function() end
+    local paired=0
+    plugin.showConnectChoices=function() paired=paired+1 end
+    plugin:setServer(old.."/")
+    assert(plugin.settings.password=="synthetic" and paired==0)
+    local setting = assert(find(plugin:getAdvancedMenuItems(), "Set NextGen Server"))
+    local refreshed = 0
+    local menu = {
+        onInput = function(_, options) options.callback("new.invalid") end,
+        updateItems = function() refreshed = refreshed + 1 end,
+    }
+    assert(type(setting.callback) == "function", "the address editor can refresh its parent menu")
+    setting.callback(menu)
+    assert(refreshed == 1, "changing the address refreshes Login in the still-open menu")
+    assert(plugin.settings.server=="https://new.invalid")
+    assert(not plugin.settings.password and not plugin.settings.username and paired==1)
+    assert(not plugin:isConfigured() and not data.cwngsync.password)
+end
+
+-- Advanced Login after declining the immediate reconnect restores the actual
+-- capture handlers for a book that is already open.
+do
+    local reader = instance({ server = "https://reader.invalid", auto_sync = true })
+    reader.path = "."
+    reader._onCloseDocument = function() end
+    reader._onPageUpdate = function() end
+    reader._onSuspend = function() end
+    reader.restoreSleepScreen = function() return true end
+    reader.checkBuiltinProgressSync = function() end
+    reader:registerEvents()
+    assert(not reader.onCloseDocument)
+    reader:doLogin("reader", "synthetic")
+    assert(reader.onCloseDocument == reader._onCloseDocument and reader.onPageUpdate == reader._onPageUpdate
+        and reader.onSuspend == reader._onSuspend, "successful sign-in restores automatic capture")
+end
+
+-- Switching from an open book preserves the previous reader's latest page
+-- and starts the next connection without the previous reader's debounce.
+do
+    local reader = instance({ server = "https://reader.invalid", username = "first", password = "synthetic",
+        auto_sync = true }, "/books/Account switch.epub")
+    local page, online_passes = "page1", 0
+    local summary = { status = "reading" }
+    reader.ui.doc_settings = { readSetting = function(_, key) if key == "summary" then return summary end end }
+    reader.path = "."
+    reader.ui.document.info = { has_pages = false }
+    reader.ui.rolling = { getLastProgress = function() return page end, getLastPercent = function() return .2 end }
+    reader.restoreSleepScreen = function() return true end
+    reader.checkBuiltinProgressSync = function() end
+    reader.flushPending = function() online_passes = online_passes + 1 end
+    reader.cancelSleepScreenSync = function() end
+    reader.syncSleepScreen = function() end
+    reader.periodic_push_task = function() reader:queueOpenBook(false) end
+    online = true
+    reader:recordOpenedPosition()
+    reader:onDeviceOnline(true)
+    page = "page2"
+    summary.status = "complete"
+    reader:schedulePeriodicPush()
+    reader:_onNetworkConnected()
+    reader:logout()
+    assert(not scheduled[reader.periodic_push_task], "the outgoing account's capture timer is canceled")
+    reader:doLogin("second", "synthetic")
+    assert(reader.online_retry_task and scheduled[reader.online_retry_task],
+        "sign-in schedules reconciliation even when it retired the old reconnect event")
+    reader.online_retry_task()
+    assert(online_passes == 2, "the new connection is not debounced by the previous account")
+    local digest = reader:getDocumentDigest()
+    reader:recordOpenBook(false)
+    assert(not reader:readPending()[digest], "unchanged progress and completion stay with the previous reader")
+    reader.settings.username = "first"
+    local saved = reader:readPending()[digest]
+    assert(saved.progress == "page2" and saved.status == "finished", "the prior account retains its changes")
+    online = false
 end

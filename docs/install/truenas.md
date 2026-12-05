@@ -1,7 +1,6 @@
 # Install / switch on TrueNAS SCALE (Apps)
 
-For TrueNAS SCALE. **Your books, users, settings and Read checkmarks live in the host-path
-storage you attach to the app, not in the image, so switching keeps everything.**
+For TrueNAS SCALE.
 
 > **Needs hardware verification:** these TrueNAS labels and steps are docs-verified, but we do not
 > yet have a real TrueNAS walkthrough or screenshots. Please use the help links below if your screen differs.
@@ -54,8 +53,8 @@ If you don't have a YAML box, use the form fields:
 
 Point the new app's three storage paths at the **same datasets** your CWA app already uses
 (your old app's config dataset holds `app.db` with users + settings; the library dataset holds
-your books). Stop the old CWA app first so only one app uses the library at a time. Nothing in
-those datasets is modified by the switch, so you can re-enable CWA to roll back.
+your books). Stop the old CWA app and back up those datasets before starting NextGen.
+See [Returning to CWA](../../README.md#returning-to-cwa).
 
 ## Updating later
 

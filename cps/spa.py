@@ -21,6 +21,7 @@ from werkzeug.http import parse_accept_header
 
 from . import logger, constants, config
 from .cw_login.signals import user_loaded_from_cookie, user_logged_in
+from .render_template import _style_safe_css
 
 try:
     from flask_wtf.csrf import generate_csrf
@@ -401,6 +402,9 @@ def _render_shell(index_path, prefix):
         _inline_script_json(constants.INSTALLED_VERSION),
     )
     inject += _csrf_meta_tag()
+    custom_css = _style_safe_css(getattr(config, "config_custom_css", ""))
+    if custom_css:
+        inject += f'<style id="cwng-custom-css">{custom_css}</style>'
     html = html.replace("</head>", inject + "</head>", 1)
     resp = Response(html, mimetype="text/html")
     # The shell NAMES the content-addressed bundle files, which are served

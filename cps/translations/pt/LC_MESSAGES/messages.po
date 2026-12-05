@@ -11727,18 +11727,21 @@ msgstr "Já existe uma regra para este valor."
 
 #: cps/spa_strings.py
 msgid "These results could not be refreshed and may be out of date."
-msgstr ""
+msgstr "Não foi possível atualizar estes resultados e podem estar desatualizados."
 
 #: cps/spa_strings.py
 msgid ""
 "These settings could not be loaded, so nothing on this page can be trusted "
 "yet."
 msgstr ""
+"Não foi possível carregar estas definições, pelo que ainda não é possível "
+"confiar em nada nesta página."
 
 #: cps/spa_strings.py
 msgid ""
 "These settings could not be refreshed, so what is shown may be out of date."
 msgstr ""
+"Não foi possível atualizar estas definições, pelo que o que é apresentado pode estar desatualizado."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -11746,10 +11749,12 @@ msgid ""
 "These values are folded into {name}. Their books keep a value, but the "
 "values themselves are gone. There is no undo."
 msgstr ""
+"Estes valores são integrados em {name}. Os respetivos livros mantêm um "
+"valor, mas os valores em si desaparecem. Não é possível anular."
 
 #: cps/spa_strings.py cps/templates/index.html cps/web.py
 msgid "This Discover source is unavailable. Choose another source."
-msgstr ""
+msgstr "Esta origem do Descobrir está indisponível. Escolhe outra origem."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
@@ -11757,102 +11762,117 @@ msgid ""
 "syncs. An administrator can fix this by turning on Allow Downloads for the "
 "account."
 msgstr ""
+"Esta conta não pode transferir livros, pelo que o Kobo será recusado ao "
+"sincronizar. Um administrador pode corrigir isto ativando Permitir "
+"descarregamentos na conta."
 
 #: cps/spa_strings.py
 msgid "This account cannot use book sources, or the feature is switched off."
-msgstr ""
+msgstr "Esta conta não pode utilizar origens de livros ou a funcionalidade está desativada."
 
 #: cps/spa_strings.py
 msgid "This account is no longer an administrator."
-msgstr ""
+msgstr "Esta conta já não é administradora."
 
 #: cps/spa_strings.py
 msgid "This book was already imported."
-msgstr ""
+msgstr "Este livro já foi importado."
 
 #: cps/spa_strings.py
 msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr ""
+"Não foi possível pesquisar neste catálogo. Os resultados de outros "
+"catálogos continuam disponíveis."
 
 #: cps/spa_strings.py
 msgid "This catalog does not offer search."
-msgstr ""
+msgstr "Este catálogo não disponibiliza pesquisa."
 
 #: cps/spa_strings.py
 msgid "This catalog page is empty."
-msgstr ""
+msgstr "Esta página do catálogo está vazia."
 
 #: cps/spa_strings.py
 msgid "This category does not exist in the download client."
-msgstr ""
+msgstr "Esta categoria não existe no cliente de transferências."
 
 #: cps/spa_strings.py
 msgid ""
 "This changes only your view of this book and copies delivered to your e-"
 "readers. The shared book cover and everyone else’s view stay unchanged."
 msgstr ""
+"Isto altera apenas a tua vista deste livro e as cópias enviadas para os "
+"teus leitores de e-books. A capa partilhada do livro e a vista de todos os outros mantêm-se inalteradas."
 
 #: cps/spa_strings.py
 msgid ""
 "This changes the cover stored with the book. Everyone who can access the "
 "book sees it."
 msgstr ""
+"Isto altera a capa guardada com o livro. Todos os que tenham acesso ao livro "
+"veem-na."
 
 #: cps/spa_strings.py
 msgid "This code has already been approved or declined."
-msgstr ""
+msgstr "Este código já foi aprovado ou recusado."
 
 #: cps/spa_strings.py
 msgid "This connection is on my home or local network"
-msgstr ""
+msgstr "Esta ligação está na minha rede doméstica ou local"
 
 #: cps/spa_strings.py
 msgid ""
 "This database carries permissions from the old experimental Store. They need "
 "review before book sources can be switched on."
 msgstr ""
+"Esta base de dados contém permissões da antiga Loja experimental. Precisam "
+"de revisão antes de as origens de livros poderem ser ativadas."
 
 #: cps/spa_strings.py
 msgid "This device cannot show a custom KOReader sleep screen."
-msgstr ""
+msgstr "Este dispositivo não consegue mostrar um ecrã de suspensão personalizado do KOReader."
 
 #: cps/spa_strings.py
 msgid "This device has not reported its inventory yet."
-msgstr ""
+msgstr "Este dispositivo ainda não comunicou o seu inventário."
 
 #: cps/spa_strings.py
 msgid "This device will no longer sync."
-msgstr ""
+msgstr "Este dispositivo deixará de sincronizar."
 
 #: cps/spa_strings.py
 msgid ""
 "This download client API version is not supported. Check the documented "
 "supported versions."
 msgstr ""
+"Esta versão da API do cliente de transferências não é suportada. Verifica "
+"as versões suportadas na documentação."
 
 #: cps/spa_strings.py
 msgid "This e-reader is unavailable or belongs to another account."
-msgstr ""
+msgstr "Este leitor de e-books está indisponível ou pertence a outra conta."
 
 #: cps/spa_strings.py
 msgid "This feature is currently disabled at server level."
-msgstr ""
+msgstr "Esta funcionalidade está atualmente desativada ao nível do servidor."
 
 #: cps/spa_strings.py
 msgid "This format opens in the full-screen reader."
-msgstr ""
+msgstr "Este formato abre no leitor em ecrã inteiro."
 
 #: cps/spa_strings.py
 msgid "This highlight has no saved position"
-msgstr ""
+msgstr "Este destaque não tem uma posição guardada"
 
 #: cps/spa_strings.py
 msgid ""
 "This is a torrent release. Choose qBittorrent or Transmission for this "
 "indexer. Usenet clients accept NZB releases."
 msgstr ""
+"Este é um lançamento de torrent. Escolhe o qBittorrent ou o Transmission "
+"para este indexador. Os clientes Usenet aceitam lançamentos NZB."
 
 #: cps/spa_strings.py
 msgid ""
@@ -11868,119 +11888,132 @@ msgid ""
 "This job is no longer in the download client queue or history. It will not "
 "be submitted again automatically."
 msgstr ""
+"Esta tarefa já não se encontra na fila ou no histórico do cliente de "
+"transferências. Não será submetida novamente de forma automática."
 
 #: cps/spa_strings.py
 msgid "This magic link can’t be checked. Generate a new one to try again."
-msgstr ""
+msgstr "Não é possível verificar esta ligação mágica. Gera uma nova para tentares novamente."
 
 #: cps/spa_strings.py
 msgid "This magic link expired. Generate a new one to try again."
-msgstr ""
+msgstr "Esta ligação mágica expirou. Gera uma nova para tentares novamente."
 
 #: cps/spa_strings.py
 msgid "This node has fewer pages than the one you were reading."
-msgstr ""
+msgstr "Este nó tem menos páginas do que aquele que estavas a ler."
 
 #: cps/spa_strings.py
 msgid "This page could not be refreshed, so what is shown may be out of date."
-msgstr ""
+msgstr "Não foi possível atualizar esta página, pelo que o que é apresentado pode estar desatualizado."
 
 #: cps/spa_strings.py
 msgid "This page doesn't exist here."
-msgstr ""
+msgstr "Esta página não existe aqui."
 
 #: cps/spa_strings.py
 msgid "This page is not available to this account."
-msgstr ""
+msgstr "Esta página não está disponível para esta conta."
 
 #: cps/spa_strings.py
 msgid ""
 "This page ran into an error and could not be displayed. Your library is fine "
 "— reloading usually fixes it."
 msgstr ""
+"Esta página encontrou um erro e não pôde ser apresentada. A tua biblioteca está bem "
+"— recarregar a página costuma resolver o problema."
 
 #: cps/spa_strings.py
 msgid ""
 "This permanently removes the extra copies from your library. It cannot be "
 "undone."
 msgstr ""
+"Isto remove permanentemente as cópias extra da tua biblioteca. Não é "
+"possível anular esta ação."
 
 #: cps/spa_strings.py
 msgid "This release’s download address is not trusted by this connection."
-msgstr ""
+msgstr "O endereço de transferência deste lançamento não é fidedigno para esta ligação."
 
 #: cps/spa_strings.py cps/templates/book_review.html
 msgid "This removes your private review or note for this book."
-msgstr ""
+msgstr "Isto remove a tua crítica ou nota privada deste livro."
 
 #: cps/spa_strings.py
 msgid ""
 "This request came from a different network than the one you are using. If "
 "you did not just ask for a code on your own e-reader, choose Deny."
 msgstr ""
+"Este pedido veio de uma rede diferente da que estás a utilizar. Se não "
+"pediste agora mesmo um código no teu próprio leitor de e-books, escolhe Negar."
 
 #: cps/spa_strings.py
 msgid "This request needs an administrator to approve it again."
-msgstr ""
+msgstr "Este pedido precisa de ser novamente aprovado por um administrador."
 
 #: cps/spa_strings.py
 msgid "This rule cannot be edited here. It will be kept unless you remove it."
-msgstr ""
+msgstr "Esta regra não pode ser editada aqui. Será mantida a menos que a removas."
 
 #: cps/spa_strings.py
 msgid "This shelf is empty. Add books from any book's page."
-msgstr ""
+msgstr "Esta estante está vazia. Adiciona livros a partir da página de qualquer livro."
 
 #: cps/spa_strings.py
 msgid ""
 "This torrent already exists outside this request. CWNG will not adopt or "
 "change an unrelated client job."
 msgstr ""
+"Este torrent já existe fora deste pedido. O CWNG não adotará nem alterará uma "
+"tarefa não relacionada no cliente."
 
 #: cps/spa_strings.py
 msgid ""
 "This torrent uses a tracker outside the origins allowed by the administrator."
 msgstr ""
+"Este torrent utiliza um tracker fora das origens permitidas pelo administrador."
 
 #: cps/spa_strings.py
 msgid "This value has sub-values, so they are renamed too."
-msgstr ""
+msgstr "Este valor tem subvalores, pelo que também são renomeados."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "This will be created at the same level as {name}, just below it."
-msgstr ""
+msgstr "Isto será criado ao mesmo nível de {name}, mesmo abaixo."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "This will merge {count} value(s) into existing ones. There is no undo."
-msgstr ""
+msgstr "Isto irá unir {count} valor(es) em valores existentes. Não é possível anular."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Tick another value to merge into this one"
-msgstr ""
+msgstr "Marca outro valor para unir neste"
 
 #: cps/spa_strings.py
 msgid ""
 "Tick the value it should go under, then press Paste on that row. The valid "
 "rows are highlighted."
 msgstr ""
+"Marca o valor por baixo do qual deve ficar e, em seguida, prime Colar "
+"nessa linha. As linhas válidas aparecem destacadas."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Tick this value before cutting it"
-msgstr ""
+msgstr "Marca este valor antes de o cortar"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Tick this value before moving it"
-msgstr ""
+msgstr "Marca este valor antes de o mover"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Tick this value to merge the others into it"
-msgstr ""
+msgstr "Marca este valor para unir os outros nele"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Tick this value to paste into it"
-msgstr ""
+msgstr "Marca este valor para colar nele"
 
 #: cps/spa_strings.py
 msgid "Title A–Z"
@@ -11996,7 +12029,7 @@ msgstr "Texto do título"
 
 #: cps/spa_strings.py
 msgid "Title, author, or ISBN"
-msgstr ""
+msgstr "Título, autor ou ISBN"
 
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 #: cps/templates/search_form.html
@@ -12009,15 +12042,15 @@ msgstr "Alternar lista de estantes"
 
 #: cps/spa_strings.py
 msgid "Toggle smart shelf list"
-msgstr ""
+msgstr "Alternar lista de estantes inteligentes"
 
 #: cps/spa_strings.py
 msgid "Token"
-msgstr ""
+msgstr "Token"
 
 #: cps/spa_strings.py
 msgid "Token URL"
-msgstr ""
+msgstr "URL do token"
 
 #: cps/spa_strings.py
 msgid "Too many attempts. Wait a minute and try again."
@@ -12032,6 +12065,8 @@ msgid ""
 "Too many magic-link checks were made from this network. Generate a new link "
 "or try again later."
 msgstr ""
+"Foram feitas demasiadas verificações de ligação mágica a partir desta rede. "
+"Gera uma nova ligação ou tenta novamente mais tarde."
 
 #: cps/spa_strings.py
 msgid "Too many open selections. Wait a little, then try again."
@@ -12064,11 +12099,11 @@ msgstr "Experimente a Minha Biblioteca"
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
-msgstr ""
+msgstr "Tentar novamente"
 
 #: cps/spa_strings.py
 msgid "Turn the feature on to grant access."
-msgstr ""
+msgstr "Ativa a funcionalidade para conceder acesso."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12077,24 +12112,30 @@ msgid ""
 "to this connection only. Loopback, link-local and cloud metadata addresses "
 "are never allowed."
 msgstr ""
+"Ativa esta opção para uma ligação em execução na tua própria rede, como um "
+"catálogo, indexador ou cliente de transferências num endereço 192.168 ou "
+"10.x. Aplica-se apenas a esta ligação. Os endereços de loopback, link-local "
+"e metadados na nuvem nunca são permitidos."
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Two columns"
-msgstr ""
+msgstr "Duas colunas"
 
 #: cps/spa_strings.py
 msgid ""
 "Two ways to connect. Each gives the e-reader its own app password, which you "
 "can revoke on your account page."
 msgstr ""
+"Duas formas de ligar. Cada uma atribui ao leitor de e-books a sua própria "
+"palavra-passe de aplicação, que podes revogar na página da tua conta."
 
 #: cps/spa_strings.py
 msgid "Two-way sync active"
-msgstr ""
+msgstr "Sincronização bidirecional ativa"
 
 #: cps/spa_strings.py
 msgid "Two-way sync preference saved."
-msgstr ""
+msgstr "Preferência de sincronização bidirecional guardada."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12106,65 +12147,65 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_table.html
 msgid "Unarchive"
-msgstr ""
+msgstr "Desarquivar"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 #, python-brace-format
 msgid "Unavailable column: {name}"
-msgstr ""
+msgstr "Coluna indisponível: {name}"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "Unavailable files: {formats}"
-msgstr ""
+msgstr "Ficheiros indisponíveis: {formats}"
 
 #: cps/spa_strings.py cps/templates/index.html
 msgid "Unavailable source"
-msgstr ""
+msgstr "Origem indisponível"
 
 #: cps/spa_strings.py
 msgid "Undo"
-msgstr ""
+msgstr "Anular"
 
 #: cps/spa_strings.py
 msgid "Undoing…"
-msgstr ""
+msgstr "A anular…"
 
 #: cps/spa_strings.py
 msgid "Undone"
-msgstr ""
+msgstr "Anulado"
 
 #: cps/spa_strings.py
 msgid "Unhide"
-msgstr ""
+msgstr "Mostrar"
 
 #: cps/spa_strings.py
 msgid "Unknown color"
-msgstr ""
+msgstr "Cor desconhecida"
 
 #: cps/spa_strings.py
 msgid "Unknown device"
-msgstr ""
+msgstr "Dispositivo desconhecido"
 
 #: cps/spa_strings.py
 msgid "Unknown source"
-msgstr ""
+msgstr "Origem desconhecida"
 
 #: cps/spa_strings.py
 msgid "Unlock the 2:3 proportions"
-msgstr ""
+msgstr "Desbloquear as proporções 2:3"
 
 #: cps/spa_strings.py
 msgid "Unlock the cover above to apply a new one."
-msgstr ""
+msgstr "Desbloqueia a capa acima para aplicar uma nova."
 
 #: cps/spa_strings.py
 msgid "Unlock the cover to change it"
-msgstr ""
+msgstr "Desbloqueia a capa para a alterar"
 
 #: cps/spa_strings.py
 msgid "Unpin sidebar"
-msgstr ""
+msgstr "Desafixar barra lateral"
 
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
@@ -12173,27 +12214,27 @@ msgstr "Sem classificação"
 
 #: cps/spa_strings.py
 msgid "Unsaved changes to the rules."
-msgstr ""
+msgstr "Alterações não guardadas nas regras."
 
 #: cps/spa_strings.py
 msgid "Unseeded books"
-msgstr ""
+msgstr "Livros sem importação inicial de anotações"
 
 #: cps/spa_strings.py
 msgid "Unsupported rule"
-msgstr ""
+msgstr "Regra não suportada"
 
 #: cps/spa_strings.py
 msgid "Untitled"
-msgstr ""
+msgstr "Sem título"
 
 #: cps/spa_strings.py
 msgid "Untitled catalog"
-msgstr ""
+msgstr "Catálogo sem título"
 
 #: cps/spa_strings.py
 msgid "Untitled link"
-msgstr ""
+msgstr "Ligação sem título"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12205,7 +12246,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Update failed."
-msgstr ""
+msgstr "Falha na atualização."
 
 #: cps/spa_strings.py
 msgid "Update the CWNG plugin"
@@ -12245,35 +12286,37 @@ msgstr "Fontes enviadas pelo leitor"
 
 #: cps/spa_strings.py
 msgid "Uploading is not available for your account on this server."
-msgstr ""
+msgstr "O carregamento não está disponível para a tua conta neste servidor."
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "Use ISBN {isbn}"
-msgstr ""
+msgstr "Usar ISBN {isbn}"
 
 #: cps/spa_strings.py
 msgid "Use a JPEG or PNG image up to 10 MiB."
-msgstr ""
+msgstr "Utiliza uma imagem JPEG ou PNG até 10 MiB."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Use original device: {name}"
-msgstr ""
+msgstr "Usar dispositivo original: {name}"
 
 #: cps/spa_strings.py
 msgid "Use original devices"
-msgstr ""
+msgstr "Usar dispositivos originais"
 
 #: cps/spa_strings.py
 msgid "Use the library cover"
-msgstr ""
+msgstr "Usar a capa da biblioteca"
 
 #: cps/spa_strings.py
 msgid ""
 "Use these to connect OPDS readers or KOReader sync without your main "
 "password."
 msgstr ""
+"Utiliza estas opções para ligar leitores OPDS ou a sincronização do "
+"KOReader sem a tua palavra-passe principal."
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "Use this cover"
@@ -12319,11 +12362,11 @@ msgstr "Nome de utilizador"
 
 #: cps/spa_strings.py
 msgid "Username and password"
-msgstr ""
+msgstr "Nome de utilizador e palavra-passe"
 
 #: cps/spa_strings.py
 msgid "Username claim"
-msgstr ""
+msgstr "Claim de nome de utilizador"
 
 #: cps/spa_strings.py
 msgid "Users"
@@ -12334,22 +12377,24 @@ msgid ""
 "Using a suggestion replaces only ISBN identifiers in this form. Save changes "
 "to keep it."
 msgstr ""
+"Utilizar uma sugestão substitui apenas os identificadores ISBN neste "
+"formulário. Guarda as alterações para a manter."
 
 #: cps/spa_strings.py
 msgid "Using the image behind that Google link"
-msgstr ""
+msgstr "A utilizar a imagem por trás dessa ligação do Google"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Value not found"
-msgstr ""
+msgstr "Valor não encontrado"
 
 #: cps/spa_strings.py
 msgid "Values in your library"
-msgstr ""
+msgstr "Valores na tua biblioteca"
 
 #: cps/spa_strings.py
 msgid "Versions"
-msgstr ""
+msgstr "Versões"
 
 #: cps/spa_strings.py cps/templates/user_table.html
 msgid "View"
@@ -12394,17 +12439,19 @@ msgstr "A aguardar a próxima sincronização"
 
 #: cps/spa_strings.py
 msgid "Waiting for you to authorise…"
-msgstr "A aguardar a próxima sincronização"
+msgstr "À espera que autorizes…"
 
 #: cps/spa_strings.py
 msgid "Waiting for you to choose a book"
-msgstr ""
+msgstr "À espera que escolhas um livro"
 
 #: cps/spa_strings.py
 msgid ""
 "Warning: the saved highlight could not be located in the current book. Its "
 "text is preserved."
 msgstr ""
+"Aviso: não foi possível localizar o destaque guardado no livro atual. O "
+"respetivo texto foi preservado."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12412,6 +12459,9 @@ msgid ""
 "highlighting, try after sync — and if it still doesn’t work, remove the book "
 "from your Kobo and let it download again."
 msgstr ""
+"Reparámos este livro para o teu Kobo. Se estavas com problemas a "
+"destacar, tenta após a sincronização — e, se continuar a não funcionar, "
+"remove o livro do teu Kobo e deixa que seja transferido novamente."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12420,6 +12470,10 @@ msgid ""
 "from your Kobo and let it download again. If you read it some other way, "
 "download it again to get the repaired copy."
 msgstr ""
+"Reparámos este livro para o teu Kobo. Se estavas com problemas a "
+"destacar, tenta após a sincronização — e, se continuar a não funcionar, "
+"remove o livro do teu Kobo e deixa que seja transferido novamente. Se o "
+"leres de outra forma, transfere-o novamente para obter a cópia reparada."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12428,10 +12482,13 @@ msgid ""
 "highlighting, try after sync — and if it still doesn’t work, remove them "
 "from your Kobo and let them download again."
 msgstr ""
+"Reparámos {count} livros para o teu Kobo. Se estavas com problemas a "
+"destacar, tenta após a sincronização — e, se continuar a não funcionar, "
+"remove-os do teu Kobo e deixa que sejam transferidos novamente."
 
 #: cps/spa_strings.py
 msgid "Web reader"
-msgstr ""
+msgstr "Leitor web"
 
 #: cps/spa_strings.py
 msgid "When it asks for your CWNG address, type the address above."
@@ -12439,23 +12496,23 @@ msgstr "Quando o leitor pedir o endereço do CWNG, escreve o endereço acima."
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "When locked, fetching metadata will not overwrite this cover."
-msgstr ""
+msgstr "Quando bloqueada, a obtenção de metadados não substituirá esta capa."
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "When reading progress was first synced"
-msgstr ""
+msgstr "Quando o progresso de leitura foi sincronizado pela primeira vez"
 
 #: cps/spa_strings.py
 msgid "Which books sync?"
-msgstr ""
+msgstr "Que livros sincronizam?"
 
 #: cps/spa_strings.py
 msgid "Who can use it"
-msgstr ""
+msgstr "Quem pode utilizar"
 
 #: cps/spa_strings.py
 msgid "Width (px)"
-msgstr ""
+msgstr "Largura (px)"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12463,18 +12520,21 @@ msgid ""
 "local=1 to the login URL to reach the password form, which keeps working as "
 "long as standard password login is left enabled."
 msgstr ""
+"Com o início automático ativo, a página de início de sessão vai diretamente para o fornecedor. Adiciona ?"
+"local=1 ao URL de início de sessão para aceder ao formulário de palavra-passe, que continua a funcionar "
+"enquanto o início de sessão padrão com palavra-passe permanecer ativo."
 
 #: cps/spa_strings.py
 msgid "Write a note"
-msgstr ""
+msgstr "Escrever uma nota"
 
 #: cps/spa_strings.py
 msgid "Write a note…"
-msgstr ""
+msgstr "Escrever uma nota…"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Write subfolder names to"
-msgstr ""
+msgstr "Escrever nomes de subpastas em"
 
 #: cps/spa_strings.py
 msgid "You are not allowed to edit this shelf"
@@ -12534,7 +12594,7 @@ msgstr "A tua capa foi atualizada."
 
 #: cps/spa_strings.py
 msgid "Your e-reader will connect to"
-msgstr ""
+msgstr "O teu leitor de e-books irá ligar-se a"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12542,16 +12602,21 @@ msgid ""
 "shelf does nothing on its own. Switch your account to shelf-only syncing to "
 "make it take effect."
 msgstr ""
+"Os teus leitores de e-books ainda estão definidos para sincronizar toda a "
+"tua biblioteca, pelo que marcar esta estante não tem qualquer efeito por si "
+"só. Muda a tua conta para sincronização apenas de estantes para que entre em vigor."
 
 #: cps/spa_strings.py
 msgid ""
 "Your own cover is private to you and your e-reader deliveries. The library "
 "cover stays unchanged for everyone else."
 msgstr ""
+"A tua própria capa é privada para ti e para os envios para o teu leitor de "
+"e-books. A capa da biblioteca permanece inalterada para todos os outros."
 
 #: cps/spa_strings.py
 msgid "Your personal digital library"
-msgstr ""
+msgstr "A tua biblioteca digital pessoal"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
@@ -12571,11 +12636,11 @@ msgstr "A sua pontuação, da mais baixa para a mais alta"
 
 #: cps/spa_strings.py
 msgid "Your requests"
-msgstr ""
+msgstr "Os teus pedidos"
 
 #: cps/spa_strings.py
 msgid "Your requests could not be loaded. They have not been lost."
-msgstr ""
+msgstr "Não foi possível carregar os teus pedidos. Não se perderam."
 
 #: cps/spa_strings.py cps/templates/book_review.html
 msgid "Your review"
@@ -12583,7 +12648,7 @@ msgstr "A tua crítica"
 
 #: cps/spa_strings.py
 msgid "Your saved e-reader address is shown — change it for this send only."
-msgstr ""
+msgstr "É mostrado o endereço guardado do teu leitor de e-books — altera-o apenas para este envio."
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid ""
@@ -12595,7 +12660,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "all rules"
-msgstr ""
+msgstr "todas as regras"
 
 #: cps/spa_strings.py
 msgid "an unknown address"
@@ -12604,43 +12669,43 @@ msgstr "um endereço desconhecido"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "and {count} more"
-msgstr ""
+msgstr "e mais {count}"
 
 #: cps/spa_strings.py
 msgid "any rule"
-msgstr ""
+msgstr "qualquer regra"
 
 #: cps/spa_strings.py
 msgid "books"
-msgstr ""
+msgstr "livros"
 
 #: cps/spa_strings.py
 msgid "books match"
-msgstr ""
+msgstr "livros correspondem"
 
 #: cps/spa_strings.py
 msgid "copies"
-msgstr ""
+msgstr "cópias"
 
 #: cps/spa_strings.py
 msgid "e-reader"
-msgstr ""
+msgstr "leitor de e-books"
 
 #: cps/spa_strings.py
 msgid "e.g. Unread sci-fi"
-msgstr ""
+msgstr "ex.: Ficção científica por ler"
 
 #: cps/spa_strings.py cps/templates/email_edit.html
 msgid "eReader attachment filename template"
-msgstr ""
+msgstr "Modelo de nome de ficheiro de anexo para leitor de e-books"
 
 #: cps/spa_strings.py
 msgid "eReader email subject"
-msgstr ""
+msgstr "Assunto do e-mail para leitor de e-books"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "has sub-values"
-msgstr ""
+msgstr "tem subvalores"
 
 #: cps/spa_strings.py
 msgid "just now"
@@ -12648,11 +12713,11 @@ msgstr "agora mesmo"
 
 #: cps/spa_strings.py
 msgid "qBittorrent download client"
-msgstr ""
+msgstr "Cliente de transferências qBittorrent"
 
 #: cps/spa_strings.py
 msgid "shared"
-msgstr ""
+msgstr "partilhado"
 
 #: cps/spa_strings.py cps/templates/cwa_api_stats.html
 #: cps/templates/cwa_library_stats.html
@@ -12702,132 +12767,132 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} file queued for import"
-msgstr ""
+msgstr "{count} ficheiro em fila para importação"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} file rejected"
-msgstr ""
+msgstr "{count} ficheiro rejeitado"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} files queued for import"
-msgstr ""
+msgstr "{count} ficheiros em fila para importação"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} files rejected"
-msgstr ""
+msgstr "{count} ficheiros rejeitados"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "{count} levels"
-msgstr ""
+msgstr "{count} níveis"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} matches"
-msgstr ""
+msgstr "{count} correspondências"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} result"
-msgstr ""
+msgstr "{count} resultado"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} results"
-msgstr ""
+msgstr "{count} resultados"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} results for \"{query}\""
-msgstr ""
+msgstr "{count} resultados para \"{query}\""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "{count} value(s) hidden by the filters above"
-msgstr ""
+msgstr "{count} valor(es) oculto(s) pelos filtros acima"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{deleted} books in {groups} groups would be deleted."
-msgstr ""
+msgstr "{deleted} livros em {groups} grupos seriam eliminados."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{done} of {total}"
-msgstr ""
+msgstr "{done} de {total}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{failed} of {total} books could not be added. They remain selected."
-msgstr ""
+msgstr "{failed} de {total} livros não puderam ser adicionados. Permanecem selecionados."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{field} (comma separated)"
-msgstr ""
+msgstr "{field} (separados por vírgula)"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{free} free of {total}"
-msgstr ""
+msgstr "{free} livres de {total}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} hex value"
-msgstr ""
+msgstr "Valor hexadecimal de {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} is ready to paste. Choose where it should go."
-msgstr ""
+msgstr "{name} está pronto a colar. Escolhe onde deve ir."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} moved down one place."
-msgstr ""
+msgstr "{name} desceu uma posição."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} moved up one place."
-msgstr ""
+msgstr "{name} subiu uma posição."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} now uses My Library."
-msgstr ""
+msgstr "{name} utiliza agora A minha biblioteca."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} removed."
-msgstr ""
+msgstr "{name} removido."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} sees the global library again."
-msgstr ""
+msgstr "{name} volta a ver a biblioteca global."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name}, {n} highlights and notes"
-msgstr ""
+msgstr "{name}, {n} destaques e notas"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} annotations assigned to this source"
-msgstr ""
+msgstr "{n} anotações atribuídas a esta origem"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} annotations assigned to this source will become Unknown device."
-msgstr ""
+msgstr "{n} anotações atribuídas a esta origem passarão a Dispositivo desconhecido."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} annotations from this source"
-msgstr ""
+msgstr "{n} anotações desta origem"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12835,91 +12900,93 @@ msgid ""
 "{n} annotations were made on this source. They are not deleted. Their origin "
 "history is kept."
 msgstr ""
+"Foram feitas {n} anotações nesta origem. Não são eliminadas. O respetivo "
+"histórico de origem é mantido."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} assigned to {name}."
-msgstr ""
+msgstr "Foi possível atribuir {n} a {name}."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) added to {shelf}."
-msgstr ""
+msgstr "{n} livro(s) adicionado(s) à estante {shelf}."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} books"
-msgstr ""
+msgstr "{n} livros"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} books could not be changed: {list}"
-msgstr ""
+msgstr "{n} livros não puderam ser alterados: {list}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} books in latest inventory"
-msgstr ""
+msgstr "{n} livros no inventário mais recente"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} devices · {m} active"
-msgstr ""
+msgstr "{n} dispositivos · {m} ativos"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} failed."
-msgstr ""
+msgstr "{n} falharam."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} found"
-msgstr ""
+msgstr "{n} encontrados"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} highlights and notes"
-msgstr ""
+msgstr "{n} destaques e notas"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} of {max} characters"
-msgstr ""
+msgstr "{n} de {max} caracteres"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} skipped because they changed since the preview or were left out."
-msgstr ""
+msgstr "{n} ignorados porque foram alterados desde a pré-visualização ou ficaram de fora."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{ok} of {total} assigned to {name}."
-msgstr ""
+msgstr "Foi possível atribuir {ok} de {total} a {name}."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{ok} of {total} sources answered"
-msgstr ""
+msgstr "{ok} de {total} origens responderam"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{percent}% read"
-msgstr ""
+msgstr "{percent}% lido"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{rating} out of 5"
-msgstr ""
+msgstr "{rating} em 5"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{seeded} of {total} books seeded"
-msgstr ""
+msgstr "Importação inicial de anotações concluída em {seeded} de {total} livros"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{size} bytes"
-msgstr ""
+msgstr "{size} bytes"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12927,11 +12994,13 @@ msgid ""
 "{succeeded} added to {shelf}; {failed} failed. Failed books remain selected "
 "for retry."
 msgstr ""
+"{succeeded} adicionados à estante {shelf}; {failed} falharam. Os livros que "
+"falharam permanecem selecionados para nova tentativa."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{title} — {protocol}{search}"
-msgstr ""
+msgstr "{title} — {protocol}{search}"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -12939,87 +13008,91 @@ msgid ""
 "“{name}” has sub-values, so it cannot be merged away. Move or rename it "
 "instead."
 msgstr ""
+"“{name}” tem subvalores, pelo que não pode ser fundido. Move-o ou "
+"muda-lhe o nome."
 
 #: cps/spa_strings.py
 msgid "← Back"
-msgstr ""
+msgstr "← Voltar"
 
 #: cps/spa_strings.py
 msgid "← Back to book"
-msgstr ""
+msgstr "← Voltar ao livro"
 
 #: cps/spa_strings.py
 msgid "← Back to sign in"
-msgstr ""
+msgstr "← Voltar ao início de sessão"
 
 #: cps/spa_strings.py
 msgid "← Library"
-msgstr ""
+msgstr "← Biblioteca"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Password requirements:"
-msgstr ""
+msgstr "Requisitos da palavra-passe:"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a letter"
-msgstr ""
+msgstr "uma letra"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a lowercase letter"
-msgstr ""
+msgstr "uma letra minúscula"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a number"
-msgstr ""
+msgstr "um número"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a special character"
-msgstr ""
+msgstr "um carácter especial"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "an uppercase letter"
-msgstr ""
+msgstr "uma letra maiúscula"
 
 #: cps/spa_strings.py
 msgid "at least 1 character"
-msgstr ""
+msgstr "pelo menos 1 carácter"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "at least {count} characters"
-msgstr ""
+msgstr "pelo menos {count} caracteres"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "including {rules}"
-msgstr ""
+msgstr "incluindo {rules}"
 
 #: cps/spa_strings.py
 msgid "Keep"
-msgstr ""
+msgstr "Manter"
 
 #: cps/spa_strings.py
 msgid ""
 "Keeps one book in every group and deletes the other copies, using the "
 "strategy you choose."
 msgstr ""
+"Mantém um livro em cada grupo e elimina as outras cópias, utilizando a "
+"estratégia que escolheres."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Delete {count} duplicate books?"
-msgstr ""
+msgstr "Eliminar {count} livros duplicados?"
 
 #: cps/spa_strings.py cps/templates/book_review.html
 msgid "Review text exceeds 10000 characters"
-msgstr ""
+msgstr "O texto da crítica excede os 10000 caracteres"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Update status"
-msgstr ""
+msgstr "Atualizar estado"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
-msgstr ""
+msgstr "Não foi possível atualizar o estado de leitura."
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -13027,80 +13100,84 @@ msgstr "A sua pontuação (estrelas)"
 
 #: cps/spa_strings.py
 msgid "Set sleep screen"
-msgstr ""
+msgstr "Definir ecrã de suspensão"
 
 #: cps/spa_strings.py
 msgid "Replace image"
-msgstr ""
+msgstr "Substituir imagem"
 
 #: cps/spa_strings.py cps/templates/cover_flag_repair.html
 msgid ""
 "Find books that have a cover.jpg in their folder but are marked as having no "
 "cover, so the cover is never shown."
 msgstr ""
+"Encontra livros que têm um ficheiro cover.jpg na respetiva pasta mas estão "
+"marcados como sem capa, fazendo com que a capa nunca seja mostrada."
 
 #: cps/spa_strings.py cps/templates/cover_flag_repair.html
 msgid ""
 "A cover that was removed on purpose in the book editor also looks like this. "
 "Select only the books whose cover you want back."
 msgstr ""
+"Uma capa removida de propósito no editor de livros também tem este aspeto. "
+"Seleciona apenas os livros cuja capa queres recuperar."
 
 #: cps/spa_strings.py cps/templates/cover_flag_repair.html
 msgid "Scan library"
-msgstr ""
+msgstr "Analisar biblioteca"
 
 #: cps/spa_strings.py
 msgid "Scanning…"
-msgstr ""
+msgstr "A analisar…"
 
 #: cps/spa_strings.py
 msgid "Could not scan the library."
-msgstr ""
+msgstr "Não foi possível analisar a biblioteca."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) have a cover file but are marked as having no cover."
-msgstr ""
+msgstr "{count} livro(s) têm um ficheiro de capa mas estão marcados como sem capa."
 
 #: cps/spa_strings.py
 msgid "No books need their cover restored."
-msgstr ""
+msgstr "Nenhum livro precisa de ter a capa restaurada."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} cover(s) restored."
-msgstr ""
+msgstr "{count} capa(s) restaurada(s)."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) were skipped because they changed since the scan."
-msgstr ""
+msgstr "{count} livro(s) foram ignorados porque foram alterados desde a análise."
 
 #: cps/spa_strings.py
 msgid "Could not restore covers."
-msgstr ""
+msgstr "Não foi possível restaurar as capas."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{selected} of {count} selected"
-msgstr ""
+msgstr "{selected} de {count} selecionados"
 
 #: cps/spa_strings.py
 msgid "Books with a cover file but no cover"
-msgstr ""
+msgstr "Livros com ficheiro de capa mas sem capa"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Restore the cover of {title}"
-msgstr ""
+msgstr "Restaurar a capa de {title}"
 
 #: cps/spa_strings.py cps/templates/cover_flag_repair.html
 msgid "Restore selected covers"
-msgstr ""
+msgstr "Restaurar capas selecionadas"
 
 #: cps/spa_strings.py
 msgid "Select all books"
-msgstr ""
+msgstr "Selecionar todos os livros"
 
 #: cps/spa_strings.py
 msgid ""
@@ -13154,41 +13231,41 @@ msgstr "Não foi possível carregar os valores desta coluna."
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Enter one value without commas."
-msgstr ""
+msgstr "Introduz um valor sem vírgulas."
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Loading values..."
-msgstr ""
+msgstr "A carregar valores..."
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "No values match the filter."
-msgstr ""
+msgstr "Nenhum valor corresponde ao filtro."
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "No values stored for this column yet. Add one below."
-msgstr ""
+msgstr "Ainda não há valores guardados nesta coluna. Adiciona um abaixo."
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Search or filter values"
-msgstr ""
+msgstr "Pesquisar ou filtrar valores"
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Search or filter values..."
-msgstr ""
+msgstr "Pesquisar ou filtrar valores..."
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "e.g. Category.SubCategory.Item"
-msgstr ""
+msgstr "ex.: Categoria.SubCategoria.Item"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{done} of {total} imported"
-msgstr ""
+msgstr "{done} de {total} importados"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "No new books have appeared for a while; {count} not imported yet."
-msgstr ""
+msgstr "Não surgem novos livros há algum tempo; {count} ainda por importar."
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -13196,7 +13273,7 @@ msgstr "Etiqueta sem nome"
 
 #: cps/tasks_status.py
 msgid "Waiting"
-msgstr "Aguardando"
+msgstr "A aguardar"
 
 #: cps/tasks_status.py
 msgid "Started"
@@ -13407,6 +13484,8 @@ msgid ""
 "System shelves cannot be deleted. You can hide them in your user profile "
 "settings."
 msgstr ""
+"As estantes do sistema não podem ser eliminadas. Podes ocultá-las nas "
+"definições do teu perfil de utilizador."
 
 #: cps/web.py
 #, fuzzy
@@ -13417,6 +13496,7 @@ msgstr "Erro a eliminar a estante"
 msgid ""
 "You cannot hide your own shelves. Delete them instead if you don't want them."
 msgstr ""
+"Não podes ocultar as tuas próprias estantes. Elimina-as caso não as queiras."
 
 #: cps/web.py
 msgid "Shelf already hidden"
@@ -13451,7 +13531,7 @@ msgstr "Lista de formatos de ficheiro"
 #: cps/web.py
 #, python-format
 msgid "%(column)s: %(name)s"
-msgstr ""
+msgstr "%(column)s: %(name)s"
 
 #: cps/web.py
 #, fuzzy
@@ -13546,20 +13626,20 @@ msgstr "Não é possível ativar a autenticação LDAP"
 
 #: cps/web.py
 msgid "Standard login is disabled."
-msgstr ""
+msgstr "O início de sessão padrão está desativado."
 
 #: cps/web.py
 msgid "Please wait one minute before next login"
-msgstr "Por favor, aguarde um minuto antes de nova autenticação"
+msgstr "Aguarda um minuto antes de voltares a iniciar sessão"
 
 #: cps/web.py
 msgid "Username cannot be empty"
-msgstr ""
+msgstr "O nome de utilizador não pode estar vazio"
 
 #: cps/web.py
-#, fuzzy, python-format
+#, python-format
 msgid "you are now logged in as: '%(nickname)s'"
-msgstr "agora você está autenticado como: '%(nickname)s'"
+msgstr "iniciaste agora sessão como: '%(nickname)s'"
 
 #: cps/web.py
 #, fuzzy, python-format
@@ -13582,6 +13662,8 @@ msgid ""
 "Authentication successful, but no local account found. Please contact your "
 "administrator to create your account."
 msgstr ""
+"Autenticação bem-sucedida, mas não foi encontrada nenhuma conta local. "
+"Contacta o teu administrador para criar a tua conta."
 
 #: cps/web.py
 #, fuzzy, python-format
@@ -13600,7 +13682,7 @@ msgstr "Não foi possível autenticar-se: %(message)s"
 #: cps/web.py
 #, python-format
 msgid "Local Login as: '%(nickname)s', LDAP authentication rejected"
-msgstr ""
+msgstr "Início de sessão local como: '%(nickname)s', autenticação LDAP rejeitada"
 
 #: cps/web.py
 #, fuzzy
@@ -13640,12 +13722,12 @@ msgstr "Foi encontrada uma conta já existente com este endereço de email."
 
 #: cps/web.py
 msgid "App-password label must be 1-64 characters."
-msgstr ""
+msgstr "A etiqueta da palavra-passe de aplicação deve ter entre 1 e 64 caracteres."
 
 #: cps/web.py
 #, python-format
 msgid "App password '%(label)s' revoked."
-msgstr ""
+msgstr "Palavra-passe de aplicação '%(label)s' revogada."
 
 #: cps/web.py
 #, fuzzy
@@ -13654,195 +13736,198 @@ msgstr "Função inválida"
 
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
-msgstr ""
+msgstr "Não foi possível eliminar a etiqueta"
 
 #: cps/api/cc_values.py
 msgid "Name cannot be empty"
-msgstr ""
+msgstr "O nome não pode estar vazio"
 
 #: cps/api/cc_values.py
 msgid "Value cannot be empty"
-msgstr ""
+msgstr "O valor não pode estar vazio"
 
 #: cps/api/cc_values.py
 msgid "A node cannot be moved inside itself"
-msgstr ""
+msgstr "Um nó não pode ser movido para dentro de si próprio"
 
 #: cps/api/cc_values.py
 msgid "A value cannot be moved inside itself"
-msgstr ""
+msgstr "Um valor não pode ser movido para dentro de si próprio"
 
 #: cps/api/cc_values.py
 msgid "That value is already there"
-msgstr ""
+msgstr "Esse valor já existe"
 
 #: cps/api/cc_values.py
 msgid "One of the selected values no longer exists"
-msgstr ""
+msgstr "Um dos valores selecionados já não existe"
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "“{name}” has sub-values. Delete those instead."
-msgstr ""
+msgstr "“{name}” tem subvalores. Elimina-os antes."
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "“{name}” has sub-values. Move or rename it instead of merging."
-msgstr ""
+msgstr "“{name}” tem subvalores. Move-o ou muda-lhe o nome em vez de o unir."
 
 #: cps/api/cc_values.py
 msgid "A value cannot be merged into itself"
-msgstr ""
+msgstr "Um valor não pode ser unido consigo próprio"
 
 #: cps/api/cc_values.py
 msgid "A value cannot be merged into one of its sub-values"
-msgstr ""
+msgstr "Um valor não pode ser unido num dos seus subvalores"
 
 #: cps/api/cc_values.py
 msgid "That value cannot be changed"
-msgstr ""
+msgstr "Esse valor não pode ser alterado"
 
 #: cps/api/cc_values.py
 msgid "Pick a node to rename"
-msgstr ""
+msgstr "Escolhe um nó para mudar o nome"
 
 #: cps/api/cc_values.py
 msgid "A node name cannot contain a comma"
-msgstr ""
+msgstr "O nome de um nó não pode conter uma vírgula"
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "This will merge {count} value(s) into existing ones. Continue?"
-msgstr ""
+msgstr "Isto irá unir {count} valor(es) nos já existentes. Continuar?"
 
 #: cps/api/cc_values.py
 msgid "That value name is already in use"
-msgstr ""
+msgstr "Esse nome de valor já está a ser utilizado"
 
 #: cps/api/cc_values.py
 msgid "The value could not be renamed"
-msgstr ""
+msgstr "Não foi possível mudar o nome do valor"
 
 #: cps/api/cc_values.py
 msgid "Pick a value to move"
-msgstr ""
+msgstr "Escolhe um valor para mover"
 
 #: cps/api/cc_values.py
 msgid "Pick a direction to move it"
-msgstr ""
+msgstr "Escolhe uma direção para o mover"
 
 #: cps/api/cc_values.py cps/templates/cc_value_editor.html
 msgid "The values for this column could not be loaded."
-msgstr ""
+msgstr "Não foi possível carregar os valores desta coluna."
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "That value is already at the {end} of its level."
-msgstr ""
+msgstr "Esse valor já se encontra no {end} do seu nível."
 
 #: cps/api/cc_values.py
 msgid "top"
-msgstr ""
+msgstr "topo"
 
 #: cps/api/cc_values.py
 msgid "bottom"
-msgstr ""
+msgstr "fundo"
 
 #: cps/api/cc_values.py
 msgid "The value could not be moved"
-msgstr ""
+msgstr "Não foi possível mover o valor"
 
 #: cps/api/cc_values.py
 msgid "Select at least one value to merge"
-msgstr ""
+msgstr "Seleciona pelo menos um valor para unir"
 
 #: cps/api/cc_values.py
 msgid "Choose the value to merge into"
-msgstr ""
+msgstr "Escolhe o valor para onde unir"
 
 #: cps/api/cc_values.py
 msgid "Pick valid values to merge"
-msgstr ""
+msgstr "Escolhe valores válidos para unir"
 
 #: cps/api/cc_values.py
 msgid "The values could not be merged"
-msgstr ""
+msgstr "Não foi possível unir os valores"
 
 #: cps/api/cc_values.py
 msgid "Select at least one value to delete"
-msgstr ""
+msgstr "Seleciona pelo menos um valor para eliminar"
 
 #: cps/api/cc_values.py
 msgid "Pick valid values to delete"
-msgstr ""
+msgstr "Escolhe valores válidos para eliminar"
 
 #: cps/api/cc_values.py
 msgid "The values could not be deleted"
-msgstr ""
+msgstr "Não foi possível eliminar os valores"
 
 #: cps/api/cc_values.py
 msgid "This column is a flat list; values cannot be moved."
-msgstr ""
+msgstr "Esta coluna é uma lista simples; os valores não podem ser movidos."
 
 #: cps/api/cc_values.py
 msgid "Choose where to move it"
-msgstr ""
+msgstr "Escolhe para onde o mover"
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "Moving there would merge {count} value(s). Move them one at a time."
-msgstr ""
+msgstr "Mover para aí uniria {count} valor(es). Move-os um de cada vez."
 
 #: cps/api/cc_values.py
 msgid "A value with that name is already there"
-msgstr ""
+msgstr "Já existe um valor com esse nome"
 
 #: cps/api/cc_values.py
 msgid "Name the value to create"
-msgstr ""
+msgstr "Dá um nome ao valor a criar"
 
 #: cps/api/cc_values.py
 msgid "Pick a value to place the new one after"
-msgstr ""
+msgstr "Escolhe um valor após o qual colocar o novo"
 
 #: cps/api/cc_values.py
 msgid ""
 "A new value can only be placed beside the one it was created from, not in a "
 "different level."
 msgstr ""
+"Um novo valor só pode ser colocado ao lado daquele a partir do qual foi "
+"criado, e não num nível diferente."
 
 #: cps/api/cc_values.py
 msgid "That value already exists"
-msgstr ""
+msgstr "Esse valor já existe"
 
 #: cps/api/cc_values.py
 msgid "The value could not be created"
-msgstr ""
+msgstr "Não foi possível criar o valor"
 
 #: cps/api/magicshelves.py
 msgid "You are not allowed to view this shelf"
-msgstr ""
+msgstr "Não tens permissão para ver esta estante"
 
 #: cps/api/magicshelves.py
 msgid "visible must be a boolean"
-msgstr ""
+msgstr "visible tem de ser um booleano"
 
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
-msgstr ""
+msgstr "Plugin de Sincronização do KOReader"
 
 #: cps/progress_syncing/protocols/kosync_library.py
 msgid "Not on this device yet"
-msgstr ""
+msgstr "Ainda não está neste dispositivo"
 
 #: cps/progress_syncing/protocols/kosync_library.py
 msgid ""
 "This book is in your library but has not been downloaded to this device."
 msgstr ""
+"Este livro está na tua biblioteca, mas ainda não foi transferido para este dispositivo."
 
 #: cps/progress_syncing/protocols/kosync_library.py
 msgid "Connect to Wi-Fi and open it from your library: it downloads by itself."
-msgstr ""
+msgstr "Liga-te ao Wi-Fi e abre-o a partir da tua biblioteca: ele transfere-se sozinho."
 
 #: cps/services/ereader_scope.py cps/templates/cwa_settings.html
 #: cps/templates/magic_shelf_edit.html
@@ -13874,78 +13959,76 @@ msgstr ""
 msgid ""
 "Use a valid attachment filename template with supported metadata fields."
 msgstr ""
+"Utiliza um modelo de nome de ficheiro de anexo válido com campos de metadados suportados."
 
 #: cps/services/opds_filename.py
 msgid "Conditional text needs both prefix and suffix separators."
-msgstr ""
+msgstr "O texto condicional necessita de separadores de prefixo e de sufixo."
 
 #: cps/services/opds_filename.py
 msgid "Nested fields are not supported in conditional text."
-msgstr ""
+msgstr "Não são suportados campos aninhados em texto condicional."
 
 #: cps/services/opds_filename.py
 msgid "Use a text template of at most 1024 characters."
-msgstr ""
+msgstr "Utiliza um modelo de texto com, no máximo, 1024 caracteres."
 
 #: cps/services/opds_filename.py
 msgid "Unmatched braces in the OPDS filename template."
-msgstr ""
+msgstr "Chavetas sem correspondência no modelo de nome de ficheiro OPDS."
 
 #: cps/services/opds_filename.py
 #, python-format
 msgid "Unknown or unsupported OPDS filename field: %(field)s"
-msgstr ""
+msgstr "Campo de nome de ficheiro OPDS desconhecido ou não suportado: %(field)s"
 
 #: cps/services/opds_filename.py
 msgid "Conversions such as !r are not supported in OPDS filenames."
-msgstr ""
+msgstr "Conversões como !r não são suportadas nos nomes de ficheiros OPDS."
 
 #: cps/services/opds_filename.py
 msgid "Use string padding such as 0>3s, with a maximum width of 128."
-msgstr ""
+msgstr "Utiliza preenchimento de texto como 0>3s, com uma largura máxima de 128."
 
 #: cps/services/opds_filename.py
 msgid "Use explicit alignment for zero padding, such as 0>3s."
-msgstr ""
+msgstr "Utiliza alinhamento explícito para preenchimento com zeros, como 0>3s."
 
 #: cps/tasks/annotation_sync.py
 msgid "Syncing annotations to reading services"
-msgstr ""
+msgstr "A sincronizar anotações com os serviços de leitura"
 
 #: cps/tasks/annotation_sync.py
 msgid "Annotation Sync"
-msgstr ""
+msgstr "Sincronização de anotações"
 
 #: cps/tasks/auto_hardcover_id.py
 msgid "Auto-fetching Hardcover IDs"
-msgstr ""
+msgstr "A obter automaticamente IDs do Hardcover"
 
 #: cps/tasks/auto_send.py
-#, fuzzy
 msgid "Preparing to send to eReader..."
-msgstr "%(book)s enviado para o dispositivo de leitura"
+msgstr "A preparar o envio para o dispositivo de leitura..."
 
 #: cps/tasks/auto_send.py
 msgid "Checking available formats..."
-msgstr ""
+msgstr "A verificar os formatos disponíveis..."
 
 #: cps/tasks/auto_send.py
-#, fuzzy
 msgid "Sending to eReader..."
-msgstr "Enviar para dispositivo de leitura"
+msgstr "A enviar para o dispositivo de leitura..."
 
 #: cps/tasks/auto_send.py
-#, fuzzy
 msgid "Auto-send completed successfully"
-msgstr "{} utilizadores eliminados com sucesso"
+msgstr "Envio automático concluído com sucesso"
 
 #: cps/tasks/auto_send.py
 msgid "Auto-Send"
-msgstr ""
+msgstr "Envio automático"
 
 #: cps/tasks/clean.py
 msgid "Delete temp folder contents"
-msgstr ""
+msgstr "Eliminar o conteúdo da pasta temporária"
 
 #: cps/tasks/convert.py
 #, python-format
@@ -13973,7 +14056,7 @@ msgstr "Conversor Kepubify falhou: %(error)s"
 
 #: cps/tasks/convert.py
 msgid "Kepubify produced an invalid KEPUB archive"
-msgstr ""
+msgstr "O Kepubify gerou um arquivo KEPUB inválido"
 
 #: cps/tasks/convert.py
 #, python-format
@@ -13997,7 +14080,7 @@ msgstr "A religar base de dados Calibre"
 
 #: cps/tasks/database.py
 msgid "Clean archived book references"
-msgstr ""
+msgstr "Limpar referências de livros arquivados"
 
 #: cps/tasks/duplicate_scan.py
 #, fuzzy
@@ -14006,71 +14089,67 @@ msgstr "Apagar livro"
 
 #: cps/tasks/duplicate_scan.py
 msgid "Duplicate scan skipped: import in progress"
-msgstr ""
+msgstr "Análise de duplicados ignorada: importação em curso"
 
 #: cps/tasks/duplicate_scan.py
 msgid "Building duplicate index"
-msgstr ""
+msgstr "A criar índice de duplicados"
 
 #: cps/tasks/duplicate_scan.py
 #, python-format
 msgid "Building duplicate index: %(processed)s/%(total)s books"
-msgstr ""
+msgstr "A criar índice de duplicados: %(processed)s/%(total)s livros"
 
 #: cps/tasks/duplicate_scan.py
 msgid "Building duplicate index: no books"
-msgstr ""
+msgstr "A criar índice de duplicados: sem livros"
 
 #: cps/tasks/duplicate_scan.py
-#, fuzzy
 msgid "Finding duplicate groups"
-msgstr "Apagar livro"
+msgstr "A encontrar grupos de duplicados"
 
 #: cps/tasks/duplicate_scan.py
-#, fuzzy
 msgid "Updating duplicate cache"
-msgstr "A descomprimir pacote de atualização"
+msgstr "A atualizar a cache de duplicados"
 
 #: cps/tasks/duplicate_scan.py
-#, fuzzy
 msgid "Duplicate scan pending: manual scan required"
-msgstr "Nenhum resultado encontrado"
+msgstr "Análise de duplicados pendente: análise manual necessária"
 
 #: cps/tasks/duplicate_scan.py
 #, python-format
 msgid "Duplicate scan completed: %(count)s groups"
-msgstr ""
+msgstr "Análise de duplicados concluída: %(count)s grupos"
 
 #: cps/tasks/duplicate_scan.py
 #, python-format
 msgid "Duplicate scan completed: %(count)s new groups"
-msgstr ""
+msgstr "Análise de duplicados concluída: %(count)s novos grupos"
 
 #: cps/tasks/duplicate_scan.py
 #, python-format
 msgid "Duplicate scan completed: %(count)s groups auto-resolved"
-msgstr ""
+msgstr "Análise de duplicados concluída: %(count)s grupos resolvidos automaticamente"
 
 #: cps/tasks/hardcover_sync.py
 msgid "Syncing shelf additions to Hardcover"
-msgstr ""
+msgstr "A sincronizar adições às estantes com o Hardcover"
 
 #: cps/tasks/hardcover_sync.py
-#, fuzzy
 msgid "Hardcover Sync"
-msgstr "Ativar Kobo sync"
+msgstr "Sincronização do Hardcover"
 
 #: cps/tasks/hardcover_sync.py
 msgid "Marking books read on Hardcover"
-msgstr ""
+msgstr "A marcar livros como lidos no Hardcover"
 
 #: cps/tasks/hardcover_sync.py
 msgid "Syncing reading progress to Hardcover"
-msgstr ""
+msgstr "A sincronizar o progresso de leitura com o Hardcover"
 
 #: cps/tasks/kepub_backfill.py
 msgid "Convert Kobo books missing KEPUB"
-msgstr ""
+msgstr "Converter livros do Kobo sem KEPUB"
 
 #: cps/tasks/kepub_backfill.py
 #, python-format
@@ -14078,10 +14157,12 @@ msgid ""
 "%(processed)d/%(total)d processed: %(converted)d converted, %(skipped)d "
 "skipped, %(failed)d failed"
 msgstr ""
+"%(processed)d/%(total)d processados: %(converted)d convertidos, %(skipped)d "
+"ignorados, %(failed)d falhados"
 
 #: cps/tasks/kepub_backfill.py
 msgid "Kepubify is not configured"
-msgstr ""
+msgstr "O Kepubify não está configurado"
 
 #: cps/tasks/kepub_backfill.py
 #, python-format

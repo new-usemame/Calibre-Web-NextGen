@@ -1233,6 +1233,19 @@ class KoboDeviceBookDownload(Base):
     # Share-place proof belongs to record_download, never restore arming.
     completed_at = Column(DateTime, nullable=True)
     kepub_file_identity = Column(String, nullable=True)
+    # Set once, when this row is created by the first download CWNG ever sees
+    # of this book on this Kobo (#3035): the Kobo's annotation set for the book
+    # was empty then, so CWNG's own rows are its complete set from that point,
+    # given every later upload and deletion is stored. Never set on a row that
+    # already existed (a re-download, or a book re-sent to a Kobo that held it)
+    # and never cleared by a later download.
+    annotation_empty_start_at = Column(DateTime, nullable=True)
+    # Set when the annotation GET that follows a download of this book found
+    # evidence that CWNG's rows are the Kobo's set (#3035): the Kobo presented
+    # no validator and CWNG had never served it a set, or it presented exactly
+    # the ETag CWNG last served to it. Cleared whenever a download is staged
+    # again or the book is re-sent, because Nickel replaces its set at download.
+    annotation_set_proven_at = Column(DateTime, nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
@@ -4916,6 +4929,8 @@ def migrate_kobo_place_delivery(engine, _session):
     for name, ddl in (
         ("completed_at", "completed_at DATETIME"),
         ("kepub_file_identity", "kepub_file_identity TEXT"),
+        ("annotation_empty_start_at", "annotation_empty_start_at DATETIME"),
+        ("annotation_set_proven_at", "annotation_set_proven_at DATETIME"),
     ):
         _add_column_if_missing(engine, "kobo_device_book_download", name, ddl)
     _add_column_if_missing(engine, "device_reading_position",

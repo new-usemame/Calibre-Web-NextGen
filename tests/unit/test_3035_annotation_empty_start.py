@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""#3035: CWNG records when a book is new to one specific Kobo.
+
+With the store proxy off CWNG may answer a Kobo's annotation GET from its own
+rows only when those rows are the device's complete set. That is provable in
+one case: the first download CWNG ever sees of the book on that Kobo (the
+Kobo held nothing of it before). A download row also comes from a re-download
+or from a book re-sent to a Kobo that already held it, and neither of those
+may start a new empty set.
+"""
+
+import logging
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from cps import ub
+from cps.services import kobo_post_download_restore as ledger
+
+pytestmark = pytest.mark.unit
+
+LOG = logging.getLogger("test_3035_empty_start")
+USER_ID = 3
+DEVICE_A = 1
+DEVICE_B = 2
+BOOK_ID = 654
+
+
+@pytest.fixture
+def session(monkeypatch):
+    engine = create_engine("sqlite:///:memory:", future=True)
+    ub.Base.metadata.create_all(engine)
+    database = sessionmaker(bind=engine, future=True)()
+    monkeypatch.setattr(ub, "session", database)
+    monkeypatch.setattr(ub, "session_commit", lambda: database.commit() or True)
+    monkeypatch.setattr(
+        "cps.services.kobo_removal.arm_own_restore", lambda *_a, **_k: None,
+    )
+    for device_id in (DEVICE_A, DEVICE_B):
+        database.add(ub.Device(
+            id=device_id, user_id=USER_ID, kind="kobo", display_name=f"Kobo {device_id}",
+            model="Kobo Clara BW", active=True, created_by="auto",
+        ))
+    database.commit()
+    yield database
+    database.close()
+    engine.dispose()
+
+
+def _row(session, device_id):
+    return session.query(ub.KoboDeviceBookDownload).filter_by(
+        device_id=device_id, book_id=BOOK_ID).one()
+
+
+def _download(device_id, **kwargs):
+    return ledger.record_download(
+        device_id=device_id, book_id=BOOK_ID, book_format="kepub", log=LOG, **kwargs,
+    )
+
+
+def test_first_download_on_a_kobo_marks_its_annotation_set_as_starting_empty(
+        session, caplog):
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    with caplog.at_level(logging.INFO, logger=LOG.name):
+        _download(DEVICE_A)
+
+    assert _row(session, DEVICE_A).annotation_empty_start_at is not None
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert any("annotation set starts empty" in r.getMessage() for r in caplog.records)
+
+
+def test_the_start_only_counts_once_the_whole_file_was_delivered(session):
+    """#3035: the row is created before the body is sent, so a transfer that
+    stops there must not make CWNG treat the Kobo's set as empty."""
+    _download(DEVICE_A, completed=False)
+
+    row = _row(session, DEVICE_A)
+    assert row.annotation_empty_start_at is not None
+    assert row.completed_at is None
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A)  # the retry that streams to the end
+
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert _row(session, DEVICE_A).annotation_empty_start_at is not None
+
+
+def test_an_interrupted_re_download_suspends_the_start_until_it_completes(session):
+    _download(DEVICE_A)
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A, completed=False)
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A)
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+
+def test_a_re_download_does_not_move_or_clear_the_start(session):
+    _download(DEVICE_A)
+    started = _row(session, DEVICE_A).annotation_empty_start_at
+
+    _download(DEVICE_A)
+    _download(DEVICE_A, completed=False)
+
+    assert _row(session, DEVICE_A).annotation_empty_start_at == started
+
+
+def test_the_start_is_per_kobo(session):
+    _download(DEVICE_A)
+
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert not ledger.annotation_set_is_tracked(DEVICE_B, BOOK_ID)
+    _download(DEVICE_B)
+    assert ledger.annotation_set_is_tracked(DEVICE_B, BOOK_ID)
+
+
+def test_a_row_created_by_a_re_send_never_counts_as_new(session):
+    """arm_pending_restore runs for a book re-sent to a Kobo that held it."""
+    ledger.arm_pending_restore(device_id=DEVICE_A, book_ids=[BOOK_ID], log=LOG)
+    session.commit()
+    assert _row(session, DEVICE_A).annotation_empty_start_at is None
+
+    _download(DEVICE_A)
+
+    assert _row(session, DEVICE_A).annotation_empty_start_at is None
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+
+def test_a_row_from_before_this_change_is_not_tracked(session):
+    session.add(ub.KoboDeviceBookDownload(device_id=DEVICE_A, book_id=BOOK_ID))
+    session.commit()
+
+    _download(DEVICE_A)
+
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+
+
+def test_unknown_device_or_book_is_not_tracked(session):
+    assert not ledger.annotation_set_is_tracked(None, BOOK_ID)
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, None)
+    assert not ledger.annotation_set_is_tracked(DEVICE_A, 99999)
+
+
+def _state(session, etag=None, device_id=None):
+    session.add(ub.KoboAnnotationBookState(
+        user_id=USER_ID, book_id=BOOK_ID, content_id="b1d6d0f0",
+        last_served_etag=etag, last_served_device_id=device_id,
+    ))
+    session.commit()
+
+
+@pytest.mark.parametrize("served,device,validator,ok,reason", [
+    (None, None, "", True, "no_validator_and_no_set_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_A, "", False, "no_validator_after_a_set_was_served"),
+    (None, None, 'W/"CWNG:g:2:aa"', False, "validator_but_no_set_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_A, 'W/"CWNG:g:2:aa"', True, "validator_matches_last_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_A, 'W/"CWNG:g:1:bb"', False, "validator_differs_from_last_served"),
+    ('W/"CWNG:g:2:aa"', DEVICE_B, 'W/"CWNG:g:2:aa"', False, "last_set_served_to_another_kobo"),
+    ('W/"CWNG:g:2:aa"', None, 'W/"CWNG:g:2:aa"', False, "last_set_served_to_another_kobo"),
+])
+def test_baseline_evidence(session, served, device, validator, ok, reason):
+    if served is not None or device is not None:
+        _state(session, served, device)
+
+    assert ledger.annotation_baseline_evidence(
+        user_id=USER_ID, device_id=DEVICE_A, book_id=BOOK_ID, device_etag=validator,
+    ) == (ok, reason)
+
+
+def test_proof_needs_the_tracked_book_and_is_cleared_by_the_next_download(session):
+    _download(DEVICE_A)
+    assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+    assert ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+    _download(DEVICE_A, completed=False)  # the next download is staged
+
+    assert _row(session, DEVICE_A).annotation_set_proven_at is None
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def test_proof_without_a_completed_download_does_not_count(session):
+    _download(DEVICE_A, completed=False)
+    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def test_re_sending_the_book_clears_the_proof(session):
+    _download(DEVICE_A)
+    ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+    row = _row(session, DEVICE_A)
+    row.restore_state = ledger.RESTORE_EMPTY  # the post-download GET was answered
+    session.commit()
+    assert _row(session, DEVICE_A).annotation_set_proven_at is not None
+
+    ledger.arm_pending_restore(device_id=DEVICE_A, book_ids=[BOOK_ID], log=LOG)
+    session.commit()
+
+    assert _row(session, DEVICE_A).annotation_set_proven_at is None
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)

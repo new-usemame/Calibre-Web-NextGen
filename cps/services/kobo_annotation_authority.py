@@ -1145,7 +1145,8 @@ def _commit_complete_render(*, state, body, digest, annotation_count, device_id=
 
 
 def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
-                      device_id, log, reason, force_authoritative=False):
+                      device_id, log, reason, force_authoritative=False,
+                      expected=False):
     rows, query_reason = _emergency_rows(user_id, book_id, page_limit)
     if query_reason is not None:
         # A failed query supplies no evidence that the visible set is empty.
@@ -1215,10 +1216,13 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
             etag = _transient_etag(
                 user_id, book_id, normalized_content_id, digest,
             )
-    _log_degraded(
-        log, user_id=user_id, book_id=book_id,
-        visible_count=len(rows), reasons=reasons,
-    )
+    # ``expected``: the caller chose this render on purpose (store proxy off),
+    # so the reason alone is not a degradation; any failure reason still logs.
+    if not (expected and len(reasons) == 1):
+        _log_degraded(
+            log, user_id=user_id, book_id=book_id,
+            visible_count=len(rows), reasons=reasons,
+        )
     return body, etag
 
 
@@ -1480,7 +1484,8 @@ def render_owned_annotations(*, user_id, book_id, entitlement_id, page_limit,
 
 
 def render_authoritative_complete_set(*, user_id, book_id, entitlement_id,
-                                      page_limit, device_id, log, reason):
+                                      page_limit, device_id, log, reason,
+                                      expected=False):
     """Rebuild or replay known authority; ``None`` requests terminal 503."""
     return _emergency_render(
         user_id=user_id,
@@ -1491,4 +1496,5 @@ def render_authoritative_complete_set(*, user_id, book_id, entitlement_id,
         log=log,
         reason=reason,
         force_authoritative=True,
+        expected=expected,
     )

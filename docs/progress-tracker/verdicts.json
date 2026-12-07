@@ -1609,6 +1609,20 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2962#issuecomment-7236804112",
   "by": "review"
  },
+ "issue#3003@2026-11-28T12:26:36Z": {
+  "hash": "bbb059093bb41167",
+  "verdict": "fixed",
+  "quote": "the missing books are displayed and can be read",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7421859326",
+  "by": "review"
+ },
+ "issue#3003@2026-12-04T19:44:01Z": {
+  "hash": "4b75550b8de51be4",
+  "verdict": "content",
+  "quote": "Thanks for the help!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7422594326",
+  "by": "review"
+ },
  "issue#303@2026-07-14T02:47:33Z": {
   "hash": "75fa8fa41dc3c0dc",
   "verdict": "not_fixed",

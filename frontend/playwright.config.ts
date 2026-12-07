@@ -61,7 +61,7 @@ export default defineConfig({
   outputDir: './e2e/.results',
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  retries: 0,
   // Every test in the dedicated server-state invocation mutates the same
   // all-account setup state. Separating the invocation from broad tests is
   // insufficient if its own scenarios can still run on two CI workers.

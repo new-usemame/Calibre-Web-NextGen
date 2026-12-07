@@ -176,9 +176,9 @@ def _cross_database_book_id_filter(metadata_session, app_session, values, *, inc
     return Books.id.in_(ids) if include else Books.id.notin_(ids)
 
 
-def _attach_search_catalog(connection, metadata, settings, *, replacement=False):
-    """Record proof on the serving connection used by the search worker."""
-    with guard_catalog_open((metadata, settings), watch=True, allow_unwatched=not replacement) as watched:
+def _attach_search_catalog(connection, metadata, settings, *, replacement=False, watch=True):
+    """Attach validated paths and record worker proof only after a watched open."""
+    with guard_catalog_open((metadata, settings), watch=watch, allow_unwatched=not replacement) as watched:
         if replacement and metadata.has_sidecars():
             raise CatalogOpenChanged("SQLite sidecars are present at the replacement path")
         for schema, file in (("calibre", metadata), ("app_settings", settings)):
@@ -1475,12 +1475,12 @@ class CalibreDB:
             nsm = network_share_mode_enabled()
             desktop_compat = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
 
+            watch_catalog_open = search_worker_enabled() and local_catalog_paths(dbpath, app_db_path)
             search_files = None
-            if search_worker_enabled() and local_catalog_paths(dbpath, app_db_path):
+            if watch_catalog_open or search_replacement is not None:
+                # An ineligible replacement still needs to be opened for inline queries.
                 metadata = search_replacement or CatalogFile.at_path(dbpath)
                 search_files = (metadata, CatalogFile.at_path(app_db_path))
-            elif search_replacement is not None:
-                return None
 
             engine = None
             try:
@@ -1570,7 +1570,8 @@ class CalibreDB:
                     with engine.begin() as connection:
                         if search_files:
                             _attach_search_catalog(connection, *search_files,
-                                                   replacement=search_replacement is not None)
+                                                   replacement=search_replacement is not None,
+                                                   watch=watch_catalog_open)
                         else:
                             connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
                             connection.execute(text("attach database '{}' as app_settings;".format(app_db_path)))
@@ -1582,11 +1583,15 @@ class CalibreDB:
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
-                            if not nsm and db_writable:
+                            inline_replacement = search_replacement is not None and not watch_catalog_open
+                            if not nsm and db_writable and not inline_replacement:
                                 connection.execute(text("PRAGMA calibre.journal_mode=WAL"))
                                 connection.execute(text("PRAGMA app_settings.journal_mode=WAL"))
                             else:
-                                reason = "NETWORK_SHARE_MODE=true" if nsm else "metadata.db not writable"
+                                if inline_replacement:
+                                    reason = "replacement is ineligible for local catalog search"
+                                else:
+                                    reason = "NETWORK_SHARE_MODE=true" if nsm else "metadata.db not writable"
                                 log.warning("WAL mode disabled for calibre/app_settings (%s)", reason)
                         except Exception:
                             pass
@@ -1681,8 +1686,9 @@ class CalibreDB:
                 cls._metadata_db_path = dbpath
             except OSError:
                 cls._metadata_db_identity = None
-            if cls._search_catalog_file is not None:
-                cls._metadata_db_identity = cls._search_catalog_file.identity
+            attached_metadata = cls._search_catalog_file or search_replacement
+            if attached_metadata is not None:
+                cls._metadata_db_identity = attached_metadata.identity
                 cls._metadata_db_path = dbpath
             cls._replacement_candidate = None
 

@@ -102,6 +102,37 @@ def library(tmp_path, monkeypatch, request):
         setattr(db.CalibreDB, name, value)
 
 
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_edits_follow_a_catalog_republished_on_a_network_mount(library, monkeypatch, tmp_path):
+    """With the search worker enabled, edits must reach the published catalog."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    staging = os.path.join(folder, ".metadata.db.partial")
+    original = tmp_path / "original.db"
+    share = tmp_path / "share"
+    share.mkdir()
+    published = share / "metadata.db"
+    monkeypatch.setattr(catalog_files, "read_mounts",
+                        lambda: [("/", "ext4", "rw"), (str(share), "nfs4", "rw")])
+
+    for destination, title in ((original, "Original title"), (published, "Published title")):
+        _write_library(destination, [title])
+        past = time.time() - 60
+        os.utime(destination, (past, past))
+        os.symlink(destination, staging)
+        os.replace(staging, live)
+
+        assert _next_request(cdb, app_db) is True
+        assert _titles(cdb) == [title]
+
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited title'"))
+    cdb.session.commit()
+
+    with sqlite3.connect(original) as old, sqlite3.connect(published) as current:
+        assert old.execute("SELECT title FROM books").fetchone() == ("Original title",)
+        assert current.execute("SELECT title FROM books").fetchone() == ("Edited title",)
+
 def test_a_synced_library_is_visible_on_the_next_request(library):
     lib, app_db, cdb = library
     assert _titles(cdb) == ["Existing Book"]

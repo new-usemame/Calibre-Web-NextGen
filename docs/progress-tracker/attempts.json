@@ -13518,14 +13518,15 @@
   "title": "Sorting via series index inside a shelf",
   "person": "Aitortita",
   "delivered_via": [
-   "PR #2969"
+   "PR #2969",
+   "closed"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "issue#2840@2026-11-23T05:33:50Z"
+  "id": "issue#2840@2026-12-02T20:17:54Z"
  },
  {
   "date": "2026-11-23",
@@ -13533,7 +13534,8 @@
   "title": "Thumbnail task logs two INFO lines per cover",
   "person": "Rol3333",
   "delivered_via": [
-   "PR #3030"
+   "PR #3030",
+   "closed"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
@@ -13748,11 +13750,11 @@
   "delivered_via": [
    "PR #3051"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "the missing books are displayed and can be read",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7421859326",
+  "judged_by": "review",
   "id": "issue#3003@2026-11-28T12:26:36Z"
  },
  {
@@ -13844,5 +13846,279 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#3059@2026-11-29T05:30:04Z"
+ },
+ {
+  "date": "2026-12-02",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3068",
+  "title": "[bug] Container won't start when CWA_PROCESSED_BOOKS_DIR is on an NFS share with root squash",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3068@2026-12-02T11:51:39Z"
+ },
+ {
+  "date": "2026-12-02",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3060",
+  "title": "Update messages.po (PT-PT V3)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3060@2026-12-02T23:23:43Z"
+ },
+ {
+  "date": "2026-12-02",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3069",
+  "title": "Create the processed-books folders as the app user when root is refused",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3069@2026-12-02T11:51:35Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2975",
+  "title": "[bug] Kobo sync fails after Init with \"Proxy unknown requests to Kobo Store\" off when the device sends Host without a port (OAuth URLs end up on port 80)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2975@2026-12-03T11:07:28Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3038",
+  "title": "[bug] Amazon search refusals print a full traceback at DEBUG log level (already shown as blocked in the UI)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3038@2026-12-03T23:51:52Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3043",
+  "title": "[bug] Scheduler \"Running job / executed successfully\" lines are incorrectly labelled INFO when they should be DEBUG",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3043@2026-12-03T18:11:35Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3014",
+  "title": "Add \"Get Support Pack\" to the new UI Help menu, with progress feedback on both UIs",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3014@2026-12-03T05:54:31Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3039",
+  "title": "fix(amazon): log a refused search as one warning, not a traceback (#3038)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3039@2026-12-03T23:51:49Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3044",
+  "title": "Label routine scheduler run lines DEBUG instead of INFO (#3043)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3044@2026-12-03T18:11:32Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3084",
+  "title": "docs: add FAQ entry about TLS 1.3",
+  "person": "mmvanheusden",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3084@2026-12-03T11:31:06Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3085",
+  "title": "Update messages.po (PT-PT V4)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3085@2026-12-03T17:36:48Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003",
+  "title": "[bug] Kobo-Sync stopped working for one user",
+  "person": "stubi17",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thanks for the help!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7422594326",
+  "judged_by": "review",
+  "id": "issue#3003@2026-12-04T19:44:01Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3035",
+  "title": "[Bug report] Kobo annotations (bookmarks + highlights) disappear after sync: annotation GET/PATCH get 401, Reading Services answers 401",
+  "person": "Thomas-Spd",
+  "delivered_via": [
+   "PR #3058"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3035@2026-12-04T05:58:31Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3065",
+  "title": "README says switching back to CWA needs no migration, but CWNG renames CWA tables",
+  "person": "statelycurmudgeon",
+  "delivered_via": [
+   "PR #3081",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3065@2026-12-04T23:30:53Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3073",
+  "title": "[bug] Can't set 'Browse Global Library' default permission for generic OAuth users",
+  "person": "mrdynamo",
+  "delivered_via": [
+   "PR #3089"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3073@2026-12-04T17:05:11Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3058",
+  "title": "Kobo: log owned-book annotation GETs at DEBUG like the PATCH line (#3035)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3058@2026-12-04T05:58:31Z"
+ },
+ {
+  "date": "2026-12-05",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3093",
+  "title": "Update messages.po (PT-PT V5)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3093@2026-12-05T05:23:36Z"
+ },
+ {
+  "date": "2026-12-05",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3095",
+  "title": "Keep KOReader sign-ins tied to their server",
+  "person": "kasnder",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3095@2026-12-05T00:49:22Z"
  }
 ]

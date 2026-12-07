@@ -990,15 +990,20 @@ def _catalog_export_query(params, *, classic_tag_view=False):
 
 def _advanced_export_query(params):
     from ..search import build_adv_search_query
-    from .search import _CC_KEY, _CC_RANGE, _CC_SINGLE, _custom_value, _json_to_term
+    from .search import (_CC_KEY, _CC_RANGE, _CC_SINGLE, _custom_value, _filter_shelf_count,
+                         _json_to_term, _parse_shelf_count)
 
     params = _export_params_object(params, {
         "title", "authors", "publisher", "comments", "publishstart", "publishend",
         "rating_high", "rating_low", "read_status", "include_tag", "exclude_tag",
         "include_serie", "exclude_serie", "include_language", "exclude_language",
         "include_extension", "exclude_extension", "include_shelf", "exclude_shelf",
-        "custom", "sort",
+        "custom", "sort", "shelf_count",
     }, "Advanced search")
+    try:
+        shelf_count = _parse_shelf_count(params.get("shelf_count"))
+    except ValueError as error:
+        raise BookExportRequestError("invalid_shelf_count", str(error), 400) from error
     for key in ("title", "authors", "publisher", "comments", "publishstart", "publishend",
                 "read_status"):
         value = params.get(key)
@@ -1069,6 +1074,7 @@ def _advanced_export_query(params):
             raise BookExportRequestError("invalid_request", "Invalid custom-column filter value", 400)
     term = _json_to_term(params, columns)
     query, _criteria = build_adv_search_query(term)
+    query = _filter_shelf_count(query, shelf_count)
     sort_context = _export_sort(params.get("sort"))
     return _join_sort(query, sort_context).options(
         selectinload(db.Books.authors), selectinload(db.Books.series),

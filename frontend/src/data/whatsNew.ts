@@ -56,6 +56,28 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.78',
+    date: '2026-12-07',
+    items: [
+      {
+        title: 'Find books you haven’t shelved',
+        body: 'In Advanced search, set Regular shelf count to Exactly 0. Use At least or At most to find books on a range of regular shelves you can see.',
+        category: 'Library',
+        link: { to: '/search', label: 'Open search' },
+      },
+      {
+        title: 'Save downloaded covers on Windows',
+        body: 'Downloading a cover from the book editor now saves it on Windows.',
+        category: 'Library',
+      },
+      {
+        title: 'Switch servers safely in KOReader',
+        body: 'CWNGsync asks you to sign in again when you change its server. Reading progress waiting to sync stays with the original server and account.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.77',
     date: '2026-12-04',
     items: [

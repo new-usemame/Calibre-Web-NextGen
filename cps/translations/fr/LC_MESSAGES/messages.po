@@ -21672,6 +21672,15 @@ msgstr "Au moins"
 msgid "At most"
 msgstr "Au plus"
 
+#: cps/api/search.py:278
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr "Étagères classiques %(symbol)s %(count)s"
+
+#: cps/api/search.py:40
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr "Choisissez une comparaison et saisissez un nombre entier d’étagères supérieur ou égal à zéro."
+
 #: cps/spa_strings.py:1487
 msgid "Compare shelf count"
 msgstr "Comparer le nombre d’étagères"

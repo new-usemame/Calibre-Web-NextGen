@@ -8805,6 +8805,30 @@ msgstr "Minimum aantal boeken"
 msgid "Minimum rating"
 msgstr "Minimale beoordeling"
 
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr "Aantal gewone boekenplanken"
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr "Aantal boekenplanken vergelijken"
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr "Aantal boekenplanken"
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr "Precies"
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr "Minstens"
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr "Hoogstens"
+
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
 "Missing metadata becomes empty text. Title and series use their sort names. "
@@ -13775,6 +13799,17 @@ msgstr ""
 #: cps/api/magicshelves.py
 msgid "visible must be a boolean"
 msgstr ""
+
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+"Kies een vergelijking en voer nul of een positief geheel getal in als aantal "
+"boekenplanken."
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr "Gewone boekenplanken %(symbol)s %(count)s"
 
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
@@ -20861,39 +20896,6 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
-
-#: cps/spa_strings.py
-msgid "At least"
-msgstr "Minstens"
-
-#: cps/spa_strings.py
-msgid "At most"
-msgstr "Hoogstens"
-
-#: cps/api/search.py
-#, python-format
-msgid "Regular shelves %(symbol)s %(count)s"
-msgstr "Gewone boekenplanken %(symbol)s %(count)s"
-
-#: cps/api/search.py
-msgid "Choose a shelf count comparison and a non-negative whole number."
-msgstr "Kies een vergelijking en voer nul of een positief geheel getal in als aantal boekenplanken."
-
-#: cps/spa_strings.py
-msgid "Compare shelf count"
-msgstr "Aantal boekenplanken vergelijken"
-
-#: cps/spa_strings.py
-msgid "Exactly"
-msgstr "Precies"
-
-#: cps/spa_strings.py
-msgid "Number of shelves"
-msgstr "Aantal boekenplanken"
-
-#: cps/spa_strings.py
-msgid "Regular shelf count"
-msgstr "Aantal gewone boekenplanken"
 
 #~ msgid "title"
 #~ msgstr "titel"

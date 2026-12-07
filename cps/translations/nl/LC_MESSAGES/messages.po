@@ -20862,6 +20862,30 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
+#: cps/spa_strings.py:1490
+msgid "At least"
+msgstr "Minstens"
+
+#: cps/spa_strings.py:1491
+msgid "At most"
+msgstr "Hoogstens"
+
+#: cps/spa_strings.py:1487
+msgid "Compare shelf count"
+msgstr "Aantal boekenplanken vergelijken"
+
+#: cps/spa_strings.py:1489
+msgid "Exactly"
+msgstr "Precies"
+
+#: cps/spa_strings.py:1488
+msgid "Number of shelves"
+msgstr "Aantal boekenplanken"
+
+#: cps/spa_strings.py:1486
+msgid "Regular shelf count"
+msgstr "Aantal gewone boekenplanken"
+
 #~ msgid "title"
 #~ msgstr "titel"
 

@@ -4,8 +4,6 @@
 from inspect import unwrap
 from types import SimpleNamespace
 
-from flask import Flask
-from flask_babel import Babel
 import pytest
 from sqlalchemy import create_engine, true
 from sqlalchemy.orm import sessionmaker
@@ -18,14 +16,12 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
-def search_app(monkeypatch):
+def search_app(babel_request_app, monkeypatch):
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.exec_driver_sql("ATTACH DATABASE ':memory:' AS calibre")
     db.Base.metadata.create_all(engine)
     ub.Base.metadata.create_all(engine)
-    app = Flask(__name__)
-    Babel(app)
     with sessionmaker(bind=engine)() as session:
         session.execute(db.Books.__table__.insert(), [
             {"id": i, "title": title, "sort": title, "path": "", "author_sort": ""}
@@ -54,7 +50,7 @@ def search_app(monkeypatch):
         monkeypatch.setattr(search_api.config, "config_books_per_page", 60, raising=False)
         monkeypatch.setattr(search_api, "_rows_to_items", lambda rows: [{"id": row.Books.id} for row in rows])
         try:
-            yield app, actor
+            yield babel_request_app, actor
         finally:
             session.close()
             engine.dispose()

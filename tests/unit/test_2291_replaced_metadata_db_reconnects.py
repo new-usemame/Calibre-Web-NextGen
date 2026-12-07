@@ -38,7 +38,7 @@ CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, data
 
 _CLASS_STATE = ("_init", "engine", "config", "session_factory", "_desktop_compat",
                 "book_metadata_edits_available",
-                "_metadata_db_path", "_search_catalog_file", "_metadata_db_identity", "_metadata_db_content",
+                "_metadata_db_path", "_guarded_catalog_file", "_metadata_db_identity", "_metadata_db_content",
                 "_replacement_checked_at", "_replacement_candidate")
 
 
@@ -116,7 +116,12 @@ def test_edits_follow_a_catalog_republished_on_a_network_mount(library, monkeypa
     monkeypatch.setattr(catalog_files, "read_mounts",
                         lambda: [("/", "ext4", "rw"), (str(share), "nfs4", "rw")])
 
-    for destination, title in ((original, "Original title"), (published, "Published title")):
+    edits = (
+        (original, "Original title"),
+        (share / "first.db", "First network title"),
+        (published, "Published title"),
+    )
+    for destination, title in edits:
         _write_library(destination, [title])
         past = time.time() - 60
         os.utime(destination, (past, past))
@@ -125,6 +130,8 @@ def test_edits_follow_a_catalog_republished_on_a_network_mount(library, monkeypa
 
         assert _next_request(cdb, app_db) is True
         assert _titles(cdb) == [title]
+        if destination.parent == share:
+            assert cdb.session.execute(db.text("PRAGMA calibre.journal_mode")).scalar_one() == "delete"
 
     cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited title'"))
     cdb.session.commit()

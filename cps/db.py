@@ -1083,7 +1083,7 @@ class CalibreDB:
     # The metadata.db this process opened, as (path, (st_dev, st_ino)). A sync tool
     # that swaps in a new file leaves the open connection on the old one (#2291).
     _metadata_db_path = None
-    _search_catalog_file = None
+    _guarded_catalog_file = None
     _metadata_db_identity = None
     _metadata_db_content = None
     _replacement_checked_at = None
@@ -1475,12 +1475,15 @@ class CalibreDB:
             nsm = network_share_mode_enabled()
             desktop_compat = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
 
-            watch_catalog_open = search_worker_enabled() and local_catalog_paths(dbpath, app_db_path)
-            search_files = None
-            if watch_catalog_open or search_replacement is not None:
-                # An ineligible replacement still needs to be opened for inline queries.
+            guarded_replacement = search_replacement is not None
+            watch_catalog_open = False
+            catalog_paths = None
+            if search_worker_enabled() or guarded_replacement:
                 metadata = search_replacement or CatalogFile.at_path(dbpath)
-                search_files = (metadata, CatalogFile.at_path(app_db_path))
+                settings = CatalogFile.at_path(app_db_path)
+                watch_catalog_open = local_catalog_paths(metadata.resolved, settings.resolved)
+                if watch_catalog_open or guarded_replacement:
+                    catalog_paths = (metadata, settings)
 
             engine = None
             try:
@@ -1562,15 +1565,15 @@ class CalibreDB:
                                            isolation_level="SERIALIZABLE",
                                            connect_args={'check_same_thread': False, 'timeout': 30,
                                                          'factory': _SerializedSqliteConnection,
-                                                         'uri': bool(search_files)},
+                                                         'uri': bool(catalog_paths)},
                                            poolclass=StaticPool)
                     event.listen(engine, "connect", _register_sqlite_udfs)
                     if search_replacement is None:
                         cls.engine = engine
                     with engine.begin() as connection:
-                        if search_files:
-                            _attach_search_catalog(connection, *search_files,
-                                                   replacement=search_replacement is not None,
+                        if catalog_paths:
+                            _attach_search_catalog(connection, *catalog_paths,
+                                                   replacement=guarded_replacement,
                                                    watch=watch_catalog_open)
                         else:
                             connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
@@ -1583,15 +1586,13 @@ class CalibreDB:
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
-                            inline_replacement = search_replacement is not None and not watch_catalog_open
-                            if not nsm and db_writable and not inline_replacement:
+                            if guarded_replacement and not watch_catalog_open:
+                                log.info("Keeping existing journal modes for inline catalog replacement")
+                            elif not nsm and db_writable:
                                 connection.execute(text("PRAGMA calibre.journal_mode=WAL"))
                                 connection.execute(text("PRAGMA app_settings.journal_mode=WAL"))
                             else:
-                                if inline_replacement:
-                                    reason = "replacement is ineligible for local catalog search"
-                                else:
-                                    reason = "NETWORK_SHARE_MODE=true" if nsm else "metadata.db not writable"
+                                reason = "NETWORK_SHARE_MODE=true" if nsm else "metadata.db not writable"
                                 log.warning("WAL mode disabled for calibre/app_settings (%s)", reason)
                         except Exception:
                             pass
@@ -1677,8 +1678,9 @@ class CalibreDB:
                 except Exception:
                     pass
 
-            attachments = conn.info.get("catalog_attachments", {}) if search_files else {}
-            cls._search_catalog_file = attachments.get("calibre")
+            attachments = conn.info.get("catalog_attachments", {}) if catalog_paths else {}
+            # Track the opened inline replacement for future swaps without giving it worker proof.
+            cls._guarded_catalog_file = attachments.get("calibre") or search_replacement
             try:
                 st = os.stat(dbpath)
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
@@ -1686,9 +1688,8 @@ class CalibreDB:
                 cls._metadata_db_path = dbpath
             except OSError:
                 cls._metadata_db_identity = None
-            attached_metadata = cls._search_catalog_file or search_replacement
-            if attached_metadata is not None:
-                cls._metadata_db_identity = attached_metadata.identity
+            if cls._guarded_catalog_file is not None:
+                cls._metadata_db_identity = cls._guarded_catalog_file.identity
                 cls._metadata_db_path = dbpath
             cls._replacement_candidate = None
 
@@ -1730,7 +1731,7 @@ class CalibreDB:
                 cls._replacement_candidate = None
                 return False
             content = (st.st_size, st.st_mtime_ns)
-            search_source = cls._search_catalog_file if search_worker_enabled() else None
+            search_source = cls._guarded_catalog_file if search_worker_enabled() else None
             identity = (st.st_dev, st.st_ino)
             resolved = os.path.realpath(path) if search_source else None
             if identity == cls._metadata_db_identity and (not search_source or resolved == search_source.resolved):

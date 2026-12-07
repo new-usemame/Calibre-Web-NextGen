@@ -16,6 +16,20 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.78] - 2026-12-07
+
+### Added
+
+- **Find books by how many regular shelves they're on.** In the new interface, open Advanced search and choose Exactly, At least, or At most under Regular shelf count. Exactly 0 finds books on none of the regular shelves you can see. Suggested by @JohanSF.
+
+### Fixed
+
+- **Cover downloads can be saved on Windows.** Cover writes preserve the downloaded bytes and skip the permissions call when Python does not provide it. (#3040)
+
+### Security
+
+- **KOReader keeps sign-ins tied to their server.** Addresses entered without a scheme use HTTPS. Changing the server requires signing in again, and queued reading stays with its original account.
+
 ## [v4.1.77] - 2026-12-04
 
 ### Added

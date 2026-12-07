@@ -42,6 +42,15 @@ test('values the form cannot show are dropped instead of being searched for', ()
   );
 });
 
+test('a saved or bookmarked zero-shelf filter keeps zero and its comparison', () => {
+  for (const operator of ['exactly', 'at_least', 'at_most'] as const) {
+    const params = { shelf_count: { operator, count: 0 } };
+    assert.deepEqual(advancedSearchFromQuery(advancedSearchToQuery(params)), params);
+  }
+  assert.equal(advancedSearchFromQuery('shelf_count_operator=exactly&shelf_count=-1'), null);
+  assert.equal(advancedSearchFromQuery('shelf_count_operator=exactly&shelf_count='), null);
+});
+
 /* #2365: custom-column criteria ride the same URL, or a custom-column search
  * is lost on the first back-navigation or reload. */
 test('custom-column criteria survive the URL round trip on their own', () => {

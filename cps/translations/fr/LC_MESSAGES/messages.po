@@ -21664,6 +21664,39 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "At least"
+msgstr "Au moins"
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr "Au plus"
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr "Étagères classiques %(symbol)s %(count)s"
+
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr "Choisissez une comparaison et saisissez un nombre entier d’étagères supérieur ou égal à zéro."
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr "Comparer le nombre d’étagères"
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr "Exactement"
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr "Nombre d’étagères"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr "Nombre d’étagères classiques"
+
 #~ msgid "title"
 #~ msgstr "titre"
 

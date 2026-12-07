@@ -430,6 +430,17 @@
   pointer-events: none;
   opacity: 0;
 }
+
+@container book-card (width > 126px) {
+  .wrap:has(.coverActions :where(button[aria-expanded])) .coverWrap {
+    --fallback-cover-top: 44px;
+  }
+
+  .wrap:has(.coverActions .coverRead) .coverWrap {
+    --fallback-cover-top: 80px;
+  }
+}
+
 .wrap:hover .coverActions, .wrap:focus-within .coverActions { opacity: 1; }
 .coverRead {
   composes: trigger from './BookCardActions.module.css';

@@ -4626,7 +4626,7 @@ msgstr "Edities"
 msgid "Back to New UI"
 msgstr "Terug naar de nieuwe interface"
 
-#: cps/spa_strings.py:475
+#: cps/spa_strings.py
 msgid "Switch to Classic"
 msgstr "Naar de klassieke interface"
 

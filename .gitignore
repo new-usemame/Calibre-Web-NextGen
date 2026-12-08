@@ -108,8 +108,6 @@ coverage.md
 .hypothesis/
 .pytest_cache/
 cover/
-thumbnails/
-myenv/
 
 # Translations
 *.mo

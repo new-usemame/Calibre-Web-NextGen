@@ -459,6 +459,62 @@ def test_scan_text_does_not_let_repeated_duplicates_hide_a_later_isbn():
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("text, expected", [
+    ("ISBN 978 3023195 274", "9783023195274"),
+    ("ISBN 978\u00a07495\u00a0288\u00a0311", "9787495288311"),
+    ("ISBN 978\u00a05123308\u00a0059", "9785123308059"),
+    ("ISBN 978\u00a037\u00a021178\u00a0159", "9783721178159"),
+])
+def test_scan_text_space_grouped_isbn13_does_not_yield_an_isbn10_prefix(text, expected):
+    # The first ten digits of each value are a valid ISBN-10 by coincidence.
+    candidates, _ = _scan_text(text)
+
+    assert [(item["isbn"], item["type"]) for item in candidates] == [(expected, "isbn13")]
+
+
+@pytest.mark.unit
+def test_scan_text_space_grouped_isbn13_with_bad_checksum_yields_nothing():
+    # Same digits as above with a wrong check digit: still one ISBN-13 attempt,
+    # so its ISBN-10-valid prefix must not be reported either.
+    candidates, _ = _scan_text("ISBN 978 3023195 275")
+
+    assert candidates == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("text", [
+    "ISBN 0-306-40615-2 2023",
+    "ISBN 0 306 40615 2 and 2023",
+    "ISBN-10: 0-306-40615-2 123 pages",
+])
+def test_scan_text_isbn10_followed_by_other_numbers_is_still_found(text):
+    candidates, _ = _scan_text(text)
+
+    assert [(item["isbn"], item["type"]) for item in candidates] == [("0306406152", "isbn10")]
+
+
+@pytest.mark.unit
+def test_scan_text_isbn10_label_gap_allows_layout_padding():
+    candidates, _ = _scan_text("ISBN" + " " * 20 + "0-306-40615-2")
+
+    assert [item["isbn"] for item in candidates] == ["0306406152"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("pad", [10_000, 50_000])
+def test_scan_text_label_followed_by_long_whitespace_run_is_linear(pad):
+    import time
+
+    started = time.perf_counter()
+    candidates, _ = _scan_text("ISBN" + " " * pad + "x")
+    elapsed = time.perf_counter() - started
+
+    assert candidates == []
+    # The old pattern needed ~0.5 s at 10k and ~14 s at 50k spaces.
+    assert elapsed < 0.5
+
+
+@pytest.mark.unit
 def test_epub_scan_reports_isbn10_and_isbn13_separately(tmp_path):
     from cps.services import isbn_extract_worker
 

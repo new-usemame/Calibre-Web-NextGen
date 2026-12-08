@@ -35,8 +35,10 @@ _ISBN13_RE = re.compile(r"(?<![0-9])(?P<isbn>97[89](?:" + _SEP + r"?[0-9]){10})(
 # An unlabelled 10-digit number passes the ISBN-10 checksum about one time in
 # eleven, so ISBN-10 detection requires an explicit label. The trailing
 # lookaheads reject a 10-digit prefix of a longer (possibly separated) number.
+# The gap between label and number is a bounded class, not nested \s* groups:
+# "ISBN" followed by a long whitespace run backtracked quadratically before.
 _ISBN10_RE = re.compile(
-    r"(?<![0-9A-Za-z])ISBN(?:" + _SEP + r"?10)?\s*[:#]?\s*"
+    r"(?<![0-9A-Za-z])ISBN(?:" + _SEP + r"?10)?[\s:#]{0,32}"
     r"(?P<isbn>[0-9](?:" + _SEP + r"?[0-9]){8}" + _SEP + r"?[0-9Xx])"
     r"(?![0-9Xx])(?!" + _NONSPACE_SEP + r"[0-9Xx])",
     re.IGNORECASE,
@@ -116,6 +118,11 @@ def _scan_text(text, fmt, location, candidates):
     for match in _ISBN10_RE.finditer(text):
         isbn = _valid_isbn10(match.group("isbn"))
         if not isbn or isbn in candidates or isbn in seen:
+            continue
+        # A space- or NBSP-grouped ISBN-13 ("ISBN 978 3023195 274") can start
+        # with ten digits that happen to be a valid ISBN-10. A 978/979 run
+        # that continues to ISBN-13 length is one number, not an ISBN-10.
+        if _ISBN13_RE.match(text, match.start("isbn")):
             continue
         seen.add(isbn)
         hits.append((match.start("isbn"), match.end("isbn"), isbn, "isbn10"))

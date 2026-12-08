@@ -3,7 +3,7 @@
 import re
 
 from flask import g, has_request_context
-from sqlalchemy import Column, Integer, MetaData, Table, and_, false, or_, select, true
+from sqlalchemy import Column, Float, Integer, MetaData, Table, and_, cast, false, func, or_, select, true
 
 from .. import db, logger, magic_shelf, ub
 
@@ -136,6 +136,27 @@ def filter_for(user):
     if cache is not None:
         cache[key] = result
     return result
+
+
+def prefer_next_volume(query):
+    """Keep one volume per series after read, source and visibility filters."""
+    links = db.books_series_link
+    eligible_volumes = query.with_entities(
+        db.Books.id.label("book_id"),
+        db.Books.series_index.label("volume"),
+        links.c.series,
+    ).join(links, links.c.book == db.Books.id).order_by(None).distinct().subquery()
+    ranked = select(
+        eligible_volumes.c.book_id,
+        func.row_number().over(
+            partition_by=eligible_volumes.c.series,
+            order_by=(cast(eligible_volumes.c.volume, Float), eligible_volumes.c.book_id),
+        ).label("series_rank"),
+    ).subquery()
+    return query.filter(or_(
+        db.Books.id.not_in(select(links.c.book)),
+        db.Books.id.in_(select(ranked.c.book_id).where(ranked.c.series_rank == 1)),
+    ))
 
 
 def clear_filter_cache():

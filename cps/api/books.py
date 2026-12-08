@@ -1316,7 +1316,7 @@ def list_books():
 
     # --- discovery views (mirror web.py books_list categories) ---
     if filter_val == "discover":
-        # Random unread books (single page, like the legacy Discover view).
+        # Sample unread standalones and the next available volume of each series.
         source_filter, _source_available = discover_source.filter_for(current_user)
         sort_context["sort"] = "new"
         if not config.config_read_column:
@@ -1333,7 +1333,8 @@ def list_books():
         discover_per_page = config.config_books_per_page if select_all else per_page
         entries, _random, _pg = calibre_db.fill_indexpage(
             1, discover_per_page, db.Books, disc_filter, [func.randomblob(2)],
-            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter)
+            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter,
+            discover_series=True)
         if select_all:
             # Discover is deliberately a random, one-page sample. Its current
             # cards are the complete view; never expand this request to the

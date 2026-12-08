@@ -251,27 +251,35 @@ def ensure_sandbox(job_handle=None):
     The query-only handle is inherited from the parent. It is deliberately not
     opened by this process: a venv launcher nests its own job, so querying the
     caller's current job would report the wrong object.
+
+    The inherited handle is closed before this function returns, whether the
+    checks pass or fail. A handle held by a process inside the job counts as an
+    open handle, so keeping it would stop JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    from firing when the parent exits unexpectedly.
     """
     if type(job_handle) is not int:
         raise RuntimeError("sandbox_unavailable")
-    info = _EXTENDED_LIMIT_INFORMATION()
-    _query_job(job_handle, info)
-    basic = info.BasicLimitInformation
-    flags = basic.LimitFlags
-    if (flags & _REQUIRED_FLAGS) != _REQUIRED_FLAGS or flags & _FORBIDDEN_FLAGS:
-        raise RuntimeError("sandbox_unavailable")
-    if not 0 < info.ProcessMemoryLimit <= MEMORY_LIMIT_BYTES:
-        raise RuntimeError("sandbox_unavailable")
-    if not 0 < basic.PerProcessUserTimeLimit <= CPU_USER_TIME_100NS:
-        raise RuntimeError("sandbox_unavailable")
-    if not 0 < basic.ActiveProcessLimit <= MAX_CHILD_PROCESSES:
-        raise RuntimeError("sandbox_unavailable")
-    in_job = wintypes.BOOL()
-    if not _kernel32.IsProcessInJob(
-            _kernel32.GetCurrentProcess(), job_handle, ctypes.byref(in_job)):
-        raise RuntimeError("sandbox_unavailable")
-    if not in_job.value:
-        raise RuntimeError("sandbox_unavailable")
+    try:
+        info = _EXTENDED_LIMIT_INFORMATION()
+        _query_job(job_handle, info)
+        basic = info.BasicLimitInformation
+        flags = basic.LimitFlags
+        if (flags & _REQUIRED_FLAGS) != _REQUIRED_FLAGS or flags & _FORBIDDEN_FLAGS:
+            raise RuntimeError("sandbox_unavailable")
+        if not 0 < info.ProcessMemoryLimit <= MEMORY_LIMIT_BYTES:
+            raise RuntimeError("sandbox_unavailable")
+        if not 0 < basic.PerProcessUserTimeLimit <= CPU_USER_TIME_100NS:
+            raise RuntimeError("sandbox_unavailable")
+        if not 0 < basic.ActiveProcessLimit <= MAX_CHILD_PROCESSES:
+            raise RuntimeError("sandbox_unavailable")
+        in_job = wintypes.BOOL()
+        if not _kernel32.IsProcessInJob(
+                _kernel32.GetCurrentProcess(), job_handle, ctypes.byref(in_job)):
+            raise RuntimeError("sandbox_unavailable")
+        if not in_job.value:
+            raise RuntimeError("sandbox_unavailable")
+    finally:
+        _kernel32.CloseHandle(job_handle)
 
 
 def adopt_inputs(formats):

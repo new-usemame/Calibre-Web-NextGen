@@ -145,7 +145,7 @@ def prefer_next_volume(query):
         db.Books.id.label("book_id"),
         db.Books.series_index.label("volume"),
         links.c.series,
-    ).join(links, links.c.book == db.Books.id).order_by(None).distinct().subquery()
+    ).join(links, links.c.book == db.Books.id).order_by(None).subquery()
     ranked = select(
         eligible_volumes.c.book_id,
         func.row_number().over(

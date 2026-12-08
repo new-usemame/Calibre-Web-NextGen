@@ -3114,6 +3114,10 @@ msgid "Read {title}"
 msgstr "Llegeix {title}"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Estàndard (nom d'usuari/contrasenya)"
 
@@ -4710,6 +4714,10 @@ msgstr "Edicions"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
 msgstr "Torna a la nova interfície d'usuari"
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Back to results"

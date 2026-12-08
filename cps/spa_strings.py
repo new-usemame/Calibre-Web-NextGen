@@ -60,6 +60,7 @@ _("Format deleted.")
 _("Read now")
 _("Open details for {title}")
 _("Read {title}")
+_("Choose a format to read")
 
 # Built-in magic-shelf names are canonical English database identity but are
 # translated as request-local display text by the SPA API. They do not appear
@@ -471,6 +472,7 @@ _("Open device administration")
 # Metadata edit — Hardcover editions drill-down (EditBook.tsx)
 _("Editions")
 _("Back to New UI")
+_("Switch to Classic")
 _("Back to results")
 _("No editions found for this book.")
 # Metadata edit — full-record "View all details" overlay (EditBook.tsx)

@@ -2981,6 +2981,10 @@ msgid "Read {title}"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr ""
 
@@ -4476,6 +4480,10 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
 msgstr ""
 
 #: cps/spa_strings.py

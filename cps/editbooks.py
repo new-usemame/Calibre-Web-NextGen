@@ -333,6 +333,7 @@ def edit_selected_books():
     if len(selections) != 0:
         successful_books = []
         failed_books = []
+        renamed_in_batch = set()
         for book_id in selections:
             vals = {
                 "pk": book_id,
@@ -357,8 +358,9 @@ def edit_selected_books():
 
             # Apply changes without committing or updating directory structure yet
             title_changed = False
-            authors_changed = False
-            input_authors = [author.name for author in book.authors]
+            author_path_changed = False
+            renamed_here = set()
+            path_author = book.authors[0].name if book.authors else None
 
             if 'title' in changes:
                 vals['value'] = changes['title']
@@ -377,9 +379,19 @@ def edit_selected_books():
 
             if 'authors' in changes:
                 vals['value'] = changes['authors']
-                input_authors, author_change = handle_author_on_edit(book, vals['value'], vals.get('checkA', None) == "true")
+                auto_sort = vals.get('checkA') == "true"
+                input_authors, author_change = handle_author_on_edit(
+                    book, vals['value'], auto_sort, renamed_authors=renamed_here)
+                path_author = input_authors[0]
+                # With auto-sort off, the submitted order can differ from the
+                # saved order. Use the saved lead for the directory and for
+                # recognizing a spelling changed by an earlier book.
+                if not auto_sort:
+                    ordered_authors = calibre_db.order_authors([book])
+                    if ordered_authors:
+                        path_author = ordered_authors[0].name
+                author_path_changed = author_change or path_author in renamed_in_batch
                 if author_change:
-                    authors_changed = True
                     metadata_changed = True
                     log_payload['authors'] = vals.get('value', "")
 
@@ -415,8 +427,9 @@ def edit_selected_books():
                     log_payload['comments'] = vals.get('value', "")
 
             # Update directory structure once if title or authors changed
-            if title_changed or authors_changed:
-                rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), input_authors[0])
+            update_path = title_changed or author_path_changed
+            if update_path:
+                rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), path_author)
                 if rename_error:
                     calibre_db.session.rollback()
                     log.error("Bulk edit failed to rename book %s: %s", resolved_book_id, rename_error)
@@ -436,11 +449,12 @@ def edit_selected_books():
                 failed_books.append({
                     'book_id': resolved_book_id,
                     'stage': 'commit',
-                    'files_may_be_inconsistent': title_changed or authors_changed,
+                    'files_may_be_inconsistent': update_path,
                 })
                 continue
 
             successful_books.append(resolved_book_id)
+            renamed_in_batch.update(renamed_here)
             if metadata_changed and log_payload:
                 try:
                     log_payload.setdefault('title', book.title)
@@ -1547,65 +1561,38 @@ def select_existing_author(candidates, in_aut):
     return candidates[0]
 
 
-def prepare_authors(authr, calibre_path, gdrive=False):
-    if gdrive:
-        calibre_path = ""
-    # handle authors
-    input_authors = authr.split('&')
-    # handle_authors(input_authors)
-    input_authors = list(map(lambda it: it.strip().replace(',', '|'), input_authors))
-    # Remove duplicates in authors list
-    input_authors = helper.uniq(input_authors)
-
-    # we have all author names now
+def prepare_authors(authr):
+    input_authors = helper.uniq([author.strip().replace(',', '|') for author in authr.split('&')])
     if input_authors == ['']:
-        input_authors = [_('Unknown')]  # prevent empty Author
+        input_authors = [_('Unknown')]
 
-    for in_aut in input_authors:
-        # ``func.lower`` is the accent-stripping ``unidecode`` UDF, so this
-        # filter can match several distinct authors that transliterate alike;
-        # select_existing_author avoids renaming a transliteration twin (#3403).
-        author_candidates = calibre_db.session.query(db.Authors).filter(
-            func.lower(db.Authors.name).ilike(in_aut)).all()
-        renamed_author = select_existing_author(author_candidates, in_aut)
-        if renamed_author and in_aut != renamed_author.name:
-            old_author_name = renamed_author.name
-            # rename author in Database
-            create_objects_for_addition(renamed_author, in_aut,"author")
-            # rename all Books with this author as first author:
-            # rename all book author_sort strings with the new author name
-            all_books = calibre_db.session.query(db.Books) \
-                .filter(db.Books.authors.any(db.Authors.name == renamed_author.name)).all()
-            for one_book in all_books:
-                # ToDo: check
-                sorted_old_author = helper.get_sorted_author(old_author_name)
-                sorted_renamed_author = helper.get_sorted_author(in_aut)
-                # change author sort path
-                try:
-                    author_index = one_book.author_sort.index(sorted_old_author)
-                    one_book.author_sort = one_book.author_sort.replace(sorted_old_author, sorted_renamed_author)
-                except ValueError:
-                    log.error("Sorted author {} not found in database".format(sorted_old_author))
-                    author_index = -1
-                # change book path if changed author is first author -> match on first position
-                if author_index == 0:
-                    one_titledir = one_book.path.split('/')[1]
-                    one_old_authordir = one_book.path.split('/')[0]
-                    # rename author path only once per renamed author -> search all books with author name in book.path
-                    # Pass the NEW author name as target for the directory rename to avoid path mismatches
-                    # das muss einmal geschehen aber pro Buch geprüft werden ansonsten habe ich das Problem das vlt. 2 gleiche Ordner bis auf Groß/Kleinschreibung vorhanden sind im Umzug
-                    new_author_dir = helper.rename_author_path(in_aut, one_old_authordir, in_aut, calibre_path, gdrive)
-                    one_book.path = os.path.join(new_author_dir, one_titledir).replace('\\', '/')
-                    # rename all books in book data with the new author name and move corresponding files to new locations
-                    # old_path = os.path.join(calibre_path, new_author_dir, one_titledir)
-                    new_path = os.path.join(calibre_path, new_author_dir, one_titledir)
-                    # Use the NEW author for filenames as well
-                    all_new_name = helper.get_valid_filename(one_book.title, chars=42) + ' - ' \
-                                   + helper.get_valid_filename(in_aut, chars=42)
-                    # change location in database to new author/title path
-                    helper.rename_all_files_on_change(one_book, new_path, new_path, all_new_name, gdrive)
+    renamed = set()
+    for name in input_authors:
+        # SQLite's lower UDF strips accents. Prefer the exact name or a real
+        # case variant before renaming an existing row (#3403).
+        candidates = calibre_db.session.query(db.Authors).filter(
+            func.lower(db.Authors.name).ilike(name)).all()
+        author = select_existing_author(candidates, name)
+        if author is None or name == author.name:
+            continue
 
-    return input_authors
+        old_sort = helper.get_sorted_author(author.name.replace('|', ','))
+        create_objects_for_addition(author, name, 'author')
+        books = calibre_db.session.query(db.Books).filter(
+            db.Books.authors.any(db.Authors.id == author.id)).all()
+        for book in books:
+            if book.author_sort:
+                parts = book.author_sort.split('&')
+                book.author_sort = '&'.join(
+                    part.replace(old_sort, author.sort, 1) if part.strip() == old_sort else part
+                    for part in parts
+                )
+        # Paths belong to individual books. An author folder can contain books
+        # by a different author whose name sanitizes to the same directory.
+        # Only the caller editing a book may move that book's files.
+        renamed.add(name)
+
+    return input_authors, renamed
 
 
 def prepare_authors_on_upload(title, authr):
@@ -1616,7 +1603,7 @@ def prepare_authors_on_upload(title, authr):
             flash(_("Uploaded book probably exists in the library, consider to change before upload new: ")
                   + Markup(render_title_template('book_exists_flash.html', entry=entry)), category="warning")
 
-    input_authors = prepare_authors(authr, config.get_book_path(), config.config_use_google_drive)
+    input_authors, _renamed = prepare_authors(authr)
 
     sort_authors_list = list()
     db_author = None
@@ -2604,9 +2591,11 @@ def handle_title_on_edit(book, book_title):
     return False
 
 
-def handle_author_on_edit(book, author_name, update_stored=True):
-    change = False
-    input_authors = prepare_authors(author_name, config.get_book_path(), config.config_use_google_drive)
+def handle_author_on_edit(book, author_name, update_stored=True, *, renamed_authors=None):
+    input_authors, renamed = prepare_authors(author_name)
+    if renamed_authors is not None:
+        renamed_authors.update(renamed)
+    change = bool(renamed)
 
     # Search for each author if author is in database, if not, author name and sorted author name is generated new
     # everything then is assembled for sorted author field in database

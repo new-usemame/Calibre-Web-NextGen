@@ -801,6 +801,7 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | English (source) | 100% | source | n/a |
 | Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4446 | 1 |
 | German (`de`) | `████████████████████` 100% | 4427/4446 | 0 |
+| Hungarian (`hu`) | `████████████████████` 100% | 4429/4446 | 0 |
 | Slovak (`sk`) | `████████████████████` 100% | 4428/4446 | 0 |
 | French (`fr`) | `████████████████████` 99% | 4384/4446 | 1 |
 | Russian (`ru`) | `██████████████████░░` 92% | 4082/4446 | 0 |
@@ -812,7 +813,6 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4446 | 0 |
 | Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4446 | 171 |
 | Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4446 | 0 |
-| Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4446 | 118 |
 | Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4446 | 1 |
 | Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4446 | 296 |
 | Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4446 | 233 |

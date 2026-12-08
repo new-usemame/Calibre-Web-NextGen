@@ -230,8 +230,10 @@ def serialize_custom_column_value(value, datatype):
     return value.isoformat() if isinstance(value, (datetime, date)) else value
 
 
-def _serialize_custom_columns(book, definitions, hierarchical_ids=None):
+def _serialize_custom_columns(book, definitions, hierarchical_ids=None,
+                              browsable_ids=None):
     hierarchical_ids = hierarchical_ids or set()
+    browsable_ids = browsable_ids or set()
     result = []
     for column in definitions or []:
         values = getattr(book, "custom_column_{}".format(column.id), None) or []
@@ -263,6 +265,10 @@ def _serialize_custom_columns(book, definitions, hierarchical_ids=None):
             "datatype": column.datatype,
             "is_multiple": bool(column.is_multiple),
             "hierarchical": is_hierarchical,
+            # Whether this user may open the column's browse page. Separate
+            # from `hierarchical`: a column can be a hierarchy and still be
+            # hidden from this user. Clients must fail closed when absent.
+            "browsable": column.id in browsable_ids,
             "values": serialized_values,
         })
     return result
@@ -272,6 +278,7 @@ def serialize_book_detail(book, read=False, archived=False, favorited=False, hid
                           in_progress=False, read_status=None,
                           custom_column_definitions=None,
                           hierarchical_custom_column_ids=None,
+                          browsable_custom_column_ids=None,
                           original_filename=None, annotation_count=0,
                           cover_override=None):
     """Full detail serializer — pure, no Flask/DB imports.
@@ -411,7 +418,8 @@ def serialize_book_detail(book, read=False, archived=False, favorited=False, hid
         "publishers": publishers,
         "identifiers": identifiers,
         "custom_columns": _serialize_custom_columns(
-            book, custom_column_definitions, hierarchical_custom_column_ids),
+            book, custom_column_definitions, hierarchical_custom_column_ids,
+            browsable_custom_column_ids),
         "formats": formats,
         # This diagnostic field remains in API data for edit/diagnostic screens;
         # the per-account preference controls presentation on book detail only.

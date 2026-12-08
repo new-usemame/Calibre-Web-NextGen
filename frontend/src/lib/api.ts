@@ -269,6 +269,10 @@ export interface CustomColumn {
    *  atomic strings (a flat Dewey `778.3` column is false). Older servers
    *  omit it; treat that as false. */
   hierarchical?: boolean;
+  /** Whether this user may open the column's browse page. Separate from
+   *  `hierarchical`; older servers omit it and callers must fail closed
+   *  (render plain text, never a link). */
+  browsable?: boolean;
   values: CustomColumnValue[];
 }
 

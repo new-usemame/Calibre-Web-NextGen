@@ -65,6 +65,47 @@ def test_missing_custom_columns_table_does_not_raise(unreadable_calibre_schema):
 
 
 @pytest.mark.unit
+def test_browsable_ids_mirror_the_classic_visibility_rules(monkeypatch):
+    """Only live text/enumeration columns the user may see become links."""
+    from cps.api import books as books_mod
+
+    user = SimpleNamespace(
+        is_anonymous=False,
+        check_visibility=lambda _bit: True,
+        get_view_property=lambda *_args: True,
+    )
+    monkeypatch.setattr(books_mod, "current_user", user)
+    definitions = [
+        SimpleNamespace(id=1, datatype="text", mark_for_delete=0),
+        SimpleNamespace(id=2, datatype="int", mark_for_delete=0),
+        SimpleNamespace(id=3, datatype="enumeration", mark_for_delete=1),
+    ]
+
+    assert books_mod._detail_browsable_cc_ids(definitions) == {1}
+
+
+@pytest.mark.unit
+def test_browsable_ids_fail_closed(monkeypatch):
+    """Hidden category or an unreadable permission yields no links at all."""
+    from cps.api import books as books_mod
+
+    definitions = [SimpleNamespace(id=1, datatype="text", mark_for_delete=0)]
+    user = SimpleNamespace(
+        is_anonymous=False,
+        check_visibility=lambda _bit: False,
+        get_view_property=lambda *_args: True,
+    )
+    monkeypatch.setattr(books_mod, "current_user", user)
+    assert books_mod._detail_browsable_cc_ids(definitions) == set()
+
+    def broken(_bit):
+        raise RuntimeError("permission unavailable")
+
+    user.check_visibility = broken
+    assert books_mod._detail_browsable_cc_ids(definitions) == set()
+
+
+@pytest.mark.unit
 def test_missing_hierarchy_settings_degrade_to_no_hierarchy(unreadable_calibre_schema):
     """Hierarchy mode is supplementary too: no schema means no trails, not a 500."""
     from cps.api import books as books_mod

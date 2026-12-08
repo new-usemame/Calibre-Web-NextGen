@@ -190,10 +190,12 @@ def test_hierarchical_custom_column_serializes_a_trail_per_value():
     ])
     out = serialize_book_detail(
         book, custom_column_definitions=definitions,
-        hierarchical_custom_column_ids={1})
+        hierarchical_custom_column_ids={1},
+        browsable_custom_column_ids={1})
     column = out["custom_columns"][0]
 
     assert column["hierarchical"] is True
+    assert column["browsable"] is True
     trails = [[(node["name"], node["path"]) for node in value["breadcrumbs"]]
               for value in column["values"]]
     assert trails == [
@@ -206,6 +208,28 @@ def test_hierarchical_custom_column_serializes_a_trail_per_value():
         # Independently assigned parent and child both remain.
         [("Computers", "Computers")],
     ]
+
+
+@pytest.mark.unit
+def test_hierarchical_but_not_browsable_keeps_metadata_without_links():
+    """Hierarchy mode and browse permission are separate properties."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=1, label="genre", name="Genre", datatype="text", is_multiple=True),
+    ]
+    book = _make_book(custom_column_1=[
+        SimpleNamespace(value="Computers.DB", extra=None),
+    ])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids={1},
+        browsable_custom_column_ids=set())
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is True
+    assert column["browsable"] is False
+    assert [node["path"] for node in column["values"][0]["breadcrumbs"]] == [
+        "Computers", "Computers.DB"]
 
 
 @pytest.mark.unit

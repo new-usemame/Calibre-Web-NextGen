@@ -66,6 +66,7 @@ SSOT_EXCEPTIONS = {
     "LISTEN_FDS": "provided by systemd's socket-activation protocol",
     "NODE_ENV": "provided and interpreted by the Node and Vite runtimes",
     "SECRET": "injected transiently by the operator's secret broker into measurement tools",
+    "SYSTEMROOT": "provided by Windows and inherited by the isolated ISBN extraction process",
 
 }
 

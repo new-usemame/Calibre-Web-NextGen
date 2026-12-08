@@ -13,6 +13,11 @@ import pytest
 from werkzeug.exceptions import Forbidden
 
 
+@pytest.fixture
+def comic_app():
+    return flask.Flask(__name__)
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize(("endpoint", "args"), [
     ("comic_info", (197,)),
@@ -24,11 +29,10 @@ from werkzeug.exceptions import Forbidden
     pytest.param(True, True, True, id="viewer-and-download"),
 ])
 def test_comic_content_uses_viewer_not_download_role(
-        endpoint, args, viewer, download, allowed):
+        comic_app, endpoint, args, viewer, download, allowed):
     from cps.api import comic
 
-    app = flask.Flask(__name__)
-    with app.test_request_context("/api/v1/books/197/comic"):
+    with comic_app.test_request_context("/api/v1/books/197/comic"):
         user = SimpleNamespace(
             role_viewer=lambda: viewer,
             role_download=lambda: download,
@@ -50,7 +54,7 @@ def test_comic_content_uses_viewer_not_download_role(
 
 
 @pytest.mark.unit
-def test_comic_metadata_and_images_use_the_selected_archive(tmp_path, monkeypatch):
+def test_comic_metadata_and_images_use_the_selected_archive(comic_app, tmp_path, monkeypatch):
     from cps.api import comic
 
     with ZipFile(tmp_path / "comic.cbz", "w") as archive:
@@ -73,12 +77,11 @@ def test_comic_metadata_and_images_use_the_selected_archive(tmp_path, monkeypatc
     monkeypatch.setattr(comic.config, "get_book_path", lambda: str(tmp_path))
     monkeypatch.setattr(comic, "current_user", SimpleNamespace(role_viewer=lambda: True))
 
-    app = flask.Flask(__name__)
-    app.add_url_rule("/comic", view_func=inspect.unwrap(comic.comic_info),
-                     defaults={"book_id": 197})
-    app.add_url_rule("/comic/<int:page>", view_func=inspect.unwrap(comic.comic_page),
-                     defaults={"book_id": 197})
-    client = app.test_client()
+    comic_app.add_url_rule("/comic", view_func=inspect.unwrap(comic.comic_info),
+                           defaults={"book_id": 197})
+    comic_app.add_url_rule("/comic/<int:page>", view_func=inspect.unwrap(comic.comic_page),
+                           defaults={"book_id": 197})
+    client = comic_app.test_client()
 
     assert client.get("/comic").json == {"pages": 1, "format": "cbz"}
     assert client.get("/comic/0").data == b"cbz page"

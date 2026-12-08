@@ -12,6 +12,7 @@ import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
 import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
 import { clampPage } from '../lib/pagination';
+import { ccNodeHref } from '../lib/ccPath';
 import { canReadBooks } from '../lib/permissions';
 import { usePersistentBool } from '../lib/usePersistentBool';
 import { CcValueEditor } from './CcValueEditor';
@@ -46,7 +47,7 @@ function TreeNode({ node, colId, selected, booksSlot }: {
     if (isAncestorPath(selected, node.path)) setExpanded(true);
   }, [selected, node.path]);
   const isSelected = selected === node.path;
-  const href = `/cc/${colId}?path=${encodeURIComponent(node.path)}`;
+  const href = ccNodeHref(colId, node.path);
   const link = (
     <Link href={href}
       className={isSelected ? `${styles.nodeLink} ${styles.nodeLinkActive}` : styles.nodeLink}

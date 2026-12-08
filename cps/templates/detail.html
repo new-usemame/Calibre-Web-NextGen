@@ -1,5 +1,6 @@
 {% extends is_xhr|yesno("fragment.html", "layout.html") %}
 {% from 'modal_dialogs.html' import delete_book with context %}
+{% from 'macros/hierarchy.html' import hierarchy_value_list with context %}
 {% block header %}
     <meta property="og:type" content="book" />
     <meta property="og:title" content="{{ entry.title|truncate(35) }}" />
@@ -1107,49 +1108,48 @@
                                         <div class="real_custom_columns meta-chip">
                                             <span class="meta-label">{{ c.name }}:</span>
                                             <span class="meta-value">
-                                                {% for column in entry['custom_column_' ~ c.id] %}
-                                                    {% if c.datatype == 'rating' %}
-                                                        {{ (column.value / 2)|formatfloat }}
-                                                    {% else %}
-                                                        {% if c.datatype == 'bool' %}
-                                                            {% if column.value == true %}
-                                                                <span class="glyphicon glyphicon-ok"></span>
-                                                            {% else %}
-                                                                <span class="glyphicon glyphicon-remove"></span>
-                                                            {% endif %}
+                                                {% if c.datatype in ['text', 'enumeration'] and hierarchical_cc_ids and c.id in hierarchical_cc_ids %}
+                                                    {# One row per assigned value, one node per breadcrumb.
+                                                       hierarchy.py decides the trail: no split('.') here. #}
+                                                    {{ hierarchy_value_list(entry['custom_column_' ~ c.id]|map(attribute='value')|map('breadcrumb_trail'), c.id, c.id in cc_browse_ids) }}
+                                                {% else %}
+                                                    {% for column in entry['custom_column_' ~ c.id] %}
+                                                        {% if c.datatype == 'rating' %}
+                                                            {{ (column.value / 2)|formatfloat }}
                                                         {% else %}
-                                                            {% if c.datatype == 'float' %}
-                                                                {{ column.value|formatfloat(2) }}
-                                                            {% elif c.datatype == 'datetime' %}
-                                                                {{ column.value|formatdate }}
-                                                            {% elif c.datatype == 'comments' %}
-                                                                {{ column.value|clean_string|safe }}
-                                                            {% elif c.datatype == 'series' %}
-                                                                {{ '%s [%s]' % (column.value, column.extra|formatfloat(2)) }}
-                                                            {% elif c.datatype in ['text', 'enumeration'] %}
-                                                                {# Hierarchical column: each level is its own node,
-                                                                   so every level links to the node it names.
-                                                                   Flat column: the whole stored value is ONE atomic
-                                                                   string (Dewey '778.3' is not a '778' node with a
-                                                                   '3' child), so it links as a single exact-value
-                                                                   target instead of being split into invented levels. #}
-                                                                {% set cc_value = column.value %}
-                                                                {% if c.id in cc_browse_ids and hierarchical_cc_ids and c.id in hierarchical_cc_ids and '.' in cc_value %}
-                                                                    {% set parts = cc_value.split('.') %}
-                                                                    {% for part in parts %}
-                                                                        <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=c.id, category_path=parts[:loop.index]|join('.')) }}">{{ part }}</a>{% if not loop.last %}. {% endif %}
-                                                                    {% endfor %}
-                                                                {% elif c.id in cc_browse_ids and cc_value %}
-                                                                    <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=c.id, category_path=cc_value) }}">{{ cc_value }}</a>
+                                                            {% if c.datatype == 'bool' %}
+                                                                {% if column.value == true %}
+                                                                    <span class="glyphicon glyphicon-ok"></span>
                                                                 {% else %}
-                                                                    {{ cc_value }}
-                                                                {% endif %}{% if not loop.last %}, {% endif %}
+                                                                    <span class="glyphicon glyphicon-remove"></span>
+                                                                {% endif %}
                                                             {% else %}
-                                                                {{ column.value }}
+                                                                {% if c.datatype == 'float' %}
+                                                                    {{ column.value|formatfloat(2) }}
+                                                                {% elif c.datatype == 'datetime' %}
+                                                                    {{ column.value|formatdate }}
+                                                                {% elif c.datatype == 'comments' %}
+                                                                    {{ column.value|clean_string|safe }}
+                                                                {% elif c.datatype == 'series' %}
+                                                                    {{ '%s [%s]' % (column.value, column.extra|formatfloat(2)) }}
+                                                                {% elif c.datatype in ['text', 'enumeration'] %}
+                                                                    {# Flat column: the whole stored value is ONE atomic
+                                                                       string (Dewey '778.3' is not a '778' node with a
+                                                                       '3' child), so it links as a single exact-value
+                                                                       target instead of being split into invented levels. #}
+                                                                    {% set cc_value = column.value %}
+                                                                    {% if c.id in cc_browse_ids and cc_value %}
+                                                                        <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=c.id, category_path=cc_value) }}">{{ cc_value }}</a>
+                                                                    {% else %}
+                                                                        {{ cc_value }}
+                                                                    {% endif %}{% if not loop.last %}, {% endif %}
+                                                                {% else %}
+                                                                    {{ column.value }}
+                                                                {% endif %}
                                                             {% endif %}
                                                         {% endif %}
-                                                    {% endif %}
-                                                {% endfor %}
+                                                    {% endfor %}
+                                                {% endif %}
                                             </span>
                                         </div>
                                     {% endif %}

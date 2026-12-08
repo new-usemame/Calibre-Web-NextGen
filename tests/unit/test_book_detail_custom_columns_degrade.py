@@ -65,6 +65,14 @@ def test_missing_custom_columns_table_does_not_raise(unreadable_calibre_schema):
 
 
 @pytest.mark.unit
+def test_missing_hierarchy_settings_degrade_to_no_hierarchy(unreadable_calibre_schema):
+    """Hierarchy mode is supplementary too: no schema means no trails, not a 500."""
+    from cps.api import books as books_mod
+
+    assert books_mod._detail_hierarchical_cc_ids() == set()
+
+
+@pytest.mark.unit
 def test_get_cc_columns_degrades_for_every_caller(unreadable_calibre_schema):
     """The degradation lives in ``get_cc_columns``, not in one caller's wrapper.
 

@@ -175,6 +175,56 @@ def test_custom_columns_empty_none_and_hostile_comments():
     assert "<b>Safe</b>" in value["value_html"]
 
 
+@pytest.mark.unit
+def test_hierarchical_custom_column_serializes_a_trail_per_value():
+    """Separation and order survive; hierarchy.py owns the path interpretation."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=1, label="genre", name="Genre", datatype="text", is_multiple=True),
+    ]
+    book = _make_book(custom_column_1=[
+        SimpleNamespace(value="Computers.DB.Oracle", extra=None),
+        SimpleNamespace(value="Software Development.DBMS", extra=None),
+        SimpleNamespace(value="Computers..", extra=None),
+        SimpleNamespace(value="Computers", extra=None),
+    ])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids={1})
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is True
+    trails = [[(node["name"], node["path"]) for node in value["breadcrumbs"]]
+              for value in column["values"]]
+    assert trails == [
+        [("Computers", "Computers"), ("DB", "Computers.DB"),
+         ("Oracle", "Computers.DB.Oracle")],
+        [("Software Development", "Software Development"),
+         ("DBMS", "Software Development.DBMS")],
+        # Established split_path semantics: empty segments are dropped.
+        [("Computers", "Computers")],
+        # Independently assigned parent and child both remain.
+        [("Computers", "Computers")],
+    ]
+
+
+@pytest.mark.unit
+def test_flat_custom_column_with_dots_has_no_breadcrumbs():
+    """Dewey-style dots are part of one atomic value, not a hierarchy."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=2, label="dewey", name="Dewey", datatype="text", is_multiple=False),
+    ]
+    book = _make_book(custom_column_2=[SimpleNamespace(value="778.3", extra=None)])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids=set())
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is False
+    assert "breadcrumbs" not in column["values"][0]
+
+
 # ---------------------------------------------------------------------------
 # GET /api/v1/books/<id> — detail endpoint
 # ---------------------------------------------------------------------------

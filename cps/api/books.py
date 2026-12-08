@@ -106,6 +106,19 @@ def _detail_custom_columns():
         return []
 
 
+def _detail_hierarchical_cc_ids():
+    """Configured hierarchical custom columns, degrading like the definitions.
+
+    The hierarchy preference is supplementary to the detail payload: an
+    unreadable metadata schema must not 500 the page over it.
+    """
+    try:
+        return calibre_db.get_hierarchical_column_ids()
+    except (SQLAlchemyError, AttributeError, KeyError, TypeError):
+        log.warning("Custom-column hierarchy settings unavailable for book detail", exc_info=True)
+        return set()
+
+
 def _original_filename(book_id):
     """Best-effort app.db lookup. A rolling-upgrade request can arrive before
     the auxiliary table/session is ready; book detail must still render."""
@@ -1640,6 +1653,7 @@ def book_detail(book_id):
         read_status=effective_read_status,
         annotation_count=annotation_count,
         custom_column_definitions=_detail_custom_columns(),
+        hierarchical_custom_column_ids=_detail_hierarchical_cc_ids(),
         original_filename=_original_filename(book_id),
         cover_override=user_cover.override_for_user(_real_user_id(), book_id),
     )

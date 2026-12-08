@@ -842,6 +842,23 @@ select.cwa-settings-select {
   opacity: .6;
 }
 
+/* Assigned hierarchical values in the book-details metadata block: one row
+   per value, breadcrumb nodes inside it. Compact, with no list markers. */
+.hierarchy-values {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hierarchy-values > li + li {
+  margin-top: .15em;
+}
+
+.hierarchy-values .hierarchy-separator {
+  margin: 0 .35em;
+  opacity: .6;
+}
+
 .hierarchy-hint {
   opacity: .75;
 }

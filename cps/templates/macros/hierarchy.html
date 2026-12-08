@@ -18,6 +18,28 @@
   {% endfor %}
 {% endmacro %}
 
+{% macro hierarchy_value_list(trails, col_id, browsable=true) %}
+  {# One <li> per assigned value, one link per node. `trails` is a list of
+     breadcrumb trails ([(name, cumulative_path), ...]); the caller gets them
+     from hierarchy.py so this file never interprets a dotted value itself.
+     A value whose nodes are not browsable stays readable as plain text rather
+     than linking to a page the user cannot open. #}
+  <ul class="hierarchy-values">
+    {% for trail in trails %}
+      <li>
+        {% for name, path in trail %}
+          {% if browsable %}
+            <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=path) }}">{{ name }}</a>
+          {% else %}
+            <span class="hierarchy-crumb">{{ name }}</span>
+          {% endif %}
+          {%- if not loop.last %}<span class="hierarchy-separator" aria-hidden="true">&gt;</span>{% endif %}
+        {% endfor %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
 {% macro render_details_tree(nodes, col_id, current_path='') %}
   {% for node in nodes %}
     <details class="hierarchy-details" data-path="{{ node.path }}"

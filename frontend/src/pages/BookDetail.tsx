@@ -22,6 +22,7 @@ import { AddToShelf } from '../components/AddToShelf';
 import { Menu, type MenuSectionDef } from '../components/Menu';
 import { StarRating } from '../components/StarRating';
 import { MoreByAuthor } from '../components/MoreByAuthor';
+import { HierarchicalMetadataValue } from '../components/HierarchicalMetadataValue';
 import { AUTHOR_SEPARATOR } from '../lib/authors';
 import { SpinnerCentered, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
@@ -1244,6 +1245,9 @@ export function BookDetail() {
                       // eslint-disable-next-line react/no-danger
                       dangerouslySetInnerHTML={{ __html: column.values[0].value_html }}
                     />
+                  ) : column.hierarchical
+                    && (column.datatype === 'text' || column.datatype === 'enumeration') ? (
+                    <HierarchicalMetadataValue column={column} linkClassName={styles.metaLink} />
                   ) : column.values
                     .map((entry) => formatCustomValue(column, entry, t('Yes'), t('No'), locale))
                     .filter(Boolean)

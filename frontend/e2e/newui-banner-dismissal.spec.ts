@@ -83,3 +83,20 @@ test('the session Classic escape hatch round-trips through Back to New UI', asyn
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/app\/?$/);
 });
+
+test('Help opens Classic in the current tab and the return link opens the new UI', async ({
+  page, context, isMobile,
+}) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /^Help\b/ }).click();
+  await page.getByRole('link', { name: 'Switch to Classic', exact: true }).click();
+  await expect(page).toHaveURL(/\/root\/stored\/$/);
+  expect((await preferenceCookies(context)).cwng_prefer_classic).toBeUndefined();
+
+  const returnToSpa = await openClassicNav(page, isMobile);
+  await expect(returnToSpa).toContainText('Back to New UI');
+  await returnToSpa.click();
+  await expect(page).toHaveURL(/\/app\/?$/);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/app\/?$/);
+});

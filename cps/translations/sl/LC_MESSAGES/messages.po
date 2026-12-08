@@ -4514,6 +4514,10 @@ msgid "Back to New UI"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Back to results"
 msgstr ""
 

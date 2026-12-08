@@ -91,7 +91,7 @@ export function NativeReader({ id, format }: { id: string; format: string }) {
               : <pre className={styles.text}>{text}</pre>
         )}
 
-        {COMIC.has(fmt) && <ComicViewer id={id} />}
+        {COMIC.has(fmt) && <ComicViewer key={`${id}/${fmt}`} id={id} format={fmt} />}
 
         {!['pdf', 'txt'].includes(fmt) && !AUDIO.has(fmt) && !COMIC.has(fmt) && (
           // djvu / other — server reader handles rendering
@@ -107,19 +107,22 @@ export function NativeReader({ id, format }: { id: string; format: string }) {
 
 /** Native comic viewer: server extracts pages; we show one <img> at a time with
  *  prev/next + arrow-key nav. No client archive lib needed. */
-function ComicViewer({ id }: { id: string }) {
+function ComicViewer({ id, format }: { id: string; format: string }) {
   const t = useT();
   const [pages, setPages] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const [err, setErr] = useState(false);
 
+  const comicPath = `/api/v1/books/${id}/comic`;
+  const query = new URLSearchParams({ format }).toString();
+
   useEffect(() => {
     let alive = true;
-    apiGet<{ pages: number }>(`/api/v1/books/${id}/comic`)
+    apiGet<{ pages: number }>(`${comicPath}?format=${encodeURIComponent(format)}`)
       .then((d) => { if (alive) setPages(d.pages); })
       .catch(() => { if (alive) setErr(true); });
     return () => { alive = false; };
-  }, [id]);
+  }, [comicPath, query]);
 
   const go = useCallback((d: number) => {
     setPage((p) => Math.min(Math.max(0, p + d), (pages ?? 1) - 1));
@@ -142,7 +145,7 @@ function ComicViewer({ id }: { id: string }) {
     <div className={styles.comic}>
       <button className={styles.comicNav} onClick={() => go(-1)} disabled={page === 0}
         aria-label={t('Previous page')}><ChevronLeft size={28} /></button>
-      <img className={styles.comicPage} src={apiUrl(`/api/v1/books/${id}/comic/${page}`)}
+      <img className={styles.comicPage} src={apiUrl(`${comicPath}/${page}?${query}`)}
         alt={t('Page {number}', { number: page + 1 })} />
       <button className={styles.comicNav} onClick={() => go(1)} disabled={page >= pages - 1}
         aria-label={t('Next page')}><ChevronRight size={28} /></button>

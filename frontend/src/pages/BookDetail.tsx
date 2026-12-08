@@ -29,7 +29,7 @@ import type { ReadingStatus, CustomColumn, CustomColumnValue, EntityRef, Deliver
 import { ApiError, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { formatCustomColumnDate, formatPublishedDate } from '../lib/customColumnDisplay';
-import { getPrimaryReadTarget, getReadTargets, withLookupMode } from '../lib/readerTarget';
+import { getReadTargets, withLookupMode } from '../lib/readerTarget';
 import { hasRecipients, splitAddresses, toggleRecipients } from '../lib/sendRecipients';
 import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
@@ -563,17 +563,13 @@ export function BookDetail() {
   // Every format the browser can open. With more than one, "Read now" becomes
   // a split button: the main part keeps opening the default target and the
   // chevron lists the others. With one, the plain button below stays as is.
-  const primaryReadTarget = getPrimaryReadTarget(
-    book.id,
-    book.formats.map((f) => f.format),
-    canReadBooks(me),
-  );
-
   const readTargets = getReadTargets(
     book.id,
     book.formats.map((f) => f.format),
     canReadBooks(me),
   );
+
+  const primaryReadTarget = readTargets[0]?.href;
 
   const readFormatSections: MenuSectionDef[] = [{
     id: 'read-formats',
@@ -844,9 +840,6 @@ export function BookDetail() {
                 {t('Read now')}
               </Link>
             )
-            // <Link href={primaryReadTarget} className={styles.actionPrimary}>
-            //   {t('Read now')}
-            // </Link>
           ) : null}
 
           {/* Lookup reading sits beside Read now, not in the gear menu: people

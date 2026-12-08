@@ -11,7 +11,7 @@ import os
 import re
 import zipfile
 
-from flask import jsonify, send_file, abort
+from flask import jsonify, send_file, abort, request
 
 from . import api_v1
 from .. import calibre_db, config, logger
@@ -30,14 +30,18 @@ def _natural_key(s):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', s)]
 
 
-def _comic_file(book_id):
-    """(filesystem path, format) of a book's comic archive, or (None, None)."""
+def _comic_file(book_id, requested_format):
+    """Resolve a specific comic archive, or the first comic for old clients."""
+    if requested_format is not None:
+        requested_format = requested_format.lower()
+        if requested_format not in _COMIC_FORMATS:
+            return None, None
     book = calibre_db.get_filtered_book(book_id, allow_public_shelf_books=True)
     if not book:
         return None, None
     for d in (getattr(book, "data", None) or []):
         fmt = d.format.lower()
-        if fmt in _COMIC_FORMATS:
+        if fmt in _COMIC_FORMATS and requested_format in (None, fmt):
             path = os.path.join(config.get_book_path(), book.path, d.name + "." + fmt)
             return path, fmt
     return None, None
@@ -72,7 +76,7 @@ def comic_info(book_id):
     """Page count for the native comic reader."""
     if not current_user.role_viewer():
         abort(403)
-    path, fmt = _comic_file(book_id)
+    path, fmt = _comic_file(book_id, request.args.get("format"))
     if not path or not os.path.isfile(path):
         return jsonify({"error": {"code": "not_found", "message": "No comic file for this book"}}), 404
     try:
@@ -89,7 +93,7 @@ def comic_page(book_id, page):
     """Serve a single comic page as an image."""
     if not current_user.role_viewer():
         abort(403)
-    path, fmt = _comic_file(book_id)
+    path, fmt = _comic_file(book_id, request.args.get("format"))
     if not path or not os.path.isfile(path):
         abort(404)
     try:

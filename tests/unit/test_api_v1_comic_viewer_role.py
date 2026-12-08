@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The SPA comic byte paths obey the same viewer role as /show and /read."""
 from types import SimpleNamespace
+from zipfile import ZipFile
 from unittest.mock import patch
 import inspect
 
@@ -39,8 +40,43 @@ def test_comic_content_uses_viewer_not_download_role(
                 response = inspect.unwrap(getattr(comic, endpoint))(*args)
                 status = response.status_code if hasattr(response, "status_code") else response[1]
                 assert status == 200
-                comic_file.assert_called_once_with(197)
+                comic_file.assert_called_once_with(197, None)
             else:
                 with pytest.raises(Forbidden):
                     inspect.unwrap(getattr(comic, endpoint))(*args)
                 comic_file.assert_not_called()
+
+
+@pytest.mark.unit
+def test_comic_metadata_and_images_use_the_selected_archive(tmp_path, monkeypatch):
+    from cps.api import comic
+
+    for suffix, images in (("cbz", [b"cbz page"]), ("cbt", [b"cbt first", b"cbt second"])):
+        with ZipFile(tmp_path / f"comic.{suffix}", "w") as archive:
+            for number, image in enumerate(images, 1):
+                archive.writestr(f"{number}.jpg", image)
+
+    book = SimpleNamespace(path="", data=[
+        SimpleNamespace(format="CBZ", name="comic"),
+        SimpleNamespace(format="CBT", name="comic"),
+    ])
+    monkeypatch.setattr(comic.calibre_db, "get_filtered_book", lambda *args, **kwargs: book)
+    monkeypatch.setattr(comic.config, "get_book_path", lambda: str(tmp_path))
+    monkeypatch.setattr(comic, "current_user", SimpleNamespace(role_viewer=lambda: True))
+
+    app = flask.Flask(__name__)
+    app.add_url_rule("/comic", view_func=inspect.unwrap(comic.comic_info),
+                     defaults={"book_id": 197})
+    app.add_url_rule("/comic/<int:page>", view_func=inspect.unwrap(comic.comic_page),
+                     defaults={"book_id": 197})
+    client = app.test_client()
+
+    assert client.get("/comic").json == {"pages": 1, "format": "cbz"}
+    assert client.get("/comic/0").data == b"cbz page"
+    assert client.get("/comic?format=cbt").json == {"pages": 2, "format": "cbt"}
+    assert client.get("/comic/0?format=cbt").data == b"cbt first"
+    assert client.get("/comic/1?format=cbt").data == b"cbt second"
+    assert client.get("/comic/1?format=cbz").status_code == 404
+    for suffix in ("cbr", "pdf", ""):
+        assert client.get("/comic", query_string={"format": suffix}).status_code == 404
+        assert client.get("/comic/0", query_string={"format": suffix}).status_code == 404

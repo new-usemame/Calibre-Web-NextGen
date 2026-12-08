@@ -22,7 +22,3 @@ test('normal reading explicitly shares and payloads follow the current choice', 
   assert.equal(preview.share_with_devices, false);
   assert.equal(preview.bookmark, 'preview');
 });
-
-test('a KEPUB save carries its own format key', () => {
-  assert.equal(readerBookmarkBody('epubcfi(kepub-place)', 40, true, 'kepub').format, 'kepub');
-});

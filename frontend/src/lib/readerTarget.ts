@@ -5,9 +5,6 @@ export const SERVER_READABLE_FORMATS = [
 ] as const;
 const SERVER_READABLE = new Set<string>(SERVER_READABLE_FORMATS);
 
-// The SPA reader defaults to EPUB when a book has both archive formats.
-const SPA_READABLE_ORDER = ['epub', 'kepub'] as const;
-
 export interface ReadTarget {
   /** Lowercase format the target opens: "epub", "kepub", "pdf", "cbz", ... */
   format: string;
@@ -16,11 +13,8 @@ export interface ReadTarget {
 }
 
 /**
- * Every in-browser read target a book offers, default first.
- *
- * The first entry is always what {@link getPrimaryReadTarget} returns: the SPA
- * reader when the book has an EPUB/KEPUB, otherwise the first server-readable
- * format in the book's own format order. The rest follow in that same order.
+ * The distinct editions this generation of readers can open on demand.
+ * KEPUB still uses the default reader flow, which shares EPUB's reading data.
  */
 export function getReadTargets(
   id: number | string,
@@ -30,11 +24,7 @@ export function getReadTargets(
   if (!canRead) return [];
   const normalized = formats.map((format) => format.toLowerCase());
   const targets: ReadTarget[] = [];
-  const spaFormat = SPA_READABLE_ORDER.find((format) => normalized.includes(format));
-  if (spaFormat) targets.push({ format: spaFormat, href: `/read/${id}` });
-  if (spaFormat === 'epub' && normalized.includes('kepub')) {
-    targets.push({ format: 'kepub', href: `/read/${id}?format=kepub` });
-  }
+  if (normalized.includes('epub')) targets.push({ format: 'epub', href: `/read/${id}` });
   for (const format of normalized) {
     if (!SERVER_READABLE.has(format)) continue;
     if (targets.some((target) => target.format === format)) continue;
@@ -48,7 +38,11 @@ export function getPrimaryReadTarget(
   formats: string[],
   canRead: boolean,
 ): string | null {
-  return getReadTargets(id, formats, canRead)[0]?.href ?? null;
+  if (!canRead) return null;
+  const normalized = formats.map((format) => format.toLowerCase());
+  if (normalized.some((format) => SPA_READABLE.has(format))) return `/read/${id}`;
+  const fallback = normalized.find((format) => SERVER_READABLE.has(format));
+  return fallback ? `/view/${id}/${fallback}` : null;
 }
 
 export function isReadableFormat(format: string): boolean {

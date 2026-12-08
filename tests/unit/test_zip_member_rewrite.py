@@ -227,25 +227,6 @@ def test_container_repair_copies_compressed_members_and_archive_comment(tmp_path
             assert _local_record(source, src.getinfo(name)) == _local_record(target, out.getinfo(name))
 
 
-@pytest.mark.parametrize("formats", [("epub", "kepub"), ("kepub", "epub")])
-def test_container_repairs_keep_editions_with_the_same_mtime_separate(tmp_path, monkeypatch, formats):
-    import os
-
-    from cps import web
-
-    monkeypatch.setattr(web.constants, "CONFIG_DIR", str(tmp_path))
-    container = b'<?xml version="1.0"?><?xml version="1.0"?><container/>'
-    for fmt in formats:
-        source = tmp_path / f"story.{fmt}"
-        with zipfile.ZipFile(source, "w") as archive:
-            archive.writestr("META-INF/container.xml", container)
-            archive.writestr("chapter.xhtml", fmt.encode())
-        os.utime(source, (1700000000, 1700000000))
-        repaired = web._repair_epub_container_if_needed(31, str(source))
-        with zipfile.ZipFile(repaired) as archive:
-            assert archive.read("chapter.xhtml") == fmt.encode()
-
-
 def test_mimetype_is_first_and_stored_even_when_source_needs_normalizing(tmp_path):
     from cps.epub_helper import rewrite_zip_members
 

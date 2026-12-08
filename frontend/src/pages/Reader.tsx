@@ -29,7 +29,7 @@ import { chapterLabelForHref, splitSearchExcerpt } from '../lib/reader/searchUi'
 import { flattenToc, tocFromNavigation, type TocItem } from '../lib/reader/toc';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../lib/safeStorage';
 import { getReaderContentUrl, withLookupMode } from '../lib/readerTarget';
-import { readerBookmarkBody, type ReaderArchiveFormat } from '../lib/readerBookmark';
+import { readerBookmarkBody } from '../lib/readerBookmark';
 import {
   classifyHref, inBookTarget, isNoteElement, isNoterefAnchor, isOpenableHref,
   sanitizeNoteElement,
@@ -353,42 +353,16 @@ function SelectionCopy({ text }: { text: string }) {
 }
 
 export function Reader({ id }: { id: string }) {
-  const search = useSearch();
-  const bookQuery = useBook(id);
-  if (bookQuery.isLoading) {
-    return (
-      <div className={styles.fullCenter}>
-        <span className={styles.spin}><Loader2 size={36} /></span>
-      </div>
-    );
-  }
-
-  const hasEpub = bookQuery.data?.formats.some((file) => file.format.toLowerCase() === 'epub');
-  const hasKepub = bookQuery.data?.formats.some((file) => file.format.toLowerCase() === 'kepub');
-  const requestedKepub = new URLSearchParams(search).get('format') === 'kepub';
-  const archiveFormat = requestedKepub || (!hasEpub && hasKepub) ? 'kepub' : 'epub';
-  return (
-    <ReaderSession key={archiveFormat} id={id} archiveFormat={archiveFormat}
-      search={search} bookQuery={bookQuery} />
-  );
-}
-
-function ReaderSession({ id, archiveFormat, search, bookQuery }: {
-  id: string;
-  archiveFormat: ReaderArchiveFormat;
-  search: string;
-  bookQuery: ReturnType<typeof useBook>;
-}) {
   const t = useT();
   const announce = useAnnouncer();
-  const params = new URLSearchParams(search);
-  const lookupMode = params.get('lookup') === '1';
+  const search = useSearch();
+  const lookupMode = new URLSearchParams(search).get('lookup') === '1';
   const lookupModeRef = useRef(lookupMode);
   lookupModeRef.current = lookupMode;
-  const requestedSource = params.get('source');
+  const requestedSource = new URLSearchParams(search).get('source');
   const [placesOpen, setPlacesOpen] = useState(false);
-  const { data: book, error } = bookQuery;
-  const { data: savedBookmark, isFetchedAfterMount: isBookmarkFetched } = useBookmark(id, archiveFormat);
+  const { data: book, isLoading, error } = useBook(id);
+  const { data: savedBookmark, isFetched: isBookmarkFetched } = useBookmark(id, 'epub');
   const { data: settingsData, isFetched: isSettingsFetched } = useReaderSettings();
   const { data: fontCatalog, isFetched: isFontsFetched, error: fontsError } = useReaderFonts();
   const saveBookmark = useSaveBookmark(id);
@@ -643,15 +617,10 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
   const composerRef = useRef(composer);
   composerRef.current = composer;
 
-  const epubFormat = book?.formats.find((f) => f.format.toLowerCase() === archiveFormat);
+  const epubFormat = book?.formats.find((f) => f.format.toLowerCase() === 'epub');
   const epubContentUrl = epubFormat
     ? withLookupMode(getReaderContentUrl(id, epubFormat.format, epubFormat.content_url), lookupMode)
     : null;
-
-  // Legacy CFIs without a fingerprint cannot identify an edition in a
-  // mixed EPUB/KEPUB record. They remain usable for single-format EPUB books.
-  const canUseUnboundCfi = archiveFormat === 'epub' &&
-    !book?.formats.some((file) => file.format.toLowerCase() === 'kepub');
 
   const openReadingSource = useCallback(async (source: ReadingSource) => {
     const archive = archiveRef.current;
@@ -675,7 +644,9 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
             epub_sha256: hint.epub_sha256,
           }, archive, async cfi => epubBook.getRange(cfi));
           target = validated?.cfi;
-        } else if (canUseUnboundCfi && await epubBook.getRange(hint.cfi)) {
+        } else if (await epubBook.getRange(hint.cfi)) {
+          // Browser CFIs are written against the EPUB currently served by this
+          // book id. Still resolve the range before trusting an old bookmark.
           target = hint.cfi;
         }
       }
@@ -722,7 +693,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
     } finally {
       setOpeningSource(null);
     }
-  }, [canUseUnboundCfi, announce, t]);
+  }, [announce, t]);
 
   // C10: the TOC drawer and highlight popovers are overlays — trap focus while
   // open, restore on close, Escape closes (hooks run unconditionally every render).
@@ -1377,7 +1348,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
     // latest observed mutation and are dropped entirely if the reader unmounts
     // first, so the retry bookkeeping would silently stop happening.
     saveBookmark.mutateAsync(
-      readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current, archiveFormat),
+      readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current),
     ).then(() => {
       saveRetries.current = 0;
       saveFailureAnnounced.current = false;
@@ -1406,7 +1377,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
         flushCfiSave();
       }
     });
-  }, [saveBookmark, archiveFormat, announce, t]);
+  }, [saveBookmark, announce, t]);
 
   const persistCfi = useCallback(
     (cfi: string, percentage?: number) => {
@@ -2214,7 +2185,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
           const pct = lastPercentRef.current;
           void apiPost(
             `/api/v1/books/${id}/bookmark`,
-            readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current, archiveFormat),
+            readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current),
             { keepalive: true },
           );
         }
@@ -2317,6 +2288,14 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
       Promise.resolve(rendition.display(index ?? href.split('#')[0])).catch(() => {/* give up quietly */});
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className={styles.fullCenter}>
+        <span className={styles.spin}><Loader2 size={36} /></span>
+      </div>
+    );
+  }
 
   if (error || !book) {
     return (
@@ -2459,8 +2438,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
                       </div>
                       <div className={styles.placeTags}>
                         {source.observation !== 'resolved' && <span>{t('Last reported')}</span>}
-                        <span>{source.resume.exact && (source.resume.epub_sha256 || canUseUnboundCfi)
-                          ? t('Exact place') : t('Approximate')}</span>
+                        <span>{source.resume.exact ? t('Exact place') : t('Approximate')}</span>
                         {source.provenance === 'unknown' && <span>{t('Source not recorded')}</span>}
                         {source.edition?.match === 'different' && <span>{t('Different edition')}</span>}
                       </div>

@@ -185,8 +185,9 @@ export function App() {
                   this, wouter reuses the element across an id change and the
                   reader's refs (last CFI, last percentage, pending save timer)
                   survive into the next book — which would post one book's
-                  position under another book's id (#324). Reader separately
-                  keys its session by archive format. */}
+                  position under another book's id (#324). A format switch on
+                  the SAME book keeps the key and reuses the instance, which is
+                  the behaviour the rendition-rebuild effect already expects. */}
               <Reader key={p.id} id={p.id} />
             </Suspense>
           )}

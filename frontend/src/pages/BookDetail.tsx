@@ -29,7 +29,7 @@ import type { ReadingStatus, CustomColumn, CustomColumnValue, EntityRef, Deliver
 import { ApiError, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { formatCustomColumnDate, formatPublishedDate } from '../lib/customColumnDisplay';
-import { getReadTargets, withLookupMode } from '../lib/readerTarget';
+import { getPrimaryReadTarget, getReadTargets, withLookupMode } from '../lib/readerTarget';
 import { hasRecipients, splitAddresses, toggleRecipients } from '../lib/sendRecipients';
 import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
@@ -563,13 +563,11 @@ export function BookDetail() {
   // Every format the browser can open. With more than one, "Read now" becomes
   // a split button: the main part keeps opening the default target and the
   // chevron lists the others. With one, the plain button below stays as is.
-  const readTargets = getReadTargets(
-    book.id,
-    book.formats.map((f) => f.format),
-    canReadBooks(me),
-  );
-
-  const primaryReadTarget = readTargets[0]?.href;
+  const readable = canReadBooks(me);
+  const formats = book.formats.map((file) => file.format);
+  const primaryReadTarget = getPrimaryReadTarget(book.id, formats, readable);
+  const readTargets = getReadTargets(book.id, formats, readable);
+  const hasOtherReadTarget = readTargets.some((target) => target.href !== primaryReadTarget);
 
   const readFormatSections: MenuSectionDef[] = [{
     id: 'read-formats',
@@ -809,7 +807,7 @@ export function BookDetail() {
       <div className={styles.actions} data-testid="book-actions">
         <div className={styles.actionsGroup}>
           {canAccessBook && primaryReadTarget ? (
-            readTargets.length > 1 ? (
+            hasOtherReadTarget ? (
               <div className={styles.readSplit} data-testid="read-split">
                 <Link href={primaryReadTarget} className={`${styles.actionPrimary} ${styles.readSplitMain}`}>
                   {t('Read now')}

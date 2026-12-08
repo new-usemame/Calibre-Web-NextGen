@@ -124,10 +124,16 @@ describe('getReadTargets lists every in-browser read target, default first', () 
     ]);
   });
 
-  test('a book with EPUB and KEPUB can open either, with EPUB as the default', () => {
+  test('EPUB and KEPUB keep the one existing EPUB reader entry', () => {
     assert.deepEqual(getReadTargets(7, ['kepub', 'epub'], true), [
       { format: 'epub', href: '/read/7' },
-      { format: 'kepub', href: '/read/7?format=kepub' },
+    ]);
+  });
+
+  test('a KEPUB default still offers PDF as an explicit alternative', () => {
+    assert.equal(getPrimaryReadTarget(7, ['PDF', 'KEPUB'], true), '/read/7');
+    assert.deepEqual(getReadTargets(7, ['PDF', 'KEPUB'], true), [
+      { format: 'pdf', href: '/view/7/pdf' },
     ]);
   });
 

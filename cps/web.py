@@ -11,7 +11,6 @@ import chardet  # dependency of requests
 import copy
 import importlib
 import re
-import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -3111,11 +3110,10 @@ def _get_fixed_epub_path(book_id, original_path):
         return None
 
     try:
-        mtime = os.stat(original_path).st_mtime_ns
-    except OSError:
-        return None
-    extension = os.path.splitext(original_path)[1].lower()
-    return os.path.join(fix_dir, f"{book_id}_{mtime}{extension}")
+        mtime = int(os.path.getmtime(original_path))
+    except Exception:
+        mtime = 0
+    return os.path.join(fix_dir, f"{book_id}_{mtime}.epub")
 
 
 def _repair_epub_container_if_needed(book_id, original_path):
@@ -3131,18 +3129,14 @@ def _repair_epub_container_if_needed(book_id, original_path):
         if os.path.exists(fixed_path):
             return fixed_path
 
+        temp_path = fixed_path + ".tmp"
         from .epub_helper import rewrite_zip_members
+        rewrite_zip_members(original_path, temp_path, {
+            "META-INF/container.xml": _sanitize_container_xml(container_bytes),
+        })
 
-        fd, temp_path = tempfile.mkstemp(prefix=".epub-repair-", dir=os.path.dirname(fixed_path))
-        os.close(fd)
-        try:
-            rewrite_zip_members(original_path, temp_path, {
-                "META-INF/container.xml": _sanitize_container_xml(container_bytes),
-            })
-            os.replace(temp_path, fixed_path)
-            return fixed_path
-        finally:
-            _Path(temp_path).unlink(missing_ok=True)
+        os.replace(temp_path, fixed_path)
+        return fixed_path
     except KeyError:
         return None
     except Exception as ex:

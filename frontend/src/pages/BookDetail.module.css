@@ -582,6 +582,15 @@
   cursor: not-allowed;
 }
 
+.uuid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.uuidValue { overflow-wrap: anywhere; }
+
 .highlightCount {
   display: inline-flex;
   align-items: center;

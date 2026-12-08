@@ -2842,6 +2842,11 @@ msgstr ""
 msgid "Manual (drag below)"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2859,6 +2864,25 @@ msgid ""
 "allow MOBI. Normal conversion settings apply; without conversion, MOBI can "
 "be downloaded but cannot be opened in the web reader. Download clients have "
 "a separate format opt-in."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -3103,8 +3127,9 @@ msgstr ""
 msgid "Added book {book} to {name}."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr ""
 
@@ -6144,6 +6169,18 @@ msgstr ""
 msgid "Could not copy the selected text."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr ""
@@ -6721,6 +6758,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7574,6 +7615,10 @@ msgstr ""
 msgid "Generating…"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
 msgstr ""
@@ -7983,6 +8028,14 @@ msgid "Kobo sync is not enabled on this server."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Kobo sync on"
 msgstr ""
 
@@ -8377,6 +8430,30 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Minimum rating"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At most"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
@@ -13028,6 +13105,15 @@ msgstr ""
 msgid "visible must be a boolean"
 msgstr ""
 
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr ""
+
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
 msgstr ""
@@ -13701,21 +13787,17 @@ msgid ""
 msgstr ""
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr ""
-
-#: cps/templates/admin.html
-msgid ""
-"Full unredacted pack. Admin/private use only — contains secrets and IPs."
-msgstr ""
+msgid "View Logs"
+msgstr "Vis logger"
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "Last ned feilsøkingspakken"
 
 #: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Vis logger"
+msgid ""
+"Full unredacted pack. Admin/private use only — contains secrets and IPs."
+msgstr ""
 
 #: cps/templates/admin.html
 msgid "Restart"
@@ -17809,19 +17891,11 @@ msgid "ID"
 msgstr ""
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr ""
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr ""
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
-msgstr ""
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
 msgstr ""
 
 #: cps/templates/detail.html

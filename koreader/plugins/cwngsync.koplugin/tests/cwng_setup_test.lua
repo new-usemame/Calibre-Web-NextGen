@@ -24,7 +24,7 @@ local function decode(text)
 end
 
 local function testTypedAddressesBecomeOneCanonicalForm()
-    assertEqual(Setup.normalizeServer("books.example.org"), "http://books.example.org", "bare host")
+    assertEqual(Setup.normalizeServer("books.example.org"), "https://books.example.org", "bare host")
     assertEqual(Setup.normalizeServer("  https://books.example.org/ "), "https://books.example.org", "slash + spaces")
     assertEqual(Setup.normalizeServer("http://192.168.1.20:8083/kosync"), "http://192.168.1.20:8083", "old /kosync suffix")
     assertEqual(Setup.normalizeServer("https://example.org/cwng/"), "https://example.org/cwng", "subpath kept")
@@ -39,7 +39,7 @@ end
 local function testOneAccountHoweverItIsTyped()
     local key = Setup.accountKey("http://books.example.org:8083", "reader")
     assertEqual(Setup.accountKey("http://books.example.org:8083/", "reader"), key, "trailing slash")
-    assertEqual(Setup.accountKey("books.example.org:8083/kosync", "reader"), key, "typed bare, old suffix")
+    assertEqual(Setup.accountKey("books.example.org:8083/kosync", "reader"), Setup.accountKey("https://books.example.org:8083", "reader"), "typed bare, old suffix")
     assertEqual(Setup.accountKey("HTTP://Books.Example.org:8083", "Reader"), key, "capitals in host and name")
     assertEqual(Setup.accountKey("http://books.example.org:8083/cwng", "reader") ~= key, true,
         "another path is another server")

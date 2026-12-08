@@ -4653,21 +4653,6 @@
   "id": "issue#587@2026-07-01T19:38:49Z"
  },
  {
-  "date": "2026-07-01",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/524",
-  "title": "i18n(ru): update Russian translation for NextGen features",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#524@2026-07-01T11:14:51Z"
- },
- {
   "date": "2026-07-02",
   "thread": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1393",
   "title": "Safari fix for #1049 incomplete — main.js:153 still calls uploadprogress unguarded, breaks all subsequent JS init",
@@ -4957,21 +4942,6 @@
   "id": "issue#638@2026-07-03T18:16:08Z"
  },
  {
-  "date": "2026-07-03",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/588",
-  "title": "i18n(ru): update Russian translation for NextGen features ",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#588@2026-07-03T13:58:35Z"
- },
- {
   "date": "2026-07-04",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/585",
   "title": "NEW UI: Sidebar",
@@ -5017,36 +4987,6 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/684#issuecomment-5070792814",
   "judged_by": "deepseek-v4.1-flash",
   "id": "issue#684@2026-07-05T00:21:40Z"
- },
- {
-  "date": "2026-07-05",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/639",
-  "title": "i18n(ru): add Russian translation",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#639@2026-07-05T06:37:47Z"
- },
- {
-  "date": "2026-07-05",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/692",
-  "title": "i18n(ru): add Russian translation",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#692@2026-07-05T07:12:21Z"
  },
  {
   "date": "2026-07-06",
@@ -6254,21 +6194,6 @@
   "id": "issue#878@2026-07-14T01:53:07Z"
  },
  {
-  "date": "2026-07-14",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/869",
-  "title": "i18n: update Russian (ru) translation",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#869@2026-07-14T06:13:39Z"
- },
- {
   "date": "2026-07-15",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/627",
   "title": "Koreader sync dont work ...",
@@ -6451,21 +6376,6 @@
  },
  {
   "date": "2026-07-16",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/940",
-  "title": "Remove redundant chown operations (#874)",
-  "person": "chloeroform",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "happy",
-  "basis": "reaction",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#940@2026-07-16T08:39:41Z"
- },
- {
-  "date": "2026-07-16",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/945",
   "title": "Fix duplicate auto-resolution cooldown: UTC/local timestamp mismatch …",
   "person": "jdbway",
@@ -6493,21 +6403,6 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "crocodilestick/Calibre-Web-Automated#1434@2026-07-17T02:29:39Z"
- },
- {
-  "date": "2026-07-17",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/938",
-  "title": "i18n: update Russian (ru) translation after v4.1.14",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#938@2026-07-17T09:35:52Z"
  },
  {
   "date": "2026-07-17",
@@ -6797,21 +6692,6 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#1012@2026-07-20T06:18:05Z"
- },
- {
-  "date": "2026-07-20",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/1014",
-  "title": "Draft: fix(docker): create symlinks to finalize Calibre installation (#875)",
-  "person": "chloeroform",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#1014@2026-07-20T12:22:53Z"
  },
  {
   "date": "2026-07-20",
@@ -8633,21 +8513,6 @@
   "id": "issue#1702@2026-08-21T11:35:37Z"
  },
  {
-  "date": "2026-08-21",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/1633",
-  "title": "i18n: update Russian (ru) translation after v4.1.35",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#1633@2026-08-21T16:04:40Z"
- },
- {
   "date": "2026-08-22",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1019",
   "title": "UX: expandable sidebar to save horizontal space",
@@ -8907,21 +8772,6 @@
   "id": "pr#1691@2026-08-25T05:06:39Z"
  },
  {
-  "date": "2026-08-25",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/1881",
-  "title": "fix(pyproject.toml): explicitly install package `tabulate` (#1880)",
-  "person": "chloeroform",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#1881@2026-08-25T09:01:19Z"
- },
- {
   "date": "2026-08-26",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1734",
   "title": "[NEW UI] upgrading UX for creating and managing (smart) shelves",
@@ -9106,21 +8956,6 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#1882@2026-08-28T05:12:00Z"
- },
- {
-  "date": "2026-08-28",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/1911",
-  "title": "Feature/calibre content server",
-  "person": "benjitobz",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#1911@2026-08-28T19:02:11Z"
  },
  {
   "date": "2026-08-28",
@@ -9439,21 +9274,6 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2103#issuecomment-5529441771",
   "judged_by": "deepseek-v4.1-flash",
   "id": "issue#2103@2026-09-01T23:18:42Z"
- },
- {
-  "date": "2026-09-01",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2086",
-  "title": "feat: configurable custom-column sorting for Magic Shelves",
-  "person": "kanjieater",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "not_fixed",
-  "basis": "reopened by the person",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2086@2026-09-01T02:13:04Z"
  },
  {
   "date": "2026-09-01",
@@ -9781,21 +9601,6 @@
  },
  {
   "date": "2026-09-23",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2227",
-  "title": "Service status endpoints no longer 500 before the service's first run",
-  "person": "TheFactor1",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2227@2026-09-23T05:12:35Z"
- },
- {
-  "date": "2026-09-23",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2246",
   "title": "Add german translations",
   "person": "tbnobody",
@@ -9899,21 +9704,6 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#2212@2026-09-24T16:43:38Z"
- },
- {
-  "date": "2026-09-24",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2226",
-  "title": "Group the same book catalogued under two different titles",
-  "person": "TheFactor1",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2226@2026-09-24T01:54:16Z"
  },
  {
   "date": "2026-09-25",
@@ -10165,21 +9955,6 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "issue#2360@2026-09-28T20:52:17Z"
- },
- {
-  "date": "2026-09-28",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2231",
-  "title": " hierarchical custom column support for React SPA interface. ",
-  "person": "Rol3333",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2231@2026-09-28T20:58:34Z"
  },
  {
   "date": "2026-09-28",
@@ -10643,21 +10418,6 @@
   "id": "issue#946@2026-10-03T05:17:28Z"
  },
  {
-  "date": "2026-10-03",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2332",
-  "title": "Add Literata as a bundled reading-optimized font option",
-  "person": "sgreadly",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2332@2026-10-03T05:52:40Z"
- },
- {
   "date": "2026-10-04",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1173",
   "title": "i18n: Stats & Activity section strings are not translatable (hardcoded in frontend)",
@@ -10733,21 +10493,6 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2386#issuecomment-6063295261",
   "judged_by": "deepseek-v4.1-flash",
   "id": "issue#2386@2026-10-04T19:29:15Z"
- },
- {
-  "date": "2026-10-04",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2115",
-  "title": "feat: sort configured custom columns across New UI filters",
-  "person": "kanjieater",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2115@2026-10-04T13:42:51Z"
  },
  {
   "date": "2026-10-05",
@@ -11167,21 +10912,6 @@
  },
  {
   "date": "2026-10-10",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2394",
-  "title": "i18n: update Russian (ru) translation after v4.1.45",
-  "person": "standhaftsohnsergius",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2394@2026-10-10T12:35:00Z"
- },
- {
-  "date": "2026-10-10",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2423",
   "title": "Convert Library: send an epub straight to kepubify, and log why an intermediate conversion failed",
   "person": "splitsec2",
@@ -11348,21 +11078,6 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "issue#2613@2026-10-17T16:20:47Z"
- },
- {
-  "date": "2026-10-17",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2449",
-  "title": "feat(reader): add Gelasio as a bundled reading font",
-  "person": "sgreadly",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2449@2026-10-17T05:18:23Z"
  },
  {
   "date": "2026-10-17",
@@ -11875,27 +11590,12 @@
   "delivered_via": [
    "PR #2731"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "issue#324@2026-10-26T17:30:16Z"
- },
- {
-  "date": "2026-10-26",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2584",
-  "title": "Roll back a failed app.db session at request teardown (#2562)",
-  "person": "theluckystrike",
-  "delivered_via": [
-   "closed"
-  ],
   "outcome": "no_reply",
   "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "pr#2584@2026-10-26T12:43:00Z"
+  "id": "issue#324@2026-10-26T17:30:16Z"
  },
  {
   "date": "2026-10-27",
@@ -12127,21 +11827,6 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2783#issuecomment-6591061911",
   "judged_by": "deepseek-v4.1-flash",
   "id": "issue#2783@2026-11-01T00:23:17Z"
- },
- {
-  "date": "2026-11-02",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2806",
-  "title": "Pwa shell",
-  "person": "amanning9",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2806@2026-11-02T21:14:10Z"
  },
  {
   "date": "2026-11-03",
@@ -12488,13 +12173,14 @@
   "title": "[Feature Request] Option to set `preserveAspectRatio=\"xMidYMid meet\"` in cover enforcer",
   "person": "NeonTink",
   "delivered_via": [
-   "PR #2910"
+   "PR #2910",
+   "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "Thank you, I really appreciate your hard work on this project!",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687#issuecomment-6841101459",
-  "judged_by": "deepseek-v4.1-flash",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "I'm very happy to say this has completely resolved the issue.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687#issuecomment-7027200273",
+  "judged_by": "review",
   "id": "issue#2687@2026-11-12T15:18:34Z"
  },
  {
@@ -13333,11 +13019,11 @@
    "merged",
    "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thanks @new-usemame, and agreed.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2426#issuecomment-7178930505",
+  "judged_by": "review",
   "id": "pr#2426@2026-11-19T04:09:17Z"
  },
  {
@@ -13496,21 +13182,6 @@
  },
  {
   "date": "2026-11-20",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2687",
-  "title": "[Feature Request] Option to set `preserveAspectRatio=\"xMidYMid meet\"` in cover enforcer",
-  "person": "NeonTink",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "issue#2687@2026-11-20T12:44:24Z"
- },
- {
-  "date": "2026-11-20",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2800",
   "title": "New UI: Sort the Read List by Date Read",
   "person": "HLRobius",
@@ -13533,11 +13204,11 @@
   "delivered_via": [
    "PR #2984"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "So the 401s and the sync error from #2958 are gone on a stock release.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2958#issuecomment-7204257132",
+  "judged_by": "review",
   "id": "issue#2958@2026-11-20T23:04:59Z"
  },
  {
@@ -13563,11 +13234,11 @@
   "delivered_via": [
    "merged"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thanks a lot for including the fixes and making it even better",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2503#issuecomment-7032960950",
+  "judged_by": "review",
   "id": "pr#2503@2026-11-20T06:56:27Z"
  },
  {
@@ -13579,11 +13250,11 @@
    "merged",
    "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Looks like everything is working as expected.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2600#issuecomment-7069357709",
+  "judged_by": "review",
   "id": "pr#2600@2026-11-20T09:57:30Z"
  },
  {
@@ -13774,11 +13445,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "That project is new to me but looks great, thank you!",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1675#issuecomment-7174800280",
+  "judged_by": "review",
   "id": "crocodilestick/Calibre-Web-Automated#1675@2026-11-22T14:04:59Z"
  },
  {
@@ -13819,11 +13490,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "It appears to be retrieving information from google books without issue.",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1681#issuecomment-7082004722",
+  "judged_by": "review",
   "id": "crocodilestick/Calibre-Web-Automated#1681@2026-11-22T14:05:01Z"
  },
  {
@@ -13847,14 +13518,15 @@
   "title": "Sorting via series index inside a shelf",
   "person": "Aitortita",
   "delivered_via": [
-   "PR #2969"
+   "PR #2969",
+   "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
+  "outcome": "no_reply",
+  "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "issue#2840@2026-11-23T05:33:50Z"
+  "id": "issue#2840@2026-12-02T20:17:54Z"
  },
  {
   "date": "2026-11-23",
@@ -13862,7 +13534,8 @@
   "title": "Thumbnail task logs two INFO lines per cover",
   "person": "Rol3333",
   "delivered_via": [
-   "PR #3030"
+   "PR #3030",
+   "closed"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
@@ -13904,36 +13577,6 @@
  },
  {
   "date": "2026-11-23",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3013",
-  "title": "Support pack: integration sections, tracebacks digest, and faster one-at-a-time builds",
-  "person": "sgreadly",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "not_fixed",
-  "basis": "reopened by the person",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#3013@2026-11-23T02:18:50Z"
- },
- {
-  "date": "2026-11-23",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3014",
-  "title": "Add \"Get Support Pack\" to the new UI Help menu, with progress feedback on both UIs",
-  "person": "sgreadly",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "not_fixed",
-  "basis": "reopened by the person",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#3014@2026-11-23T02:18:49Z"
- },
- {
-  "date": "2026-11-23",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3021",
   "title": "i10n(DE) adding 289 missing german translations up to v4.1.73",
   "person": "koddistortion",
@@ -13956,11 +13599,11 @@
    "PR #2979",
    "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "not_fixed",
+  "basis": "reply: not_fixed",
+  "quote": "I'm still having this issue with Libby on 4.1.75.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2962#issuecomment-7236804112",
+  "judged_by": "review",
   "id": "issue#2962@2026-11-24T12:30:25Z"
  },
  {
@@ -14107,12 +13750,42 @@
   "delivered_via": [
    "PR #3051"
   ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "the missing books are displayed and can be read",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7421859326",
+  "judged_by": "review",
+  "id": "issue#3003@2026-11-28T12:26:36Z"
+ },
+ {
+  "date": "2026-11-28",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3045",
+  "title": "[bug] Highlight inside an HTML table syncs from Kobo but is not drawn in the new reader (CFI generated from XML-parsed DOM, resolved in HTML-parsed iframe)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
   "outcome": "no_reply",
   "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "issue#3003@2026-11-28T12:26:36Z"
+  "id": "issue#3045@2026-11-28T22:59:47Z"
+ },
+ {
+  "date": "2026-11-28",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3037",
+  "title": "fix(parallel): don't print a gevent traceback for provider failures (#3036)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3037@2026-11-28T18:56:26Z"
  },
  {
   "date": "2026-11-28",
@@ -14128,5 +13801,324 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#3051@2026-11-28T12:26:36Z"
+ },
+ {
+  "date": "2026-11-29",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3057",
+  "title": "[bug] Book not showing any progress in cwn but in Hardcover",
+  "person": "lguerard",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3057@2026-11-29T01:38:27Z"
+ },
+ {
+  "date": "2026-11-29",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3013",
+  "title": "Support pack: integration sections, tracebacks digest, and faster one-at-a-time builds",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3013@2026-11-29T11:47:50Z"
+ },
+ {
+  "date": "2026-11-29",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3059",
+  "title": "Updated Slovak translation",
+  "person": "misko903",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3059@2026-11-29T05:30:04Z"
+ },
+ {
+  "date": "2026-12-02",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3068",
+  "title": "[bug] Container won't start when CWA_PROCESSED_BOOKS_DIR is on an NFS share with root squash",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3068@2026-12-02T11:51:39Z"
+ },
+ {
+  "date": "2026-12-02",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3060",
+  "title": "Update messages.po (PT-PT V3)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3060@2026-12-02T23:23:43Z"
+ },
+ {
+  "date": "2026-12-02",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3069",
+  "title": "Create the processed-books folders as the app user when root is refused",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3069@2026-12-02T11:51:35Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2975",
+  "title": "[bug] Kobo sync fails after Init with \"Proxy unknown requests to Kobo Store\" off when the device sends Host without a port (OAuth URLs end up on port 80)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2975@2026-12-03T11:07:28Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3038",
+  "title": "[bug] Amazon search refusals print a full traceback at DEBUG log level (already shown as blocked in the UI)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3038@2026-12-03T23:51:52Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3043",
+  "title": "[bug] Scheduler \"Running job / executed successfully\" lines are incorrectly labelled INFO when they should be DEBUG",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3043@2026-12-03T18:11:35Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3014",
+  "title": "Add \"Get Support Pack\" to the new UI Help menu, with progress feedback on both UIs",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3014@2026-12-03T05:54:31Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3039",
+  "title": "fix(amazon): log a refused search as one warning, not a traceback (#3038)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3039@2026-12-03T23:51:49Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3044",
+  "title": "Label routine scheduler run lines DEBUG instead of INFO (#3043)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3044@2026-12-03T18:11:32Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3084",
+  "title": "docs: add FAQ entry about TLS 1.3",
+  "person": "mmvanheusden",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3084@2026-12-03T11:31:06Z"
+ },
+ {
+  "date": "2026-12-03",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3085",
+  "title": "Update messages.po (PT-PT V4)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3085@2026-12-03T17:36:48Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003",
+  "title": "[bug] Kobo-Sync stopped working for one user",
+  "person": "stubi17",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thanks for the help!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7422594326",
+  "judged_by": "review",
+  "id": "issue#3003@2026-12-04T19:44:01Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3035",
+  "title": "[Bug report] Kobo annotations (bookmarks + highlights) disappear after sync: annotation GET/PATCH get 401, Reading Services answers 401",
+  "person": "Thomas-Spd",
+  "delivered_via": [
+   "PR #3058"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3035@2026-12-04T05:58:31Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3065",
+  "title": "README says switching back to CWA needs no migration, but CWNG renames CWA tables",
+  "person": "statelycurmudgeon",
+  "delivered_via": [
+   "PR #3081",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3065@2026-12-04T23:30:53Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3073",
+  "title": "[bug] Can't set 'Browse Global Library' default permission for generic OAuth users",
+  "person": "mrdynamo",
+  "delivered_via": [
+   "PR #3089"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3073@2026-12-04T17:05:11Z"
+ },
+ {
+  "date": "2026-12-04",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3058",
+  "title": "Kobo: log owned-book annotation GETs at DEBUG like the PATCH line (#3035)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3058@2026-12-04T05:58:31Z"
+ },
+ {
+  "date": "2026-12-05",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3093",
+  "title": "Update messages.po (PT-PT V5)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3093@2026-12-05T05:23:36Z"
+ },
+ {
+  "date": "2026-12-05",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3095",
+  "title": "Keep KOReader sign-ins tied to their server",
+  "person": "kasnder",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3095@2026-12-05T00:49:22Z"
  }
 ]

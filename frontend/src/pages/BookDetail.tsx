@@ -2,9 +2,11 @@ import { BookReview } from '../components/BookReview';
 import { PersonalRating } from '../components/PersonalRating';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, Fragment } from 'react';
 import { Link, useParams, useLocation } from 'wouter';
-import { 
-  Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon, Plus, X, BookOpen, BookCheck, BookPlus,
-  BookX, RotateCcw, Glasses, Trash2, RefreshCw, TabletSmartphone, Settings, Upload as UploadIcon, ChevronDown } from 'lucide-react';
+import {
+  Copy, Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon,
+  Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw,
+  TabletSmartphone, Settings, Upload as UploadIcon, ChevronDown,
+} from 'lucide-react';
 import {
   useBook, useToggleRead, useStopReading, useClearReadingPosition, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
   useSendToEreader, useMe, useAccount, useUpdateMetadata, useDeleteBook, useReloadMetadata,
@@ -40,6 +42,7 @@ import { BookUserNotices } from '../components/UserNotices';
 import { backTarget } from '../lib/backLink';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { copyText } from '../lib/clipboard';
 
 /* `fetchpriority` is a plain DOM attribute. react-dom 18.3 has no knowledge of
    it, so the camelCase `fetchPriority` that @types/react declares would trip its
@@ -425,6 +428,32 @@ function DescriptionBlock({ html, bookId }: { html: string; bookId: number }) {
         </button>
       )}
     </div>
+  );
+}
+
+function CopyBookUuid({ uuid }: { uuid: string }) {
+  const t = useT();
+  const announce = useAnnouncer();
+  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const copy = async () => {
+    setStatus('idle');
+    try {
+      await copyText(uuid);
+      setStatus('copied');
+      announce(t('Copied to clipboard.'));
+    } catch {
+      setStatus('error');
+    }
+  };
+  return (
+    <dd className={`${styles.metaValue} ${styles.uuid}`}>
+      <code className={styles.uuidValue}>{uuid}</code>
+      <button type="button" className={styles.fileAction} onClick={() => void copy()}>
+        <Copy size={16} aria-hidden="true" focusable={false} />
+        {status === 'copied' ? t('Copied') : t('Copy UUID')}
+      </button>
+      {status === 'error' && <span role="alert">{t('Could not copy. Select the UUID and copy it manually.')}</span>}
+    </dd>
   );
 }
 
@@ -1239,6 +1268,10 @@ export function BookDetail() {
                 </dd>
               </Fragment>
             ))}
+            {book.uuid && <>
+              <dt className={styles.metaLabel}>{t('UUID')}</dt>
+              <CopyBookUuid key={book.uuid} uuid={book.uuid} />
+            </>}
             {(book.custom_columns ?? []).filter(column => column.datatype !== 'datetime'
               || column.values.some(entry => typeof entry.value === 'string'
                 && formatCustomColumnDate(entry.value, locale))).map((column) => (

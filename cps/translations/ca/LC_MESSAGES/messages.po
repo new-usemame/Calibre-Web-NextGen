@@ -2976,6 +2976,11 @@ msgstr "Data de modificació (de més antiga a més recent)"
 msgid "Manual (drag below)"
 msgstr "Manual (arrossega els elements)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2999,6 +3004,25 @@ msgstr ""
 "configuració de conversió habitual; sense conversió, els fitxers MOBI es "
 "poden baixar, però no obrir al lector web. Els clients de baixada tenen una "
 "opció independent per activar aquest format."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3251,8 +3275,9 @@ msgstr "Afegeix un llibre a aquesta biblioteca"
 msgid "Added book {book} to {name}."
 msgstr "S'ha afegit el llibre {book} a {name}."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr "Explora la biblioteca global"
 
@@ -6467,6 +6492,18 @@ msgstr "S'ha copiat al porta-retalls."
 msgid "Could not copy the selected text."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "Copia l'UUID"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Copia l'enllaç"
@@ -7054,6 +7091,10 @@ msgstr "S'ha desat el filtre de biblioteca predeterminat."
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Rols predeterminats per als usuaris OAuth nous:"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -7956,6 +7997,10 @@ msgstr "Genera una URL de sincronització"
 msgid "Generating…"
 msgstr "S'està generant…"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Obtén el paquet d'assistència"
+
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
 msgstr "Doneu un nom al vostre prestatge intel·ligent."
@@ -8377,6 +8422,14 @@ msgid "Kobo sync is not enabled on this server."
 msgstr "La sincronització de Kobo no està activada en aquest servidor."
 
 #: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Kobo sync on"
 msgstr "Sincronització de Kobo activada"
 
@@ -8794,6 +8847,30 @@ msgstr "Nombre mínim de llibres"
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Valoració mínima"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -13744,6 +13821,15 @@ msgstr "No teniu permís per veure aquest prestatge"
 msgid "visible must be a boolean"
 msgstr "El camp «visible» ha de tenir un valor booleà."
 
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr ""
+
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
 msgstr "Connector de sincronització de KOReader"
@@ -14413,8 +14499,12 @@ msgstr ""
 "d'instal·lació."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Obtén el paquet d'assistència"
+msgid "View Logs"
+msgstr "Mostra els registres"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Descarrega el paquet de depuració"
 
 #: cps/templates/admin.html
 msgid ""
@@ -14422,14 +14512,6 @@ msgid ""
 msgstr ""
 "Paquet complet sense dades ocultades. Només per a ús privat de "
 "l’administrador: conté secrets i adreces IP."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Descarrega el paquet de depuració"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Mostra els registres"
 
 #: cps/templates/admin.html
 msgid "Restart"
@@ -18931,20 +19013,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "UUID s'ha copiat al porta-retalls"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "No s'ha pogut copiar l'UUID"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "Copia l'UUID"
 
 #: cps/templates/detail.html
 msgid "File sizes"

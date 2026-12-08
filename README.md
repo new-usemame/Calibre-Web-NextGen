@@ -13,6 +13,8 @@ Calibre-Web-NextGen (CWNG) is a self-hosted ebook library you use from a browser
 
 ## Switch from upstream CWA
 
+Stop CWA and back up its mounted config, Calibre library, and any ingest files you want to keep. Save the original Compose file with the backup. Record the running CWA image digest or save a local copy of that image so you can restore the same build later.
+
 Change one line in your compose file:
 
 ```diff
@@ -26,9 +28,15 @@ Then pull and recreate the container:
 docker compose pull && docker compose up -d
 ```
 
-Your library, settings, users, OAuth tokens and KOReader sync state live in your volumes and carry over. To switch back, reverse the line.
+Your library, settings, users, OAuth tokens and KOReader sync state live in your mounted volumes and carry over. NextGen applies database migrations to those volumes on startup.
 
 Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step guide for your platform. Each one covers a fresh install and a switch from CWA, button by button: [Synology](docs/install/synology.md) · [Unraid](docs/install/unraid.md) · [Portainer](docs/install/portainer.md) · [TrueNAS SCALE](docs/install/truenas.md) · [all guides](docs/install/). If your screens don't match, [open an issue](https://github.com/new-usemame/Calibre-Web-NextGen/issues) or [ask on Discord](https://discord.gg/B8NXZmcp32).
+
+### Returning to CWA
+
+Stop NextGen. Restore the pre-switch backups to separate folders, then point your original CWA configuration at those folders and start CWA with the saved image or digest. Keep the NextGen volumes as a copy of your newer data. Books and changes made after the backup will be absent from the restored CWA instance.
+
+NextGen renames the Kobo annotation table and moves Hardcover sync state to a separate table. A rollback needs the original database and library backup as well as the original image.
 
 - New install? Start with the [Quick start](#quick-start).
 - Found a bug? [File it here](https://github.com/new-usemame/Calibre-Web-NextGen/issues/new?template=bug_report.yml).
@@ -44,17 +52,17 @@ Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 24 open, 2,024 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 26 open, 2,050 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 290 happy, 85 not fixed, 539 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 298 happy, 83 not fixed, 542 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On November 28, 2026, 24 pull requests were open and 2,024 closed, 1,846 of them merged. Of 914 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 77% of the time. 10 replies wait to be judged and are left out.
+On December 7, 2026, 26 pull requests were open and 2,050 closed, 1,871 of them merged. Of 923 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 78% of the time.
 
-A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went, and every close in a close-and-reopen cycle counts. No reply means nothing came back. Each reply is judged against [a written rubric](docs/progress-tracker/JUDGING.md) by one model and checked by a second; where they disagree the thread is reread and settled. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
+A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
 <details><summary>The numbers by month</summary>
 
@@ -62,11 +70,12 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 |---|---:|---:|---:|---:|---:|---:|
 | May 2026 | 270 | 266 | 2 | 38 | 16 | 169 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
-| Jul 2026 | 359 | 362 | 3 | 107 | 26 | 70 |
-| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 71 |
-| Sep 2026 | 224 | 218 | 12 | 23 | 5 | 32 |
-| Oct 2026 | 279 | 241 | 35 | 38 | 5 | 71 |
-| Nov 2026 | 170 | 196 | 44 | 17 | 6 | 100 |
+| Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
+| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
+| Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
+| Oct 2026 | 279 | 241 | 35 | 38 | 5 | 67 |
+| Nov 2026 | 175 | 201 | 43 | 25 | 5 | 103 |
+| Dec 2026 | 23 | 21 | 28 | 1 | 0 | 17 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -115,8 +124,6 @@ Prefer separate pages with a sidebar? The same guides are on the searchable [doc
 ## Why this fork exists
 
 The goal is to get fixes to users quickly. Community pull requests, including ones waiting in CWA's queue, are reviewed and merged here, and bugs reported here get fixed whether or not someone has sent a patch. Feature work follows what people ask for in the issue tracker, and all of it ships in regular releases.
-
-The data format and configuration match upstream CWA, so switching images is reversible and needs no migration in either direction.
 
 ---
 
@@ -376,7 +383,7 @@ In the app, **Admin → NextGen Settings → Automatic updates** shows the same 
 
 ### From upstream CWA
 
-Change the `image:` line to `ghcr.io/new-usemame/calibre-web-nextgen:latest` and run `docker compose pull && docker compose up -d`, as in [Switch from upstream CWA](#switch-from-upstream-cwa). Settings, users, OAuth tokens and KOReader sync state are preserved. The data format is identical, so reverting is the same one-line change in reverse.
+Follow [Switch from upstream CWA](#switch-from-upstream-cwa) to back up your volumes and change the image. See [Returning to CWA](#returning-to-cwa) if you need to restore the previous installation.
 
 ### From stock Calibre-Web
 
@@ -738,6 +745,7 @@ Almost always one of these:
 2. A Kobo account is signed in and **Proxy unknown requests to Kobo Store** is off, so the device's store calls get an empty response mid-sync. Turn that setting on, or sign out of the Kobo account on the device.
 3. Behind a reverse proxy, the proxy can't reach the container. Confirm the proxy target is `http://<host>:8083` and the certificate is valid.
 4. nginx is dropping the sync response because its default buffers are too small for Kobo's library-sync headers. The CWNG log shows the request arriving and nothing else; the nginx error log shows `upstream sent too big header`. Raise the buffers as shown in [nginx buffer sizes](#nginx-buffer-sizes).
+5. The HTTPS endpoint requires TLS 1.3. If an older Kobo such as the Glo HD can't sync, check the minimum TLS version on your reverse proxy or CDN. Allowing TLS 1.2 fixed sync on a Glo HD behind Cloudflare.
 
 ### "Database is locked" / app frozen
 
@@ -791,35 +799,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| German (`de`) | `████████████████████` 100% | 4427/4429 | 0 |
-| Slovak (`sk`) | `████████████████████` 100% | 4428/4429 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4429 | 1 |
-| French (`fr`) | `████████████████████` 99% | 4367/4429 | 1 |
-| Russian (`ru`) | `██████████████████░░` 92% | 4082/4429 | 0 |
-| ca (`ca`) | `██████████████████░░` 92% | 4082/4429 | 0 |
-| Dutch (`nl`) | `███████████████░░░░░` 77% | 3398/4429 | 280 |
-| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4429 | 0 |
-| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4429 | 0 |
-| Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4429 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4429 | 171 |
-| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4429 | 0 |
-| Portuguese (`pt`) | `███████████░░░░░░░░░` 56% | 2472/4429 | 338 |
-| Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4429 | 118 |
-| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4429 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4429 | 296 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4429 | 233 |
-| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4429 | 301 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4429 | 255 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4429 | 341 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4429 | 342 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4429 | 380 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 12% | 509/4429 | 389 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4429 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4429 | 416 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4429 | 337 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4429 | 370 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4429 | 368 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4429 | 329 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4446 | 1 |
+| German (`de`) | `████████████████████` 100% | 4427/4446 | 0 |
+| Hungarian (`hu`) | `████████████████████` 100% | 4429/4446 | 0 |
+| Slovak (`sk`) | `████████████████████` 100% | 4428/4446 | 0 |
+| French (`fr`) | `████████████████████` 99% | 4384/4446 | 1 |
+| Russian (`ru`) | `██████████████████░░` 92% | 4082/4446 | 0 |
+| ca (`ca`) | `██████████████████░░` 92% | 4082/4446 | 0 |
+| Dutch (`nl`) | `███████████████░░░░░` 77% | 3418/4446 | 280 |
+| Portuguese (`pt`) | `███████████████░░░░░` 75% | 3348/4446 | 330 |
+| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4446 | 0 |
+| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4446 | 0 |
+| Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4446 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4446 | 171 |
+| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4446 | 0 |
+| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4446 | 1 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4446 | 296 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4446 | 233 |
+| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4446 | 301 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4446 | 255 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4446 | 341 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4446 | 342 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4446 | 380 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4446 | 389 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4446 | 356 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4446 | 416 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4446 | 337 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4446 | 370 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4446 | 368 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4446 | 329 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

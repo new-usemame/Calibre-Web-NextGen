@@ -16,6 +16,101 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.78] - 2026-12-07
+
+### Added
+
+- **Find books by how many regular shelves they're on.** In the new interface, open Advanced search and choose Exactly, At least, or At most under Regular shelf count. Exactly 0 finds books on none of the regular shelves you can see. Suggested by @JohanSF.
+
+### Fixed
+
+- **Cover downloads can be saved on Windows.** Cover writes preserve the downloaded bytes and skip the permissions call when Python does not provide it. (#3040)
+
+### Security
+
+- **KOReader keeps sign-ins tied to their server.** Addresses entered without a scheme use HTTPS. Changing the server requires signing in again, and queued reading stays with its original account.
+
+## [v4.1.77] - 2026-12-04
+
+### Added
+
+- **Support pack attachment responses can signal that a download started.** The server returns a short-lived `cwng_pack_token` cookie for a successful GET with a valid download token. The response scopes the cookie to the app’s mount path (#2728).
+
+- **The support pack now shows the reading devices and send-to-eReader path.** `state/devices.json` lists each device by kind, model, platform, firmware, last seen, Share my place and pending-sync counts (devices are short hashes such as `dev_1a2b3c4d`, accounts are `u1`, `u2`), `state/koreader.json` reports KOReader sync counts and the last sync per device, and `state/email.json` reports the SMTP shape (port, encryption, size limit, never the host), how many accounts have an eReader email, and send outcomes since start. No names, addresses, tokens, serials, document hashes or reading positions (#2728).
+
+- **The support pack now has a `tracebacks.txt` digest.** In a long log the tracebacks are a handful of lines among thousands, so the digest lifts them out: one entry per place an exception was raised, with how often and when it was seen and a bounded sample of the most recent traceback, most recently seen first. It is built from the same scrubbed text as the logs, so it holds nothing they do not, and it says so plainly when there are no tracebacks (#2728).
+
+- **The CWNG sync plugin for KOReader now has Slovak and Czech menus.**
+  Translations contributed by @misko903.
+
+- **Administrators can download the support pack from the Help menu.** In the new UI, the `?` menu beside the account menu now has a "Get Support Pack" item that saves the sanitised pack straight away. It appears for administrators only, as the pack is admin-only on the server (#2728).
+
+- **Kobo annotation GETs are now traced at DEBUG (#3035).** When an authenticated request finds the book in the live library, CWNG logs that it arrived. When CWNG chooses a response, it logs the HTTP status and whether it tried Kobo Reading Services. The `sticky` field records whether CWNG previously established authority over the annotation set.
+
+- **Put recently added shelf books first in OPDS.** Add `?sort=new` to a regular shelf’s feed URL so KOReader’s incremental sync can pick up new additions. The default feed keeps the shelf’s manual order. Reported by @TheRealBomber. (#2782)
+
+- **Open the web reader directly from a book cover in the new UI (#757).**
+  The Read now button appears on hover or keyboard focus. On touch devices,
+  Read now is available from the cover's actions menu.
+
+- **Copy a book's UUID from its details in the new UI (#2150).** The action
+  appears alongside the identifiers when the book has a UUID.
+
+- **The new UI's Series grid shows cover art (#1765).** Each series uses the
+  first book with a cover in the reader's visible library, in series order.
+
+### Changed
+
+- **Support pack and debug pack downloads now carry a date and time in their file name.** For example `20261120-021637Z-Calibre-Web-NextGen-support-pack.zip`, stamped in UTC with the time first so a folder sorts by date, so several packs from the same instance can be told apart in a Downloads folder or an issue (#2728).
+
+- **The sanitised support pack no longer carries routine scheduler lines.** APScheduler's per-run "Running job" and "executed successfully" lines (a job every 5 seconds is 17,280 pairs a day) made up almost all of an older log, so they are now counted in a note at the top of each log file instead, and the size cap is spent on lines worth reading. Building the pack from a log that was 97% those lines went from 8.6 seconds to 0.3. Failures, warnings and missed runs are kept, and the private debug pack retains routine lines within its last 40 MiB per log (#2728).
+
+- **The Kobo sync FAQ covers TLS compatibility.** The troubleshooting steps include checking the minimum TLS version when an older Kobo cannot connect. Contributed by @mmvanheusden.
+
+### Fixed
+
+- **An Amazon search refusal no longer prints a traceback in the debug log (#3038).** When Amazon or Amazon.co.jp answers with an error such as 503, the cover editor and metadata search still show the source as blocked. The cover picker, metadata search, and per-provider preview log one warning with the HTTP status and leave the search URL out of it.
+
+- **A metadata or cover source refusing a search no longer prints a traceback in the log (#3036).** When a source such as bol.com answers 403, the cover editor and metadata search still show it as blocked, but the log now carries only the one-line warning instead of a full gevent traceback.
+
+- **Filled 350 missing Slovak translations.** More screens and messages are available in Slovak.
+
+- **Downloading a support pack no longer freezes the app, and repeated clicks no longer pile up.** The pack was built on the request thread, which on a Raspberry Pi is seconds of work during which no other request is served, and each extra click queued another full build: fifteen clicks meant a reverse-proxy 504 and an app that stayed frozen until restarted. The build now runs off the request thread, and a second request while one is building is answered at once with "already being prepared" (HTTP 429 with `Retry-After`) instead of queueing (#2728).
+
+- **The support pack's download-started cookie is only sent when a download really starts, and stays within the app's own path.** It used to be set on any request that carried a token, including a `HEAD` request (which downloads nothing), and always for the whole site. It is now set only on a `GET` that returns the attachment, and is scoped to the app's mount path, so two instances on one host under different paths no longer share it (#2728).
+
+- **A log rotating while the support pack builds no longer fails the download, and the size cap holds on what is written.** A log that rotated away between the directory listing and the read used to abort the whole pack; it is now skipped and the manifest records each log as included, missing or unreadable. Logs are read from the tail at the file handle instead of whole, the 10 MiB cap now applies to the final bytes after scrubbing and the omission note (scrubbing can lengthen lines), and the traceback digest is built from the same bytes that go into the archive. The sanitized pack skips unframed text at the start of an oversized log tail before it applies the final size cap (#2728).
+
+- **The support pack no longer reports "0" for data it could not read.** A locked or unreadable table used to come out as "0 devices" or "0 pending", so a pack could look healthy having read nothing. Those values are now null with an `unavailable` note giving the reason (database locked, table missing, column missing), the manifest marks the section as not ok, and the device list trims itself to the section size cap while keeping its summary instead of being replaced by a truncation marker (#2728).
+
+- **Ingest keeps reusable label folders.** Folders that supply tags or custom-column values stay in place after their imported book files are removed. (#2718)
+
+- **Routine scheduled-job lines are now labelled DEBUG instead of INFO (#3043).** The "Running job" and "executed successfully" lines only appear when the log level is DEBUG, but they were printed with an INFO label, so filtering the log by level got them wrong. Missed and failed runs keep their WARNING and ERROR labels.
+
+- **The web EPUB reader is easier to use on phones (#3047).** Swipe or tap a page edge to turn pages, and tap the middle to show or hide the toolbar without moving your place. The text uses more of the screen, and you can long-press and drag to highlight or copy a passage.
+
+- **KOReader no longer keeps syncing after your reader sleeps or Wi-Fi drops.** With auto-sync on, CWNGsync tries to send the open book's position and read status while it still has a connection. Highlights and other books now wait for the next connection, instead of running after Wi-Fi is gone and stalling the reader on network timeouts. After wake, the sleep-screen check runs in the background and reuses a recent capability report instead of repeating the full handshake. Reported by @aakashsethi20.
+
+- **The container starts when `CWA_PROCESSED_BOOKS_DIR` is on an NFS share with root squash.** Network share mode creates the backup folders as the app user when it has access, instead of stopping with "could not prepare required runtime directories". Reported by @sgreadly.
+
+- **The classic Admin page now says when a support pack is being prepared, and the Get Support Pack button matches the others.** Clicking Get Support Pack or Download Debug Package showed nothing while the pack built, so people clicked again. The page now shows "Preparing the pack…", locks both buttons until the download starts, then confirms it, and explains if the server is busy or the build fails. The Get Support Pack button was also styled differently from the rest of its row (black until hovered in the caliBlur theme) and now matches (#2728).
+
+- **The Admin page and the Help menu clear the support pack's download-started cookie where the server sets it.** The server now scopes that cookie to the app's mount path instead of the whole site, so when Calibre-Web-NextGen is served under a sub-path (for example `/calibre`) both pages remove it with the same path. Without this the browser would keep a stale cookie for its short lifetime (#2728).
+
+- **The new UI’s Help menu has "Get Support Pack".** While the pack builds, the menu stays open, shows a spinner and "Preparing the pack…", ignores further clicks until the download starts, then confirms it, and explains if the server is busy, the build fails, or it takes too long. The messages are translated (French and Dutch included) and shared with the classic Admin page (#2728).
+
+- **Generic OAuth can grant new accounts access to browse the Global Library (#3073).** Enable **Browse global library** in Generic OAuth default permissions. For an environment-managed provider, add `browse_global` to `GENERIC_OAUTH_DEFAULT_ROLE` and restart. Existing accounts keep their current permissions.
+
+- **Kobo pairing in the new UI explains how to enable disabled Kobo sync (#1040).**
+  Administrators get a direct link to the setting in Basic settings, and other
+  readers are told to contact an administrator.
+
+- **Custom CSS from Admin → Display applies to the new UI (#2263).** Target the
+  layout with `.cwng-app-shell`, `.cwng-app-body`, `.cwng-app-content`, and
+  `.cwng-app-top-bar`.
+
+- **Corrected the instructions for switching back to Calibre-Web-Automated.** Back up the CWA volumes before switching so you can restore the original database and library if you return. (#3065)
+
 ## [v4.1.76] - 2026-11-28
 
 ### Added

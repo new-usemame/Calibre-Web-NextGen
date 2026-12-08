@@ -2952,6 +2952,11 @@ msgstr "По дате изменения (сначала старые)"
 msgid "Manual (drag below)"
 msgstr "Вручную (перетащите ниже)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2974,6 +2979,25 @@ msgstr ""
 "также должна разрешать MOBI. Применяются обычные настройки конвертации; без "
 "конвертации MOBI можно скачать, но нельзя открыть в веб-читалке. Клиенты "
 "загрузки имеют отдельную настройку выбора формата."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3223,8 +3247,9 @@ msgstr "Добавить книгу в эту библиотеку"
 msgid "Added book {book} to {name}."
 msgstr "Книга {book} добавлена в {name}."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr "Просмотр глобальной библиотеки"
 
@@ -6416,6 +6441,18 @@ msgstr "Скопировано в буфер обмена."
 msgid "Could not copy the selected text."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "Копировать UUID"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Скопировать ссылку"
@@ -7000,6 +7037,10 @@ msgstr "Фильтр библиотеки по умолчанию сохране
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Роли по умолчанию для новых пользователей OAuth:"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -7894,6 +7935,10 @@ msgstr "Сгенерировать URL для синхронизации"
 msgid "Generating…"
 msgstr "Генерация…"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Получить пакет поддержки"
+
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
 msgstr "Введите название для смарт-полки."
@@ -8317,6 +8362,14 @@ msgid "Kobo sync is not enabled on this server."
 msgstr "Синхронизация Kobo не включена на этом сервере."
 
 #: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Kobo sync on"
 msgstr "Синхронизация Kobo включена"
 
@@ -8727,6 +8780,30 @@ msgstr "Минимум книг"
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Минимальная оценка"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -13631,6 +13708,15 @@ msgstr "Вам не разрешено просматривать эту пол�
 msgid "visible must be a boolean"
 msgstr "параметр видимости должен быть логическим значением"
 
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr ""
+
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
 msgstr "Плагин синхронизации KOReader"
@@ -14283,8 +14369,12 @@ msgstr ""
 "токены, IP-адреса и пути установки удалены."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Получить пакет поддержки"
+msgid "View Logs"
+msgstr "Просмотр логов"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Скачать отладочный пакет"
 
 #: cps/templates/admin.html
 msgid ""
@@ -14292,14 +14382,6 @@ msgid ""
 msgstr ""
 "Полный неотредактированный пакет. Только для административного/частного "
 "использования - содержит секреты и IP-адреса."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Скачать отладочный пакет"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Просмотр логов"
 
 #: cps/templates/admin.html
 msgid "Restart"
@@ -18776,20 +18858,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "UUID скопирован в буфер обмена"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "Не удалось скопировать UUID"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "Копировать UUID"
 
 #: cps/templates/detail.html
 msgid "File sizes"

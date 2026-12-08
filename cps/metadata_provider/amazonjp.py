@@ -101,7 +101,7 @@ class AmazonJp(Metadata):
                     headers=self.headers, timeout=10)
                 results.raise_for_status()
             except requests.exceptions.HTTPError as e:
-                log.error_or_exception(e)
+                # The search caller logs this refusal and reports it in the UI.
                 code = getattr(getattr(e, "response", None), "status_code", None)
                 status = {429: "rate_limited", 403: "blocked", 503: "blocked"}.get(code, "error")
                 raise ProviderRefused(status, (

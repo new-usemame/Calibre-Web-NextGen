@@ -23059,3 +23059,6 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+msgid "Choose a format to read"
+msgstr "Choisir un format de lecture"

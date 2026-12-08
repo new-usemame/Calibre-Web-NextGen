@@ -50,9 +50,11 @@ interface MenuProps {
   triggerTestId?: string;
   menuTestId?: string;
   triggerClassName?: string;
+  /** Put the two controls in the caller's grid so the panel reserves space. */
+  inline?: boolean;
 }
 
-export function Menu({ label, title, icon, sections, menuLabel, triggerTestId, menuTestId, triggerClassName }: MenuProps) {
+export function Menu({ label, title, icon, sections, menuLabel, triggerTestId, menuTestId, triggerClassName, inline = false }: MenuProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   // Horizontal position as an explicit px offset from the wrap's left edge,
@@ -107,21 +109,21 @@ export function Menu({ label, title, icon, sections, menuLabel, triggerTestId, m
   // menu — useEffect would flash the unclamped position (and any synchronous
   // measurement, like an e2e boundingBox, would read it).
   useLayoutEffect(() => {
-    if (open) clamp();
-  }, [open, clamp]);
+    if (open && !inline) clamp();
+  }, [open, inline, clamp]);
 
   // …and the first pass races late webfont swaps (CI's cold contexts load the
   // font after measuring: the panel grows a few px and escapes again — PR
   // #2237). Re-clamp on any resize of the open panel and once fonts settle.
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     const menu = menuRef.current;
     if (!menu) return;
     const observer = new ResizeObserver(() => clamp());
     observer.observe(menu);
     void document.fonts?.ready.then(() => clamp());
     return () => observer.disconnect();
-  }, [open, clamp]);
+  }, [open, inline, clamp]);
 
   // Roving tabindex: move DOM focus to the active item whenever it changes.
   useEffect(() => {
@@ -209,7 +211,7 @@ export function Menu({ label, title, icon, sections, menuLabel, triggerTestId, m
   };
 
   return (
-    <div className={styles.wrap} ref={wrapRef} onKeyDown={onKeyDown}>
+    <div className={inline ? styles.inlineWrap : styles.wrap} ref={wrapRef} onKeyDown={onKeyDown}>
       <button
         ref={triggerRef}
         type="button"
@@ -225,8 +227,8 @@ export function Menu({ label, title, icon, sections, menuLabel, triggerTestId, m
       </button>
       {open && itemCount > 0 && (
         <div ref={menuRef} role="menu" aria-label={menuLabel ?? label}
-          className={styles.menu}
-          style={left !== null ? { left, right: 'auto' } : undefined}
+          className={inline ? `${styles.menu} ${styles.inlineMenu}` : styles.menu}
+          style={!inline && left !== null ? { left, right: 'auto' } : undefined}
           data-testid={menuTestId}>
           {sections.map((section) => {
             if (section.items.length === 0) return null;

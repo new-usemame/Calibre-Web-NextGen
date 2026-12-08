@@ -61,7 +61,10 @@ export default defineConfig({
   outputDir: './e2e/.results',
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: 0,
+  // One CI retry: 6 of 11 green runs (2026-12) had one flaky spec, each a
+  // different one, so 0 would fail half of all runs. The github reporter
+  // names every flaky spec in the run's "Playwright Run Summary" annotation.
+  retries: isCI ? 1 : 0,
   // Every test in the dedicated server-state invocation mutates the same
   // all-account setup state. Separating the invocation from broad tests is
   // insufficient if its own scenarios can still run on two CI workers.

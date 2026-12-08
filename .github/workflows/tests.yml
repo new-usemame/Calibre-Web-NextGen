@@ -551,7 +551,7 @@ jobs:
     # up to 30m for the parallel architecture builds, and 5m to merge the manifest.
     # Image-neutral main commits can also wait 95m for the source image alias.
     # Keep the paired resolver's 95m cap for that path. Release tags retain
-    # their independent 120m wait and at least 60m for setup and the suite (Playwright runs without retries).
+    # their independent 120m wait and at least 60m for setup and test retries.
     #
     # Fork PRs stay advisory while the local-build path awaits verification on
     # a real fork after merge. They run in pull_request with a read-only token,

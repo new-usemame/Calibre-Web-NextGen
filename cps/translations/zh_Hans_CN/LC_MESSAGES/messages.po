@@ -2903,6 +2903,10 @@ msgid "Read {title}"
 msgstr "阅读 {title}"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "标准（用户名 / 密码）"
 

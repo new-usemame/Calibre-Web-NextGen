@@ -3033,6 +3033,10 @@ msgid "Read {title}"
 msgstr "{title} lezen"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr "Een leesformaat kiezen"
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Standaard (gebruikersnaam / wachtwoord)"
 

@@ -60,8 +60,9 @@ def _list_pages(path, fmt):
             names = [n for n in z.namelist() if n.lower().endswith(_IMG_EXT)]
     elif fmt == "cbt":
         with tarfile.open(path) as archive:
-            names = [member.name for member in archive.getmembers()
-                     if member.isfile() and member.name.lower().endswith(_IMG_EXT)]
+            members = [member for member in archive.getmembers()
+                       if member.isfile() and member.name.lower().endswith(_IMG_EXT)]
+        return sorted(members, key=lambda member: _natural_key(member.name))
     elif fmt == "cbr":
         import rarfile  # server ships unrar
         with rarfile.RarFile(path) as r:
@@ -72,20 +73,16 @@ def _list_pages(path, fmt):
     return names
 
 
-def _read_entry(path, fmt, name):
-    if _is_zip_comic(path, fmt):
+def _read_entry(path, fmt, page):
+    if isinstance(page, tarfile.TarInfo):
+        with tarfile.open(path) as archive, archive.extractfile(page) as entry:
+            return entry.read()
+    if fmt in ("cbz", "cbt"):
         with zipfile.ZipFile(path) as z:
-            return z.read(name)
-    if fmt == "cbt":
-        with tarfile.open(path) as archive:
-            member = archive.getmember(name)
-            if not member.isfile():
-                raise ValueError("Comic page is not a regular file")
-            with archive.extractfile(member) as entry:
-                return entry.read()
+            return z.read(page)
     import rarfile
     with rarfile.RarFile(path) as r:
-        return r.read(name)
+        return r.read(page)
 
 
 @api_v1.route("/books/<int:book_id>/comic")
@@ -120,11 +117,12 @@ def comic_page(book_id, page):
         abort(500)
     if page < 0 or page >= len(pages):
         abort(404)
-    name = pages[page]
+    member = pages[page]
     try:
-        data = _read_entry(path, fmt, name)
+        data = _read_entry(path, fmt, member)
     except Exception:
         abort(500)
+    name = member.name if isinstance(member, tarfile.TarInfo) else member
     ext = name.rsplit(".", 1)[-1].lower()
     resp = send_file(io.BytesIO(data), mimetype=_MIME.get(ext, "application/octet-stream"))
     resp.headers["Cache-Control"] = "private, max-age=3600"

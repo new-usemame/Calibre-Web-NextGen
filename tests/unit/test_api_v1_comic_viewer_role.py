@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The SPA comic byte paths obey the same viewer role as /show and /read."""
 from io import BytesIO
-from tarfile import TarInfo, open as open_tar
+from tarfile import SYMTYPE, TarInfo, open as open_tar
 from types import SimpleNamespace
 from zipfile import ZipFile
 from unittest.mock import patch
@@ -60,6 +60,10 @@ def test_comic_metadata_and_images_use_the_selected_archive(tmp_path, monkeypatc
             member = TarInfo(f"{number}.jpg")
             member.size = len(image)
             archive.addfile(member, BytesIO(image))
+        link = TarInfo("1.jpg")
+        link.type = SYMTYPE
+        link.linkname = "2.jpg"
+        archive.addfile(link)
 
     book = SimpleNamespace(path="", data=[
         SimpleNamespace(format="CBZ", name="comic"),

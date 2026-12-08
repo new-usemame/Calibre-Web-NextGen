@@ -57,7 +57,7 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 298 happy, 83 not fixed, 545 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 300 happy, 83 not fixed, 543 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
 On December 8, 2026, 24 pull requests were open and 2,057 closed, 1,879 of them merged. Of 926 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 78% of the time.
@@ -75,7 +75,7 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
 | Oct 2026 | 277 | 239 | 34 | 38 | 5 | 66 |
 | Nov 2026 | 175 | 201 | 43 | 25 | 5 | 103 |
-| Dec 2026 | 30 | 30 | 28 | 1 | 0 | 21 |
+| Dec 2026 | 30 | 30 | 28 | 3 | 0 | 19 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 

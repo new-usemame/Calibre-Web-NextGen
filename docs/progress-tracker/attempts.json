@@ -14078,6 +14078,22 @@
  },
  {
   "date": "2026-12-05",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3040",
+  "title": "[bug] Windows compatibility: os.fchmod() is not available on Windows",
+  "person": "Rol3333",
+  "delivered_via": [
+   "PR #3088",
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "ok, looks like it is fixed",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3040#issuecomment-7521688753",
+  "judged_by": "review",
+  "id": "issue#3040@2026-12-05T11:12:39Z"
+ },
+ {
+  "date": "2026-12-05",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3093",
   "title": "Update messages.po (PT-PT V5)",
   "person": "SLLIM20",
@@ -14112,29 +14128,15 @@
   "title": "[bug] Consistent Classic UI and React SPA interface.",
   "person": "Rol3333",
   "delivered_via": [
+   "PR #3110",
    "closed"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "issue#3029@2026-12-08T15:02:29Z"
- },
- {
-  "date": "2026-12-08",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3040",
-  "title": "[bug] Windows compatibility: os.fchmod() is not available on Windows",
-  "person": "Rol3333",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "issue#3040@2026-12-08T15:35:02Z"
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "ok, i tested just now, it seems to be fixed in #3110",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3029#issuecomment-7520526450",
+  "judged_by": "review",
+  "id": "issue#3029@2026-12-08T13:59:40Z"
  },
  {
   "date": "2026-12-08",

@@ -32,10 +32,9 @@ is for things you can see or feel when running the app.
   build is, how it relates to Calibre-Web and CWA, and who it is for, shows the
   compose file to get started, and links straight into the documentation.
 
-- **Faster checks on pull requests.** The browser test suite now runs on
-  frontend pull requests, release tags and on demand rather than on every push
-  to main, and it retries a failed test once instead of twice. A slow audit of which CI job
-  runs each test now runs on main and release tags instead of every pull request.
+- **Faster checks on pull requests.** The browser suite runs on frontend and
+  concurrency-related pull requests, release tags and on demand, with one retry.
+  The test lane audit runs outside pull requests.
 
 ### Fixed
 

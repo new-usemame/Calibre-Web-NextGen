@@ -3036,6 +3036,10 @@ msgid "Read {title}"
 msgstr "Czytaj \"{title}\""
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Standardowe (nazwa użytkownika / hasło)"
 

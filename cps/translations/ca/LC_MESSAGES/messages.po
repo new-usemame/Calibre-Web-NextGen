@@ -3114,6 +3114,10 @@ msgid "Read {title}"
 msgstr "Llegeix {title}"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Estàndard (nom d'usuari/contrasenya)"
 

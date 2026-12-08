@@ -3088,6 +3088,10 @@ msgid "Read {title}"
 msgstr "Читать «{title}»"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Стандартный (имя пользователя / пароль)"
 

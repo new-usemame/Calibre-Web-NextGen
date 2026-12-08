@@ -3209,6 +3209,10 @@ msgid "Read {title}"
 msgstr "Lire {title}"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr "Choisir un format de lecture"
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Standard (nom d’utilisateur / mot de passe)"
 
@@ -23059,6 +23063,3 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
-
-msgid "Choose a format to read"
-msgstr "Choisir un format de lecture"

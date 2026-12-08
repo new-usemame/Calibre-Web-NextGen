@@ -291,9 +291,9 @@ msgid ""
 "credentials, with a URL up to 2048 characters and a label up to 80 "
 "characters."
 msgstr ""
-"A támogatási beállítások nem lettek elmentve. Használjon HTTP vagy HTTPS "
-"URL-t hitelesítő adatok nélkül, legfeljebb 2048 karakteres URL-lel és "
-"legfeljebb 80 karakteres címkével."
+"A támogatási beállítások nem lettek elmentve. Használjon HTTP vagy HTTPS URL-"
+"t hitelesítő adatok nélkül, legfeljebb 2048 karakteres URL-lel és legfeljebb "
+"80 karakteres címkével."
 
 #: cps/admin.py
 msgid "Invalid default body font option"
@@ -316,8 +316,8 @@ msgid ""
 "The title-sort rule was saved, but reordering the existing library failed — "
 "books may keep their previous order until you retry or edit them."
 msgstr ""
-"A címrendezési szabály el lett mentve, de a meglévő könyvtár átrendezése nem"
-" sikerült — a könyvek megőrizhetik korábbi sorrendjüket, amíg újra nem "
+"A címrendezési szabály el lett mentve, de a meglévő könyvtár átrendezése nem "
+"sikerült — a könyvek megőrizhetik korábbi sorrendjüket, amíg újra nem "
 "próbálod vagy nem szerkeszted őket."
 
 #: cps/admin.py
@@ -534,8 +534,8 @@ msgstr "A naplófájl helye nem érvényes, kérlek, add meg a helyes elérési 
 #: cps/admin.py
 msgid "Access Logfile Location is not Valid, Please Enter Correct Path"
 msgstr ""
-"A hozzáférési naplófájl helye nem érvényes, kérlek, add meg a helyes elérési"
-" utat"
+"A hozzáférési naplófájl helye nem érvényes, kérlek, add meg a helyes elérési "
+"utat"
 
 #: cps/admin.py
 msgid "Please Enter a LDAP Provider, Port, DN and User Object Identifier"
@@ -820,8 +820,7 @@ msgstr "A könyvek elérési útvonala érvénytelen"
 
 #: cps/admin.py
 msgid "DB Location is not Valid, Please Enter Correct Path"
-msgstr ""
-"Az adatbázis helye nem érvényes, kérlek, add meg a helyes elérési utat"
+msgstr "Az adatbázis helye nem érvényes, kérlek, add meg a helyes elérési utat"
 
 #: cps/admin.py
 msgid "DB is not Writeable"
@@ -918,8 +917,8 @@ msgid ""
 "OAuth Redirect Host should not include a path. Use only the base URL (e.g., "
 "https://your-domain.com)"
 msgstr ""
-"OAuth átirányítási cím nem tartalmazhatja az elérési útvonalat. Csak az alap"
-" URL-t add meg (pl.: https://your-domain.com)"
+"OAuth átirányítási cím nem tartalmazhatja az elérési útvonalat. Csak az alap "
+"URL-t add meg (pl.: https://your-domain.com)"
 
 #: cps/admin.py
 msgid "Password length has to be between 1 and 40"
@@ -1070,8 +1069,8 @@ msgid ""
 "Connection failed: Could not connect to metadata URL. Check the URL and "
 "network connectivity."
 msgstr ""
-"Sikertelen kapcsolódás: Nem lehet kapcsolódni a metaadat URL-hez. Ellenőrizd"
-" a hálózati kapcsolatot."
+"Sikertelen kapcsolódás: Nem lehet kapcsolódni a metaadat URL-hez. Ellenőrizd "
+"a hálózati kapcsolatot."
 
 #: cps/admin.py
 msgid "Connection failed: Request timed out."
@@ -1317,8 +1316,7 @@ msgstr "Ez az előbeállítás már nem létezik."
 
 #: cps/cover_picker.py
 msgid "This server can't design covers — no renderer is installed."
-msgstr ""
-"Ez a szerver nem tud borítókat tervezni — nincs telepítve megjelenítő."
+msgstr "Ez a szerver nem tud borítókat tervezni — nincs telepítve megjelenítő."
 
 #: cps/cover_picker.py
 msgid "Could not save that design."
@@ -1712,8 +1710,8 @@ msgid ""
 "database entries may now be inconsistent."
 msgstr ""
 "A tömeges szerkesztés hibákkal fejeződött be: %(success_count)s sikeres, "
-"%(failure_count)s sikertelen%(failed_ids_message)s. Előfordulhat, hogy egyes"
-" sikertelen könyveknél a fájlok átnevezésre kerültek az adatbázis-frissítés "
+"%(failure_count)s sikertelen%(failed_ids_message)s. Előfordulhat, hogy egyes "
+"sikertelen könyveknél a fájlok átnevezésre kerültek az adatbázis-frissítés "
 "hibája előtt; a fájlok és az adatbázisbejegyzések most inkonzisztensek "
 "lehetnek."
 
@@ -1858,8 +1856,7 @@ msgstr "A könyv fájlja nem található a lemezen: %(path)s"
 #: cps/editbooks.py
 #, python-format
 msgid "Could not parse metadata from %(format)s file: %(err)s"
-msgstr ""
-"Nem sikerült beolvasni a metaadatokat a(z) %(format)s fájlból: %(err)s"
+msgstr "Nem sikerült beolvasni a metaadatokat a(z) %(format)s fájlból: %(err)s"
 
 #: cps/editbooks.py
 #, python-format
@@ -1890,8 +1887,8 @@ msgid ""
 "Google Drive setup not completed, try to deactivate and activate Google "
 "Drive again"
 msgstr ""
-"A Google Drive beállítása nem fejeződött be, próbáld meg kikapcsolni és újra"
-" aktíválni a Google Drive-ot"
+"A Google Drive beállítása nem fejeződött be, próbáld meg kikapcsolni és újra "
+"aktíválni a Google Drive-ot"
 
 #: cps/gdrive.py
 msgid ""
@@ -2090,8 +2087,8 @@ msgid ""
 "book folder %(folder)s (folder owner uid %(owner)s, server uid %(uid)s)."
 msgstr ""
 "A borító nem tárolható: a szervernek nincs írási jogosultsága a(z) "
-"%(folder)s könyvmappához (a mappa tulajdonosának uidje: %(owner)s, a szerver"
-" uidje: %(uid)s)."
+"%(folder)s könyvmappához (a mappa tulajdonosának uidje: %(owner)s, a szerver "
+"uidje: %(uid)s)."
 
 #: cps/helper.py
 #, python-format
@@ -2116,8 +2113,8 @@ msgid ""
 "Unsupported architecture detected: %(arch)s. Calibre-Web NextGen is "
 "optimized for x86_64 and aarch64."
 msgstr ""
-"Nem támogatott architektúra: %(arch)s. A Calibre-Web NextGen az x86_64 és az"
-" aarch64 architektúrához van optimalizálva."
+"Nem támogatott architektúra: %(arch)s. A Calibre-Web NextGen az x86_64 és az "
+"aarch64 architektúrához van optimalizálva."
 
 #: cps/helper.py
 msgid "Could not find the specified directory"
@@ -2254,8 +2251,8 @@ msgstr ""
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
-"OAuth hiba: A szolgáltató érvénytelen felhasználó információval tért vissza."
-" Próbáld újra."
+"OAuth hiba: A szolgáltató érvénytelen felhasználó információval tért vissza. "
+"Próbáld újra."
 
 #: cps/oauth_bb.py
 #, python-format
@@ -2692,8 +2689,8 @@ msgid ""
 "Help improve Calibre-Web NextGen's %(language)s translations — %(count)s "
 "strings in your language still need translating."
 msgstr ""
-"Segítsen javítani a Calibre-Web NextGen %(language)s fordításain — a nyelvén"
-" %(count)s szöveg még fordításra vár."
+"Segítsen javítani a Calibre-Web NextGen %(language)s fordításain — a nyelvén "
+"%(count)s szöveg még fordításra vár."
 
 #: cps/api/auth.py cps/render_template.py cps/spa_strings.py
 msgid "Contact support"
@@ -2737,8 +2734,8 @@ msgid ""
 "This book is not in your library. Ask an administrator to add it to My "
 "Library before adding it to a shelf."
 msgstr ""
-"Ez a könyv nincs a könyvtáradban. Kérd meg a rendszergazdát, hogy adja hozzá"
-" a Saját könyvtárhoz, mielőtt polcra tennéd."
+"Ez a könyv nincs a könyvtáradban. Kérd meg a rendszergazdát, hogy adja hozzá "
+"a Saját könyvtárhoz, mielőtt polcra tennéd."
 
 #: cps/shelf.py
 msgid ""
@@ -3096,6 +3093,10 @@ msgid "Read {title}"
 msgstr "{title} olvasása"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Normál (felhasználónév / jelszó)"
 
@@ -3305,8 +3306,8 @@ msgstr ""
 "Eltávolítod a kiválasztott {n} könyvet a könyvtáradból? Ezek eltűnnek a "
 "könyvtáradból és az OPDS-hírcsatornádból, és a hagyományos polcokról is "
 "eltávolításra kerülnek, ahova hozzáadtad őket. A globális könyvtárból semmi "
-"sem törlődik. A kiemelések, megjegyzések, könyvjelzők és az olvasási haladás"
-" megmarad. Ha a Kobo beépített szinkronizálását használod, a könyvek a "
+"sem törlődik. A kiemelések, megjegyzések, könyvjelzők és az olvasási haladás "
+"megmarad. Ha a Kobo beépített szinkronizálását használod, a könyvek a "
 "fiókodhoz tartozó minden Kobo-eszközről is eltűnnek a következő "
 "szinkronizáláskor; más e-olvasók megőrzik a letöltött példányokat."
 
@@ -3419,8 +3420,8 @@ msgid ""
 "here and on your e-reader."
 msgstr ""
 "Semmi sem hiányzik — a teljes könyvtár továbbra is a szerveren van. Itt a "
-"saját kiválasztásodat látod. Adj hozzá könyveket a globális könyvtárból; itt"
-" és az e-olvasódon is megjelennek."
+"saját kiválasztásodat látod. Adj hozzá könyveket a globális könyvtárból; itt "
+"és az e-olvasódon is megjelennek."
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Only an administrator can add it back."
@@ -3435,8 +3436,8 @@ msgid ""
 "Only the books you choose. Add them from the global library; remove them any "
 "time."
 msgstr ""
-"Csak az általad kiválasztott könyvek. Add hozzá őket a globális könyvtárból,"
-" és bármikor eltávolíthatod."
+"Csak az általad kiválasztott könyvek. Add hozzá őket a globális könyvtárból, "
+"és bármikor eltávolíthatod."
 
 #: cps/spa_strings.py
 msgid "Own selection"
@@ -3502,8 +3503,8 @@ msgstr ""
 "minden fiókot feltöltöttünk mindazzal, amit az adott fiók jelenleg lát, a "
 "fiók a saját kiválasztására vált. A névtelen fiókok, például a Vendég, "
 "változatlanok maradnak; a felügyelt nyilvános könyvtár beállításához "
-"használd az egyéni felhasználói vezérlőket. A korábban beállított fiókokat a"
-" rendszer nem tölti fel újra."
+"használd az egyéni felhasználói vezérlőket. A korábban beállított fiókokat a "
+"rendszer nem tölti fel újra."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3546,8 +3547,8 @@ msgid ""
 "same books at its next update."
 msgstr ""
 "Elindítod a saját kiválasztásodat? Először mindent tartalmaz, amit most "
-"látsz, így addig semmi sem változik, amíg nem távolítasz el könyveket. Az "
-"e-olvasód a következő frissítéskor is ugyanazokat a könyveket tartja."
+"látsz, így addig semmi sem változik, amíg nem távolítasz el könyveket. Az e-"
+"olvasód a következő frissítéskor is ugyanazokat a könyveket tartja."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3636,8 +3637,8 @@ msgid ""
 "Your administrator chooses which books are in your library. Ask them to add "
 "books, or to let you browse the global library."
 msgstr ""
-"A rendszergazdád dönti el, mely könyvek legyenek a könyvtáradban. Kérd, hogy"
-" adjon hozzá könyveket, vagy engedélyezze a globális könyvtár böngészését."
+"A rendszergazdád dönti el, mely könyvek legyenek a könyvtáradban. Kérd, hogy "
+"adjon hozzá könyveket, vagy engedélyezze a globális könyvtár böngészését."
 
 #: cps/spa_strings.py cps/templates/user_edit.html cps/web.py
 msgid "Your library contents are managed by an administrator."
@@ -4736,8 +4737,8 @@ msgstr "Mindig látható"
 #: cps/spa_strings.py
 msgid "Editing sidebar. Reorder or hide sections, then tap Done."
 msgstr ""
-"Oldalsáv szerkesztése. Átrendezed vagy elrejted a szakaszokat, majd koppints"
-" a Kész gombra."
+"Oldalsáv szerkesztése. Átrendezed vagy elrejted a szakaszokat, majd koppints "
+"a Kész gombra."
 
 #: cps/spa_strings.py
 msgid "Editing cancelled."
@@ -4767,8 +4768,8 @@ msgstr "{label} átkerült a {pos}. helyre (összesen {total})"
 #, python-brace-format
 msgid "Reorder {label} (position {pos} of {total}). Use arrow keys to move."
 msgstr ""
-"{label} átrendezése ({pos}. hely a(z) {total} közül). Mozgatáshoz használd a"
-" nyílbillentyűket."
+"{label} átrendezése ({pos}. hely a(z) {total} közül). Mozgatáshoz használd a "
+"nyílbillentyűket."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4815,8 +4816,8 @@ msgid ""
 "A one-time full duplicate scan is needed. Run it from CWA settings, then "
 "return here."
 msgstr ""
-"Egyszeri teljes duplikátumvizsgálat szükséges. Futtasd a CWA beállításaiból,"
-" majd térj vissza ide."
+"Egyszeri teljes duplikátumvizsgálat szükséges. Futtasd a CWA beállításaiból, "
+"majd térj vissza ide."
 
 #: cps/spa_strings.py
 msgid "Date Added"
@@ -4829,8 +4830,7 @@ msgstr "Utoljára módosítva"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Delete “{name}”? It is removed from {count} book, which is kept."
-msgstr ""
-"“{name}” törlése? {count} könyvről lesz eltávolítva, a könyv megmarad."
+msgstr "“{name}” törlése? {count} könyvről lesz eltávolítva, a könyv megmarad."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4917,8 +4917,8 @@ msgid ""
 "These open the full configuration pages. Changes there apply to the whole "
 "server."
 msgstr ""
-"Ezek a teljes konfigurációs oldalakat nyitják meg. Az ottani változtatások a"
-" teljes kiszolgálóra vonatkoznak."
+"Ezek a teljes konfigurációs oldalakat nyitják meg. Az ottani változtatások a "
+"teljes kiszolgálóra vonatkoznak."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5307,8 +5307,8 @@ msgid ""
 "value."
 msgstr ""
 "Alapból ki van kapcsolva. Ha be van kapcsolva, és ezen a Kobo-n van az "
-"aktuális KEPUB, a pozíció a CrossPoint által ott mutatott százalékként kerül"
-" megosztásra, nem a Kobo által jelentett teljes számként. A KOReader, a "
+"aktuális KEPUB, a pozíció a CrossPoint által ott mutatott százalékként kerül "
+"megosztásra, nem a Kobo által jelentett teljes számként. A KOReader, a "
 "CrossPoint, a Hardcover és a könyv oldala ezt a százalékot kapja, így a "
 "Hardcover által mutatott oldal változhat. A Kobo megtartja a saját értékét."
 
@@ -5441,8 +5441,7 @@ msgstr "Már volt másolat a könyvtárban; az megmaradt."
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "A device calling itself “{name}” wants to connect to your account."
-msgstr ""
-"Egy “{name}” néven jelentkező eszköz szeretne csatlakozni a fiókodhoz."
+msgstr "Egy “{name}” néven jelentkező eszköz szeretne csatlakozni a fiókodhoz."
 
 #: cps/spa_strings.py
 msgid ""
@@ -5805,8 +5804,8 @@ msgstr "Csak akkor hagyd jóvá, ha ez a saját e-olvasód."
 msgid ""
 "Approved. {name} is finishing setup; its library appears in a few seconds."
 msgstr ""
-"Jóváhagyva. A(z) {name} beállítása befejeződik; a könyvtára néhány másodperc"
-" múlva megjelenik."
+"Jóváhagyva. A(z) {name} beállítása befejeződik; a könyvtára néhány másodperc "
+"múlva megjelenik."
 
 #: cps/spa_strings.py
 msgid "Approximate"
@@ -5958,8 +5957,8 @@ msgid ""
 "Between {min} and {max} px. Locked to 2:3, the ratio every cover frame in "
 "the app uses."
 msgstr ""
-"{min} és {max} px között. 2:3 arányra rögzítve, amilyet az alkalmazás minden"
-" borítókerete használ."
+"{min} és {max} px között. 2:3 arányra rögzítve, amilyet az alkalmazás minden "
+"borítókerete használ."
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Black"
@@ -6357,8 +6356,8 @@ msgid ""
 "Collect books in shelves. Use settings to rename, share or choose device "
 "visibility."
 msgstr ""
-"Gyűjts könyveket polcokra. A beállításokban átnevezheted, megoszthatod őket,"
-" vagy kiválaszthatod, mely eszközökön láthatók."
+"Gyűjts könyveket polcokra. A beállításokban átnevezheted, megoszthatod őket, "
+"vagy kiválaszthatod, mely eszközökön láthatók."
 
 #: cps/spa_strings.py
 msgid "Colour scheme"
@@ -6414,8 +6413,8 @@ msgid ""
 "Connect this account to an e-reader, then sync once to confirm it reached "
 "your library."
 msgstr ""
-"Csatlakoztasd ezt a fiókot egy e-olvasóhoz, majd szinkronizálj egyszer, hogy"
-" ellenőrizd, eljutott-e a könyvtáradba."
+"Csatlakoztasd ezt a fiókot egy e-olvasóhoz, majd szinkronizálj egyszer, hogy "
+"ellenőrizd, eljutott-e a könyvtáradba."
 
 #: cps/spa_strings.py
 msgid "Connect this device and use Sync now in KOReader."
@@ -6513,8 +6512,7 @@ msgstr "Nem sikerült hozzáadni a könyveket a polchoz. Kérlek, próbáld újr
 
 #: cps/spa_strings.py
 msgid "Could not add the selected books. Please try again."
-msgstr ""
-"Nem sikerült hozzáadni a kiválasztott könyveket. Kérlek, próbáld újra."
+msgstr "Nem sikerült hozzáadni a kiválasztott könyveket. Kérlek, próbáld újra."
 
 #: cps/spa_strings.py
 msgid "Could not apply sleep screen"
@@ -6891,9 +6889,9 @@ msgid ""
 "choice. They help search for images; choosing one here saves it only in the "
 "scope selected above."
 msgstr ""
-"A borítóforrások és azok API-kulcsai ehhez a szerverhez tartoznak, nem pedig"
-" a két borítóválasztás egyikéhez. Ezek segítenek a képek keresésében; ha itt"
-" választasz egyet, az csak a fent kiválasztott scope-ban kerül elmentésre."
+"A borítóforrások és azok API-kulcsai ehhez a szerverhez tartoznak, nem pedig "
+"a két borítóválasztás egyikéhez. Ezek segítenek a képek keresésében; ha itt "
+"választasz egyet, az csak a fent kiválasztott scope-ban kerül elmentésre."
 
 #: cps/spa_strings.py
 msgid "Cover updated from the selected result."
@@ -7178,8 +7176,7 @@ msgstr "{name} törlése?"
 #, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr ""
-"Törlöd a(z) {path} fájlt a(z) {name} eszközről a következő "
-"szinkronizáláskor?"
+"Törlöd a(z) {path} fájlt a(z) {name} eszközről a következő szinkronizáláskor?"
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -7242,8 +7239,8 @@ msgid ""
 "Device positions are read-only here. Continue reading to save a new Browser "
 "position."
 msgstr ""
-"Az eszközpozíciók itt csak olvashatók. Olvass tovább egy új Böngésző-pozíció"
-" mentéséhez."
+"Az eszközpozíciók itt csak olvashatók. Olvass tovább egy új Böngésző-pozíció "
+"mentéséhez."
 
 #: cps/spa_strings.py
 msgid "Device renamed."
@@ -7281,13 +7278,12 @@ msgid ""
 "Devices appear after their first sync. Browser appears after saving reading "
 "progress or annotations."
 msgstr ""
-"Az eszközök az első szinkronizálás után jelennek meg. A Böngésző az olvasási"
-" haladás vagy megjegyzések mentése után jelenik meg."
+"Az eszközök az első szinkronizálás után jelennek meg. A Böngésző az olvasási "
+"haladás vagy megjegyzések mentése után jelenik meg."
 
 #: cps/spa_strings.py
 msgid "Did not finish and On hold keep your reading position."
-msgstr ""
-"A befejezetlen és a félretett könyvek megőrzik az olvasási pozíciódat."
+msgstr "A befejezetlen és a félretett könyvek megőrzik az olvasási pozíciódat."
 
 #: cps/spa_strings.py
 msgid "Different edition"
@@ -7386,8 +7382,8 @@ msgid ""
 "Downloaded {file}. It holds a password for this account: delete the zip once "
 "the plugin is on the e-reader."
 msgstr ""
-"Letöltve: {file}. Ez a fájl tartalmazza a fiók jelszavát: töröld a zipet, ha"
-" a plugin már az e-olvasón van."
+"Letöltve: {file}. Ez a fájl tartalmazza a fiók jelszavát: töröld a zipet, ha "
+"a plugin már az e-olvasón van."
 
 #: cps/spa_strings.py
 msgid "Downloaded, waiting to import"
@@ -7753,8 +7749,7 @@ msgstr "A könyvlista exportálása"
 #: cps/spa_strings.py cps/templates/_book_list_export.html
 msgid "Exports all matching books, including pages you have not loaded."
 msgstr ""
-"Az összes egyező könyvet exportálja, beleértve a be nem töltött oldalakat "
-"is."
+"Az összes egyező könyvet exportálja, beleértve a be nem töltött oldalakat is."
 
 #: cps/spa_strings.py
 msgid "Expose only selected shelves over OPDS"
@@ -8548,8 +8543,8 @@ msgid ""
 "download client. A requested book is imported into this library through the "
 "normal ingest path, credited to the account that asked for it."
 msgstr ""
-"Engedélyezd könyvek kérését OPDS-katalógusból vagy letöltőklienshez kapcsolt"
-" indexelőből. A kért könyv a szokásos feldolgozással kerül a könyvtárba, a "
+"Engedélyezd könyvek kérését OPDS-katalógusból vagy letöltőklienshez kapcsolt "
+"indexelőből. A kért könyv a szokásos feldolgozással kerül a könyvtárba, a "
 "kérelmező fiókhoz rendelve."
 
 #: cps/spa_strings.py
@@ -9323,8 +9318,8 @@ msgid ""
 "Nothing here yet. Highlight or write a note while reading, or import from a "
 "Kobo device."
 msgstr ""
-"Még nincs itt semmi. Olvasás közben kiemelés vagy megjegyzés írható, illetve"
-" importálható egy Kobo eszközről."
+"Még nincs itt semmi. Olvasás közben kiemelés vagy megjegyzés írható, illetve "
+"importálható egy Kobo eszközről."
 
 #: cps/spa_strings.py
 msgid "Nothing in this category yet."
@@ -9751,8 +9746,8 @@ msgid ""
 "Preview a saved place in this reader. The device’s saved position will not "
 "change."
 msgstr ""
-"Egy mentett olvasási hely megtekintése ebben az olvasóban. Az eszköz mentett"
-" pozíciója nem változik."
+"Egy mentett olvasási hely megtekintése ebben az olvasóban. Az eszköz mentett "
+"pozíciója nem változik."
 
 #: cps/spa_strings.py
 msgid "Preview in reader"
@@ -10074,8 +10069,7 @@ msgstr "{name} átnevezése"
 
 #: cps/spa_strings.py
 msgid "Rename, merge, delete, move or create values"
-msgstr ""
-"Értékek átnevezése, összevonása, törlése, áthelyezése vagy létrehozása"
+msgstr "Értékek átnevezése, összevonása, törlése, áthelyezése vagy létrehozása"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10295,8 +10289,7 @@ msgid ""
 "immediately, and the password cannot be recovered."
 msgstr ""
 "Visszavonod a(z) \"{label}\" alkalmazásjelszót? Az az eszköz, amely még "
-"használja, azonnal elveszíti a hozzáférést, és a jelszó nem állítható "
-"vissza."
+"használja, azonnal elveszíti a hozzáférést, és a jelszó nem állítható vissza."
 
 #: cps/spa_strings.py
 msgid "Right"
@@ -10852,8 +10845,8 @@ msgid ""
 "— switch back any time and it is still there. At its next update, your e-"
 "reader syncs the global library."
 msgstr ""
-"Újra megjelenítsd a globális könyvtárat? A kiválasztott könyvek pontosan úgy"
-" maradnak, ahogy hagytad őket — bármikor visszaválthatsz, és még mindig ott "
+"Újra megjelenítsd a globális könyvtárat? A kiválasztott könyvek pontosan úgy "
+"maradnak, ahogy hagytad őket — bármikor visszaválthatsz, és még mindig ott "
 "lesznek. A következő frissítéskor az e-olvasód a globális könyvtárat "
 "szinkronizálja."
 
@@ -10977,8 +10970,8 @@ msgid ""
 "Smart shelves collect books automatically using rules. Hidden shelves stay "
 "here so you can show them again."
 msgstr ""
-"Az intelligens polcok szabályok alapján automatikusan gyűjtik a könyveket. A"
-" rejtett polcok itt maradnak, hogy újra megjeleníthesse őket."
+"Az intelligens polcok szabályok alapján automatikusan gyűjtik a könyveket. A "
+"rejtett polcok itt maradnak, hogy újra megjeleníthesse őket."
 
 #: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
@@ -11031,8 +11024,8 @@ msgid ""
 "at its next update."
 msgstr ""
 "Elindítod a Saját könyvtárat? Az elején minden könyvet tartalmaz, amit most "
-"látsz, így semmi sem változik, amíg nem távolítasz el könyveket. Az "
-"e-olvasód a következő frissítéskor is ugyanazokat a könyveket tartja meg."
+"látsz, így semmi sem változik, amíg nem távolítasz el könyveket. Az e-"
+"olvasód a következő frissítéskor is ugyanazokat a könyveket tartja meg."
 
 #: cps/spa_strings.py
 msgid "Start the only OAuth provider automatically"
@@ -11542,8 +11535,7 @@ msgstr "A kérelmet nem lehet leállítani."
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "The scan reached its limit. More ISBNs may be present in the file."
-msgstr ""
-"A pásztázás elérte a korlátot. Lehet, hogy több ISBN is van a fájlban."
+msgstr "A pásztázás elérte a korlátot. Lehet, hogy több ISBN is van a fájlban."
 
 #: cps/spa_strings.py
 msgid ""
@@ -11611,8 +11603,8 @@ msgid ""
 "The source or download client rejected its credentials. Ask an administrator "
 "to check the credential."
 msgstr ""
-"A forrás vagy a letöltőkliens elutasította a hitelesítő adatokat. Kérd meg a"
-" rendszergazdát azok ellenőrzésére."
+"A forrás vagy a letöltőkliens elutasította a hitelesítő adatokat. Kérd meg a "
+"rendszergazdát azok ellenőrzésére."
 
 #: cps/spa_strings.py
 msgid ""
@@ -11658,8 +11650,8 @@ msgid ""
 "These settings could not be loaded, so nothing on this page can be trusted "
 "yet."
 msgstr ""
-"Ezek a beállítások nem tölthetők be, így az oldalon lévő adatok egyelőre nem"
-" megbízhatók."
+"Ezek a beállítások nem tölthetők be, így az oldalon lévő adatok egyelőre nem "
+"megbízhatók."
 
 #: cps/spa_strings.py
 msgid ""
@@ -11731,8 +11723,8 @@ msgid ""
 "readers. The shared book cover and everyone else’s view stay unchanged."
 msgstr ""
 "Ez csak a könyvről alkotott saját nézetét és az e-olvasóira küldött "
-"példányokat változtatja meg. A megosztott borító és mások nézete változatlan"
-" marad."
+"példányokat változtatja meg. A megosztott borító és mások nézete változatlan "
+"marad."
 
 #: cps/spa_strings.py
 msgid ""
@@ -11860,8 +11852,8 @@ msgid ""
 "This permanently removes the extra copies from your library. It cannot be "
 "undone."
 msgstr ""
-"Ez véglegesen eltávolítja a további példányokat a könyvtáradból. Nem vonható"
-" vissza."
+"Ez véglegesen eltávolítja a további példányokat a könyvtáradból. Nem vonható "
+"vissza."
 
 #: cps/spa_strings.py
 msgid "This release’s download address is not trusted by this connection."
@@ -11870,8 +11862,7 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_review.html
 msgid "This removes your private review or note for this book."
-msgstr ""
-"Ez eltávolítja a könyvhez írt személyes értékelését vagy megjegyzését."
+msgstr "Ez eltávolítja a könyvhez írt személyes értékelését vagy megjegyzését."
 
 #: cps/spa_strings.py
 msgid ""
@@ -11887,8 +11878,7 @@ msgstr "Ezt a kérelmet újra egy rendszergazdának kell jóváhagynia."
 
 #: cps/spa_strings.py
 msgid "This rule cannot be edited here. It will be kept unless you remove it."
-msgstr ""
-"Ez a szabály itt nem szerkeszthető. Megmarad, hacsak el nem távolítja."
+msgstr "Ez a szabály itt nem szerkeszthető. Megmarad, hacsak el nem távolítja."
 
 #: cps/spa_strings.py
 msgid "This shelf is empty. Add books from any book's page."
@@ -12049,8 +12039,8 @@ msgid ""
 "to this connection only. Loopback, link-local and cloud metadata addresses "
 "are never allowed."
 msgstr ""
-"Kapcsold be saját hálózatodon működő kapcsolatnál, például 192.168 vagy 10.x"
-" címen futó katalógusnál, indexelőnél vagy letöltőkliensnél. Csak erre a "
+"Kapcsold be saját hálózatodon működő kapcsolatnál, például 192.168 vagy 10.x "
+"címen futó katalógusnál, indexelőnél vagy letöltőkliensnél. Csak erre a "
 "kapcsolatra érvényes. A visszacsatolási, kapcsolati helyi és felhőmetaadat-"
 "címek soha nem engedélyezettek."
 
@@ -12178,8 +12168,8 @@ msgid ""
 "Unzip the download and copy the cwngsync.koplugin folder into koreader/"
 "plugins on the e-reader (on a Kobo, .adds/koreader/plugins)."
 msgstr ""
-"Csomagolja ki a letöltött fájlt, és másolja a cwngsync.koplugin mappát az "
-"e-olvasó koreader/plugins könyvtárába (Kobo esetén: .adds/koreader/plugins)."
+"Csomagolja ki a letöltött fájlt, és másolja a cwngsync.koplugin mappát az e-"
+"olvasó koreader/plugins könyvtárába (Kobo esetén: .adds/koreader/plugins)."
 
 #: cps/spa_strings.py
 msgid "Update failed."
@@ -12398,8 +12388,8 @@ msgid ""
 "from your Kobo and let it download again."
 msgstr ""
 "Javítottuk ezt a könyvet a Kobo számára. Ha problémád volt a kiemeléssel, "
-"próbáld újra a szinkronizálás után — és ha még mindig nem működik, távolítsd"
-" el a könyvet a Koboról, majd hagyd újra letölteni."
+"próbáld újra a szinkronizálás után — és ha még mindig nem működik, távolítsd "
+"el a könyvet a Koboról, majd hagyd újra letölteni."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12409,8 +12399,8 @@ msgid ""
 "download it again to get the repaired copy."
 msgstr ""
 "Javítottuk ezt a könyvet a Kobo számára. Ha problémád volt a kiemeléssel, "
-"próbáld újra a szinkronizálás után — és ha még mindig nem működik, távolítsd"
-" el a könyvet a Koboról, majd hagyd újra letölteni. Ha más módon olvastad, "
+"próbáld újra a szinkronizálás után — és ha még mindig nem működik, távolítsd "
+"el a könyvet a Koboról, majd hagyd újra letölteni. Ha más módon olvastad, "
 "töltsd le újra, hogy a javított példányt kapd meg."
 
 #: cps/spa_strings.py
@@ -12420,9 +12410,9 @@ msgid ""
 "highlighting, try after sync — and if it still doesn’t work, remove them "
 "from your Kobo and let them download again."
 msgstr ""
-"Javítottunk {count} könyvet a Kobo számára. Ha problémád volt a kiemeléssel,"
-" próbáld újra a szinkronizálás után — és ha még mindig nem működik, "
-"távolítsd el őket a Koboról, majd hagyd őket újra letölteni."
+"Javítottunk {count} könyvet a Kobo számára. Ha problémád volt a kiemeléssel, "
+"próbáld újra a szinkronizálás után — és ha még mindig nem működik, távolítsd "
+"el őket a Koboról, majd hagyd őket újra letölteni."
 
 #: cps/spa_strings.py
 msgid "Web reader"
@@ -12507,8 +12497,8 @@ msgid ""
 "Your OPDS feed includes all visible shelves. Enable selected shelves only in "
 "your account settings to choose individual shelves."
 msgstr ""
-"Az OPDS hírcsatornád az összes látható polcot tartalmazza. Ha egyes polcokat"
-" szeretnél kiválasztani, engedélyezd csak a kiválasztott polcokat a "
+"Az OPDS hírcsatornád az összes látható polcot tartalmazza. Ha egyes polcokat "
+"szeretnél kiválasztani, engedélyezd csak a kiválasztott polcokat a "
 "fiókbeállításokban."
 
 #: cps/spa_strings.py
@@ -12595,9 +12585,8 @@ msgid ""
 "Your score does not change the Calibre library rating. Sharing is off unless "
 "you opt in in your account."
 msgstr ""
-"A pontszámod nem változtatja meg a Calibre könyvtár értékelését. A megosztás"
-" alapértelmezés szerint ki van kapcsolva, hacsak nem kapcsolod be a "
-"fiókodban."
+"A pontszámod nem változtatja meg a Calibre könyvtár értékelését. A megosztás "
+"alapértelmezés szerint ki van kapcsolva, hacsak nem kapcsolod be a fiókodban."
 
 #: cps/spa_strings.py
 msgid "all rules"
@@ -12842,8 +12831,8 @@ msgid ""
 "{n} annotations were made on this source. They are not deleted. Their origin "
 "history is kept."
 msgstr ""
-"{n} jegyzet készült ezen a forráson. Ezek nem törlődnek, az eredettörténetük"
-" megmarad."
+"{n} jegyzet készült ezen a forráson. Ezek nem törlődnek, az eredettörténetük "
+"megmarad."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13016,8 +13005,8 @@ msgid ""
 "Keeps one book in every group and deletes the other copies, using the "
 "strategy you choose."
 msgstr ""
-"Minden csoportban megtart egy könyvet, és az általad választott stratégiával"
-" törli a többi példányt."
+"Minden csoportban megtart egy könyvet, és az általad választott stratégiával "
+"törli a többi példányt."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13129,8 +13118,8 @@ msgid ""
 "library themselves. Not available once an account already syncs books to a "
 "Kobo."
 msgstr ""
-"Akkor alkalmazandó, ha a Saját könyvtárat választod. A felhasználó maga adja"
-" hozzá a könyveket a globális könyvtárból. Nem érhető el, ha a fiók már "
+"Akkor alkalmazandó, ha a Saját könyvtárat választod. A felhasználó maga adja "
+"hozzá a könyveket a globális könyvtárból. Nem érhető el, ha a fiók már "
 "szinkronizál könyveket egy Kobo-ra."
 
 #: cps/spa_strings.py
@@ -13267,8 +13256,8 @@ msgid ""
 "A new update is available. Click on the button below to update to version: "
 "%(version)s"
 msgstr ""
-"Új frissítés érhető el. Kattints az alábbi gombra a frissítéshez a következő"
-" verzióra: %(version)s"
+"Új frissítés érhető el. Kattints az alábbi gombra a frissítéshez a következő "
+"verzióra: %(version)s"
 
 #: cps/updater.py
 msgid "No release information available"
@@ -13518,8 +13507,7 @@ msgstr ""
 msgid ""
 "Oops! Email server is not configured, please contact your administrator."
 msgstr ""
-"Hoppá! Az e-mail szerver nincs beállítva. Kérlek, fordulj a "
-"rendszergazdához!"
+"Hoppá! Az e-mail szerver nincs beállítva. Kérlek, fordulj a rendszergazdához!"
 
 #: cps/web.py
 msgid "Oops! Your Email is not allowed."
@@ -13587,8 +13575,8 @@ msgid ""
 "Authentication successful, but no local account found. Please contact your "
 "administrator to create your account."
 msgstr ""
-"Hitelesítés sikeres, de nem található lokális fiók. Keresd a rendszergazdát,"
-" hogy létrehozzon egy fiókot."
+"Hitelesítés sikeres, de nem található lokális fiók. Keresd a rendszergazdát, "
+"hogy létrehozzon egy fiókot."
 
 #: cps/web.py
 #, python-format
@@ -14589,8 +14577,8 @@ msgid ""
 "The file is parsed in-memory and deleted after the import completes. It is "
 "never stored on the server."
 msgstr ""
-"A fájlt a memóriában dolgozzuk fel, és az importálás után töröljük. Soha nem"
-" tároljuk a szerveren."
+"A fájlt a memóriában dolgozzuk fel, és az importálás után töröljük. Soha nem "
+"tároljuk a szerveren."
 
 #: cps/templates/annotations_import.html cps/templates/kobo_reconcile.html
 msgid "KoboReader.sqlite"
@@ -14641,8 +14629,7 @@ msgstr "bejegyzések érvénytelen könyvpozíciókkal (kihagyva)"
 #: cps/templates/annotations_import.html
 msgid "entries not saved because the import transaction failed"
 msgstr ""
-"bejegyzések nem lettek mentve, mert az importálási tranzakció sikertelen "
-"volt"
+"bejegyzések nem lettek mentve, mert az importálási tranzakció sikertelen volt"
 
 #: cps/templates/annotations_import.html
 msgid "total entries seen"
@@ -15018,8 +15005,7 @@ msgstr "-- Polc választása --"
 #: cps/templates/broadcast_email.html
 msgid ""
 "The email server is not configured yet, so announcements cannot be sent."
-msgstr ""
-"Az e-mail szerver még nincs beállítva, ezért hirdetések nem küldhetők."
+msgstr "Az e-mail szerver még nincs beállítva, ezért hirdetések nem küldhetők."
 
 #: cps/templates/broadcast_email.html
 msgid ""
@@ -15096,8 +15082,8 @@ msgid ""
 "{name} is ready to paste. Tick the value it should go under, then press "
 "Paste on that row."
 msgstr ""
-"A(z) {name} beillesztésre kész. Jelöld be azt az értéket, alá kerüljön, majd"
-" nyomd meg a Beillesztés gombot azon a soron."
+"A(z) {name} beillesztésre kész. Jelöld be azt az értéket, alá kerüljön, majd "
+"nyomd meg a Beillesztés gombot azon a soron."
 
 #: cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -15114,8 +15100,8 @@ msgid ""
 "New value, placed just below {name}. Same level, so the name cannot contain "
 "a dot."
 msgstr ""
-"Új érték, közvetlenül a(z) {name} alá helyezve. Ugyanazon a szinten, ezért a"
-" név nem tartalmazhat pontot."
+"Új érték, közvetlenül a(z) {name} alá helyezve. Ugyanazon a szinten, ezért a "
+"név nem tartalmazhat pontot."
 
 #: cps/templates/cc_value_editor.html
 msgid "This will merge into existing value(s). There is no undo. Continue?"
@@ -15254,8 +15240,8 @@ msgid ""
 "If the problem remains after checking all of the above, restore your Calibre "
 "Database from a backup or create a new one."
 msgstr ""
-"Ha a fenti ellenőrzések után is fennáll a probléma, állítsd vissza a "
-"Calibre-adatbázist egy biztonsági másolatból, vagy hozz létre egy újat."
+"Ha a fenti ellenőrzések után is fennáll a probléma, állítsd vissza a Calibre-"
+"adatbázist egy biztonsági másolatból, vagy hozz létre egy újat."
 
 #: cps/templates/config_db.html
 msgid ""
@@ -15285,11 +15271,20 @@ msgid ""
 "        <a href=\"https://github.com/crocodilestick/Calibre-Web-Automated/"
 "wiki/Configuration#database-configuration\">see here</a>!"
 msgstr ""
-"A NextGen úgy van beállítva, hogy a Calibre-adatbázisod (<code>metadata.db</code> fájl) mindig a <code>/calibre-library</code> valamelyik helyén legyen.\n"
-"        A NextGen indításkor automatikusan megkeresi a docker-compose fájlodban a <code>/calibre-library</code> könyvtárhoz csatolt bármelyik könyvtárban a meglévő Calibre\n"
-"        könyvtárakat/metadata.db fájlokat. Ha csak egy meglévő könyvtárat talál, automatikusan csatlakoztatja; ha többet talál, alapértelmezés szerint\n"
-"        a legnagyobbat csatlakoztatja automatikusan, ha pedig egyet sem talál, automatikusan létrehoz és csatlakoztat egy újat. További részletekért,\n"
-"        <a href=\"https://github.com/crocodilestick/Calibre-Web-Automated/wiki/Configuration#database-configuration\">kattints ide</a>!"
+"A NextGen úgy van beállítva, hogy a Calibre-adatbázisod (<code>metadata.db</"
+"code> fájl) mindig a <code>/calibre-library</code> valamelyik helyén "
+"legyen.\n"
+"        A NextGen indításkor automatikusan megkeresi a docker-compose "
+"fájlodban a <code>/calibre-library</code> könyvtárhoz csatolt bármelyik "
+"könyvtárban a meglévő Calibre\n"
+"        könyvtárakat/metadata.db fájlokat. Ha csak egy meglévő könyvtárat "
+"talál, automatikusan csatlakoztatja; ha többet talál, alapértelmezés "
+"szerint\n"
+"        a legnagyobbat csatlakoztatja automatikusan, ha pedig egyet sem "
+"talál, automatikusan létrehoz és csatlakoztat egy újat. További "
+"részletekért,\n"
+"        <a href=\"https://github.com/crocodilestick/Calibre-Web-Automated/"
+"wiki/Configuration#database-configuration\">kattints ide</a>!"
 
 #: cps/templates/config_db.html
 msgid ""
@@ -15297,8 +15292,8 @@ msgid ""
 "CHANGE THE PATHS IN THE VOLUMES SECTION ON THE RIGHT SIDE OF THE COLONS!</b>"
 msgstr ""
 "Ezért, amikor a NextGen docker-compose fájlját állítod be, <b>NE VÁLTOZTASD "
-"MEG A VOLUMES SZAKASZBAN A KETTŐSPONT JOBB OLDALÁN LÉVŐ ELÉRÉSI "
-"ÚTVONALAKAT!</b>"
+"MEG A VOLUMES SZAKASZBAN A KETTŐSPONT JOBB OLDALÁN LÉVŐ ELÉRÉSI ÚTVONALAKAT!"
+"</b>"
 
 #: cps/templates/config_db.html
 msgid ""
@@ -15310,9 +15305,14 @@ msgid ""
 "        library, use the <b>Separate Book Files from Library Option below "
 "and there, enter the path to the rest of the library</b>"
 msgstr ""
-"Ezek az elérési utak kizárólag a NextGenen belül használatosak, a bal oldalon tetszés szerint megváltoztathatod, hogy hova vannak csatolva, de nincs okod\n"
-"        megváltoztatni a jobb oldali útvonalakat.<br><br>Ha azt szeretnéd, hogy a <code>metadata.db</code> fájl a könyvtárad többi részétől eltérő helyen legyen,\n"
-"        használd az alábbi <b>Könyvfájlok elkülönítése a könyvtártól opciót, és ott add meg a könyvtár többi részének elérési útját</b>"
+"Ezek az elérési utak kizárólag a NextGenen belül használatosak, a bal "
+"oldalon tetszés szerint megváltoztathatod, hogy hova vannak csatolva, de "
+"nincs okod\n"
+"        megváltoztatni a jobb oldali útvonalakat.<br><br>Ha azt szeretnéd, "
+"hogy a <code>metadata.db</code> fájl a könyvtárad többi részétől eltérő "
+"helyen legyen,\n"
+"        használd az alábbi <b>Könyvfájlok elkülönítése a könyvtártól opciót, "
+"és ott add meg a könyvtár többi részének elérési útját</b>"
 
 #: cps/templates/config_db.html
 msgid ""
@@ -15324,8 +15324,11 @@ msgid ""
 "        once you've checked the <b>Separate Book Files from Library</b> "
 "option."
 msgstr ""
-"Például: amennyiben a könyvtár <code>metadata.db</code> fájlja a <code>/calibre-library</code> könyvtáron belül van csatolva, a hozzá tartozó \n"
-"könyvfájlokat tartalmazó könyvtárat akár a <code>/books</code> útvonalra is kötheted, majd a <b>Könyvfájlok elkülönítése a könyvtártól</b> opció bejelölése \n"
+"Például: amennyiben a könyvtár <code>metadata.db</code> fájlja a <code>/"
+"calibre-library</code> könyvtáron belül van csatolva, a hozzá tartozó \n"
+"könyvfájlokat tartalmazó könyvtárat akár a <code>/books</code> útvonalra is "
+"kötheted, majd a <b>Könyvfájlok elkülönítése a könyvtártól</b> opció "
+"bejelölése \n"
 "után a megjelenő mezőben add meg a <code>/books</code> útvonalat."
 
 #: cps/templates/config_db.html
@@ -15385,8 +15388,8 @@ msgid ""
 "Both databases will be automatically backed up in %(path)s before any "
 "destructive action."
 msgstr ""
-"Mindkét adatbázis automatikusan biztonsági másolatra kerül a %(path)s helyre"
-" bármely destruktív művelet előtt."
+"Mindkét adatbázis automatikusan biztonsági másolatra kerül a %(path)s helyre "
+"bármely destruktív művelet előtt."
 
 #: cps/templates/config_db.html
 msgid "A restore log will be saved alongside the backups."
@@ -15519,8 +15522,8 @@ msgid ""
 "The design the cover designer opens on, and the one used for covers "
 "generated automatically."
 msgstr ""
-"Az a dizájn, amellyel a borítótervező megnyílik, és amelyet az automatikusan"
-" generált borítókhoz használ a rendszer."
+"Az a dizájn, amellyel a borítótervező megnyílik, és amelyet az automatikusan "
+"generált borítókhoz használ a rendszer."
 
 #: cps/templates/config_edit.html
 msgid "Design a cover for books that arrive without one"
@@ -15572,8 +15575,8 @@ msgid ""
 "affecting other users. Recovery is via the profile page (Hidden Books link)."
 msgstr ""
 "Új telepítéseknél alapértelmezés szerint bekapcsolt; a frissítések során a "
-"már elmentett választás megmarad. Engedélyezés esetén minden felhasználó kap"
-" egy elrejtési gombot a könyv részletei oldalon, amellyel a könyvet "
+"már elmentett választás megmarad. Engedélyezés esetén minden felhasználó kap "
+"egy elrejtési gombot a könyv részletei oldalon, amellyel a könyvet "
 "eltávolíthatja a saját indexéből/kereséséből/OPDS-éből, más felhasználókat "
 "nem érintve. A visszaállítás a profiloldalon (Rejtett könyvek hivatkozás) "
 "lehetséges."
@@ -15641,8 +15644,8 @@ msgid ""
 msgstr ""
 "Alapértelmezés szerint bekapcsolt. Az ugyanazon olvasó által már nyugtázott "
 "könyvek minden szinkronizálási token formátumnál védettek. A Teljes "
-"szinkronizálás vagy az újra küldés használatával tudod őket szándékosan újra"
-" kézbesíteni."
+"szinkronizálás vagy az újra küldés használatával tudod őket szándékosan újra "
+"kézbesíteni."
 
 #: cps/templates/config_edit.html
 msgid "Server External Port (for port forwarded API calls)"
@@ -15757,8 +15760,8 @@ msgid ""
 msgstr ""
 "Hagyd üresen, ha csak erről a gépről szeretnéd engedélyezni a hitelesítés "
 "nélküli írást. Az itt felsorolt címek bármely hitelesítés nélkül "
-"hozzáadhatnak, szerkeszthetnek és törölhetnek könyveket a könyvtárban, ezért"
-" tartsd őket a lehető legszűkebb körben."
+"hozzáadhatnak, szerkeszthetnek és törölhetnek könyveket a könyvtárban, ezért "
+"tartsd őket a lehető legszűkebb körben."
 
 #: cps/templates/config_edit.html
 msgid "Content Server Username"
@@ -16144,8 +16147,8 @@ msgid ""
 "The secret is never displayed or saved in the application database. Restart "
 "the service after rotating a mounted secret file."
 msgstr ""
-"A titkot soha nem jelenítjük meg, és nem mentjük az alkalmazásadatbázisba. A"
-" csatolt titokfájl cseréje után indítsd újra a szolgáltatást."
+"A titkot soha nem jelenítjük meg, és nem mentjük az alkalmazásadatbázisba. A "
+"csatolt titokfájl cseréje után indítsd újra a szolgáltatást."
 
 #: cps/templates/config_edit.html
 msgid "Field Mapping Configuration"
@@ -16263,8 +16266,8 @@ msgid ""
 "OAuth. Admin group membership still grants admin privileges when OAuth group-"
 "based admin management is enabled. Existing users are not changed."
 msgstr ""
-"Ezek a jogosultságok csak akkor kerülnek alkalmazásra, ha egy új felhasználó"
-" az általános OAuthon keresztül jön létre. Az OAuth-csoportalapú "
+"Ezek a jogosultságok csak akkor kerülnek alkalmazásra, ha egy új felhasználó "
+"az általános OAuthon keresztül jön létre. Az OAuth-csoportalapú "
 "rendszergazdai kezelés engedélyezése esetén a rendszergazdai csoporttagság "
 "továbbra is rendszergazdai jogokat biztosít. A meglévő felhasználók nem "
 "változnak."
@@ -16339,8 +16342,8 @@ msgstr ""
 "Ha engedélyezve van, és pontosan egy OAuth-szolgáltató aktív, a "
 "bejelentkezési oldal megnyitása automatikusan elindítja azt. A ?local=1 "
 "hozzáadásával a bejelentkezési URL-hez a normál bejelentkezési oldal "
-"nyitható meg. Az az oldal csak akkor fogad felhasználónevet és jelszót, ha a"
-" fenti beállítás ki van kapcsolva."
+"nyitható meg. Az az oldal csak akkor fogad felhasználónevet és jelszót, ha a "
+"fenti beállítás ki van kapcsolva."
 
 #: cps/templates/config_edit.html
 msgid "Enable OAuth Group-Based Admin Role Management"
@@ -16563,8 +16566,8 @@ msgid ""
 msgstr ""
 "Ha a projekt támogatási hivatkozásai rejtve vannak, az olvasók ezt a "
 "célcímet használhatják helyettük. Hagyd üresen, ha helyettesítés nélkül "
-"szeretnéd elrejteni a hivatkozásokat. Teljes HTTP- vagy HTTPS-URL-t használj"
-" felhasználónév és jelszó nélkül."
+"szeretnéd elrejteni a hivatkozásokat. Teljes HTTP- vagy HTTPS-URL-t használj "
+"felhasználónév és jelszó nélkül."
 
 #: cps/templates/config_view_edit.html
 msgid "Your support link label"
@@ -16683,8 +16686,8 @@ msgstr "Új felhasználók alapértelmezett látható elemei"
 #: cps/templates/config_view_edit.html
 msgid "Choose which sidebar sections are visible by default for new users."
 msgstr ""
-"Válaszd ki, mely oldalsávszakaszok legyenek alapértelmezetten láthatók az új"
-" felhasználóknál."
+"Válaszd ki, mely oldalsávszakaszok legyenek alapértelmezetten láthatók az új "
+"felhasználóknál."
 
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -16712,8 +16715,7 @@ msgstr "%(count)d könyv kimaradt, mert megváltozott a vizsgálat óta."
 #: cps/templates/cover_flag_repair.html
 #, python-format
 msgid "%(count)d books have a cover file but are marked as having no cover."
-msgstr ""
-"%(count)d könyvnek van borítófájlja, de borító nélkülinek van jelölve."
+msgstr "%(count)d könyvnek van borítófájlja, de borító nélkülinek van jelölve."
 
 #: cps/templates/cover_flag_repair.html
 #, python-format
@@ -16975,8 +16977,8 @@ msgid ""
 msgstr ""
 "A futtatás elindítása után szabadon elhagyhatod az oldalt, és bármikor "
 "visszatérhetsz, hogy ellenőrizd a haladását. Ha meg szeretnéd szakítani a "
-"még futó futtatást, csak nyomd meg a fent lévő Mégse gombot, és a futtatás a"
-" lehető leghamarabb leáll."
+"még futó futtatást, csak nyomd meg a fent lévő Mégse gombot, és a futtatás a "
+"lehető leghamarabb leáll."
 
 #: cps/templates/cwa_cover_enforcer.html
 msgid "Bulk Processing"
@@ -16987,8 +16989,8 @@ msgid ""
 "No current or previous run to display. Press the Start button above to "
 "initiate a run."
 msgstr ""
-"Nincs megjeleníthető jelenlegi vagy korábbi futtatás. A futtatás indításához"
-" nyomd meg a fent lévő Indítás gombot."
+"Nincs megjeleníthető jelenlegi vagy korábbi futtatás. A futtatás indításához "
+"nyomd meg a fent lévő Indítás gombot."
 
 #: cps/templates/cwa_cover_enforcer.html
 msgid "The request failed."
@@ -17244,8 +17246,11 @@ msgid ""
 "        <em>EXCEPT</em> those you have specifically told NextGen to ignore "
 "below."
 msgstr ""
-"Alapértelmezés szerint bekapcsolt; aktív állapotban az összes importált könyv automatikusan az alább megadott célformátumra kerül (alapértelmezés szerint epub) \n"
-"        <em>KIVÉVE</em> azok, amelyeket kifejezetten a NextGen általi figyelmen kívül hagyásra jelöltél alább."
+"Alapértelmezés szerint bekapcsolt; aktív állapotban az összes importált "
+"könyv automatikusan az alább megadott célformátumra kerül (alapértelmezés "
+"szerint epub) \n"
+"        <em>KIVÉVE</em> azok, amelyeket kifejezetten a NextGen általi "
+"figyelmen kívül hagyásra jelöltél alább."
 
 #: cps/templates/cwa_settings.html
 msgid "Enable NextGen Automatic Cover & Metadata Enforcement Service"
@@ -17263,9 +17268,13 @@ msgid ""
 "themselves. This feature currently only supports files in EPUB \n"
 "        or AZW3 format."
 msgstr ""
-"Alapértelmezés szerint bekapcsolt: aktív állapotban, amikor a metaadatokat és/vagy a borítóképet a webes felületen szerkeszted, a NextGen metaadat-érvényesítési szolgáltatás \n"
-"        ezeket a változtatásokat az e-könyvfájlokra is alkalmazza. Az alap CW-ben vagy ha ez a beállítás ki van kapcsolva, a módosítások \n"
-"        csak a webes felületen láthatók, nem magukban az e-könyvfájlokban. Ez a funkció jelenleg csak EPUB \n"
+"Alapértelmezés szerint bekapcsolt: aktív állapotban, amikor a metaadatokat "
+"és/vagy a borítóképet a webes felületen szerkeszted, a NextGen metaadat-"
+"érvényesítési szolgáltatás \n"
+"        ezeket a változtatásokat az e-könyvfájlokra is alkalmazza. Az alap "
+"CW-ben vagy ha ez a beállítás ki van kapcsolva, a módosítások \n"
+"        csak a webes felületen láthatók, nem magukban az e-könyvfájlokban. "
+"Ez a funkció jelenleg csak EPUB \n"
 "        és AZW3 formátumú fájlokat támogat."
 
 #: cps/templates/cwa_settings.html
@@ -17298,8 +17307,11 @@ msgid ""
 "devices and have experienced issues with \n"
 "        file rejections or formatting problems."
 msgstr ""
-"Aktív állapotban a NextGen által feldolgozott összes EPUB-fájl kódolása és egyéb attribútumai ellenőrzésre és javításra kerülnek a lehető legnagyobb \n"
-"        kompatibilitás érdekében az Amazon Send-to-Kindle szolgáltatásával. Ez a funkció különösen hasznos azoknak a felhasználóknak, akik gyakran küldenek EPUB fájlokat a Kindle eszközeikre, és már tapasztaltak \n"
+"Aktív állapotban a NextGen által feldolgozott összes EPUB-fájl kódolása és "
+"egyéb attribútumai ellenőrzésre és javításra kerülnek a lehető legnagyobb \n"
+"        kompatibilitás érdekében az Amazon Send-to-Kindle szolgáltatásával. "
+"Ez a funkció különösen hasznos azoknak a felhasználóknak, akik gyakran "
+"küldenek EPUB fájlokat a Kindle eszközeikre, és már tapasztaltak \n"
 "        fájl-visszautasítást vagy formázási problémákat."
 
 #: cps/templates/cwa_settings.html
@@ -17371,14 +17383,13 @@ msgid ""
 msgstr ""
 "A ComicInfo.xml szabvány szerint a fájlnak az archívum gyökerében kell "
 "lennie; a comicapi (és minden más általunk ismert olvasó) csak ott keresi. "
-"Egyes .cbz kiadványok egy könyvtárral lejjebb csomagolják, így a "
-"cím/sorozat/szerző/kiadó adatok soha nem kerülnek felismerésre. Engedélyezés"
-" esetén az importálás az archívum egy másolatát írja át úgy, hogy a "
-"ComicInfo.xml a gyökérbe kerüljön az importálás előtt — csak akkor, ha a "
-"fájl jelen van, de rossz helyen; a már helyes fájlt nem érinti. Csak zip-"
-"alapú archívumoknál (.cbz) működik; a .cbr/.cb7/.cbt nem zip-tárolók, ezért "
-"változatlanok maradnak. Az eredeti letöltés soha nem módosul, csak az "
-"importált másolat."
+"Egyes .cbz kiadványok egy könyvtárral lejjebb csomagolják, így a cím/sorozat/"
+"szerző/kiadó adatok soha nem kerülnek felismerésre. Engedélyezés esetén az "
+"importálás az archívum egy másolatát írja át úgy, hogy a ComicInfo.xml a "
+"gyökérbe kerüljön az importálás előtt — csak akkor, ha a fájl jelen van, de "
+"rossz helyen; a már helyes fájlt nem érinti. Csak zip-alapú archívumoknál "
+"(.cbz) működik; a .cbr/.cb7/.cbt nem zip-tárolók, ezért változatlanok "
+"maradnak. Az eredeti letöltés soha nem módosul, csak az importált másolat."
 
 #: cps/templates/cwa_settings.html
 msgid "Enable Archived Book Cleanup"
@@ -17511,8 +17522,8 @@ msgid ""
 msgstr ""
 "Aktív állapotban a NextGen automatikusan megkísérli lekérni és alkalmazni a "
 "metaadatokat (cím, szerző, leírás, borító stb.) az újonnan importált "
-"könyvekhez a beállított metaadat-szolgáltatói hierarchia szerint. Ez javítja"
-" a könyvinformációk minőségét, különösen a hiányos vagy rossz metaadatokkal "
+"könyvekhez a beállított metaadat-szolgáltatói hierarchia szerint. Ez javítja "
+"a könyvinformációk minőségét, különösen a hiányos vagy rossz metaadatokkal "
 "rendelkező könyveknél."
 
 #: cps/templates/cwa_settings.html
@@ -17529,8 +17540,8 @@ msgstr ""
 "Engedélyezés esetén a lekérdezett metaadatok csak a könyvből hiányzó "
 "adatokat pótolják (például az üres leírást, a hiányzó sorozatot vagy "
 "borítót), és új címkéket adnak hozzá, de soha nem írják felül a könyv "
-"meglévő adatait. Letiltás esetén a lekérdezett metaadatok változtatás nélkül"
-" felülírják a meglévő adatokat az előnyben részesített szolgáltatótól."
+"meglévő adatait. Letiltás esetén a lekérdezett metaadatok változtatás nélkül "
+"felülírják a meglévő adatokat az előnyben részesített szolgáltatótól."
 
 #: cps/templates/cwa_settings.html
 msgid "Metadata Fields to Update"
@@ -17856,8 +17867,7 @@ msgid ""
 "When active, you will receive notifications in the Web UI when a new version "
 "of NextGen is released"
 msgstr ""
-"Ha aktív, értesítést kapsz a Web UI-ban, amikor új NextGen verzió jelenik "
-"meg"
+"Ha aktív, értesítést kapsz a Web UI-ban, amikor új NextGen verzió jelenik meg"
 
 #: cps/templates/cwa_settings.html
 msgid "Automatic updates"
@@ -17881,9 +17891,9 @@ msgid ""
 "Add these two services to your docker-compose file and run \"docker compose "
 "up -d\". After that you stay up to date automatically — no button to press."
 msgstr ""
-"Addd hozzá ezt a két szolgáltatást a docker-compose fájlodhoz, és futtasd le"
-" a \"docker compose up -d\" parancsot. Utána automatikusan naprakész maradsz"
-" — nem kell semmilyen gombot megnyomnod."
+"Addd hozzá ezt a két szolgáltatást a docker-compose fájlodhoz, és futtasd le "
+"a \"docker compose up -d\" parancsot. Utána automatikusan naprakész maradsz "
+"— nem kell semmilyen gombot megnyomnod."
 
 #: cps/templates/cwa_settings.html cps/templates/update_now_modal.html
 #: cps/templates/user_edit.html
@@ -17896,9 +17906,9 @@ msgid ""
 "interval checks once a day; \"cleanup\" removes the old image after each "
 "update."
 msgstr ""
-"A címke azt jelenti, hogy a Watchtower csak a Calibre-Web NextGent érinti. A"
-" 86400-as intervallum napi egyszeri ellenőrzést jelent; a \"cleanup\" minden"
-" frissítés után eltávolítja a régi image-t."
+"A címke azt jelenti, hogy a Watchtower csak a Calibre-Web NextGent érinti. A "
+"86400-as intervallum napi egyszeri ellenőrzést jelent; a \"cleanup\" minden "
+"frissítés után eltávolítja a régi image-t."
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -17994,8 +18004,8 @@ msgid ""
 "minimises disk space usage."
 msgstr ""
 "Ha aktív, minden nap közvetlenül éjfél előtt a cwa-auto-zipper szolgáltatás "
-"ZIP-archívumokat készít az adott napon mentésbe került konvertált, importált"
-" és sikertelen fájlokból. Ez rendben tartja a mentési alkönyvtárakat, és "
+"ZIP-archívumokat készít az adott napon mentésbe került konvertált, importált "
+"és sikertelen fájlokból. Ez rendben tartja a mentési alkönyvtárakat, és "
 "minimálisra csökkenti a lemezterület-használatot."
 
 #: cps/templates/cwa_settings.html
@@ -18036,8 +18046,8 @@ msgid ""
 "The formats selected here will be ignored by NextGen's Auto-Conversion "
 "feature when it's active, meaning they will be imported as is."
 msgstr ""
-"Az itt kiválasztott formátumokat a NextGen automatikus konverziója figyelmen"
-" kívül hagyja, amíg aktív, vagyis változtatás nélkül kerülnek importálásra."
+"Az itt kiválasztott formátumokat a NextGen automatikus konverziója figyelmen "
+"kívül hagyja, amíg aktív, vagyis változtatás nélkül kerülnek importálásra."
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Convert - Retained Formats"
@@ -18051,8 +18061,8 @@ msgid ""
 "Note that the target format is always retained."
 msgstr ""
 "Az itt kiválasztott formátumok mindig hozzáadásra kerülnek a könyvtárhoz, "
-"még akkor is, ha a célformátumra konvertálták őket. Ha a formátum szerepel a"
-" \"NextGen Auto-Ingest - Ignored Formats\" listában, akkor nem kerül "
+"még akkor is, ha a célformátumra konvertálták őket. Ha a formátum szerepel a "
+"\"NextGen Auto-Ingest - Ignored Formats\" listában, akkor nem kerül "
 "importálásra. A célformátumot mindenképpen megőrizzük."
 
 #: cps/templates/cwa_settings.html
@@ -19669,8 +19679,8 @@ msgid ""
 "Upload this user's KoboReader.sqlite to find device books whose UUID no "
 "longer exists in this library."
 msgstr ""
-"Töltsd fel a felhasználó KoboReader.sqlite fájlját, hogy megtaláld azokat az"
-" eszközön lévő könyveket, amelyek UUID-je már nem szerepel a könyvtárban."
+"Töltsd fel a felhasználó KoboReader.sqlite fájlját, hogy megtaláld azokat az "
+"eszközön lévő könyveket, amelyek UUID-je már nem szerepel a könyvtárban."
 
 #: cps/templates/kobo_reconcile.html
 msgid ""
@@ -19687,26 +19697,26 @@ msgid ""
 "this server delivered a book."
 msgstr ""
 "Nem állt rendelkezésre valódi Kobo Store vásárlás az ellenőrzéshez. A Kobo "
-"Store-ból származó könyvek megjelenhetnek az előnézetben, és a megjelenített"
-" adatok nem bizonyítják, hogy ez a kiszolgáló küldte volna a könyvet."
+"Store-ból származó könyvek megjelenhetnek az előnézetben, és a megjelenített "
+"adatok nem bizonyítják, hogy ez a kiszolgáló küldte volna a könyvet."
 
 #: cps/templates/kobo_reconcile.html
 msgid ""
 "Select only books you know came from this server. Selecting a book schedules "
 "its device copy for archival on the next sync."
 msgstr ""
-"Csak olyan könyveket jelölj ki, amelyekről tudod, hogy erről a kiszolgálóról"
-" származnak. A kijelölés az eszközön lévő másolat következő "
-"szinkronizáláskor történő archiválását ütemezi."
+"Csak olyan könyveket jelölj ki, amelyekről tudod, hogy erről a kiszolgálóról "
+"származnak. A kijelölés az eszközön lévő másolat következő szinkronizáláskor "
+"történő archiválását ütemezi."
 
 #: cps/templates/kobo_reconcile.html
 msgid ""
 "Recorded sync means this server retained a UUID-bearing delivery record. No "
 "does not prove the book was never delivered by an older version."
 msgstr ""
-"A rögzített szinkronizálás azt jelenti, hogy a kiszolgáló megőrzött egy "
-"UUID-t tartalmazó kézbesítési rekordot. A „Nem” nem bizonyítja, hogy a "
-"könyvet egy régebbi verzió nem kézbesítette."
+"A rögzített szinkronizálás azt jelenti, hogy a kiszolgáló megőrzött egy UUID-"
+"t tartalmazó kézbesítési rekordot. A „Nem” nem bizonyítja, hogy a könyvet "
+"egy régebbi verzió nem kézbesítette."
 
 #: cps/templates/kobo_reconcile.html
 msgid "The uploaded database is deleted as soon as the preview is built."
@@ -19848,8 +19858,8 @@ msgstr "NextGen beállítások megnyitása"
 #: cps/templates/kosync_plugin.html
 msgid "Download is available after enabling KOReader Sync in NextGen Settings."
 msgstr ""
-"A letöltés a KOReader Sync NextGen beállításokban történő engedélyezése után"
-" érhető el."
+"A letöltés a KOReader Sync NextGen beállításokban történő engedélyezése után "
+"érhető el."
 
 #: cps/templates/layout.html cps/templates/login.html
 msgid "Home"
@@ -20715,9 +20725,9 @@ msgid ""
 "your library, settings and reading progress are safe — they live in your "
 "mounted volumes, not in the container."
 msgstr ""
-"A frissítés letölti az új image-t, és újra létrehozza a konténert. Ez gyors,"
-" és a könyvtárad, a beállításaid és az olvasási haladásod biztonságban "
-"vannak — a csatlakoztatott köteteken, nem a konténerben tárolódnak."
+"A frissítés letölti az új image-t, és újra létrehozza a konténert. Ez gyors, "
+"és a könyvtárad, a beállításaid és az olvasási haladásod biztonságban vannak "
+"— a csatlakoztatott köteteken, nem a konténerben tárolódnak."
 
 #: cps/templates/update_now_modal.html
 msgid "How do you run Calibre-Web NextGen?"
@@ -21019,8 +21029,8 @@ msgid ""
 "browse role. Not available for an account that already syncs books to a Kobo."
 msgstr ""
 "Csak akkor érvényes, ha fent a Saját könyvtárat választod. A felhasználó "
-"könyvek nélkül kezd, és a globális könyvtárból válogat, ezért szüksége van a"
-" globális böngészési szerepkörre. Nem érhető el olyan fióknál, amely már "
+"könyvek nélkül kezd, és a globális könyvtárból válogat, ezért szüksége van a "
+"globális böngészési szerepkörre. Nem érhető el olyan fióknál, amely már "
 "szinkronizál könyveket egy Kobra."
 
 #: cps/templates/user_edit.html

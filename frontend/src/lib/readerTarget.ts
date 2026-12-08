@@ -5,8 +5,7 @@ export const SERVER_READABLE_FORMATS = [
 ] as const;
 const SERVER_READABLE = new Set<string>(SERVER_READABLE_FORMATS);
 
-// EPUB and KEPUB share one SPA reader route, so a book holding both gets a
-// single entry. EPUB is the label when both exist.
+// The SPA reader defaults to EPUB when a book has both archive formats.
 const SPA_READABLE_ORDER = ['epub', 'kepub'] as const;
 
 export interface ReadTarget {
@@ -33,6 +32,9 @@ export function getReadTargets(
   const targets: ReadTarget[] = [];
   const spaFormat = SPA_READABLE_ORDER.find((format) => normalized.includes(format));
   if (spaFormat) targets.push({ format: spaFormat, href: `/read/${id}` });
+  if (spaFormat === 'epub' && normalized.includes('kepub')) {
+    targets.push({ format: 'kepub', href: `/read/${id}?format=kepub` });
+  }
   for (const format of normalized) {
     if (!SERVER_READABLE.has(format)) continue;
     if (targets.some((target) => target.format === format)) continue;

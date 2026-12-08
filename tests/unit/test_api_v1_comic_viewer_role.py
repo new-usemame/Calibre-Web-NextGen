@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The SPA comic byte paths obey the same viewer role as /show and /read."""
+from io import BytesIO
+from tarfile import TarInfo, open as open_tar
 from types import SimpleNamespace
 from zipfile import ZipFile
 from unittest.mock import patch
@@ -51,10 +53,13 @@ def test_comic_content_uses_viewer_not_download_role(
 def test_comic_metadata_and_images_use_the_selected_archive(tmp_path, monkeypatch):
     from cps.api import comic
 
-    for suffix, images in (("cbz", [b"cbz page"]), ("cbt", [b"cbt first", b"cbt second"])):
-        with ZipFile(tmp_path / f"comic.{suffix}", "w") as archive:
-            for number, image in enumerate(images, 1):
-                archive.writestr(f"{number}.jpg", image)
+    with ZipFile(tmp_path / "comic.cbz", "w") as archive:
+        archive.writestr("1.jpg", b"cbz page")
+    with open_tar(tmp_path / "comic.cbt", "w") as archive:
+        for number, image in enumerate((b"cbt first", b"cbt second"), 1):
+            member = TarInfo(f"{number}.jpg")
+            member.size = len(image)
+            archive.addfile(member, BytesIO(image))
 
     book = SimpleNamespace(path="", data=[
         SimpleNamespace(format="CBZ", name="comic"),

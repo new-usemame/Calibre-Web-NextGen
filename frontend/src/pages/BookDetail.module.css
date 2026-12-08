@@ -380,8 +380,12 @@
    (the Menu trigger) joins it as one pill. Shown only when a book has more
    than one readable format. */
 .readSplit {
-  display: inline-flex;
-  align-items: stretch;
+  display: inline-grid;
+  grid-template-columns: auto auto;
+}
+
+.actionsGroup:has(.readSplit) {
+  align-items: flex-start;
 }
 
 .readSplitMain {
@@ -415,43 +419,6 @@
 }
 
 .readSplitToggle:focus-visible {
-  outline: 2px solid var(--accent-ring);
-  outline-offset: 2px;
-}
-
-.lookupSplit {
-  display: inline-flex;
-  align-items: stretch;
-}
-
-.lookupSplit .lookupSplitMain {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-  border-right: 0;
-}
-
-.lookupSplitToggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  align-self: stretch;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 0 var(--r-md) var(--r-md) 0;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-}
-
-.lookupSplitToggle:hover,
-.lookupSplitToggle[aria-expanded='true'] {
-  background: var(--surface-2);
-  border-color: var(--border-strong);
-}
-
-.lookupSplitToggle:focus-visible {
   outline: 2px solid var(--accent-ring);
   outline-offset: 2px;
 }
@@ -759,6 +726,7 @@
      24px floor with margin; labels shrink one step. */
   .actions,
   .actionsGroup { gap: var(--sp-2); }
+  .actionsGroup:has(.readSplit) { column-gap: var(--sp-1); }
   .actionPrimary,
   .actionSecondary,
   .readToggleActive,

@@ -3,12 +3,13 @@
 """Comic page-extraction endpoints for /api/v1 — let the native React comic
 reader show CBZ/CBR/CBT pages as plain <img>s without a client-side archive lib.
 
-Pages are extracted server-side (zipfile for CBZ/CBT, rarfile+unrar for CBR) and
+Pages are extracted server-side (zipfile for CBZ, tarfile for CBT, rarfile+unrar for CBR) and
 served one image at a time, natural-sorted by filename.
 """
 import io
 import os
 import re
+import tarfile
 import zipfile
 
 from flask import jsonify, send_file, abort, request
@@ -36,7 +37,8 @@ def _comic_file(book_id, requested_format):
         requested_format = requested_format.lower()
         if requested_format not in _COMIC_FORMATS:
             return None, None
-    book = calibre_db.get_filtered_book(book_id, allow_public_shelf_books=True)
+    book = calibre_db.get_filtered_book(
+        book_id, allow_show_hidden=True, allow_public_shelf_books=True)
     if not book:
         return None, None
     for d in (getattr(book, "data", None) or []):
@@ -47,10 +49,19 @@ def _comic_file(book_id, requested_format):
     return None, None
 
 
+def _is_zip_comic(path, fmt):
+    # Older installs could read ZIP archives catalogued with a .cbt extension.
+    return fmt == "cbz" or (fmt == "cbt" and zipfile.is_zipfile(path))
+
+
 def _list_pages(path, fmt):
-    if fmt in ("cbz", "cbt"):
+    if _is_zip_comic(path, fmt):
         with zipfile.ZipFile(path) as z:
             names = [n for n in z.namelist() if n.lower().endswith(_IMG_EXT)]
+    elif fmt == "cbt":
+        with tarfile.open(path) as archive:
+            names = [member.name for member in archive.getmembers()
+                     if member.isfile() and member.name.lower().endswith(_IMG_EXT)]
     elif fmt == "cbr":
         import rarfile  # server ships unrar
         with rarfile.RarFile(path) as r:
@@ -62,9 +73,16 @@ def _list_pages(path, fmt):
 
 
 def _read_entry(path, fmt, name):
-    if fmt in ("cbz", "cbt"):
+    if _is_zip_comic(path, fmt):
         with zipfile.ZipFile(path) as z:
             return z.read(name)
+    if fmt == "cbt":
+        with tarfile.open(path) as archive:
+            member = archive.getmember(name)
+            if not member.isfile():
+                raise ValueError("Comic page is not a regular file")
+            with archive.extractfile(member) as entry:
+                return entry.read()
     import rarfile
     with rarfile.RarFile(path) as r:
         return r.read(name)

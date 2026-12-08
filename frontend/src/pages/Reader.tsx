@@ -356,10 +356,12 @@ export function Reader({ id }: { id: string }) {
   const t = useT();
   const announce = useAnnouncer();
   const search = useSearch();
-  const lookupMode = new URLSearchParams(search).get('lookup') === '1';
+  const params = new URLSearchParams(search);
+  const lookupMode = params.get('lookup') === '1';
+  const requestedKepub = params.get('format') === 'kepub';
   const lookupModeRef = useRef(lookupMode);
   lookupModeRef.current = lookupMode;
-  const requestedSource = new URLSearchParams(search).get('source');
+  const requestedSource = params.get('source');
   const [placesOpen, setPlacesOpen] = useState(false);
   const { data: book, isLoading, error } = useBook(id);
   const { data: savedBookmark, isFetched: isBookmarkFetched } = useBookmark(id, 'epub');
@@ -617,7 +619,10 @@ export function Reader({ id }: { id: string }) {
   const composerRef = useRef(composer);
   composerRef.current = composer;
 
-  const epubFormat = book?.formats.find((f) => f.format.toLowerCase() === 'epub');
+  const kepubFormat = book?.formats.find((f) => f.format.toLowerCase() === 'kepub');
+  const epubFormat = requestedKepub
+    ? kepubFormat
+    : (book?.formats.find((f) => f.format.toLowerCase() === 'epub') ?? kepubFormat);
   const epubContentUrl = epubFormat
     ? withLookupMode(getReaderContentUrl(id, epubFormat.format, epubFormat.content_url), lookupMode)
     : null;

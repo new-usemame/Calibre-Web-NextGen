@@ -22054,6 +22054,3 @@ msgstr "Toon gelezen/niet gelezen selectie"
 
 msgid "Choose a format to read"
 msgstr "Een leesformaat kiezen"
-
-msgid "Choose a format to open without saving progress"
-msgstr "Een formaat kiezen om te openen zonder leesvoortgang op te slaan"

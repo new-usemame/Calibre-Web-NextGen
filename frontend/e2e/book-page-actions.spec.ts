@@ -597,3 +597,54 @@ test('a short description never shows the clamp control', async ({ page }) => {
   await expect(page.getByTestId('book-description')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('button', { name: /Show (more|less)/ })).toHaveCount(0);
 });
+
+test('the format picker opens the selected reader and keeps the single-format shortcut', async ({ page, isMobile }) => {
+  await page.goto('/app/');
+  const id = await firstBookWithFormats(page);
+  test.skip(id === null, 'requires a seeded book');
+
+  let useMultipleFormats = true;
+  await page.route(`**/api/v1/books/${id}`, async (route) => {
+    const detail = await fetchJsonSafe(route);
+    if (!detail) return;
+    const formats = [
+      { format: 'EPUB', read_url: `/read/${id}/epub` },
+      { format: 'PDF', read_url: `/read/${id}/pdf` },
+    ];
+    await route.fulfill({
+      response: detail.response,
+      json: { ...detail.body, formats: useMultipleFormats ? formats : formats.slice(0, 1) },
+    });
+  });
+  await page.route(`**/read/${id}/pdf`, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<p>PDF viewer</p>' }),
+  );
+
+  await page.goto(`/app/book/${id}`);
+  const readNow = page.getByRole('link', { name: 'Read now' });
+  const picker = page.getByRole('button', { name: 'Choose a format to read' });
+  const pdf = page.getByRole('menuitem', { name: 'PDF' });
+  await expect(readNow).toHaveAttribute('href', new RegExp(`/read/${id}$`));
+
+  if (isMobile) {
+    await picker.tap();
+    await pdf.tap();
+  } else {
+    await picker.focus();
+    await picker.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'EPUB' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeFocused();
+    await expect(pdf).toHaveCount(0);
+    await picker.press('ArrowUp');
+    await expect(pdf).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page).toHaveURL(new RegExp(`/view/${id}/pdf$`));
+  await expect(page.frameLocator('iframe[title="PDF reader"]').getByText('PDF viewer')).toBeVisible();
+
+  useMultipleFormats = false;
+  await page.goto(`/app/book/${id}`);
+  await expect(readNow).toHaveAttribute('href', new RegExp(`/read/${id}$`));
+  await expect(picker).toHaveCount(0);
+});

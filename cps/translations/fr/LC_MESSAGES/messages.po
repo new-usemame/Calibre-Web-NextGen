@@ -23062,6 +23062,3 @@ msgstr "Afficher la section Lu / Non lu"
 
 msgid "Choose a format to read"
 msgstr "Choisir un format de lecture"
-
-msgid "Choose a format to open without saving progress"
-msgstr "Choisir un format à ouvrir sans enregistrer la progression"

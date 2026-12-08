@@ -124,9 +124,10 @@ describe('getReadTargets lists every in-browser read target, default first', () 
     ]);
   });
 
-  test('a book with both EPUB and KEPUB gets a single SPA entry', () => {
+  test('a book with EPUB and KEPUB can open either, with EPUB as the default', () => {
     assert.deepEqual(getReadTargets(7, ['kepub', 'epub'], true), [
       { format: 'epub', href: '/read/7' },
+      { format: 'kepub', href: '/read/7?format=kepub' },
     ]);
   });
 

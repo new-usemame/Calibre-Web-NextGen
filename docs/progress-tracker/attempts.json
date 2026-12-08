@@ -11172,21 +11172,6 @@
  },
  {
   "date": "2026-10-18",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2583",
-  "title": "Make LDAP login an optional extra (#2342)",
-  "person": "theluckystrike",
-  "delivered_via": [
-   "closed"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "pr#2583@2026-10-18T08:40:22Z"
- },
- {
-  "date": "2026-10-18",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/2603",
   "title": "Kobo: keep device-form reading positions instead of re-placing them every sync",
   "person": "johan-autohome",
@@ -14120,5 +14105,65 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#3095@2026-12-05T00:49:22Z"
+ },
+ {
+  "date": "2026-12-08",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3029",
+  "title": "[bug] Consistent Classic UI and React SPA interface.",
+  "person": "Rol3333",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3029@2026-12-08T15:02:29Z"
+ },
+ {
+  "date": "2026-12-08",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3040",
+  "title": "[bug] Windows compatibility: os.fchmod() is not available on Windows",
+  "person": "Rol3333",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3040@2026-12-08T15:35:02Z"
+ },
+ {
+  "date": "2026-12-08",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3063",
+  "title": "Update hungarian translations",
+  "person": "droM4X",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3063@2026-12-08T05:37:46Z"
+ },
+ {
+  "date": "2026-12-08",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3079",
+  "title": "Feat/read split dropdown",
+  "person": "HalbardHobby",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3079@2026-12-08T13:01:54Z"
  }
 ]

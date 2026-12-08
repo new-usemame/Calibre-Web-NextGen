@@ -16,6 +16,31 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.79] - 2026-12-08
+
+### Added
+
+- **The user can now select the format to read:** In the book details page, the user can now select which format to use when selecting "Read Now". (#3072)
+
+### Changed
+
+- **Updated Hungarian translations.** This includes library management, device setup and annotation import. Thanks to @droM4X for the catalog update.
+
+- **Discover starts with the next unread book in a series.** It picks the earliest unread volume you can see in your selected source, even when earlier volumes are missing.
+
+- **calibrewebnextgen.com is now a proper home page.** It explains what this
+  build is, how it relates to Calibre-Web and CWA, and who it is for, shows the
+  compose file to get started, and links straight into the documentation.
+
+- **Faster checks on pull requests.** The browser test suite now runs on
+  frontend pull requests, release tags and on demand rather than on every push
+  to main, and it retries a failed test once instead of twice. A slow audit of which CI job
+  runs each test now runs on main and release tags instead of every pull request.
+
+### Fixed
+
+- **Library stays in the Classic interface when opened from its sidebar.** The link opens the Classic book listing. (#3029)
+
 ## [v4.1.78] - 2026-12-07
 
 ### Added

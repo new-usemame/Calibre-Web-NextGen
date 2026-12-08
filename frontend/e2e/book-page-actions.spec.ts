@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import type { BookFormat } from '../src/lib/api';
 import { collectPageErrors, assertNoPageErrors, assertNoHorizontalOverflow, fetchJsonSafe } from './utils';
 
 /*
@@ -607,10 +608,13 @@ test('the format picker opens the selected reader and keeps the single-format sh
   await page.route(`**/api/v1/books/${id}`, async (route) => {
     const detail = await fetchJsonSafe(route);
     if (!detail) return;
-    const formats = [
-      { format: 'EPUB', read_url: `/read/${id}/epub` },
-      { format: 'PDF', read_url: `/read/${id}/pdf` },
-    ];
+    const formats = ['EPUB', 'PDF'].map((format): BookFormat => ({
+      format,
+      size_bytes: 1024,
+      download_url: `/download/${id}/${format.toLowerCase()}`,
+      read_url: `/read/${id}/${format.toLowerCase()}`,
+      content_url: `/show/${id}/${format.toLowerCase()}`,
+    }));
     await route.fulfill({
       response: detail.response,
       json: { ...detail.body, formats: useMultipleFormats ? formats : formats.slice(0, 1) },

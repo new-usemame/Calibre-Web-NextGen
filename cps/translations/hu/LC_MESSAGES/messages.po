@@ -1132,8 +1132,9 @@ msgid ""
 "Restore complete. Backups and restore log saved to %(dir)s. All book-linked "
 "data was reset."
 msgstr ""
-"Visszaállítás sikeres. Biztonsági mentések és naplófájlok elkészültek: "
-"%(dir)s. Minden könyvhöz kapcsolódó adat visszaállítva."
+"Visszaállítás sikeres. A biztonsági mentések és a helyreállítási napló "
+"helye: %(dir)s. Az alkalmazás adatbázisából minden könyvhöz kapcsolódó adat "
+"törlődött."
 
 #: cps/annotations.py cps/templates/annotations_import.html
 msgid "Import Kobo annotations"
@@ -6419,8 +6420,8 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Connect this device and use Sync now in KOReader."
 msgstr ""
-"Csatlakoztasd ezt az eszközt, majd a KOReaderben használd a Szinkronizálás "
-"most lehetőséget."
+"Csatlakoztasd ezt az eszközt, majd válaszd a Sync now lehetőséget a "
+"KOReaderben."
 
 #: cps/spa_strings.py
 msgid "Connection changed. Reload its settings before saving."
@@ -14601,11 +14602,11 @@ msgstr "Importálási összefoglaló"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
-msgstr "új annotációk importálva"
+msgstr "új annotáció importálva"
 
 #: cps/templates/annotations_import.html
 msgid "existing annotations updated from a newer device copy"
-msgstr "meglévő jegyzetek frissítve az eszközön lévő újabb változatból"
+msgstr "meglévő annotáció frissítve az eszközön lévő újabb példányból"
 
 #: cps/templates/annotations_import.html
 msgid "already imported (skipped)"

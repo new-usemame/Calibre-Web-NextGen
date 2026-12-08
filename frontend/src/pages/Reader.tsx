@@ -388,7 +388,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
   const requestedSource = params.get('source');
   const [placesOpen, setPlacesOpen] = useState(false);
   const { data: book, error } = bookQuery;
-  const { data: savedBookmark, isFetched: isBookmarkFetched } = useBookmark(id, archiveFormat);
+  const { data: savedBookmark, isFetchedAfterMount: isBookmarkFetched } = useBookmark(id, archiveFormat);
   const { data: settingsData, isFetched: isSettingsFetched } = useReaderSettings();
   const { data: fontCatalog, isFetched: isFontsFetched, error: fontsError } = useReaderFonts();
   const saveBookmark = useSaveBookmark(id);
@@ -648,6 +648,11 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
     ? withLookupMode(getReaderContentUrl(id, epubFormat.format, epubFormat.content_url), lookupMode)
     : null;
 
+  // Legacy CFIs without a fingerprint cannot identify an edition in a
+  // mixed EPUB/KEPUB record. They remain usable for single-format EPUB books.
+  const canUseUnboundCfi = archiveFormat === 'epub' &&
+    !book?.formats.some((file) => file.format.toLowerCase() === 'kepub');
+
   const openReadingSource = useCallback(async (source: ReadingSource) => {
     const archive = archiveRef.current;
     const epubBook = bookRef.current;
@@ -670,9 +675,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
             epub_sha256: hint.epub_sha256,
           }, archive, async cfi => epubBook.getRange(cfi));
           target = validated?.cfi;
-        } else if (await epubBook.getRange(hint.cfi)) {
-          // Browser CFIs are written against the EPUB currently served by this
-          // book id. Still resolve the range before trusting an old bookmark.
+        } else if (canUseUnboundCfi && await epubBook.getRange(hint.cfi)) {
           target = hint.cfi;
         }
       }
@@ -719,7 +722,7 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
     } finally {
       setOpeningSource(null);
     }
-  }, [announce, t]);
+  }, [canUseUnboundCfi, announce, t]);
 
   // C10: the TOC drawer and highlight popovers are overlays — trap focus while
   // open, restore on close, Escape closes (hooks run unconditionally every render).
@@ -2456,7 +2459,8 @@ function ReaderSession({ id, archiveFormat, search, bookQuery }: {
                       </div>
                       <div className={styles.placeTags}>
                         {source.observation !== 'resolved' && <span>{t('Last reported')}</span>}
-                        <span>{source.resume.exact ? t('Exact place') : t('Approximate')}</span>
+                        <span>{source.resume.exact && (source.resume.epub_sha256 || canUseUnboundCfi)
+                          ? t('Exact place') : t('Approximate')}</span>
                         {source.provenance === 'unknown' && <span>{t('Source not recorded')}</span>}
                         {source.edition?.match === 'different' && <span>{t('Different edition')}</span>}
                       </div>

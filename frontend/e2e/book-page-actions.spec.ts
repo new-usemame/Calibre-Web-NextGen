@@ -154,11 +154,14 @@ test('the personal-library action row leads with editing and keeps private remov
         icon: node.querySelector('svg')?.getAttribute('class') ?? '',
       })),
   );
-  expect(visibleActions.slice(0, 8).map((action) => action.name)).toEqual([
-    'Read now', 'Open without saving progress', 'Send to e-reader', 'Edit metadata', 'Add to shelf',
+  const expectedOrder = [
+    'Read now',
+    ...(await actions.getByTestId('read-format-menu').count() ? ['Choose a format to read'] : []),
+    'Open without saving progress', 'Send to e-reader', 'Edit metadata', 'Add to shelf',
     expect.stringMatching(/^(Add to favorites|Remove from favorites)$/),
     'Remove from my library', 'Settings',
-  ]);
+  ];
+  expect(visibleActions.slice(0, expectedOrder.length).map((action) => action.name)).toEqual(expectedOrder);
 
   const remove = actions.getByRole('button', { name: 'Remove from my library' });
   await expect(remove).toHaveAttribute('title', 'Remove from my library');

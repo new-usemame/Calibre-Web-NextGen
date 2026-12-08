@@ -51,7 +51,8 @@
         if (data.truncated) paragraph(text("truncated"));
         data.candidates.forEach(function (candidate) {
           var entry = document.createElement("div"); entry.className = "file-isbn-candidate";
-          var number = document.createElement("strong"); number.textContent = candidate.isbn + " · " + candidate.format; entry.appendChild(number);
+          var kind = candidate.type === "isbn10" ? "ISBN-10" : candidate.type === "isbn13" ? "ISBN-13" : "";
+          var number = document.createElement("strong"); number.textContent = candidate.isbn + " · " + candidate.format + (kind ? " · " + kind : ""); entry.appendChild(number);
           paragraph(candidate.context, entry).dir = "auto";
           var use = document.createElement("button"); use.type = "button"; use.className = "btn btn-default";
           use.textContent = text("use", candidate.isbn, "isbn");

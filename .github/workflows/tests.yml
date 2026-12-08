@@ -232,6 +232,48 @@ jobs:
             })
 
   # ============================================================================
+  # JOB 1a: ISBN Extraction (Windows)
+  # Runs on: Every push, every PR
+  # Purpose: The parser's Windows Job Object path cannot be exercised on Linux.
+  #   This is the only job that proves memory/CPU/child-process limits and
+  #   handle hygiene on a real Windows runner.
+  # ============================================================================
+  isbn-windows:
+    name: ISBN Extraction (Windows)
+    runs-on: windows-latest
+    # ci-time-budget: keep 25m; a cold Windows dependency install dominates the
+    # run and this lane has no samples yet. Revisit after a week of main runs.
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # 3.12 rather than 3.13: faust-cchardet<2.1.20 (pinned for the app's
+      # API use) has no cp313 Windows wheel, so a 3.13 lane would fall back to
+      # an sdist build unrelated to this feature. The Job Object code is
+      # version-independent.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      # Deliberately run from a venv: the venv python.exe redirector nests its
+      # own Job Object, which is the R3 case that exposed the wrong-job
+      # attestation bug. A system-Python install would not exercise it.
+      - name: Create virtual environment and install dependencies
+        run: |
+          python -m venv .venv-ci
+          .\.venv-ci\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv-ci\Scripts\python.exe -m pip install -e ".[dev]"
+
+      - name: Run ISBN extraction tests
+        run: |
+          .\.venv-ci\Scripts\python.exe -m pytest tests/unit/test_isbn_validators.py tests/unit/test_file_isbn_extract.py tests/unit/test_isbn_platform_windows.py -q -p no:cacheprovider --timeout=30
+
+  # ============================================================================
   # JOB 1b: Frontend Build (SPA bundle)
   # Runs on: Every push, every PR
   # Duration: ~1 minute
@@ -1129,7 +1171,7 @@ jobs:
   test-summary:
     name: Test Suite Summary
     runs-on: ubuntu-latest
-    needs: [fast-tests, frontend-build, impact-map, integration-tests, e2e-tests, changed_paths]
+    needs: [fast-tests, isbn-windows, frontend-build, impact-map, integration-tests, e2e-tests, changed_paths]
     if: always()
 
     # The unified gate that branch protection requires. auto-merge.yml
@@ -1162,6 +1204,7 @@ jobs:
           IS_MAIN_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: |
           echo "Fast Tests:        ${{ needs.fast-tests.result }}"
+          echo "ISBN (Windows):    ${{ needs.isbn-windows.result }}"
           echo "Frontend Build:    ${{ needs.frontend-build.result }}"
           echo "Impact map:        ${{ needs.impact-map.result }}"
           echo "Integration Tests: ${{ needs.integration-tests.result }}"
@@ -1193,6 +1236,15 @@ jobs:
           if [[ "${{ needs.fast-tests.result }}" != "success" ]]; then
             echo "❌ Fast tests did not succeed"
             echo "   Actual result: ${{ needs.fast-tests.result }}"
+            exit 1
+          fi
+
+          # The Windows Job Object path only exists on Windows; without this
+          # lane the parser's memory/CPU/child-process limits are unproven.
+          # It carries no `if:`, so a skip or cancellation is a real hole.
+          if [[ "${{ needs.isbn-windows.result }}" != "success" ]]; then
+            echo "❌ Windows ISBN extraction tests did not succeed"
+            echo "   Actual result: ${{ needs.isbn-windows.result }}"
             exit 1
           fi
 

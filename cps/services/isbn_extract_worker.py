@@ -2,6 +2,7 @@
 """Standalone parser child for isbn_extract.py (no application imports)."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import posixpath
@@ -9,7 +10,7 @@ import re
 import stat
 import sys
 import zipfile
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 MAX_FORMATS = 6
@@ -26,40 +27,65 @@ MAX_PDF_PAGE_TEXT = 256 * 1024
 MAX_CANDIDATES = 20
 MAX_CONTEXT_CHARS = 220
 
-_ISBN_RE = re.compile(r"(?<![0-9])(?P<isbn>97[89](?:[\s\u00a0.\-‐‑‒–—]?[0-9]){10})(?![0-9])")
+_SEPARATORS = "\\s\u00a0.\\-\u2010\u2011\u2012\u2013\u2014"
+_SEP = "[" + _SEPARATORS + "]"
+_NONSPACE_SEP = "[.\\-\u2010\u2011\u2012\u2013\u2014]"
+_SEP_STRIP = re.compile(_SEP)
+_ISBN13_RE = re.compile(r"(?<![0-9])(?P<isbn>97[89](?:" + _SEP + r"?[0-9]){10})(?![0-9])")
+# An unlabelled 10-digit number passes the ISBN-10 checksum about one time in
+# eleven, so ISBN-10 detection requires an explicit label. The trailing
+# lookaheads reject a 10-digit prefix of a longer (possibly separated) number.
+_ISBN10_RE = re.compile(
+    r"(?<![0-9A-Za-z])ISBN(?:" + _SEP + r"?10)?\s*[:#]?\s*"
+    r"(?P<isbn>[0-9](?:" + _SEP + r"?[0-9]){8}" + _SEP + r"?[0-9Xx])"
+    r"(?![0-9Xx])(?!" + _NONSPACE_SEP + r"[0-9Xx])",
+    re.IGNORECASE,
+)
 _TEXT_EXTENSIONS = {".html", ".htm", ".xhtml", ".txt"}
 _CONTAINER = "META-INF/container.xml"
 _CONTAINER_NS = "urn:oasis:names:tc:opendocument:xmlns:container"
 _OPF_NS = "http://www.idpf.org/2007/opf"
 
 
-def _set_resource_limits():
-    if os.name != "posix":
-        raise RuntimeError("resource_limits_unavailable")
-    import resource
+def _load_platform():
+    """Load the child-side platform module by path, standalone from cps."""
+    if sys.platform.startswith("linux"):
+        name = "isbn_extract_platform_linux"
+    elif sys.platform == "win32":
+        name = "isbn_extract_platform_windows"
+    else:
+        raise RuntimeError("unsupported_platform")
+    path = Path(__file__).with_name(name + ".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("sandbox_unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    # Do not parse hostile documents unless both CPU and address-space limits
-    # were installed. The parent timeout is a second bound, not a substitute
-    # for the memory/CPU limits on supported POSIX deployments.
-    resource.setrlimit(resource.RLIMIT_CPU, (6, 7))
-    memory_limit = 768 * 1024 * 1024
-    memory_resource = getattr(resource, "RLIMIT_AS", getattr(resource, "RLIMIT_VMEM", None))
-    if memory_resource is None:
-        raise RuntimeError("address_space_limit_unavailable")
-    resource.setrlimit(memory_resource, (memory_limit, memory_limit))
-    if hasattr(resource, "RLIMIT_CORE"):
-        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+def _valid_isbn10(value):
+    """Return the normalized ISBN-10, or None unless it is checksum-valid."""
+    if not isinstance(value, str):
+        return None
+    cleaned = _SEP_STRIP.sub("", value).upper()
+    if not re.fullmatch(r"[0-9]{9}[0-9X]", cleaned):
+        return None
+    checksum = sum((10 - index) * (10 if char == "X" else int(char))
+                   for index, char in enumerate(cleaned))
+    return cleaned if checksum % 11 == 0 else None
 
 
 def _valid_isbn13(value):
-    digits = re.sub(r"[^0-9]", "", value)
-    if len(digits) != 13 or not digits.startswith(("978", "979")):
+    """Return the normalized ISBN-13, or None unless it is checksum-valid."""
+    if not isinstance(value, str):
+        return None
+    cleaned = _SEP_STRIP.sub("", value)
+    if not re.fullmatch(r"97[89][0-9]{10}", cleaned):
         return None
     checksum = sum(int(digit) * (1 if index % 2 == 0 else 3)
-                   for index, digit in enumerate(digits[:12]))
-    if (10 - checksum % 10) % 10 != int(digits[-1]):
-        return None
-    return digits
+                   for index, digit in enumerate(cleaned[:12]))
+    return cleaned if (10 - checksum % 10) % 10 == int(cleaned[-1]) else None
 
 
 def _context(text, start, end, location):
@@ -72,15 +98,38 @@ def _context(text, start, end, location):
 
 
 def _scan_text(text, fmt, location, candidates):
-    for match in _ISBN_RE.finditer(text):
+    hits = []
+    seen = set()
+    # Keep at most MAX_CANDIDATES + 1 distinct hits per pattern. One extra is
+    # enough to prove truncation, and the bound keeps a hostile file full of
+    # repeated matches from growing an unbounded list.
+    per_pattern_limit = MAX_CANDIDATES + 1
+    for match in _ISBN13_RE.finditer(text):
         isbn = _valid_isbn13(match.group("isbn"))
-        if not isbn or isbn in candidates:
+        if not isbn or isbn in candidates or isbn in seen:
             continue
+        seen.add(isbn)
+        hits.append((match.start(), match.end(), isbn, "isbn13"))
+        if len(hits) >= per_pattern_limit:
+            break
+    isbn10_limit = len(hits) + per_pattern_limit
+    for match in _ISBN10_RE.finditer(text):
+        isbn = _valid_isbn10(match.group("isbn"))
+        if not isbn or isbn in candidates or isbn in seen:
+            continue
+        seen.add(isbn)
+        hits.append((match.start("isbn"), match.end("isbn"), isbn, "isbn10"))
+        if len(hits) >= isbn10_limit:
+            break
+    # Scan both patterns before emitting so candidates keep text order.
+    hits.sort(key=lambda hit: hit[0])
+    for start, end, isbn, kind in hits:
         if len(candidates) >= MAX_CANDIDATES:
             return True
         candidates[isbn] = {
             "isbn": isbn,
-            "context": _context(text, match.start(), match.end(), location),
+            "type": kind,
+            "context": _context(text, start, end, location),
             "format": fmt.lower(),
         }
     return False
@@ -301,7 +350,13 @@ def _scan_one(item, candidates):
 
 def main():
     try:
-        _set_resource_limits()
+        payload = sys.stdin.buffer.read(8193)
+        if len(payload) > 8192:
+            raise ValueError("request_too_large")
+        platform = _load_platform()
+        request = json.loads(payload)
+        job_handle = request.get("job_handle") if isinstance(request, dict) else None
+        platform.ensure_sandbox(job_handle)
     except BaseException:
         sys.stdout.write(json.dumps({
             "available": False,
@@ -313,11 +368,7 @@ def main():
         }, separators=(",", ":")))
         return
     try:
-        payload = sys.stdin.buffer.read(8193)
-        if len(payload) > 8192:
-            raise ValueError("request_too_large")
-        request = json.loads(payload)
-        formats = request.get("formats")
+        formats = platform.adopt_inputs(request.get("formats"))
         if not isinstance(formats, list) or not formats or len(formats) > MAX_FORMATS:
             raise ValueError("invalid_formats")
         candidates = {}

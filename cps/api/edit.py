@@ -588,7 +588,7 @@ def update_metadata(book_id):
 @api_v1.route("/books/<int:book_id>/isbn-candidates", methods=["POST"])
 @login_required_if_no_ano
 def extract_isbn_candidates(book_id):
-    """Offer valid ISBN-13s found in this book's stored text formats.
+    """Offer valid ISBN-10s and ISBN-13s found in this book's stored text formats.
 
     This action is deliberately read-only. The editor may copy one suggestion
     into its unsaved identifier draft; only the existing metadata-save route

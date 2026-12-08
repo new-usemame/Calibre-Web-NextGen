@@ -7,6 +7,9 @@ import zipfile
 import pytest
 
 
+_ISOLATED_PLATFORM = sys.platform.startswith("linux") or sys.platform == "win32"
+
+
 def _isbn13(prefix12):
     checksum = sum(int(digit) * (1 if index % 2 == 0 else 3)
                    for index, digit in enumerate(prefix12))
@@ -42,7 +45,7 @@ def _epub(path, chapters):
 
 
 @pytest.mark.unit
-@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="parser sandbox is Linux-only")
+@pytest.mark.skipif(not _ISOLATED_PLATFORM, reason="parser isolation is Linux/Windows-only")
 def test_epub_returns_only_checksum_valid_candidates_in_front_back_remaining_order(tmp_path, monkeypatch):
     from cps.services import isbn_extract
 
@@ -75,7 +78,7 @@ def test_epub_returns_only_checksum_valid_candidates_in_front_back_remaining_ord
 
 
 @pytest.mark.unit
-@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="parser sandbox is Linux-only")
+@pytest.mark.skipif(not _ISOLATED_PLATFORM, reason="parser isolation is Linux/Windows-only")
 def test_txt_format_extracts_candidate_and_marks_unsupported_formats(tmp_path, monkeypatch):
     from cps.services import isbn_extract
 
@@ -92,14 +95,15 @@ def test_txt_format_extracts_candidate_and_marks_unsupported_formats(tmp_path, m
 
     assert result["available"] is True
     assert result["candidates"] == [{
-        "isbn": "9780306406157", "context": "Text: Publisher data: ISBN-13 978-0-306-40615-7", "format": "txt",
+        "isbn": "9780306406157", "type": "isbn13",
+        "context": "Text: Publisher data: ISBN-13 978-0-306-40615-7", "format": "txt",
     }]
     assert result["unsupported_formats"] == ["MOBI"]
     assert result["unavailable_formats"] == []
 
 
 @pytest.mark.unit
-@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="parser sandbox is Linux-only")
+@pytest.mark.skipif(not _ISOLATED_PLATFORM, reason="parser isolation is Linux/Windows-only")
 def test_pdf_format_uses_bounded_child_parser(tmp_path, monkeypatch):
     from cps.services import isbn_extract
 
@@ -182,7 +186,9 @@ def test_epub_sampling_uses_actual_back_chapters_before_scan_cap(tmp_path):
 
 
 @pytest.mark.unit
+@pytest.mark.skipif(sys.platform != "linux", reason="resource limits are Linux-only")
 def test_parser_child_fails_closed_when_resource_limits_cannot_be_installed(monkeypatch, capsys):
+    import io
     import json
     import resource
     from cps.services import isbn_extract_worker
@@ -191,6 +197,8 @@ def test_parser_child_fails_closed_when_resource_limits_cannot_be_installed(monk
         raise OSError("resource limit denied")
 
     monkeypatch.setattr(resource, "setrlimit", deny_limits)
+    monkeypatch.setattr(isbn_extract_worker.sys, "stdin",
+                        type("Stdin", (), {"buffer": io.BytesIO(b"{}")})())
     isbn_extract_worker.main()
 
     output = json.loads(capsys.readouterr().out)
@@ -200,6 +208,7 @@ def test_parser_child_fails_closed_when_resource_limits_cannot_be_installed(monk
 
 
 @pytest.mark.unit
+@pytest.mark.skipif(os.name != "posix", reason="symlink semantics are POSIX-only")
 def test_local_symlink_escape_is_rejected_before_the_worker_runs(tmp_path, monkeypatch):
     from cps.services import isbn_extract
 
@@ -249,6 +258,75 @@ def test_google_drive_source_is_explicitly_unavailable(monkeypatch):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("name", [
+    "CON", "con", "CON.txt", "PRN", "AUX", "NUL", "COM1", "COM9", "LPT1", "LPT9",
+    "CONIN$", "CONOUT$", "A:B", "stream:ads", "trailing.", "trailing ",
+])
+def test_windows_device_and_stream_names_are_rejected(name):
+    from cps.services import isbn_extract
+
+    assert isbn_extract._windows_name_is_safe(name) is False
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("name", ["COM10", "LPT0", "A Book", "Author - Title", "delete"])
+def test_ordinary_windows_book_names_are_accepted(name):
+    from cps.services import isbn_extract
+
+    assert isbn_extract._windows_name_is_safe(name) is True
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows path rules are Windows-only")
+@pytest.mark.parametrize("name", ["A:B", "CON", "trailing."])
+def test_windows_unsafe_book_names_are_rejected_before_opening(tmp_path, monkeypatch, name):
+    from cps.services import isbn_extract
+
+    book = SimpleNamespace(
+        path="Author/Book",
+        data=[SimpleNamespace(name=name, format="TXT")],
+    )
+    monkeypatch.setattr(isbn_extract.config, "get_book_path", lambda: str(tmp_path))
+
+    with pytest.raises(isbn_extract.ISBNExtractionError, match="unsafe_book_path"):
+        isbn_extract.extract_candidates(book)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("book_path", ["/absolute", "..", "A/../../B", "A\\..\\B"])
+def test_absolute_and_parent_book_paths_are_rejected(tmp_path, monkeypatch, book_path):
+    from cps.services import isbn_extract
+
+    book = SimpleNamespace(
+        path=book_path,
+        data=[SimpleNamespace(name="Book", format="TXT")],
+    )
+    monkeypatch.setattr(isbn_extract.config, "get_book_path", lambda: str(tmp_path))
+
+    with pytest.raises(isbn_extract.ISBNExtractionError, match="unsafe_book_path"):
+        isbn_extract.extract_candidates(book)
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows path rules are Windows-only")
+@pytest.mark.parametrize("book_path", [
+    "C:/evil", "C:evil", "//server/share", "\\\\server\\share",
+    "Author/Book:stream",
+])
+def test_windows_absolute_and_stream_book_paths_are_rejected(tmp_path, monkeypatch, book_path):
+    from cps.services import isbn_extract
+
+    book = SimpleNamespace(
+        path=book_path,
+        data=[SimpleNamespace(name="Book", format="TXT")],
+    )
+    monkeypatch.setattr(isbn_extract.config, "get_book_path", lambda: str(tmp_path))
+
+    with pytest.raises(isbn_extract.ISBNExtractionError, match="unsafe_book_path"):
+        isbn_extract.extract_candidates(book)
+
+
+@pytest.mark.unit
 def test_candidate_api_returns_suggestions_without_applying_them(monkeypatch):
     from flask import Flask
     from cps.api import edit
@@ -256,7 +334,8 @@ def test_candidate_api_returns_suggestions_without_applying_them(monkeypatch):
     book = SimpleNamespace(id=42, identifiers=[SimpleNamespace(type="asin", val="B000000000")])
     payload = {
         "available": True,
-        "candidates": [{"isbn": "9780306406157", "context": "Page 3: ISBN 9780306406157", "format": "pdf"}],
+        "candidates": [{"isbn": "9780306406157", "type": "isbn13",
+                        "context": "Page 3: ISBN 9780306406157", "format": "pdf"}],
         "scanned_formats": ["pdf"], "unsupported_formats": [], "failed_formats": [], "truncated": False,
     }
     monkeypatch.setattr(edit, "_require_edit", lambda: None)
@@ -288,3 +367,122 @@ def test_candidate_api_checks_editor_and_book_visibility_before_reading(monkeypa
         monkeypatch.setattr(edit, "_editable_book", lambda _book_id: None)
         response, status = edit.extract_isbn_candidates.__wrapped__(42)
         assert status == 404
+
+
+def _scan_text(text):
+    from cps.services import isbn_extract_worker
+
+    candidates = {}
+    truncated = isbn_extract_worker._scan_text(text, "TXT", "Text", candidates)
+    return list(candidates.values()), truncated
+
+
+def _isbn10(prefix9):
+    total = sum((10 - index) * int(digit) for index, digit in enumerate(prefix9))
+    check = (11 - total % 11) % 11
+    return prefix9 + ("X" if check == 10 else str(check))
+
+
+@pytest.mark.unit
+def test_scan_text_finds_labelled_isbn10_and_isbn13_in_text_order():
+    candidates, truncated = _scan_text(
+        "ISBN-10: 0-306-40615-2 then ISBN-13: 978-0-306-40615-7")
+
+    assert truncated is False
+    assert [(item["isbn"], item["type"], item["format"]) for item in candidates] == [
+        ("0306406152", "isbn10", "txt"),
+        ("9780306406157", "isbn13", "txt"),
+    ]
+    assert all(item["context"].startswith("Text: ") for item in candidates)
+
+
+@pytest.mark.unit
+def test_scan_text_rejects_unlabelled_isbn10():
+    candidates, truncated = _scan_text("Order number 0306406152 shipped")
+
+    assert candidates == []
+    assert truncated is False
+
+
+@pytest.mark.unit
+def test_scan_text_does_not_read_an_isbn10_prefix_from_an_isbn13():
+    candidates, _ = _scan_text("ISBN-13: 978-0-306-40615-7")
+
+    assert [item["type"] for item in candidates] == ["isbn13"]
+
+
+@pytest.mark.unit
+def test_scan_text_rejects_isbn10_prefix_of_a_longer_separated_number():
+    # Without the trailing separator lookahead this would yield 0306406152.
+    candidates, _ = _scan_text("ISBN 0-306-40615-2-9")
+
+    assert candidates == []
+
+
+@pytest.mark.unit
+def test_scan_text_keeps_both_forms_of_one_book():
+    candidates, _ = _scan_text("ISBN 0-306-40615-2 / ISBN 978-0-306-40615-7")
+
+    assert {item["isbn"] for item in candidates} == {"0306406152", "9780306406157"}
+    assert {item["type"] for item in candidates} == {"isbn10", "isbn13"}
+
+
+@pytest.mark.unit
+def test_scan_text_deduplicates_repeated_values():
+    candidates, _ = _scan_text("ISBN 0-306-40615-2 then ISBN 0-306-40615-2")
+
+    assert [item["isbn"] for item in candidates] == ["0306406152"]
+
+
+@pytest.mark.unit
+def test_scan_text_accepts_lowercase_x_and_unicode_separators():
+    candidates, _ = _scan_text("ISBN 0\u00a0306\u201340615\u20142 and ISBN 0-8044-2957-x")
+
+    assert [(item["isbn"], item["type"]) for item in candidates] == [
+        ("0306406152", "isbn10"),
+        ("080442957X", "isbn10"),
+    ]
+
+
+@pytest.mark.unit
+def test_scan_text_does_not_report_invalid_lookalikes():
+    candidates, _ = _scan_text("ISBN 0-306-40615-3 and ISBN 978-0-306-40615-8")
+
+    assert candidates == []
+
+
+@pytest.mark.unit
+def test_scan_text_does_not_let_repeated_duplicates_hide_a_later_isbn():
+    candidates, _ = _scan_text(("ISBN 0-306-40615-2 " * 1000) + "ISBN 978-0-306-40615-7")
+
+    assert [item["isbn"] for item in candidates] == ["0306406152", "9780306406157"]
+
+
+@pytest.mark.unit
+def test_epub_scan_reports_isbn10_and_isbn13_separately(tmp_path):
+    from cps.services import isbn_extract_worker
+
+    path = tmp_path / "Both.epub"
+    _epub(path, ["ISBN-10: 0-306-40615-2", "ISBN-13: 978-0-306-40615-7"])
+    candidates = {}
+
+    with open(path, "rb") as stream:
+        truncated = isbn_extract_worker._scan_epub(stream, "EPUB", candidates)
+
+    assert truncated is False
+    assert [(item["isbn"], item["type"], item["format"]) for item in candidates.values()] == [
+        ("0306406152", "isbn10", "epub"),
+        ("9780306406157", "isbn13", "epub"),
+    ]
+    assert all("Chapter " in item["context"] for item in candidates.values())
+
+
+@pytest.mark.unit
+def test_scan_text_caps_candidates_and_reports_truncation():
+    values = [_isbn10(f"{index:09d}") for index in range(1, 22)]
+    candidates, truncated = _scan_text(" ".join(f"ISBN {value}" for value in values))
+
+    assert truncated is True
+    assert len(candidates) == 20
+    assert [item["isbn"] for item in candidates] == values[:20]
+    assert all(item["type"] == "isbn10" for item in candidates)

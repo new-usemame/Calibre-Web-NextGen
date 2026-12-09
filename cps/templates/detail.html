@@ -1171,7 +1171,7 @@
                                                which is flow content and cannot live inside a
                                                phrasing-content element. #}
                                             <div class="hierarchical-meta-value">
-                                                {{ hierarchy_value_list(entry['custom_column_' ~ c.id]|map(attribute='value')|map('breadcrumb_trail'), c.id, c.id in cc_browse_ids) }}
+                                                {{ hierarchy_value_list(entry['custom_column_' ~ c.id]|map(attribute='value'), c.id, c.id in cc_browse_ids and not entry.is_archived and not is_hidden) }}
                                             </div>
                                         </div>
                                     {% endif %}

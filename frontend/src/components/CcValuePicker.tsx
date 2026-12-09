@@ -23,8 +23,7 @@ export interface CcValuePickerProps {
    *  false for a flat list. The server decides; see EditableCustomColumn. */
   hierarchical: boolean;
   multiple: boolean;
-  /** Current field value in the editor's presentation: one value per line when
-   *  the column is multi-value, a single value otherwise. */
+  /** The field value, comma-separated when the column allows multiple values. */
   value: string;
   onApply: (next: string) => void;
   onClose: () => void;
@@ -32,10 +31,7 @@ export interface CcValuePickerProps {
 
 /** Modal for choosing a custom column's stored values on the book-edit page.
  *
- *  There is no save endpoint: Apply hands the editor's line presentation back
- *  to the field (one value per line for a multi-value column), which the
- *  ordinary metadata update converts to the comma contract in
- *  cps/api/edit.py::_custom_column_value only at save time.
+ *  Apply returns to the editor field. The usual metadata save persists it.
  *
  *  Both editors use the same permission-filtered choices and server mode. */
 export function CcValuePicker({ columnId, columnLabel, hierarchical: initialHierarchy, multiple, value, onApply, onClose }: CcValuePickerProps) {

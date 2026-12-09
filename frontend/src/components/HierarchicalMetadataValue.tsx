@@ -13,16 +13,17 @@ import styles from './HierarchicalMetadataValue.module.css';
  *
  *  `browsable` is a separate permission: when it is not explicitly true the
  *  nodes render as plain text, because the browse page would refuse them. */
-export function HierarchicalMetadataValue({ column, linkClassName }: {
+export function HierarchicalMetadataValue({ column, linkClassName, browsable }: {
   column: CustomColumn;
   linkClassName?: string;
+  browsable: boolean;
 }) {
   return (
     <ul className={styles.values}>
       {column.values.map((entry, index) => (
         <li key={`${String(entry.value)}-${index}`}>
-          {(entry.breadcrumbs ?? []).map((node, nodeIndex) => {
-            const href = ccNodeHrefIfBrowsable(column.id, node.path, column.browsable);
+          {entry.breadcrumbs?.length ? entry.breadcrumbs.map((node, nodeIndex) => {
+            const href = ccNodeHrefIfBrowsable(column.id, node.path, browsable);
             return (
               <Fragment key={node.path}>
                 {nodeIndex > 0 && (
@@ -35,7 +36,7 @@ export function HierarchicalMetadataValue({ column, linkClassName }: {
                 )}
               </Fragment>
             );
-          })}
+          }) : String(entry.value ?? '')}
         </li>
       ))}
     </ul>

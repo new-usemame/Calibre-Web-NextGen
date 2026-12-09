@@ -238,7 +238,7 @@
       {% if cc|length > 0 %}
         {% for c in cc %}
           <div class="form-group">
-            <label for="{{ 'custom_column_' ~ c.id }}">{{ c.name }}</label>
+            <label for="{{ 'custom_column_' ~ c.id }}">{% if c.datatype == 'text' and c.is_multiple %}{{ _('{field} (comma separated)').format(field=c.name) }}{% else %}{{ c.name }}{% endif %}</label>
             {% if c.datatype == 'bool' %}
               <select name="{{ 'custom_column_' ~ c.id }}" id="{{ 'custom_column_' ~ c.id }}" class="form-control">
                 <option value="None" {% if book['custom_column_' ~ c.id]|length == 0 %} selected {% endif %}></option>
@@ -252,27 +252,18 @@
             {% endif %}
 
             {% if c.datatype == 'text' %}
-              {# c.cc_picker_mode is 'hierarchical' or 'flat' for EVERY text
-                 column (render_edit_book), so the picker button is not limited
-                 to hierarchies — a flat Dewey/LCC-style column gets a plain
-                 list instead of a tree. Absent only when classification failed,
-                 which render_edit_book fails closed. #}
+              {% set field_id = 'custom_column_' ~ c.id %}
+              {% set field_value = book[field_id]|map(attribute='value')|map('trim')|join(',\n') %}
+              {% if c.cc_picker_mode %}<div class="input-group">{% endif %}
+              <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}">{{ field_value }}</textarea>
               {% if c.cc_picker_mode %}
-              <div class="input-group">
-                <input type="text" class="form-control" name="{{ 'custom_column_' ~ c.id }}" id="{{ 'custom_column_' ~ c.id }}"
-                {% if book['custom_column_' ~ c.id]|length > 0 %}
-                value="{% for column in book['custom_column_' ~ c.id] %}{{ column.value.strip() }}{% if not loop.last %}, {% endif %}{% endfor %}"{% endif %}>
                 <span class="input-group-btn">
                   <button type="button" class="btn btn-default btn-cc-picker" data-column-id="{{ c.id }}" data-column-name="{{ c.name }}"
-                          title="{% if c.cc_picker_mode == 'hierarchical' %}{{ _('Choose from the existing hierarchy') }}{% else %}{{ _('Choose from the existing values') }}{% endif %}">
+                          title="{% if c.cc_picker_mode == 'hierarchical' %}{{ _('Choose from the existing hierarchy') }}{% else %}{{ _('Choose from the existing values') }}">
                     <span class="glyphicon glyphicon-list"></span>
                   </button>
                 </span>
               </div>
-              {% else %}
-              <input type="text" class="form-control" name="{{ 'custom_column_' ~ c.id }}" id="{{ 'custom_column_' ~ c.id }}"
-              {% if book['custom_column_' ~ c.id]|length > 0 %}
-              value="{% for column in book['custom_column_' ~ c.id] %}{{ column.value.strip() }}{% if not loop.last %}, {% endif %}{% endfor %}"{% endif %}>
               {% endif %}
             {% endif %}
 

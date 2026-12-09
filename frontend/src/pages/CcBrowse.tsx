@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Link, useSearch } from 'wouter';
+import { Link } from 'wouter';
+import { useSearch } from 'wouter/use-browser-location';
 import { ChevronLeft, ChevronRight, Folder, FolderOpen, Pencil, Tag } from 'lucide-react';
 import { useColumns, useCcTree, useCcBooks, useMe } from '../lib/queries';
 import { apiUrl, type CcNode } from '../lib/api';
@@ -238,8 +239,8 @@ function NodeBooks({ colId, path, variant }: {
  *  the SPA's existing localStorage-preference mechanism. */
 export function CcBrowse({ id }: { id?: string }) {
   const t = useT();
-  const search = useSearch();
-  const path = new URLSearchParams(search).get('path') ?? '';
+  // Read the raw query so URLSearchParams decodes a category path exactly once.
+  const path = new URLSearchParams(useSearch()).get('path') ?? '';
   const [afterChildren, setAfterChildren] = usePersistentBool('cwng:cc-books-after-children', false);
   // Edit mode replaces the books with a value editor: picking values and acting
   // on them is a different job from reading them, and showing both at once just

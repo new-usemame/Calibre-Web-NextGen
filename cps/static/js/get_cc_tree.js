@@ -118,7 +118,7 @@ $(document).ready(function () {
   });
   $('#ccValueApplyBtn').on('click', function () {
     if (!ready) return;
-    $('#custom_column_' + activeColumnId).val(Array.from(selected).join(', ')).trigger('input').trigger('change');
+    $('#custom_column_' + activeColumnId).val(Array.from(selected).join(',\n')).trigger('input').trigger('change');
     $modal.modal('hide');
   });
 });

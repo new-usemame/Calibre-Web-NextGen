@@ -44,6 +44,7 @@ def fake_url_for(endpoint, **kwargs):
 def _environment():
     env = Environment(loader=FileSystemLoader(TEMPLATE_ROOT), autoescape=True)
     env.globals['url_for'] = fake_url_for
+    env.filters['breadcrumb_trail'] = hierarchy.breadcrumb_trail
     return env
 
 
@@ -59,10 +60,8 @@ def render_value_list(values, col_id=1, browsable=True):
     env = _environment()
     tpl = env.from_string(
         "{%% from '%s' import hierarchy_value_list %%}"
-        "{{ hierarchy_value_list(trails, col_id, browsable) }}" % MACROS)
-    # hierarchy.py is the interpreter; the macro only renders its trails.
-    trails = [hierarchy.breadcrumb_trail(value) for value in values]
-    return tpl.render(trails=trails, col_id=col_id, browsable=browsable)
+        "{{ hierarchy_value_list(values, col_id, browsable) }}" % MACROS)
+    return tpl.render(values=values, col_id=col_id, browsable=browsable)
 
 
 class TestBreadcrumbMacro(unittest.TestCase):

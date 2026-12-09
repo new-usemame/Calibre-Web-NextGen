@@ -18,7 +18,7 @@ import { RichTextEditor } from '../components/RichTextEditor';
 import type { MetadataUpdate, MetaResult, EditableCustomColumn } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import {
-  customValuesForForm, customValuesForSave, isMultilineCustomColumn,
+  customValuesForForm, isMultilineCustomColumn,
 } from '../lib/customColumnMultiline';
 import { ApiError, resourceUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
@@ -40,9 +40,7 @@ interface FormState {
   pubdate: string;
   identifiers: Ident[];
   /** Custom-column values keyed by their server key ('custom_column_7').
-   *  Multi-value columns are held in the textarea's newline presentation while
-   *  editing; customColumnMultiline converts to/from the API's comma string
-   *  only on load and save. */
+   *  The comma-separated API format also accepts wrapped lines in the editor. */
   custom: Record<string, string>;
 }
 
@@ -241,9 +239,7 @@ export function EditBook({ id }: { id: string }) {
       // Custom columns go up flat under their own keys. Only columns the server
       // told us about are in `form.custom`, so this can't invent a key; an empty
       // string clears the value, which is what the classic editor does too.
-      // Multi-value textareas are converted back to the API's comma string here,
-      // at the save boundary, never while the user types.
-      ...customValuesForSave(form.custom, customColumns),
+      ...form.custom,
     };
     update.mutate(payload, {
       onSuccess: (data) => {
@@ -853,21 +849,14 @@ function CustomColumnField({ column, value, error, onChange }:
   // Everything else: text and any datatype calibre grows, plus the multi-value
   // forms of the typed controls above.
   //
-  // Multi-value columns and hierarchical text paths are edited as lines: one
-  // complete stored value per line, so long paths are readable and a value is
-  // never mistaken for several. The API's comma string is rebuilt only on save
-  // (see customColumnMultiline); the form state stays multiline while typing.
-  //
-  // Text columns also get the value picker: `hierarchical` (sent by the server
-  // from the same detector CcBrowse uses) chooses an indented tree or a plain
-  // list, so both kinds of column can be filled by choosing rather than by
-  // remembering exact spellings. The picker speaks the same line presentation.
+  // Wrap long paths and start each comma-separated value on its own line.
+  // The picker uses the same hierarchy mode as the browse page.
   const multiline = isMultilineCustomColumn(column);
   return (
     <>
       <Field
         label={column.is_multiple
-          ? t('{field} (one value per line)', { field: label })
+          ? t('{field} (comma separated)', { field: label })
           : label}
         error={error}
         composite>

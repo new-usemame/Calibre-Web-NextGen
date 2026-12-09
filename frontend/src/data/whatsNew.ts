@@ -56,6 +56,38 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.79',
+    date: '2026-12-08',
+    items: [
+      {
+        title: 'Find your next unread volume in Discover',
+        body: 'Discover suggests the first unread book you can see in a series, even if your library is missing earlier volumes.',
+        category: 'Library',
+        link: { to: '/discover', label: 'Browse Discover' },
+      },
+      {
+        title: 'Choose which file to read',
+        body: 'On a book’s details page, open the Read now menu to choose an available EPUB, PDF or comic file.',
+        category: 'Reading',
+      },
+      {
+        title: 'Open the library from the Classic sidebar',
+        body: 'The Library link in Classic now opens the Classic book listing.',
+        category: 'Library',
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'The update covers library management, device setup and annotation import.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Find setup instructions on the project homepage',
+        body: 'The homepage has a Docker Compose example and links to the setup guides.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.78',
     date: '2026-12-07',
     items: [

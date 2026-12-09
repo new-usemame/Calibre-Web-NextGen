@@ -4682,6 +4682,10 @@ msgid "Back to New UI"
 msgstr "Vissza az új felülethez"
 
 #: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Back to results"
 msgstr "Vissza az eredményekhez"
 

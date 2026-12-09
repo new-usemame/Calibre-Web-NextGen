@@ -4716,6 +4716,10 @@ msgid "Back to New UI"
 msgstr "Torna a la nova interfície d'usuari"
 
 #: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Back to results"
 msgstr "Torna als resultats"
 

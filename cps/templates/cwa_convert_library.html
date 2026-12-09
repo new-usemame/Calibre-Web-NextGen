@@ -112,9 +112,7 @@
   }
 
   function cancelJob(url) {
-    postJobAction(url, function () {
-      showNotification({{ _("Cancelling...")|tojson }}, 'info');
-    });
+    postJobAction(url, function () { window.location.reload(); });
   }
 
   function scheduleConvertLibrary(delayMinutes) {

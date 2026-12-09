@@ -27,11 +27,14 @@ class _LibraryJobTask(CalibreTask):
             self._handleError(f"{self.name} is already running; this run was not started.")
             return
 
-        while not run.done.wait(0.5):
+        while True:
+            finished = run.done.wait(0.5)
             if self.stat in (STAT_CANCELLED, STAT_ENDED):
                 # Only the run this task started, never one started from the page since.
                 self.job.cancel(run)
                 return
+            if finished:
+                break
             progress = self.job.status()['progress']
             if progress['total'] > 0:
                 # Cap below 1 until the run ends, so the bar does not show done early.

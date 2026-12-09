@@ -126,10 +126,13 @@ class LibraryJob:
         Send the child's output into the log (for a script that does not write one).
     after_cancel : callable, optional
         Cleanup given the cancelled process once it is gone.
+    legacy_cancel_trigger : str, optional
+        Old web cancellation file to clear before this job starts.
     """
 
     def __init__(self, service, log_name, script, args, cancel_marker, cancel_wait,
-                 holds_library=False, log_stdout=False, after_cancel=None):
+                 holds_library=False, log_stdout=False, after_cancel=None,
+                 legacy_cancel_trigger=None):
         self.service = service
         self.log_name = log_name
         self.script = script
@@ -139,6 +142,7 @@ class LibraryJob:
         self.holds_library = holds_library
         self.log_stdout = log_stdout
         self.after_cancel = after_cancel
+        self.legacy_cancel_trigger = legacy_cancel_trigger
         self.end_marker = f"{service} - Run Ended: "
         self._lock = threading.Lock()
         self._run = None
@@ -159,9 +163,11 @@ class LibraryJob:
                 return None
             run = self._run = Run()
         try:
+            if self.legacy_cancel_trigger:
+                Path(tempfile.gettempdir(), self.legacy_cancel_trigger).unlink(missing_ok=True)
             open(self.log_path(), 'w').close()
             threading.Thread(target=self._watch, args=(run, args or self.args),
-                             daemon=True).start()
+                             daemon=False).start()
         except Exception:
             # Nothing is watching, so nothing else would ever release the claim.
             self._release(run)
@@ -265,9 +271,10 @@ class LibraryJob:
                 if run.cancel_requested.wait(POLL_SECONDS) and process.poll() is None:
                     return self._cancel(process)
         finally:
-            # The library comes back only once the child is known to be gone. A child
-            # that outlived SIGKILL may still be writing to it.
-            if hold is not None and process.poll() is not None:
+            # Keep ownership if signalling the child raised while it was still alive.
+            if process.poll() is None:
+                process.wait()
+            if hold is not None:
                 hold.release()
 
     def _ended(self, process) -> str:
@@ -279,7 +286,8 @@ class LibraryJob:
             return FAILED
         archive_run_log(self.log_path())
         tail = read_log_tail(self.log_path())
-        if f"{self.service} - Run Failed:" in tail or f"{self.service} - Run Cancelled:" in tail:
+        if (process.returncode != 0 or f"{self.service} - Run Failed:" in tail
+                or f"{self.service} - Run Cancelled:" in tail):
             return FAILED
         return FINISHED
 
@@ -294,7 +302,8 @@ class LibraryJob:
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
-                log.error(f"{self.service}: the process did not exit after SIGKILL")
+                log.warning(f"{self.service}: waiting for the process to exit after a forced stop")
+                process.wait()
         if self.after_cancel is not None and process.poll() is not None:
             self.after_cancel(process)
         self._append(f"\n{self.cancel_marker} {datetime.now()}")
@@ -320,18 +329,6 @@ def remove_convert_library_tmp_dirs(conversion_dir: str, pid: int) -> None:
         shutil.rmtree(path, ignore_errors=True)
 
 
-def _remove_script_lock(name: str):
-    # The script removes its own lock at exit; this is the safety net for a child
-    # that was SIGKILLed. It runs only once our own child is gone, so it never strips
-    # a live run's lock.
-    def remove(_process):
-        try:
-            os.remove(os.path.join(tempfile.gettempdir(), name))
-        except FileNotFoundError:
-            pass
-    return remove
-
-
 convert_library = LibraryJob(
     service="NextGen Convert Library Service",
     log_name="convert-library.log",
@@ -352,7 +349,7 @@ epub_fixer = LibraryJob(
     args=["--all"],
     cancel_marker="NextGen EPUB FIXER PROCESS TERMINATED BY USER AT",
     cancel_wait=30,
-    after_cancel=_remove_script_lock("kindle_epub_fixer.lock"),
+    legacy_cancel_trigger=".kill_epub_fixer_trigger",
 )
 
 cover_enforcer = LibraryJob(
@@ -365,5 +362,4 @@ cover_enforcer = LibraryJob(
     # take a moment to surface.
     cancel_wait=15,
     log_stdout=True,
-    after_cancel=_remove_script_lock("cover_enforcer.lock"),
 )

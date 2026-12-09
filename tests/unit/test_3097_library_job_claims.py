@@ -11,6 +11,7 @@ content-server hold Convert Library takes for its run (#2210).
 
 import subprocess
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -234,21 +235,43 @@ def test_cancel_reaps_the_child_before_cleanup_and_the_marker(env, monkeypatch):
     assert (env / "test.log").read_text().rstrip().split("\n")[-1].startswith(CANCEL_MARKER)
 
 
-def test_cancel_leaves_cleanup_and_the_library_alone_while_the_child_lives(env, monkeypatch):
-    """A child that outlives SIGKILL may still hold its lock and the library."""
+def test_cancel_keeps_the_claim_until_the_child_is_reaped(env, monkeypatch):
     events = []
-    process = FakeProcess(events, ignores_sigterm=True, survives_sigkill=True)
     released = []
+    waiting_for_exit = threading.Event()
+    child_exits = threading.Event()
+
+    class SlowExit(FakeProcess):
+        def wait(self, timeout=None):
+            if timeout is not None:
+                return super().wait(timeout)
+            waiting_for_exit.set()
+            assert child_exits.wait(5)
+            self.returncode = -9
+            return self.returncode
+
+    process = SlowExit(events, ignores_sigterm=True, survives_sigkill=True)
     monkeypatch.setattr(library_jobs.content_server, "hold_library",
                         lambda: SimpleNamespace(release=lambda: released.append(True)))
     monkeypatch.setattr(library_jobs.subprocess, "Popen", lambda *_a, **_k: process)
     job = _job(cancel_wait=0, holds_library=True, after_cancel=lambda p: events.append("cleanup"))
     run = job.start()
-    job.cancel()
+
+    try:
+        assert job.cancel(run)
+        assert waiting_for_exit.wait(1)
+        assert job.start() is None
+        assert "cleanup" not in events
+        assert released == []
+        assert CANCEL_MARKER not in (env / "test.log").read_text()
+    finally:
+        child_exits.set()
 
     assert _finish(run) == CANCELLED
-    assert "cleanup" not in events
-    assert released == [], "the library was given back while the child may still use it"
+    assert released == [True]
+    assert "cleanup" in events
+    assert CANCEL_MARKER in (env / "test.log").read_text()
+    assert not job.is_running()
 
 
 def test_the_library_comes_back_only_after_the_run_ends(env, monkeypatch):
@@ -281,11 +304,42 @@ def test_the_child_writes_to_the_log_in_append_mode(env, monkeypatch):
     (library_jobs.epub_fixer, "kindle_epub_fixer.lock"),
     (library_jobs.cover_enforcer, "cover_enforcer.lock"),
 ])
-def test_cancel_clears_the_script_lock_left_by_a_killed_child(tmp_path, monkeypatch, job, lock):
-    monkeypatch.setattr(library_jobs.tempfile, "gettempdir", lambda: str(tmp_path))
-    (tmp_path / lock).write_text("4242")
-    job.after_cancel(FakeProcess([]))
-    assert not (tmp_path / lock).exists()
+def test_cancel_preserves_another_process_lock(env, monkeypatch, job, lock):
+    monkeypatch.setattr(library_jobs.tempfile, "gettempdir", lambda: str(env))
+    monkeypatch.setattr(job, "_spawn", lambda _args: FakeProcess([]))
+    lock_path = env / lock
+    lock_path.write_text("1234")
+
+    run = job.start()
+    assert job.cancel(run)
+    assert _finish(run) == CANCELLED
+    assert lock_path.read_text() == "1234"
+
+
+def test_epub_fixer_clears_a_legacy_cancel_before_starting(env, monkeypatch):
+    monkeypatch.setattr(library_jobs.tempfile, "gettempdir", lambda: str(env))
+    trigger = env / ".kill_epub_fixer_trigger"
+    trigger.touch()
+
+    def spawn(_args):
+        process = FakeProcess([])
+        process.returncode = 2 if trigger.exists() else 0
+        Path(library_jobs.epub_fixer.log_path()).write_text(library_jobs.epub_fixer.end_marker)
+        return process
+
+    monkeypatch.setattr(library_jobs.epub_fixer, "_spawn", spawn)
+    assert _finish(library_jobs.epub_fixer.start()) == FINISHED
+    assert not trigger.exists()
+
+
+def test_a_nonzero_exit_with_an_end_marker_is_a_failure(env, monkeypatch):
+    job = _job()
+    process = FakeProcess([])
+    monkeypatch.setattr(job, "_spawn", lambda _args: process)
+    run = job.start()
+    (env / "test.log").write_text(f"script lock is busy\n{END}now\n")
+    process.returncode = 2
+    assert _finish(run) == FAILED
 
 
 # ------------------------------------------------------------------------ routes
@@ -374,3 +428,21 @@ def test_a_scheduled_run_reports_its_own_outcome(monkeypatch, outcome, succeeded
     task = ops.TaskEpubFixerRun()
     task.run(None)
     assert task.stat == (STAT_FINISH_SUCCESS if succeeded else STAT_FAIL)
+
+
+def test_a_scheduled_run_cannot_replace_a_stopped_state(monkeypatch):
+    from cps.services.worker import STAT_ENDED
+    from cps.tasks import ops
+
+    task = ops.TaskEpubFixerRun()
+    cancelled = []
+
+    def stopped_during_wait(_timeout):
+        task.stat = STAT_ENDED
+        return True
+
+    run = SimpleNamespace(outcome=FINISHED, done=SimpleNamespace(wait=stopped_during_wait))
+    monkeypatch.setattr(task, "job", SimpleNamespace(start=lambda: run, cancel=cancelled.append))
+    task.run(None)
+    assert task.stat == STAT_ENDED
+    assert cancelled == [run]

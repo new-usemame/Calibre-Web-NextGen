@@ -27,5 +27,3 @@ def test_busy_conversion_records_a_terminal_failure(monkeypatch, caplog):
     assert "NextGen Convert Library Service - Run Failed:" in caplog.text
     assert "NextGen Convert Library Service - Run Ended:" in caplog.text
     assert convert_library._maintenance_fd is None
-
-

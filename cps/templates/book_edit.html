@@ -266,9 +266,9 @@
                  several values or is a configured hierarchy. A flat single
                  value (Dewey 778.3, LCC QA76.76.C68) stays one-line. #}
               {% if c.is_multiple or c.cc_picker_mode == 'hierarchical' %}
-                <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}" data-cc-values='{{ field_values|tojson }}'>{{ field_value }}</textarea>
+                <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}" data-custom-column-text data-cc-values='{{ field_values|tojson }}'>{{ field_value }}</textarea>
               {% else %}
-                <input type="text" class="form-control" name="{{ field_id }}" id="{{ field_id }}" value="{{ field_value }}" data-cc-values='{{ field_values|tojson }}'>
+                <input type="text" class="form-control" name="{{ field_id }}" id="{{ field_id }}" value="{{ field_value }}" data-custom-column-text data-cc-values='{{ field_values|tojson }}'>
               {% endif %}
               {% if c.cc_picker_mode %}
                 <span class="input-group-btn">

@@ -33,12 +33,12 @@ $(document).ready(function () {
   }
 
   if (editForm) {
-    editForm.querySelectorAll('[data-cc-values]').forEach(function (field) {
-      initialValues.set(field, { text: field.value, values: JSON.parse(field.dataset.ccValues) });
+    editForm.querySelectorAll('[data-custom-column-text]').forEach(function (field) {
+      initialValues.set(field, { text: field.value, values: JSON.parse(field.dataset.ccValues || '[]') });
       field.addEventListener('input', function () { pickerSelections.delete(field); });
     });
     editForm.addEventListener('formdata', function (event) {
-      editForm.querySelectorAll('[data-cc-values]').forEach(function (field) {
+      editForm.querySelectorAll('[data-custom-column-text]').forEach(function (field) {
         var initial = initialValues.get(field);
         var picked = pickerSelections.get(field);
         if (picked) {

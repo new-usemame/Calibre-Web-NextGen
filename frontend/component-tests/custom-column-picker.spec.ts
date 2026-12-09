@@ -151,3 +151,20 @@ test('typing another category after a picker selection keeps the selected spelli
   );
   expect(selected).toBe(JSON.stringify([crlf, 'Fiction']));
 });
+
+test('removing a picked value’s trailing space keeps the literal edit', async ({ page }) => {
+  await mount(page, true, true, 'Local', false, [
+    { value: 'Local', depth: 0 },
+    { value: 'Local ', depth: 0 },
+  ]);
+  await page.getByLabel('Local', { exact: true }).uncheck();
+  await page.getByLabel('Local ␠', { exact: true }).check();
+  await page.getByRole('button', { name: 'Apply selection', exact: true }).click();
+  const field = page.locator('#custom_column_7');
+  await expect(field).toHaveValue('Local ');
+  await field.fill('Local');
+  const selected = await page.locator('#book_edit_frm').evaluate(form =>
+    new FormData(form as HTMLFormElement).get('custom_column_7_picker')
+  );
+  expect(selected).toBe(JSON.stringify(['Local']));
+});

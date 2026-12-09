@@ -30,28 +30,18 @@ $(document).ready(function () {
 
   function reconcileSelection(text, previous, isMultiple) {
     if (text === previous.text) return previous.values;
-    if (isMultiple && previous.values.length && text.startsWith(previous.text + ',')) {
-      return previous.values.concat(typedValues(text.slice(previous.text.length + 1), true));
-    }
-    var values = typedValues(text, isMultiple);
-    var originalByText = new Map();
-    previous.values.forEach(function (value) {
-      var key = normalizeLineEndings(value).trim();
-      if (!originalByText.has(key)) originalByText.set(key, []);
-      originalByText.get(key).push(value);
-    });
-    var counts = new Map();
-    values.forEach(function (value) { counts.set(value, (counts.get(value) || 0) + 1); });
-    // If an edit removed one of two identical-looking values, the textarea
-    // cannot tell us which one. Use its literal spelling in that case.
-    return values.map(function (value) {
-      var originals = originalByText.get(value);
-      if (originals && originals.length === counts.get(value)) {
-        counts.set(value, counts.get(value) - 1);
-        return originals.shift();
+    if (isMultiple && previous.text && previous.values.length) {
+      var start = text.indexOf(previous.text);
+      if (start !== -1) {
+        var before = text.slice(0, start).trimEnd();
+        var after = text.slice(start + previous.text.length).trimStart();
+        if ((!before || before.endsWith(',')) && (!after || after.startsWith(','))) {
+          return typedValues(before, true).concat(previous.values, typedValues(after, true));
+        }
       }
-      return value;
-    });
+    }
+    // A manual change inside the selected text supersedes the picker.
+    return typedValues(text, isMultiple);
   }
 
   function fieldSelection(field) {

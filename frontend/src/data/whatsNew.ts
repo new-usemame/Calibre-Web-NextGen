@@ -56,6 +56,28 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.80',
+    date: '2026-12-09',
+    items: [
+      {
+        title: 'Open Classic from the Help menu',
+        body: 'Choose Switch to Classic in the Help menu to open your Classic library. In Classic, choose Back to New UI to return.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'More text is available in Hungarian, including Kobo setup, shelf filters, and download pack messages.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Updated European Portuguese translations',
+        body: 'More text is available in Portuguese, from the shelf filters to the KEPUB repair messages.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.79',
     date: '2026-12-08',
     items: [

@@ -14167,5 +14167,35 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#3079@2026-12-08T13:01:54Z"
+ },
+ {
+  "date": "2026-12-09",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3118",
+  "title": "Update hungarian translates",
+  "person": "droM4X",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3118@2026-12-09T17:13:03Z"
+ },
+ {
+  "date": "2026-12-09",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3119",
+  "title": "Update messages.po (PT-PT V6)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3119@2026-12-09T17:27:48Z"
  }
 ]

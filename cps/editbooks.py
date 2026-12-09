@@ -2334,18 +2334,64 @@ def _preserve_classic_text_newlines(value, existing, multiple):
     return ", ".join(result)
 
 
+def _classic_picker_values(value, encoded, column):
+    """Decode an explicit picker selection that matches the submitted editor text."""
+    try:
+        selected = json.loads(encoded)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(selected, list) or (not column.is_multiple and len(selected) > 1):
+        return None
+    if any(not isinstance(item, str) or not strip_whitespaces(item) for item in selected):
+        return None
+
+    displayed = ',\n'.join(selected).replace('\r\n', '\n').replace('\r', '\n')
+    if not column.is_multiple and '\n' in displayed and calibre_db.is_flat_cc_column(column.id):
+        displayed = displayed.replace('\n', ' ')
+    if displayed != value.replace('\r\n', '\n').replace('\r', '\n'):
+        return None
+    return selected
+
+
+def _apply_classic_picker_values(book, column, selected):
+    """Link exact categories without renaming a row shared by other books."""
+    linked = getattr(book, 'custom_column_' + str(column.id))
+    accepted = dict.fromkeys(selected)
+    missing = accepted.keys() - {row.value for row in linked}
+    obsolete = [row for row in linked if row.value not in accepted]
+    changed = remove_objects(linked, calibre_db.session, obsolete)
+    if missing:
+        model = db.cc_classes[column.id]
+        found = {row.value: row for row in calibre_db.session.query(model)
+                 .filter(model.value.in_(missing))}
+        for value in accepted:
+            if value in missing:
+                row = found.get(value)
+                if row is None:
+                    row = model(value=value)
+                linked.append(row)
+        changed = True
+    return changed
+
+
 def edit_all_cc_data(book_id, book, to_save):
     cc = calibre_db.session.query(db.CustomColumns).filter(db.CustomColumns.datatype.notin_(db.cc_exceptions)).all()
-    # This is the Classic multipart editor. Other clients send their own
-    # literal line endings through edit_single_cc_data.
+    remaining = []
+    changed = False
     for column in cc:
-        if column.datatype != "text":
-            continue
-        key = "custom_column_" + str(column.id)
+        key = 'custom_column_' + str(column.id)
         value = to_save.get(key)
-        if value and "\r" in value:
-            to_save[key] = _preserve_classic_text_newlines(value, getattr(book, key), column.is_multiple)
-    return edit_cc_data(book_id, book, to_save, cc)
+        if column.datatype == 'text' and value is not None:
+            encoded = to_save.get(key + '_picker')
+            selected = _classic_picker_values(value, encoded, column) if encoded else None
+            if selected is not None:
+                changed |= _apply_classic_picker_values(book, column, selected)
+                continue
+            if '\r' in value:
+                to_save[key] = _preserve_classic_text_newlines(value, getattr(book, key), column.is_multiple)
+        remaining.append(column)
+    changed |= edit_cc_data(book_id, book, to_save, remaining)
+    return changed
 
 
 def edit_cc_data(book_id, book, to_save, cc):

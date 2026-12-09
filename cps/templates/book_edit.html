@@ -259,15 +259,16 @@
 
             {% if c.datatype == 'text' %}
               {% set field_id = 'custom_column_' ~ c.id %}
-              {% set field_value = book[field_id]|map(attribute='value')|map('trim')|join(',\n') %}
+              {% set field_values = book[field_id]|map(attribute='value')|list %}
+              {% set field_value = field_values|map('trim')|join(',\n') %}
               {% if c.cc_picker_mode %}<div class="input-group">{% endif %}
               {# Match the SPA: a multiline editor only when the column holds
                  several values or is a configured hierarchy. A flat single
                  value (Dewey 778.3, LCC QA76.76.C68) stays one-line. #}
               {% if c.is_multiple or c.cc_picker_mode == 'hierarchical' %}
-                <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}" data-custom-column-text>{{ field_value }}</textarea>
+                <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}" data-cc-values='{{ field_values|tojson }}'>{{ field_value }}</textarea>
               {% else %}
-                <input type="text" class="form-control" name="{{ field_id }}" id="{{ field_id }}" value="{{ field_value }}" data-custom-column-text>
+                <input type="text" class="form-control" name="{{ field_id }}" id="{{ field_id }}" value="{{ field_value }}" data-cc-values='{{ field_values|tojson }}'>
               {% endif %}
               {% if c.cc_picker_mode %}
                 <span class="input-group-btn">

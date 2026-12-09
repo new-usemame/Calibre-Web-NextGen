@@ -367,3 +367,63 @@ def test_classic_sidebar_library_opens_the_classic_listing(real_app, monkeypatch
     home = client.get("/", headers=browser)
     assert home.status_code == 302
     assert home.location.rstrip("/") == "/app"
+
+
+def test_classic_picker_reuses_exact_category_without_renaming_neighbor(real_app):
+    import json
+    import sqlite3
+    from pathlib import Path
+
+    from cps import calibre_db, config, db, ub
+    from kobo_fixture import create_book
+
+    library = Path(real_app.config["CWA_TEST_ROOT"]) / "library"
+    catalog = library / "metadata.db"
+    with sqlite3.connect(catalog) as connection:
+        connection.executescript("""
+            INSERT INTO custom_columns (id,label,name,datatype,is_multiple,normalized)
+                VALUES (77,'genre_picker','Genre','text',1,1);
+            CREATE TABLE custom_column_77 (id INTEGER PRIMARY KEY, value TEXT UNIQUE);
+            CREATE TABLE books_custom_column_77_link
+                (book INTEGER, value INTEGER, PRIMARY KEY (book,value));
+        """)
+    calibre_db.reconnect_db(config, ub.app_DB_path)
+    source = create_book("Source category")
+    neighbor = create_book("Unrelated category")
+    target = create_book("Selected category")
+    target.authors = [db.Authors("Fixture", "Fixture")]
+    target.author_sort = "Fixture"
+    for book in (source, neighbor, target):
+        (library / book.path).mkdir(parents=True, exist_ok=True)
+
+    exact, similar = "Shelf_\r\nLocal ", "ShelfX\r\nLocal"
+    category = db.cc_classes[77]
+    source.custom_column_77 = [category(value=exact)]
+    neighbor.custom_column_77 = [category(value=similar)]
+    calibre_db.session.commit()
+    source_id, neighbor_id, target_id = source.id, neighbor.id, target.id
+    original_row = source.custom_column_77[0].id
+
+    client = real_app.test_client()
+    token = client.get("/api/v1/auth/csrf").json["csrf_token"]
+    login = client.post("/api/v1/auth/login", json={"username": "admin", "password": "admin123"},
+                        headers={"X-CSRFToken": token})
+    assert login.status_code == 200
+    token = client.get("/api/v1/auth/csrf").json["csrf_token"]
+    response = client.post(
+        f"/admin/book/{target_id}",
+        data={"csrf_token": token, "authors": "Fixture", "comments": "",
+              "custom_column_77": exact, "custom_column_77_picker": json.dumps([exact])},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code in (200, 302)
+    with sqlite3.connect(catalog) as connection:
+        links = connection.execute("""
+            SELECT links.book, category.id, category.value
+            FROM books_custom_column_77_link AS links
+            JOIN custom_column_77 AS category ON category.id = links.value
+        """).fetchall()
+    assert {book: value for book, _, value in links} == {
+        source_id: exact, target_id: exact, neighbor_id: similar,
+    }
+    assert {book: row for book, row, _ in links}[target_id] == original_row

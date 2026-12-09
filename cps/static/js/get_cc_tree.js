@@ -11,30 +11,41 @@ $(document).ready(function () {
   var $modal = $('#ccValueModal');
   var editForm = document.getElementById('book_edit_frm');
 
-  // Textareas submit LF, but stored values may still contain CRLF. Canonicalize
-  // line endings for comparison and display only: the backend restores the
-  // original stored spelling when the submitted text matches it.
+  var initialValues = new WeakMap();
+  var pickerSelections = new WeakMap();
+
   function normalizeLineEndings(value) {
-    return String(value == null ? '' : value).replace(/\r\n?/g, '\n');
+    return value.replace(/\r\n?/g, '\n');
   }
 
-  // One entry per logical category. The first spelling wins, so its hierarchy
-  // depth and the server's stable order are retained.
-  function dedupeEntries(list) {
-    var seen = new Set();
-    return list.filter(function (entry) {
-      if (!entry.value || seen.has(entry.value)) return false;
-      seen.add(entry.value);
-      return true;
-    });
+  function visibleSelection(field, values) {
+    var text = normalizeLineEndings(values.join(multiple ? ',\n' : ''));
+    return field.tagName === 'INPUT' ? text.replace(/\n/g, ' ') : text;
+  }
+
+  function fieldSelection(field) {
+    var picked = pickerSelections.get(field);
+    if (picked) return picked;
+    var initial = initialValues.get(field);
+    if (field.value === initial.text) return initial.values;
+    var parts = multiple ? field.value.split(',') : [field.value];
+    return parts.map(function (value) { return value.trim(); }).filter(Boolean);
   }
 
   if (editForm) {
+    editForm.querySelectorAll('[data-cc-values]').forEach(function (field) {
+      initialValues.set(field, { text: field.value, values: JSON.parse(field.dataset.ccValues) });
+      field.addEventListener('input', function () { pickerSelections.delete(field); });
+    });
     editForm.addEventListener('formdata', function (event) {
-      // Native submission normalizes textarea line endings. Omit untouched
-      // custom fields so a title-only edit cannot rewrite their saved values.
-      editForm.querySelectorAll('[data-custom-column-text]').forEach(function (field) {
-        if (field.value === field.defaultValue) {
+      editForm.querySelectorAll('[data-cc-values]').forEach(function (field) {
+        var initial = initialValues.get(field);
+        var picked = pickerSelections.get(field);
+        if (picked) {
+          // Multipart normalizes line endings. JSON also preserves the boundaries
+          // of older categories that contain a comma.
+          event.formData.set(field.name + '_picker', JSON.stringify(picked));
+        } else if (field.value === initial.text) {
           event.formData.delete(field.name);
         }
       });
@@ -46,29 +57,35 @@ $(document).ready(function () {
     var filter = ($('#ccValueSearch').val() || '').toLowerCase();
     var $container = $('#ccValueList').empty();
     var shown = 0;
+    var variants = new Map();
+    entries.forEach(function (entry) {
+      var label = normalizeLineEndings(entry.value).trim();
+      variants.set(label, (variants.get(label) || 0) + 1);
+    });
     entries.forEach(function (entry) {
       var value = entry.value;
-      if (!value || (filter && value.toLowerCase().indexOf(filter) === -1)) return;
+      var label = normalizeLineEndings(value);
+      if (!label || (filter && label.toLowerCase().indexOf(filter) === -1)) return;
+      if (variants.get(label.trim()) > 1) {
+        label = value.replace(/\r\n|\r|\n/g, function (ending) {
+          return ending === '\r\n' ? ' [CRLF] ' : (ending === '\r' ? ' [CR] ' : ' [LF] ');
+        }).replace(/^[ \t]+|[ \t]+$/g, function (spaces) {
+          return spaces.replace(/ /g, '␠').replace(/\t/g, '⇥');
+        });
+      }
       shown += 1;
       // Values are text and DOM properties, never interpolated HTML attributes.
       var $input = $('<input>', { type: 'checkbox', class: 'cc-value-checkbox' })
-        .val(value).prop('checked', selected.has(value));
+        .data('categoryValue', value).prop('checked', selected.has(value));
       $('<div class="checkbox"></div>')
         .css('padding-left', (isHierarchical ? entry.depth * 20 : 0) + 'px')
-        .append($('<label>').append($input).append(document.createTextNode(' ' + value)))
+        .append($('<label>').append($input).append(document.createTextNode(' ' + label)))
         .appendTo($container);
     });
     $('#ccValueEmpty').prop('hidden', shown !== 0 || !!filter);
     if (!shown && filter) {
       $container.append($('<div class="text-muted">').text($modal.data('no-match')));
     }
-  }
-
-  function readInputIntoSelection() {
-    var value = $('#custom_column_' + activeColumnId).val() || '';
-    // Commas are the multi-value delimiter; newlines belong to the value.
-    selected = new Set((multiple ? value.split(',') : [value])
-      .map(function (part) { return normalizeLineEndings(part).trim(); }).filter(Boolean));
   }
 
   function loadValues() {
@@ -83,10 +100,9 @@ $(document).ready(function () {
       if (currentGeneration !== generation) return;
       isHierarchical = !!data.hierarchical;
       multiple = !!data.is_multiple;
-      readInputIntoSelection();
-      entries = dedupeEntries((data.entries || []).map(function (entry) {
-        return { value: normalizeLineEndings(entry.value), depth: entry.depth || 0 };
-      }));
+      var field = document.getElementById('custom_column_' + activeColumnId);
+      selected = new Set(fieldSelection(field));
+      entries = data.entries || [];
       selected.forEach(function (value) {
         if (!entries.some(function (entry) { return entry.value === value; })) {
           entries.push({ value: value, depth: 0 });
@@ -118,10 +134,11 @@ $(document).ready(function () {
   $('#ccValueSearch').on('input', renderList);
   // Update the selection before filtering or adding can rebuild the DOM.
   $('#ccValueList').on('change', '.cc-value-checkbox', function () {
+    var value = $(this).data('categoryValue');
     if (this.checked) {
       if (!multiple) selected.clear();
-      selected.add(this.value);
-    } else selected.delete(this.value);
+      selected.add(value);
+    } else selected.delete(value);
     renderList();
   });
 
@@ -152,7 +169,10 @@ $(document).ready(function () {
   });
   $('#ccValueApplyBtn').on('click', function () {
     if (!ready) return;
-    $('#custom_column_' + activeColumnId).val(Array.from(selected).join(',\n')).trigger('input').trigger('change');
+    var field = document.getElementById('custom_column_' + activeColumnId);
+    var values = Array.from(selected);
+    $(field).val(visibleSelection(field, values)).trigger('input').trigger('change');
+    pickerSelections.set(field, values);
     $modal.modal('hide');
   });
 });

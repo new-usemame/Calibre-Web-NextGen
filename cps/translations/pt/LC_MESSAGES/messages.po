@@ -19790,7 +19790,7 @@ msgstr "✗ Rejeitar todas as pendentes"
 #: cps/templates/hardcover_review_matches.html
 #, fuzzy
 msgid "Failed to reject all pending matches"
-msgstr "Falha ao rejeitar todas as correspondências pendentes""
+msgstr "Falha ao rejeitar todas as correspondências pendentes"
 
 #: cps/templates/hardcover_review_matches.html
 msgid "→ Skip for Now"

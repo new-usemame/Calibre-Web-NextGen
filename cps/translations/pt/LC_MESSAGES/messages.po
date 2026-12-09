@@ -17313,7 +17313,7 @@ msgstr "Estatísticas de classificação"
 
 #: cps/templates/cwa_library_stats.html
 msgid "Top Enforced Books"
-msgstr "Livros mais impostos"
+msgstr "Livros com mais atualizações de capas e metadados nos ficheiros"
 
 #: cps/templates/cwa_library_stats.html
 msgid "Import Source Flows"
@@ -19706,7 +19706,7 @@ msgstr "Rejeitar todas as pendentes"
 #: cps/templates/hardcover_review_matches.html
 #, fuzzy
 msgid "Search Query"
-msgstr "Consulta de pesquis"
+msgstr "Termo de pesquisa"
 
 #: cps/templates/hardcover_review_matches.html
 msgid "Candidate Matches"
@@ -19814,7 +19814,7 @@ msgid ""
 "Report this — the details are filled in for you, and nothing is sent until "
 "you post it:"
 msgstr ""
-"Reporta isto — os detalhes já estão preenchidos por ti e nada é enviado até "
+"Reporta isto — os detalhes são preenchidos automaticamente e nada é enviado até "
 "publicares:"
 
 #: cps/templates/http_error.html

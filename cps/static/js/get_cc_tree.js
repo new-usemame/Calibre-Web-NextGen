@@ -23,25 +23,52 @@ $(document).ready(function () {
     return field.tagName === 'INPUT' ? text.replace(/\n/g, ' ') : text;
   }
 
-  function typedValues(text, isMultiple) {
-    var parts = isMultiple ? text.split(',') : [text];
-    return parts.map(function (value) { return value.trim(); }).filter(Boolean);
+  function categoryParts(text) {
+    return text.split(/,\n?/);
   }
 
   function reconcileSelection(text, previous, isMultiple) {
     if (text === previous.text) return previous.values;
-    if (isMultiple && previous.text && previous.values.length) {
-      var start = text.indexOf(previous.text);
-      if (start !== -1) {
-        var before = text.slice(0, start).trimEnd();
-        var after = text.slice(start + previous.text.length).trimStart();
-        if ((!before || before.endsWith(',')) && (!after || after.startsWith(','))) {
-          return typedValues(before, true).concat(previous.values, typedValues(after, true));
-        }
+    if (!isMultiple) return text.trim() ? [text.trim()] : [];
+
+    // Compare the text of each choice without trimming it. Only the newline
+    // inserted after a comma by the editor belongs to the separator.
+    var choicesByText = new Map();
+    previous.values.forEach(function (value) {
+      var displayed = normalizeLineEndings(value);
+      var parts = categoryParts(displayed);
+      var key = JSON.stringify(parts);
+      if (!choicesByText.has(key)) {
+        choicesByText.set(key, { displayed: displayed, parts: parts, values: [], hits: 0 });
+      }
+      choicesByText.get(key).values.push(value);
+    });
+    // Some older categories contain commas. Try those before shorter choices.
+    var choices = Array.from(choicesByText.values()).sort(function (a, b) {
+      return b.parts.length - a.parts.length;
+    });
+    var parts = categoryParts(text);
+    var matches = [];
+    for (var index = 0; index < parts.length;) {
+      var choice = choices.find(function (candidate) {
+        return candidate.parts.every(function (part, offset) { return part === parts[index + offset]; });
+      });
+      if (choice) {
+        matches.push({ choice: choice, occurrence: choice.hits++ });
+        index += choice.parts.length;
+      } else {
+        matches.push({ literal: parts[index++].trim() });
       }
     }
-    // A manual change inside the selected text supersedes the picker.
-    return typedValues(text, isMultiple);
+    return matches.map(function (entry) {
+      if (!entry.choice) return entry.literal;
+      var choice = entry.choice;
+      if (choice.values.length === 1) return choice.values[0];
+      if (choice.hits === choice.values.length) return choice.values[entry.occurrence];
+      // If an edit removed one of two identical-looking choices, the textarea
+      // cannot tell us which one. Use the visible spelling for that value.
+      return choice.displayed.trim();
+    }).filter(Boolean);
   }
 
   function fieldSelection(field) {

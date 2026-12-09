@@ -261,12 +261,13 @@
               {% set field_id = 'custom_column_' ~ c.id %}
               {% set field_value = book[field_id]|map(attribute='value')|map('trim')|join(',\n') %}
               {% if c.cc_picker_mode %}<div class="input-group">{% endif %}
-              <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}">{{ field_value }}</textarea>
+              <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}" data-custom-column-text>{{ field_value }}</textarea>
               {% if c.cc_picker_mode %}
                 <span class="input-group-btn">
+                  {% set picker_label = _('Choose from the existing hierarchy') if c.cc_picker_mode == 'hierarchical' else _('Choose from the existing values') %}
                   <button type="button" class="btn btn-default btn-cc-picker" data-column-id="{{ c.id }}" data-column-name="{{ c.name }}"
-                          title="{% if c.cc_picker_mode == 'hierarchical' %}{{ _('Choose from the existing hierarchy') }}{% else %}{{ _('Choose from the existing values') }}{% endif %}">
-                    <span class="glyphicon glyphicon-list"></span>
+                          aria-label="{{ picker_label }}" title="{{ picker_label }}">
+                    <span class="glyphicon glyphicon-list" aria-hidden="true"></span>
                   </button>
                 </span>
               </div>

@@ -9,6 +9,19 @@ $(document).ready(function () {
   var generation = 0;
   var ready = false;
   var $modal = $('#ccValueModal');
+  var editForm = document.getElementById('book_edit_frm');
+
+  if (editForm) {
+    editForm.addEventListener('formdata', function (event) {
+      // Native submission normalizes textarea line endings. Omit untouched
+      // custom fields so a title-only edit cannot rewrite their saved values.
+      editForm.querySelectorAll('[data-custom-column-text]').forEach(function (field) {
+        if (field.value === field.defaultValue) {
+          event.formData.delete(field.name);
+        }
+      });
+    });
+  }
 
   function renderList() {
     if (!ready) return;

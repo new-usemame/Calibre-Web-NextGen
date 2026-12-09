@@ -923,7 +923,7 @@ def book_ids_with_read_status(user_id, *statuses):
         ).all()]
 
 
-def read_statuses_for_books(book_read_statuses, read_column_configured, user):
+def read_statuses_for_books(book_read_statuses, read_column_configured, user, *, session=None):
     """Resolve a batch of legacy read carriers to the exact per-user status.
 
     In custom-column mode DNF/on-hold rows are personal overlays on the
@@ -942,10 +942,11 @@ def read_statuses_for_books(book_read_statuses, read_column_configured, user):
     except (AttributeError, RuntimeError):
         authenticated = False
     if read_column_configured and authenticated:
+        session = ub.session if session is None else session
         ids = sorted(carriers)
         for start in range(0, len(ids), SQLITE_IN_CHUNK_SIZE):
             chunk = ids[start:start + SQLITE_IN_CHUNK_SIZE]
-            rows = ub.session.query(ub.ReadBook.book_id, ub.ReadBook.read_status).filter(
+            rows = session.query(ub.ReadBook.book_id, ub.ReadBook.read_status).filter(
                 ub.ReadBook.user_id == int(user.id),
                 ub.ReadBook.book_id.in_(chunk),
                 ub.ReadBook.read_status.in_((

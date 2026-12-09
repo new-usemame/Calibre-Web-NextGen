@@ -799,7 +799,7 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Hungarian (`hu`) | `████████████████████` 100% | 4429/4448 | 0 |
+| Hungarian (`hu`) | `████████████████████` 100% | 4448/4448 | 0 |
 | Slovak (`sk`) | `████████████████████` 100% | 4428/4448 | 0 |
 | Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4448 | 1 |
 | German (`de`) | `████████████████████` 100% | 4427/4448 | 0 |

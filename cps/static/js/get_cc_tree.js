@@ -52,6 +52,10 @@ $(document).ready(function () {
     });
   }
 
+  function collapsedLabel(value) {
+    return value.replace(/[\t\n\f\r ]+/g, ' ').trim();
+  }
+
   function renderList() {
     if (!ready) return;
     var filter = ($('#ccValueSearch').val() || '').toLowerCase();
@@ -59,19 +63,19 @@ $(document).ready(function () {
     var shown = 0;
     var variants = new Map();
     entries.forEach(function (entry) {
-      var label = normalizeLineEndings(entry.value).trim();
+      var label = collapsedLabel(entry.value);
       variants.set(label, (variants.get(label) || 0) + 1);
     });
     entries.forEach(function (entry) {
       var value = entry.value;
-      var label = normalizeLineEndings(value);
+      var label = collapsedLabel(value);
       if (!label || (filter && label.toLowerCase().indexOf(filter) === -1)) return;
-      if (variants.get(label.trim()) > 1) {
+      if (variants.get(label) > 1) {
         label = value.replace(/\r\n|\r|\n/g, function (ending) {
           return ending === '\r\n' ? ' [CRLF] ' : (ending === '\r' ? ' [CR] ' : ' [LF] ');
-        }).replace(/^[ \t]+|[ \t]+$/g, function (spaces) {
-          return spaces.replace(/ /g, '␠').replace(/\t/g, '⇥');
-        });
+        }).replace(/^[ ]+|[ ]+$| {2,}/g, function (spaces) {
+          return '␠'.repeat(spaces.length);
+        }).replace(/\t/g, '⇥');
       }
       shown += 1;
       // Values are text and DOM properties, never interpolated HTML attributes.

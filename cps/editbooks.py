@@ -2353,25 +2353,29 @@ def _classic_picker_values(value, encoded, column):
     return selected
 
 
-def _apply_classic_picker_values(book, column, selected):
-    """Link exact categories without renaming a row shared by other books."""
+def _apply_classic_text_values(book, column, selected):
+    """Use Calibre's equality rules and leave shared category spelling intact."""
     linked = getattr(book, 'custom_column_' + str(column.id))
-    accepted = dict.fromkeys(selected)
-    missing = accepted.keys() - {row.value for row in linked}
-    obsolete = [row for row in linked if row.value not in accepted]
-    changed = remove_objects(linked, calibre_db.session, obsolete)
-    if missing:
-        model = db.cc_classes[column.id]
-        found = {row.value: row for row in calibre_db.session.query(model)
-                 .filter(model.value.in_(missing))}
-        for value in accepted:
-            if value in missing:
-                row = found.get(value)
-                if row is None:
-                    row = model(value=value)
-                linked.append(row)
-        changed = True
-    return changed
+    current = {row.value: row for row in linked}
+    model = db.cc_classes[column.id]
+    session = calibre_db.session
+    desired = set()
+    changed = False
+    for value in dict.fromkeys(selected):
+        row = current.get(value)
+        if row is None:
+            # SQLite applies the column's collation. In a NOCASE column
+            # a new spelling can already exist on another book.
+            row = session.query(model).filter(model.value == value).first()
+            if row is None:
+                row = model(value=value)
+                session.add(row)
+                session.flush()
+        if row not in linked:
+            linked.append(row)
+            changed = True
+        desired.add(row)
+    return remove_objects(linked, session, [row for row in linked if row not in desired]) or changed
 
 
 def edit_all_cc_data(book_id, book, to_save):
@@ -2379,19 +2383,22 @@ def edit_all_cc_data(book_id, book, to_save):
     remaining = []
     changed = False
     for column in cc:
+        if column.datatype != 'text':
+            remaining.append(column)
+            continue
         key = 'custom_column_' + str(column.id)
         value = to_save.get(key)
-        if column.datatype == 'text' and value is not None:
-            encoded = to_save.get(key + '_picker')
-            selected = _classic_picker_values(value, encoded, column) if encoded else None
-            if selected is not None:
-                changed |= _apply_classic_picker_values(book, column, selected)
-                continue
+        if value is None:
+            continue
+        encoded = to_save.get(key + '_picker')
+        selected = _classic_picker_values(value, encoded, column) if encoded else None
+        if selected is None:
             if '\r' in value:
-                to_save[key] = _preserve_classic_text_newlines(value, getattr(book, key), column.is_multiple)
-        remaining.append(column)
-    changed |= edit_cc_data(book_id, book, to_save, remaining)
-    return changed
+                value = _preserve_classic_text_newlines(value, getattr(book, key), column.is_multiple)
+            parts = value.split(',') if column.is_multiple else [value]
+            selected = [part for text in parts if (part := strip_whitespaces(text))]
+        changed |= _apply_classic_text_values(book, column, selected)
+    return edit_cc_data(book_id, book, to_save, remaining) or changed
 
 
 def edit_cc_data(book_id, book, to_save, cc):

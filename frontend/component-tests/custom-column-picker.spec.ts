@@ -7,7 +7,8 @@ const values = ['Alpha', 'Beta', 'QA. 76..', 'Smith, Jr.', '__proto__', 'constru
   'Quote" autofocus onfocus="window.pickerInjected=true'];
 
 async function mount(page: Page, classic: boolean, multiple: boolean, value = '', failFirst = false,
-                     entries: { value: string; depth: number }[] = values.map(value => ({ value, depth: 0 }))) {
+                     entries: { value: string; depth: number }[] = values.map(value => ({ value, depth: 0 })),
+                     storedValues = value ? (multiple ? value.split(',') : [value]) : []) {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   let attempts = 0;
@@ -22,12 +23,10 @@ async function mount(page: Page, classic: boolean, multiple: boolean, value = ''
       .replace(/\{#[\s\S]*?#\}/g, '').replace(/\{\{ _\('([^']*)'\) \}\}/g, '$1');
     // Mirror book_edit.html: multiline only for multi-value or hierarchical.
     const multiline = multiple || entries.some(entry => entry.depth > 0);
-    const field = multiline
-      ? '<textarea id="custom_column_7"></textarea>'
-      : '<input id="custom_column_7">';
-    body = `<button class="btn-cc-picker" data-column-id="7" data-column-name="Shelf"
-      data-is-multiple="${multiple ? 'true' : 'false'}">Open</button>
-      ${field}<input id="result">${modal}`;
+    const attrs = 'id="custom_column_7" name="custom_column_7" data-custom-column-text';
+    const field = multiline ? `<textarea ${attrs}></textarea>` : `<input ${attrs}>`;
+    body = `<form id="book_edit_frm"><button type="button" class="btn-cc-picker"
+      data-column-id="7" data-column-name="Shelf">Open</button>${field}</form>${modal}`;
   } else {
     body = `<div id="root"></div><script type="module">
       import RefreshRuntime from '/static/app/@react-refresh';
@@ -46,7 +45,11 @@ async function mount(page: Page, classic: boolean, multiple: boolean, value = ''
     await page.addScriptTag({ path: path.join(repo, 'cps/static/js/libs/jquery.min.js') });
     await page.addScriptTag({ path: path.join(repo, 'cps/static/js/libs/bootstrap.min.js') });
     await page.evaluate(() => { (window as any).getPath = () => ''; });
-    await page.locator('#custom_column_7').fill(value);
+    const field = page.locator('#custom_column_7');
+    await field.fill(value);
+    await field.evaluate((node, stored) => {
+      (node as HTMLElement).dataset.ccValues = JSON.stringify(stored);
+    }, storedValues);
     await page.addScriptTag({ path: path.join(repo, 'cps/static/js/get_cc_tree.js') });
     await page.getByRole('button', { name: 'Open', exact: true }).click();
   }
@@ -70,7 +73,6 @@ for (const classic of [false, true]) {
       await expect(page.getByLabel('Alpha', { exact: true })).toBeChecked();
       await page.getByLabel('__proto__', { exact: true }).check();
       const quoted = page.getByLabel(values[6], { exact: true });
-      if (classic) await expect(quoted).toHaveValue(values[6]);
       await quoted.check();
       await page.getByRole('button', { name: 'Apply selection', exact: true }).click();
       expect((await result(page).inputValue()).split(',\n')).toEqual(['Alpha', 'Beta', '__proto__', values[6]]);
@@ -108,25 +110,27 @@ for (const classic of [false, true]) {
   });
 }
 
-test('Classic picker treats CRLF and LF spellings as one category', async ({ page }) => {
-  // The textarea is LF (browsers normalize line endings); the stored value and
-  // the picker API still carry the original CRLF spelling.
-  await mount(page, true, true, 'History\nLocal Archives', false, [
-    { value: 'History\r\nLocal Archives', depth: 1 },
-    { value: 'History\nLocal Archives', depth: 2 },
-    { value: 'Other', depth: 0 },
-  ]);
+test('Classic picker distinguishes values that would display the same', async ({ page }) => {
+  const crlf = 'History\r\nLocal Archives';
+  const lf = 'History\nLocal Archives';
+  await mount(page, true, true, lf, false, [
+    { value: crlf, depth: 1 },
+    { value: lf, depth: 2 },
+    { value: 'History Local Archives', depth: 0 },
+  ], [crlf]);
 
-  // One entry per logical category; the first spelling keeps its depth.
-  const boxes = page.locator('.cc-value-checkbox');
-  await expect(boxes).toHaveCount(2);
-  expect(await boxes.evaluateAll(nodes => nodes.map(node => (node as HTMLInputElement).value)))
-    .toEqual(['History\nLocal Archives', 'Other']);
-  await expect(boxes.first()).toBeChecked();
-  await expect(page.locator('.checkbox').first()).toHaveCSS('padding-left', '20px');
-
-  await page.getByLabel('Other', { exact: true }).check();
+  const windows = page.getByLabel('History [CRLF] Local Archives', { exact: true });
+  const unix = page.getByLabel('History [LF] Local Archives', { exact: true });
+  const plain = page.getByLabel('History Local Archives', { exact: true });
+  await expect(windows).toBeChecked();
+  await expect(unix).not.toBeChecked();
+  await expect(plain).not.toBeChecked();
+  await windows.uncheck();
+  await unix.check();
   await page.getByRole('button', { name: 'Apply selection', exact: true }).click();
-  expect((await page.locator('#custom_column_7').inputValue()).split(',\n'))
-    .toEqual(['History\nLocal Archives', 'Other']);
+  await expect(page.locator('#custom_column_7')).toHaveValue(lf);
+  const selected = await page.locator('#book_edit_frm').evaluate(form =>
+    new FormData(form as HTMLFormElement).get('custom_column_7_picker')
+  );
+  expect(selected).toBe(JSON.stringify([lf]));
 });

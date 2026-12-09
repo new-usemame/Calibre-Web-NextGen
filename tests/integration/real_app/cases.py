@@ -383,7 +383,7 @@ def test_classic_picker_reuses_exact_category_without_renaming_neighbor(real_app
         connection.executescript("""
             INSERT INTO custom_columns (id,label,name,datatype,is_multiple,normalized)
                 VALUES (77,'genre_picker','Genre','text',1,1);
-            CREATE TABLE custom_column_77 (id INTEGER PRIMARY KEY, value TEXT UNIQUE);
+            CREATE TABLE custom_column_77 (id INTEGER PRIMARY KEY, value TEXT NOT NULL COLLATE NOCASE UNIQUE);
             CREATE TABLE books_custom_column_77_link
                 (book INTEGER, value INTEGER, PRIMARY KEY (book,value));
         """)
@@ -391,18 +391,21 @@ def test_classic_picker_reuses_exact_category_without_renaming_neighbor(real_app
     source = create_book("Source category")
     neighbor = create_book("Unrelated category")
     target = create_book("Selected category")
-    target.authors = [db.Authors("Fixture", "Fixture")]
-    target.author_sort = "Fixture"
-    for book in (source, neighbor, target):
+    typed_target = create_book("Typed category")
+    author = db.Authors("Fixture", "Fixture")
+    for book in (target, typed_target):
+        book.authors = [author]
+        book.author_sort = "Fixture"
+    for book in (source, neighbor, target, typed_target):
         (library / book.path).mkdir(parents=True, exist_ok=True)
 
     exact, similar = "Shelf_\r\nLocal ", "ShelfX\r\nLocal"
     category = db.cc_classes[77]
-    source.custom_column_77 = [category(value=exact)]
-    neighbor.custom_column_77 = [category(value=similar)]
+    source.custom_column_77 = [category(value=exact), category(value="Alpha")]
+    neighbor.custom_column_77 = [category(value=similar), category(value="WordsX")]
     calibre_db.session.commit()
-    source_id, neighbor_id, target_id = source.id, neighbor.id, target.id
-    original_row = source.custom_column_77[0].id
+    source_id, neighbor_id, target_id, typed_id = source.id, neighbor.id, target.id, typed_target.id
+    originals = {row.value: row.id for row in source.custom_column_77}
 
     client = real_app.test_client()
     token = client.get("/api/v1/auth/csrf").json["csrf_token"]
@@ -410,20 +413,24 @@ def test_classic_picker_reuses_exact_category_without_renaming_neighbor(real_app
                         headers={"X-CSRFToken": token})
     assert login.status_code == 200
     token = client.get("/api/v1/auth/csrf").json["csrf_token"]
-    response = client.post(
-        f"/admin/book/{target_id}",
-        data={"csrf_token": token, "authors": "Fixture", "comments": "",
-              "custom_column_77": exact, "custom_column_77_picker": json.dumps([exact])},
-        content_type="multipart/form-data",
-    )
-    assert response.status_code in (200, 302)
+    def submit(book_id, visible, encoded=None):
+        form = {"csrf_token": token, "authors": "Fixture", "comments": "", "custom_column_77": visible}
+        if encoded is not None:
+            form["custom_column_77_picker"] = encoded
+        response = client.post(f"/admin/book/{book_id}", data=form, content_type="multipart/form-data")
+        assert response.status_code in (200, 302)
+
+    submit(target_id, exact + ",\r\nalpha", json.dumps([exact, "alpha"]))
+    submit(typed_id, "Words_", "{")
     with sqlite3.connect(catalog) as connection:
         links = connection.execute("""
             SELECT links.book, category.id, category.value
             FROM books_custom_column_77_link AS links
             JOIN custom_column_77 AS category ON category.id = links.value
         """).fetchall()
-    assert {book: value for book, _, value in links} == {
-        source_id: exact, target_id: exact, neighbor_id: similar,
+    assert {(row, value) for book, row, value in links if book == target_id} == {
+        (originals[value], value) for value in (exact, "Alpha")
     }
-    assert {book: row for book, row, _ in links}[target_id] == original_row
+    assert {value for book, _, value in links if book == source_id} == {exact, "Alpha"}
+    assert {value for book, _, value in links if book == neighbor_id} == {similar, "WordsX"}
+    assert [value for book, _, value in links if book == typed_id] == ["Words_"]

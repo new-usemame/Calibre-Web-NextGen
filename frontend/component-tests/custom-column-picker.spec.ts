@@ -6,12 +6,13 @@ const repo = path.resolve(import.meta.dirname, '../..');
 const values = ['Alpha', 'Beta', 'QA. 76..', 'Smith, Jr.', '__proto__', 'constructor',
   'Quote" autofocus onfocus="window.pickerInjected=true'];
 
-async function mount(page: Page, classic: boolean, multiple: boolean, value = '', failFirst = false) {
+async function mount(page: Page, classic: boolean, multiple: boolean, value = '', failFirst = false,
+                     entries: { value: string; depth: number }[] = values.map(value => ({ value, depth: 0 }))) {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   let attempts = 0;
   await page.route('**/ajax/get_cc_tree/*', route => route.fulfill({ status: failFirst && attempts++ === 0 ? 503 : 200, json: {
-    hierarchical: false, is_multiple: multiple, entries: values.map(value => ({ value, depth: 0 })),
+    hierarchical: entries.some(entry => entry.depth > 0), is_multiple: multiple, entries,
   } }));
   // Personal browse visibility must not hide a column's editor choices.
   await page.route('**/api/v1/columns/*/tree', route => route.fulfill({ status: 404, json: {} }));
@@ -19,9 +20,14 @@ async function mount(page: Page, classic: boolean, multiple: boolean, value = ''
   if (classic) {
     const modal = fs.readFileSync(path.join(repo, 'cps/templates/custom_column_modal.html'), 'utf8')
       .replace(/\{#[\s\S]*?#\}/g, '').replace(/\{\{ _\('([^']*)'\) \}\}/g, '$1');
+    // Mirror book_edit.html: multiline only for multi-value or hierarchical.
+    const multiline = multiple || entries.some(entry => entry.depth > 0);
+    const field = multiline
+      ? '<textarea id="custom_column_7"></textarea>'
+      : '<input id="custom_column_7">';
     body = `<button class="btn-cc-picker" data-column-id="7" data-column-name="Shelf"
       data-is-multiple="${multiple ? 'true' : 'false'}">Open</button>
-      <input id="custom_column_7"><input id="result">${modal}`;
+      ${field}<input id="result">${modal}`;
   } else {
     body = `<div id="root"></div><script type="module">
       import RefreshRuntime from '/static/app/@react-refresh';
@@ -45,7 +51,9 @@ async function mount(page: Page, classic: boolean, multiple: boolean, value = ''
     await page.getByRole('button', { name: 'Open', exact: true }).click();
   }
   if (failFirst) await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
-  else await expect(page.getByLabel('Alpha', { exact: true })).toBeVisible();
+  else if (entries.some(entry => entry.value === 'Alpha')) {
+    await expect(page.getByLabel('Alpha', { exact: true })).toBeVisible();
+  }
   expect(errors).toEqual([]);
 }
 
@@ -65,7 +73,7 @@ for (const classic of [false, true]) {
       if (classic) await expect(quoted).toHaveValue(values[6]);
       await quoted.check();
       await page.getByRole('button', { name: 'Apply selection', exact: true }).click();
-      expect((await result(page).inputValue()).split(', ')).toEqual(['Alpha', 'Beta', '__proto__', values[6]]);
+      expect((await result(page).inputValue()).split(',\n')).toEqual(['Alpha', 'Beta', '__proto__', values[6]]);
       expect(await page.evaluate(() => (window as any).pickerInjected)).toBeUndefined();
     });
 
@@ -99,3 +107,26 @@ for (const classic of [false, true]) {
     });
   });
 }
+
+test('Classic picker treats CRLF and LF spellings as one category', async ({ page }) => {
+  // The textarea is LF (browsers normalize line endings); the stored value and
+  // the picker API still carry the original CRLF spelling.
+  await mount(page, true, true, 'History\nLocal Archives', false, [
+    { value: 'History\r\nLocal Archives', depth: 1 },
+    { value: 'History\nLocal Archives', depth: 2 },
+    { value: 'Other', depth: 0 },
+  ]);
+
+  // One entry per logical category; the first spelling keeps its depth.
+  const boxes = page.locator('.cc-value-checkbox');
+  await expect(boxes).toHaveCount(2);
+  expect(await boxes.evaluateAll(nodes => nodes.map(node => (node as HTMLInputElement).value)))
+    .toEqual(['History\nLocal Archives', 'Other']);
+  await expect(boxes.first()).toBeChecked();
+  await expect(page.locator('.checkbox').first()).toHaveCSS('padding-left', '20px');
+
+  await page.getByLabel('Other', { exact: true }).check();
+  await page.getByRole('button', { name: 'Apply selection', exact: true }).click();
+  expect((await page.locator('#custom_column_7').inputValue()).split(',\n'))
+    .toEqual(['History\nLocal Archives', 'Other']);
+});

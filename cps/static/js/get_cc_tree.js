@@ -11,6 +11,24 @@ $(document).ready(function () {
   var $modal = $('#ccValueModal');
   var editForm = document.getElementById('book_edit_frm');
 
+  // Textareas submit LF, but stored values may still contain CRLF. Canonicalize
+  // line endings for comparison and display only: the backend restores the
+  // original stored spelling when the submitted text matches it.
+  function normalizeLineEndings(value) {
+    return String(value == null ? '' : value).replace(/\r\n?/g, '\n');
+  }
+
+  // One entry per logical category. The first spelling wins, so its hierarchy
+  // depth and the server's stable order are retained.
+  function dedupeEntries(list) {
+    var seen = new Set();
+    return list.filter(function (entry) {
+      if (!entry.value || seen.has(entry.value)) return false;
+      seen.add(entry.value);
+      return true;
+    });
+  }
+
   if (editForm) {
     editForm.addEventListener('formdata', function (event) {
       // Native submission normalizes textarea line endings. Omit untouched
@@ -48,8 +66,9 @@ $(document).ready(function () {
 
   function readInputIntoSelection() {
     var value = $('#custom_column_' + activeColumnId).val() || '';
+    // Commas are the multi-value delimiter; newlines belong to the value.
     selected = new Set((multiple ? value.split(',') : [value])
-      .map(function (part) { return part.trim(); }).filter(Boolean));
+      .map(function (part) { return normalizeLineEndings(part).trim(); }).filter(Boolean));
   }
 
   function loadValues() {
@@ -65,7 +84,9 @@ $(document).ready(function () {
       isHierarchical = !!data.hierarchical;
       multiple = !!data.is_multiple;
       readInputIntoSelection();
-      entries = data.entries || [];
+      entries = dedupeEntries((data.entries || []).map(function (entry) {
+        return { value: normalizeLineEndings(entry.value), depth: entry.depth || 0 };
+      }));
       selected.forEach(function (value) {
         if (!entries.some(function (entry) { return entry.value === value; })) {
           entries.push({ value: value, depth: 0 });
@@ -106,7 +127,7 @@ $(document).ready(function () {
 
   $('#ccValueAddBtn').on('click', function () {
     if (!ready) return;
-    var raw = $('#ccValueNew').val().trim();
+    var raw = normalizeLineEndings($('#ccValueNew').val()).trim();
     if (multiple && raw.indexOf(',') !== -1) {
       $('#ccValueInvalid').prop('hidden', false);
       return;

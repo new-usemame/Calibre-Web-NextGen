@@ -942,15 +942,20 @@ def _catalog_export_query(params, *, classic_tag_view=False):
 
 def _advanced_export_query(params):
     from ..search import build_adv_search_query
-    from .search import _CC_KEY, _CC_RANGE, _CC_SINGLE, _custom_value, _json_to_term
+    from .search import (_CC_KEY, _CC_RANGE, _CC_SINGLE, _custom_value, _filter_shelf_count,
+                         _json_to_term, _parse_shelf_count)
 
     params = _export_params_object(params, {
         "title", "authors", "publisher", "comments", "publishstart", "publishend",
         "rating_high", "rating_low", "read_status", "include_tag", "exclude_tag",
         "include_serie", "exclude_serie", "include_language", "exclude_language",
         "include_extension", "exclude_extension", "include_shelf", "exclude_shelf",
-        "custom", "sort",
+        "custom", "sort", "shelf_count",
     }, "Advanced search")
+    try:
+        shelf_count = _parse_shelf_count(params.get("shelf_count"))
+    except ValueError as error:
+        raise BookExportRequestError("invalid_shelf_count", str(error), 400) from error
     for key in ("title", "authors", "publisher", "comments", "publishstart", "publishend",
                 "read_status"):
         value = params.get(key)
@@ -1021,6 +1026,7 @@ def _advanced_export_query(params):
             raise BookExportRequestError("invalid_request", "Invalid custom-column filter value", 400)
     term = _json_to_term(params, columns)
     query, _criteria = build_adv_search_query(term)
+    query = _filter_shelf_count(query, shelf_count)
     sort_context = _export_sort(params.get("sort"))
     return _join_sort(query, sort_context).options(
         selectinload(db.Books.authors), selectinload(db.Books.series),
@@ -1310,7 +1316,7 @@ def list_books():
 
     # --- discovery views (mirror web.py books_list categories) ---
     if filter_val == "discover":
-        # Random unread books (single page, like the legacy Discover view).
+        # Sample unread standalones and the next available volume of each series.
         source_filter, _source_available = discover_source.filter_for(current_user)
         sort_context["sort"] = "new"
         if not config.config_read_column:
@@ -1327,7 +1333,8 @@ def list_books():
         discover_per_page = config.config_books_per_page if select_all else per_page
         entries, _random, _pg = calibre_db.fill_indexpage(
             1, discover_per_page, db.Books, disc_filter, [func.randomblob(2)],
-            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter)
+            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter,
+            discover_series=True)
         if select_all:
             # Discover is deliberately a random, one-page sample. Its current
             # cards are the complete view; never expand this request to the

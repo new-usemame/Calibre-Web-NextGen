@@ -341,3 +341,29 @@ def test_duplicate_resolution_confirms_the_preview_through_real_routes(real_app)
         backup = Path(duplicate_resolution_root())
         for book_id in (first, second):
             assert list(backup.glob(f'*/book_{book_id}/original.txt')), list(backup.rglob('*'))
+
+
+def test_classic_sidebar_library_opens_the_classic_listing(real_app, monkeypatch):
+    from bs4 import BeautifulSoup
+
+    from cps import spa
+
+    monkeypatch.setattr(spa, "spa_available", lambda: True)
+    client = real_app.test_client()
+    token = client.get("/api/v1/auth/csrf").json["csrf_token"]
+    login = client.post("/api/v1/auth/login", json={"username": "admin", "password": "admin123"},
+                        headers={"X-CSRFToken": token})
+    assert login.status_code == 200
+
+    browser = {"Accept": "text/html", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"}
+    hot = client.get("/hot/stored/", headers=browser)
+    assert hot.status_code == 200
+    sidebar = BeautifulSoup(hot.data, "html.parser").select_one("#nav_new a")
+
+    library = client.get(sidebar["href"], headers=browser)
+    assert library.status_code == 200
+    assert BeautifulSoup(library.data, "html.parser").select_one("#nav_new.active")
+
+    home = client.get("/", headers=browser)
+    assert home.status_code == 302
+    assert home.location.rstrip("/") == "/app"

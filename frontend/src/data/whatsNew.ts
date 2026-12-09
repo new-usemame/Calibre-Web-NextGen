@@ -56,6 +56,60 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.79',
+    date: '2026-12-08',
+    items: [
+      {
+        title: 'Find your next unread volume in Discover',
+        body: 'Discover suggests the first unread book you can see in a series, even if your library is missing earlier volumes.',
+        category: 'Library',
+        link: { to: '/discover', label: 'Browse Discover' },
+      },
+      {
+        title: 'Choose which file to read',
+        body: 'On a book’s details page, open the Read now menu to choose an available EPUB, PDF or comic file.',
+        category: 'Reading',
+      },
+      {
+        title: 'Open the library from the Classic sidebar',
+        body: 'The Library link in Classic now opens the Classic book listing.',
+        category: 'Library',
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'The update covers library management, device setup and annotation import.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Find setup instructions on the project homepage',
+        body: 'The homepage has a Docker Compose example and links to the setup guides.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.78',
+    date: '2026-12-07',
+    items: [
+      {
+        title: 'Find books you haven’t shelved',
+        body: 'In Advanced search, set Regular shelf count to Exactly 0. Use At least or At most to find books on a range of regular shelves you can see.',
+        category: 'Library',
+        link: { to: '/search', label: 'Open search' },
+      },
+      {
+        title: 'Save downloaded covers on Windows',
+        body: 'Downloading a cover from the book editor now saves it on Windows.',
+        category: 'Library',
+      },
+      {
+        title: 'Switch servers safely in KOReader',
+        body: 'CWNGsync asks you to sign in again when you change its server. Reading progress waiting to sync stays with the original server and account.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.77',
     date: '2026-12-04',
     items: [

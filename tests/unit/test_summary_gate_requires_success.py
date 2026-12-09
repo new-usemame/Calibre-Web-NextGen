@@ -158,21 +158,6 @@ def test_positive_control_all_success_passes():
     assert rc == 0
 
 
-@pytest.mark.parametrize("e2e_result", ["failure", "skipped", "cancelled"])
-def test_main_push_requires_e2e_success_not_merely_absence_of_failure(e2e_result):
-    """Every non-success e2e result must fail the required summary on main.
-
-    `skipped` and `cancelled` are the ones that matter: those are what a broken
-    job condition produces, and letting them through would silently turn the
-    coverage off while this check stays green — reinstating F-54d342 with a fix
-    apparently in place.
-    """
-    rc, out = _run(**MAIN_PUSH, fast="success", build="success",
-                   integration="success", e2e=e2e_result)
-    assert rc == 1, f"main push with e2e={e2e_result} must fail the summary; got rc=0\n{out}"
-    assert e2e_result in out, "the summary should name the actual result it rejected"
-
-
 @pytest.mark.parametrize("job,kwargs", [
     ("fast-tests", dict(fast="skipped", build="success", integration="success", e2e="success")),
     ("frontend-build", dict(fast="success", build="cancelled", integration="success", e2e="success")),

@@ -1609,6 +1609,27 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2962#issuecomment-7236804112",
   "by": "review"
  },
+ "issue#3003@2026-11-28T12:26:36Z": {
+  "hash": "bbb059093bb41167",
+  "verdict": "fixed",
+  "quote": "the missing books are displayed and can be read",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7421859326",
+  "by": "review"
+ },
+ "issue#3003@2026-12-04T19:44:01Z": {
+  "hash": "4b75550b8de51be4",
+  "verdict": "content",
+  "quote": "Thanks for the help!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3003#issuecomment-7422594326",
+  "by": "review"
+ },
+ "issue#3029@2026-12-08T13:59:40Z": {
+  "hash": "17cc7bf37c393124",
+  "verdict": "fixed",
+  "quote": "ok, i tested just now, it seems to be fixed in #3110",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3029#issuecomment-7520526450",
+  "by": "review"
+ },
  "issue#303@2026-07-14T02:47:33Z": {
   "hash": "75fa8fa41dc3c0dc",
   "verdict": "not_fixed",
@@ -1622,6 +1643,13 @@
   "quote": "",
   "evidence": "",
   "by": "deepseek-v4.1-flash"
+ },
+ "issue#3040@2026-12-05T11:12:39Z": {
+  "hash": "7b16fa4da134408e",
+  "verdict": "fixed",
+  "quote": "ok, looks like it is fixed",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3040#issuecomment-7521688753",
+  "by": "review"
  },
  "issue#304@2026-07-12T21:12:41Z": {
   "hash": "f9e07fc153d8430e",

@@ -149,7 +149,9 @@ def get_node_by_path(tree, path):
 
 
 def classic_route_path(path):
-    """Encode a leading slash without changing the hierarchy lookup key."""
+    """Return a URL path for a Classic hierarchy node when it can be routed."""
+    if "\n" in path or "\r" in path:
+        return None
     # The Classic path converter rejects an empty first segment. The hierarchy
     # parser discards this empty dotted level after Flask matches the route.
     return '. ' + path if path.startswith('/') else path

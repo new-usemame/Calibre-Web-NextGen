@@ -2316,8 +2316,35 @@ def edit_single_cc_data(book_id, book, column_id, to_save):
     return edit_cc_data(book_id, book, to_save, cc)
 
 
+def _preserve_classic_text_newlines(value, existing, multiple):
+    """Match multipart textarea text to existing values before saving it."""
+    def normalized(text):
+        return strip_whitespaces(text).replace("\r\n", "\n").replace("\r", "\n")
+
+    originals = {}
+    for row in existing:
+        if isinstance(row.value, str):
+            originals.setdefault(normalized(row.value), []).append(row.value)
+    parts = value.split(",") if multiple else [value]
+    result = []
+    for part in parts:
+        key = normalized(part)
+        matches = originals.get(key)
+        result.append(matches.pop(0) if matches else key)
+    return ", ".join(result)
+
+
 def edit_all_cc_data(book_id, book, to_save):
     cc = calibre_db.session.query(db.CustomColumns).filter(db.CustomColumns.datatype.notin_(db.cc_exceptions)).all()
+    # This is the Classic multipart editor. Other clients send their own
+    # literal line endings through edit_single_cc_data.
+    for column in cc:
+        if column.datatype != "text":
+            continue
+        key = "custom_column_" + str(column.id)
+        value = to_save.get(key)
+        if value and "\r" in value:
+            to_save[key] = _preserve_classic_text_newlines(value, getattr(book, key), column.is_multiple)
     return edit_cc_data(book_id, book, to_save, cc)
 
 

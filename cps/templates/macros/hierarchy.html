@@ -23,8 +23,9 @@
     {% for value in values %}
       <li>
         {% for name, path in value|breadcrumb_trail %}
-          {% if browsable %}
-            <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=path|classic_hierarchy_route_path) }}">{{ name }}</a>
+          {% set route_path = path|classic_hierarchy_route_path %}
+          {% if browsable and route_path is not none %}
+            <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=route_path) }}">{{ name }}</a>
           {% else %}
             <span class="hierarchy-crumb">{{ name }}</span>
           {% endif %}
@@ -42,9 +43,13 @@
     <details class="hierarchy-details" data-path="{{ node.path }}"
              {% if current_path.startswith(node.path) %}open{% endif %}>
       <summary>
-        <a href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=node.path|classic_hierarchy_route_path) }}">
-          {{ node.name }} <span class="badge badge-sm">{{ node.total_count }}</span>
-        </a>
+        {% set route_path = node.path|classic_hierarchy_route_path %}
+        {% if route_path is not none %}
+          <a href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=route_path) }}">{{ node.name }}</a>
+        {% else %}
+          <span>{{ node.name }}</span>
+        {% endif %}
+        <span class="badge badge-sm">{{ node.total_count }}</span>
       </summary>
       {% if node.children %}
         {{ render_details_tree(node.children, col_id, current_path) }}

@@ -148,3 +148,12 @@ def test_hierarchical_value_without_browse_permission_stays_readable():
     assert row.select("a") == []
     assert "Computers" in row.get_text()
     assert "DB" in row.get_text()
+
+
+@pytest.mark.unit
+def test_line_break_in_classic_path_remains_text_and_leaves_ancestor_linked():
+    page = BeautifulSoup(_page(["History.Local\nArchives"]), "html.parser")
+    row = page.select_one(".hierarchy-values > li")
+
+    assert [link.get_text() for link in row.select("a")] == ["History"]
+    assert "Local\nArchives" in row.get_text()

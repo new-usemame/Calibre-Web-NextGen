@@ -47,15 +47,15 @@ class TestConvertLibraryScheduling:
         # Verify route exists
         assert "@convert_library.route('/cwa-convert-library/schedule/<int:delay>'" in content
     
-    def test_convert_library_schedule_calls_internal_api(self):
-        """Verify schedule handler calls internal /cwa-internal/schedule-convert-library"""
+    def test_convert_library_schedule_uses_the_shared_scheduler(self):
+        """Verify the page's schedule route and the internal API share one scheduler"""
         cwa_functions_file = project_root / 'cps' / 'cwa_functions.py'
         
         with open(cwa_functions_file, 'r', encoding='utf-8') as f:
             content = f.read()
         
-        # Verify internal endpoint is called via helper function
-        assert 'helper.get_internal_api_url("/cwa-internal/schedule-convert-library")' in content
+        assert "_schedule_library_job_route('convert_library'" in content
+        assert "_internal_schedule('convert_library')" in content
     
     def test_internal_convert_library_endpoint_exists(self):
         """Verify /cwa-internal/schedule-convert-library endpoint exists"""
@@ -75,8 +75,9 @@ class TestConvertLibraryScheduling:
         with open(cwa_functions_file, 'r', encoding='utf-8') as f:
             content = f.read()
         
-        # Verify DB persistence call with correct job type
-        assert "db.scheduled_add_job('convert_library'" in content
+        # Verify DB persistence with the job type, and the job type is schedulable
+        assert "CWA_DB().scheduled_add_job(job_type," in content
+        assert "'convert_library': (" in content
     
     def test_convert_library_template_has_schedule_buttons(self):
         """Verify convert library template has scheduling buttons"""
@@ -114,15 +115,15 @@ class TestEpubFixerScheduling:
         # Verify route exists
         assert "@epub_fixer.route('/cwa-epub-fixer/schedule/<int:delay>'" in content
     
-    def test_epub_fixer_schedule_calls_internal_api(self):
-        """Verify schedule handler calls internal /cwa-internal/schedule-epub-fixer"""
+    def test_epub_fixer_schedule_uses_the_shared_scheduler(self):
+        """Verify the page's schedule route and the internal API share one scheduler"""
         cwa_functions_file = project_root / 'cps' / 'cwa_functions.py'
         
         with open(cwa_functions_file, 'r', encoding='utf-8') as f:
             content = f.read()
         
-        # Verify internal endpoint is called via helper function
-        assert 'helper.get_internal_api_url("/cwa-internal/schedule-epub-fixer")' in content
+        assert "_schedule_library_job_route('epub_fixer'" in content
+        assert "_internal_schedule('epub_fixer')" in content
     
     def test_internal_epub_fixer_endpoint_exists(self):
         """Verify /cwa-internal/schedule-epub-fixer endpoint exists"""
@@ -142,8 +143,9 @@ class TestEpubFixerScheduling:
         with open(cwa_functions_file, 'r', encoding='utf-8') as f:
             content = f.read()
         
-        # Verify DB persistence call with correct job type
-        assert "db.scheduled_add_job('epub_fixer'" in content
+        # Verify DB persistence with the job type, and the job type is schedulable
+        assert "CWA_DB().scheduled_add_job(job_type," in content
+        assert "'epub_fixer': (" in content
     
     def test_epub_fixer_template_has_schedule_buttons(self):
         """Verify epub fixer template has scheduling buttons"""

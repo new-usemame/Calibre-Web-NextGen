@@ -236,7 +236,7 @@ def register_startup_tasks():
             from cps.cwa_db_loader import load_cwa_db
             CWA_DB = load_cwa_db().CWA_DB
             from datetime import datetime
-            # wrappers will trigger internal routes themselves
+            # the wrapper tasks start their job through cps.services.library_jobs
             from .tasks.ops import TaskConvertLibraryRun, TaskEpubFixerRun
 
             db = CWA_DB()

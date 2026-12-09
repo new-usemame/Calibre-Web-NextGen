@@ -2,7 +2,6 @@
 """Exercise Windows' missing APIs in isolated interpreters (PR #2614)."""
 import os
 from pathlib import Path
-import queue
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -97,30 +96,26 @@ def test_enforcement_without_unix_uid_never_attempts_privilege_changes(monkeypat
     cover_enforcer.Enforcer._reset_book_dir_ownership(str(tmp_path))
 
 
-@pytest.mark.parametrize("service,filename,arguments", [
-    ("convert_library_start", "convert_library.py", []),
-    ("epub_fixer_start", "kindle_epub_fixer.py", ["--all"]),
-    ("epub_fixer_start", "kindle_epub_fixer.py", ["--input_file", "book with spaces.epub"]),
-    ("cover_enforcer_start", "cover_enforcer.py", ["-all"]),
+@pytest.mark.parametrize("job,filename,arguments", [
+    ("convert_library", "convert_library.py", []),
+    ("epub_fixer", "kindle_epub_fixer.py", ["--all"]),
+    ("epub_fixer", "kindle_epub_fixer.py", ["--input_file", "book with spaces.epub"]),
+    ("cover_enforcer", "cover_enforcer.py", ["-all"]),
 ])
 def test_admin_services_launch_with_the_running_interpreter(
-    monkeypatch, tmp_path, service, filename, arguments,
+    monkeypatch, tmp_path, job, filename, arguments,
 ):
     """All task launch paths retain interpreter and argv boundaries."""
-    from cps import cwa_functions as cwa
+    from cps import constants
+    from cps.services import library_jobs
 
     calls = []
     process = object()
-    monkeypatch.setattr(cwa.subprocess, "Popen", lambda cmd, **kw: calls.append(cmd) or process)
+    monkeypatch.setattr(library_jobs.subprocess, "Popen", lambda cmd, **kw: calls.append(cmd) or process)
     monkeypatch.setattr(sys, "executable", "/venv with spaces/python.exe")
-    monkeypatch.setattr(cwa, "_service_log_path", lambda name: str(tmp_path / name))
-    monkeypatch.setattr(cwa.content_server, "hold_library", lambda: object())
-    monkeypatch.setattr(cwa, "Thread", lambda **kw: SimpleNamespace(start=lambda: None))
-    result = queue.Queue()
-    extra = [arguments[-1]] if "--input_file" in arguments else []
-    getattr(cwa, service)(result, *extra)
-    assert calls == [[sys.executable, os.path.join(cwa.constants.SCRIPTS_DIR, filename), *arguments]]
-    assert result.get_nowait() is process
+    monkeypatch.setattr(constants, "CONFIG_DIR", str(tmp_path))
+    assert getattr(library_jobs, job)._spawn(arguments) is process
+    assert calls == [[sys.executable, os.path.join(constants.SCRIPTS_DIR, filename), *arguments]]
 
 
 def test_refresh_launches_ingest_with_the_running_interpreter(monkeypatch):

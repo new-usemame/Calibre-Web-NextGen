@@ -5,146 +5,65 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
-import os
-import time
-import re
-
 from flask_babel import lazy_gettext as N_
 
+from cps.services import library_jobs
 from cps.services.worker import CalibreTask, STAT_CANCELLED, STAT_ENDED
-from cps import constants, logger, helper
-
-log = logger.create()
 
 
-class TaskConvertLibraryRun(CalibreTask):
-    """Lightweight wrapper to surface Convert Library run in Tasks UI.
+class _LibraryJobTask(CalibreTask):
+    """Surface a scheduled run of a library-wide job in the Tasks UI.
 
-    It triggers the existing web endpoint and then tails the log for completion,
-    updating progress heuristically if counts are present in the log.
+    Starts, follows and cancels the run through the same service as the admin
+    pages, so a scheduled run that fires while another is active is refused
+    rather than breaking the active one (#3097).
     """
 
-    def __init__(self):
-        super(TaskConvertLibraryRun, self).__init__(N_(u"Convert Library – full run"))
-        self.log_path = constants.config_path("convert-library.log")
-        self._finished_marker = "NextGen Convert Library Service - Run Ended: "
+    job = None
 
     def run(self, worker_thread):
-        # trigger run via internal route
-        try:
-            import requests
-            url = helper.get_internal_api_url("/cwa-convert-library-start")
-            requests.get(url, timeout=10, verify=False)
-        except Exception as e:
-            self._handleError(f"Failed to start Convert Library: {e}")
+        run = self.job.start()
+        if run is None:
+            self._handleError(f"{self.name} is already running; this run was not started.")
             return
 
-        # poll log until finished or cancelled
-        last_progress = 0.0
-        while True:
-            # cancellation check
+        while not run.done.wait(0.5):
             if self.stat in (STAT_CANCELLED, STAT_ENDED):
-                try:
-                    import requests
-                    url = helper.get_internal_api_url("/convert-library-cancel")
-                    requests.get(url, timeout=5, verify=False)
-                except Exception:
-                    pass
-                # treat as clean end; UI already shows cancelled/ended state
+                # Only the run this task started, never one started from the page since.
+                self.job.cancel(run)
                 return
+            progress = self.job.status()['progress']
+            if progress['total'] > 0:
+                # Cap below 1 until the run ends, so the bar does not show done early.
+                self.progress = min(0.99, max(self.progress, progress['current'] / progress['total']))
 
-            # update progress heuristically
-            try:
-                with open(self.log_path, 'r', encoding='utf-8', errors='ignore') as f:
-                    content = f.read()
-                if ("NextGen Convert Library Service - Run Failed:" in content
-                        or "NextGen Convert Library Service - Run Cancelled:" in content):
-                    self._handleError("Convert Library could not complete. Check its log and retry after maintenance.")
-                    return
-                # finished?
-                if self._finished_marker in content:
-                    self._handleSuccess()
-                    return
-                # progress like "12/57" anywhere in log
-                matches = re.findall(r"(\d+)/(\d+)", content)
-                if matches:
-                    cur, total = matches[-1]
-                    total_i = max(1, int(total))
-                    cur_i = max(0, min(int(cur), total_i))
-                    last_progress = max(last_progress, cur_i / float(total_i))
-                    # cap below 0.99 until finished marker to avoid flicker
-                    self.progress = min(0.99, last_progress)
-            except FileNotFoundError:
-                # log may not exist yet; keep waiting
-                pass
-            except Exception:
-                # ignore parse errors; keep running
-                pass
-
-            time.sleep(0.5)
-
-    @property
-    def name(self):
-        return N_(u"Convert Library")
+        if run.outcome == library_jobs.FINISHED:
+            self._handleSuccess()
+        else:
+            self._handleError(f"{self.name} could not complete. Check its log and retry.")
 
     @property
     def is_cancellable(self):
         return True
 
 
-class TaskEpubFixerRun(CalibreTask):
-    """Lightweight wrapper to surface EPUB Fixer run in Tasks UI."""
+class TaskConvertLibraryRun(_LibraryJobTask):
+    job = library_jobs.convert_library
 
     def __init__(self):
-        super(TaskEpubFixerRun, self).__init__(N_(u"EPUB Fixer – full run"))
-        self.log_path = constants.config_path("epub-fixer.log")
-        self._finished_marker = "NextGen Kindle EPUB Fixer Service - Run Ended: "
-
-    def run(self, worker_thread):
-        # trigger run via internal route
-        try:
-            import requests
-            url = helper.get_internal_api_url("/cwa-epub-fixer-start")
-            requests.get(url, timeout=10, verify=False)
-        except Exception as e:
-            self._handleError(f"Failed to start EPUB Fixer: {e}")
-            return
-
-        last_progress = 0.0
-        while True:
-            if self.stat in (STAT_CANCELLED, STAT_ENDED):
-                try:
-                    import requests
-                    url = helper.get_internal_api_url("/epub-fixer-cancel")
-                    requests.get(url, timeout=5, verify=False)
-                except Exception:
-                    pass
-                return
-
-            try:
-                with open(self.log_path, 'r', encoding='utf-8', errors='ignore') as f:
-                    content = f.read()
-                if self._finished_marker in content:
-                    self._handleSuccess()
-                    return
-                matches = re.findall(r"(\d+)/(\d+)", content)
-                if matches:
-                    cur, total = matches[-1]
-                    total_i = max(1, int(total))
-                    cur_i = max(0, min(int(cur), total_i))
-                    last_progress = max(last_progress, cur_i / float(total_i))
-                    self.progress = min(0.99, last_progress)
-            except FileNotFoundError:
-                pass
-            except Exception:
-                pass
-
-            time.sleep(0.5)
+        super().__init__(N_("Convert Library – full run"))
 
     @property
     def name(self):
-        return N_(u"EPUB Fixer")
+        return N_("Convert Library")
+
+
+class TaskEpubFixerRun(_LibraryJobTask):
+    job = library_jobs.epub_fixer
+
+    def __init__(self):
+        super().__init__(N_("EPUB Fixer – full run"))
 
     @property
-    def is_cancellable(self):
-        return True
+    def name(self):
+        return N_("EPUB Fixer")

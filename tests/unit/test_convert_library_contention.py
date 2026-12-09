@@ -29,21 +29,3 @@ def test_busy_conversion_records_a_terminal_failure(monkeypatch, caplog):
     assert convert_library._maintenance_fd is None
 
 
-@pytest.mark.parametrize("outcome", ["Run Failed", "Run Cancelled"])
-def test_conversion_task_reports_failure_without_polling_forever(monkeypatch, tmp_path, outcome):
-    import requests
-    from cps.tasks import ops
-    from cps.services.worker import STAT_FAIL
-
-    task = ops.TaskConvertLibraryRun()
-    task.log_path = str(tmp_path / "convert-library.log")
-    Path(task.log_path).write_text(f"NextGen Convert Library Service - {outcome}: busy\n")
-    monkeypatch.setattr(requests, "get", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(ops.helper, "get_internal_api_url", lambda _route: "http://fixture/")
-
-    def unexpected_poll(_seconds):
-        raise AssertionError("terminal conversion failure kept polling")
-
-    monkeypatch.setattr(ops.time, "sleep", unexpected_poll)
-    task.run(None)
-    assert task.stat == STAT_FAIL, "failed conversion was reported as success"

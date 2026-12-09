@@ -238,7 +238,13 @@
       {% if cc|length > 0 %}
         {% for c in cc %}
           <div class="form-group">
-            <label for="{{ 'custom_column_' ~ c.id }}">{% if c.datatype == 'text' and c.is_multiple %}{{ _('{field} (comma separated)').format(field=c.name) }}{% else %}{{ c.name }}{% endif %}</label>
+            <label for="{{ 'custom_column_' ~ c.id }}">
+              {% if c.datatype == 'text' and c.is_multiple %}
+                {{ _('{field} (comma separated)').format(field=c.name) }}
+              {% else %}
+                {{ c.name }}
+              {% endif %}
+            </label>
             {% if c.datatype == 'bool' %}
               <select name="{{ 'custom_column_' ~ c.id }}" id="{{ 'custom_column_' ~ c.id }}" class="form-control">
                 <option value="None" {% if book['custom_column_' ~ c.id]|length == 0 %} selected {% endif %}></option>
@@ -259,7 +265,7 @@
               {% if c.cc_picker_mode %}
                 <span class="input-group-btn">
                   <button type="button" class="btn btn-default btn-cc-picker" data-column-id="{{ c.id }}" data-column-name="{{ c.name }}"
-                          title="{% if c.cc_picker_mode == 'hierarchical' %}{{ _('Choose from the existing hierarchy') }}{% else %}{{ _('Choose from the existing values') }}">
+                          title="{% if c.cc_picker_mode == 'hierarchical' %}{{ _('Choose from the existing hierarchy') }}{% else %}{{ _('Choose from the existing values') }}{% endif %}">
                     <span class="glyphicon glyphicon-list"></span>
                   </button>
                 </span>

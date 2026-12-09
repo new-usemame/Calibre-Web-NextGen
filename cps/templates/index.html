@@ -82,7 +82,7 @@
 {% if breadcrumbs %}
   {% from 'macros/hierarchy.html' import hierarchy_breadcrumbs %}
   <div class="discover">
-  {{ hierarchy_breadcrumbs(breadcrumbs, col_id) }}
+  {{ hierarchy_breadcrumbs(breadcrumbs, col_id, cc_hierarchy|default(false)) }}
   </div>
 {% endif %}
 {% if subcategories %}
@@ -90,7 +90,7 @@
     <h3>{{_('Subcategories')}}</h3>
     <ul class="hierarchy-sublist list-unstyled">
     {% for sub in subcategories %}
-      <li><a href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=sub.path) }}">{{ sub.name }} <span class="badge badge-sm">{{ sub.total_count }}</span></a></li>
+      <li><a href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=sub.path|classic_hierarchy_route_path) }}">{{ sub.name }} <span class="badge badge-sm">{{ sub.total_count }}</span></a></li>
     {% endfor %}
     </ul>
   </div>

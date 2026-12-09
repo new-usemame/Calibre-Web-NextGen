@@ -45,6 +45,7 @@ def _environment():
     env = Environment(loader=FileSystemLoader(TEMPLATE_ROOT), autoescape=True)
     env.globals['url_for'] = fake_url_for
     env.filters['breadcrumb_trail'] = hierarchy.breadcrumb_trail
+    env.filters['classic_hierarchy_route_path'] = hierarchy.classic_route_path
     return env
 
 

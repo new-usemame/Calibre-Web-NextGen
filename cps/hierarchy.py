@@ -148,6 +148,13 @@ def get_node_by_path(tree, path):
     return node
 
 
+def classic_route_path(path):
+    """Encode a leading slash without changing the hierarchy lookup key."""
+    # The Classic path converter rejects an empty first segment. The hierarchy
+    # parser discards this empty dotted level after Flask matches the route.
+    return '. ' + path if path.startswith('/') else path
+
+
 def breadcrumb_trail(path):
     """Return ``[(name, full_path), ...]`` ancestors including the node itself.
 

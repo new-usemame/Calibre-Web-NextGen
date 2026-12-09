@@ -31,6 +31,12 @@ def catalog_initial(value):
     return unicode_initial(value, get_collation_locale()) or ''
 
 
+@jinjia.app_template_filter('classic_hierarchy_route_path')
+def classic_hierarchy_route_path(value):
+    from . import hierarchy
+    return hierarchy.classic_route_path(value)
+
+
 @jinjia.app_template_filter('breadcrumb_trail')
 def breadcrumb_trail(value):
     """A stored hierarchy value as ``[(name, cumulative_path), ...]``.

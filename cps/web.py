@@ -2929,14 +2929,14 @@ def render_cc_category(page, col_id, path, order):
         # up to /custom_column/<id>
         return render_title_template(
             'index.html', random=random, entries=entries, pagination=pagination,
-            id=path,
+            id=hierarchy.classic_route_path(path),
             # layout.html and index.html print title with |safe; a stored value
             # is text an edit-role user chose, so it is escaped here
             title=_("%(column)s: %(name)s", column=escape(col.name), name=escape(path)),
             # Sort and paging retain this custom-column path, including slashes.
             page="cc_%d" % col_id, order=order[1],
             breadcrumbs=[[ (col.name, '') ] + hierarchy.breadcrumb_trail(path)],
-            subcategories=node['children'], col_id=col_id)
+            subcategories=node['children'], col_id=col_id, cc_hierarchy=True)
 
     if path:
         # A flat node is an exact-value match with no descendants, so it has

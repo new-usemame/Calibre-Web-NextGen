@@ -72,6 +72,7 @@ def render_detail(*, user=None, shelves_access=(), books_shelfs=(),
         "formatfloat": lambda value, *_args: value,
         # Production registers this in cps/jinjia.py.
         "breadcrumb_trail": hierarchy.breadcrumb_trail,
+        "classic_hierarchy_route_path": hierarchy.classic_route_path,
     })
     entry = SimpleNamespace(
         id=42,
@@ -116,6 +117,7 @@ def render_detail(*, user=None, shelves_access=(), books_shelfs=(),
         kosync_progress_timestamp=None,
         kosync_progress_created_at=None,
         is_hidden=False,
+        in_my_library=True,
         is_favorited=False,
         other_users_with_kindle=[],
         original_filename=None,

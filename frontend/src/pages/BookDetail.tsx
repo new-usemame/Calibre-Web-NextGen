@@ -1248,7 +1248,7 @@ export function BookDetail() {
                   ) : column.hierarchical
                     && (column.datatype === 'text' || column.datatype === 'enumeration') ? (
                     <HierarchicalMetadataValue column={column} linkClassName={styles.metaLink}
-                      browsable={column.browsable === true && !book.archived && !book.hidden} />
+                      browsable={column.browsable === true && inLibrary && !book.archived && !book.hidden} />
                   ) : column.values
                     .map((entry) => formatCustomValue(column, entry, t('Yes'), t('No'), locale))
                     .filter(Boolean)

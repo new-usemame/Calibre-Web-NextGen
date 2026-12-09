@@ -7,7 +7,7 @@ The routes in cps/api/value_maps.py over a real SQLite library and app.db
 import pytest
 
 import cps.api.value_maps as routes
-from tests.unit.value_map_world import ADMIN, NOBODY, READER, app, app_db, call, library  # noqa: F401
+from tests.unit.value_map_world import ADMIN, NOBODY, READER, app_db, call, library  # noqa: F401
 
 pytestmark = pytest.mark.unit
 

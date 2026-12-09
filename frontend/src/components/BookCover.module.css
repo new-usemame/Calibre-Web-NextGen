@@ -37,6 +37,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: var(--sp-3);
+  padding-block-start: max(var(--sp-3), var(--fallback-cover-top, 0px));
   /* No radius here either — .wrap clips (see .img). */
 }
 

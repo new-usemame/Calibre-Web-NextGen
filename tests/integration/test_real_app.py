@@ -10,26 +10,34 @@ import pytest
 pytestmark = pytest.mark.integration
 
 
-@pytest.fixture(scope="module")
-def real_app_wire():
+def _run_real_app_cases(filename):
     root = Path(__file__).resolve().parents[2]
     suite = Path(__file__).with_name("real_app")
     env = dict(os.environ, PYTHONPATH=str(root), PYTHONDONTWRITEBYTECODE="1")
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", str(suite / "cases.py"),
+        [sys.executable, "-m", "pytest", str(suite / filename),
          "--confcutdir", str(suite), "-v", "-s", "--tb=short"],
         cwd=root, env=env, text=True, capture_output=True, timeout=90,
     )
     print(result.stdout)
     assert result.returncode == 0, result.stdout + result.stderr
+    return result.stdout
 
+
+@pytest.fixture(scope="module")
+def real_app_wire():
+    output = _run_real_app_cases("cases.py")
     prefix = "REAL_APP_WIRE="
-    return json.loads(next(line[len(prefix):] for line in result.stdout.splitlines()
+    return json.loads(next(line[len(prefix):] for line in output.splitlines()
                            if line.startswith(prefix)))
 
 
 def test_real_application_in_fresh_process(real_app_wire):
     assert real_app_wire
+
+
+def test_discover_picks_the_first_available_unread_volume():
+    _run_real_app_cases("discover_cases.py")
 
 
 def test_backend_blueprint_wire_matches_docker(real_app_wire, record_property):

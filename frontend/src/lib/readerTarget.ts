@@ -5,6 +5,34 @@ export const SERVER_READABLE_FORMATS = [
 ] as const;
 const SERVER_READABLE = new Set<string>(SERVER_READABLE_FORMATS);
 
+export interface ReadTarget {
+  /** Lowercase format the target opens: "epub", "kepub", "pdf", "cbz", ... */
+  format: string;
+  /** SPA route that opens the book in the reader for that format. */
+  href: string;
+}
+
+/**
+ * The distinct editions this generation of readers can open on demand.
+ * KEPUB still uses the default reader flow, which shares EPUB's reading data.
+ */
+export function getReadTargets(
+  id: number | string,
+  formats: string[],
+  canRead: boolean,
+): ReadTarget[] {
+  if (!canRead) return [];
+  const normalized = formats.map((format) => format.toLowerCase());
+  const targets: ReadTarget[] = [];
+  if (normalized.includes('epub')) targets.push({ format: 'epub', href: `/read/${id}` });
+  for (const format of normalized) {
+    if (!SERVER_READABLE.has(format)) continue;
+    if (targets.some((target) => target.format === format)) continue;
+    targets.push({ format, href: `/view/${id}/${format}` });
+  }
+  return targets;
+}
+
 export function getPrimaryReadTarget(
   id: number | string,
   formats: string[],

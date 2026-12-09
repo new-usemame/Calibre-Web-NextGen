@@ -16,6 +16,44 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.79] - 2026-12-08
+
+### Added
+
+- **The user can now select the format to read:** In the book details page, the user can now select which format to use when selecting "Read Now". (#3072)
+
+### Changed
+
+- **Updated Hungarian translations.** This includes library management, device setup and annotation import. Thanks to @droM4X for the catalog update.
+
+- **Discover starts with the next unread book in a series.** It picks the earliest unread volume you can see in your selected source, even when earlier volumes are missing.
+
+- **calibrewebnextgen.com is now a proper home page.** It explains what this
+  build is, how it relates to Calibre-Web and CWA, and who it is for, shows the
+  compose file to get started, and links straight into the documentation.
+
+- **Faster checks on pull requests.** The browser suite runs on frontend and
+  concurrency-related pull requests, release tags and on demand, with one retry.
+  The test lane audit runs outside pull requests.
+
+### Fixed
+
+- **Library stays in the Classic interface when opened from its sidebar.** The link opens the Classic book listing. (#3029)
+
+## [v4.1.78] - 2026-12-07
+
+### Added
+
+- **Find books by how many regular shelves they're on.** In the new interface, open Advanced search and choose Exactly, At least, or At most under Regular shelf count. Exactly 0 finds books on none of the regular shelves you can see. Suggested by @JohanSF.
+
+### Fixed
+
+- **Cover downloads can be saved on Windows.** Cover writes preserve the downloaded bytes and skip the permissions call when Python does not provide it. (#3040)
+
+### Security
+
+- **KOReader keeps sign-ins tied to their server.** Addresses entered without a scheme use HTTPS. Changing the server requires signing in again, and queued reading stays with its original account.
+
 ## [v4.1.77] - 2026-12-04
 
 ### Added

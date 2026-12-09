@@ -1014,6 +1014,7 @@ def render_discover_books(book_id):
             join_archive_read=True,
             config_read_column=config.config_read_column,
             extra_filter=source_filter,
+            discover_series=True,
         )
         pagination = Pagination(1, config.config_books_per_page, config.config_books_per_page)
         return render_title_template('index.html', random=false(), entries=entries, pagination=pagination, id=book_id,

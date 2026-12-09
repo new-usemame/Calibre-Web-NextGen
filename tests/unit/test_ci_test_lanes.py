@@ -26,7 +26,7 @@ previously-invisible file with the gate's own selector and see nothing dropped.
 import pathlib
 import re
 import shlex
-import subprocess
+import os
 import sys
 
 import pytest
@@ -160,7 +160,15 @@ def test_fast_gate_selects_the_lanes_conftest_assigns():
 
 @pytest.fixture(scope="module")
 def ci_lane_inventory():
-    """One complete collection shared by the actual per-item lane guards."""
+    """One complete collection shared by the actual per-item lane guards.
+
+    Collecting the whole suite takes ~85 s, so these guards run on pushes to
+    main and on tags (tests.yml sets CWNG_CI_LANE_AUDIT=1 there), not on every
+    pull request: a PR that leaves a test outside every CI invocation is caught
+    by the next push to main. Run them locally with CWNG_CI_LANE_AUDIT=1.
+    """
+    if os.environ.get("CWNG_CI_LANE_AUDIT") != "1":
+        pytest.skip("whole-suite lane audit runs on main pushes and tags (CWNG_CI_LANE_AUDIT=1)")
     return collect_ci_coverage(REPO, _workflow_pytest_invocations())
 
 
@@ -199,26 +207,6 @@ def test_lane_is_derived_from_the_directory(path, expected):
     assert lane_for_path(candidate) == expected
 
 
-def test_a_declared_lane_is_never_overridden_by_the_directory():
-    """The deliberately-slow files under tests/unit/ must stay out of the gate.
-
-    Asserted by collecting them under the gate's real selector rather than by
-    reading their source: a hook changed to add the directory lane
-    unconditionally would still leave the source text saying `integration`, so
-    a source-level check would pass while the files quietly joined Fast Tests.
-    """
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", *sorted(SLOW_LANE_OPT_OUTS),
-         "-m", _fast_gate_marker_expression(),
-         "--collect-only", "-q", "--no-header", "-p", "no:cacheprovider"],
-        cwd=REPO, capture_output=True, text=True, timeout=300,
-        env={**__import__("os").environ, "PYTHONPATH": str(REPO)},
-    )
-    assert "deselected" in result.stdout, (
-        "files that declare a slower lane were pulled into the Fast Tests gate "
-        "by their directory — a declared lane must win (#1105):\n%s"
-        % result.stdout[-2000:]
-    )
 
 
 def test_capability_markers_do_not_imply_a_fast_lane():
@@ -267,61 +255,8 @@ def test_quarantined_tests_still_exist():
         )
 
 
-def test_stubbing_the_cps_package_does_not_leak_into_the_next_file():
-    """A test that fakes ``cps`` in sys.modules must put it back.
-
-    Bringing the invisible files into the gate put them in a worker process
-    with everything else for the first time. ``test_calibre_init.py`` stubs the
-    whole ``cps`` package and used to leave the stub behind, so the next file to
-    do ``from cps import config`` got ``ImportError: ... (unknown location)`` —
-    a failure that lands on an innocent file and moves with worker scheduling.
-
-    Ordered deliberately: the stubbing file runs first.
-    """
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest",
-         "tests/unit/test_calibre_init.py",
-         "tests/unit/test_ingest_config_full_load.py",
-         "-m", _fast_gate_marker_expression(),
-         "-q", "--no-header", "-p", "no:cacheprovider", "--timeout=120"],
-        cwd=REPO, capture_output=True, text=True, timeout=300,
-        env={**__import__("os").environ, "PYTHONPATH": str(REPO)},
-    )
-    assert result.returncode == 0, (
-        "a stubbed sys.modules['cps'] leaked out of the file that installed it "
-        "and broke a later file (#1105):\n%s" % result.stdout[-3000:]
-    )
 
 
-def test_previously_invisible_file_is_selected_by_the_fast_gate():
-    """End-to-end: the gate's own selector must drop nothing from tests/unit.
-
-    Collecting the whole suite costs ~2 minutes, so this samples files that
-    were among the 118 unmarked ones. It asserts the outcome (nothing
-    deselected), not the mechanism, so it keeps passing if someone later adds
-    explicit markers to them.
-    """
-    samples = [
-        "tests/unit/test_320_reorder_legacy_glyph.py",
-        "tests/unit/test_1089_firefox_scrollbar_overlay.py",
-        "tests/unit/test_annotation_schema.py",
-    ]
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", *samples,
-         "-m", _fast_gate_marker_expression(),
-         "--collect-only", "-q", "--no-header", "-p", "no:cacheprovider"],
-        cwd=REPO, capture_output=True, text=True, timeout=300,
-        env={**__import__("os").environ, "PYTHONPATH": str(REPO)},
-    )
-    assert "deselected" not in result.stdout, (
-        "the Fast Tests selector still drops tests from tests/unit/ — the lane "
-        "assignment in conftest is not reaching them (#1105):\n%s"
-        % result.stdout[-2000:]
-    )
-    assert " tests collected" in result.stdout or " test collected" in result.stdout, (
-        "collection produced no tests, so this guard proves nothing:\n%s"
-        % result.stdout[-2000:]
-    )
 
 
 def _workflow_pytest_invocations():

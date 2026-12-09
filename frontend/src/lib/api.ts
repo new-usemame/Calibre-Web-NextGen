@@ -506,6 +506,7 @@ export interface AdvancedSearchParams {
   exclude_language?: (string | number)[];
   include_extension?: string[];
   exclude_extension?: string[];
+  shelf_count?: { operator: 'exactly' | 'at_least' | 'at_most'; count: number };
   /** Custom-column criteria keyed by the classic form's field names:
    *  custom_column_<id> (text/series/enumeration/rating/Yes-No) and
    *  custom_column_<id>_low|_high (numbers) or _start|_end (dates). */

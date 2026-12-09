@@ -147,6 +147,17 @@ _preload_real_cps_package()
 _preload_cps_services()
 
 
+@pytest.fixture(scope="module")
+def babel_request_app():
+    """Provide a request context for unit tests that call translated views."""
+    from flask import Flask
+    from flask_babel import Babel
+
+    app = Flask(__name__)
+    Babel(app)
+    return app
+
+
 @pytest.fixture(autouse=True)
 def _no_annotation_backup_worker(monkeypatch):
     """Unit tests never start the annotation-backup worker thread.

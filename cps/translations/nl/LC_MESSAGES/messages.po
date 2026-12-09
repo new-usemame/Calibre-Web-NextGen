@@ -3033,6 +3033,10 @@ msgid "Read {title}"
 msgstr "{title} lezen"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr "Een leesformaat kiezen"
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Standaard (gebruikersnaam / wachtwoord)"
 
@@ -4621,6 +4625,10 @@ msgstr "Edities"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
 msgstr "Terug naar de nieuwe interface"
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr "Naar de klassieke interface"
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -8804,6 +8812,30 @@ msgstr "Minimum aantal boeken"
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Minimale beoordeling"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr "Aantal gewone boekenplanken"
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr "Aantal boekenplanken vergelijken"
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr "Aantal boekenplanken"
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr "Precies"
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr "Minstens"
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr "Hoogstens"
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -13775,6 +13807,17 @@ msgstr ""
 #: cps/api/magicshelves.py
 msgid "visible must be a boolean"
 msgstr ""
+
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+"Kies een vergelijking en voer nul of een positief geheel getal in als aantal "
+"boekenplanken."
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr "Gewone boekenplanken %(symbol)s %(count)s"
 
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"

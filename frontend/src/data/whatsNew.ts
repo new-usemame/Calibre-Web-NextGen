@@ -70,6 +70,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         body: 'More text is available in Hungarian, including Kobo setup, shelf filters, and download pack messages.',
         category: 'Under the hood',
       },
+      {
+        title: 'Updated European Portuguese translations',
+        body: 'More text is available in Portuguese, from the shelf filters to the KEPUB repair messages.',
+        category: 'Under the hood',
+      },
     ],
   },
   {

@@ -294,6 +294,49 @@ def annotation_set_is_proven(device_id, book_id):
     )
 
 
+def _book_was_new_to_this_kobo(device_id, book_id):
+    """True when CWNG's own delivery record shows this Kobo could not have held
+    the book before its first recorded download (#3035).
+
+    Without a validator the Kobo says nothing about its set, so the record of
+    how the book reached it has to. ``new_after_cursor_at`` is stamped once,
+    when the sync that delivered the book came from a Kobo whose token was not
+    reset and the book was created after the newest book that token knew of:
+    that Kobo could not have been offered it before. The stamp must also precede
+    the first recorded download. A row rewritten later (a Full Sync, a re-sent
+    book, or a delivery acknowledged only after the file was fetched) carries a
+    later stamp, and a row from before this change or from history seeding has
+    none; all of those keep today's behaviour.
+    """
+    try:
+        row = (
+            ub.session.query(
+                ub.KoboDeviceBookEntitlement.new_after_cursor_at,
+                ub.KoboDeviceBookDownload.annotation_empty_start_at,
+            )
+            .select_from(ub.KoboDeviceBookEntitlement)
+            .join(
+                ub.KoboDeviceBookDownload,
+                (ub.KoboDeviceBookDownload.device_id
+                 == ub.KoboDeviceBookEntitlement.device_id)
+                & (ub.KoboDeviceBookDownload.book_id
+                   == ub.KoboDeviceBookEntitlement.book_id),
+            )
+            .filter(
+                ub.KoboDeviceBookEntitlement.device_id == int(device_id),
+                ub.KoboDeviceBookEntitlement.book_id == int(book_id),
+            )
+            .one_or_none()
+        )
+    except SQLAlchemyError:
+        ub.session.rollback()
+        return False
+    return (
+        row is not None and row[0] is not None and row[1] is not None
+        and row[0] <= row[1]
+    )
+
+
 def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):
     """Whether CWNG knows this Kobo's set for the book, as ``(ok, reason)``.
 
@@ -303,8 +346,9 @@ def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):
     the evidence (measured on a Clara BW: a book's first download presents
     none, a re-download presents the ETag CWNG last served):
 
-    * no validator and CWNG has never served a set for the book: the Kobo
-      holds no set for it from any server;
+    * no validator, CWNG has never served a set for the book, and its delivery
+      record shows the Kobo could not have held the book before this download
+      (``_book_was_new_to_this_kobo``): the Kobo holds no set for it;
     * the validator is exactly the ETag CWNG last served to this Kobo: the
       Kobo's set is the one CWNG knows, and every change since reached CWNG as
       an upload or deletion, which it stores.
@@ -333,6 +377,8 @@ def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):
     if not device_etag:
         if served_etag:
             return False, "no_validator_after_a_set_was_served"
+        if not _book_was_new_to_this_kobo(device_id, book_id):
+            return False, "no_validator_but_book_may_predate_this_download"
         return True, "no_validator_and_no_set_served"
     if not served_etag:
         return False, "validator_but_no_set_served"

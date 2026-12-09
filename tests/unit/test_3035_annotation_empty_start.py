@@ -145,6 +145,14 @@ def test_unknown_device_or_book_is_not_tracked(session):
     assert not ledger.annotation_set_is_tracked(DEVICE_A, 99999)
 
 
+def _delivered(session, stamp, device_id=DEVICE_A):
+    session.add(ub.KoboDeviceBookEntitlement(
+        device_id=device_id, book_id=BOOK_ID, fingerprint="f" * 64,
+        new_after_cursor_at=stamp,
+    ))
+    session.commit()
+
+
 def _state(session, etag=None, device_id=None):
     session.add(ub.KoboAnnotationBookState(
         user_id=USER_ID, book_id=BOOK_ID, content_id="b1d6d0f0",
@@ -163,6 +171,8 @@ def _state(session, etag=None, device_id=None):
     ('W/"CWNG:g:2:aa"', None, 'W/"CWNG:g:2:aa"', False, "last_set_served_to_another_kobo"),
 ])
 def test_baseline_evidence(session, served, device, validator, ok, reason):
+    _download(DEVICE_A)
+    _delivered(session, _row(session, DEVICE_A).annotation_empty_start_at - timedelta(minutes=2))
     if served is not None or device is not None:
         _state(session, served, device)
 
@@ -258,3 +268,62 @@ def test_proof_is_bound_to_the_download_it_was_earned_for(session):
     session.commit()
 
     assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def _no_validator():
+    return ledger.annotation_baseline_evidence(
+        user_id=USER_ID, device_id=DEVICE_A, book_id=BOOK_ID, device_etag="",
+    )
+
+
+def test_no_validator_proves_a_book_only_if_it_was_delivered_as_new_before_the_download(session):
+    """#3035: no validator and nothing served says nothing about a book the Kobo
+    may already hold; the delivery record has to show it did not."""
+    _download(DEVICE_A)
+    marker = _row(session, DEVICE_A).annotation_empty_start_at
+
+    assert _no_validator() == (False, "no_validator_but_book_may_predate_this_download")
+
+    _delivered(session, None)  # a row from before this change, or a seeded one
+    assert _no_validator() == (False, "no_validator_but_book_may_predate_this_download")
+
+    session.query(ub.KoboDeviceBookEntitlement).update({"new_after_cursor_at": marker + timedelta(seconds=1)})
+    session.commit()  # a Full Sync or re-send rewrote the row after the first download
+    assert _no_validator() == (False, "no_validator_but_book_may_predate_this_download")
+
+    session.query(ub.KoboDeviceBookEntitlement).update({"new_after_cursor_at": marker - timedelta(seconds=1)})
+    session.commit()
+    assert _no_validator() == (True, "no_validator_and_no_set_served")
+
+
+def test_the_delivery_record_is_per_kobo(session):
+    _download(DEVICE_A)
+    _delivered(session, _row(session, DEVICE_A).annotation_empty_start_at - timedelta(minutes=1),
+               device_id=DEVICE_B)
+
+    assert _no_validator() == (False, "no_validator_but_book_may_predate_this_download")
+
+
+def test_the_stamp_is_written_when_the_row_is_inserted_and_never_by_a_later_delivery(session):
+    from cps import kobo_sync_status as status
+
+    status.stage_device_entitlement_fingerprints(
+        DEVICE_A, {BOOK_ID: "a" * 64, BOOK_ID + 1: "b" * 64},
+        new_after_cursor_book_ids={BOOK_ID},
+    )
+    session.commit()
+
+    def stamp(book_id):
+        return session.query(ub.KoboDeviceBookEntitlement.new_after_cursor_at).filter_by(
+            device_id=DEVICE_A, book_id=book_id).scalar()
+
+    first = stamp(BOOK_ID)
+    assert first is not None and stamp(BOOK_ID + 1) is None
+
+    status.stage_device_entitlement_fingerprints(
+        DEVICE_A, {BOOK_ID: "c" * 64, BOOK_ID + 1: "d" * 64},
+        new_after_cursor_book_ids={BOOK_ID, BOOK_ID + 1},
+    )
+    session.commit()
+    assert stamp(BOOK_ID) == first  # not moved
+    assert stamp(BOOK_ID + 1) is None  # a book already in the ledger never becomes new

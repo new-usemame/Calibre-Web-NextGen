@@ -1189,6 +1189,12 @@ class KoboDeviceBookEntitlement(Base):
     # a kept #1925 row only when neither clock moved after the row was
     # written; any other NULL fails open on a changed payload.
     change_basis = Column(Text, nullable=True)
+    # Set once, when this row is first written by a delivery that the Kobo's own
+    # sync token shows was of a book newer than anything the Kobo knew of (the
+    # book was created after the token's books_last_created, which was not the
+    # reset value). Never changed by a later delivery. NULL means CWNG cannot
+    # show the Kobo did not already hold the book (#3035).
+    new_after_cursor_at = Column(DateTime, nullable=True)
     updated_at = Column(
         DateTime, nullable=False, default=lambda: datetime.now(timezone.utc),
     )
@@ -2917,6 +2923,13 @@ def migrate_kobo_entitlement_ledger_columns(engine, _session):
             "change_basis",
             "change_basis TEXT",
         )
+    # #3035: when a delivery showed the Kobo could not have held the book.
+    _add_column_if_missing(
+        engine,
+        "kobo_device_book_entitlement",
+        "new_after_cursor_at",
+        "new_after_cursor_at DATETIME",
+    )
     _add_column_if_missing(
         engine,
         "kobo_device_entitlement_seed",

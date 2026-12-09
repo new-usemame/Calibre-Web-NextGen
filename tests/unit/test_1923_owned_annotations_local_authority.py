@@ -420,8 +420,17 @@ _PROXY_OFF_PAYLOAD = {"updatedAnnotations": [{
 }]}
 
 
-def _first_download_recorded(session, tracked=True, device_id=DEVICE_ID, proven=False):
-    """The Kobo's download row; ``tracked`` is the first-download marker (#3035)."""
+def _first_download_recorded(session, tracked=True, device_id=DEVICE_ID, proven=False,
+                             delivered=True):
+    """The Kobo's download row; ``tracked`` is the first-download marker (#3035).
+
+    ``delivered`` adds the delivery record that shows the Kobo could not have held
+    the book before this download (stamped ahead of the marker)."""
+    if delivered:
+        session.add(ub.KoboDeviceBookEntitlement(
+            device_id=device_id, book_id=BOOK_ID, fingerprint="f" * 64,
+            new_after_cursor_at=datetime(2026, 12, 2, 9, 58),
+        ))
     session.add(ub.KoboDeviceBookDownload(
         device_id=device_id, book_id=BOOK_ID,
         restore_state="served",  # the post-download GET was already answered

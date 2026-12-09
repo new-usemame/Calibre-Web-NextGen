@@ -420,7 +420,7 @@ def test_classic_picker_reuses_exact_category_without_renaming_neighbor(real_app
         response = client.post(f"/admin/book/{book_id}", data=form, content_type="multipart/form-data")
         assert response.status_code in (200, 302)
 
-    submit(target_id, exact + ",\r\nalpha", json.dumps([exact, "alpha"]))
+    submit(target_id, exact + ", alpha", json.dumps([exact, "alpha"]))
     submit(typed_id, "Words_", "{")
     with sqlite3.connect(catalog) as connection:
         links = connection.execute("""

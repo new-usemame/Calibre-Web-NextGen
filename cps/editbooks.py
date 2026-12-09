@@ -2346,10 +2346,18 @@ def _classic_picker_values(value, encoded, column):
         return None
 
     displayed = ',\n'.join(selected).replace('\r\n', '\n').replace('\r', '\n')
-    if not column.is_multiple and '\n' in displayed and calibre_db.is_flat_cc_column(column.id):
-        displayed = displayed.replace('\n', ' ')
-    if displayed != value.replace('\r\n', '\n').replace('\r', '\n'):
-        return None
+    submitted = value.replace('\r\n', '\n').replace('\r', '\n')
+    if column.is_multiple:
+        def comparable(text):
+            return [part for value in text.split(',') if (part := strip_whitespaces(value))]
+
+        if comparable(displayed) != comparable(submitted):
+            return None
+    else:
+        if '\n' in displayed and calibre_db.is_flat_cc_column(column.id):
+            displayed = displayed.replace('\n', ' ')
+        if strip_whitespaces(displayed) != strip_whitespaces(submitted):
+            return None
     return selected
 
 

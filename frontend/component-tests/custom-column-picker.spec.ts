@@ -117,12 +117,16 @@ test('Classic picker distinguishes values that would display the same', async ({
     { value: crlf, depth: 1 },
     { value: lf, depth: 2 },
     { value: 'History Local Archives', depth: 0 },
+    { value: 'History [CRLF] Local Archives', depth: 0 },
   ], [crlf]);
 
-  const windows = page.getByLabel('History [CRLF] Local Archives', { exact: true });
+  const crlfLabels = page.getByLabel('History [CRLF] Local Archives', { exact: true });
+  const windows = crlfLabels.and(page.locator('label:has(.label) input'));
+  const literal = crlfLabels.and(page.locator('label:not(:has(.label)) input'));
   const unix = page.getByLabel('History [LF] Local Archives', { exact: true });
   const plain = page.getByLabel('History Local Archives', { exact: true });
   await expect(windows).toBeChecked();
+  await expect(literal).not.toBeChecked();
   await expect(unix).not.toBeChecked();
   await expect(plain).not.toBeChecked();
   await windows.uncheck();
@@ -133,4 +137,17 @@ test('Classic picker distinguishes values that would display the same', async ({
     new FormData(form as HTMLFormElement).get('custom_column_7_picker')
   );
   expect(selected).toBe(JSON.stringify([lf]));
+});
+
+
+test('typing another category after a picker selection keeps the selected spelling', async ({ page }) => {
+  const crlf = 'Local\r\nHistory';
+  await mount(page, true, true, '', false, [{ value: crlf, depth: 0 }]);
+  await page.getByLabel('Local History', { exact: true }).check();
+  await page.getByRole('button', { name: 'Apply selection', exact: true }).click();
+  await page.locator('#custom_column_7').fill('Local\nHistory, Fiction');
+  const selected = await page.locator('#book_edit_frm').evaluate(form =>
+    new FormData(form as HTMLFormElement).get('custom_column_7_picker')
+  );
+  expect(selected).toBe(JSON.stringify([crlf, 'Fiction']));
 });

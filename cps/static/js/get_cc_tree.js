@@ -23,19 +23,45 @@ $(document).ready(function () {
     return field.tagName === 'INPUT' ? text.replace(/\n/g, ' ') : text;
   }
 
-  function fieldSelection(field) {
-    var picked = pickerSelections.get(field);
-    if (picked) return picked;
-    var initial = initialValues.get(field);
-    if (field.value === initial.text) return initial.values;
-    var parts = multiple ? field.value.split(',') : [field.value];
+  function typedValues(text, isMultiple) {
+    var parts = isMultiple ? text.split(',') : [text];
     return parts.map(function (value) { return value.trim(); }).filter(Boolean);
+  }
+
+  function reconcileSelection(text, previous, isMultiple) {
+    if (text === previous.text) return previous.values;
+    if (isMultiple && previous.values.length && text.startsWith(previous.text + ',')) {
+      return previous.values.concat(typedValues(text.slice(previous.text.length + 1), true));
+    }
+    var values = typedValues(text, isMultiple);
+    var originalByText = new Map();
+    previous.values.forEach(function (value) {
+      var key = normalizeLineEndings(value).trim();
+      if (!originalByText.has(key)) originalByText.set(key, []);
+      originalByText.get(key).push(value);
+    });
+    var counts = new Map();
+    values.forEach(function (value) { counts.set(value, (counts.get(value) || 0) + 1); });
+    // If an edit removed one of two identical-looking values, the textarea
+    // cannot tell us which one. Use its literal spelling in that case.
+    return values.map(function (value) {
+      var originals = originalByText.get(value);
+      if (originals && originals.length === counts.get(value)) {
+        counts.set(value, counts.get(value) - 1);
+        return originals.shift();
+      }
+      return value;
+    });
+  }
+
+  function fieldSelection(field) {
+    var previous = pickerSelections.get(field) || initialValues.get(field);
+    return reconcileSelection(field.value, previous, multiple);
   }
 
   if (editForm) {
     editForm.querySelectorAll('[data-custom-column-text]').forEach(function (field) {
       initialValues.set(field, { text: field.value, values: JSON.parse(field.dataset.ccValues || '[]') });
-      field.addEventListener('input', function () { pickerSelections.delete(field); });
     });
     editForm.addEventListener('formdata', function (event) {
       editForm.querySelectorAll('[data-custom-column-text]').forEach(function (field) {
@@ -44,7 +70,8 @@ $(document).ready(function () {
         if (picked) {
           // Multipart normalizes line endings. JSON also preserves the boundaries
           // of older categories that contain a comma.
-          event.formData.set(field.name + '_picker', JSON.stringify(picked));
+          var values = reconcileSelection(field.value, picked, picked.multiple);
+          event.formData.set(field.name + '_picker', JSON.stringify(values));
         } else if (field.value === initial.text) {
           event.formData.delete(field.name);
         }
@@ -54,6 +81,19 @@ $(document).ready(function () {
 
   function collapsedLabel(value) {
     return value.replace(/[\t\n\f\r ]+/g, ' ').trim();
+  }
+
+  function appendDistinctLabel($label, value) {
+    // A badge distinguishes an actual line ending from literal bracketed text.
+    var markers = new Map([['\r\n', '[CRLF]'], ['\r', '[CR]'], ['\n', '[LF]'], ['\t', '[Tab]'], ['\f', '[FF]']]);
+    value.split(/(\r\n|\r|\n|\t|\f|^[ ]+|[ ]+$| {2,})/).filter(Boolean).forEach(function (part) {
+      var marker = markers.get(part) || (/^ +$/.test(part) ? '␠'.repeat(part.length) : null);
+      if (marker) {
+        $label.append(' ').append($('<span>', { class: 'label label-default' }).text(marker)).append(' ');
+      } else {
+        $label.append(document.createTextNode(part));
+      }
+    });
   }
 
   function renderList() {
@@ -70,20 +110,19 @@ $(document).ready(function () {
       var value = entry.value;
       var label = collapsedLabel(value);
       if (!label || (filter && label.toLowerCase().indexOf(filter) === -1)) return;
-      if (variants.get(label) > 1) {
-        label = value.replace(/\r\n|\r|\n/g, function (ending) {
-          return ending === '\r\n' ? ' [CRLF] ' : (ending === '\r' ? ' [CR] ' : ' [LF] ');
-        }).replace(/^[ ]+|[ ]+$| {2,}/g, function (spaces) {
-          return '␠'.repeat(spaces.length);
-        }).replace(/\t/g, '⇥');
-      }
-      shown += 1;
-      // Values are text and DOM properties, never interpolated HTML attributes.
+      var $label = $('<label>');
       var $input = $('<input>', { type: 'checkbox', class: 'cc-value-checkbox' })
         .data('categoryValue', value).prop('checked', selected.has(value));
+      $label.append($input).append(' ');
+      if (variants.get(label) > 1) {
+        appendDistinctLabel($label, value);
+      } else {
+        $label.append(document.createTextNode(label));
+      }
+      shown += 1;
       $('<div class="checkbox"></div>')
         .css('padding-left', (isHierarchical ? entry.depth * 20 : 0) + 'px')
-        .append($('<label>').append($input).append(document.createTextNode(' ' + label)))
+        .append($label)
         .appendTo($container);
     });
     $('#ccValueEmpty').prop('hidden', shown !== 0 || !!filter);
@@ -176,7 +215,7 @@ $(document).ready(function () {
     var field = document.getElementById('custom_column_' + activeColumnId);
     var values = Array.from(selected);
     $(field).val(visibleSelection(field, values)).trigger('input').trigger('change');
-    pickerSelections.set(field, values);
+    pickerSelections.set(field, { text: field.value, values: values, multiple: multiple });
     $modal.modal('hide');
   });
 });

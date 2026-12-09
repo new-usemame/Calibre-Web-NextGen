@@ -23,41 +23,48 @@ $(document).ready(function () {
     return field.tagName === 'INPUT' ? text.replace(/\n/g, ' ') : text;
   }
 
-  function categoryParts(text) {
-    return text.split(/,\n?/);
+  function categoryTokens(text) {
+    return text.split(/(,\n?)/);
   }
 
   function reconcileSelection(text, previous, isMultiple) {
     if (text === previous.text) return previous.values;
     if (!isMultiple) return text.trim() ? [text.trim()] : [];
+    if (previous.text && text.startsWith(previous.text + ',')) {
+      var appended = text.slice(previous.text.length + 1).split(',');
+      return previous.values.concat(appended.map(function (value) { return value.trim(); }).filter(Boolean));
+    }
 
-    // Compare the text of each choice without trimming it. Only the newline
-    // inserted after a comma by the editor belongs to the separator.
+    // Keep separator tokens for matching. A comma inside a saved value must
+    // not consume two other choices separated by the editor's comma and newline.
     var choicesByText = new Map();
     previous.values.forEach(function (value) {
       var displayed = normalizeLineEndings(value);
-      var parts = categoryParts(displayed);
-      var key = JSON.stringify(parts);
+      var tokens = categoryTokens(displayed);
+      var key = JSON.stringify(tokens);
       if (!choicesByText.has(key)) {
-        choicesByText.set(key, { displayed: displayed, parts: parts, values: [], hits: 0 });
+        choicesByText.set(key, { displayed: displayed, tokens: tokens, values: [], hits: 0 });
       }
       choicesByText.get(key).values.push(value);
     });
     // Some older categories contain commas. Try those before shorter choices.
     var choices = Array.from(choicesByText.values()).sort(function (a, b) {
-      return b.parts.length - a.parts.length;
+      return b.tokens.length - a.tokens.length;
     });
-    var parts = categoryParts(text);
+    var tokens = categoryTokens(text);
     var matches = [];
-    for (var index = 0; index < parts.length;) {
+    for (var index = 0; index < tokens.length;) {
       var choice = choices.find(function (candidate) {
-        return candidate.parts.every(function (part, offset) { return part === parts[index + offset]; });
+        return candidate.hits < candidate.values.length && candidate.tokens.every(function (part, offset) {
+          return part === tokens[index + offset];
+        });
       });
       if (choice) {
         matches.push({ choice: choice, occurrence: choice.hits++ });
-        index += choice.parts.length;
+        index += choice.tokens.length + 1;
       } else {
-        matches.push({ literal: parts[index++].trim() });
+        matches.push({ literal: tokens[index].trim() });
+        index += 2;
       }
     }
     return matches.map(function (entry) {

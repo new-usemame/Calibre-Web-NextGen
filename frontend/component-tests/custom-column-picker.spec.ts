@@ -184,3 +184,23 @@ test('editing one category keeps the exact value of the other picked category', 
   );
   expect(selected).toBe(JSON.stringify(['Local ', 'NonFiction']));
 });
+
+test('a stored comma does not swallow separate picked values when adding a category', async ({ page }) => {
+  const picked = ['Science,Fiction', 'Science', 'Fiction'];
+  await mount(page, true, true, '', false, picked.map(value => ({ value, depth: 0 })));
+  for (const value of picked) {
+    await page.getByLabel(value, { exact: true }).check();
+  }
+  await page.getByRole('button', { name: 'Apply selection', exact: true }).click();
+  await page.locator('#custom_column_7').fill(picked.join(',\n') + ',\nHistory');
+  const selected = await page.locator('#book_edit_frm').evaluate(form =>
+    new FormData(form as HTMLFormElement).get('custom_column_7_picker')
+  );
+  expect(selected).toBe(JSON.stringify([...picked, 'History']));
+
+  await page.locator('#custom_column_7').fill([picked[0], picked[1], 'NonFiction'].join(',\n'));
+  const edited = await page.locator('#book_edit_frm').evaluate(form =>
+    new FormData(form as HTMLFormElement).get('custom_column_7_picker')
+  );
+  expect(edited).toBe(JSON.stringify([picked[0], picked[1], 'NonFiction']));
+});

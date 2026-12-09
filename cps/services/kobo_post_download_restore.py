@@ -191,6 +191,7 @@ def arm_pending_restore(*, device_id, book_ids, log):
             row.restored_at = None
             row.restored_count = None
             row.annotation_set_proven_at = None
+            row.annotation_set_proven_for = None
             armed += 1
         ub.session.flush()
     except SQLAlchemyError:
@@ -233,14 +234,49 @@ def annotation_set_is_tracked(device_id, book_id):
     return row is not None and row[0] is not None and row[1] is not None
 
 
+def annotation_download_identity(device_id, book_id):
+    """The ``downloaded_at`` of the completed first-recorded download, or None.
+
+    It names one download: every staged download stamps a new value, so proof
+    earned for this one cannot be mistaken for another's (#3035).
+    """
+    if device_id is None or book_id is None:
+        return None
+    try:
+        row = (
+            ub.session.query(
+                ub.KoboDeviceBookDownload.annotation_empty_start_at,
+                ub.KoboDeviceBookDownload.completed_at,
+                ub.KoboDeviceBookDownload.downloaded_at,
+            )
+            .filter(
+                ub.KoboDeviceBookDownload.device_id == int(device_id),
+                ub.KoboDeviceBookDownload.book_id == int(book_id),
+            )
+            .one_or_none()
+        )
+    except SQLAlchemyError:
+        ub.session.rollback()
+        return None
+    if row is None or row[0] is None or row[1] is None:
+        return None
+    return row[2]
+
+
 def annotation_set_is_proven(device_id, book_id):
-    """True when the book is tracked and its post-download GET found evidence
-    that CWNG's rows are this Kobo's set (#3035)."""
-    if not annotation_set_is_tracked(device_id, book_id):
+    """True when the book is tracked and the GET after *this* download found
+    evidence that CWNG's rows are this Kobo's set (#3035)."""
+    if device_id is None or book_id is None:
         return False
     try:
         row = (
-            ub.session.query(ub.KoboDeviceBookDownload.annotation_set_proven_at)
+            ub.session.query(
+                ub.KoboDeviceBookDownload.annotation_empty_start_at,
+                ub.KoboDeviceBookDownload.completed_at,
+                ub.KoboDeviceBookDownload.downloaded_at,
+                ub.KoboDeviceBookDownload.annotation_set_proven_at,
+                ub.KoboDeviceBookDownload.annotation_set_proven_for,
+            )
             .filter(
                 ub.KoboDeviceBookDownload.device_id == int(device_id),
                 ub.KoboDeviceBookDownload.book_id == int(book_id),
@@ -250,7 +286,12 @@ def annotation_set_is_proven(device_id, book_id):
     except SQLAlchemyError:
         ub.session.rollback()
         return False
-    return row is not None and row[0] is not None
+    return (
+        row is not None
+        and row[0] is not None and row[1] is not None
+        and row[3] is not None and row[4] is not None
+        and row[4] == row[2]
+    )
 
 
 def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):
@@ -302,22 +343,29 @@ def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):
     return True, "validator_matches_last_served"
 
 
-def mark_annotation_set_proven(device_id, book_id, log):
-    """Record that the GET after this download found the evidence."""
+def mark_annotation_set_proven(device_id, book_id, download_identity, log):
+    """Save the proof for the download the GET checked, and only that one.
+
+    ``download_identity`` is the ``downloaded_at`` read before the evidence was
+    checked. The update names it, so a later download that started while the
+    answer was being rendered (or that already completed) leaves the row alone
+    and the earlier GET's proof is not carried over to it (#3035).
+    """
+    if download_identity is None:
+        return False
+    table = ub.KoboDeviceBookDownload.__table__
     try:
-        row = (
-            ub.session.query(ub.KoboDeviceBookDownload)
-            .filter(
-                ub.KoboDeviceBookDownload.device_id == int(device_id),
-                ub.KoboDeviceBookDownload.book_id == int(book_id),
-            )
-            .one_or_none()
-        )
-        if row is None:
-            return False
-        row.annotation_set_proven_at = _now()
+        result = ub.session.execute(update(table).where(
+            table.c.device_id == int(device_id),
+            table.c.book_id == int(book_id),
+            table.c.downloaded_at == download_identity,
+            table.c.completed_at.isnot(None),
+            table.c.annotation_empty_start_at.isnot(None),
+        ).values(
+            annotation_set_proven_at=_now(),
+            annotation_set_proven_for=download_identity,
+        ))
         ub.session.commit()
-        return True
     except SQLAlchemyError:
         ub.session.rollback()
         log.warning(
@@ -325,6 +373,14 @@ def mark_annotation_set_proven(device_id, book_id, log):
             device_id, book_id, exc_info=True,
         )
         return False
+    if result.rowcount != 1:
+        log.info(
+            "Kobo annotation evidence not saved: a newer download of book %s "
+            "to device_id=%s had started, so this GET's proof is not carried "
+            "over to it", book_id, device_id,
+        )
+        return False
+    return True
 
 
 def record_download(*, device_id, book_id, book_format, log, user_id=None,
@@ -396,6 +452,7 @@ def record_download(*, device_id, book_id, book_format, log, user_id=None,
             # Nickel replaces its set for the book at every download, so the
             # evidence for the previous one says nothing about this one (#3035).
             row.annotation_set_proven_at = None
+            row.annotation_set_proven_for = None
             row.completed_at = row.downloaded_at if completed and unambiguous else None
             # An ambiguous restore attribution must never become exact-place proof,
             # even when the guessed device successfully receives the whole file.

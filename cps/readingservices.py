@@ -700,11 +700,16 @@ def _store_proxy_off_tracked_book(book_id):
 
 def _store_proxy_off_get_candidate(book_id):
     """Proxy off and the book's first download was recorded and completed on
-    this Kobo: the GET may be answered locally if it finds the evidence."""
+    this Kobo: the GET may be answered locally if it finds the evidence.
+
+    Returns that download's identity (``downloaded_at``), read once here so the
+    proof saved after the answer is rendered goes to the same download (#3035),
+    or ``None``.
+    """
     if getattr(config, "config_kobo_proxy", True):
-        return False
-    from .services.kobo_post_download_restore import annotation_set_is_tracked
-    return annotation_set_is_tracked(
+        return None
+    from .services.kobo_post_download_restore import annotation_download_identity
+    return annotation_download_identity(
         getattr(g, "annotation_origin_device_id", None), book_id,
     )
 
@@ -1024,10 +1029,12 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                 response.headers["Content-Length"] = str(len(body))
                 response.headers["ETag"] = etag
                 return response
+        download_identity = (
+            None if sticky else _store_proxy_off_get_candidate(ownership.id)
+        )
         proxy_off_gate = (
             _proxy_off_local_get_gate(ownership.id)
-            if not sticky and _store_proxy_off_get_candidate(ownership.id)
-            else None
+            if download_identity is not None else None
         )
         if (proxy_off_gate and (rendered_off := render_authoritative_complete_set(
                     user_id=current_user.id,
@@ -1052,7 +1059,7 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                 )
                 mark_annotation_set_proven(
                     getattr(g, "annotation_origin_device_id", None),
-                    ownership.id, log,
+                    ownership.id, download_identity, log,
                 )
             # Trace for the evidence question (#3035): does the Kobo present a
             # validator, i.e. a set it already holds for this book, and is it

@@ -1246,6 +1246,11 @@ class KoboDeviceBookDownload(Base):
     # the ETag CWNG last served to it. Cleared whenever a download is staged
     # again or the book is re-sent, because Nickel replaces its set at download.
     annotation_set_proven_at = Column(DateTime, nullable=True)
+    # The ``downloaded_at`` of the download that proof was earned for. Proof only
+    # counts while it equals the row's current ``downloaded_at``, so a download
+    # that starts while an earlier download's GET is still being answered cannot
+    # inherit that GET's proof when it completes (#3035).
+    annotation_set_proven_for = Column(DateTime, nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
@@ -4931,6 +4936,7 @@ def migrate_kobo_place_delivery(engine, _session):
         ("kepub_file_identity", "kepub_file_identity TEXT"),
         ("annotation_empty_start_at", "annotation_empty_start_at DATETIME"),
         ("annotation_set_proven_at", "annotation_set_proven_at DATETIME"),
+        ("annotation_set_proven_for", "annotation_set_proven_for DATETIME"),
     ):
         _add_column_if_missing(engine, "kobo_device_book_download", name, ddl)
     _add_column_if_missing(engine, "device_reading_position",

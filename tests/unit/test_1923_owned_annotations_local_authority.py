@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -425,9 +425,11 @@ def _first_download_recorded(session, tracked=True, device_id=DEVICE_ID, proven=
     session.add(ub.KoboDeviceBookDownload(
         device_id=device_id, book_id=BOOK_ID,
         restore_state="served",  # the post-download GET was already answered
+        downloaded_at=datetime(2026, 12, 2, 9, 59),
         completed_at=datetime(2026, 12, 2, 10, 0),  # the whole file was delivered
         annotation_empty_start_at=datetime(2026, 12, 2, 10, 0) if tracked else None,
         annotation_set_proven_at=datetime(2026, 12, 2, 10, 0) if proven else None,
+        annotation_set_proven_for=datetime(2026, 12, 2, 9, 59) if proven else None,
     ))
     session.commit()
 
@@ -687,6 +689,41 @@ def test_get_without_evidence_keeps_the_existing_behaviour_and_the_patch_stays_f
                for r in caplog.records)
     _patch(app)
     assert proxied == [True, True]  # PATCH and GET are forwarded together
+
+
+def test_a_download_that_starts_while_the_get_is_answered_does_not_inherit_its_proof(
+        app, session, monkeypatch):
+    """#3035: download B starts after the GET checked the evidence for download A
+    but before the proof is saved; when B's transfer finishes it must not read
+    as proven, and the PATCH must stay forwarded."""
+    proxied = _proxy_off_world(monkeypatch, session)
+    import cps.services.kobo_annotation_authority as authority
+    real_render = authority.render_authoritative_complete_set
+
+    def render_while_the_next_download_starts(**kwargs):
+        rendered = real_render(**kwargs)
+        row = _download_row(session)  # download B is staged mid-GET
+        row.downloaded_at = row.downloaded_at + timedelta(seconds=3)
+        row.completed_at = None
+        row.annotation_set_proven_at = None
+        row.annotation_set_proven_for = None
+        session.commit()
+        return rendered
+
+    monkeypatch.setattr(
+        authority, "render_authoritative_complete_set",
+        render_while_the_next_download_starts,
+    )
+
+    _get(app)  # the answer for download A is still served
+
+    row = _download_row(session)
+    row.completed_at = row.downloaded_at + timedelta(seconds=1)  # B finishes
+    session.commit()
+    assert _download_row(session).annotation_set_proven_at is None
+    proxied.clear()
+    _patch(app)
+    assert proxied == [True]  # not acknowledged: nothing proved B's set
 
 
 def _proxy_counter(monkeypatch):

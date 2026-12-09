@@ -10,6 +10,7 @@ may start a new empty set.
 """
 
 import logging
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -170,30 +171,36 @@ def test_baseline_evidence(session, served, device, validator, ok, reason):
     ) == (ok, reason)
 
 
+def _identity(device_id=DEVICE_A):
+    return ledger.annotation_download_identity(device_id, BOOK_ID)
+
+
 def test_proof_needs_the_tracked_book_and_is_cleared_by_the_next_download(session):
     _download(DEVICE_A)
     assert ledger.annotation_set_is_tracked(DEVICE_A, BOOK_ID)
     assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
 
-    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, _identity(), LOG)
     assert ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
 
     _download(DEVICE_A, completed=False)  # the next download is staged
 
-    assert _row(session, DEVICE_A).annotation_set_proven_at is None
+    row = _row(session, DEVICE_A)
+    assert row.annotation_set_proven_at is None and row.annotation_set_proven_for is None
     assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
 
 
 def test_proof_without_a_completed_download_does_not_count(session):
     _download(DEVICE_A, completed=False)
-    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
 
+    assert _identity() is None
+    assert not ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, _identity(), LOG)
     assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
 
 
 def test_re_sending_the_book_clears_the_proof(session):
     _download(DEVICE_A)
-    ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, LOG)
+    ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, _identity(), LOG)
     row = _row(session, DEVICE_A)
     row.restore_state = ledger.RESTORE_EMPTY  # the post-download GET was answered
     session.commit()
@@ -202,5 +209,52 @@ def test_re_sending_the_book_clears_the_proof(session):
     ledger.arm_pending_restore(device_id=DEVICE_A, book_ids=[BOOK_ID], log=LOG)
     session.commit()
 
-    assert _row(session, DEVICE_A).annotation_set_proven_at is None
+    row = _row(session, DEVICE_A)
+    assert row.annotation_set_proven_at is None and row.annotation_set_proven_for is None
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def _finish_download(session, device_id=DEVICE_A):
+    """What confirm_download does once the whole body has streamed."""
+    row = _row(session, device_id)
+    row.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    session.commit()
+
+
+def test_a_get_cannot_save_proof_for_a_download_that_started_after_it_checked(session):
+    """#3035: the GET checked the evidence for download A; download B started
+    before the proof was saved. A's proof must not be carried over to B."""
+    _download(DEVICE_A)
+    identity_a = _identity()  # read before the evidence was checked
+
+    _download(DEVICE_A, completed=False)  # B starts while the answer is rendered
+    assert not ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, identity_a, LOG)
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)  # B still open
+
+    _finish_download(session)  # B's transfer finishes
+
+    row = _row(session, DEVICE_A)
+    assert row.annotation_set_proven_at is None
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def test_a_get_cannot_save_proof_for_a_download_that_started_and_finished(session):
+    _download(DEVICE_A)
+    identity_a = _identity()
+
+    _download(DEVICE_A)  # B started and completed before the proof was saved
+
+    assert _identity() != identity_a
+    assert not ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, identity_a, LOG)
+    assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)
+
+
+def test_proof_is_bound_to_the_download_it_was_earned_for(session):
+    """Even if a path forgot to clear a stale proof, it names another download."""
+    _download(DEVICE_A)
+    assert ledger.mark_annotation_set_proven(DEVICE_A, BOOK_ID, _identity(), LOG)
+    row = _row(session, DEVICE_A)
+    row.annotation_set_proven_for = row.downloaded_at - timedelta(seconds=5)
+    session.commit()
+
     assert not ledger.annotation_set_is_proven(DEVICE_A, BOOK_ID)

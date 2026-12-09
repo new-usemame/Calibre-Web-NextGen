@@ -9,7 +9,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/crocodilestick/Calibre-Web-"
 "Automated\n"
 "POT-Creation-Date: 2026-07-17 21:21-0400\n"
-"PO-Revision-Date: 2026-05-12 00:06+0200\n"
+"PO-Revision-Date: 2026-12-09 14:59+0100\n"
 "Last-Translator: Gabor L. <nom@il.thx>\n"
 "Language-Team: \n"
 "Language: hu\n"
@@ -18,7 +18,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.13.1\n"
-"X-Generator: Poedit 3.9\n"
 
 #: cps/about.py cps/spa_strings.py
 msgid "Statistics"
@@ -2179,7 +2178,7 @@ msgstr "Még olvasatlan"
 #: cps/templates/detail.html cps/templates/image.html
 #: cps/templates/search_form.html cps/web.py
 msgid "Did not finish"
-msgstr "Nem fejezte be"
+msgstr "Befejezetlen"
 
 #: cps/magic_shelf.py cps/opds.py cps/render_template.py cps/spa_strings.py
 #: cps/templates/detail.html cps/templates/image.html
@@ -2957,6 +2956,8 @@ msgstr "Kézi (húzd át alább)"
 msgid ""
 "A pack is already being prepared. Please wait a few seconds, then try again."
 msgstr ""
+"Már folyamatban van egy csomag előkészítése. Várj egy pár másodpercet, majd "
+"próbáld újra."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
@@ -2988,21 +2989,25 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
-msgstr ""
+msgstr "A csomag előkészítése… ez egy kicsit eltarthat. Ne kattints újra."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
 msgstr ""
+"Nem sikerült létrehozni a csomagot. Próbáld újra, vagy ellenőrizd a "
+"naplófájlokat."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "This is taking longer than expected. If nothing downloads, wait a minute and "
 "try again."
 msgstr ""
+"Ez tovább tart a vártnál. Ha nem történik letöltés, várj egy percet, és "
+"próbáld újra."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "Your download has started."
-msgstr ""
+msgstr "A letöltésed elkezdődött."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3094,7 +3099,7 @@ msgstr "{title} olvasása"
 
 #: cps/spa_strings.py
 msgid "Choose a format to read"
-msgstr ""
+msgstr "Válaszd ki az olvasni kívánt formátumot"
 
 #: cps/spa_strings.py
 msgid "Standard (username / password)"
@@ -4683,7 +4688,7 @@ msgstr "Vissza az új felülethez"
 
 #: cps/spa_strings.py
 msgid "Switch to Classic"
-msgstr ""
+msgstr "Váltás a Classic felületre"
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -6492,7 +6497,7 @@ msgstr "UUID"
 
 #: cps/spa_strings.py
 msgid "Could not copy. Select the UUID and copy it manually."
-msgstr ""
+msgstr "Nem sikerült másolni. Válaszd ki az UUID-t, és másold kézzel."
 
 #: cps/spa_strings.py
 msgid "Copy link"
@@ -7082,6 +7087,8 @@ msgstr "Alapértelmezett szerepkörök az új OAuth felhasználóknak:"
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users (managed by environment variables)"
 msgstr ""
+"Alapértelmezett szerepek az új OAuth-felhasználóknak (környezeti változók "
+"kezelik)"
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -7855,7 +7862,7 @@ msgstr ""
 #: cps/spa_strings.py cps/tasks_status.py cps/templates/detail.html
 #: cps/templates/search_form.html
 msgid "Finished"
-msgstr "Végrehajtva"
+msgstr "Befejezett"
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "First character:"
@@ -8418,11 +8425,11 @@ msgstr "A Kobo-szinkronizálás nincs engedélyezve ezen a kiszolgálón."
 
 #: cps/spa_strings.py
 msgid "Enable Kobo sync in Basic settings"
-msgstr ""
+msgstr "Engedélyezd a Kobo szinkronizálást az Alapbeállításokban"
 
 #: cps/spa_strings.py
 msgid "An administrator needs to enable Kobo sync."
-msgstr ""
+msgstr "Egy rendszergazdának kell engedélyeznie a Kobo szinkronizálást."
 
 #: cps/spa_strings.py
 msgid "Kobo sync on"
@@ -8851,27 +8858,27 @@ msgstr "Minimális értékelés"
 
 #: cps/spa_strings.py
 msgid "Regular shelf count"
-msgstr ""
+msgstr "Normál polcok száma"
 
 #: cps/spa_strings.py
 msgid "Compare shelf count"
-msgstr ""
+msgstr "Polcszám összehasonlítása"
 
 #: cps/spa_strings.py
 msgid "Number of shelves"
-msgstr ""
+msgstr "Polcok száma"
 
 #: cps/spa_strings.py
 msgid "Exactly"
-msgstr ""
+msgstr "Pontosan"
 
 #: cps/spa_strings.py
 msgid "At least"
-msgstr ""
+msgstr "Legalább"
 
 #: cps/spa_strings.py
 msgid "At most"
-msgstr ""
+msgstr "Legfeljebb"
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -9063,7 +9070,7 @@ msgstr "Legújabb"
 
 #: cps/spa_strings.py
 msgid "Newest published"
-msgstr "Legújabban megjelent"
+msgstr "Frissen megjelent"
 
 #: cps/spa_strings.py
 msgid "Newznab / Torznab indexer"
@@ -13823,12 +13830,12 @@ msgstr "A visible logikai érték kell legyen."
 
 #: cps/api/search.py
 msgid "Choose a shelf count comparison and a non-negative whole number."
-msgstr ""
+msgstr "Válassz polcszám-összehasonlítást és egy nem negatív egész számot."
 
 #: cps/api/search.py
 #, python-format
 msgid "Regular shelves %(symbol)s %(count)s"
-msgstr ""
+msgstr "Normál polcok %(symbol)s %(count)s"
 
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"

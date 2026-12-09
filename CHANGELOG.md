@@ -16,6 +16,18 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.80] - 2026-12-09
+
+### Added
+
+- **Open Classic from the new interface.** Choose **Switch to Classic** in the Help menu to open the Classic library. Use **Back to New UI** in Classic to switch back. (#3112)
+
+### Changed
+
+- **Updated Hungarian translations.** More Kobo setup, shelf filter, and download pack messages are available in Hungarian. Thanks to @droM4X. (#3118)
+
+- **Updated European Portuguese translations.** More messages for shelf filters, KEPUB repair and library maintenance are available in Portuguese. Thanks to @SLLIM20. (#3119)
+
 ## [v4.1.79] - 2026-12-08
 
 ### Added

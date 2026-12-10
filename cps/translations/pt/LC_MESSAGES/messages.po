@@ -3057,6 +3057,7 @@ msgstr "Manual (arraste abaixo)"
 msgid ""
 "A pack is already being prepared. Please wait a few seconds, then try again."
 msgstr ""
+"Já está a ser preparado um pacote. Aguarda alguns segundos e tenta novamente."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
@@ -3064,6 +3065,9 @@ msgid ""
 "syncs to finish. Forcing another full sync part-way through starts again "
 "from the beginning."
 msgstr ""
+"Uma biblioteca grande chega então cerca de 100 livros por sincronização, "
+"pelo que pode demorar várias sincronizações a concluir. Forçar outra "
+"sincronização completa a meio faz com que recomece do início."
 
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
@@ -3086,20 +3090,23 @@ msgstr ""
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr ""
+"A preparar o pacote… isto pode demorar um pouco. Por favor, não cliques novamente."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
-msgstr ""
+msgstr "Não foi possível criar o pacote. Tenta novamente ou consulta os registos."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "This is taking longer than expected. If nothing downloads, wait a minute and "
 "try again."
 msgstr ""
+"Isto está a demorar mais do que o esperado. Se não iniciar nenhuma "
+"transferência, aguarda um minuto e tenta novamente."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "Your download has started."
-msgstr ""
+msgstr "A tua transferência foi iniciada."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3191,7 +3198,7 @@ msgstr "Ler {title}"
 
 #: cps/spa_strings.py
 msgid "Choose a format to read"
-msgstr ""
+msgstr "Escolhe um formato para ler"
 
 #: cps/spa_strings.py
 msgid "Standard (username / password)"
@@ -4786,7 +4793,7 @@ msgstr "Voltar para a nova interface"
 
 #: cps/spa_strings.py
 msgid "Switch to Classic"
-msgstr ""
+msgstr "Mudar para o modo clássico"
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -6592,7 +6599,7 @@ msgstr "Copiado para a área de transferência."
 
 #: cps/spa_strings.py
 msgid "Could not copy the selected text."
-msgstr ""
+msgstr "Não foi possível copiar o texto selecionado."
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Copy UUID"
@@ -6604,7 +6611,7 @@ msgstr "UUID"
 
 #: cps/spa_strings.py
 msgid "Could not copy. Select the UUID and copy it manually."
-msgstr ""
+msgstr "Não foi possível copiar. Seleciona o UUID e copia-o manualmente."
 
 #: cps/spa_strings.py
 msgid "Copy link"
@@ -7194,7 +7201,7 @@ msgstr "Funções predefinidas para novos utilizadores OAuth:"
 
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users (managed by environment variables)"
-msgstr ""
+msgstr "Funções predefinidas para novos utilizadores OAuth (geridas por variáveis de ambiente)"
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -8530,11 +8537,11 @@ msgstr "A sincronização do Kobo não está ativada neste servidor."
 
 #: cps/spa_strings.py
 msgid "Enable Kobo sync in Basic settings"
-msgstr ""
+msgstr "Ativar a sincronização Kobo nas definições básicas"
 
 #: cps/spa_strings.py
 msgid "An administrator needs to enable Kobo sync."
-msgstr ""
+msgstr "É necessário que um administrador ative a sincronização Kobo."
 
 #: cps/spa_strings.py
 msgid "Kobo sync on"
@@ -8963,27 +8970,27 @@ msgstr "Classificação mínima"
 
 #: cps/spa_strings.py
 msgid "Regular shelf count"
-msgstr ""
+msgstr "Contagem de estantes regulares"
 
 #: cps/spa_strings.py
 msgid "Compare shelf count"
-msgstr ""
+msgstr "Comparar contagem de estantes"
 
 #: cps/spa_strings.py
 msgid "Number of shelves"
-msgstr ""
+msgstr "Número de estantes"
 
 #: cps/spa_strings.py
 msgid "Exactly"
-msgstr ""
+msgstr "Exatamente"
 
 #: cps/spa_strings.py
 msgid "At least"
-msgstr ""
+msgstr "Pelo menos"
 
 #: cps/spa_strings.py
 msgid "At most"
-msgstr ""
+msgstr "No máximo"
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -10870,7 +10877,7 @@ msgstr "Mostrar"
 
 #: cps/spa_strings.py
 msgid "Show Discover section"
-msgstr ""
+msgstr "Mostrar secção Descobrir"
 
 #: cps/spa_strings.py
 msgid "Show Read now and edit buttons"
@@ -19504,6 +19511,8 @@ msgid ""
 "Keep Highest Quality Format - Prefer formats based on your Duplicate Format "
 "Priority Ranking"
 msgstr ""
+"Manter formato de maior qualidade - Preferir formatos com base na tua "
+"classificação de prioridade de formatos duplicados"
 
 #: cps/templates/duplicates.html
 msgid "Keep Most Metadata - Keep book with most complete information"
@@ -20403,7 +20412,7 @@ msgstr "Grelha"
 #: cps/templates/login.html
 #, fuzzy
 msgid "Show Password"
-msgstr "palavra-passe SMTP"
+msgstr "Mostrar palavra-passe"
 
 #: cps/templates/login.html
 msgid "Remember Me"
@@ -20423,12 +20432,13 @@ msgstr "Autentique-se com o Magic Link"
 #: cps/templates/login.html
 #, fuzzy
 msgid "Log in with SSO"
-msgstr "Autentique-se com o Magic Link"
+msgstr "Autentique-se com o SSO"
 
 #: cps/templates/login.html
 msgid ""
 "Standard login is disabled. Please use one of the alternative login methods."
 msgstr ""
+"O início de sessão padrão está desativado. Utiliza um dos métodos de início de sessão alternativos."
 
 #: cps/templates/logviewer.html
 msgid "Show Calibre-Web Log: "
@@ -20471,11 +20481,11 @@ msgstr ""
 
 #: cps/templates/magic_shelf_edit.html
 msgid "System Template"
-msgstr ""
+msgstr "Modelo do sistema"
 
 #: cps/templates/magic_shelf_edit.html
 msgid "This is a pre-configured template shelf. You can edit it freely."
-msgstr ""
+msgstr "Esta é uma estante de modelo pré-configurada. Podes editá-la livremente."
 
 #: cps/templates/magic_shelf_edit.html
 #, python-format
@@ -20493,13 +20503,15 @@ msgstr "Mostrar esta estante inteligente no meu catálogo OPDS"
 #: cps/templates/magic_shelf_edit.html
 #, fuzzy
 msgid "Share with Everyone (Public)"
-msgstr "Partilhar com todos"
+msgstr "Partilhar com todos (Pública)"
 
 #: cps/templates/magic_shelf_edit.html
 msgid ""
 "Other users can view this shelf. Users with \"Edit Public Shelves\" "
 "permission can edit/delete it."
 msgstr ""
+"Outros utilizadores podem ver esta estante. Os utilizadores com permissão "
+"\"Editar estantes públicas\" podem editá-la ou eliminá-la."
 
 #: cps/templates/modal_dialogs.html
 msgid "Select Allowed/Denied Tags"
@@ -20520,7 +20532,7 @@ msgstr ""
 
 #: cps/templates/modal_dialogs.html
 msgid "Undefined"
-msgstr ""
+msgstr "Por definir"
 
 #: cps/templates/modal_dialogs.html
 msgid "Enter Tag"
@@ -20548,10 +20560,13 @@ msgid ""
 "next time they sync. If that update cannot be recorded, the book may remain "
 "on a device."
 msgstr ""
+"Eliminar este livro tenta também arquivar a respetiva cópia nos "
+"dispositivos Kobo emparelhados na próxima sincronização. Se essa atualização "
+"não puder ser registada, o livro poderá permanecer num dispositivo."
 
 #: cps/templates/modal_dialogs.html
 msgid "It disappears from every member's library and e-reader."
-msgstr ""
+msgstr "Desaparece da biblioteca e do leitor de livros eletrónicos de cada membro."
 
 #: cps/templates/modal_dialogs.html
 msgid "Choose File Location"
@@ -20585,7 +20600,7 @@ msgstr "Catálogo de ebooks Calibre-Web"
 #: cps/templates/personal_rating.html
 #, python-format
 msgid "%(rating)s out of 5"
-msgstr ""
+msgstr "%(rating)s em 5"
 
 #: cps/templates/read.html
 msgid "epub Reader"
@@ -20594,11 +20609,11 @@ msgstr "leitor de epub"
 #: cps/templates/read.html
 #, fuzzy
 msgid "Annotations"
-msgstr "Ações"
+msgstr "Anotações"
 
 #: cps/templates/read.html
 msgid "Open annotations page"
-msgstr ""
+msgstr "Abrir página de anotações"
 
 #: cps/templates/read.html
 msgid "Font Sizes"
@@ -20607,33 +20622,33 @@ msgstr "Tamanhos de letra"
 #: cps/templates/read.html
 #, fuzzy
 msgid "Text margin"
-msgstr "Página seguinte"
+msgstr "Margem do texto"
 
 #: cps/templates/read.html
 #, fuzzy
 msgid "Default"
-msgstr "Apagar"
+msgstr "Predefinido"
 
 #: cps/templates/read.html
 msgid "Yahei"
-msgstr ""
+msgstr "Yahei"
 
 #: cps/templates/read.html
 #, fuzzy
 msgid "Spread"
-msgstr "Lido"
+msgstr "Página dupla"
 
 #: cps/templates/read.html
 msgid "Reflow text when sidebars are open."
-msgstr "Refluir o texto quando as barras laterais estiverem abertas."
+msgstr "Reajustar o texto quando as barras laterais estiverem abertas."
 
 #: cps/templates/read.html
 msgid "Add a note (optional)"
-msgstr ""
+msgstr "Adicionar uma nota (opcional)"
 
 #: cps/templates/read.html
 msgid "Select within a paragraph to highlight."
-msgstr ""
+msgstr "Seleciona dentro de um parágrafo para realçar."
 
 #: cps/templates/readcbr.html
 msgid "Comic Reader"
@@ -20661,7 +20676,7 @@ msgstr "Exibição de tira única"
 
 #: cps/templates/readcbr.html
 msgid "Scale to Best"
-msgstr "Dimensionar para melhor"
+msgstr "Ajustar ao melhor"
 
 #: cps/templates/readcbr.html
 msgid "Scale to Width"
@@ -20669,11 +20684,11 @@ msgstr "Dimensionar para largura"
 
 #: cps/templates/readcbr.html
 msgid "Scale to Height"
-msgstr "Dimensionar para altura"
+msgstr "Ajustar à largura"
 
 #: cps/templates/readcbr.html
 msgid "Scale to Native"
-msgstr "Dimensionar para nativo"
+msgstr "Ajustar para nativo"
 
 #: cps/templates/readcbr.html
 msgid "Rotate Right"
@@ -20698,7 +20713,7 @@ msgstr "Tira longa"
 
 #: cps/templates/readcbr.html
 msgid "Scale"
-msgstr "Dimensionar"
+msgstr "Ajustar"
 
 #: cps/templates/readcbr.html
 msgid "Best"
@@ -20748,16 +20763,16 @@ msgstr "Direita para a esquerda"
 #: cps/templates/readcbr.html
 #, fuzzy
 msgid "Reset to Top"
-msgstr "Voltar para entrada"
+msgstr "Voltar para o Topo"
 
 #: cps/templates/readcbr.html
 #, fuzzy
 msgid "Remember Position"
-msgstr "Memorizar-me"
+msgstr "Memorizar posição"
 
 #: cps/templates/readcbr.html
 msgid "Scrollbar"
-msgstr "Barra de rolagem"
+msgstr "Barra de deslocação"
 
 #: cps/templates/readdjvu.html
 msgid "DJVU Reader"
@@ -20805,6 +20820,8 @@ msgid ""
 "Automatically refresh all thumbnails during scheduled maintenance. "
 "Thumbnails are always generated on-demand regardless of this setting."
 msgstr ""
+"Atualizar automaticamente todas as miniaturas durante a manutenção "
+"agendada. As miniaturas são sempre geradas a pedido, independentemente desta definição."
 
 #: cps/templates/schedule_edit.html
 msgid "Generate Series Cover Thumbnails"
@@ -20821,7 +20838,7 @@ msgstr "Termo de pesquisa:"
 #: cps/templates/search.html
 #, python-format
 msgid "Search the global library for \"%(query)s\" instead"
-msgstr ""
+msgstr "Pesquisar na biblioteca global por \"%(query)s\""
 
 #: cps/templates/search.html
 msgid "Results for:"
@@ -20903,7 +20920,7 @@ msgstr "Ativar alterar ordenação"
 #: cps/templates/shelf.html
 #, fuzzy, python-format
 msgid "%(count)s selected"
-msgstr "Fundir livros selecionados"
+msgstr "%(count)s selecionados"
 
 #: cps/templates/shelf.html
 #, fuzzy, python-format
@@ -20927,7 +20944,7 @@ msgstr "Não foi possível adicionar os livros. Por favor, tenta novamente."
 #: cps/templates/shelf.html
 #, fuzzy
 msgid "Add books to"
-msgstr "Adicionar livros à estante"
+msgstr "Adicionar livros a"
 
 #: cps/templates/shelf.html
 #, fuzzy
@@ -20949,33 +20966,33 @@ msgstr "sincronizar esta Estante com o Dispositivo Kobo"
 
 #: cps/templates/shelf_edit.html
 msgid "Expose this shelf in my OPDS feed"
-msgstr ""
+msgstr "Expor esta estante no meu feed OPDS"
 
 #: cps/templates/shelf_order.html
 msgid "Drag a cover to its new spot — the order saves automatically."
-msgstr ""
+msgstr "Arrasta uma capa para a nova posição — a ordem é guardada automaticamente."
 
 #: cps/templates/shelf_order.html
 msgid "Keyboard: focus a cover with Tab, then move it with the arrow keys."
-msgstr ""
+msgstr "Teclado: foca uma capa com Tab e depois move-a com as setas."
 
 #: cps/templates/shelf_order.html
 msgid "Order saved"
-msgstr ""
+msgstr "Ordem guardada"
 
 #: cps/templates/shelf_order.html
 msgid "Could not save the order — click here to retry"
-msgstr ""
+msgstr "Não foi possível guardar a ordem — clica aqui para tentar novamente"
 
 #: cps/templates/shelf_order.html
 #, python-format
 msgid "Moved to position %(num)s of %(total)s"
-msgstr ""
+msgstr "Movido para a posição %(num)s de %(total)s"
 
 #: cps/templates/shelf_order.html
 #, fuzzy
 msgid "Shelf order"
-msgstr "Utilizador não encontrado"
+msgstr "Ordem da estante"
 
 #: cps/templates/shelf_order.html
 msgid "Hidden Book"
@@ -20983,15 +21000,15 @@ msgstr "Livro oculto"
 
 #: cps/templates/shelf_reorder.html
 msgid "You do not have any shelves to reorder yet."
-msgstr ""
+msgstr "Ainda não tens estantes para reordenar."
 
 #: cps/templates/shelf_reorder.html
 msgid "Drag to rearrange the order of your shelves in the sidebar."
-msgstr ""
+msgstr "Arrasta para reorganizar a ordem das tuas estantes na barra lateral."
 
 #: cps/templates/shelf_reorder.html
 msgid "Order saved. The sidebar reflects the new order on next page load."
-msgstr ""
+msgstr "Ordem guardada. A barra lateral reflete a nova ordem ao recarregar a página."
 
 #: cps/templates/stats.html
 msgid "Books in this Library"
@@ -21023,15 +21040,15 @@ msgstr "Versão instalada"
 
 #: cps/templates/support_links.html
 msgid "Support"
-msgstr ""
+msgstr "Apoio"
 
 #: cps/templates/support_links.html
 msgid "Support Calibre-Web NextGen"
-msgstr ""
+msgstr "Apoiar o Calibre-Web NextGen"
 
 #: cps/templates/tasks.html
 msgid "Background Tasks Overview"
-msgstr ""
+msgstr "Resumo das tarefas em segundo plano"
 
 #: cps/templates/tasks.html
 msgid "Run Time"
@@ -21039,36 +21056,40 @@ msgstr "Tempo de execução"
 
 #: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
-msgstr ""
+msgstr "Próximos envios agendados"
 
 #: cps/templates/tasks.html
 msgid "Scheduled Time"
-msgstr ""
+msgstr "Hora agendada"
 
 #: cps/templates/tasks.html
 #, fuzzy
 msgid "State"
-msgstr "Rodar"
+msgstr "Estado"
 
 #: cps/templates/tasks.html
 msgid ""
 "Upcoming sends are persisted and will enqueue as tasks at the scheduled "
 "time. You can cancel a pending send before it runs."
 msgstr ""
+"Os próximos envios são guardados e serão colocados em fila como tarefas na "
+"hora agendada. Podes cancelar um envio pendente antes de ser executado."
 
 #: cps/templates/tasks.html
 msgid "Upcoming scheduled operations"
-msgstr ""
+msgstr "Próximas operações agendadas"
 
 #: cps/templates/tasks.html
 msgid "Type"
-msgstr ""
+msgstr "Tipo"
 
 #: cps/templates/tasks.html
 msgid ""
 "Convert Library and EPUB Fixer runs scheduled here will persist across "
 "restarts. Cancel to prevent them from triggering."
 msgstr ""
+"As execuções de Converter Biblioteca e Corretor de EPUB agendadas aqui "
+"persistem após reinícios. Cancela para evitar que sejam acionadas."
 
 #: cps/templates/tasks.html
 msgid ""
@@ -21088,16 +21109,16 @@ msgstr ""
 #: cps/templates/tasks.html
 #, fuzzy
 msgid "Scheduled item cancelled successfully"
-msgstr "{} utilizadores eliminados com sucesso"
+msgstr "Item agendado cancelado com sucesso"
 
 #: cps/templates/tasks.html
 msgid "Error cancelling scheduled item"
-msgstr ""
+msgstr "Erro ao cancelar o item agendado"
 
 #: cps/templates/update_now_modal.html
 #, fuzzy
 msgid "Update Calibre-Web NextGen"
-msgstr "Catálogo de ebooks Calibre-Web"
+msgstr "Atualizar Calibre-Web NextGen"
 
 #: cps/templates/update_now_modal.html
 msgid ""
@@ -21105,109 +21126,125 @@ msgid ""
 "your library, settings and reading progress are safe — they live in your "
 "mounted volumes, not in the container."
 msgstr ""
+"A atualização transfere a nova imagem e recria o contentor. É rápido, e a "
+"tua biblioteca, definições e progresso de leitura estão seguros — ficam nos "
+"volumes montados, e não no contentor."
 
 #: cps/templates/update_now_modal.html
 msgid "How do you run Calibre-Web NextGen?"
-msgstr ""
+msgstr "Como executas o Calibre-Web NextGen?"
 
 #: cps/templates/update_now_modal.html
 msgid "Setup type"
-msgstr ""
+msgstr "Tipo de instalação"
 
 #: cps/templates/update_now_modal.html
 msgid "Docker Compose"
-msgstr ""
+msgstr "Docker Compose"
 
 #: cps/templates/update_now_modal.html
 msgid "docker run"
-msgstr ""
+msgstr "docker run"
 
 #: cps/templates/update_now_modal.html
 msgid "Unraid"
-msgstr ""
+msgstr "Unraid"
 
 #: cps/templates/update_now_modal.html
 msgid "Portainer / Synology"
-msgstr ""
+msgstr "Portainer / Synology"
 
 #: cps/templates/update_now_modal.html
 msgid "Run this from the folder that holds your compose file:"
-msgstr ""
+msgstr "Executa isto na pasta que contém o teu ficheiro compose:"
 
 #: cps/templates/update_now_modal.html
 msgid "Replace calibre-web-nextgen with your service name if it differs."
-msgstr ""
+msgstr "Substitui calibre-web-nextgen pelo nome do teu serviço caso seja diferente."
 
 #: cps/templates/update_now_modal.html
 msgid ""
 "Pull the new image, then recreate your container with the same options you "
 "started it with:"
 msgstr ""
+"Transfere a nova imagem e depois recria o contentor com as mesmas opções "
+"com que o iniciaste:"
 
 #: cps/templates/update_now_modal.html
 msgid ""
 "Then stop and remove the old container and start a new one with your usual "
 "docker run command. Your mounted volumes keep all data."
 msgstr ""
+"Depois, para e remove o contentor antigo e inicia um novo com o teu comando "
+"docker run habitual. Os teus volumes montados mantêm todos os dados."
 
 #: cps/templates/update_now_modal.html
 msgid "Open the Docker tab in the Unraid web UI."
-msgstr ""
+msgstr "Abre o separador Docker na interface web do Unraid."
 
 #: cps/templates/update_now_modal.html
 msgid ""
 "Click the Calibre-Web NextGen container icon and choose Force update (check "
 "for updates first if you want to see what changed)."
 msgstr ""
+"Clica no ícone do contentor Calibre-Web NextGen e escolhe Forçar "
+"atualização (verifica primeiro se existem atualizações se quiseres ver o que mudou)."
 
 #: cps/templates/update_now_modal.html
 msgid ""
 "For hands-off updates, install the \"CA Auto Update Applications\" plugin "
 "from Community Applications."
 msgstr ""
+"Para atualizações automáticas sem intervenção, instala o plugin \"CA Auto "
+"Update Applications\" a partir do Community Applications."
 
 #: cps/templates/update_now_modal.html
 msgid "Portainer:"
-msgstr ""
+msgstr "Portainer:"
 
 #: cps/templates/update_now_modal.html
 msgid ""
 "Images → pull the image below, then Containers → select Calibre-Web NextGen "
 "→ Recreate with \"Re-pull image\" enabled."
 msgstr ""
+"Images → transfere a imagem abaixo e, em seguida, Containers → seleciona "
+"Calibre-Web NextGen → Recreate com a opção \"Re-pull image\" ativada."
 
 #: cps/templates/update_now_modal.html
 msgid "Synology Container Manager:"
-msgstr ""
+msgstr "Synology Container Manager:"
 
 #: cps/templates/update_now_modal.html
 msgid ""
 "Registry → download the image below (tag: latest), then stop the container → "
 "Action → Reset to recreate it."
 msgstr ""
+"Registry → transfere a imagem abaixo (etiqueta: latest) e, em seguida, para "
+"o contentor → Action → Reset para o recriar."
 
 #: cps/templates/update_now_modal.html
 msgid "Set up automatic updates"
-msgstr ""
+msgstr "Configurar atualizações automáticas"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Your Profile"
-msgstr "O seu endereço de email"
+msgstr "O teu perfil"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "User Settings"
-msgstr "Configurações"
+msgstr "Definições do utilizador"
 
 #: cps/templates/user_edit.html
 msgid "Account Information"
-msgstr ""
+msgstr "Informações da conta"
 
 #: cps/templates/user_edit.html
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr ""
+"Se precisares de alterar o teu endereço de email ou palavra-passe, podes fazê-lo aqui."
 
 #: cps/templates/user_edit.html
 msgid "Reset user Password"
@@ -21217,32 +21254,34 @@ msgstr "Repor palavra-passe do utilizador"
 #, python-format
 msgid "at least %(num)d character"
 msgid_plural "at least %(num)d characters"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "pelo menos %(num)d caráter"
+msgstr[1] "pelo menos %(num)d caracteres"
 
 #: cps/templates/user_edit.html
 msgid "including"
-msgstr ""
+msgstr "incluindo"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "eReader Configuration"
-msgstr "Configuração do servidor"
+msgstr "Configuração do leitor de livros eletrónicos"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Send to eReader Email Address"
-msgstr "Enviar para o endereço de email do dispositivod e leitura"
+msgstr "Enviar para o endereço de email do leitor de livros eletrónicos"
 
 #: cps/templates/user_edit.html
 msgid "Use comma to separate multiple addresses"
-msgstr ""
+msgstr "Utiliza vírgulas para separar vários endereços"
 
 #: cps/templates/user_edit.html
 msgid ""
 "Email address(es) for your eReader devices. Separate multiple addresses with "
 "commas."
 msgstr ""
+"Endereço(s) de email para os teus leitores de livros eletrónicos. Separa "
+"vários endereços com vírgulas."
 
 #: cps/templates/user_edit.html
 msgid "Enable Send-to-eReader Pop-up Modal"
@@ -21286,7 +21325,7 @@ msgstr "Preferências de idioma e tema"
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Interface Language"
-msgstr "Preencher idiomas"
+msgstr "Idioma da interface"
 
 #: cps/templates/user_edit.html
 msgid "Language of Books"
@@ -21319,11 +21358,11 @@ msgstr "Desvincular"
 
 #: cps/templates/user_edit.html
 msgid "Hardcover API Token"
-msgstr ""
+msgstr "Token da API do Hardcover"
 
 #: cps/templates/user_edit.html
 msgid "API token for Hardcover metadata provider integration."
-msgstr ""
+msgstr "Token de API para a integração com o fornecedor de metadados Hardcover."
 
 #: cps/templates/user_edit.html
 msgid "Kobo Sync Token"
@@ -21400,26 +21439,26 @@ msgstr ""
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
-msgstr ""
+msgstr "Exposição de estantes no OPDS"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Expose only books in selected shelves to OPDS"
-msgstr "Sincronizar com Kobo apenas livros em estantes selecionadas"
+msgstr "Expor no OPDS apenas livros em estantes selecionadas"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Sidebar Display Settings"
-msgstr "Configurações do OAuth"
+msgstr "Definições de visualização da barra lateral"
 
 #: cps/templates/user_edit.html
 msgid "Choose which sections to display in your sidebar navigation."
-msgstr ""
+msgstr "Escolhe que secções apresentar na navegação da barra lateral."
 
 #: cps/templates/user_edit.html
 #, python-format
 msgid "Show %(name)s Section"
-msgstr ""
+msgstr "Mostrar a secção %(name)s"
 
 #: cps/templates/user_edit.html
 msgid "Add allowed/Denied Custom Column Values"
@@ -21427,27 +21466,31 @@ msgstr "Adicionar valores permitidos/negados da coluna personalizada"
 
 #: cps/templates/user_edit.html
 msgid "OPDS Catalog Order"
-msgstr ""
+msgstr "Ordem do catálogo OPDS"
 
 #: cps/templates/user_edit.html
 msgid ""
 "Reorder the OPDS root catalog by listing entry IDs in the order you want. "
 "Unknown IDs are ignored and missing entries are appended automatically."
 msgstr ""
+"Reordena o catálogo raiz do OPDS listando os IDs das entradas pela ordem "
+"pretendida. Os IDs desconhecidos são ignorados e as entradas em falta são adicionadas automaticamente no fim."
 
 #: cps/templates/user_edit.html
 msgid ""
 "Drag to reorder OPDS root entries. Missing entries are appended "
 "automatically."
 msgstr ""
+"Arrasta para reordenar as entradas raiz do OPDS. As entradas em falta são "
+"adicionadas automaticamente no fim."
 
 #: cps/templates/user_edit.html
 msgid "User Permissions"
-msgstr ""
+msgstr "Permissões do utilizador"
 
 #: cps/templates/user_edit.html
 msgid "Configure what actions this user is allowed to perform."
-msgstr ""
+msgstr "Configura que ações este utilizador tem permissão para executar."
 
 #: cps/templates/user_edit.html
 msgid "Smart shelves order"
@@ -21459,48 +21502,48 @@ msgstr "Escolha a ordem das suas estantes inteligentes na barra lateral."
 
 #: cps/templates/user_edit.html
 msgid "Order Mode"
-msgstr ""
+msgstr "Modo de ordenação"
 
 #: cps/templates/user_edit.html
 msgid "Manual (drag to reorder)"
-msgstr ""
+msgstr "Manual (arrastar para reordenar)"
 
 #: cps/templates/user_edit.html
 msgid "Name (A-Z)"
-msgstr ""
+msgstr "Nome (A-Z)"
 
 #: cps/templates/user_edit.html
 msgid "Name (Z-A)"
-msgstr ""
+msgstr "Nome (Z-A)"
 
 #: cps/templates/user_edit.html
 msgid "Book count (high to low)"
-msgstr ""
+msgstr "Número de livros (maior para menor)"
 
 #: cps/templates/user_edit.html
 msgid "Book count (low to high)"
-msgstr ""
+msgstr "Número de livros (menor para maior)"
 
 #: cps/templates/user_edit.html
 msgid "Created (newest first)"
-msgstr ""
+msgstr "Criado (mais recente primeiro)"
 
 #: cps/templates/user_edit.html
 msgid "Created (oldest first)"
-msgstr ""
+msgstr "Criado (mais antigo primeiro)"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Recently modified"
-msgstr "Livros recentemente adicionados"
+msgstr "Modificado recentemente"
 
 #: cps/templates/user_edit.html
 msgid "Least recently modified"
-msgstr ""
+msgstr "Modificado há mais tempo"
 
 #: cps/templates/user_edit.html
 msgid "Manual order is used only when the order mode is set to Manual."
-msgstr ""
+msgstr "A ordem manual é utilizada apenas quando o modo de ordenação está definido como Manual."
 
 #: cps/templates/user_edit.html
 msgid "Smart shelves visibility"
@@ -21511,25 +21554,27 @@ msgid ""
 "Uncheck shelves you want to hide from your sidebar. System shelves cannot be "
 "deleted, only hidden. Public shelves from other users can also be hidden."
 msgstr ""
+"Desmarca as estantes que queres ocultar da barra lateral. As estantes do "
+"sistema não podem ser eliminadas, apenas ocultadas. As estantes públicas de outros utilizadores também podem ser ocultadas."
 
 #: cps/templates/user_edit.html
 msgid "Default System Shelves:"
-msgstr ""
+msgstr "Estantes predefinidas do sistema:"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Public Shelves:"
-msgstr "Editar estantes públicas"
+msgstr "Estantes públicas:"
 
 #: cps/templates/user_edit.html
 #, python-format
 msgid "%(visible)s of %(total)s default shelves visible"
-msgstr ""
+msgstr "%(visible)s de %(total)s estantes predefinidas visíveis"
 
 #: cps/templates/user_edit.html
 #, python-format
 msgid "%(visible)s of %(total)s public shelves visible"
-msgstr ""
+msgstr "%(visible)s de %(total)s estantes públicas visíveis"
 
 #: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Delete User"
@@ -21537,7 +21582,7 @@ msgstr "Apagar utilizador"
 
 #: cps/templates/user_edit.html
 msgid "App passwords for OPDS / KOReader Sync"
-msgstr ""
+msgstr "Palavras-passe de aplicação para OPDS / sincronização KOReader"
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -21546,6 +21591,10 @@ msgid ""
 "that'll use it, and copy the token shown after creation. You can revoke any "
 "app password at any time without affecting your active web session."
 msgstr ""
+"Os leitores OPDS e o KOReader não conseguem iniciar sessão através do teu "
+"IdP — suportam apenas autenticação básica HTTP. Cria aqui uma palavra-passe "
+"de aplicação, identifica-a com o dispositivo que a vai utilizar e copia o "
+"token apresentado após a criação. Podes revogar qualquer palavra-passe de aplicação a qualquer momento sem afetar a tua sessão web ativa."
 
 #: cps/templates/user_edit.html
 #, fuzzy
@@ -21575,20 +21624,20 @@ msgstr "Criar palavra-passe de aplicação"
 
 #: cps/templates/user_edit.html
 msgid "Label"
-msgstr ""
+msgstr "Etiqueta"
 
 #: cps/templates/user_edit.html
 #, fuzzy
 msgid "Created"
-msgstr "Criar/Ver"
+msgstr "Criado"
 
 #: cps/templates/user_edit.html
 msgid "Last used"
-msgstr ""
+msgstr "Última utilização"
 
 #: cps/templates/user_edit.html
 msgid "Revoke this app password?"
-msgstr ""
+msgstr "Revogar esta palavra-passe de aplicação?"
 
 #: cps/templates/user_edit.html
 msgid "Generate Kobo Auth URL"
@@ -21596,7 +21645,7 @@ msgstr "Gerar URL de autenticação Kobo"
 
 #: cps/templates/user_edit.html
 msgid "Visible"
-msgstr ""
+msgstr "Visível"
 
 #: cps/templates/user_table.html
 msgid "Select..."
@@ -21612,17 +21661,17 @@ msgstr "Editar utilizador"
 
 #: cps/templates/user_table.html
 msgid "Enter Username"
-msgstr "Escolha um nome de utilizador"
+msgstr "Introduz um nome de utilizador"
 
 #: cps/templates/user_table.html
 #, fuzzy
 msgid "Enter Email"
-msgstr "Email de teste"
+msgstr "Introduz o email"
 
 #: cps/templates/user_table.html
 #, fuzzy
 msgid "Enter eReader Email"
-msgstr "Enviar para o endereço de email do dispositivo de leitura"
+msgstr "Introduz o email do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
 #, fuzzy
@@ -21632,16 +21681,16 @@ msgstr "Email do dispositivo de leitura"
 #: cps/templates/user_table.html
 #, fuzzy
 msgid "Enter eReader Email Subject"
-msgstr "Enviar para o endereço de email do dispositivo de leitura"
+msgstr "Introduz o assunto do email do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
 #, fuzzy
 msgid "eReader Email Subject"
-msgstr "Email do dispositivo de leitura"
+msgstr "Assunto do email do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
 msgid "Locale"
-msgstr "Idioma"
+msgstr "Localização"
 
 #: cps/templates/user_table.html
 msgid "Visible Book Languages"

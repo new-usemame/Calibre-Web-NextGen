@@ -12674,7 +12674,7 @@ msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 "Не удалось добавить книг: {failed} из {total}. Они остаются выбранными."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (через запятую)"

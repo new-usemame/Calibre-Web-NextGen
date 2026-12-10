@@ -12770,7 +12770,7 @@ msgstr "{done} / {total}"
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr "A(z) {total} könyvből {failed} nem adható hozzá. Kijelölve maradnak."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (vesszővel elválasztva)"

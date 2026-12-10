@@ -28,6 +28,8 @@ import unittest
 
 from jinja2 import Environment, FileSystemLoader
 
+from cps import hierarchy
+
 TEMPLATE_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              os.pardir, os.pardir)
 # NextGen fork collapses themes into cps/templates/, so the macros live at:
@@ -39,13 +41,28 @@ def fake_url_for(endpoint, **kwargs):
     return '/' + '/'.join(parts)
 
 
-def render_breadcrumbs(trails, col_id=1):
-    env = Environment(loader=FileSystemLoader(TEMPLATE_ROOT))
+def _environment():
+    env = Environment(loader=FileSystemLoader(TEMPLATE_ROOT), autoescape=True)
     env.globals['url_for'] = fake_url_for
+    env.filters['breadcrumb_trail'] = hierarchy.breadcrumb_trail
+    env.filters['classic_hierarchy_route_path'] = hierarchy.classic_route_path
+    return env
+
+
+def render_breadcrumbs(trails, col_id=1):
+    env = _environment()
     tpl = env.from_string(
         "{%% from '%s' import hierarchy_breadcrumbs %%}"
         "{{ hierarchy_breadcrumbs(breadcrumbs, col_id) }}" % MACROS)
     return tpl.render(breadcrumbs=trails, col_id=col_id)
+
+
+def render_value_list(values, col_id=1, browsable=True):
+    env = _environment()
+    tpl = env.from_string(
+        "{%% from '%s' import hierarchy_value_list %%}"
+        "{{ hierarchy_value_list(values, col_id, browsable) }}" % MACROS)
+    return tpl.render(values=values, col_id=col_id, browsable=browsable)
 
 
 class TestBreadcrumbMacro(unittest.TestCase):
@@ -74,6 +91,41 @@ class TestBreadcrumbMacro(unittest.TestCase):
         html = render_breadcrumbs([('Genre', ''), ('Computers', 'Computers')])
         self.assertIn('>Genre</a>', html)
         self.assertIn('>Computers</a>', html)
+
+
+class TestValueListMacro(unittest.TestCase):
+
+    def test_one_list_row_per_assigned_value_and_cumulative_links(self):
+        html = render_value_list(
+            ['Computers.DB.Oracle', 'Software Development.DBMS'], col_id=4)
+        self.assertEqual(html.count('<li>'), 2)
+        self.assertEqual(html.count('<ul'), 1)
+        # Cumulative paths, not bare labels.
+        self.assertIn('category_path=Computers', html)
+        self.assertIn('category_path=Computers.DB', html)
+        self.assertIn('category_path=Computers.DB.Oracle', html)
+        self.assertIn('category_path=Software Development', html)
+        self.assertIn('category_path=Software Development.DBMS', html)
+        self.assertIn('column_id=4', html)
+        self.assertIn('&gt;', html)
+
+    def test_empty_segments_keep_the_helper_meaning(self):
+        html = render_value_list(['Computers..'])
+        self.assertEqual(html.count('<li>'), 1)
+        self.assertIn('>Computers</a>', html)
+        # No invented nodes for the empty segments.
+        self.assertNotIn('Computers.</a>', html)
+        self.assertNotIn('Computers..</a>', html)
+
+    def test_independent_parent_and_child_values_are_not_deduplicated(self):
+        html = render_value_list(['Computers', 'Computers.DB'])
+        self.assertEqual(html.count('<li>'), 2)
+
+    def test_non_browsable_values_stay_readable_without_links(self):
+        html = render_value_list(['Computers.DB'], browsable=False)
+        self.assertNotIn('<a ', html)
+        self.assertIn('Computers', html)
+        self.assertIn('DB', html)
 
 
 if __name__ == '__main__':

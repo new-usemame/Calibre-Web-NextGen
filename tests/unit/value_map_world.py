@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A small library and app.db for the metadata clean-up (value map) API tests.
 
-One Flask app for the module (``app``), an in-memory calibre library with
+One Flask app for the module (``babel_request_app``), an in-memory calibre library with
 three books and their tags (``library``), an in-memory app.db holding the map
 and change-set tables (``app_db``), and ``call`` to run a real
 ``cps/api/value_maps.py`` route as a signed-in admin, a plain user or nobody.
@@ -12,9 +12,7 @@ the real code.
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import flask
 import pytest
-from flask_babel import Babel
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
@@ -24,13 +22,6 @@ import cps.api.value_maps as routes
 ADMIN = SimpleNamespace(is_authenticated=True, is_anonymous=False, id=1, role_admin=lambda: True)
 READER = SimpleNamespace(is_authenticated=True, is_anonymous=False, id=2, role_admin=lambda: False)
 NOBODY = SimpleNamespace(is_authenticated=False, is_anonymous=True, id=None, role_admin=lambda: False)
-
-
-@pytest.fixture(scope="module")
-def app():
-    app = flask.Flask(__name__)
-    Babel(app)
-    return app
 
 
 @pytest.fixture
@@ -65,7 +56,7 @@ def app_db():
 
 
 @pytest.fixture
-def call(app, library, app_db):
+def call(babel_request_app, library, app_db):
     """``call(route, *args, user=ADMIN, method="GET", json=None)`` -> (status, body)."""
     queued = []
 
@@ -78,7 +69,7 @@ def call(app, library, app_db):
               patch.object(routes.helper, "mark_book_modified"),
               patch.object(routes.helper, "log_metadata_change",
                            lambda book, changed: queued.append((book.id, changed)))):
-            with app.test_request_context(method=method, json=json):
+            with babel_request_app.test_request_context(method=method, json=json):
                 response = route.__wrapped__(*args)
         if isinstance(response, tuple):
             response, status = response

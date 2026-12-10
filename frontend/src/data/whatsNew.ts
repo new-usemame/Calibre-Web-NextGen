@@ -56,6 +56,192 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.80',
+    date: '2026-12-09',
+    items: [
+      {
+        title: 'Open Classic from the Help menu',
+        body: 'Choose Switch to Classic in the Help menu to open your Classic library. In Classic, choose Back to New UI to return.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'More text is available in Hungarian, including Kobo setup, shelf filters, and download pack messages.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Updated European Portuguese translations',
+        body: 'More text is available in Portuguese, from the shelf filters to the KEPUB repair messages.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.79',
+    date: '2026-12-08',
+    items: [
+      {
+        title: 'Find your next unread volume in Discover',
+        body: 'Discover suggests the first unread book you can see in a series, even if your library is missing earlier volumes.',
+        category: 'Library',
+        link: { to: '/discover', label: 'Browse Discover' },
+      },
+      {
+        title: 'Choose which file to read',
+        body: 'On a book’s details page, open the Read now menu to choose an available EPUB, PDF or comic file.',
+        category: 'Reading',
+      },
+      {
+        title: 'Open the library from the Classic sidebar',
+        body: 'The Library link in Classic now opens the Classic book listing.',
+        category: 'Library',
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'The update covers library management, device setup and annotation import.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Find setup instructions on the project homepage',
+        body: 'The homepage has a Docker Compose example and links to the setup guides.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.78',
+    date: '2026-12-07',
+    items: [
+      {
+        title: 'Find books you haven’t shelved',
+        body: 'In Advanced search, set Regular shelf count to Exactly 0. Use At least or At most to find books on a range of regular shelves you can see.',
+        category: 'Library',
+        link: { to: '/search', label: 'Open search' },
+      },
+      {
+        title: 'Save downloaded covers on Windows',
+        body: 'Downloading a cover from the book editor now saves it on Windows.',
+        category: 'Library',
+      },
+      {
+        title: 'Switch servers safely in KOReader',
+        body: 'CWNGsync asks you to sign in again when you change its server. Reading progress waiting to sync stays with the original server and account.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.77',
+    date: '2026-12-04',
+    items: [
+      {
+        title: 'Turn web reader pages with a tap or swipe',
+        body: 'In the EPUB reader on your phone, swipe or tap either edge to turn a page. Tap the middle for the toolbar or hold a word to start a highlight.',
+        category: 'Reading',
+      },
+      {
+        title: 'Open the web reader from a book cover',
+        body: 'Hover over a cover or focus it with the keyboard to get Read now. On a touchscreen, open the cover’s actions menu.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Sync new OPDS shelf books in KOReader',
+        body: 'Add ?sort=new to your regular shelf’s OPDS URL. Newly added or re-added books appear first, so KOReader can pick them up in a normal sync.',
+        category: 'Sync',
+        link: { to: '/shelves', label: 'Open your shelves' },
+      },
+      {
+        title: 'See your series covers in the grid',
+        body: 'The Series grid uses the first book with a cover in each series that you can see.',
+        category: 'Library',
+      },
+      {
+        title: 'Find the Kobo sync setting during pairing',
+        body: 'If Kobo sync is off, administrators can open Basic settings from the pairing screen. Other readers see who can enable it.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Copy a book’s UUID',
+        body: 'Open the book’s details and select Copy next to the UUID when the book has one.',
+        category: 'Library',
+      },
+      {
+        title: 'Apply custom CSS to the new interface',
+        body: 'Custom CSS from Admin → Display now applies in the new interface. The release notes list the selectors for the page layout.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Give new OAuth users access to the Global Library',
+        body: 'Turn on Browse global library in Generic OAuth default permissions. If you configure OAuth through environment variables, add browse_global to GENERIC_OAUTH_DEFAULT_ROLE and restart. The default applies when a new account is created.',
+        category: 'Admin',
+      },
+      {
+        title: 'Keep a way back to Calibre-Web-Automated',
+        body: 'The install guides explain what to back up before switching. To return to CWA, start the original image with restored copies of the pre-switch volumes.',
+        category: 'Admin',
+      },
+      {
+        title: 'Keep folders that label incoming books',
+        body: 'After ingest uses a folder to apply a tag or custom-column value, the folder stays ready for the next book.',
+        category: 'Library',
+      },
+      {
+        title: 'See when a support pack is ready to download',
+        body: 'Open Get Support Pack from the Help menu in the new interface or from Classic Admin. Both show a message while the pack builds and when the download starts.',
+        category: 'Admin',
+      },
+      {
+        title: 'Pause syncing when KOReader sleeps',
+        body: 'CWNGsync pauses when the reader sleeps or Wi-Fi drops. With auto-sync on, it tries to send your current place while still connected. The plugin also has Slovak and Czech menus.',
+        category: 'Sync',
+      },
+      {
+        title: 'Trace Kobo annotation requests in the debug log',
+        body: 'When NextGen finds the book in your library, the debug log records the Kobo’s annotation request and its HTTP status once a response is chosen.',
+        category: 'Admin',
+      },
+      {
+        title: 'Connect an older Kobo over TLS',
+        body: 'The Kobo sync FAQ explains how to check the minimum TLS version if an older device cannot connect.',
+        category: 'Sync',
+      },
+      {
+        title: 'Start with processed-book folders on NFS',
+        body: 'On an NFS share with root squash, the container creates the processed-book backup folders as the app user when needed.',
+        category: 'Admin',
+      },
+      {
+        title: 'Keep routine scheduler lines out of the normal log',
+        body: 'Scheduled-job start and success messages now appear at DEBUG level. Errors and missed runs still show at their usual level.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Keep using the library while a support pack builds',
+        body: 'Support pack downloads build in the background. If a pack is already being prepared, try again after it finishes. Download names include the date and time.',
+        category: 'Admin',
+      },
+      {
+        title: 'See what happened in a support pack',
+        body: 'Sanitized packs include an error summary and activity for Kobo, KOReader and send-to-reader email. They flag unavailable data and include the recent log tail when a log exceeds the size limit.',
+        category: 'Admin',
+      },
+      {
+        title: 'Use more of Calibre-Web NextGen in Slovak',
+        body: 'More screens and messages are available in Slovak.',
+        category: 'Account',
+      },
+      {
+        title: 'Search for covers with fewer repeated errors in the log',
+        body: 'When a metadata source refuses a search, the cover picker still shows the source status and the log keeps the refusal without a gevent traceback.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.76',
     date: '2026-11-28',
     items: [

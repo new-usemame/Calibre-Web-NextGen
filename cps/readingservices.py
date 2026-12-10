@@ -125,6 +125,9 @@ def proxy_to_kobo_reading_services(data=None, capture_session=None,
                 body=outgoing_body,
             )
 
+        # Only an owned annotation GET initializes this trace flag.
+        if "annotation_get_proxied" in g:
+            g.annotation_get_proxied = True
         readingservices_response = requests.request(
             method=request.method,
             url=kobo_url,
@@ -900,6 +903,41 @@ def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
 
 
 def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
+    """Serve an owned book's annotation GET and trace it at DEBUG.
+
+    Mirrors the "ANNOTATION method=PATCH" line, in two parts: ``arrived`` is
+    logged before the authority lookup, ``answered`` once the response is
+    chosen. What the pair proves: ``status`` is what CWNG returned to the
+    device. ``proxied`` tracks whether CWNG attempted an upstream request.
+    When ``proxied=False``, check ``status`` for success or failure.
+    ``sticky=unknown`` means the authority lookup failed before it was known. A request that raises logs
+    only ``arrived``.
+    """
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    has_cursor = request.args.get("pageOffsetToken") is not None
+    log.debug(
+        "ANNOTATION method=GET arrived user_id=%s book_id=%s device_id=%s "
+        "has_cursor=%s",
+        current_user.id, ownership.id, device_id, has_cursor,
+    )
+    g.annotation_get_sticky = None
+    g.annotation_get_proxied = False
+    response = _serve_owned_annotation_get(
+        capture_session, ownership, entitlement_id,
+    )
+    sticky = g.annotation_get_sticky
+    log.debug(
+        "ANNOTATION method=GET answered user_id=%s book_id=%s device_id=%s "
+        "status=%s sticky=%s proxied=%s",
+        current_user.id, ownership.id, device_id,
+        getattr(response, "status_code", None),
+        "unknown" if sticky is None else sticky,
+        g.annotation_get_proxied,
+    )
+    return response
+
+
+def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
     """Return one complete eligible local page, otherwise proxy upstream.
 
     The proxy leg is deliberately not byte-transparent: an owned book's GET
@@ -939,6 +977,7 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
         authority_history_known = True
         sticky = history == AUTHORITY_EVER
         has_cursor = request.args.get("pageOffsetToken") is not None
+        g.annotation_get_sticky = sticky
         if sticky:
             from cps.services.kobo_annotation_authority import (
                 reanchor_after_download,

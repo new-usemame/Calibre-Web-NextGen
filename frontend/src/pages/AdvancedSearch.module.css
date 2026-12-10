@@ -121,6 +121,14 @@
   border-top: 1px solid var(--border);
 }
 
+.actions > button {
+  max-width: 100%;
+  min-height: 38px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Results */
 .results {
   margin-top: var(--sp-6);

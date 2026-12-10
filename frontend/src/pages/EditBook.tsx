@@ -17,6 +17,9 @@ import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
 import type { MetadataUpdate, MetaResult, EditableCustomColumn } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import {
+  customValuesForForm, isMultilineCustomColumn,
+} from '../lib/customColumnMultiline';
 import { ApiError, resourceUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
 import styles from './EditBook.module.css';
@@ -36,9 +39,8 @@ interface FormState {
   comments: string;
   pubdate: string;
   identifiers: Ident[];
-  /** Custom-column values keyed by their server key ('custom_column_7'). Held
-   *  as strings throughout, because that is the wire format in both directions
-   *  — see EditableCustomColumn.value. */
+  /** Custom-column values keyed by their server key ('custom_column_7').
+   *  The comma-separated API format also accepts wrapped lines in the editor. */
   custom: Record<string, string>;
 }
 
@@ -146,7 +148,7 @@ export function EditBook({ id }: { id: string }) {
       comments: meta.comments,
       pubdate: meta.pubdate || '',
       identifiers: (meta.identifiers || []).map((i) => ({ type: i.type, val: i.val })),
-      custom: Object.fromEntries((meta.custom_columns || []).map((c) => [c.key, c.value])),
+      custom: customValuesForForm(meta.custom_columns || []),
     });
   }, [meta]);
 
@@ -844,19 +846,32 @@ function CustomColumnField({ column, value, error, onChange }:
     );
   }
 
-  // text (and anything new calibre grows) — comma separated when the column
-  // holds several values, which is how the server splits it back apart.
+  // Everything else: text and any datatype calibre grows, plus the multi-value
+  // forms of the typed controls above.
   //
-  // Text columns also get the value picker: `hierarchical` (sent by the server
-  // from the same detector CcBrowse uses) chooses an indented tree or a plain
-  // list, so both kinds of column can be filled by choosing rather than by
-  // remembering exact spellings. Typing stays available — the picker only ever
-  // writes a comma-joined string back into this same field.
+  // Wrap long paths and start each comma-separated value on its own line.
+  // The picker uses the same hierarchy mode as the browse page.
+  const multiline = isMultilineCustomColumn(column);
   return (
     <>
-      <Field label={column.is_multiple ? t('{field} (comma separated)', { field: label }) : label} error={error} composite>
-        <div className={styles.inputWithButton}>
-          <input className={styles.input} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Field
+        label={column.is_multiple
+          ? t('{field} (comma separated)', { field: label })
+          : label}
+        error={error}
+        composite>
+        <div className={`${styles.inputWithButton} ${multiline ? styles.multilineInput : ''}`}>
+          {multiline ? (
+            <textarea
+              className={`${styles.textarea} ${styles.customTextarea}`}
+              rows={3}
+              aria-label={label}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          ) : (
+            <input className={styles.input} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+          )}
           <button type="button" className={styles.pickerBtn}
             onClick={() => setPickerOpen(true)}
             aria-label={t('Choose from stored values')}

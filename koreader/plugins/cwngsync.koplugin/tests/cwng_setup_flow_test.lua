@@ -1,11 +1,4 @@
--- The address a reader types when connecting.
---
--- Typed without http:// or https://, an address is tried as http: a CWNG
--- server's own port. A server behind a proxy that speaks only https (Caddy's
--- `tls internal` on a home network is common) refuses that with a 400, and
--- browsers hide the https:// they used, so the reader has no way to know what
--- to add. The flow is driven here through its real dialogs' callbacks, with
--- KOReader's widgets and the server stubbed.
+-- Bare hosts use HTTPS. Plain HTTP requires an explicit scheme.
 
 package.path = table.concat({
     "../?.lua",
@@ -94,6 +87,7 @@ local function newPlugin()
     local plugin = setmetatable({ settings = {}, device_id = "device", path = ".", settings_key = "cwngsync" },
         { __index = SetupFlow })
     function plugin:registerEvents() end
+    function plugin:prepareConnectionChange() end
     function plugin:applyReaderDefaults() end
     function plugin:syncLibrary() end
     function plugin:login(_, callback) callback("reader", "secret") end
@@ -126,8 +120,8 @@ local function testAnAddressTypedWithoutHttpsFindsAnHttpsOnlyServer()
     typed = "192.0.2.36:8083"
     plugin:startPairing()
     press(dialogs[#dialogs], "Continue")
-    assertEqual(table.concat(asked, ", "), "pair http://192.0.2.36:8083, pair https://192.0.2.36:8083",
-        "http is tried first, then https")
+    assertEqual(table.concat(asked, ", "), "pair https://192.0.2.36:8083",
+        "only HTTPS is tried")
     assert(pairingShown(), "the code is shown")
     assertEqual(pairingShown().code, "ABCD-1234", "the https server's code")
     -- A browser adds http:// to an address typed without one, and this server
@@ -142,10 +136,10 @@ local function testAPlainHttpServerThatFailsSaysWhy()
     reset({})
     failing["http://198.51.100.139:18086"] = "timeout"
     failing["https://198.51.100.139:18086"] = "wantread"
-    typed = "198.51.100.139:18086"
+    typed = "http://198.51.100.139:18086"
     newPlugin():startPairing()
     press(dialogs[#dialogs], "Continue")
-    assertEqual(#asked, 2, "http, then https")
+    assertEqual(#asked, 1, "explicit HTTP only")
     local text = tostring(shown[#shown] and shown[#shown].text)
     assert(text:find("timeout", 1, true), "the http failure is the one shown: " .. text)
     assert(not text:find("wantread", 1, true), "not the https attempt's: " .. text)
@@ -191,7 +185,7 @@ local function testASlowServerIsWaitedOutWhileTheCodeLives()
     local plugin = newPlugin()
     local connected
     function plugin:connectWith(credentials) connected = credentials end
-    typed = "198.51.100.139:18086"
+    typed = "http://198.51.100.139:18086"
     plugin:startPairing()
     press(dialogs[#dialogs], "Continue")
     local delays = runPolls()
@@ -205,7 +199,7 @@ local function testAServerThatNeverAnswersIsReportedWhenTheCodeRunsOut()
     polls = {}
     local plugin = newPlugin()
     function plugin:connectWith() error("nothing was approved") end
-    typed = "198.51.100.139:18086"
+    typed = "http://198.51.100.139:18086"
     plugin:startPairing()
     press(dialogs[#dialogs], "Continue")
     local delays = runPolls()
@@ -220,7 +214,7 @@ local function testAPlainHttpServerIsAskedOnce()
 testASlowServerIsWaitedOutWhileTheCodeLives()
 testAServerThatNeverAnswersIsReportedWhenTheCodeRunsOut()
     reset({ "http://192.168.1.20:8083" })
-    typed = "192.168.1.20:8083"
+    typed = "http://192.168.1.20:8083"
     newPlugin():startPairing()
     press(dialogs[#dialogs], "Continue")
     assertEqual(table.concat(asked, ", "), "pair http://192.168.1.20:8083", "one request when http answers")
@@ -244,13 +238,14 @@ local function testAFailedAddressIsOfferedAgainWithoutTheGuessedScheme()
     typed = "192.0.2.36:8083"
     plugin:startPairing()
     press(dialogs[#dialogs], "Continue")
-    assertEqual(#asked, 2, "both schemes are tried")
+    assertEqual(#asked, 1, "HTTPS only")
     assert(tostring(shown[#shown].text):find("192.0.2.36:8083", 1, true), "the failure names the address")
     -- Offered back as typed, the next try still tries both.
     plugin:startPairing()
     assertEqual(dialogs[#dialogs].input, "192.0.2.36:8083", "offered as it was typed")
     reset({})
     plugin.settings.server = "https://books.example.com"
+    plugin.last_typed_server = nil
     plugin:startPairing()
     assertEqual(dialogs[#dialogs].input, "https://books.example.com", "a scheme the reader chose is kept")
 end
@@ -262,8 +257,8 @@ local function testSigningInFindsAnHttpsOnlyServerToo()
     plugin:showConnectChoices()
     press(dialogs[#dialogs], "Sign in with username and password")
     press(dialogs[#dialogs], "Continue")
-    assertEqual(table.concat(asked, ", "), "sign in http://192.0.2.36:8083, sign in https://192.0.2.36:8083",
-        "http is tried first, then https")
+    assertEqual(table.concat(asked, ", "), "sign in https://192.0.2.36:8083",
+        "only HTTPS is tried")
     assertEqual(plugin.settings.server, "https://192.0.2.36:8083", "and the address that worked is kept")
 end
 
@@ -286,7 +281,7 @@ end
 local function testAPasswordRefusedOverHttpIsNotSentAgain()
     reset({})
     refusing["http://192.168.1.20:8083"] = true
-    typed = "192.168.1.20:8083"
+    typed = "http://192.168.1.20:8083"
     newPlugin():showConnectChoices()
     press(dialogs[#dialogs], "Sign in with username and password")
     press(dialogs[#dialogs], "Continue")

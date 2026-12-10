@@ -9,7 +9,7 @@ package.loaded["device"] = { model = "Kindle" }
 package.loaded["docsettings"] = {}
 package.loaded["json"] = { decode = function() return {} end }
 package.loaded["ui/network/manager"] = { isConnected = function() return true end }
-package.loaded["ui/uimanager"] = { nextTick = function(_, f) f() end, scheduleIn = function() end }
+package.loaded["ui/uimanager"] = { nextTick = function(_, f) f() end, scheduleIn = function() end, unschedule = function() end }
 package.loaded["logger"] = { info = function() end, warn = function() end, dbg = function() end }
 
 local AutoSync = require("cwng_auto_sync")
@@ -159,6 +159,52 @@ local function testAutomaticDeliveryCooldown()
     os.remove(root)
 end
 
+
+local function testAPreviousConnectionCannotSettleTheNewAccountQueue()
+    local storage = {}
+    G_reader_settings = {
+        readSetting = function(_, key) return storage[key] end,
+        saveSetting = function(_, key, value) storage[key] = value end,
+        flush = function() end,
+    }
+    local first_reply
+    local first = {
+        update_read_status = function(_, _, _, _, _, _, _, _, reply)
+            first_reply = reply
+        end,
+    }
+    local second = {
+        update_read_status = function(_, _, _, _, _, _, _, _, reply)
+            reply(true)
+        end,
+    }
+    local plugin = setmetatable({
+        settings = { server = "home", username = "reader", password = "local" },
+        isConfigured = function() return true end,
+        accountOwner = function(self) return self.settings.server .. "|" .. self.settings.username end,
+        newSyncClient = function(self) return self.settings.server == "home" and first or second end,
+        saveBookSetting = function() end,
+    }, { __index = AutoSync })
+    local function queue(status)
+        plugin:writePending({ book = {
+            seq = 1, owner = plugin:accountOwner(), status = status, book_id = 7,
+        } })
+    end
+    queue("finished")
+    plugin:flushPending()
+    assert(first_reply, "first account's request was sent")
+    plugin.settings = { server = "travel", username = "reader", password = "local" }
+    queue("reading")
+    first_reply(true)
+    assertEqual(plugin:readPending().book and plugin:readPending().book.status, "reading",
+        "the late response never acknowledges the current account's book")
+    plugin:flushPending()
+    assertEqual(plugin:readPending().book, nil, "the current account can flush without waiting")
+    plugin.settings = { server = "home", username = "reader", password = "local" }
+    assertEqual(plugin:readPending().book.status, "finished", "the previous account retains its queued change")
+end
+
+testAPreviousConnectionCannotSettleTheNewAccountQueue()
 testAutomaticDeliveryCooldown()
 testAChangeTheServerWillNeverTakeIsLetGo()
 testAChangeTheServerAsksToSendLaterIsKept()

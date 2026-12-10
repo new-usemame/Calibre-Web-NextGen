@@ -60,6 +60,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
     date: '2026-12-10',
     items: [
       {
+        title: 'Sign out without being sent back to the library',
+        body: 'With one OAuth provider set to sign you in automatically, Sign out now leaves you at the sign-in screen. Choose your provider when you want to sign in again.',
+        category: 'Account',
+      },
+      {
         title: 'Edit custom columns with room to read',
         body: 'Long custom text wraps in both interfaces. Single-value text fields in Classic use one line, while fields with multiple values keep the larger editor.',
         category: 'Library',

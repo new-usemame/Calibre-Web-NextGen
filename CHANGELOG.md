@@ -24,6 +24,8 @@ is for things you can see or feel when running the app.
 
 ### Fixed
 
+- **Signing out with one OAuth provider now stays signed out.** Automatic forwarding no longer starts a new sign-in immediately after logout. You can sign in again from the login screen.
+
 - **Classic now reuses the category you pick.** Selecting an existing Genre or other custom category with Windows line endings no longer creates a duplicate.
 
 - **Hierarchical custom-column values are readable in book details.** Each assigned value now gets its own row in a dedicated full-width section, and every hierarchy node links to its cumulative path when the column is browsable (plain text otherwise) in both the Classic and New UI. Flat columns keep their atomic values, so a Dewey number such as `778.3` is not split into invented levels.

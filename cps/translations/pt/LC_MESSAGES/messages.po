@@ -20410,7 +20410,6 @@ msgid "Grid"
 msgstr "Grelha"
 
 #: cps/templates/login.html
-#, fuzzy
 msgid "Show Password"
 msgstr "Mostrar palavra-passe"
 
@@ -20430,7 +20429,6 @@ msgid ""
 msgstr "Autentique-se com o Magic Link"
 
 #: cps/templates/login.html
-#, fuzzy
 msgid "Log in with SSO"
 msgstr "Autentique-se com o SSO"
 
@@ -20501,7 +20499,6 @@ msgid "Expose this smart shelf in my OPDS feed"
 msgstr "Mostrar esta estante inteligente no meu catálogo OPDS"
 
 #: cps/templates/magic_shelf_edit.html
-#, fuzzy
 msgid "Share with Everyone (Public)"
 msgstr "Partilhar com todos (Pública)"
 
@@ -20607,7 +20604,6 @@ msgid "epub Reader"
 msgstr "leitor de epub"
 
 #: cps/templates/read.html
-#, fuzzy
 msgid "Annotations"
 msgstr "Anotações"
 
@@ -20620,12 +20616,10 @@ msgid "Font Sizes"
 msgstr "Tamanhos de letra"
 
 #: cps/templates/read.html
-#, fuzzy
 msgid "Text margin"
 msgstr "Margem do texto"
 
 #: cps/templates/read.html
-#, fuzzy
 msgid "Default"
 msgstr "Predefinido"
 
@@ -20634,7 +20628,6 @@ msgid "Yahei"
 msgstr "Yahei"
 
 #: cps/templates/read.html
-#, fuzzy
 msgid "Spread"
 msgstr "Página dupla"
 
@@ -20761,12 +20754,10 @@ msgid "Right to Left"
 msgstr "Direita para a esquerda"
 
 #: cps/templates/readcbr.html
-#, fuzzy
 msgid "Reset to Top"
 msgstr "Voltar para o Topo"
 
 #: cps/templates/readcbr.html
-#, fuzzy
 msgid "Remember Position"
 msgstr "Memorizar posição"
 
@@ -20918,7 +20909,7 @@ msgid "Enable Change order"
 msgstr "Ativar alterar ordenação"
 
 #: cps/templates/shelf.html
-#, fuzzy, python-format
+#, python-format
 msgid "%(count)s selected"
 msgstr "%(count)s selecionados"
 
@@ -20942,7 +20933,6 @@ msgid "Could not add the books. Please try again."
 msgstr "Não foi possível adicionar os livros. Por favor, tenta novamente."
 
 #: cps/templates/shelf.html
-#, fuzzy
 msgid "Add books to"
 msgstr "Adicionar livros a"
 
@@ -20990,7 +20980,6 @@ msgid "Moved to position %(num)s of %(total)s"
 msgstr "Movido para a posição %(num)s de %(total)s"
 
 #: cps/templates/shelf_order.html
-#, fuzzy
 msgid "Shelf order"
 msgstr "Ordem da estante"
 
@@ -21063,7 +21052,6 @@ msgid "Scheduled Time"
 msgstr "Hora agendada"
 
 #: cps/templates/tasks.html
-#, fuzzy
 msgid "State"
 msgstr "Estado"
 
@@ -21107,7 +21095,6 @@ msgstr ""
 "próximo horário agendado."
 
 #: cps/templates/tasks.html
-#, fuzzy
 msgid "Scheduled item cancelled successfully"
 msgstr "Item agendado cancelado com sucesso"
 
@@ -21116,7 +21103,6 @@ msgid "Error cancelling scheduled item"
 msgstr "Erro ao cancelar o item agendado"
 
 #: cps/templates/update_now_modal.html
-#, fuzzy
 msgid "Update Calibre-Web NextGen"
 msgstr "Atualizar Calibre-Web NextGen"
 
@@ -21227,12 +21213,10 @@ msgid "Set up automatic updates"
 msgstr "Configurar atualizações automáticas"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Your Profile"
 msgstr "O teu perfil"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "User Settings"
 msgstr "Definições do utilizador"
 
@@ -21262,12 +21246,10 @@ msgid "including"
 msgstr "incluindo"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "eReader Configuration"
 msgstr "Configuração do leitor de livros eletrónicos"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Send to eReader Email Address"
 msgstr "Enviar para o endereço de email do leitor de livros eletrónicos"
 
@@ -21323,7 +21305,6 @@ msgid "Language & Theme Preferences"
 msgstr "Preferências de idioma e tema"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Interface Language"
 msgstr "Idioma da interface"
 
@@ -21442,12 +21423,10 @@ msgid "OPDS Shelf Exposure"
 msgstr "Exposição de estantes no OPDS"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Expose only books in selected shelves to OPDS"
 msgstr "Expor no OPDS apenas livros em estantes selecionadas"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Sidebar Display Settings"
 msgstr "Definições de visualização da barra lateral"
 
@@ -21533,7 +21512,6 @@ msgid "Created (oldest first)"
 msgstr "Criado (mais antigo primeiro)"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Recently modified"
 msgstr "Modificado recentemente"
 
@@ -21562,7 +21540,6 @@ msgid "Default System Shelves:"
 msgstr "Estantes predefinidas do sistema:"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Public Shelves:"
 msgstr "Estantes públicas:"
 
@@ -21627,7 +21604,6 @@ msgid "Label"
 msgstr "Etiqueta"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Created"
 msgstr "Criado"
 
@@ -21664,12 +21640,10 @@ msgid "Enter Username"
 msgstr "Introduz um nome de utilizador"
 
 #: cps/templates/user_table.html
-#, fuzzy
 msgid "Enter Email"
 msgstr "Introduz o email"
 
 #: cps/templates/user_table.html
-#, fuzzy
 msgid "Enter eReader Email"
 msgstr "Introduz o email do leitor de livros eletrónicos"
 
@@ -21679,12 +21653,10 @@ msgid "eReader Email"
 msgstr "Email do dispositivo de leitura"
 
 #: cps/templates/user_table.html
-#, fuzzy
 msgid "Enter eReader Email Subject"
 msgstr "Introduz o assunto do email do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
-#, fuzzy
 msgid "eReader Email Subject"
 msgstr "Assunto do email do leitor de livros eletrónicos"
 

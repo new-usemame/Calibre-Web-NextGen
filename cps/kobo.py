@@ -2268,7 +2268,7 @@ def HandleSyncRequest():
     # The newest book this Kobo knew of when it made this request. A book created
     # after it, from a Kobo whose cursor was not reset, cannot have reached the
     # Kobo before (#3035).
-    request_books_last_created = sync_token.books_last_created
+    request_books_last_created = sync_token.book_creation_cursor
     new_after_cursor_book_ids = set()
     new_reading_state_last_modified = sync_token.reading_state_last_modified
 
@@ -2966,7 +2966,7 @@ def HandleSyncRequest():
                 if book.Books.id not in prior_entitlement_fingerprints:
                     sync_results.append({"NewEntitlement": entitlement})
                     if (requesting_device_id and ts_created is not None
-                            and request_books_last_created > datetime.min
+                            and request_books_last_created is not None
                             and ts_created > request_books_last_created):
                         new_after_cursor_book_ids.add(book.Books.id)
                 elif metadata_only:

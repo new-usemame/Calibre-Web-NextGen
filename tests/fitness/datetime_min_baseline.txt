@@ -3,7 +3,7 @@
 cps/duplicates.py 1
 cps/kobo.py 6
 cps/magic_shelf.py 2
-cps/services/SyncToken.py 7
+cps/services/SyncToken.py 6
 cps/shelf.py 2
 cps/ub.py 3
 cps/user_library.py 1

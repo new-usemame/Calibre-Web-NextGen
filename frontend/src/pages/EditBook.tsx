@@ -307,7 +307,7 @@ export function EditBook({ id }: { id: string }) {
               value={form.series} onChange={(v) => set('series', v)} aria-label={t('Series')} />
           </Field>
           <Field label={t('Series index')} error={fieldErrors.series_index} grow={false}>
-            <input className={styles.inputNarrow} type="number" step="0.01" value={form.series_index}
+            <input className={styles.inputNarrow} type="number" step="any" value={form.series_index}
               onChange={(e) => set('series_index', e.target.value)} />
           </Field>
         </div>

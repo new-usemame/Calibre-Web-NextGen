@@ -97,12 +97,15 @@ def test_login_route_starts_provider_and_forwards_relative_next():
 @pytest.mark.parametrize("guest_return", [False, True])
 def test_logout_does_not_start_the_provider_again(standard_login_disabled, prefix, guest_return):
     """A user who signs out must reach the login screen before starting OAuth again."""
+    from flask_babel import Babel
+
     from cps.cw_login import LoginManager, UserMixin
 
     class User(UserMixin):
         id = 42
 
     app = _app()
+    Babel(app)
     manager = LoginManager(app)
     manager.session_protection = None
     manager.login_view = "web.login"
@@ -121,7 +124,8 @@ def test_logout_does_not_start_the_provider_again(standard_login_disabled, prefi
             patch.object(cps.web.config, "config_allow_reverse_proxy_header_login",
                          False, create=True), \
             patch("cps.logout.ub.delete_user_session"), \
-            patch("cps.web.render_login", return_value="classic"):
+            patch.object(cps.web.config, "get_mail_server_configured", return_value=False), \
+            patch("cps.web.render_title_template", return_value="classic"):
         mount = {"SCRIPT_NAME": prefix, "HTTP_X_SCRIPT_NAME": prefix}
         requested = {"next": prefix + "/me"} if guest_return else {}
         signed_out = client.get("/logout", query_string=requested, environ_overrides=mount)
@@ -143,11 +147,12 @@ def test_logout_does_not_start_the_provider_again(standard_login_disabled, prefi
         if guest_return:
             # The same protected page can arrive with a differently encoded
             # query after the authentication challenge or a refresh.
-            reload_login = client.get(
-                "/login", query_string={"next": prefix + "/me?search=" + "café" * 200},
-                environ_overrides=mount,
-            )
-            assert reload_login.status_code == 200
+            for _ in range(3):
+                reload_login = client.get(
+                    "/login", query_string={"next": prefix + "/me?search=" + "café" * 200},
+                    environ_overrides=mount,
+                )
+                assert reload_login.status_code == 200
 
         normal_login = client.get("/login", environ_overrides={"SCRIPT_NAME": prefix})
         assert urlparse(normal_login.location).path == prefix + "/login/generic"

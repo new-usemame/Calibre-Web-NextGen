@@ -3495,6 +3495,13 @@ def login():
     # accepts only our prefix-scoped marker and never redirects to ``next``.
     requested_next = request.args.get("next")
     logout_return = flask_session.get(oauth_auto_redirect.LOGOUT_RETURN_KEY)
+    manual_logout_return = (
+        logout_return is not None
+        and logout_return == oauth_auto_redirect.logout_return_fingerprint(requested_next)
+    )
+    if manual_logout_return:
+        # Refreshing an intentional sign-in screen is not a redirect loop.
+        flask_session.pop(oauth_auto_redirect.LOGIN_REDIRECT_COUNT_KEY, None)
     if spa.classic_fallback_requested_from_next(requested_next):
         response = make_response(render_login())
         spa.prefer_classic_for_session()
@@ -3510,9 +3517,7 @@ def login():
     # explicit auto-forward setting additionally allows an admin to auto-start
     # the sole provider while retaining local credentials as a break-glass
     # path through ``?local=1``.
-    if (_oauth_auto_forward_enabled()
-            and (logout_return is None or logout_return
-                 != oauth_auto_redirect.logout_return_fingerprint(requested_next))):
+    if _oauth_auto_forward_enabled() and not manual_logout_return:
         oauth_endpoint, next_url = oauth_auto_redirect.auto_redirect_decision(
             request.args,
             oauth_bb.get_oauth_blueprints(),

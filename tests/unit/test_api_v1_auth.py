@@ -135,22 +135,27 @@ def test_shared_logout_cleanup_deletes_session_and_oauth_state():
 
 
 @pytest.mark.unit
-def test_classic_logout_redirects_and_uses_shared_cleanup():
+@pytest.mark.parametrize(
+    ("anonbrowse", "request_path", "location"),
+    [(False, "/logout", "/login"), (True, "/logout?next=/", "/")],
+)
+def test_classic_logout_redirects_and_uses_shared_cleanup(anonbrowse, request_path, location):
     import cps.web
 
     app = flask.Flask(__name__)
     app.config["SECRET_KEY"] = "test"
     app.register_blueprint(cps.web.web)
-    with app.test_request_context("/logout"):
+    with app.test_request_context(request_path):
         with patch("cps.web.cleanup_local_logout") as cleanup, \
-             patch("cps.web.config.config_anonbrowse", False, create=True):
+             patch("cps.web.config.config_login_type", cps.web.constants.LOGIN_STANDARD, create=True), \
+             patch("cps.web.config.config_anonbrowse", anonbrowse, create=True):
             # Bypass only the authentication decorator; this directly exercises
             # the classic route's cleanup + redirect behavior.
             response = cps.web.logout.__wrapped__()
 
     cleanup.assert_called_once_with()
     assert response.status_code == 302
-    assert response.location.endswith("/login")
+    assert response.location == location
 
 
 # ── Regression: I1 — rate-limit decorator is present on auth_login ────────────

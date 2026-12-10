@@ -56,6 +56,27 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.81',
+    date: '2026-12-10',
+    items: [
+      {
+        title: 'Edit custom columns with room to read',
+        body: 'Long custom text wraps in both interfaces. Single-value text fields in Classic use one line, while fields with multiple values keep the larger editor.',
+        category: 'Library',
+      },
+      {
+        title: 'Browse hierarchies from book details',
+        body: 'Each custom hierarchy value gets its own row. When the column supports browsing, you can follow any level to see the books there.',
+        category: 'Library',
+      },
+      {
+        title: 'Reuse custom categories in Classic',
+        body: 'Picking an existing category reuses it even when the list was saved with Windows line endings.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.80',
     date: '2026-12-09',
     items: [

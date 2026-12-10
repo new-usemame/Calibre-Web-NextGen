@@ -16,6 +16,20 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.81] - 2026-12-10
+
+### Changed
+
+- **Single-value custom text columns use a one-line field in the Classic editor, matching the New UI.** Multi-value and hierarchical columns keep the multiline editor, and flat values such as a Dewey or LCC number stay atomic.
+
+### Fixed
+
+- **Classic now reuses the category you pick.** Selecting an existing Genre or other custom category with Windows line endings no longer creates a duplicate.
+
+- **Hierarchical custom-column values are readable in book details.** Each assigned value now gets its own row in a dedicated full-width section, and every hierarchy node links to its cumulative path when the column is browsable (plain text otherwise) in both the Classic and New UI. Flat columns keep their atomic values, so a Dewey number such as `778.3` is not split into invented levels.
+
+- **Custom-column fields are easier to edit.** Long custom-column text wraps in both editors. The New UI gives each custom column its own row and displays comma-separated choices on separate lines. Flat values such as a Dewey number stay atomic, and the existing value picker now works with the multiline display.
+
 ## [v4.1.80] - 2026-12-09
 
 ### Added

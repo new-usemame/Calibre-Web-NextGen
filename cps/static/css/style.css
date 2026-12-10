@@ -842,6 +842,45 @@ select.cwa-settings-select {
   opacity: .6;
 }
 
+/* Hierarchical custom columns get their own full-width section after the
+   ordinary flex-wrapped metadata chips, so a tall breadcrumb list cannot
+   stretch Publisher/Published rows. */
+.book-hierarchical-metadata {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.book-hierarchical-metadata .hierarchical-meta-chip {
+  width: 100%;
+  box-sizing: border-box;
+  align-items: flex-start;
+}
+
+.book-hierarchical-metadata .hierarchical-meta-value {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Assigned hierarchical values in the book-details metadata block: one row
+   per value, breadcrumb nodes inside it. Compact, with no list markers. */
+.hierarchy-values {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hierarchy-values > li + li {
+  margin-top: .15em;
+}
+
+.hierarchy-values .hierarchy-separator {
+  margin: 0 .35em;
+  opacity: .6;
+}
+
 .hierarchy-hint {
   opacity: .75;
 }

@@ -13,6 +13,8 @@ from types import SimpleNamespace
 
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
+from cps import hierarchy
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -44,7 +46,8 @@ def shelf(shelf_id, name, *, owner, public=False):
     return SimpleNamespace(id=shelf_id, name=name, user_id=owner, is_public=1 if public else 0)
 
 
-def render_detail(*, user=None, shelves_access=(), books_shelfs=(), **context):
+def render_detail(*, user=None, shelves_access=(), books_shelfs=(),
+                  entry_overrides=None, **context):
     """Render detail.html for ``user`` (default: :func:`reader`).
 
     ``shelves_access`` is what the app puts in ``g.shelves_access`` (public
@@ -67,6 +70,9 @@ def render_detail(*, user=None, shelves_access=(), books_shelfs=(), **context):
         "filesizeformat_binary": lambda value: value,
         "formatdate": lambda value, *_args: value or "",
         "formatfloat": lambda value, *_args: value,
+        # Production registers this in cps/jinjia.py.
+        "breadcrumb_trail": hierarchy.breadcrumb_trail,
+        "classic_hierarchy_route_path": hierarchy.classic_route_path,
     })
     entry = SimpleNamespace(
         id=42,
@@ -91,6 +97,7 @@ def render_detail(*, user=None, shelves_access=(), books_shelfs=(), **context):
         timestamp=None,
         last_modified=None,
     )
+    entry.__dict__.update(entry_overrides or {})
     values = dict(
         is_xhr=False,
         title=entry.title,
@@ -110,6 +117,7 @@ def render_detail(*, user=None, shelves_access=(), books_shelfs=(), **context):
         kosync_progress_timestamp=None,
         kosync_progress_created_at=None,
         is_hidden=False,
+        in_my_library=True,
         is_favorited=False,
         other_users_with_kindle=[],
         original_filename=None,

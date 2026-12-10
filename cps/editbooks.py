@@ -2316,9 +2316,97 @@ def edit_single_cc_data(book_id, book, column_id, to_save):
     return edit_cc_data(book_id, book, to_save, cc)
 
 
+def _preserve_classic_text_newlines(value, existing, multiple):
+    """Match multipart textarea text to existing values before saving it."""
+    def normalized(text):
+        return strip_whitespaces(text).replace("\r\n", "\n").replace("\r", "\n")
+
+    originals = {}
+    for row in existing:
+        if isinstance(row.value, str):
+            originals.setdefault(normalized(row.value), []).append(row.value)
+    parts = value.split(",") if multiple else [value]
+    result = []
+    for part in parts:
+        key = normalized(part)
+        matches = originals.get(key)
+        result.append(matches.pop(0) if matches else key)
+    return ", ".join(result)
+
+
+def _classic_picker_values(value, encoded, column):
+    """Decode an explicit picker selection that matches the submitted editor text."""
+    try:
+        selected = json.loads(encoded)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(selected, list) or (not column.is_multiple and len(selected) > 1):
+        return None
+    if any(not isinstance(item, str) or not strip_whitespaces(item) for item in selected):
+        return None
+
+    displayed = ',\n'.join(selected).replace('\r\n', '\n').replace('\r', '\n')
+    submitted = value.replace('\r\n', '\n').replace('\r', '\n')
+    if column.is_multiple:
+        def comparable(text):
+            return [part for value in text.split(',') if (part := strip_whitespaces(value))]
+
+        if comparable(displayed) != comparable(submitted):
+            return None
+    else:
+        if '\n' in displayed and calibre_db.is_flat_cc_column(column.id):
+            displayed = displayed.replace('\n', ' ')
+        if strip_whitespaces(displayed) != strip_whitespaces(submitted):
+            return None
+    return selected
+
+
+def _apply_classic_text_values(book, column, selected):
+    """Use Calibre's equality rules and leave shared category spelling intact."""
+    linked = getattr(book, 'custom_column_' + str(column.id))
+    current = {row.value: row for row in linked}
+    model = db.cc_classes[column.id]
+    session = calibre_db.session
+    desired = set()
+    changed = False
+    for value in dict.fromkeys(selected):
+        row = current.get(value)
+        if row is None:
+            # SQLite applies the column's collation. In a NOCASE column
+            # a new spelling can already exist on another book.
+            row = session.query(model).filter(model.value == value).first()
+            if row is None:
+                row = model(value=value)
+                session.add(row)
+                session.flush()
+        if row not in linked:
+            linked.append(row)
+            changed = True
+        desired.add(row)
+    return remove_objects(linked, session, [row for row in linked if row not in desired]) or changed
+
+
 def edit_all_cc_data(book_id, book, to_save):
     cc = calibre_db.session.query(db.CustomColumns).filter(db.CustomColumns.datatype.notin_(db.cc_exceptions)).all()
-    return edit_cc_data(book_id, book, to_save, cc)
+    remaining = []
+    changed = False
+    for column in cc:
+        if column.datatype != 'text':
+            remaining.append(column)
+            continue
+        key = 'custom_column_' + str(column.id)
+        value = to_save.get(key)
+        if value is None:
+            continue
+        encoded = to_save.get(key + '_picker')
+        selected = _classic_picker_values(value, encoded, column) if encoded else None
+        if selected is None:
+            if '\r' in value:
+                value = _preserve_classic_text_newlines(value, getattr(book, key), column.is_multiple)
+            parts = value.split(',') if column.is_multiple else [value]
+            selected = [part for text in parts if (part := strip_whitespaces(text))]
+        changed |= _apply_classic_text_values(book, column, selected)
+    return edit_cc_data(book_id, book, to_save, remaining) or changed
 
 
 def edit_cc_data(book_id, book, to_save, cc):

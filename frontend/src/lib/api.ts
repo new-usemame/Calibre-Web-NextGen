@@ -245,10 +245,18 @@ export interface EntityRef {
   name: string;
 }
 
+export interface CustomColumnBreadcrumb {
+  name: string;
+  path: string;
+}
+
 export interface CustomColumnValue {
   value: string | number | boolean | null;
   extra: string | number | null;
   value_html?: string;
+  /** Present for a hierarchical text/enumeration column: the trail computed
+   *  by hierarchy.py, including its handling of empty segments. */
+  breadcrumbs?: CustomColumnBreadcrumb[];
 }
 
 export interface CustomColumn {
@@ -257,6 +265,14 @@ export interface CustomColumn {
   name: string;
   datatype: string;
   is_multiple: boolean;
+  /** True when this column's values are a dotted hierarchy rather than
+   *  atomic strings (a flat Dewey `778.3` column is false). Older servers
+   *  omit it; treat that as false. */
+  hierarchical?: boolean;
+  /** Whether this user may open the column's browse page. Separate from
+   *  `hierarchical`; older servers omit it and callers must fail closed
+   *  (render plain text, never a link). */
+  browsable?: boolean;
   values: CustomColumnValue[];
 }
 

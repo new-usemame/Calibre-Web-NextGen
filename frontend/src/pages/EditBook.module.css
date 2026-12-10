@@ -106,10 +106,19 @@
   color: var(--text-muted);
   margin: var(--sp-2) 0 0;
 }
+/* One custom column per row. The built-in metadata grid above is untouched;
+   this only overrides the fields inside the custom-column section, where a
+   wrapped row squeezed three columns into unreadable widths. */
 .customGrid {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3) var(--sp-4);
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.customGrid > * {
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
 }
 
 .hint {
@@ -226,6 +235,16 @@
  * its own styling inside the flex row so the button lines up with it. */
 .inputWithButton { display: flex; align-items: center; gap: var(--sp-2); }
 .inputWithButton .input { flex: 1; min-width: 0; }
+/* Textarea variant: keep the picker button beside the first line instead of
+   vertically centring it against a tall box. */
+.multilineInput { align-items: flex-start; }
+.multilineInput .customTextarea { flex: 1; min-width: 0; }
+.customTextarea {
+  width: 100%;
+  /* Approximately three lines at the base size; `rows={3}` is the real
+     default and this only keeps it from being squeezed on narrow screens. */
+  min-height: 5.5rem;
+}
 .pickerBtn {
   flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
   width: 34px; height: 34px; cursor: pointer;

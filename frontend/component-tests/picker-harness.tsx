@@ -8,7 +8,9 @@ function Harness() {
   const [value, setValue] = useState(initial.value);
   const [open, setOpen] = useState(true);
   return <>
-    <input id="result" value={value} readOnly />
+    {/* A textarea, like the Classic field: an <input> strips the newlines that
+        are the whole point of the multiline presentation. */}
+    <textarea id="result" value={value} readOnly />
     {open && <CcValuePicker {...{ columnId: 7, columnLabel: 'Shelf', hierarchical: false,
       multiple: initial.multiple, value, onApply: setValue, onClose: () => setOpen(false) }} />}
   </>;

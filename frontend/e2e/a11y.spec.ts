@@ -96,7 +96,7 @@ test('edit book: no critical/serious a11y violations', async ({ page }) => {
   test.skip(!idMatch, 'no book available');
   await page.goto(`/app/book/${idMatch![1]}/edit`);
   await axeScan(page, 'edit-book');
-  const seriesIndex = page.getByRole('spinbutton', { name: 'Series index', exact: true });
+  const seriesIndex = page.getByRole('spinbutton').and(page.locator('input[name="series_index"]'));
   await seriesIndex.fill('2.5');
   await seriesIndex.press('ArrowUp');
   await expect(seriesIndex).toHaveValue('3.5');

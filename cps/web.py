@@ -1014,6 +1014,7 @@ def render_discover_books(book_id):
             join_archive_read=True,
             config_read_column=config.config_read_column,
             extra_filter=source_filter,
+            discover_series=True,
         )
         pagination = Pagination(1, config.config_books_per_page, config.config_books_per_page)
         return render_title_template('index.html', random=false(), entries=entries, pagination=pagination, id=book_id,
@@ -2928,14 +2929,14 @@ def render_cc_category(page, col_id, path, order):
         # up to /custom_column/<id>
         return render_title_template(
             'index.html', random=random, entries=entries, pagination=pagination,
-            id=path,
+            id=hierarchy.classic_route_path(path),
             # layout.html and index.html print title with |safe; a stored value
             # is text an edit-role user chose, so it is escaped here
             title=_("%(column)s: %(name)s", column=escape(col.name), name=escape(path)),
             # Sort and paging retain this custom-column path, including slashes.
             page="cc_%d" % col_id, order=order[1],
             breadcrumbs=[[ (col.name, '') ] + hierarchy.breadcrumb_trail(path)],
-            subcategories=node['children'], col_id=col_id)
+            subcategories=node['children'], col_id=col_id, cc_hierarchy=True)
 
     if path:
         # A flat node is an exact-value match with no descendants, so it has
@@ -3468,11 +3469,44 @@ def render_login(username="", password=""):
                                  mail=config.get_mail_server_configured(), page="login")
 
 
+def _oauth_auto_forward_enabled():
+    return (
+        config.config_login_type == constants.LOGIN_OAUTH
+        and (config.config_disable_standard_login
+             or getattr(config, "config_enable_oauth_auto_forward", False))
+        and feature_support['oauth']
+    )
+
+
 @web.route('/login', methods=['GET'])
 def login():
     if current_user is not None and current_user.is_authenticated:
         oauth_auto_redirect.clear_auto_redirect_state(flask_session)
         return redirect(url_for('web.index'))
+
+    if config.config_login_type != constants.LOGIN_OAUTH:
+        oauth_auto_redirect.clear_auto_redirect_state(flask_session)
+
+    # A no-JS browser reaches the fixed Classic feedback URL from the SPA
+    # shell. On login-required instances the index decorator redirects here
+    # before index() can stamp the opt-out, with that URL nested in ``next``.
+    # Finish the handoff on the Classic login surface; sending it back to the
+    # SPA would repeat shell -> feedback index -> login forever. The predicate
+    # accepts only our prefix-scoped marker and never redirects to ``next``.
+    requested_next = request.args.get("next")
+    logout_return = flask_session.get(oauth_auto_redirect.LOGOUT_RETURN_KEY)
+    manual_logout_return = (
+        logout_return is not None
+        and logout_return == oauth_auto_redirect.logout_return_fingerprint(requested_next)
+    )
+    if manual_logout_return:
+        # Refreshing an intentional sign-in screen is not a redirect loop.
+        flask_session.pop(oauth_auto_redirect.LOGIN_REDIRECT_COUNT_KEY, None)
+    if spa.classic_fallback_requested_from_next(requested_next):
+        response = make_response(render_login())
+        spa.prefer_classic_for_session()
+        spa.clear_prefer_spa_cookie(response)
+        return response
 
     # Start the sole configured provider before the SPA preference redirect so
     # Classic- and SPA-preferring browsers behave consistently. ``?local=1``
@@ -3483,10 +3517,7 @@ def login():
     # explicit auto-forward setting additionally allows an admin to auto-start
     # the sole provider while retaining local credentials as a break-glass
     # path through ``?local=1``.
-    if (config.config_login_type == constants.LOGIN_OAUTH
-            and (config.config_disable_standard_login
-                 or getattr(config, "config_enable_oauth_auto_forward", False))
-            and feature_support['oauth']):
+    if _oauth_auto_forward_enabled() and not manual_logout_return:
         oauth_endpoint, next_url = oauth_auto_redirect.auto_redirect_decision(
             request.args,
             oauth_bb.get_oauth_blueprints(),
@@ -3500,21 +3531,6 @@ def login():
             if next_url:
                 values["next"] = next_url
             return redirect(url_for(oauth_endpoint, **values))
-
-    if config.config_login_type != constants.LOGIN_OAUTH:
-        oauth_auto_redirect.clear_auto_redirect_state(flask_session)
-
-    # A no-JS browser reaches the fixed Classic feedback URL from the SPA
-    # shell. On login-required instances the index decorator redirects here
-    # before index() can stamp the opt-out, with that URL nested in ``next``.
-    # Finish the handoff on the Classic login surface; sending it back to the
-    # SPA would repeat shell -> feedback index -> login forever. The predicate
-    # accepts only our prefix-scoped marker and never redirects to ``next``.
-    if spa.classic_fallback_requested_from_next(request.args.get("next")):
-        response = make_response(render_login())
-        spa.prefer_classic_for_session()
-        spa.clear_prefer_spa_cookie(response)
-        return response
 
     # Every configured login mode has an SPA authentication path. Only the
     # transient Classic escape hatch keeps this browser session on Classic login.
@@ -3720,14 +3736,29 @@ def logout():
     cleanup_local_logout()
 
     log.debug("User logged out")
+    login_url = url_for("web.login")
+    auto_forward = (_oauth_auto_forward_enabled()
+                    and oauth_auto_redirect.single_active_oauth_endpoint(
+                        oauth_bb.get_oauth_blueprints()))
     if config.config_anonbrowse:
-        location = get_redirect_location(request.args.get('next', None), "web.login")
-    else:
-        location = None
-    if location:
-        return redirect(location)
-    else:
-        return redirect(url_for('web.login'))
+        location = get_redirect_location(request.args.get("next"), "web.login")
+        if location and location != login_url:
+            if auto_forward and (logout_return := oauth_auto_redirect.logout_return_fingerprint(
+                    location)):
+                # Keep the guest return. If the page requires sign-in, skip
+                # auto-forward when that page sends this browser to login.
+                flask_session[oauth_auto_redirect.LOGOUT_RETURN_KEY] = logout_return
+            return redirect(location)
+
+    if auto_forward:
+        # The identity provider may still have a session. Let the user choose
+        # when to sign in again instead of immediately sending them back there.
+        query = urlencode({
+            oauth_auto_redirect.LOCAL_LOGIN_PARAMETER: oauth_auto_redirect.LOCAL_LOGIN_VALUE,
+        })
+        return redirect(f"{spa.mount_prefix()}/login?{query}")
+
+    return redirect(login_url)
 
 
 # ################################### Users own configuration #########################################################

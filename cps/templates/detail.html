@@ -1,5 +1,6 @@
 {% extends is_xhr|yesno("fragment.html", "layout.html") %}
 {% from 'modal_dialogs.html' import delete_book with context %}
+{% from 'macros/hierarchy.html' import hierarchy_value_list with context %}
 {% block header %}
     <meta property="og:type" content="book" />
     <meta property="og:title" content="{{ entry.title|truncate(35) }}" />
@@ -1101,9 +1102,19 @@
                                     <span class="meta-value">{{ kosync_progress_timestamp|formatdate }}</span>
                                 </div>
                             {% endif %}
+                            {# Hierarchical columns are laid out below, in their own
+                               full-width section. Collect the ones that really
+                               have values first so the ordinary flex row can
+                               skip them without rendering anything twice. #}
+                            {% set hierarchical_with_values = [] %}
                             {% if cc|length > 0 %}
                                 {% for c in cc %}
-                                    {% if entry['custom_column_' ~ c.id]|length > 0 %}
+                                    {% if c.datatype in ['text', 'enumeration'] and hierarchical_cc_ids and c.id in hierarchical_cc_ids and entry['custom_column_' ~ c.id]|length > 0 %}
+                                        {% set _ = hierarchical_with_values.append(c.id) %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% for c in cc %}
+                                    {% if c.id not in hierarchical_with_values and entry['custom_column_' ~ c.id]|length > 0 %}
                                         <div class="real_custom_columns meta-chip">
                                             <span class="meta-label">{{ c.name }}:</span>
                                             <span class="meta-value">
@@ -1127,19 +1138,12 @@
                                                             {% elif c.datatype == 'series' %}
                                                                 {{ '%s [%s]' % (column.value, column.extra|formatfloat(2)) }}
                                                             {% elif c.datatype in ['text', 'enumeration'] %}
-                                                                {# Hierarchical column: each level is its own node,
-                                                                   so every level links to the node it names.
-                                                                   Flat column: the whole stored value is ONE atomic
+                                                                {# Flat column: the whole stored value is ONE atomic
                                                                    string (Dewey '778.3' is not a '778' node with a
                                                                    '3' child), so it links as a single exact-value
                                                                    target instead of being split into invented levels. #}
                                                                 {% set cc_value = column.value %}
-                                                                {% if c.id in cc_browse_ids and hierarchical_cc_ids and c.id in hierarchical_cc_ids and '.' in cc_value %}
-                                                                    {% set parts = cc_value.split('.') %}
-                                                                    {% for part in parts %}
-                                                                        <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=c.id, category_path=parts[:loop.index]|join('.')) }}">{{ part }}</a>{% if not loop.last %}. {% endif %}
-                                                                    {% endfor %}
-                                                                {% elif c.id in cc_browse_ids and cc_value %}
+                                                                {% if c.id in cc_browse_ids and cc_value %}
                                                                     <a class="hierarchy-crumb" href="{{ url_for('web.cc_category_list', column_id=c.id, category_path=cc_value) }}">{{ cc_value }}</a>
                                                                 {% else %}
                                                                     {{ cc_value }}
@@ -1156,6 +1160,24 @@
                                 {% endfor %}
                             {% endif %}
                         </div>
+
+                        {% if hierarchical_with_values %}
+                            <div class="book-hierarchical-metadata">
+                                {% for c in cc %}
+                                    {% if c.id in hierarchical_with_values %}
+                                        <div class="hierarchical-meta-chip meta-chip">
+                                            <span class="meta-label">{{ c.name }}:</span>
+                                            {# A <div>, not a <span>: the macro emits a <ul>,
+                                               which is flow content and cannot live inside a
+                                               phrasing-content element. #}
+                                            <div class="hierarchical-meta-value">
+                                                {{ hierarchy_value_list(entry['custom_column_' ~ c.id]|map(attribute='value'), c.id, c.id in cc_browse_ids and in_my_library and not entry.is_archived and not is_hidden) }}
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
 
                         {% if not current_user.is_anonymous %}
                             <div class="meta-actions" style="display:none;">

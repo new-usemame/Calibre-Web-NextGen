@@ -6,11 +6,9 @@ Calibre-Web-NextGen ships as a single Docker image:
 ghcr.io/new-usemame/calibre-web-nextgen:latest
 ```
 
-It's a drop-in for the standard Calibre-Web-Automated (CWA) image. **Switching keeps
-everything**: your books, users, settings, shelves and the Read checkmarks you've set all
-live in the folders you mount into the container (`/config` and `/calibre-library`), not
-inside the image. Nothing is converted or deleted, and you can go back to your old image
-with the same one-line change in reverse.
+NextGen can use your existing Calibre-Web-Automated (CWA) volumes and migrates their
+databases on startup. Stop CWA and back up the volumes before switching. See
+[Returning to CWA](../../README.md#returning-to-cwa) for the restore procedure.
 
 Pick the guide that matches how you run Docker:
 

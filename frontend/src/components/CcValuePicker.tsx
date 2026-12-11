@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Plus } from 'lucide-react';
 import { useCcPickerValues } from '../lib/queries';
+import { pickerApply, pickerValues } from '../lib/customColumnMultiline';
 import { useT } from '../lib/i18n';
 import styles from './CcValuePicker.module.css';
 
@@ -22,7 +23,7 @@ export interface CcValuePickerProps {
    *  false for a flat list. The server decides; see EditableCustomColumn. */
   hierarchical: boolean;
   multiple: boolean;
-  /** Current field value — comma-joined when the column is multi-value. */
+  /** The field value, comma-separated when the column allows multiple values. */
   value: string;
   onApply: (next: string) => void;
   onClose: () => void;
@@ -30,9 +31,7 @@ export interface CcValuePickerProps {
 
 /** Modal for choosing a custom column's stored values on the book-edit page.
  *
- *  There is no save endpoint: Apply hands a comma-joined string back to the
- *  field, which the ordinary metadata update already persists. That keeps the
- *  round-trip contract in cps/api/edit.py::_custom_column_value intact.
+ *  Apply returns to the editor field. The usual metadata save persists it.
  *
  *  Both editors use the same permission-filtered choices and server mode. */
 export function CcValuePicker({ columnId, columnLabel, hierarchical: initialHierarchy, multiple, value, onApply, onClose }: CcValuePickerProps) {
@@ -42,12 +41,11 @@ export function CcValuePicker({ columnId, columnLabel, hierarchical: initialHier
   const [filter, setFilter] = useState('');
   const [newValue, setNewValue] = useState('');
   const [added, setAdded] = useState<FlatEntry[]>(() =>
-    (multiple ? value.split(',') : [value]).map(part => part.trim()).filter(Boolean)
-      .map(value => ({ value, depth: 0 })),
+    pickerValues(value, multiple).map(value => ({ value, depth: 0 })),
   );
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(
-    (multiple ? value.split(',') : [value]).map(part => part.trim()).filter(Boolean),
-  ));
+  const [picked, setPicked] = useState<Set<string>>(() =>
+    new Set(pickerValues(value, multiple)),
+  );
   const [invalidNew, setInvalidNew] = useState(false);
   const titleId = useId();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -121,7 +119,7 @@ export function CcValuePicker({ columnId, columnLabel, hierarchical: initialHier
   };
 
   const apply = () => {
-    onApply(Array.from(picked).join(', '));
+    onApply(pickerApply(picked, multiple));
     onClose();
   };
 

@@ -2910,6 +2910,11 @@ msgstr "Data modyfikacji (od najstarszych)"
 msgid "Manual (drag below)"
 msgstr "Ręcznie (przeciągnij poniżej)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -2927,6 +2932,25 @@ msgid ""
 "allow MOBI. Normal conversion settings apply; without conversion, MOBI can "
 "be downloaded but cannot be opened in the web reader. Download clients have "
 "a separate format opt-in."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -3010,6 +3034,10 @@ msgstr "Otwórz szczegóły \"{title}\""
 #, python-brace-format
 msgid "Read {title}"
 msgstr "Czytaj \"{title}\""
+
+#: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Standard (username / password)"
@@ -3171,8 +3199,9 @@ msgstr ""
 msgid "Added book {book} to {name}."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr ""
 
@@ -4522,6 +4551,10 @@ msgstr "Wydania"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
 msgstr "Wróć do nowego interfejsu"
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -6242,6 +6275,22 @@ msgid "Copied to clipboard."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "Kopiuj UUID"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Kopiuj link"
 
@@ -6821,6 +6870,10 @@ msgstr "Zapisano domyślny filtr biblioteki."
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Domyślne role dla nowych użytkowników OAuth:"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -7682,6 +7735,10 @@ msgstr ""
 msgid "Generating…"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Pobierz pakiet wsparcia"
+
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
 msgstr "Nadaj nazwę swojej inteligentnej półce."
@@ -8094,6 +8151,14 @@ msgid "Kobo sync is not enabled on this server."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Kobo sync on"
 msgstr "Synchronizacja Kobo włączona"
 
@@ -8489,6 +8554,30 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Minimalna ocena"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -12116,7 +12205,7 @@ msgstr ""
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (oddzielone przecinkami)"
@@ -13148,6 +13237,15 @@ msgstr ""
 msgid "visible must be a boolean"
 msgstr ""
 
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr ""
+
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
 msgstr "Wtyczka synchronizacji KOReader"
@@ -13791,8 +13889,12 @@ msgstr ""
 "Hasła, tokeny, adresy IP i ścieżki instalacji zostały usunięte."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Pobierz pakiet wsparcia"
+msgid "View Logs"
+msgstr "Podgląd dziennika"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Pobierz pakiet Debug"
 
 #: cps/templates/admin.html
 msgid ""
@@ -13800,14 +13902,6 @@ msgid ""
 msgstr ""
 "Pełny, nieocenzurowany pakiet. Tylko do użytku administracyjnego/prywatnego "
 "— zawiera dane poufne i adresy IP."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Pobierz pakiet Debug"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Podgląd dziennika"
 
 #: cps/templates/admin.html
 msgid "Restart"
@@ -18175,20 +18269,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "Skopiowano UUID do schowka"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "Nie udało się skopiować UUID"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "Kopiuj UUID"
 
 #: cps/templates/detail.html
 msgid "File sizes"

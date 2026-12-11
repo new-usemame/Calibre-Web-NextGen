@@ -54,7 +54,7 @@ local DELIVERY_CHECK_INTERVAL = 5 * 60
 
 -- One delivery run at a time, whichever plugin instance (library or reader)
 -- started it.
-local shared = { flushing = false, last_online = nil, plugin = nil }
+local shared = { plugin = nil }
 
 local function readerInstance()
     local ReaderUI = package.loaded["apps/reader/readerui"]
@@ -81,18 +81,31 @@ local function isFinalRefusal(reason)
     return code ~= nil and code >= 400 and code < 500 and not RETRY_LATER[code]
 end
 
+local ACCOUNT_QUEUES = "cwngsync_account_queues"
+
 function AutoSync:readPending()
-    local queue = G_reader_settings:readSetting(PENDING_KEY)
-    return type(queue) == "table" and queue or {}
+    local owner = self:accountOwner()
+    local accounts = G_reader_settings:readSetting(ACCOUNT_QUEUES) or {}
+    local legacy = G_reader_settings:readSetting(PENDING_KEY)
+    if type(legacy) == "table" and self:isConfigured() then
+        for document, entry in pairs(legacy) do
+            local key = entry.owner or owner
+            accounts[key] = accounts[key] or {}
+            entry.owner = key
+            accounts[key][document] = accounts[key][document] or entry
+        end
+        G_reader_settings:saveSetting(ACCOUNT_QUEUES, accounts)
+        G_reader_settings:delSetting(PENDING_KEY)
+        G_reader_settings:flush()
+    end
+    return accounts[owner] or {}
 end
 
 function AutoSync:writePending(queue)
-    if next(queue) == nil then
-        G_reader_settings:delSetting(PENDING_KEY)
-    else
-        G_reader_settings:saveSetting(PENDING_KEY, queue)
-    end
-    pcall(G_reader_settings.flush, G_reader_settings)
+    local accounts = G_reader_settings:readSetting(ACCOUNT_QUEUES) or {}
+    accounts[self:accountOwner()] = next(queue) and queue or nil
+    G_reader_settings:saveSetting(ACCOUNT_QUEUES, accounts)
+    G_reader_settings:flush()
 end
 
 -- Write one setting into a book's sidecar, through the reader when the book
@@ -123,7 +136,7 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
     if not digest then return nil end
     local ok_progress, progress = pcall(self.getLastProgress, self)
     local ok_percent, percentage = pcall(self.getLastPercent, self)
-    if not (ok_progress and ok_percent) or progress == nil then return nil end
+    if not (ok_progress and ok_percent) or progress == nil then return nil, digest end
     local doc_settings = self.ui.doc_settings
     local summary = doc_settings and doc_settings:readSetting("summary") or {}
     local entry = {
@@ -135,6 +148,14 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
         status = Pending.statusToSend(summary.status,
             doc_settings and doc_settings:readSetting(PUSHED_STATUS_KEY)),
     }
+    local inherited = self.inherited_read_status
+    if inherited and inherited.file == entry.file then
+        if inherited.status == summary.status then
+            entry.status = nil
+        else
+            self.inherited_read_status = nil
+        end
+    end
     local moved = explicit or Pending.movedSince(self.opened_progress, progress)
     if with_annotations and self.settings.sync_annotations then
         local DeviceAnnotations = require("device_annotations")
@@ -150,7 +171,7 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
             end
         end
     end
-    return Pending.trimUnmoved(entry, moved)
+    return Pending.trimUnmoved(entry, moved), digest
 end
 
 -- The book's highlights as they are now, as the point a later capture is
@@ -174,33 +195,30 @@ function AutoSync:recordOpenedPosition()
     self.opened_progress = (ok and progress ~= nil) and tostring(progress) or nil
 end
 
--- Queue what the open book owes and deliver it if the device is online.
--- on_done(ok, reason) reports the delivery (or "offline").
-function AutoSync:queueOpenBook(with_annotations, on_done, explicit)
-    if not self:isConfigured() then
-        if on_done then on_done(false, "not connected") end
-        return
-    end
-    local entry = self:captureOpenBook(with_annotations, explicit)
+-- Persist a snapshot while the book is still open.
+function AutoSync:recordOpenBook(with_annotations, explicit)
+    if not self:isConfigured() then return false, "not connected" end
+    local entry, document = self:captureOpenBook(with_annotations, explicit)
     if not entry then
-        -- Nothing new to say is not a failure; still deliver what is queued.
-        if not self:hasCurrentDocument() then
-            if on_done then on_done(false, "no book") end
-        elseif NetworkMgr:isConnected() then
-            self:flushPending(on_done)
-        elseif on_done then
-            on_done(true)
-        end
-        return
+        if not self:hasCurrentDocument() then return false, "no book" end
+        return false, nil, document
     end
     local queue = self:readPending()
     entry.owner = self:accountOwner()
     Pending.record(queue, entry)
     self:writePending(queue)
-    if NetworkMgr:isConnected() then
+    return true, nil, entry.document
+end
+
+-- Capture and deliver during normal use or on an explicit push.
+function AutoSync:queueOpenBook(with_annotations, on_done, explicit)
+    local captured, reason = self:recordOpenBook(with_annotations, explicit)
+    if reason then
+        if on_done then on_done(false, reason) end
+    elseif NetworkMgr:isConnected() then
         self:flushPending(on_done)
     elseif on_done then
-        on_done(false, "offline")
+        if captured then on_done(false, "offline") else on_done(true) end
     end
 end
 
@@ -258,26 +276,35 @@ function AutoSync:bookIdFor(file)
 end
 
 -- Deliver one queued entry: position (unless another device has read on
--- since), then read status, then highlights. done(ok, reason).
-function AutoSync:deliverPending(client, entry, done)
-    local s = self.settings
+-- since), then read status, then highlights. The inline path only sends the
+-- reading fields that can be settled before the event returns.
+function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
+    local s = {username = self.settings.username, password = self.settings.password}
     local steps = {}
+    local settled = {}
+    local function finish(ok, reason) done(ok, reason, settled) end
 
     if entry.percentage ~= nil and entry.progress ~= nil then
         steps[#steps + 1] = function(continue)
             client:get_progress(s.username, s.password, entry.document, Device.model, self.device_id, function(ok, body, reason)
-                if not ok and reason ~= "HTTP 404" then return done(false, reason) end
+                if isCurrent and not isCurrent() then return end
+                if not ok and reason ~= "HTTP 404" then return finish(false, reason) end
                 local remote = ok and decodeBody(body) or nil
                 if not Pending.shouldSendProgress(entry, remote, self.device_id) then
                     logger.info("CWNGSync: newer position from another device; not sending the queued one")
+                    settled.progress = true
                     return continue()
                 end
                 client:update_progress(s.username, s.password, entry.document, entry.progress,
                     entry.percentage, Device.model, self.device_id, function(sent, _body, send_reason)
-                        if sent or isFinalRefusal(send_reason) then return continue() end
-                        done(false, send_reason)
-                    end, entry.captured_at)
-            end)
+                        if isCurrent and not isCurrent() then return end
+                        if sent or isFinalRefusal(send_reason) then
+                            settled.progress = true
+                            return continue()
+                        end
+                        finish(false, send_reason)
+                    end, entry.captured_at, inline)
+            end, inline)
         end
     end
 
@@ -288,17 +315,20 @@ function AutoSync:deliverPending(client, entry, done)
             if type(document) == "string" and document:match("^book:") then document = nil end
             client:update_read_status(s.username, s.password, Device.model, self.device_id,
                 book_id, document, entry.status, function(sent, _body, reason)
+                    if isCurrent and not isCurrent() then return end
                     if sent then
                         self:saveBookSetting(entry.file, PUSHED_STATUS_KEY, entry.status)
+                    end
+                    if sent or isFinalRefusal(reason) then
+                        settled.status = true
                         return continue()
                     end
-                    if isFinalRefusal(reason) then return continue() end
-                    done(false, reason)
-                end)
+                    finish(false, reason)
+                end, inline)
         end
     end
 
-    if entry.annotations and type(entry.annotations.list) == "table" then
+    if not inline and entry.annotations and type(entry.annotations.list) == "table" then
         steps[#steps + 1] = function(continue)
             local payload = self:filterForeignAnnotations(entry.file, entry.annotations)
             local list, deletions = payload.list, payload.deletions
@@ -309,13 +339,14 @@ function AutoSync:deliverPending(client, entry, done)
             client:push_annotations(s.username, s.password, entry.document, list, deletions,
                 Device.model, self.device_id,
                 function(sent, _body, reason)
+                    if isCurrent and not isCurrent() then return end
                     if sent then
                         self:saveBookSetting(entry.file, ANNOTATION_WATERMARK_KEY,
                             SyncLogic.annotationIds(list))
                         return continue()
                     end
                     if isFinalRefusal(reason) then return continue() end
-                    done(false, reason)
+                    finish(false, reason)
                 end)
         end
     end
@@ -324,10 +355,29 @@ function AutoSync:deliverPending(client, entry, done)
     local function continue()
         index = index + 1
         local step = steps[index]
-        if not step then return done(true) end
+        if not step then return finish(true) end
         step(continue)
     end
     continue()
+end
+
+-- Make a bounded last-chance push while Wi-Fi is still available.
+function AutoSync:sendOpenBookBeforeOffline()
+    local _, _, document = self:recordOpenBook(true)
+    if not document or not NetworkMgr:isConnected() then return end
+    local entry = self:readPending()[document]
+    if not entry or (entry.owner ~= nil and entry.owner ~= self:accountOwner()) then return end
+    if not entry.status and (entry.progress == nil or entry.percentage == nil) then return end
+
+    local seq = entry.seq
+    local delivered, err = pcall(function()
+        self:deliverPending(self:newSyncClient(), entry, function(ok, reason, settled)
+            local current = self:readPending()
+            if Pending.settle(current, document, seq, settled) then self:writePending(current) end
+            if not ok then logger.info("CWNGSync: queued sync kept for later:", reason) end
+        end, nil, true)
+    end)
+    if not delivered then logger.warn("CWNGSync: queued sync failed", err) end
 end
 
 -- Deliver everything queued, one request at a time. on_done(ok, reason).
@@ -338,9 +388,13 @@ function AutoSync:flushPending(on_done)
     if not self:isConfigured() then return finish(false, "not connected") end
     -- A run whose callbacks never came back (a request lost in a suspend)
     -- must not hold the queue forever.
-    if shared.flushing and os.time() - (shared.flushing_since or 0) < 120 then return finish(true) end
+    local owner, password = self:accountOwner(), self.settings.password
+    local active = shared.flushing
+    if active and active.owner == owner and active.password == password
+            and os.time() - active.started_at < 120 then return finish(true) end
+    self:cancelPendingFlush()
     local queue = self:readPending()
-    local dropped = Pending.dropOtherAccounts(queue, self:accountOwner())
+    local dropped = Pending.dropOtherAccounts(queue, owner)
     if dropped > 0 then
         logger.info("CWNGSync: dropped", dropped, "unsent captures from a previous account")
         self:writePending(queue)
@@ -352,36 +406,89 @@ function AutoSync:flushPending(on_done)
     if #documents == 0 then return finish(true) end
     if not NetworkMgr:isConnected() then return finish(false, "offline") end
 
-    shared.flushing = true
-    shared.flushing_since = os.time()
+    local run = { started_at = os.time(), owner = owner, password = password }
+    shared.flushing = run
+    local function isCurrent()
+        if shared.flushing ~= run then return false end
+        if self:accountOwner() ~= owner or self.settings.password ~= password then
+            self:cancelPendingFlush()
+            return false
+        end
+        return true
+    end
     local client = self:newSyncClient()
     local index = 0
     local function nextEntry()
+        if not isCurrent() then return end
         index = index + 1
         local document = documents[index]
         if not document then
-            shared.flushing = false
+            shared.flushing = nil
             return finish(true)
         end
         local entry = queue[document]
         local seq = entry.seq
         local delivered, err = pcall(self.deliverPending, self, client, entry, function(ok, reason)
+            if not isCurrent() then return end
             if not ok then
-                shared.flushing = false
+                shared.flushing = nil
                 logger.info("CWNGSync: queued sync kept for later:", reason)
                 return finish(false, reason)
             end
             local current = self:readPending()
             if Pending.settle(current, document, seq) then self:writePending(current) end
             UIManager:nextTick(nextEntry)
-        end)
-        if not delivered then
-            shared.flushing = false
+        end, isCurrent)
+        if not delivered and isCurrent() then
+            shared.flushing = nil
             logger.warn("CWNGSync: queued sync failed", err)
             finish(false, tostring(err))
         end
     end
+    run.next_entry = nextEntry
     nextEntry()
+end
+
+function AutoSync:cancelPendingFlush()
+    if shared.flushing and shared.flushing.next_entry then
+        UIManager:unschedule(shared.flushing.next_entry)
+    end
+    shared.flushing = nil
+end
+
+function AutoSync:pauseAutomaticSync()
+    -- The next connection can deliver immediately, including after a brief drop.
+    -- Callbacks from an interrupted flush must leave the queue for that run.
+    shared.last_online = nil
+    self:cancelPendingFlush()
+    for _, key in ipairs({ "online_retry_task", "online_event_task" }) do
+        if self[key] then
+            UIManager:unschedule(self[key])
+            self[key] = nil
+        end
+    end
+    if self.periodic_push_scheduled then
+        UIManager:unschedule(self.periodic_push_task)
+        self.periodic_push_scheduled = false
+        self.page_update_counter = 0
+    end
+    self:cancelSleepScreenSync()
+end
+
+-- Preserve the outgoing reader's last change while its settings still own it.
+function AutoSync:prepareConnectionChange()
+    if self:isConfigured() then
+        if self.settings.auto_sync then self:recordOpenBook(true) end
+        self:readPending()
+    end
+    self:pauseAutomaticSync()
+    self:recordOpenedPosition()
+    self:recordOpenedAnnotations()
+    local document = self:hasCurrentDocument() and self.ui.doc_settings
+    if document then
+        local summary = document:readSetting("summary") or {}
+        self.inherited_read_status = { file = self:getCurrentDocumentFile(), status = summary.status }
+    end
 end
 
 -- Checking the delivery queue scans the device and uploads its inventory.
@@ -417,7 +524,7 @@ function AutoSync:onDeviceOnline(force)
     local auto = self.settings.auto_sync
     local library = self:libraryEnabled()
     if not auto and not library then return end
-    self:syncSleepScreen()
+    self:syncSleepScreen(true)
     self:flushPending(function()
         if auto and self:hasCurrentDocument() then
             self:getProgress(false, false)
@@ -454,7 +561,7 @@ function AutoSync:syncEverythingNow()
         self:syncSleepScreen()
         local InfoMessage = require("ui/widget/infomessage")
         local T = require("ffi/util").template
-        local _ = require("gettext")
+        local _ = require("cwng_l10n")
         local function afterQueue(ok, reason)
             if not ok and reason ~= "no book" and reason ~= "not connected" then
                 UIManager:show(InfoMessage:new{

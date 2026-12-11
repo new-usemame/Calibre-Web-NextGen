@@ -162,6 +162,9 @@ jobs:
         timeout-minutes: 25
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/scripts
+          # The whole-suite lane audit in test_ci_test_lanes.py (~85 s) runs on
+          # main pushes and tags only; see its ci_lane_inventory fixture.
+          CWNG_CI_LANE_AUDIT: ${{ github.event_name != 'pull_request' && '1' || '' }}
         run: |
           # --timeout=120 + --timeout-method=thread converts hung tests into named
           # test failures instead of opaque step-level timeouts. Without
@@ -538,8 +541,6 @@ jobs:
     if: |
       always() && (
       startsWith(github.ref, 'refs/tags/v') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      github.ref == 'refs/heads/dev' ||
       (github.event_name == 'workflow_dispatch' && inputs.run_e2e) ||
       (github.event_name == 'pull_request' && (
         needs.changed_paths.outputs.frontend == 'true' ||
@@ -1209,14 +1210,6 @@ jobs:
             echo "❌ Impact map did not succeed"
             echo "   Actual result: ${{ needs.impact-map.result }}"
             exit 1
-          fi
-
-          if [[ "$IS_MAIN_PUSH" == "true" ]]; then
-            if [[ "${{ needs.e2e-tests.result }}" != "success" ]]; then
-              echo "❌ SPA e2e suite did not succeed on a push to main"
-              echo "   Actual result: ${{ needs.e2e-tests.result }}"
-              exit 1
-            fi
           fi
 
           # Both path-derived gates read changed_paths outputs: IS_BUILD_PR

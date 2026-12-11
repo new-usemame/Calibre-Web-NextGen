@@ -5,8 +5,8 @@ a **stack**: a `compose.yaml` Dockge stores on disk and manages from the web UI.
 whether you're installing fresh or switching from the standard Calibre-Web-Automated (CWA)
 image.
 
-**Your books, users, settings and the Read checkmarks you've set live in the volumes you bind
-into the container, not in the image, so switching keeps everything and is reversible.**
+If switching from CWA, stop the stack and back up its mounted volumes first. See
+[Returning to CWA](../../README.md#returning-to-cwa).
 
 > **Needs hardware verification:** these Dockge labels and steps are docs-verified, but we do not
 > yet have a real Dockge walkthrough or screenshots. Please use the help links below if your screen differs.

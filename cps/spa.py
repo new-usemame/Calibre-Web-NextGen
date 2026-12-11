@@ -21,6 +21,7 @@ from werkzeug.http import parse_accept_header
 
 from . import logger, constants, config
 from .cw_login.signals import user_loaded_from_cookie, user_logged_in
+from .render_template import _style_safe_css
 
 try:
     from flask_wtf.csrf import generate_csrf
@@ -87,7 +88,7 @@ def _inject_spa_flag():
 _SAFE_PREFIX_RE = re.compile(r"^(/[A-Za-z0-9._~-]+)+\Z")
 
 
-def _mount_prefix():
+def mount_prefix():
     """The reverse-proxy path prefix the app is mounted under (e.g. ``/cwa``),
     or ``""`` at the domain root. Sourced from ``request.script_root`` — set by
     ReverseProxied (X-Script-Name) / ProxyFix (X-Forwarded-Prefix) upstream, the
@@ -121,7 +122,7 @@ def mount_cookie_path():
     match between set and delete or the browser keeps both — so both go through
     here. Mirrors how Flask scopes the session cookie (which also follows
     SCRIPT_NAME)."""
-    return _mount_prefix() or "/"
+    return mount_prefix() or "/"
 
 
 def prefer_spa_cookie_path():
@@ -246,10 +247,13 @@ def classic_fallback_requested_from_next(next_url):
     """
     if not next_url:
         return False
-    candidate = urlsplit(next_url)
+    try:
+        candidate = urlsplit(next_url)
+    except ValueError:
+        return False
     if candidate.scheme or candidate.netloc or candidate.fragment:
         return False
-    expected_path = _mount_prefix() + "/"
+    expected_path = mount_prefix() + "/"
     if candidate.path != expected_path:
         return False
     return parse_qsl(candidate.query, keep_blank_values=True) == [
@@ -291,7 +295,7 @@ def spa_shell_url():
     destination.  Reuse the same strict prefix sanitizer that protects the SPA
     shell's asset and API URLs, then append the fixed app-owned route.
     """
-    return f"{_mount_prefix()}/app/"
+    return f"{mount_prefix()}/app/"
 
 
 def spa_shell_choice_url():
@@ -401,6 +405,9 @@ def _render_shell(index_path, prefix):
         _inline_script_json(constants.INSTALLED_VERSION),
     )
     inject += _csrf_meta_tag()
+    custom_css = _style_safe_css(getattr(config, "config_custom_css", ""))
+    if custom_css:
+        inject += f'<style id="cwng-custom-css">{custom_css}</style>'
     html = html.replace("</head>", inject + "</head>", 1)
     resp = Response(html, mimetype="text/html")
     # The shell NAMES the content-addressed bundle files, which are served
@@ -440,7 +447,7 @@ def spa_shell(path=""):
         stamp_prefer_spa_cookie(resp)
         return resp
 
-    resp = _render_shell(index_path, _mount_prefix())
+    resp = _render_shell(index_path, mount_prefix())
     # Every shell load retains the downgrade-compatible SPA cookie. An ordinary
     # deep link is not preference-mutating; only the marked Classic control above
     # clears the session escape hatch.

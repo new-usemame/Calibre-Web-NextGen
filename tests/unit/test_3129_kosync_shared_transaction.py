@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A second KOSync request can finish while the first reads its EPUB from disk."""
 
+from importlib import import_module
+
 import gevent
 from gevent.event import Event
 import pytest
 
-from cps.services import parallel
 from tests.unit.share_place_span_world import (
     after_now, location_of, span_location, span_rows,
     sw,  # noqa: F401
@@ -14,9 +15,15 @@ from tests.unit.share_place_span_world import (
 pytestmark = pytest.mark.unit
 
 
+@pytest.fixture
+def parallel():
+    # Resolve the same module as koreader_span after collection can replace it.
+    return import_module("cps.services.parallel")
+
+
 @pytest.mark.parametrize("newer_push_is_shared", [False, True])
 def test_shared_push_survives_another_request_during_span_conversion(
-    sw, monkeypatch, newer_push_is_shared
+    sw, monkeypatch, newer_push_is_shared, parallel
 ):
     monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
     sw.koreader("koreader-1", "KOReader", checked=True)
@@ -52,7 +59,9 @@ def test_shared_push_survives_another_request_during_span_conversion(
         assert location_of(sw.get(kobo)["CurrentBookmark"]) == span_location(row["source"], row["span"])
 
 
-def test_switching_off_sharing_during_conversion_keeps_the_new_place_private(sw, monkeypatch):
+def test_switching_off_sharing_during_conversion_keeps_the_new_place_private(
+    sw, monkeypatch, parallel
+):
     monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
     reader = sw.koreader("koreader-1", "KOReader", checked=True)
     sw.push("10", 30)

@@ -499,7 +499,7 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
    - CWA_CALIBRE_USER_PLUGINS=true
    ```
 
-2. Copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on.
+2. For a first installation with an empty plugin registry, copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on. If Calibre already has a registered plugin, use [Adding or updating a plugin after first setup](#adding-or-updating-a-plugin-after-first-setup) before copying the zip.
 
 3. Restart the container again. CWNG registers the zip files when the Calibre plugin registry is empty. For an existing registry, use the manual steps below. Check the logs for first-time registration.
 
@@ -519,6 +519,8 @@ docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/c
 docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/calibre \
   calibre-web /opt/calibre/calibre-customize -l
 ```
+
+If your container runs as an explicitly configured non-root user, replace `abc` in both commands with that container user's UID or username.
 
 Check the plugin name and version in the list. An update with the same plugin name replaces its installed zip. If the plugin has been renamed, follow its release instructions for removing the old entry and migrating its settings or account authorization.
 

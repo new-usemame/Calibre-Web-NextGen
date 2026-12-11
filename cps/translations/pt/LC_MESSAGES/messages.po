@@ -3065,8 +3065,8 @@ msgid ""
 "syncs to finish. Forcing another full sync part-way through starts again "
 "from the beginning."
 msgstr ""
-"Uma biblioteca grande chega então cerca de 100 livros por sincronização, "
-"pelo que pode demorar várias sincronizações a concluir. Forçar outra "
+"O Kobo recebe cerca de 100 livros por sincronização. Uma biblioteca grande "
+"pode precisar de várias sincronizações para ficar completa. Forçar outra "
 "sincronização completa a meio faz com que recomece do início."
 
 #: cps/spa_strings.py
@@ -20677,7 +20677,7 @@ msgstr "Dimensionar para largura"
 
 #: cps/templates/readcbr.html
 msgid "Scale to Height"
-msgstr "Ajustar à largura"
+msgstr "Ajustar à altura"
 
 #: cps/templates/readcbr.html
 msgid "Scale to Native"
@@ -21662,7 +21662,7 @@ msgstr "Assunto do email do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
 msgid "Locale"
-msgstr "Localização"
+msgstr "Idioma da interface"
 
 #: cps/templates/user_table.html
 msgid "Visible Book Languages"

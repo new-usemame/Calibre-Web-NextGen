@@ -810,7 +810,7 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
                             source_document=None, source_progress=None,
                             web_report=False, source_cfi=None, source_format="epub",
                             report_received_at=None, web_status_accepted=True,
-                            unidentified_place=False):
+                            unidentified_place=False, converted_koreader_span=(None, None)):
     """
     Update the user's ReadBook status based on reading progress percentage.
 
@@ -890,12 +890,12 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
     # savepoint/transaction boundary; position acceptance itself is SQL-only.
     ub.session.flush()
     if shared_accepted:
-        from ...services.kobo_place_gate import write_shared_bookmark, koreader_span
+        from ...services.kobo_place_gate import write_shared_bookmark
         if web_report:
             from ...services.reading_position import web_span
             location, identity = web_span(book_id, source_cfi, source_format)
         else:
-            location, identity = koreader_span(book_id, source_document, source_progress)
+            location, identity = converted_koreader_span
         outcome = write_shared_bookmark(
             bookmark.id, client_at=client_at, progress_percent=percentage,
             location=location, location_supplied=web_report or location is not None,
@@ -2499,6 +2499,19 @@ def export_progress():
         return handle_sync_error(KOSyncError(ERROR_INTERNAL, "Internal server error"))
 
 
+def _removed_progress_device(user_id, device_public_id):
+    log.warning(
+        "Progress report refused: device %s of user %s was removed "
+        "from the account, so it no longer syncs",
+        device_public_id, user_id,
+    )
+    ub.session.rollback()
+    return jsonify({
+        "error": "device_inactive",
+        "message": "This device was removed from the account, so it no longer syncs",
+    }), 409
+
+
 @csrf.exempt
 @kosync.route("/kosync/syncs/progress", methods=["PUT"])
 def update_progress():
@@ -2631,16 +2644,7 @@ def update_progress():
         from ...services import kosync_place
         target, identified, raw_id = kosync_place.request_device(user.id, data, observe=True)
         if target is not None and not target.active:
-            log.warning(
-                "Progress report refused: device %s of user %s was removed "
-                "from the account, so it no longer syncs",
-                target.public_id, user.id,
-            )
-            ub.session.rollback()
-            return jsonify({
-                "error": "device_inactive",
-                "message": "This device was removed from the account, so it no longer syncs",
-            }), 409
+            return _removed_progress_device(user.id, target.public_id)
 
         timestamp = datetime.now(timezone.utc)
         received_at = timestamp
@@ -2689,6 +2693,23 @@ def update_progress():
         # Unmatched documents cannot have a book journal. They and failed or
         # capped registrations retain the legacy shared path.
         gated = gates_enforced(user.id) and identified and bool(book_id)
+        converted_span = (None, None)
+        if gated and target.share_place:
+            from ...services.kobo_place_gate import koreader_span
+
+            # Span conversion yields while reading the book files. Finish it
+            # before writing through the session shared by request greenlets.
+            # Clock arbitration below still decides which report is saved.
+            device_public_id = target.public_id
+            try:
+                converted_span = koreader_span(book_id, journal_document, journal_progress)
+            except Exception:
+                log.warning("Could not convert KOReader place for book %s", book_id, exc_info=True)
+            # A device can be removed or switch sharing off during the read.
+            target = ub.session.get(ub.Device, internal_device_id, populate_existing=True)
+            if target is None or not target.active:
+                return _removed_progress_device(user.id, device_public_id)
+
         private = gated and not target.share_place
         canonical_document = str(book_id or document)
         proposed_percentage = percentage_float
@@ -2739,8 +2760,7 @@ def update_progress():
                                                     shared_accepted=True,
                                                     client_at=report.client_at,
                                                     report_received_at=report.server_at,
-                                                    source_document=journal_document,
-                                                    source_progress=journal_progress)
+                                                    converted_koreader_span=converted_span)
                     except Exception:
                         log.warning("Could not mirror accepted shared place for book %s",
                                     book_id, exc_info=True)

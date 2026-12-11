@@ -3036,6 +3036,10 @@ msgid "Read {title}"
 msgstr "Czytaj \"{title}\""
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Standardowe (nazwa użytkownika / hasło)"
 
@@ -4547,6 +4551,10 @@ msgstr "Wydania"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
 msgstr "Wróć do nowego interfejsu"
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -8547,6 +8555,30 @@ msgstr ""
 msgid "Minimum rating"
 msgstr "Minimalna ocena"
 
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
 "Missing metadata becomes empty text. Title and series use their sort names. "
@@ -12173,7 +12205,7 @@ msgstr ""
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (oddzielone przecinkami)"
@@ -13203,6 +13235,15 @@ msgstr ""
 
 #: cps/api/magicshelves.py
 msgid "visible must be a boolean"
+msgstr ""
+
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
 msgstr ""
 
 #: cps/progress_syncing/protocols/kosync.py

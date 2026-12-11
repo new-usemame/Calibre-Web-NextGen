@@ -31,6 +31,25 @@ def catalog_initial(value):
     return unicode_initial(value, get_collation_locale()) or ''
 
 
+@jinjia.app_template_filter('classic_hierarchy_route_path')
+def classic_hierarchy_route_path(value):
+    from . import hierarchy
+    return hierarchy.classic_route_path(value)
+
+
+@jinjia.app_template_filter('breadcrumb_trail')
+def breadcrumb_trail(value):
+    """A stored hierarchy value as ``[(name, cumulative_path), ...]``.
+
+    A thin template adapter over :func:`cps.hierarchy.breadcrumb_trail`: the
+    template must never split dotted values itself, because the helper owns the
+    established semantics for empty segments (``Computers..`` is the
+    ``Computers`` node) and for surrounding whitespace.
+    """
+    from . import hierarchy
+    return hierarchy.breadcrumb_trail(value)
+
+
 
 # pagination links in jinja
 @jinjia.app_template_filter('url_for_other_page')

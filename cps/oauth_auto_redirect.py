@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
+from hashlib import sha256
 from urllib.parse import unquote, urlsplit
 
 
@@ -13,6 +14,7 @@ AUTO_REDIRECT_PARAMETER = "_oauth_auto"
 AUTO_REDIRECT_VALUE = "1"
 AUTO_REDIRECT_STATES_KEY = "_oauth_auto_redirect_states"
 LOGIN_REDIRECT_COUNT_KEY = "_login_redirect_count"
+LOGOUT_RETURN_KEY = "_oauth_logout_return"
 MAX_LOGIN_REDIRECTS = 3
 _MAX_STATES = 4
 # Budgeted in UTF-8 bytes, not characters: the attempt registry lives in the
@@ -34,6 +36,19 @@ _PROVIDER_ENDPOINTS = {
 def local_login_requested(query_args):
     """Return whether this request suppresses automatic provider startup."""
     return query_args.get(LOCAL_LOGIN_PARAMETER) == LOCAL_LOGIN_VALUE
+
+
+def logout_return_fingerprint(target):
+    """Identify the returned page across Flask-Login's URL normalization."""
+    if not target:
+        return None
+    try:
+        path = unquote(urlsplit(target).path)
+    except ValueError:
+        return None
+    # The authorization challenge belongs to the page. Do not store its query
+    # in the signed session or rely on its spelling surviving a redirect.
+    return sha256(path.encode("utf-8")).hexdigest() if path else None
 
 
 def _has_url_control_character(value):
@@ -88,6 +103,7 @@ def clear_auto_redirect_state(session_store):
     """Clear all automatic OAuth state from the browser session."""
     session_store.pop(AUTO_REDIRECT_STATES_KEY, None)
     session_store.pop(_LEGACY_GUARD_KEY, None)
+    session_store.pop(LOGOUT_RETURN_KEY, None)
 
 
 def clear_provider_oauth_states(session_store):

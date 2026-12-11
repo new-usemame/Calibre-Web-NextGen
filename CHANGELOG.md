@@ -16,6 +16,72 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.81] - 2026-12-11
+
+### Changed
+
+- **Flat custom text columns with one value use a one-line field in the Classic editor, matching the New UI.** Multi-value and hierarchical columns keep the multiline editor, and flat values such as a Dewey or LCC number stay atomic.
+
+### Fixed
+
+- **Signing out no longer starts a new OAuth sign-in immediately.** This fixes the sign-out loop when automatic forwarding is on and there is one provider.
+
+- **Classic now reuses the category you pick.** Selecting an existing Genre or other custom category with Windows line endings no longer creates a duplicate.
+
+- **Hierarchical custom-column values are readable in book details.** Each assigned value gets its own row in book details in both interfaces. Classic puts the rows in a full-width section. For browsable columns, each level links to its path. Flat columns keep their atomic values, so a Dewey number such as `778.3` is not split into invented levels.
+
+- **Custom-column fields are easier to edit.** Fields for multiple values and hierarchies wrap in both editors. The New UI gives each custom column its own row and displays comma-separated choices on separate lines. Flat values such as a Dewey number stay atomic, and the existing value picker now works with the multiline display.
+
+## [v4.1.80] - 2026-12-09
+
+### Added
+
+- **Open Classic from the new interface.** Choose **Switch to Classic** in the Help menu to open the Classic library. Use **Back to New UI** in Classic to switch back. (#3112)
+
+### Changed
+
+- **Updated Hungarian translations.** More Kobo setup, shelf filter, and download pack messages are available in Hungarian. Thanks to @droM4X. (#3118)
+
+- **Updated European Portuguese translations.** More messages for shelf filters, KEPUB repair and library maintenance are available in Portuguese. Thanks to @SLLIM20. (#3119)
+
+## [v4.1.79] - 2026-12-08
+
+### Added
+
+- **The user can now select the format to read:** In the book details page, the user can now select which format to use when selecting "Read Now". (#3072)
+
+### Changed
+
+- **Updated Hungarian translations.** This includes library management, device setup and annotation import. Thanks to @droM4X for the catalog update.
+
+- **Discover starts with the next unread book in a series.** It picks the earliest unread volume you can see in your selected source, even when earlier volumes are missing.
+
+- **calibrewebnextgen.com is now a proper home page.** It explains what this
+  build is, how it relates to Calibre-Web and CWA, and who it is for, shows the
+  compose file to get started, and links straight into the documentation.
+
+- **Faster checks on pull requests.** The browser suite runs on frontend and
+  concurrency-related pull requests, release tags and on demand, with one retry.
+  The test lane audit runs outside pull requests.
+
+### Fixed
+
+- **Library stays in the Classic interface when opened from its sidebar.** The link opens the Classic book listing. (#3029)
+
+## [v4.1.78] - 2026-12-07
+
+### Added
+
+- **Find books by how many regular shelves they're on.** In the new interface, open Advanced search and choose Exactly, At least, or At most under Regular shelf count. Exactly 0 finds books on none of the regular shelves you can see. Suggested by @JohanSF.
+
+### Fixed
+
+- **Cover downloads can be saved on Windows.** Cover writes preserve the downloaded bytes and skip the permissions call when Python does not provide it. (#3040)
+
+### Security
+
+- **KOReader keeps sign-ins tied to their server.** Addresses entered without a scheme use HTTPS. Changing the server requires signing in again, and queued reading stays with its original account.
+
 ## [v4.1.77] - 2026-12-04
 
 ### Added

@@ -3088,6 +3088,10 @@ msgid "Read {title}"
 msgstr "Читать «{title}»"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "Стандартный (имя пользователя / пароль)"
 
@@ -4668,6 +4672,10 @@ msgstr "Издания"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
 msgstr "Вернуться к новому интерфейсу"
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -8781,6 +8789,30 @@ msgstr "Минимум книг"
 msgid "Minimum rating"
 msgstr "Минимальная оценка"
 
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
 "Missing metadata becomes empty text. Title and series use their sort names. "
@@ -12642,7 +12674,7 @@ msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 "Не удалось добавить книг: {failed} из {total}. Они остаются выбранными."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (через запятую)"
@@ -13683,6 +13715,15 @@ msgstr "Вам не разрешено просматривать эту пол�
 #: cps/api/magicshelves.py
 msgid "visible must be a boolean"
 msgstr "параметр видимости должен быть логическим значением"
+
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr ""
 
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"

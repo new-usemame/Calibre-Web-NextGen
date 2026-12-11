@@ -700,39 +700,50 @@ def test_get_without_evidence_keeps_the_existing_behaviour_and_the_patch_stays_f
     assert proxied == [True, True]  # PATCH and GET are forwarded together
 
 
-def test_a_download_that_starts_while_the_get_is_answered_does_not_inherit_its_proof(
-        app, session, monkeypatch):
-    """#3035: download B starts after the GET checked the evidence for download A
-    but before the proof is saved; when B's transfer finishes it must not read
-    as proven, and the PATCH must stay forwarded."""
+@pytest.mark.parametrize("already_proven", [False, True])
+@pytest.mark.parametrize("second_transfer_completed", [False, True])
+def test_overlapping_download_keeps_its_own_annotation_proof_and_response(
+        app, session, monkeypatch, already_proven, second_transfer_completed):
     proxied = _proxy_off_world(monkeypatch, session)
-    import cps.services.kobo_annotation_authority as authority
+    previous_etag = _get(app).headers["ETag"] if already_proven else None
+    session.add(_annotation("new-highlight", origin_device_id=DEVICE_ID))
+    session.commit()
     real_render = authority.render_authoritative_complete_set
 
     def render_while_the_next_download_starts(**kwargs):
-        rendered = real_render(**kwargs)
-        row = _download_row(session)  # download B is staged mid-GET
-        row.downloaded_at = row.downloaded_at + timedelta(seconds=3)
-        row.completed_at = None
+        row = _download_row(session)
+        row.downloaded_at += timedelta(seconds=3)
+        row.completed_at = (
+            row.downloaded_at + timedelta(seconds=1)
+            if second_transfer_completed else None
+        )
         row.annotation_set_proven_at = None
         row.annotation_set_proven_for = None
         session.commit()
-        return rendered
+        return real_render(**kwargs)
 
     monkeypatch.setattr(
         authority, "render_authoritative_complete_set",
         render_while_the_next_download_starts,
     )
 
-    _get(app)  # the answer for download A is still served
+    response = _get(app)
+
+    assert response.status_code == 503
+    assert "ETag" not in response.headers
+    assert "annotations" not in response.get_json()
+    assert not proxied
+    state = session.query(ub.KoboAnnotationBookState).filter_by(
+        user_id=USER_ID, book_id=BOOK_ID,
+    ).one_or_none()
+    assert (state.last_served_etag if state else None) == previous_etag
 
     row = _download_row(session)
-    row.completed_at = row.downloaded_at + timedelta(seconds=1)  # B finishes
+    row.completed_at = row.downloaded_at + timedelta(seconds=1)
     session.commit()
     assert _download_row(session).annotation_set_proven_at is None
-    proxied.clear()
     _patch(app)
-    assert proxied == [True]  # not acknowledged: nothing proved B's set
+    assert proxied == [True]
 
 
 def _proxy_counter(monkeypatch):

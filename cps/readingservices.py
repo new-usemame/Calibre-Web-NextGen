@@ -946,6 +946,7 @@ def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
     """
     sticky = False
     authority_history_known = False
+    proxy_off_gate = None
     page_limit = _owned_annotation_page_limit()
     try:
         from cps.services.kobo_annotation_authority import (
@@ -1075,31 +1076,24 @@ def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
             _proxy_off_local_get_gate(ownership.id)
             if download_identity is not None else None
         )
-        if (proxy_off_gate and (rendered_off := render_authoritative_complete_set(
-                    user_id=current_user.id,
-                    book_id=ownership.id,
-                    entitlement_id=entitlement_id,
-                    page_limit=max(page_limit or 100, 2 ** 31 - 1),
-                    device_id=getattr(g, "annotation_origin_device_id", None),
-                    log=log,
-                    reason="store_proxy_off_local_answer_3035",
-                    expected=True,
-                )) is not None):
-            # Store proxy off, book new to this Kobo at its first download:
-            # Kobo refuses every CWNG token, so forwarding this GET only
-            # returns a 401 and Nickel then empties the book's highlights
-            # (#3035). CWNG's rows are the Kobo's complete set (it started
-            # empty), so answer from them, as the PATCH is acknowledged here
-            # too; the two must change together.
+        if proxy_off_gate:
+            # A newer transfer can start after the evidence check, even on a
+            # repeat GET for a previously proven download. Commit the selected
+            # download's proof and response validator together before replying.
+            rendered_off = render_authoritative_complete_set(
+                user_id=current_user.id,
+                book_id=ownership.id,
+                entitlement_id=entitlement_id,
+                page_limit=max(page_limit or 100, 2 ** 31 - 1),
+                device_id=getattr(g, "annotation_origin_device_id", None),
+                log=log,
+                reason="store_proxy_off_local_answer_3035",
+                expected=True,
+                download_identity=download_identity,
+            )
+            if rendered_off is None:
+                return _annotation_get_temporarily_unavailable()
             body, etag = rendered_off
-            if proxy_off_gate != "proven":
-                from .services.kobo_post_download_restore import (
-                    mark_annotation_set_proven,
-                )
-                mark_annotation_set_proven(
-                    getattr(g, "annotation_origin_device_id", None),
-                    ownership.id, download_identity, log,
-                )
             # Trace for the evidence question (#3035): does the Kobo present a
             # validator, i.e. a set it already holds for this book, and is it
             # the ETag CWNG last sent? Whole values: the ETag is generation,
@@ -1180,6 +1174,8 @@ def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
             "Owned Kobo annotation GET local authority failed entitlement=%s",
             entitlement_id,
         )
+        if proxy_off_gate:
+            return _annotation_get_temporarily_unavailable()
         if sticky:
             from cps.services.kobo_annotation_authority import (
                 load_last_served_complete_set,

@@ -389,13 +389,14 @@ def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):
     return True, "validator_matches_last_served"
 
 
-def mark_annotation_set_proven(device_id, book_id, download_identity, log):
+def mark_annotation_set_proven(device_id, book_id, download_identity, log, *, commit=True):
     """Save the proof for the download the GET checked, and only that one.
 
     ``download_identity`` is the ``downloaded_at`` read before the evidence was
     checked. The update names it, so a later download that started while the
     answer was being rendered (or that already completed) leaves the row alone
-    and the earlier GET's proof is not carried over to it (#3035).
+    and the earlier GET's proof is not carried over to it (#3035). A caller
+    saving the response validator in the same transaction owns the commit.
     """
     if download_identity is None:
         return False
@@ -411,7 +412,8 @@ def mark_annotation_set_proven(device_id, book_id, download_identity, log):
             annotation_set_proven_at=_now(),
             annotation_set_proven_for=download_identity,
         ))
-        ub.session.commit()
+        if commit:
+            ub.session.commit()
     except SQLAlchemyError:
         ub.session.rollback()
         log.warning(

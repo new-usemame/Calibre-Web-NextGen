@@ -17,7 +17,7 @@ import pytest
 
 from cps import ub
 from tests.unit.share_place_span_world import (  # noqa: F401  (fixture)
-    after_now, span_location, span_rows, sw,
+    after_now, location_of, span_location, span_rows, sw,
 )
 from tests.unit.test_share_place_kobo_download_proof import _download as _serve
 
@@ -243,3 +243,58 @@ def test_another_journal_entry_with_the_same_receipt_is_not_the_winner(monkeypat
     sw.convert_on_download()
     _download(monkeypatch, sw)
     assert _shared_bookmark(sw).location_value is None
+
+
+def test_first_state_request_gets_the_place_while_download_completion_finishes(monkeypatch, no_kepub):
+    """A Kobo can ask for state before the download worker finishes."""
+    world = no_kepub
+    row = span_rows()[300]
+    world.push(row["xpointer"], 40)
+    world.settle(world.checked)
+    world.convert_on_download()
+
+    from gevent.event import Event
+    from cps.services import kobo_post_download_restore
+
+    converting = Event()
+    resume = Event()
+    complete = Event()
+    resend = kobo_post_download_restore._re_send_shared_place
+
+    def pause_conversion(*args, **kwargs):
+        try:
+            converting.set()
+            assert resume.wait(5)
+            return resend(*args, **kwargs)
+        finally:
+            complete.set()
+
+    monkeypatch.setattr(kobo_post_download_restore, "_re_send_shared_place", pause_conversion)
+    served = _serve(monkeypatch, world)
+    assert served.status == 200 and served.complete
+    try:
+        assert converting.wait(5)
+        state = world.get(world.checked)
+        first_location = location_of(state.get("CurrentBookmark"))
+    finally:
+        resume.set()
+        assert complete.wait(5)
+    later_location = world.synced_location(world.checked)
+    expected = span_location(row["source"], row["span"])
+    assert first_location == expected
+    assert later_location == expected
+
+
+def test_preparing_the_shared_place_does_not_prove_an_interrupted_download(
+        monkeypatch, no_kepub):
+    world = no_kepub
+    row = span_rows()[300]
+    world.push(row["xpointer"], 40)
+    world.settle(world.checked)
+    world.convert_on_download()
+
+    served = _serve(monkeypatch, world, broken=True)
+
+    assert not served.complete
+    assert _shared_bookmark(world).location_value == row["span"]
+    assert location_of(world.get(world.checked).get("CurrentBookmark")) is None

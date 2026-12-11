@@ -533,7 +533,7 @@ def arm_download_place_nudge(device_id, book_id, *, session):
 
 
 def convert_waiting_koreader_place(device_id, book_id, *, session):
-    """Convert the shared KOReader place for the KEPUB a Kobo just downloaded.
+    """Convert the shared KOReader place to the current library KEPUB.
 
     A KOReader XPointer becomes a Kobo span only when the report arrives, and
     only if the library KEPUB exists then. A KEPUB made later, for example on

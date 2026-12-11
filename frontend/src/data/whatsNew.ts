@@ -57,16 +57,16 @@ export interface WhatsNewRelease {
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
     version: 'v4.1.81',
-    date: '2026-12-10',
+    date: '2026-12-11',
     items: [
       {
         title: 'Sign out without being sent back to the library',
-        body: 'With one OAuth provider set to sign you in automatically, Sign out now leaves you at the sign-in screen. Choose your provider when you want to sign in again.',
+        body: 'If one OAuth provider signs you in automatically, clicking Sign out now keeps you signed out until you choose to sign in again.',
         category: 'Account',
       },
       {
         title: 'Edit custom columns with room to read',
-        body: 'Long custom text wraps in both interfaces. Single-value text fields in Classic use one line, while fields with multiple values keep the larger editor.',
+        body: 'Long custom text wraps in both editors. The new editor puts each field on its own row and each value on a separate line. Classic uses one line for flat fields with a single value.',
         category: 'Library',
       },
       {

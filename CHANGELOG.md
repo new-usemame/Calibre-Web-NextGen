@@ -16,7 +16,7 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
-## [v4.1.81] - 2026-12-10
+## [v4.1.81] - 2026-12-11
 
 ### Changed
 
@@ -24,11 +24,11 @@ is for things you can see or feel when running the app.
 
 ### Fixed
 
-- **Signing out with one OAuth provider now stays signed out.** Automatic forwarding no longer starts a new sign-in immediately after logout. You can sign in again from the login screen.
+- **Signing out with one OAuth provider now stays signed out.** Automatic forwarding no longer starts a new sign-in immediately after logout. You can sign in again when you’re ready.
 
 - **Classic now reuses the category you pick.** Selecting an existing Genre or other custom category with Windows line endings no longer creates a duplicate.
 
-- **Hierarchical custom-column values are readable in book details.** Each assigned value now gets its own row in a dedicated full-width section, and every hierarchy node links to its cumulative path when the column is browsable (plain text otherwise) in both the Classic and New UI. Flat columns keep their atomic values, so a Dewey number such as `778.3` is not split into invented levels.
+- **Hierarchical custom-column values are readable in book details.** Each assigned value gets its own row in book details in both interfaces. Classic puts the rows in a full-width section. For browsable columns, each level links to its path. Flat columns keep their atomic values, so a Dewey number such as `778.3` is not split into invented levels.
 
 - **Custom-column fields are easier to edit.** Long custom-column text wraps in both editors. The New UI gives each custom column its own row and displays comma-separated choices on separate lines. Flat values such as a Dewey number stay atomic, and the existing value picker now works with the multiline display.
 

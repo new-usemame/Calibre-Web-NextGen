@@ -447,8 +447,6 @@ Add Shelfmark next to `calibre-web` in the same compose file:
 
 Once Shelfmark is running, open it, choose **Settings → Security → Authentication Method → Calibre-Web Database**, then **Sync from Calibre-Web** to import your users. The [Shelfmark docs](https://github.com/calibrain/shelfmark#readme) cover Prowlarr, qBittorrent, SABnzbd and IRC setup.
 
-> Shelfmark moved to maintenance-only status in May 2026. The v1.3.0 build is stable and its CWA integration is settled, but new feature work has paused. To pin it, use `ghcr.io/calibrain/shelfmark:v1.3.0` instead of `:latest`.
-
 ---
 
 ## Common configurations
@@ -499,9 +497,9 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
    - CWA_CALIBRE_USER_PLUGINS=true
    ```
 
-2. Copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on.
+2. For a first installation with an empty plugin registry, copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on. If Calibre already has a registered plugin, use [Adding or updating a plugin after first setup](#adding-or-updating-a-plugin-after-first-setup) before copying the zip.
 
-3. Restart the container again. Each plugin registers at startup; confirm with:
+3. Restart the container again. CWNG registers the zip files when the Calibre plugin registry is empty. For an existing registry, use the manual steps below. Check the logs for first-time registration.
 
    ```
    docker logs calibre-web 2>&1 | grep "Registered Calibre plugin"
@@ -509,11 +507,20 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
 
 Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input an Adobe login) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/DeACSM/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart.
 
-To add another plugin **after** the first batch has registered, drop its zip in the same folder and run:
+#### Adding or updating a plugin after first setup
 
+Back up your Calibre config before an update. Put the new zip in the host folder mounted at `/config`, outside the `.config/calibre/plugins/` directory where Calibre keeps the installed copy. Use your container name in place of `calibre-web` and the downloaded filename in place of `plugin.zip`.
+
+```sh
+docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/calibre \
+  calibre-web /opt/calibre/calibre-customize -a "/config/plugin.zip"
+docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/calibre \
+  calibre-web /opt/calibre/calibre-customize -l
 ```
-docker exec -e HOME=/config calibre-web /opt/calibre/calibre-customize -a "/config/.config/calibre/plugins/<plugin file>.zip"
-```
+
+If your container runs as an explicitly configured non-root user, replace `abc` in both commands with that container user's UID or username.
+
+Check the plugin name and version in the list. An update with the same plugin name replaces its installed zip. If the plugin has been renamed, follow its release instructions for removing the old entry and migrating its settings or account authorization.
 
 The feature is off by default because plugins run third-party code inside your container. Install only plugins you trust, from their official release pages; which plugins you use is your call.
 
@@ -804,9 +811,9 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4448 | 1 |
 | German (`de`) | `████████████████████` 100% | 4427/4448 | 0 |
 | French (`fr`) | `████████████████████` 99% | 4386/4448 | 1 |
+| Portuguese (`pt`) | `███████████████████░` 93% | 4146/4448 | 301 |
 | Russian (`ru`) | `██████████████████░░` 92% | 4082/4448 | 0 |
 | ca (`ca`) | `██████████████████░░` 92% | 4082/4448 | 0 |
-| Portuguese (`pt`) | `██████████████████░░` 90% | 4008/4448 | 330 |
 | Dutch (`nl`) | `███████████████░░░░░` 77% | 3420/4448 | 280 |
 | Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4448 | 0 |
 | Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4448 | 0 |

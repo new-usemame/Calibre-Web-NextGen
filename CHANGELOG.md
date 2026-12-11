@@ -20,17 +20,17 @@ is for things you can see or feel when running the app.
 
 ### Changed
 
-- **Single-value custom text columns use a one-line field in the Classic editor, matching the New UI.** Multi-value and hierarchical columns keep the multiline editor, and flat values such as a Dewey or LCC number stay atomic.
+- **Flat custom text columns with one value use a one-line field in the Classic editor, matching the New UI.** Multi-value and hierarchical columns keep the multiline editor, and flat values such as a Dewey or LCC number stay atomic.
 
 ### Fixed
 
-- **Signing out with one OAuth provider now stays signed out.** Automatic forwarding no longer starts a new sign-in immediately after logout. You can sign in again when you’re ready.
+- **Signing out no longer starts a new OAuth sign-in immediately.** This fixes the sign-out loop when automatic forwarding is on and there is one provider.
 
 - **Classic now reuses the category you pick.** Selecting an existing Genre or other custom category with Windows line endings no longer creates a duplicate.
 
 - **Hierarchical custom-column values are readable in book details.** Each assigned value gets its own row in book details in both interfaces. Classic puts the rows in a full-width section. For browsable columns, each level links to its path. Flat columns keep their atomic values, so a Dewey number such as `778.3` is not split into invented levels.
 
-- **Custom-column fields are easier to edit.** Long custom-column text wraps in both editors. The New UI gives each custom column its own row and displays comma-separated choices on separate lines. Flat values such as a Dewey number stay atomic, and the existing value picker now works with the multiline display.
+- **Custom-column fields are easier to edit.** Fields for multiple values and hierarchies wrap in both editors. The New UI gives each custom column its own row and displays comma-separated choices on separate lines. Flat values such as a Dewey number stay atomic, and the existing value picker now works with the multiline display.
 
 ## [v4.1.80] - 2026-12-09
 

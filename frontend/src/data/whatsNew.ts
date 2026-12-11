@@ -61,12 +61,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
     items: [
       {
         title: 'Sign out without being sent back to the library',
-        body: 'If one OAuth provider signs you in automatically, clicking Sign out now keeps you signed out until you choose to sign in again.',
+        body: 'Signing out no longer starts a new OAuth sign-in immediately when automatic forwarding is on and you have one provider.',
         category: 'Account',
       },
       {
         title: 'Edit custom columns with room to read',
-        body: 'Long custom text wraps in both editors. The new editor puts each field on its own row and each value on a separate line. Classic uses one line for flat fields with a single value.',
+        body: 'The new editor puts each custom field on its own row. Fields for multiple values and hierarchies wrap in both editors. A flat field with one value uses a single line.',
         category: 'Library',
       },
       {

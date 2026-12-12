@@ -1740,7 +1740,12 @@ def restore_book_files(calibre_path, book, moved_path, moved_names):
         if moved_path != book.path and os.path.isdir(source):
             if not os.path.exists(target):
                 move_path(source, target)
+            elif _same_filesystem_entry(source, target):
+                # Case-only change on a case-insensitive filesystem (#2559).
+                os.rename(source, target)
             else:
+                # The folder name carries this book's id, so anything already
+                # in it is this book's, left by an earlier interrupted move.
                 for dir_name, __, file_list in os.walk(source):
                     dest_dir = target + dir_name[len(source):]
                     os.makedirs(dest_dir, exist_ok=True)
@@ -1755,19 +1760,23 @@ def restore_book_files(calibre_path, book, moved_path, moved_names):
                     os.rmdir(leftover)
                 except OSError:
                     pass
-        for data in book.data:
-            extension = '.' + data.format.lower()
-            wanted = os.path.join(target, data.name + extension)
-            current = os.path.join(target, moved_names.get(data.id, data.name) + extension)
+    except OSError as ex:
+        return str(ex)
+    for data in book.data:
+        extension = '.' + data.format.lower()
+        wanted = os.path.join(target, data.name + extension)
+        current = os.path.join(target, moved_names.get(data.id, data.name) + extension)
+        try:
             if current != wanted and os.path.exists(current):
                 if os.path.exists(wanted) and not _same_filesystem_entry(current, wanted):
                     problems.append(wanted)
-                else:
-                    os.rename(current, wanted)
-            if not os.path.exists(wanted):
-                problems.append(wanted)
-    except OSError as ex:
-        return str(ex)
+                    continue
+                os.rename(current, wanted)
+        except OSError as ex:
+            problems.append("{} ({})".format(wanted, ex))
+            continue
+        if not os.path.exists(wanted):
+            problems.append(wanted)
     if problems:
         return "files not back in place: " + ", ".join(problems)
     return False

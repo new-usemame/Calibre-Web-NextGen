@@ -121,3 +121,42 @@ def test_restore_reports_a_rename_it_could_not_make(tmp_path):
 
     with patch.object(helper.os, "rename", rename):
         assert helper.restore_book_files(str(library), book, "Bob/Book (7)", {1: "Book - Bob"})
+
+
+def _two_format_book(library, moved_dir, moved_name):
+    moved = library / moved_dir
+    moved.mkdir(parents=True)
+    for ext in ("epub", "pdf"):
+        (moved / f"{moved_name}.{ext}").write_bytes(ext.encode())
+    return SimpleNamespace(id=7, path="Alice/Book (7)", data=[
+        SimpleNamespace(id=1, name="Book - Alice", format="EPUB"),
+        SimpleNamespace(id=2, name="Book - Alice", format="PDF")])
+
+
+def test_restore_undoes_a_case_only_rename(tmp_path):
+    library = tmp_path / "library"
+    book = _two_format_book(library, "Alice/BOOK (7)", "BOOK - Alice")
+
+    assert helper.restore_book_files(
+        str(library), book, "Alice/BOOK (7)", {1: "BOOK - Alice", 2: "BOOK - Alice"}) is False
+    assert sorted(p.name for p in (library / "Alice").iterdir()) == ["Book (7)"]
+    assert sorted(p.name for p in (library / "Alice" / "Book (7)").iterdir()) == [
+        "Book - Alice.epub", "Book - Alice.pdf"]
+
+
+def test_restore_keeps_going_after_one_format_fails(tmp_path):
+    library = tmp_path / "library"
+    book = _two_format_book(library, "Bob/Book (7)", "Book - Bob")
+    real_rename = helper.os.rename
+
+    def rename(src, dest):
+        if str(src).endswith(".epub"):
+            raise OSError("permission denied")
+        return real_rename(src, dest)
+
+    with patch.object(helper.os, "rename", rename):
+        error = helper.restore_book_files(
+            str(library), book, "Bob/Book (7)", {1: "Book - Bob", 2: "Book - Bob"})
+
+    assert error and "epub" in error
+    assert (library / "Alice" / "Book (7)" / "Book - Alice.pdf").read_bytes() == b"pdf"

@@ -91,7 +91,6 @@ msgid "Error loading review queue: %(error)s"
 msgstr "Erro ao carregar a fila de revisão: %(error)s"
 
 #: cps/admin.py
-#, fuzzy
 msgid "Hardcover ID applied successfully"
 msgstr "ID do Hardcover aplicado com sucesso"
 
@@ -181,7 +180,6 @@ msgid "Admin page"
 msgstr "Página de administração"
 
 #: cps/admin.py
-#, fuzzy
 msgid "Hardcover token expires"
 msgstr "O token do Hardcover expira"
 
@@ -380,8 +378,8 @@ msgid ""
 "Are you sure you want to change the selected visibility restrictions for the "
 "selected user(s)?"
 msgstr ""
-"Tem a certeza de de que quer alterar as restrições de visibilidade "
-"selecionadas para o(s) utilizador(es) selecionado(s)?"
+"Tem a certeza de que quer alterar as restrições de visibilidade "
+"selecionadas para os utilizadores selecionados?"
 
 #: cps/admin.py
 msgid ""
@@ -391,10 +389,11 @@ msgstr ""
 "estante para os utilizadores selecionados?"
 
 #: cps/admin.py
-#, fuzzy
 msgid ""
 "Are you sure you want to change OPDS shelf exposure for the selected user(s)?"
-msgstr "Tem a certeza de que pretende alterar a exposição das estantes no OPDS para o(s) utilizador(es) selecionado(s)?"
+msgstr ""
+"Tem a certeza de que quer alterar a visibilidade das estantes no OPDS para "
+"os utilizadores selecionados?"
 
 #: cps/admin.py
 msgid "Are you sure you want to change Calibre library location?"
@@ -432,7 +431,7 @@ msgid "{} sync entries deleted"
 msgstr "{} entradas de sincronização eliminadas"
 
 #: cps/admin.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Book {} not found"
 msgstr "Livro {} não encontrado"
 
@@ -475,8 +474,8 @@ msgstr "O ficheiro é maior que %(max)d MB."
 #: cps/admin.py
 msgid "This preview is invalid or expired. Upload the device database again."
 msgstr ""
-"Esta prévisualização é inválida ou expirou. Carregue o base de dados do "
-"dispositivo novamente."
+"Esta pré-visualização é inválida ou expirou. Carregue novamente a base de "
+"dados do dispositivo."
 
 #: cps/admin.py
 msgid "Select at least one book to archive."
@@ -517,7 +516,7 @@ msgstr ""
 #: cps/admin.py cps/spa_strings.py
 msgid "Could not update the library database. No covers were changed."
 msgstr ""
-"Não foi possível atualizar o base de dados da biblioteca. Nenhuma capa foi "
+"Não foi possível atualizar a base de dados da biblioteca. Nenhuma capa foi "
 "alterada."
 
 #: cps/admin.py
@@ -641,7 +640,6 @@ msgid "Email Server Settings updated"
 msgstr "Atualização das configurações do servidor de email"
 
 #: cps/admin.py cps/templates/admin.html
-#, fuzzy
 msgid "Email Your Users"
 msgstr "Enviar e-mail aos utilizadores"
 
@@ -665,9 +663,8 @@ msgid "Please set an email address on your own account first..."
 msgstr "Por favor, primeiro configure seu endereço de email..."
 
 #: cps/admin.py
-#, fuzzy
 msgid "Please select at least one recipient."
-msgstr "Seleciona pelo menos um destinatário."
+msgstr "Selecione pelo menos um destinatário."
 
 #: cps/admin.py
 msgid "No valid recipients — nothing was sent."
@@ -682,7 +679,7 @@ msgstr ""
 "favor, verifique o resultado em Tarefas"
 
 #: cps/admin.py
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "Announcement email queued for %(num)s recipient(s) — check Tasks for "
 "delivery."
@@ -1075,7 +1072,6 @@ msgstr ""
 "A URL de metadados é válida! Foram encontrados %(count)s endpoints OAuth."
 
 #: cps/admin.py
-#, fuzzy
 msgid " User info endpoint is available."
 msgstr "O endpoint de informações do utilizador está disponível."
 
@@ -1108,12 +1104,10 @@ msgid "Connection failed: Invalid JSON in response."
 msgstr "Falha na ligação: JSON inválido na resposta."
 
 #: cps/admin.py
-#, fuzzy
 msgid "An unknown error occurred."
 msgstr "Ocorreu um erro desconhecido."
 
 #: cps/admin.py
-#, fuzzy
 msgid "Restore already in progress."
 msgstr "O restauro já está a decorrer."
 
@@ -1145,7 +1139,7 @@ msgstr ""
 "concluída."
 
 #: cps/admin.py
-#, fuzzy, python-format
+#, python-format
 msgid "Restore failed: %(err)s"
 msgstr "Falha no restauro: %(err)s"
 
@@ -1169,19 +1163,18 @@ msgid "Import Kobo annotations"
 msgstr "Importar anotações do Kobo"
 
 #: cps/annotations.py
-#, fuzzy
 msgid "No file uploaded."
 msgstr "Nenhum ficheiro enviado."
 
 #: cps/annotations.py
 msgid "Uploaded file is not a SQLite database."
-msgstr "O ficheiro enviado não é um base de dados SQLite."
+msgstr "O ficheiro enviado não é uma base de dados SQLite."
 
 #: cps/annotations.py
 msgid "Uploaded database has no readable Kobo Bookmark table."
 msgstr ""
-"O base de dados enviado não contém uma tabela de marcadores (bookmarks) do "
-"Kobo que possa ser lida."
+"A base de dados enviada não contém uma tabela de marcadores do Kobo que "
+"possa ser lida."
 
 #: cps/annotations.py
 #, python-format
@@ -1210,7 +1203,6 @@ msgid "Spanish"
 msgstr "Espanhol"
 
 #: cps/constants.py
-#, fuzzy
 msgid "Finnish"
 msgstr "Finlandês"
 
@@ -1320,7 +1312,7 @@ msgid "Back to book"
 msgstr "Voltar ao livro"
 
 #: cps/cover_picker.py
-#, fuzzy, python-format
+#, python-format
 msgid "Change cover — %(title)s"
 msgstr "Alterar capa — %(title)s"
 
@@ -1437,12 +1429,10 @@ msgid "Trigger Type"
 msgstr "Tipo de acionador"
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "Filepath"
 msgstr "Caminho do ficheiro"
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "Filename"
 msgstr "Nome do ficheiro"
 
@@ -1727,7 +1717,6 @@ msgid "Upload done, processing, please wait..."
 msgstr "Carregamento concluído, a processar. Por favor, aguarde ..."
 
 #: cps/editbooks.py
-#, fuzzy
 msgid "Failed to queue upload for processing"
 msgstr "Falha ao colocar o carregamento em fila para processamento"
 
@@ -1776,7 +1765,6 @@ msgstr ""
 "poderão agora estar inconsistentes."
 
 #: cps/editbooks.py
-#, fuzzy
 msgid "File type isn't allowed to be uploaded to this server"
 msgstr "Este tipo de ficheiro não pode ser enviado para este servidor"
 
@@ -1906,16 +1894,17 @@ msgid "File format %(ext)s added to %(book)s"
 msgstr "Formato de ficheiro %(ext)s adicionado a %(book)s"
 
 #: cps/editbooks.py cps/helper.py
-#, fuzzy
 msgid "Book not found"
 msgstr "Livro não encontrado"
 
 #: cps/editbooks.py
 msgid "Book has no file formats on disk to reload from"
-msgstr "O livro não possui formatos de ficheiro no disco para recarregar."
+msgstr ""
+"O livro não tem ficheiros no disco a partir dos quais seja possível "
+"recarregar os metadados."
 
 #: cps/editbooks.py
-#, fuzzy, python-format
+#, python-format
 msgid "Book file not found on disk: %(path)s"
 msgstr "Ficheiro do livro não encontrado no disco: %(path)s"
 
@@ -1992,12 +1981,12 @@ msgid "Send to eReader"
 msgstr "Enviar para dispositivo de leitura"
 
 #: cps/helper.py
-#, fuzzy, python-format
+#, python-format
 msgid "Conversion timed out for book id: %(book)d"
 msgstr "A conversão excedeu o tempo limite para o ID de livro: %(book)d"
 
 #: cps/helper.py
-#, fuzzy, python-format
+#, python-format
 msgid "Conversion failed for book id: %(book)d"
 msgstr "Falha na conversão para o ID de livro: %(book)d"
 
@@ -2264,7 +2253,7 @@ msgstr "Publicações recentes"
 #: cps/oauth_bb.py
 #, python-format
 msgid "Register with %(provider)s"
-msgstr "Registar com %(provider)s"
+msgstr "Registar-se com %(provider)s"
 
 #: cps/oauth_bb.py
 msgid ""
@@ -2360,7 +2349,6 @@ msgstr ""
 "administrador."
 
 #: cps/oauth_bb.py
-#, fuzzy
 msgid "OAuth system error. Please contact administrator."
 msgstr "Erro do sistema OAuth. Contacte o administrador."
 
@@ -2396,7 +2384,6 @@ msgid "Failed to fetch user info from Google."
 msgstr "Falha na pesquisa de informações de utilizador no Google."
 
 #: cps/oauth_bb.py
-#, fuzzy
 msgid "Failed to log in with Generic OAuth."
 msgstr "Falha ao iniciar sessão com OAuth genérico."
 
@@ -2442,7 +2429,7 @@ msgid "Google Oauth error: {}"
 msgstr "Erro no Oauth do Google: {}"
 
 #: cps/oauth_bb.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "OAuth error: {}"
 msgstr "Erro de OAuth: {}"
 
@@ -2472,7 +2459,6 @@ msgid "Popular publications from this catalog based on Rating."
 msgstr "Publicações populares deste catálogo com base nas pontuações."
 
 #: cps/opds.py
-#, fuzzy
 msgid "Recently added Books"
 msgstr "Livros adicionados recentemente"
 
@@ -2493,7 +2479,6 @@ msgid "Read Books"
 msgstr "Livros lidos"
 
 #: cps/opds.py
-#, fuzzy
 msgid "Books currently being read"
 msgstr "Livros a ser lidos atualmente"
 
@@ -2717,7 +2702,6 @@ msgid "Show Author Section"
 msgstr "Mostrar secção de autor"
 
 #: cps/render_template.py cps/templates/user_table.html
-#, fuzzy
 msgid "Show Publisher Section"
 msgstr "Mostrar secção de editoras"
 
@@ -2766,7 +2750,6 @@ msgid "Duplicates"
 msgstr "Duplicados"
 
 #: cps/render_template.py
-#, fuzzy
 msgid "Show Duplicate Books"
 msgstr "Mostrar livros duplicados"
 
@@ -2809,7 +2792,7 @@ msgid "Rating >= %(rating)s"
 msgstr "Pontuação >= %(rating)s"
 
 #: cps/search.py
-#, fuzzy, python-format
+#, python-format
 msgid "Read Status = '%(status)s'"
 msgstr "Estado de leitura = '%(status)s'"
 
@@ -2903,22 +2886,21 @@ msgid "Could not add books to shelf: %(sname)s"
 msgstr "Não foi possível adicionar livros à estante: %(sname)s"
 
 #: cps/shelf.py
-#, fuzzy
 msgid "Invalid series specified"
 msgstr "Série inválida especificada"
 
 #: cps/shelf.py
-#, fuzzy, python-format
+#, python-format
 msgid "Series has no books you can see: %(name)s"
-msgstr "A série não tem livros visíveis para ti: %(name)s"
+msgstr "A série não tem livros que possa ver: %(name)s"
 
 #: cps/shelf.py
-#, fuzzy, python-format
+#, python-format
 msgid "All books of series '%(name)s' are already on shelf: %(sname)s"
 msgstr "Todos os livros da série '%(name)s' já estão na estante: %(sname)s"
 
 #: cps/shelf.py
-#, fuzzy, python-format
+#, python-format
 msgid "%(count)d books of series '%(name)s' added to shelf: %(sname)s"
 msgstr "%(count)d livros da série '%(name)s' adicionados à estante: %(sname)s"
 
@@ -3007,7 +2989,6 @@ msgid "Could not save order"
 msgstr "Não foi possível guardar a ordem das estantes"
 
 #: cps/shelf.py cps/templates/layout.html
-#, fuzzy
 msgid "Reorder Shelves"
 msgstr "Reordenar estantes"
 
@@ -3706,7 +3687,7 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/index.html
 msgid "The whole archive. Add books to your library from here."
-msgstr "Todo o ficheiro. Adicione livros à sua biblioteca a partir daqui."
+msgstr "Todo o arquivo. Adicione livros à sua biblioteca a partir daqui."
 
 #: cps/spa_strings.py
 msgid "The whole library"
@@ -4176,8 +4157,7 @@ msgstr "Não foi possível apagar este livro."
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Delete the {fmt} file? The book stays; only this format is removed."
-msgstr ""
-"Excluir o ficheiro {fmt}? O livro permanece; apenas este formato é removido."
+msgstr "Eliminar o ficheiro {fmt}? O livro mantém-se e só este formato é removido."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10519,8 +10499,7 @@ msgstr "Guardar configurações"
 
 #: cps/spa_strings.py
 msgid "Save the file, safely eject the Kobo, then restart it."
-msgstr ""
-"Guardar o ficheiro, ejetar o Kobo com segurança e, em seguida, reinicie-o"
+msgstr "Guarde o ficheiro, ejete o Kobo em segurança e reinicie-o."
 
 #: cps/spa_strings.py
 msgid "Save the rules to update the preview."
@@ -10556,7 +10535,7 @@ msgstr "Formatos analisados: {formats}"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Scanning book files…"
-msgstr "Analisando ficheiros de livros…"
+msgstr "A analisar os ficheiros dos livros…"
 
 #: cps/spa_strings.py
 msgid "Scheduled tasks"
@@ -13362,7 +13341,8 @@ msgstr "Dados inesperados ao ler informações de atualização"
 #: cps/updater.py
 msgid "No update available. You already have the latest version installed"
 msgstr ""
-"Não existem atualizações disponíveis. Já tens a versão mais recente instalada"
+"Não existem atualizações disponíveis. Já tem a versão mais recente "
+"instalada."
 
 #: cps/updater.py
 msgid ""
@@ -13481,7 +13461,6 @@ msgid "No rules provided"
 msgstr "Nenhuma regra fornecida"
 
 #: cps/web.py
-#, fuzzy
 msgid "Invalid rules format"
 msgstr "Formato de regras inválido"
 
@@ -13490,7 +13469,6 @@ msgid "Error processing rules"
 msgstr "Erro ao processar regras"
 
 #: cps/web.py
-#, fuzzy
 msgid "Invalid request"
 msgstr "Pedido inválido"
 
@@ -13507,7 +13485,6 @@ msgid "Shelf name too long (max 100 characters)"
 msgstr "Nome da estante longo demais (máximo de 100 caracteres)"
 
 #: cps/web.py
-#, fuzzy
 msgid "Error creating shelf"
 msgstr "Erro ao criar a estante"
 
@@ -13520,12 +13497,10 @@ msgid "Permission denied to change public status"
 msgstr "Permissão negada para alterar o estado público"
 
 #: cps/web.py
-#, fuzzy
 msgid "Error updating shelf"
 msgstr "Erro ao atualizar a estante"
 
 #: cps/web.py
-#, fuzzy
 msgid "Shelf not found"
 msgstr "Estante não encontrada"
 
@@ -13534,12 +13509,10 @@ msgid "Permission denied"
 msgstr "Permissão negada"
 
 #: cps/web.py
-#, fuzzy
 msgid "Shelf duplicated successfully"
 msgstr "Estante duplicada com sucesso"
 
 #: cps/web.py
-#, fuzzy
 msgid "Error duplicating shelf"
 msgstr "Erro ao duplicar a estante"
 
@@ -13567,7 +13540,6 @@ msgid "Shelf already hidden"
 msgstr "Estante já oculta"
 
 #: cps/web.py
-#, fuzzy
 msgid "Error hiding shelf"
 msgstr "Erro ao ocultar a estante"
 
@@ -13576,7 +13548,6 @@ msgid "Shelf was not hidden"
 msgstr "A estante não estava escondida"
 
 #: cps/web.py
-#, fuzzy
 msgid "Error unhiding shelf"
 msgstr "Erro ao mostrar a estante"
 
@@ -13603,9 +13574,10 @@ msgid "Please configure the SMTP mail settings first..."
 msgstr "Por favor, configure primeiro as configurações de correio SMTP..."
 
 #: cps/web.py
-#, fuzzy
 msgid "Oops! Please update your profile with a valid eReader Email."
-msgstr "Ops! Atualiza o teu perfil com um endereço de e-mail válido para leitor de e-books."
+msgstr ""
+"Atualize o seu perfil com um endereço de e-mail válido para o leitor de "
+"livros digitais."
 
 #: cps/web.py
 #, python-format
@@ -13627,7 +13599,6 @@ msgid "Additional email addresses are disabled for your account."
 msgstr "Endereços de e-mail adicionais estão desativados para a sua conta."
 
 #: cps/web.py
-#, fuzzy
 msgid "Success! Book queued for sending to the selected address(es)!"
 msgstr "Sucesso! Livro colocado em fila para envio para o(s) endereço(s) selecionado(s)!"
 
@@ -13641,9 +13612,8 @@ msgid "Register"
 msgstr "Registar"
 
 #: cps/web.py
-#, fuzzy
 msgid "Connection error to limiter backend, please contact your administrator"
-msgstr "Erro de ligação ao backend do limitador; contacta o administrador."
+msgstr "Erro de ligação ao serviço que limita os pedidos. Contacte o administrador."
 
 #: cps/web.py
 msgid ""
@@ -13654,29 +13624,27 @@ msgstr ""
 
 #: cps/web.py
 msgid "Oops! Your Email is not allowed."
-msgstr "Ops! O teu endereço de e-mail não é permitido."
+msgstr "O seu endereço de e-mail não é permitido."
 
 #: cps/web.py
 msgid "Success! Confirmation Email has been sent."
 msgstr "Sucesso! O email de confirmação foi enviado para a sua conta de email."
 
 #: cps/web.py
-#, fuzzy
 msgid ""
 "Authentication loop detected. If you're experiencing login issues, please "
 "contact your administrator."
 msgstr ""
-"Detetado um ciclo de autenticação. Se tiveres problemas ao iniciar sessão, contacta "
-"o administrador."
+"Foi detetado um ciclo de autenticação. Se tiver problemas ao iniciar "
+"sessão, contacte o administrador."
 
 #: cps/web.py
-#, fuzzy
 msgid ""
 "OAuth authentication is not properly configured. Please contact "
 "administrator."
 msgstr ""
-"A autenticação OAuth não está configurada corretamente. Contacta "
-"o administrador."
+"A autenticação OAuth não está configurada corretamente. Contacte o "
+"administrador."
 
 #: cps/web.py
 #, fuzzy
@@ -13767,7 +13735,7 @@ msgstr ""
 "palavra-passe"
 
 #: cps/web.py
-#, fuzzy, python-format
+#, python-format
 msgid "You are now logged in as: '%(nickname)s'"
 msgstr "Agora está autenticado como: '%(nickname)s'"
 
@@ -17179,9 +17147,8 @@ msgstr "Mostrar dados reais"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "Run Archive"
-msgstr "Executar ficheiro"
+msgstr "Histórico de execuções"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html cps/templates/cwa_read_log.html
@@ -17649,7 +17616,7 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
 msgstr ""
-"Mover um ficheiro ComicInfo.xml mal colocado para a raiz do ficheiro na "
+"Mover um ficheiro ComicInfo.xml mal colocado para a raiz do arquivo na "
 "ingestão"
 
 #: cps/templates/cwa_settings.html
@@ -17664,16 +17631,16 @@ msgid ""
 "zip containers and are left as-is. Your original download is never modified, "
 "only the copy that gets imported."
 msgstr ""
-"A norma ComicInfo.xml exige que o ficheiro fique na raiz do ficheiro; o "
-"comicapi (e todos os outros leitores de que temos conhecimento) só procuram "
-"aí. Alguns lançamentos .cbz reais empacotam-no uma pasta abaixo, pelo que o "
-"título/série/autor/editora nunca são detetados. Quando está ativada, a "
-"ingestão reescreve uma cópia do ficheiro com o ComicInfo.xml movido para a "
-"raiz antes de ser importado — apenas quando está presente mas mal colocado, "
-"sem nunca tocar num ficheiro que já esteja correto. Apenas ficheiros baseados "
-"em ZIP (.cbz); .cbr/.cb7/.cbt não são contentores ZIP e ficam tal como "
-"estão. A tua transferência original nunca é modificada, apenas a cópia que é "
-"importada."
+"A norma ComicInfo.xml exige que o ficheiro fique na raiz do arquivo; o "
+"comicapi (e todos os outros leitores de que temos conhecimento) só "
+"procuram aí. Alguns lançamentos .cbz reais empacotam-no uma pasta abaixo, "
+"pelo que o título/série/autor/editora nunca são detetados. Quando está "
+"ativada, a ingestão reescreve uma cópia do arquivo com o ComicInfo.xml "
+"movido para a raiz antes de ser importado — apenas quando está presente "
+"mas mal colocado, sem nunca tocar num ficheiro que já esteja correto. "
+"Apenas arquivos baseados em ZIP (.cbz); .cbr/.cb7/.cbt não são contentores "
+"ZIP e ficam tal como estão. A tua transferência original nunca é "
+"modificada, apenas a cópia que é importada."
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -19276,16 +19243,15 @@ msgstr "Removido dos favoritos"
 
 #: cps/templates/detail.html cps/templates/listenmp3.html
 msgid "Restore from archive"
-msgstr "Restaurar do ficheiro"
+msgstr "Restaurar do arquivo"
 
 #: cps/templates/detail.html cps/templates/listenmp3.html
 msgid "Add to archive"
-msgstr "Adicionar ao ficheiro"
+msgstr "Adicionar ao arquivo"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Restored from archive"
-msgstr "Restaurado do ficheiro"
+msgstr "Restaurado do arquivo"
 
 #: cps/templates/detail.html
 msgid "Reloaded metadata from disk"
@@ -20789,7 +20755,8 @@ msgstr "Noutro dispositivo, autentique-se e visite:"
 #: cps/templates/remote_login.html
 msgid "Once verified, you will automatically be logged in on this device."
 msgstr ""
-"Uma vez verificado, será automaticamente ligado a este dispositivo."
+"Após a verificação, a sessão será iniciada automaticamente neste "
+"dispositivo."
 
 #: cps/templates/remote_login.html
 msgid "This verification link will expire in 10 minutes."
@@ -21361,7 +21328,7 @@ msgstr ""
 
 #: cps/templates/user_edit.html
 msgid "Reconcile books deleted before Kobo archival tracking"
-msgstr "Reconciliar livros eliminados antes do registo de ficheiro do Kobo"
+msgstr "Reconciliar livros eliminados antes do registo de arquivo do Kobo"
 
 #: cps/templates/user_edit.html
 msgid ""

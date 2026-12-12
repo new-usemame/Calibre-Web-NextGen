@@ -1073,7 +1073,7 @@ msgstr ""
 
 #: cps/admin.py
 msgid " User info endpoint is available."
-msgstr "O endpoint de informações do utilizador está disponível."
+msgstr " O endpoint de informações do utilizador está disponível."
 
 #: cps/admin.py
 msgid ""
@@ -6814,7 +6814,7 @@ msgstr "Não foi possível pré-visualizar a resolução."
 
 #: cps/spa_strings.py
 msgid "Could not read this comic archive."
-msgstr "Não foi possível ler este ficheiro de banda desenhada."
+msgstr "Não foi possível ler este arquivo de banda desenhada."
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not reload metadata"
@@ -8459,7 +8459,7 @@ msgstr "Manter o melhor formato"
 
 #: cps/spa_strings.py
 msgid "Keep the largest files"
-msgstr "Manter os ficheiros maiores"
+msgstr "Manter o livro com o maior tamanho total"
 
 #: cps/spa_strings.py
 msgid "Keep the most complete metadata"
@@ -10872,7 +10872,7 @@ msgstr "Mostrar todas as {count} tags"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Show all {items}"
-msgstr "Mostrar todos os {items}"
+msgstr "Mostrar lista completa ({items})"
 
 #: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
@@ -14102,7 +14102,7 @@ msgstr "Conversor Kepubify falhou: %(error)s"
 
 #: cps/tasks/convert.py
 msgid "Kepubify produced an invalid KEPUB archive"
-msgstr "O Kepubify gerou um ficheiro KEPUB inválido"
+msgstr "O Kepubify gerou um pacote KEPUB inválido"
 
 #: cps/tasks/convert.py
 #, python-format
@@ -19478,8 +19478,7 @@ msgstr ""
 #: cps/templates/duplicates.html
 msgid "Keep Largest File Size - Keep book with largest total file size"
 msgstr ""
-"Manter o ficheiro de maior tamanho – Manter o livro com o maior tamanho total "
-"de ficheiro"
+"Manter o livro cujos formatos ocupam, em conjunto, mais espaço"
 
 #: cps/templates/duplicates.html
 msgid "Execute Resolution"
@@ -19488,8 +19487,8 @@ msgstr "Executar resolução"
 #: cps/templates/duplicates.html
 msgid "This will permanently delete books. Original files will be backed up to"
 msgstr ""
-"Isso excluirá os livros permanentemente. Os ficheiros originais serão salvos "
-"em"
+"Os livros serão eliminados permanentemente. Será guardada uma cópia de "
+"segurança dos ficheiros originais em"
 
 #: cps/templates/duplicates.html
 #, fuzzy

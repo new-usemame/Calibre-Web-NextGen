@@ -459,6 +459,58 @@ def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, mon
     check_originals()
 
 
+def test_bulk_case_edit_keeps_lead_with_custom_author_sort(real_app, monkeypatch):
+    # #3087 review: with automatic sort off, a case edit regenerated the lead's
+    # sort but left the book's custom token, so the coauthor became the lead
+    # and the book moved under the coauthor's folder.
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from cps import calibre_db, constants, db
+
+    library = Path(real_app.config['CWA_TEST_ROOT']) / 'library'
+    fixtures = Path(__file__).resolve().parents[2] / 'fixtures' / 'sample_books'
+    monkeypatch.setattr(constants, 'CWA_METADATA_CHANGE_LOGS_DIR', str(library.parent / 'edits'))
+    original = (fixtures / 'test_minimal_valid.epub').read_bytes()
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        session = calibre_db.session
+        alice = db.Authors('Alice Smith', 'Smith family, Alice', '')
+        bob = db.Authors('Bob Baker', 'Baker, Bob', '')
+        now = datetime.now(timezone.utc)
+        book = db.Books('Custom Sort', 'Custom Sort', 'Smith family, Alice & Baker, Bob',
+                        now, now, '1.0', now, '', None, [], [])
+        book.authors = [alice, bob]
+        session.add(book)
+        session.flush()
+        book_id = book.id
+        book.path = f'Alice Smith/Custom Sort ({book_id})'
+        book.data.append(db.Data(book_id, 'EPUB', len(original), 'Custom Sort'))
+        file = library / book.path / 'Custom Sort.epub'
+        file.parent.mkdir(parents=True)
+        file.write_bytes(original)
+        session.commit()
+
+    client = real_app.test_client()
+    token = client.get('/api/v1/auth/csrf').get_json()['csrf_token']
+    assert client.post('/api/v1/auth/login', json={
+        'username': 'admin', 'password': 'admin123',
+    }, headers={'X-CSRFToken': token}).status_code == 200
+    headers = {'X-CSRFToken': client.get('/api/v1/auth/csrf').get_json()['csrf_token']}
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': [book_id],
+        'authors': 'ALICE SMITH & Bob Baker',
+        'checkA': 'false',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        edited = calibre_db.get_book(book_id)
+        assert edited.path.split('/')[0] == 'ALICE SMITH', edited.path
+        assert [a.name for a in calibre_db.order_authors([edited])] == ['ALICE SMITH', 'Bob Baker']
+    download = client.get(f'/show/{book_id}/epub?lookup=1')
+    assert download.status_code == 200 and download.data == original
+
+
 def test_classic_sidebar_library_opens_the_classic_listing(real_app, monkeypatch):
     from bs4 import BeautifulSoup
 

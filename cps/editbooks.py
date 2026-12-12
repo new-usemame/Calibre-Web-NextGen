@@ -1576,7 +1576,11 @@ def prepare_authors(authr):
         if author is None or name == author.name:
             continue
 
-        old_sort = helper.get_sorted_author(author.name.replace('|', ','))
+        # A book's sort token may be the generated sort or the author's own
+        # custom sort. Missing the custom one leaves a stale token, and the
+        # author then loses their place in the book's author order.
+        old_sorts = {helper.get_sorted_author(author.name.replace('|', ',')), author.sort}
+        old_sorts.discard(None)
         create_objects_for_addition(author, name, 'author')
         books = calibre_db.session.query(db.Books).filter(
             db.Books.authors.any(db.Authors.id == author.id)).all()
@@ -1584,7 +1588,7 @@ def prepare_authors(authr):
             if book.author_sort:
                 parts = book.author_sort.split('&')
                 book.author_sort = '&'.join(
-                    part.replace(old_sort, author.sort, 1) if part.strip() == old_sort else part
+                    part.replace(part.strip(), author.sort, 1) if part.strip() in old_sorts else part
                     for part in parts
                 )
         # Paths belong to individual books. An author folder can contain books

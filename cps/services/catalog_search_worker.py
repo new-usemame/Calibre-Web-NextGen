@@ -211,6 +211,10 @@ def select_page(session, count, page, environ, *, calibre_db, hydrate, resources
         with _running:
             check_source()
 
+            # An edit made while this search reads can't empty the WAL, and a WAL
+            # left behind overwrites a library synced over it. Empty it last: the
+            # checks below would take a checkpoint for another program's commit.
+            resources.callback(calibre_db._empty_catalog_wal)
             conn = resources.enter_context(_reader(source, snapshot=False))
 
             def metadata_version():

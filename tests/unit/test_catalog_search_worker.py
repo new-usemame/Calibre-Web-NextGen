@@ -42,7 +42,8 @@ def search(tmp_path, monkeypatch, request):
     app_engine.dispose()  # The bootstrap connection created the file.
 
     (tmp_path / "metadata.db").touch()
-    engine = create_engine("sqlite://", connect_args={"uri": True}, poolclass=StaticPool)
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={
+        "uri": True, "check_same_thread": False, "factory": db._SerializedSqliteConnection})
     with engine.begin() as conn:
         db._attach_search_catalog(conn, catalog_files.CatalogFile.at_path(tmp_path / "metadata.db"),
                                   catalog_files.CatalogFile.at_path(app_path))
@@ -426,6 +427,32 @@ def test_metadata_commit_during_worker_read(search, worker_counts, monkeypatch, 
     assert response.json["items"] == ids[:2]
     assert response.json["total"] == len(ids)
     assert len(worker_counts) == (2 if restrict else 1)
+
+
+def test_an_edit_made_during_a_search_leaves_no_journal_to_overwrite_a_sync(search, worker_counts, monkeypatch,
+                                                                            tmp_path):
+    """A running search keeps the edit in metadata.db-wal, and SQLite replays that
+    file over any library a sync tool renames into place. The search empties it."""
+    from cps.api import books
+    wal = tmp_path / "metadata.db-wal"
+    handle = books.calibre_db.session.connection().connection.dbapi_connection
+    handle.execute("PRAGMA calibre.journal_mode=WAL")
+    monkeypatch.setattr(db.CalibreDB, "_catalog_handle", (handle, str(wal)))
+    read, during = worker._read, []
+
+    def edit_while_reading(source, count, page, combined, visibility, hydrate):
+        def edit_then_hydrate(connection, ids):
+            with sqlite3.connect(tmp_path / "metadata.db") as writer:
+                writer.execute("UPDATE books SET has_cover = 1 - has_cover WHERE id = 1")
+            during.append((books.calibre_db._empty_catalog_wal(), wal.stat().st_size > 0))
+            return hydrate(connection, ids)
+
+        return read(source, count, page, combined, visibility, edit_then_hydrate)
+
+    monkeypatch.setattr(worker, "_read", edit_while_reading)
+    assert search().status_code == 200
+    assert during[0] == (False, True)
+    assert wal.stat().st_size == 0
 
 
 def test_deleted_book_reselected_off_thread(search, worker_counts, commit_after_read):

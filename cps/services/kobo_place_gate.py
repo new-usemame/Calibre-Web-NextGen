@@ -576,12 +576,32 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     # that retained the older locator origin flag. Builds before this change
     # stamped the bookmark a moment after the row, so allow that gap.
     from .reading_position import _SAME_REPORT_SLACK
+    journal = ub.DeviceReadingPosition
+    # A checked Kobo writes its own journal before updating the bookmark. Its
+    # best-effort KOSync mirror can fail, leaving the older KOReader carrier in
+    # place. A Kobo receipt in the historical gap makes that gap ambiguous.
+    kobo_report_in_gap = (
+        select(journal.id)
+        .join(ub.Device, journal.device_id == ub.Device.id)
+        .where(ub.Device.user_id == device.user_id, ub.Device.kind == "kobo",
+               journal.book_id == int(book_id),
+               # A sync page can create a placeholder with a receipt but no place.
+               or_(journal.client_modified_at.is_not(None),
+                   journal.progress_percent.is_not(None),
+                   journal.content_source_progress_percent.is_not(None),
+                   journal.location_value.is_not(None)),
+               journal.server_modified_at > KOSyncProgress.timestamp,
+               journal.server_modified_at <= shared.server_modified_at)
+        .correlate(KOSyncProgress)
+        .exists()
+    )
     winner_query = select(KOSyncProgress.device_id, KOSyncProgress.progress,
                           KOSyncProgress.client_modified_at, KOSyncProgress.timestamp).where(
         KOSyncProgress.user_id == device.user_id,
         KOSyncProgress.document == str(book_id),
         KOSyncProgress.timestamp <= shared.server_modified_at,
         KOSyncProgress.timestamp >= shared.server_modified_at - _SAME_REPORT_SLACK,
+        ~kobo_report_in_gap,
     )
     winner = session.execute(winner_query).one_or_none()
     if winner is None or shared.last_modified not in {
@@ -591,7 +611,6 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     source = find_koreader_device(user_id=device.user_id, device_id=winner.device_id, session=session)
     if source is None:
         return False
-    journal = ub.DeviceReadingPosition
     observation = (
         select(journal.location_source)
         .join(ub.Device, journal.device_id == ub.Device.id)

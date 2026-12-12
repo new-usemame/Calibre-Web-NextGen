@@ -198,21 +198,25 @@ def test_an_older_page_acknowledged_after_a_retry_keeps_the_re_send(monkeypatch,
     assert _nudges(sw) == 0
 
 
-def test_a_pre_upgrade_page_acknowledged_after_a_retry_keeps_the_re_send(monkeypatch, placed):
-    """A persisted page with ID-only confirmation cannot acknowledge a retry
-    that completed after the page was staged."""
+@pytest.mark.parametrize("clocked_page", [False, True], ids=["released", "preview"])
+def test_a_pre_upgrade_page_acknowledged_after_a_retry_keeps_the_re_send(
+        monkeypatch, placed, clocked_page):
+    """A page saved in either existing format can acknowledge only its own
+    download, not a retry completed after it was staged."""
     sw = placed
     _download(monkeypatch, sw)
     assert _sent_for_book(sw, sw.sync(sw.checked))
 
-    page = sw.session.get(ub.KoboDevicePendingSyncPage, sw.checked.id)
-    confirmation = json.loads(page.confirmation_json)
-    confirmation["share_place_nudge_positions"] = [
-        item["id"] if isinstance(item, dict) else item
-        for item in confirmation["share_place_nudge_positions"]
-    ]
-    page.confirmation_json = json.dumps(confirmation)
-    sw.session.commit()
+    if clocked_page:
+        page = sw.session.get(ub.KoboDevicePendingSyncPage, sw.checked.id)
+        confirmation = json.loads(page.confirmation_json)
+        nudge = sw.session.query(ub.KoboSharePlaceNudge).filter_by(
+            device_id=sw.checked.id, book_id=sw.book.id).one()
+        confirmation["share_place_nudge_positions"] = [
+            {"id": nudge.id, "armed_at": nudge.armed_at.isoformat()},
+        ]
+        page.confirmation_json = json.dumps(confirmation)
+        sw.session.commit()
 
     _download(monkeypatch, sw)
     assert _nudges(sw) == 1

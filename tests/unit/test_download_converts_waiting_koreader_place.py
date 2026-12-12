@@ -345,3 +345,30 @@ def test_preparing_the_shared_place_does_not_prove_an_interrupted_download(
     assert not served.complete
     assert _shared_bookmark(world).location_value == row["span"]
     assert location_of(world.get(world.checked).get("CurrentBookmark")) is None
+
+
+def test_a_later_kobo_report_with_the_same_clock_cannot_borrow_the_koreader_span(
+        monkeypatch, no_kepub):
+    """The bookmark and KOSync carrier can diverge if the mirror write fails."""
+    from cps.services import kosync_place
+
+    sw = no_kepub
+    late = span_rows()[300]
+    client_clock = after_now(-30).replace(microsecond=0)
+    sw.push(late["xpointer"], 40, client_at=client_clock)
+    first_receipt = _shared_bookmark(sw).server_modified_at
+
+    def fail_mirror(*_args, **_kwargs):
+        raise RuntimeError("test: Kobo mirror unavailable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(kosync_place, "latest_write", fail_mirror)
+        sw.put(sw.checked, None, None, 40, client_clock)
+
+    newer = _shared_bookmark(sw)
+    assert newer.server_modified_at > first_receipt
+    assert newer.location_value is None
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).location_value is None

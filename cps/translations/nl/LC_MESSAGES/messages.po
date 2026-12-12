@@ -22468,6 +22468,18 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
+#: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr "AUD-tag van Cloudflare Access"
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr "Teamdomein van Cloudflare Access"
+
+#: cps/spa_strings.py
+msgid "Set both to check the signed Cloudflare Access token on every header login; the header must match the email in that token. Leave both empty to trust the header as before. A wrong AUD tag refuses every header login, so keep an admin account with a local password."
+msgstr "Vul beide in om het ondertekende Cloudflare Access-token bij elke header-login te controleren; de header moet overeenkomen met het e-mailadres in dat token. Laat beide leeg om de header te vertrouwen zoals voorheen. Een onjuiste AUD-tag weigert elke header-login, houd dus een beheerdersaccount met een lokaal wachtwoord."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"
 

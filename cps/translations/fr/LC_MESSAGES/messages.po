@@ -23262,6 +23262,18 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr "Étiquette AUD de Cloudflare Access"
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr "Domaine d’équipe Cloudflare Access"
+
+#: cps/spa_strings.py
+msgid "Set both to check the signed Cloudflare Access token on every header login; the header must match the email in that token. Leave both empty to trust the header as before. A wrong AUD tag refuses every header login, so keep an admin account with a local password."
+msgstr "Renseignez les deux champs pour vérifier le jeton Cloudflare Access signé à chaque connexion par en-tête ; l’en-tête doit correspondre à l’e-mail de ce jeton. Laissez les deux vides pour faire confiance à l’en-tête comme avant. Une étiquette AUD erronée refuse toute connexion par en-tête : gardez donc un compte administrateur avec un mot de passe local."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"
 

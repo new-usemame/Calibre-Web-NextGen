@@ -2759,6 +2759,7 @@ def update_progress():
                             update_book_read_status(user, book_id, proposed_percentage,
                                                     shared_accepted=True,
                                                     client_at=report.client_at,
+                                                    report_received_at=report.server_at,
                                                     converted_koreader_span=converted_span)
                     except Exception:
                         log.warning("Could not mirror accepted shared place for book %s",

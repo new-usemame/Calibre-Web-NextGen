@@ -56,6 +56,22 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.82',
+    date: '2026-12-12',
+    items: [
+      {
+        title: 'Keep syncing while CWNG finds your place',
+        body: 'When a connected KOReader shares its place, CWNG can handle another sync while it finds the matching spot. If your Kobo saves a newer spot during that work, CWNG keeps it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Clearer European Portuguese messages',
+        body: 'Shelf errors describe the action that failed. Catalog links and duplicate cleanup also use clearer wording.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.81',
     date: '2026-12-11',
     items: [

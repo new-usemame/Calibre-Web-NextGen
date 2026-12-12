@@ -179,3 +179,20 @@ def test_turning_the_box_off_after_the_download_disarms_the_re_send(monkeypatch,
 
     assert _nudges(sw) == 0
     assert not _sent_for_book(sw, sw.sync(sw.checked))
+
+
+def test_an_older_page_acknowledged_after_a_retry_keeps_the_re_send(monkeypatch, placed):
+    """A page carried the re-send, then the Kobo downloaded the book again
+    before it acknowledged that page. The new download forgot the place, so
+    the acknowledgement of the older page must not clear the new re-send."""
+    sw = placed
+    _download(monkeypatch, sw)
+    assert _sent_for_book(sw, sw.sync(sw.checked))
+
+    _download(monkeypatch, sw)
+    assert _nudges(sw) == 1
+
+    # This sync acknowledges the older page. The re-send must still follow.
+    sent = _sent_locations(sw, syncs=2)
+    assert sw.exact in sent, sent
+    assert _nudges(sw) == 0

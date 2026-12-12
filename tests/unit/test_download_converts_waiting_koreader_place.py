@@ -96,6 +96,53 @@ def test_a_place_shared_before_the_kepub_existed_reaches_the_kobo_exactly(
     assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
 
 
+def _restamp_bookmark(sw, delta):
+    """Move the bookmark receipt only, as an older build stamped it."""
+    from sqlalchemy import update
+    bookmark = _shared_bookmark(sw)
+    table = ub.KoboBookmark.__table__
+    sw.session.execute(update(table).where(table.c.id == bookmark.id).values(
+        server_modified_at=bookmark.server_modified_at + delta,
+        last_modified=bookmark.last_modified))
+    sw.session.commit()
+    sw.session.expire_all()
+
+
+def test_a_place_saved_before_the_upgrade_reaches_the_kobo(monkeypatch, no_kepub):
+    """Older builds stamped the bookmark a moment after the KOReader row. The
+    first download after the upgrade must still convert that place."""
+    from datetime import timedelta
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40)
+    _restamp_bookmark(sw, timedelta(milliseconds=250))
+    before = _shared_bookmark(sw)
+    clocks = before.last_modified, before.server_modified_at
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.last_modified, after.server_modified_at) == clocks
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_a_bookmark_stamped_after_the_slack_is_not_converted(monkeypatch, no_kepub):
+    """A bookmark receipt far past the KOReader row belongs to another write."""
+    from datetime import timedelta
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40)
+    _restamp_bookmark(sw, timedelta(minutes=5))
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).location_value is None
+
+
 def test_the_newest_waiting_report_is_the_one_converted(monkeypatch, no_kepub):
     """Two readers shared a place before the KEPUB existed. The Kobo gets the
     newer one, never the older report of the other reader."""

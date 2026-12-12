@@ -526,9 +526,13 @@ def arm_download_place_nudge(device_id, book_id, *, session):
     )).first()
     if not report_wins(shared_report, _journal_place_report(own)):
         return False
+    # Re-arm a nudge an unacknowledged page already carried: that page went
+    # out before this download, so its acknowledgement must not clear it.
+    now = _now()
     session.execute(sqlite_insert(ub.KoboSharePlaceNudge.__table__).values(
-        device_id=int(device_id), book_id=int(book_id), armed_at=_now(),
-    ).on_conflict_do_nothing(index_elements=["device_id", "book_id"]))
+        device_id=int(device_id), book_id=int(book_id), armed_at=now,
+    ).on_conflict_do_update(index_elements=["device_id", "book_id"],
+                            set_={"armed_at": now}))
     return True
 
 
@@ -571,16 +575,20 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
         return False
     # The shared KOReader row identifies the winning reader and pointer.
     # The receipt links it to this bookmark, even for a percentage-only update
-    # that retained the older locator origin flag.
+    # that retained the older locator origin flag. Builds before this change
+    # stamped the bookmark a moment after the row, so allow that gap.
+    from .reading_position import _SAME_REPORT_SLACK
     winner_query = select(KOSyncProgress.device_id, KOSyncProgress.progress,
-                          KOSyncProgress.client_modified_at).where(
+                          KOSyncProgress.client_modified_at, KOSyncProgress.timestamp).where(
         KOSyncProgress.user_id == device.user_id,
         KOSyncProgress.document == str(book_id),
-        KOSyncProgress.timestamp == shared.server_modified_at,
+        KOSyncProgress.timestamp <= shared.server_modified_at,
+        KOSyncProgress.timestamp >= shared.server_modified_at - _SAME_REPORT_SLACK,
     )
     winner = session.execute(winner_query).one_or_none()
-    if (winner is None
-            or effective_clock(winner.client_modified_at, shared.server_modified_at) != shared.last_modified):
+    if winner is None or shared.last_modified not in {
+            effective_clock(winner.client_modified_at, winner.timestamp),
+            effective_clock(winner.client_modified_at, shared.server_modified_at)}:
         return False
     source = find_koreader_device(user_id=device.user_id, device_id=winner.device_id, session=session)
     if source is None:
@@ -592,7 +600,7 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
         .where(ub.Device.id == source.id, ub.Device.user_id == device.user_id,
                ub.Device.active.is_(True), ub.Device.share_place.is_(True),
                journal.book_id == int(book_id),
-               journal.server_modified_at == shared.server_modified_at,
+               journal.server_modified_at == winner.timestamp,
                journal.client_modified_at == winner.client_modified_at,
                journal.progress_percent == shared.progress_percent,
                journal.location_type == KOREADER_LOCATION_TYPE,
@@ -618,6 +626,7 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
         mark.progress_percent == shared.progress_percent,
         mark.shared_from_koreader.is_(True),
         winner_query.where(KOSyncProgress.device_id == winner.device_id,
+                           KOSyncProgress.timestamp == winner.timestamp,
                            KOSyncProgress.client_modified_at == winner.client_modified_at,
                            KOSyncProgress.progress == winner.progress).exists(),
         observation.where(journal.location_source == document).exists(),

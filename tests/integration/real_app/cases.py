@@ -488,9 +488,22 @@ def test_bulk_case_edit_keeps_lead_with_custom_author_sort(real_app, monkeypatch
                          now, now, '1.0', now, '', None, [], [])
         joint.authors = [house, alice]
         session.add(joint)
+        # A coauthor whose custom sort equals Alice's generated sort keeps it.
+        carol = db.Authors('Carol Smith', 'Smith, Alice', '')
+        swapped = db.Books('Swapped', 'Swapped', 'Smith, Alice & Smith family, Alice',
+                           now, now, '1.0', now, '', None, [], [])
+        swapped.authors = [carol, alice]
+        session.add(swapped)
+        # Two equal tokens: one is the house author's, one is Alice's.
+        shared = db.Books('Shared', 'Shared', 'Smith family, Alice & Smith family, Alice',
+                          now, now, '1.0', now, '', None, [], [])
+        shared.authors = [house, alice]
+        session.add(shared)
         session.flush()
         joint.path = f'Bob Jones/Joint ({joint.id})'
-        joint_id = joint.id
+        swapped.path = f'Carol Smith/Swapped ({swapped.id})'
+        shared.path = f'Bob Jones/Shared ({shared.id})'
+        joint_id, swapped_id, shared_id = joint.id, swapped.id, shared.id
         book_id = book.id
         book.path = f'Alice Smith/Custom Sort ({book_id})'
         book.data.append(db.Data(book_id, 'EPUB', len(original), 'Custom Sort'))
@@ -517,6 +530,8 @@ def test_bulk_case_edit_keeps_lead_with_custom_author_sort(real_app, monkeypatch
         assert edited.path.split('/')[0] == 'ALICE SMITH', edited.path
         assert [a.name for a in calibre_db.order_authors([edited])] == ['ALICE SMITH', 'Bob Baker']
         assert calibre_db.get_book(joint_id).author_sort == 'Smith family, Alice & SMITH, ALICE'
+        assert calibre_db.get_book(swapped_id).author_sort == 'Smith, Alice & SMITH, ALICE'
+        assert calibre_db.get_book(shared_id).author_sort == 'Smith family, Alice & SMITH, ALICE'
     download = client.get(f'/show/{book_id}/epub?lookup=1')
     assert download.status_code == 200 and download.data == original
 

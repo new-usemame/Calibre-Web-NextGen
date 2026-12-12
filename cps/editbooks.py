@@ -1561,6 +1561,26 @@ def select_existing_author(candidates, in_aut):
     return candidates[0]
 
 
+def _own_sort_token(parts, candidates, other_sorts):
+    """Index of the author_sort token that belongs to the edited author, or None.
+
+    candidates are the author's possible tokens, most specific first. A token
+    equal to another author's sort on the same book is theirs, one per author.
+    """
+    claimed = {}
+    for sort in other_sorts:
+        claimed[sort] = claimed.get(sort, 0) + 1
+    for candidate in candidates:
+        skip = claimed.get(candidate, 0)
+        for index, part in enumerate(parts):
+            if part.strip() == candidate:
+                if skip:
+                    skip -= 1
+                else:
+                    return index
+    return None
+
+
 def prepare_authors(authr):
     input_authors = helper.uniq([author.strip().replace(',', '|') for author in authr.split('&')])
     if input_authors == ['']:
@@ -1576,28 +1596,26 @@ def prepare_authors(authr):
         if author is None or name == author.name:
             continue
 
-        # A book's sort token may be the generated sort or the author's own
-        # custom sort. Missing the custom one leaves a stale token, and the
-        # author then loses their place in the book's author order.
-        # A custom sort can be shared by several authors (a house name); on a
-        # book where another author has it too, the token isn't this author's
-        # alone, so only the generated sort is replaced there.
+        # A book's author_sort holds one token per author. This author's token
+        # is its custom sort or, on older books, its generated sort. Missing it
+        # leaves a stale token and the author loses their place in the book's
+        # author order. Another author on the same book can hold an equal token
+        # (a shared house name, or a custom sort that matches this author's
+        # generated one); tokens those authors still need are left alone, and
+        # only one token, this author's own, is replaced.
         generated_sort = helper.get_sorted_author(author.name.replace('|', ','))
-        custom_sort = author.sort
+        candidates = [sort for sort in dict.fromkeys((author.sort, generated_sort)) if sort]
         create_objects_for_addition(author, name, 'author')
         books = calibre_db.session.query(db.Books).filter(
             db.Books.authors.any(db.Authors.id == author.id)).all()
         for book in books:
             if book.author_sort:
-                old_sorts = {generated_sort}
-                if custom_sort and not any(other is not None and other.id != author.id
-                                           and other.sort == custom_sort for other in book.authors):
-                    old_sorts.add(custom_sort)
                 parts = book.author_sort.split('&')
-                book.author_sort = '&'.join(
-                    part.replace(part.strip(), author.sort, 1) if part.strip() in old_sorts else part
-                    for part in parts
-                )
+                index = _own_sort_token(parts, candidates, [
+                    other.sort for other in book.authors if other is not None and other.id != author.id])
+                if index is not None:
+                    parts[index] = parts[index].replace(parts[index].strip(), author.sort, 1)
+                    book.author_sort = '&'.join(parts)
         # Paths belong to individual books. An author folder can contain books
         # by a different author whose name sanitizes to the same directory.
         # Only the caller editing a book may move that book's files.

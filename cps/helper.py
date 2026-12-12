@@ -734,6 +734,8 @@ def get_valid_filename(value, replace_whitespace=True, chars=128):
         value = re.sub(r'[*+:\\"/<>?]+', '_', value, flags=re.U)
         value = re.sub(r'[|]+', ',', value, flags=re.U)
     value = strip_whitespaces(value.encode('utf-8')[:chars].decode('utf-8', errors='ignore'))
+    if value[-1:] == '.':
+        value = value[:-1] + '_'
     if not value:
         raise ValueError("Filename cannot be empty")
     return value
@@ -1532,7 +1534,7 @@ def delete_book_file(book, calibrepath, book_format=None):
                 authorpath = os.path.join(calibrepath, os.path.split(book.path)[0])
                 if not os.listdir(authorpath):
                     try:
-                        shutil.rmtree(authorpath)
+                        os.rmdir(authorpath)
                     except (IOError, OSError) as ex:
                         log.error("Deleting authorpath for book %s failed: %s", book.id, ex)
                 return True, None
@@ -1782,7 +1784,7 @@ def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, 
             # Try to remove old author directory if empty
             if os.path.exists(os.path.split(path)[0]) and not os.listdir(os.path.split(path)[0]):
                 try:
-                    shutil.rmtree(os.path.split(path)[0])
+                    os.rmdir(os.path.split(path)[0])
                 except (IOError, OSError) as ex:
                     log.error("Deleting authorpath for book %s failed: %s", localbook.id, ex)
         

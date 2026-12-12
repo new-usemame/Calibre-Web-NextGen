@@ -1579,13 +1579,20 @@ def prepare_authors(authr):
         # A book's sort token may be the generated sort or the author's own
         # custom sort. Missing the custom one leaves a stale token, and the
         # author then loses their place in the book's author order.
-        old_sorts = {helper.get_sorted_author(author.name.replace('|', ',')), author.sort}
-        old_sorts.discard(None)
+        # A custom sort can be shared by several authors (a house name); on a
+        # book where another author has it too, the token isn't this author's
+        # alone, so only the generated sort is replaced there.
+        generated_sort = helper.get_sorted_author(author.name.replace('|', ','))
+        custom_sort = author.sort
         create_objects_for_addition(author, name, 'author')
         books = calibre_db.session.query(db.Books).filter(
             db.Books.authors.any(db.Authors.id == author.id)).all()
         for book in books:
             if book.author_sort:
+                old_sorts = {generated_sort}
+                if custom_sort and not any(other is not None and other.id != author.id
+                                           and other.sort == custom_sort for other in book.authors):
+                    old_sorts.add(custom_sort)
                 parts = book.author_sort.split('&')
                 book.author_sort = '&'.join(
                     part.replace(part.strip(), author.sort, 1) if part.strip() in old_sorts else part

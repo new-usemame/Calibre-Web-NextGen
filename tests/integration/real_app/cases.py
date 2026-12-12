@@ -481,7 +481,16 @@ def test_bulk_case_edit_keeps_lead_with_custom_author_sort(real_app, monkeypatch
                         now, now, '1.0', now, '', None, [], [])
         book.authors = [alice, bob]
         session.add(book)
+        # A coauthor sharing Alice's custom sort keeps that token on a book
+        # that isn't edited; only Alice's own generated token changes there.
+        house = db.Authors('Bob Jones', 'Smith family, Alice', '')
+        joint = db.Books('Joint', 'Joint', 'Smith family, Alice & Smith, Alice',
+                         now, now, '1.0', now, '', None, [], [])
+        joint.authors = [house, alice]
+        session.add(joint)
         session.flush()
+        joint.path = f'Bob Jones/Joint ({joint.id})'
+        joint_id = joint.id
         book_id = book.id
         book.path = f'Alice Smith/Custom Sort ({book_id})'
         book.data.append(db.Data(book_id, 'EPUB', len(original), 'Custom Sort'))
@@ -507,6 +516,7 @@ def test_bulk_case_edit_keeps_lead_with_custom_author_sort(real_app, monkeypatch
         edited = calibre_db.get_book(book_id)
         assert edited.path.split('/')[0] == 'ALICE SMITH', edited.path
         assert [a.name for a in calibre_db.order_authors([edited])] == ['ALICE SMITH', 'Bob Baker']
+        assert calibre_db.get_book(joint_id).author_sort == 'Smith family, Alice & SMITH, ALICE'
     download = client.get(f'/show/{book_id}/epub?lookup=1')
     assert download.status_code == 200 and download.data == original
 

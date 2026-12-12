@@ -2875,8 +2875,15 @@ class CalibreDB:
             # catalog. Once it has closed, a new connection has no calibre
             # schema and this fails harmlessly instead of opening the path.
             with engine.connect() as connection:
-                busy, _log_frames, _copied = connection.exec_driver_sql(
-                    "PRAGMA calibre.wal_checkpoint(TRUNCATE)").one()
+                # TRUNCATE waits for other programs' readers. Under gevent that
+                # wait blocks every request, so keep it short.
+                previous = connection.exec_driver_sql("PRAGMA busy_timeout").scalar()
+                connection.exec_driver_sql("PRAGMA busy_timeout = 1000")
+                try:
+                    busy, _log_frames, _copied = connection.exec_driver_sql(
+                        "PRAGMA calibre.wal_checkpoint(TRUNCATE)").one()
+                finally:
+                    connection.exec_driver_sql(f"PRAGMA busy_timeout = {int(previous)}")
             if busy:
                 log.warning("Could not empty the metadata.db write-ahead log before closing it: "
                             "another connection is using the library")

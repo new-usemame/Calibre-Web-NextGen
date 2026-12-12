@@ -211,3 +211,19 @@ def test_stopping_after_an_unnoticed_sync_leaves_the_synced_library_intact(libra
     finally:
         fresh.close()
 
+
+
+def test_closing_does_not_wait_long_for_another_program_reading_the_library(library):
+    """The checkpoint waits for readers; the server must not stall on one."""
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited'"))
+    cdb.session.commit()
+    reader = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    reader.execute("BEGIN")
+    reader.execute("SELECT count(*) FROM books").fetchone()
+    try:
+        started = time.monotonic()
+        db.CalibreDB.dispose()
+        assert time.monotonic() - started < 3
+    finally:
+        reader.close()

@@ -1145,9 +1145,12 @@ def _commit_complete_render(*, state, body, digest, annotation_count, device_id=
 
 
 def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
-                      device_id, log, reason, force_authoritative=False):
+                      device_id, log, reason, force_authoritative=False,
+                      expected=False, download_identity=None):
     rows, query_reason = _emergency_rows(user_id, book_id, page_limit)
     if query_reason is not None:
+        if download_identity is not None:
+            return None
         # A failed query supplies no evidence that the visible set is empty.
         # Replaying our own last complete response is the only non-wiping 200.
         _log_degraded(
@@ -1197,11 +1200,26 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
     if state_reason is not None:
         reasons.append(state_reason)
     if state is None:
+        if download_identity is not None:
+            _safe_rollback()
+            return None
         etag = _transient_etag(
             user_id, book_id, normalized_content_id, digest,
         )
     else:
         try:
+            if download_identity is not None:
+                from cps.services.kobo_post_download_restore import (
+                    mark_annotation_set_proven,
+                )
+
+                # The proof and its last-served validator share one commit.
+                # A newer download must invalidate both before anything is sent.
+                if not mark_annotation_set_proven(
+                    device_id, book_id, download_identity, log, commit=False,
+                ):
+                    _safe_rollback()
+                    return None
             etag = _commit_complete_render(
                 state=state, body=body, digest=digest,
                 annotation_count=len(rows), device_id=device_id,
@@ -1209,16 +1227,25 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
         except Exception as error:
             _safe_rollback()
             reasons.append(_failure_reason("book_state_commit", error))
+            if download_identity is not None:
+                _log_degraded(
+                    log, user_id=user_id, book_id=book_id,
+                    visible_count=len(rows), reasons=reasons,
+                )
+                return None
             # The complete live body is newer evidence than any stored
             # snapshot. Persistence failure may degrade durability, but must
             # never replace known-complete live membership with an older set.
             etag = _transient_etag(
                 user_id, book_id, normalized_content_id, digest,
             )
-    _log_degraded(
-        log, user_id=user_id, book_id=book_id,
-        visible_count=len(rows), reasons=reasons,
-    )
+    # ``expected``: the caller chose this render on purpose (store proxy off),
+    # so the reason alone is not a degradation; any failure reason still logs.
+    if not (expected and len(reasons) == 1):
+        _log_degraded(
+            log, user_id=user_id, book_id=book_id,
+            visible_count=len(rows), reasons=reasons,
+        )
     return body, etag
 
 
@@ -1480,8 +1507,13 @@ def render_owned_annotations(*, user_id, book_id, entitlement_id, page_limit,
 
 
 def render_authoritative_complete_set(*, user_id, book_id, entitlement_id,
-                                      page_limit, device_id, log, reason):
-    """Rebuild or replay known authority; ``None`` requests terminal 503."""
+                                      page_limit, device_id, log, reason,
+                                      expected=False, download_identity=None):
+    """Render known authority, or atomically record the checked download's proof.
+
+    A guarded download can use only a freshly rendered, committed set.
+    ``None`` requests terminal 503.
+    """
     return _emergency_render(
         user_id=user_id,
         book_id=book_id,
@@ -1491,4 +1523,6 @@ def render_authoritative_complete_set(*, user_id, book_id, entitlement_id,
         log=log,
         reason=reason,
         force_authoritative=True,
+        expected=expected,
+        download_identity=download_identity,
     )

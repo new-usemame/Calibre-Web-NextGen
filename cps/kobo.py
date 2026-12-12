@@ -586,6 +586,11 @@ def _acknowledge_pending_page(
             live_fingerprints,
             live_change_bases,
             payload_schema_version,
+            new_after_cursor_book_ids={
+                int(book_id) for book_id, values in live_rows.items()
+                if values.get("new_after_cursor")
+            },
+            pending_page_created_at=page.created_at,
         )
         kobo_sync_status.add_synced_books_batch(
             confirmation.get("synced_books", []),
@@ -2261,6 +2266,11 @@ def HandleSyncRequest():
         sync_token.books_last_modified
     )  # needed for sync selected shelfs only
     new_books_last_created = sync_token.books_last_created  # needed to distinguish between new and changed entitlement
+    # The newest book this Kobo knew of when it made this request. A book created
+    # after it, from a Kobo whose cursor was not reset, cannot have reached the
+    # Kobo before (#3035).
+    request_books_last_created = sync_token.book_creation_cursor
+    new_after_cursor_book_ids = set()
     new_reading_state_last_modified = sync_token.reading_state_last_modified
 
     # Preserve the incoming archive field as the outgoing floor so an empty
@@ -2956,6 +2966,10 @@ def HandleSyncRequest():
                         )
                 if book.Books.id not in prior_entitlement_fingerprints:
                     sync_results.append({"NewEntitlement": entitlement})
+                    if (requesting_device_id and ts_created is not None
+                            and request_books_last_created is not None
+                            and ts_created > request_books_last_created):
+                        new_after_cursor_book_ids.add(book.Books.id)
                 elif metadata_only:
                     metadata = entitlement["BookMetadata"]
                     metadata["ContributorRoles"] = [
@@ -3670,6 +3684,7 @@ def HandleSyncRequest():
                     "change_basis": entitlement_change_basis_updates.get(
                         book_id,
                     ),
+                    "new_after_cursor": book_id in new_after_cursor_book_ids,
                 }
                 for book_id, fingerprint
                 in entitlement_fingerprint_updates.items()

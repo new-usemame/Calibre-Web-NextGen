@@ -4345,6 +4345,10 @@ def test_existing_entitlement_ledgers_receive_additive_provenance_and_classifica
             }
             assert {"payload_schema_version", "change_basis"} <= set(columns)
             assert str(columns["change_basis"]["type"]) == "TEXT"
+        assert "new_after_cursor_at" in {
+            column["name"] for column in sa_inspect(engine).get_columns(
+                "kobo_device_book_entitlement")
+        }
 
         seed_columns = {
             column["name"]: column
@@ -6595,3 +6599,43 @@ def test_upgrade_counts_only_the_accounts_own_records_of_delivery(
         f"{origin}/{record}: first {_brief(first)}, "
         f"tokenless {_brief(tokenless)}"
     )
+
+
+def test_delivery_stamps_only_a_book_created_after_the_kobos_own_cursor(sync_harness):
+    """#3035: the first sync (cursor reset) cannot show the Kobo never held its
+    books; a later sync that delivers a book created after the newest book the
+    Kobo's token knew of can, and the stamp is written once."""
+    from cps import db, ub
+
+    first = sync_harness.sync()
+    assert len(_entitlements(first)) == 1
+    session = sync_harness.session
+
+    def stamp(book_id):
+        return session.query(ub.KoboDeviceBookEntitlement.new_after_cursor_at).filter_by(
+            device_id=sync_harness.device.id, book_id=book_id,
+        ).scalar()
+
+    assert stamp(sync_harness.book.id) is None  # delivered at the first sync
+
+    created = datetime(2026, 9, 5, 8, 0, 0)
+    newer = db.Books(
+        "Newer Book", "Newer Book", "Author", created, db.Books.DEFAULT_PUBDATE,
+        "1.0", created, "newer-book", 0, [], [],
+    )
+    session.add(newer)
+    session.flush()
+    newer.uuid = "00000000-0000-0000-0000-000000003035"
+    session.add(db.Data(newer.id, "EPUB", 1_000, "newer-book"))
+    session.commit()
+
+    second = sync_harness.sync(first.headers[sync_harness.token_header])
+    assert len(_entitlements(second)) == 1
+    assert stamp(newer.id) is not None
+    assert stamp(sync_harness.book.id) is None
+
+    first_stamp = stamp(newer.id)
+    newer.last_modified = created + timedelta(days=1)  # a later change re-sends it
+    session.commit()
+    sync_harness.sync(second.headers[sync_harness.token_header])
+    assert stamp(newer.id) == first_stamp  # never moved by a later delivery

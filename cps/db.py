@@ -1634,7 +1634,7 @@ class CalibreDB:
             elif conn.execute(text("PRAGMA calibre.journal_mode")).scalar() == "wal":
                 # Last, because switching to WAL changes data_version too.
                 cls._catalog_data_version = conn.execute(text("PRAGMA calibre.data_version")).scalar()
-                cls._catalog_handle = (conn.connection.dbapi_connection, dbpath + "-wal")
+                cls._catalog_handle = (conn.connection.dbapi_connection, os.path.realpath(dbpath) + "-wal")
 
             try:
                 st = os.stat(dbpath)

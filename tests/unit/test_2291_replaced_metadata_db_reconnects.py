@@ -21,6 +21,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
@@ -77,6 +78,22 @@ def _next_request(cdb, app_db):
     return reconnected
 
 
+@contextmanager
+def _custom_columns_kept():
+    """Closing a library drops every custom column, also those other tests mapped
+    onto ``Books`` for good. Without their tables, deleting a book fails there."""
+    tables = [t for t in db.Base.metadata.sorted_tables if "custom_column_" in t.key]
+    classes = dict(db.cc_classes)
+    attributes = {k: v for k, v in vars(db.Books).items() if k.startswith("custom_column_")}
+    yield
+    for table in tables:
+        if table.key not in db.Base.metadata.tables:
+            db.Base.metadata._add_table(table.name, table.schema, table)
+    db.cc_classes.update(classes)
+    for name, value in attributes.items():
+        setattr(db.Books, name, value)
+
+
 @pytest.fixture
 def library(tmp_path, monkeypatch):
     monkeypatch.delenv("DESKTOP_COMPAT_MODE", raising=False)
@@ -89,10 +106,11 @@ def library(tmp_path, monkeypatch):
     sqlite3.connect(app_db).close()
     db.CalibreDB.config = SimpleNamespace(config_calibre_dir=str(lib), db_configured=False,
                                           invalidate=lambda *a: None)
-    db.CalibreDB.setup_db(str(lib), app_db)
-    cdb = db.CalibreDB(expire_on_commit=False, init=True)
-    yield str(lib), app_db, cdb
-    db.CalibreDB.dispose()
+    with _custom_columns_kept():
+        db.CalibreDB.setup_db(str(lib), app_db)
+        cdb = db.CalibreDB(expire_on_commit=False, init=True)
+        yield str(lib), app_db, cdb
+        db.CalibreDB.dispose()
     if db.CalibreDB.engine is not None:
         db.CalibreDB.engine.dispose()
     for name, value in saved.items():
@@ -171,6 +189,26 @@ def test_the_same_file_under_a_new_inode_number_does_not_reconnect(library):
 
     assert _next_request(cdb, app_db) is False
     assert db.CalibreDB.engine is engine
+
+
+def test_a_sync_behind_a_linked_metadata_db_is_not_overwritten_either(library, tmp_path):
+    """SQLite keeps the WAL beside the file the link points to."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    store = tmp_path / "store"
+    store.mkdir()
+    db.CalibreDB.dispose()
+    os.replace(live, store / "metadata.db")
+    os.symlink(store / "metadata.db", live)
+    db.CalibreDB.setup_db(folder, app_db)
+    cdb.ensure_session()
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old edit'"))
+    cdb.session.commit()
+    _next_request(cdb, app_db)
+
+    _sync_over(str(store), ["Synced Book"])
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
 
 
 def test_a_synced_library_is_not_overwritten_by_the_old_files_journal(library):

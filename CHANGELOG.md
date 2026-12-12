@@ -16,6 +16,14 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.82] - 2026-12-12
+
+### Fixed
+
+- **A newer Kobo bookmark survives a KOReader sync that is still processing.** CWNG converts shared KOReader positions before saving and preserves a newer Kobo bookmark that arrives during conversion.
+
+- **European Portuguese shelf messages now identify the action that failed.** Catalog links and duplicate cleanup also use clearer wording.
+
 ## [v4.1.81] - 2026-12-11
 
 ### Changed

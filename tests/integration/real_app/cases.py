@@ -536,6 +536,73 @@ def test_bulk_case_edit_keeps_lead_with_custom_author_sort(real_app, monkeypatch
     assert download.status_code == 200 and download.data == original
 
 
+def test_bulk_title_edit_whose_save_fails_leaves_the_book_readable(real_app, monkeypatch):
+    # #3135: the files moved, the save failed and rolled the folder back in the
+    # catalog, and the book could no longer be opened.
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+    from cps import calibre_db, constants, db
+
+    library = Path(real_app.config['CWA_TEST_ROOT']) / 'library'
+    fixtures = Path(__file__).resolve().parents[2] / 'fixtures' / 'sample_books'
+    monkeypatch.setattr(constants, 'CWA_METADATA_CHANGE_LOGS_DIR', str(library.parent / 'edits'))
+    original = (fixtures / 'test_minimal_valid.epub').read_bytes()
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        session = calibre_db.session
+        author = db.Authors('Dana Reed', 'Reed, Dana', '')
+        now = datetime.now(timezone.utc)
+        book = db.Books('Locked Out', 'Locked Out', 'Reed, Dana', now, now, '1.0', now, '', None, [], [])
+        book.authors = [author]
+        session.add(book)
+        session.flush()
+        book_id = book.id
+        book.path = f'Dana Reed/Locked Out ({book_id})'
+        book.data.append(db.Data(book_id, 'EPUB', len(original), 'Locked Out - Dana Reed'))
+        file = library / book.path / 'Locked Out - Dana Reed.epub'
+        file.parent.mkdir(parents=True)
+        file.write_bytes(original)
+        session.commit()
+
+    client = real_app.test_client()
+    token = client.get('/api/v1/auth/csrf').get_json()['csrf_token']
+    assert client.post('/api/v1/auth/login', json={
+        'username': 'admin', 'password': 'admin123',
+    }, headers={'X-CSRFToken': token}).status_code == 200
+    headers = {'X-CSRFToken': client.get('/api/v1/auth/csrf').get_json()['csrf_token']}
+
+    from cps import editbooks
+    real_commit = Session.commit
+    real_mark = editbooks.helper.mark_book_modified
+    armed, failures = [], []
+
+    def mark_book_modified(*args, **kwargs):
+        armed.append(True)  # the bulk edit marks the book just before saving it
+        return real_mark(*args, **kwargs)
+
+    def commit(self):
+        if armed and not failures:
+            failures.append(True)
+            raise OperationalError('COMMIT', {}, Exception('database is locked'))
+        return real_commit(self)
+
+    monkeypatch.setattr(editbooks.helper, 'mark_book_modified', mark_book_modified)
+    monkeypatch.setattr(Session, 'commit', commit)
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': [book_id], 'title': 'Unlocked',
+    }, headers=headers)
+    monkeypatch.setattr(Session, 'commit', real_commit)
+    assert failures, 'the save never failed, so the test did not exercise the rollback'
+    assert not response.get_json(force=True)['success']
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        assert calibre_db.get_book(book_id).path == f'Dana Reed/Locked Out ({book_id})'
+    download = client.get(f'/show/{book_id}/epub?lookup=1')
+    assert download.status_code == 200 and download.data == original
+
+
 def test_classic_sidebar_library_opens_the_classic_listing(real_app, monkeypatch):
     from bs4 import BeautifulSoup
 

@@ -442,14 +442,14 @@ def edit_selected_books():
 
             helper.mark_book_modified(book, set_dirty=metadata_changed, metadata_only=True)
             try:
-                calibre_db.session.commit()
+                with helper.files_follow_rollback(book):
+                    calibre_db.session.commit()
             except (OperationalError, IntegrityError, StaleDataError) as e:
-                calibre_db.session.rollback()
                 log.error_or_exception("Database error: {}".format(e))
                 failed_books.append({
                     'book_id': resolved_book_id,
                     'stage': 'commit',
-                    'files_may_be_inconsistent': update_path,
+                    'files_may_be_inconsistent': not getattr(e, 'files_restored', False),
                 })
                 continue
 
@@ -1163,9 +1163,9 @@ def table_xchange_author_title():
             if modify_date:
                 helper.mark_book_modified(book)
             try:
-                calibre_db.session.commit()
+                with helper.files_follow_rollback(book):
+                    calibre_db.session.commit()
             except (OperationalError, IntegrityError, StaleDataError) as e:
-                calibre_db.session.rollback()
                 log.error_or_exception("Database error: {}".format(e))
                 return json.dumps({'success': False})
 
@@ -1173,6 +1173,31 @@ def table_xchange_author_title():
                 gdriveutils.updateGdriveCalibreFromLocal()
         return json.dumps({'success': True})
     return ""
+
+
+def _commit_edited_book(book, request_start):
+    try:
+        with metadata_db_write_lock():
+            calibre_db.session.merge(book)
+            calibre_db.session.commit()
+        log.debug("[edit_book] db commit ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
+    except InvalidRequestError as e:
+        # Recover from closed/invalid transaction by recreating the session and retrying once
+        log.warning("Edit book transaction invalid, retrying commit: %s", e)
+        try:
+            calibre_db.session.rollback()
+        except Exception:
+            pass
+        try:
+            calibre_db.session.close()
+        except Exception:
+            pass
+        calibre_db.session = None
+        calibre_db.ensure_session()
+        with metadata_db_write_lock():
+            calibre_db.session.merge(book)
+            calibre_db.session.commit()
+        log.debug("[edit_book] db commit retry ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
 
 
 def do_edit_book(book_id, upload_formats=None):
@@ -1328,28 +1353,8 @@ def do_edit_book(book_id, upload_formats=None):
         # subprocess so concurrent imports cannot poison the commit
         # with apsw.BusyError on filesystems with unreliable POSIX
         # locks (mergerfs, SMB, NFS). See fork issue #192.
-        try:
-            with metadata_db_write_lock():
-                calibre_db.session.merge(book)
-                calibre_db.session.commit()
-            log.debug("[edit_book] db commit ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
-        except InvalidRequestError as e:
-            # Recover from closed/invalid transaction by recreating the session and retrying once
-            log.warning("Edit book transaction invalid, retrying commit: %s", e)
-            try:
-                calibre_db.session.rollback()
-            except Exception:
-                pass
-            try:
-                calibre_db.session.close()
-            except Exception:
-                pass
-            calibre_db.session = None
-            calibre_db.ensure_session()
-            with metadata_db_write_lock():
-                calibre_db.session.merge(book)
-                calibre_db.session.commit()
-            log.debug("[edit_book] db commit retry ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
+        with helper.files_follow_rollback(book):
+            _commit_edited_book(book, request_start)
 
         if cover_stage is not None:
             published, publish_error = cover_stage.publish()
@@ -3154,7 +3159,7 @@ def reload_metadata_from_disk(book_id):
         if updated:
             # Only the COMMIT takes the writers' lock — single-commit
             # duration per the lock's contract.
-            with metadata_db_write_lock():
+            with helper.files_follow_rollback(book), metadata_db_write_lock():
                 helper.mark_book_modified(book, set_dirty=False)
                 calibre_db.session.commit()
             log.info("Reloaded metadata for book %d from disk (fields: %s)",

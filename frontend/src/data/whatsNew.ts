@@ -56,6 +56,17 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.82',
+    date: '2026-12-12',
+    items: [
+      {
+        title: 'Keep syncing while CWNG finds your place',
+        body: 'Sharing your reading position from KOReader no longer stalls the library when another sync arrives while CWNG reads the book.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.81',
     date: '2026-12-11',
     items: [

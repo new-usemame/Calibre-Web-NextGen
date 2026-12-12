@@ -3,8 +3,8 @@
 For Portainer CE/BE on any host. The cleanest path is a **Stack** (Portainer's name for a
 docker-compose file you manage in the web UI).
 
-**Your books, users, settings and Read checkmarks live in the volumes you bind into the
-container, not in the image, so switching keeps everything and is reversible.**
+If switching from CWA, stop the stack and back up its mounted volumes first. See
+[Returning to CWA](../../README.md#returning-to-cwa).
 
 > **Needs hardware verification:** these Portainer labels and steps are docs-verified, but we do not
 > yet have a real Portainer walkthrough or screenshots. Please use the help links below if your screen differs.

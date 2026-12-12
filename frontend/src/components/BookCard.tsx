@@ -1,12 +1,13 @@
 import { memo } from 'react';
 import { BookOpen, BookCheck, BookPlus, Check, EyeOff, List, X, Star } from 'lucide-react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { BookCover } from './BookCover';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
 import { formatAuthors } from '../lib/authors';
 import { formatCustomColumnDate } from '../lib/customColumnDisplay';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import styles from './BookCard.module.css';
 import { Spinner } from './Spinner';
 import { BookCardActions } from './BookCardActions';
@@ -69,6 +70,22 @@ interface BookCardProps {
  *  the classic grid's three: an SPA phone card is ~80px wide, and a third
  *  stacked tag would cover most of the art. The +N tag names the rest. */
 const MAX_SHELF_TAGS = 2;
+
+function CoverReadButton({ target }: { target: string }) {
+  const t = useT();
+  const [, navigate] = useLocation();
+  const touchInput = useMediaQuery('(hover: none), (pointer: coarse), (any-pointer: coarse)');
+  // A touch can reveal and activate an overlay in the same tap, even when
+  // the primary pointer is a mouse. The cover menu still offers Read now.
+  if (touchInput) return null;
+  const label = t('Read now');
+  return (
+    <button type="button" className={styles.coverRead} aria-label={label} title={label}
+      onClick={() => navigate(target)}>
+      <BookOpen size={18} aria-hidden="true" focusable={false} />
+    </button>
+  );
+}
 
 /** Format a Calibre series_index (a float, e.g. 1.0, 2.5) for display: whole
  *  numbers show as "1", fractional as "2.5". Returns null when there's nothing
@@ -308,8 +325,8 @@ function BookCardInner({
   }
 
   // The cover, title and author open the book; the series line keeps its own
-  // sibling destination. A single sibling disclosure lives inside the cover's
-  // aspect-ratio area, with its portaled panel outside a clipped book rail.
+  // sibling destination. The cover actions live inside the cover's aspect-ratio
+  // area, with the disclosure panel portaled outside a clipped book rail.
   const hasAddAction = membership === 'unowned' && !!onAddToLibrary;
 
   return (
@@ -333,6 +350,7 @@ function BookCardInner({
       {coverActions && <div className={styles.coverActions}>
         <BookCardActions book={book} readTarget={readTarget} quickEdit={quickEdit}
           onRemove={onRemove} removeLabel={removeLabel} shelfNames={shelves.map(shelf => shelf.name)} />
+        {readTarget && <CoverReadButton target={readTarget} />}
       </div>}
       {onRemove && !coverActions && (
         <button

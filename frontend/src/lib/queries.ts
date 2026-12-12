@@ -1187,6 +1187,7 @@ export interface SecurityOauthGeneric {
   // Group-based access control (#494/#495).
   group_claim: string; require_group: boolean; allowed_groups: string;
   default_roles: Record<string, boolean>;
+  default_roles_managed: boolean;
 }
 export interface SecurityConfig {
   login_type: number;

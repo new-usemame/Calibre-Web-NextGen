@@ -2226,19 +2226,22 @@ class CalibreDB:
                                         allow_show_global=allow_show_global,
                                         allow_public_shelf_books=allow_public_shelf_books,
                                         extra_filter=extra_filter))
+        discover_series = kwargs.get('discover_series', False)
+        if discover_series:
+            from .services import discover_source
+            query = discover_source.prefer_next_volume(query)
         entries = list()
         pagination = list()
         try:
-            if database == Books:
-                total_count = query.with_entities(Books.id).distinct().count()
-            else:
-                total_count = query.count()
-            pagination = Pagination(page, pagesize, total_count)
+            if not discover_series:
+                total_count = (query.with_entities(Books.id).distinct().count()
+                               if database == Books else query.count())
+                pagination = Pagination(page, pagesize, total_count)
             if ids_only:
                 entries = [row[0] for row in query.with_entities(database.id).distinct()
                            .order_by(*order).offset(off).limit(pagesize).all()]
-                return entries, false(), pagination
-            entries = query.order_by(*order).offset(off).limit(pagesize).all()
+            else:
+                entries = query.order_by(*order).offset(off).limit(pagesize).all()
         except Exception as ex:
             log.error_or_exception(ex)
             # Selection is an all-or-nothing operation. Returning the empty
@@ -2251,6 +2254,11 @@ class CalibreDB:
                           str(ex.orig) == 'user-defined function raised exception')
             if ids_only or udf_failed:
                 raise
+        if discover_series:
+            # Discover returns one sample. Avoid ranking the same series again to count it.
+            pagination = Pagination(page, pagesize, len(entries))
+        if ids_only:
+            return entries, false(), pagination
         # display authors in right order
         entries = self.order_authors(entries, True, join_archive_read)
         return entries, randm, pagination

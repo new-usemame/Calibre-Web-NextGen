@@ -11,7 +11,7 @@ import { Button } from '../components/Button';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { apiPost, type Book, type AdvancedSearchParams, type Me, type SearchCustomColumn } from '../lib/api';
-import { advancedSearchFromQuery, advancedSearchToQuery } from '../lib/advancedSearchUrl';
+import { advancedSearchFromQuery, advancedSearchToQuery, MAX_SHELF_COUNT } from '../lib/advancedSearchUrl';
 import { SPA_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
 import styles from './AdvancedSearch.module.css';
@@ -21,6 +21,7 @@ import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 
 type ReadStatus = 'all' | 'read' | 'unread' | 'in_progress' | 'did_not_finish' | 'on_hold';
+type ShelfCountOperator = NonNullable<AdvancedSearchParams['shelf_count']>['operator'];
 
 interface FormState {
   title: string;
@@ -40,6 +41,8 @@ interface FormState {
   exclude_language: (string | number)[];
   include_extension: string[];
   exclude_extension: string[];
+  shelfCountOperator: ShelfCountOperator;
+  shelfCount: string;
   custom: Record<string, string>;
 }
 
@@ -48,6 +51,7 @@ const EMPTY: FormState = {
   read_status: 'all', publishstart: '', publishend: '', rating_low: '', rating_high: '',
   include_tag: [], exclude_tag: [], include_serie: [], exclude_serie: [],
   include_language: [], exclude_language: [], include_extension: [], exclude_extension: [],
+  shelfCountOperator: 'exactly', shelfCount: '',
   custom: {},
 };
 
@@ -77,16 +81,26 @@ function currentQuery(): string {
 }
 
 function formFrom(params: AdvancedSearchParams | null): FormState {
-  return params ? { ...EMPTY, ...params, custom: { ...params.custom } } as FormState : EMPTY;
+  if (!params) return EMPTY;
+  const { shelf_count, ...criteria } = params;
+  return {
+    ...EMPTY, ...criteria, custom: { ...params.custom },
+    shelfCountOperator: shelf_count?.operator ?? 'exactly',
+    shelfCount: shelf_count ? String(shelf_count.count) : '',
+  };
 }
 
 /** The submitted criteria: custom-column fields left blank are dropped, and
  *  the key is omitted entirely when none is set, so a search that never
  *  touched a custom column posts (and saves as a default view) as before. */
 function toParams(form: FormState): AdvancedSearchParams {
-  const { custom, ...rest } = form;
+  const { custom, shelfCount, shelfCountOperator, ...rest } = form;
   const set = Object.fromEntries(Object.entries(custom).filter(([, v]) => v.trim() !== ''));
-  return Object.keys(set).length ? { ...rest, custom: set } : rest;
+  return {
+    ...rest,
+    ...(Object.keys(set).length ? { custom: set } : {}),
+    ...(shelfCount !== '' ? { shelf_count: { operator: shelfCountOperator, count: Number(shelfCount) } } : {}),
+  };
 }
 
 export function AdvancedSearch() {
@@ -287,6 +301,21 @@ export function AdvancedSearch() {
           <Field label={t('Formats — exclude')}>
             <MultiSelect options={formatOptions} value={form.exclude_extension}
               onChange={(v) => set('exclude_extension', v.map(String))} placeholder={t('None')} />
+          </Field>
+
+          <Field label={t('Regular shelf count')}>
+            <div className={styles.rangeRow}>
+              <select className={styles.input} value={form.shelfCountOperator}
+                aria-label={t('Compare shelf count')}
+                onChange={(e) => set('shelfCountOperator', e.target.value as ShelfCountOperator)}>
+                <option value="exactly">{t('Exactly')}</option>
+                <option value="at_least">{t('At least')}</option>
+                <option value="at_most">{t('At most')}</option>
+              </select>
+              <input type="number" min={0} max={MAX_SHELF_COUNT} step={1} inputMode="numeric"
+                className={styles.input} value={form.shelfCount} aria-label={t('Number of shelves')}
+                onChange={(e) => set('shelfCount', e.target.value)} />
+            </div>
           </Field>
 
           {(options?.custom_columns ?? []).map((column) => (

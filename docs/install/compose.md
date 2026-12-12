@@ -1,8 +1,7 @@
 # Install / switch with `docker compose` (command line)
 
-The baseline path, on any machine with Docker installed. **Your books, users, settings and
-Read checkmarks live in the volumes you mount, not in the image, so switching keeps
-everything and is reversible.**
+The baseline path, on any machine with Docker installed. If switching from CWA, stop it
+and back up its mounted volumes first. See [Returning to CWA](../../README.md#returning-to-cwa).
 
 ## Fresh install
 
@@ -42,8 +41,8 @@ docker compose pull
 docker compose up -d
 ```
 
-Your library, users and Read checkmarks carry over untouched. To roll back, change the image
-line back and run the same two commands.
+Your library, users and Read checkmarks carry over. NextGen migrates the mounted databases
+on startup. Follow [Returning to CWA](../../README.md#returning-to-cwa) to restore your backup.
 
 ## Updating later
 

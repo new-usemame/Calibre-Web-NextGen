@@ -2881,6 +2881,10 @@ msgid "Read {title}"
 msgstr "閱讀 {title}"
 
 #: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Standard (username / password)"
 msgstr "標準（用戶名 / 密碼）"
 
@@ -3040,8 +3044,9 @@ msgstr "將書籍加入此書庫"
 msgid "Added book {book} to {name}."
 msgstr "已將書籍 {book} 加入 {name}。"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr "瀏覽全域書庫"
 
@@ -4378,6 +4383,10 @@ msgstr "版本"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
 msgstr "返回到新介面"
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -6082,6 +6091,18 @@ msgstr "已複製到剪貼簿。"
 msgid "Could not copy the selected text."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "複製 UUID"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr "複製連結"
@@ -6660,6 +6681,10 @@ msgstr "已儲存預設書庫篩選。"
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "新 OAuth 使用者的預設角色："
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -7925,6 +7950,14 @@ msgid "Kobo sync is not enabled on this server."
 msgstr "此伺服器未啟用 Kobo 同步。"
 
 #: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Kobo sync on"
 msgstr "Kobo 同步已開啟"
 
@@ -8320,6 +8353,30 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "最低評分"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -11928,7 +11985,7 @@ msgstr "{done} / {total}"
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field}（以逗號分隔）"
@@ -12955,6 +13012,15 @@ msgstr ""
 
 #: cps/api/magicshelves.py
 msgid "visible must be a boolean"
+msgstr ""
+
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
 msgstr ""
 
 #: cps/progress_syncing/protocols/kosync.py
@@ -17681,20 +17747,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "UUID 已複製到剪貼簿"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "無法複製 UUID"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "複製 UUID"
 
 #: cps/templates/detail.html
 msgid "File sizes"

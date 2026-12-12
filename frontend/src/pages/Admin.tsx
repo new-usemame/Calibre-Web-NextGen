@@ -26,7 +26,7 @@ import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
 import styles from './Admin.module.css';
 
 // Default-role checkboxes auto-granted to new OAuth users. Keys MUST match
-// _OAUTH_DEFAULT_ROLE_BITS in cps/api/admin_security.py.
+// ADMIN_DEFAULT_ROLE_BITS in cps/oauth_config.py.
 const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'download', label: 'Download' },
   { key: 'viewer', label: 'View' },
@@ -35,6 +35,7 @@ const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'delete', label: 'Delete books' },
   { key: 'passwd', label: 'Change password' },
   { key: 'edit_shelf', label: 'Edit public shelves' },
+  { key: 'browse_global', label: 'Browse global library' },
 ];
 
 // Order + labels for the role toggles shown per user.
@@ -898,11 +899,17 @@ function SecurityConfigForm() {
             <label className={styles.checkField}><input type="checkbox" checked={f.oauth.generic.require_group}
               onChange={(e) => setGen('require_group', e.target.checked)} /><span>{t('Require group membership')}</span></label>
           </div>
-          <div className={styles.newRow}>
-            <span className={styles.settingsHint} style={{ margin: 0, alignSelf: 'center' }}>{t('Default roles for new OAuth users:')}</span>
+          <div className={`${styles.newRow} ${styles.oauthDefaultRoles}`} role="group"
+            aria-labelledby="generic-oauth-default-roles" data-managed={f.oauth.generic.default_roles_managed}>
+            <span id="generic-oauth-default-roles" className={styles.settingsHint} style={{ gridColumn: '1 / -1', margin: 0 }}>
+              {f.oauth.generic.default_roles_managed
+                ? t('Default roles for new OAuth users (managed by environment variables)')
+                : t('Default roles for new OAuth users:')}
+            </span>
             {OAUTH_DEFAULT_ROLE_FIELDS.map(({ key, label }) => (
               <label key={key} className={styles.checkField}>
                 <input type="checkbox" checked={Boolean(f.oauth.generic.default_roles?.[key])}
+                  disabled={f.oauth.generic.default_roles_managed}
                   onChange={(e) => setGenRole(key, e.target.checked)} /><span>{t(label)}</span>
               </label>
             ))}

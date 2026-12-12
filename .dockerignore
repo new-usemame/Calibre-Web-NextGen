@@ -100,3 +100,6 @@ calibre-web.log
 # and book library under local-dev/ -- which would otherwise be uploaded as
 # build context on every local image build.
 local-dev/
+
+# Keep fetched tracker input, including raw GitHub comments, out of local images.
+build/progress-tracker/

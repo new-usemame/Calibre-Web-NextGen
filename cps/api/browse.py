@@ -6,10 +6,12 @@ import re
 from ..unicode_collation import locale_sort_key
 from flask import abort, jsonify, request
 from flask_babel import gettext as _
-from sqlalchemy import func, text
+from sqlalchemy import Float, cast, func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import aliased, lazyload, load_only
 
 from . import api_v1
+from .serializers import cover_url_for
 from .. import calibre_db, constants, db, helper, tag_hierarchy
 from ..cw_login import current_user
 from ..services.calibre_db_lock import metadata_db_write_lock
@@ -51,10 +53,11 @@ def _list_browse_entities(entity, link, foreign_key, authors=False, order_column
         return jsonify({"error": {"code": "bad_request", "message": "Invalid browse parameters"}}), 400
 
     count = func.count(link.c.book)
+    visible_books = calibre_db.common_filters()
     base = (calibre_db.session.query(entity, count.label('count'))
             .join(link)
             .join(db.Books)
-            .filter(calibre_db.common_filters())
+            .filter(visible_books)
             .group_by(link.c[foreign_key]))
     query = base
     if needle:
@@ -73,6 +76,7 @@ def _list_browse_entities(entity, link, foreign_key, authors=False, order_column
 
     order = entity.sort if order_column is None else order_column
     response = {}
+    ordered = query.order_by(locale_sort_key(order), order, entity.id)
     if 'limit' in values:
         total = total_rows(query)
         unfiltered_total = total_rows(base) if needle or 'min_count' in values else total
@@ -80,13 +84,38 @@ def _list_browse_entities(entity, link, foreign_key, authors=False, order_column
         next_offset = offset + values['limit']
         response.update(total=total, unfiltered_total=unfiltered_total,
                         next_offset=next_offset if next_offset < total else None)
-        query = query.order_by(locale_sort_key(order), order, entity.id)
-        rows = query.limit(values['limit']).offset(offset).all() if offset < total else []
+        if offset >= total:
+            return dict(response, items=[])
+        ordered = ordered.limit(values['limit']).offset(offset)
+    if entity is db.Series and 'limit' in values:
+        response['items'] = _series_page_items(ordered, visible_books)
     else:
-        rows = query.order_by(locale_sort_key(order), order, entity.id).all()
-    response['items'] = [{"id": row.id, "name": row.name.replace('|', ',') if authors else row.name,
-                          "count": books} for row, books in rows]
+        response['items'] = [{"id": row.id, "name": row.name.replace('|', ',') if authors else row.name,
+                              "count": books} for row, books in ordered.all()]
     return response
+
+
+def _series_page_items(query, visible_books):
+    # Pick from the same book scope as the count, only for series on this page.
+    page = query.subquery()
+    cover = aliased(db.Books)
+    cover_id = (select(db.Books.id)
+                .join(db.books_series_link)
+                .where(db.books_series_link.c.series == page.c.id, visible_books, db.Books.has_cover == 1)
+                .order_by(cast(db.Books.series_index, Float), db.Books.id)
+                .limit(1).scalar_subquery())
+    rows = (calibre_db.session.query(page.c.id, page.c.name, page.c.count, cover)
+            .select_from(page)
+            .outerjoin(cover, cover.id == cover_id)
+            .options(load_only(cover.id, cover.has_cover, cover.last_modified), lazyload('*'))
+            .order_by(locale_sort_key(page.c.sort), page.c.sort, page.c.id).all())
+    items = []
+    for series_id, name, count, book in rows:
+        item = {"id": series_id, "name": name, "count": count}
+        if book is not None:
+            item['cover_url'] = cover_url_for(book, 'sm')
+        items.append(item)
+    return items
 
 
 @api_v1.route("/tags")

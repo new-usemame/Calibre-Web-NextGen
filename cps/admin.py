@@ -37,7 +37,7 @@ from sqlalchemy.sql.expression import func, or_, text
 
 from .unicode_collation import locale_sort_key
 from . import constants, converter, logger, helper, services, cli_param, apply_https_runtime_config
-from . import user_account_data, user_book_data
+from . import oauth_config, user_account_data, user_book_data
 from . import db, calibre_db, ub, web_server, config, updater_thread, gdriveutils, \
     kobo_sync_status, schedule
 from .helper import check_valid_domain, send_test_mail, reset_password, generate_password_hash, check_email, \
@@ -120,20 +120,17 @@ admi = Blueprint('admin', __name__)
 
 
 def _selected_generic_oauth_default_role(to_save):
-    role_map = {
-        "config_generic_oauth_default_download_role": constants.ROLE_DOWNLOAD,
-        "config_generic_oauth_default_viewer_role": constants.ROLE_VIEWER,
-        "config_generic_oauth_default_upload_role": constants.ROLE_UPLOAD,
-        "config_generic_oauth_default_edit_role": constants.ROLE_EDIT,
-        "config_generic_oauth_default_delete_role": constants.ROLE_DELETE_BOOKS,
-        "config_generic_oauth_default_passwd_role": constants.ROLE_PASSWD,
-        "config_generic_oauth_default_edit_shelf_role": constants.ROLE_EDIT_SHELFS,
-    }
     role = 0
-    for form_name, role_flag in role_map.items():
-        if form_name in to_save:
+    for key, role_flag in oauth_config.ADMIN_DEFAULT_ROLE_BITS.items():
+        if f"config_generic_oauth_default_{key}_role" in to_save:
             role |= role_flag
     return role
+
+
+def _stored_generic_oauth_default_role(provider_id):
+    # The OAuth blueprint holds the role currently used for sign-in. Admin
+    # settings can be saved again before the next restart, so read the row.
+    return ub.session.query(ub.OAuthProvider.oauth_default_role).filter_by(id=provider_id).scalar()
 
 
 def admin_required(f):
@@ -866,10 +863,19 @@ def configuration():
     providers = [dict(provider) for provider in oauth_bb.get_oauth_blueprints()]
     environment = current_app.extensions.get("cps_generic_oauth_environment", {})
     for provider in providers:
-        if provider.get("provider_name") == "generic" and provider.get("environment_managed"):
+        if provider.get("provider_name") != "generic":
+            continue
+        if provider.get("environment_managed"):
             # The runtime descriptor must retain the secret for Flask-Dance,
             # but an admin page never needs the value.
             provider["oauth_client_secret"] = ""
+        else:
+            role = oauth_config.effective_default_role(
+                _stored_generic_oauth_default_role(provider["id"]), config.config_default_role)
+            provider.update({
+                f"oauth_default_role_{key}": bool(role & bit)
+                for key, bit in oauth_config.ADMIN_DEFAULT_ROLE_BITS.items()
+            })
 
     return render_title_template("config_edit.html",
                                  config=config,
@@ -2561,7 +2567,13 @@ def _configuration_oauth_helper(to_save):
                 update["oauth_require_group"] = require_group
 
             oauth_default_role = _selected_generic_oauth_default_role(to_save)
-            if oauth_default_role != int(element.get("oauth_default_role") or 0):
+            # Compare with the inherited checkboxes when the provider has no
+            # override, so saving unchanged keeps inheritance and clearing the
+            # last inherited checkbox can store an explicit zero.
+            inherited_role = config.config_default_role & sum(oauth_config.ADMIN_DEFAULT_ROLE_BITS.values())
+            current_role = oauth_config.effective_default_role(
+                _stored_generic_oauth_default_role(element["id"]), inherited_role)
+            if oauth_default_role != current_role:
                 reboot_required = True
                 update["oauth_default_role"] = oauth_default_role
         else:

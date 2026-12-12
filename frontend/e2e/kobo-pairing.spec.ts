@@ -147,9 +147,11 @@ test('KOReader setup remains discoverable without stock Kobo sync or a token', a
   await expect(pairing.getByRole('link', { name: 'Install or update the NextGen Sync plugin.' }))
     .toHaveAttribute('href', '/kosync');
   await expect(pairing.getByRole('button', { name: 'Generate sync URL' })).toHaveCount(0);
-  await expect(pairing.getByRole('status').filter({
-    hasText: /^Kobo sync is not enabled on this server\.$/,
-  })).toHaveText('Kobo sync is not enabled on this server.');
+  const disabled = pairing.getByRole('status').filter({ hasText: /^Kobo sync is not enabled on this server\./ });
+  await expect(disabled).toBeVisible();
+  // An administrator is sent straight to the setting that turns it on (#1040).
+  await expect(disabled.getByRole('link', { name: 'Enable Kobo sync in Basic settings' }))
+    .toHaveAttribute('href', /\/admin\/config#config_kobo_sync$/);
 });
 
 test('a paired user can force a full Kobo sync, and cancelling sends nothing (#2334)', async ({ page }) => {

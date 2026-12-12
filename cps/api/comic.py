@@ -3,15 +3,16 @@
 """Comic page-extraction endpoints for /api/v1 — let the native React comic
 reader show CBZ/CBR/CBT pages as plain <img>s without a client-side archive lib.
 
-Pages are extracted server-side (zipfile for CBZ/CBT, rarfile+unrar for CBR) and
+Pages are extracted server-side (zipfile for CBZ, tarfile for CBT, rarfile+unrar for CBR) and
 served one image at a time, natural-sorted by filename.
 """
 import io
 import os
 import re
+import tarfile
 import zipfile
 
-from flask import jsonify, send_file, abort
+from flask import jsonify, send_file, abort, request
 
 from . import api_v1
 from .. import calibre_db, config, logger
@@ -30,23 +31,38 @@ def _natural_key(s):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', s)]
 
 
-def _comic_file(book_id):
-    """(filesystem path, format) of a book's comic archive, or (None, None)."""
-    book = calibre_db.get_filtered_book(book_id, allow_public_shelf_books=True)
+def _comic_file(book_id, requested_format):
+    """Resolve a specific comic archive, or the first comic for old clients."""
+    if requested_format is not None:
+        requested_format = requested_format.lower()
+        if requested_format not in _COMIC_FORMATS:
+            return None, None
+    book = calibre_db.get_filtered_book(
+        book_id, allow_show_hidden=True, allow_public_shelf_books=True)
     if not book:
         return None, None
     for d in (getattr(book, "data", None) or []):
         fmt = d.format.lower()
-        if fmt in _COMIC_FORMATS:
+        if fmt in _COMIC_FORMATS and requested_format in (None, fmt):
             path = os.path.join(config.get_book_path(), book.path, d.name + "." + fmt)
             return path, fmt
     return None, None
 
 
+def _is_zip_comic(path, fmt):
+    # Older installs could read ZIP archives catalogued with a .cbt extension.
+    return fmt == "cbz" or (fmt == "cbt" and zipfile.is_zipfile(path))
+
+
 def _list_pages(path, fmt):
-    if fmt in ("cbz", "cbt"):
+    if _is_zip_comic(path, fmt):
         with zipfile.ZipFile(path) as z:
             names = [n for n in z.namelist() if n.lower().endswith(_IMG_EXT)]
+    elif fmt == "cbt":
+        with tarfile.open(path) as archive:
+            members = [member for member in archive.getmembers()
+                       if member.isfile() and member.name.lower().endswith(_IMG_EXT)]
+        return sorted(members, key=lambda member: _natural_key(member.name))
     elif fmt == "cbr":
         import rarfile  # server ships unrar
         with rarfile.RarFile(path) as r:
@@ -57,13 +73,16 @@ def _list_pages(path, fmt):
     return names
 
 
-def _read_entry(path, fmt, name):
+def _read_entry(path, fmt, page):
+    if isinstance(page, tarfile.TarInfo):
+        with tarfile.open(path) as archive, archive.extractfile(page) as entry:
+            return entry.read()
     if fmt in ("cbz", "cbt"):
         with zipfile.ZipFile(path) as z:
-            return z.read(name)
+            return z.read(page)
     import rarfile
     with rarfile.RarFile(path) as r:
-        return r.read(name)
+        return r.read(page)
 
 
 @api_v1.route("/books/<int:book_id>/comic")
@@ -72,7 +91,7 @@ def comic_info(book_id):
     """Page count for the native comic reader."""
     if not current_user.role_viewer():
         abort(403)
-    path, fmt = _comic_file(book_id)
+    path, fmt = _comic_file(book_id, request.args.get("format"))
     if not path or not os.path.isfile(path):
         return jsonify({"error": {"code": "not_found", "message": "No comic file for this book"}}), 404
     try:
@@ -89,7 +108,7 @@ def comic_page(book_id, page):
     """Serve a single comic page as an image."""
     if not current_user.role_viewer():
         abort(403)
-    path, fmt = _comic_file(book_id)
+    path, fmt = _comic_file(book_id, request.args.get("format"))
     if not path or not os.path.isfile(path):
         abort(404)
     try:
@@ -98,11 +117,12 @@ def comic_page(book_id, page):
         abort(500)
     if page < 0 or page >= len(pages):
         abort(404)
-    name = pages[page]
+    member = pages[page]
     try:
-        data = _read_entry(path, fmt, name)
+        data = _read_entry(path, fmt, member)
     except Exception:
         abort(500)
+    name = member.name if isinstance(member, tarfile.TarInfo) else member
     ext = name.rsplit(".", 1)[-1].lower()
     resp = send_file(io.BytesIO(data), mimetype=_MIME.get(ext, "application/octet-stream"))
     resp.headers["Cache-Control"] = "private, max-age=3600"

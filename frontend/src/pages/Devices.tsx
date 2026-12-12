@@ -503,7 +503,7 @@ export function Devices() {
         </ul>
       </section>}
       {!isLoading && !staleDevicePage && <KoboPairing devices={devices} enabled={!!me?.features?.kobo_sync}
-        koreaderEnabled={!!me?.features?.koreader_sync} />}
+        koreaderEnabled={!!me?.features?.koreader_sync} isAdmin={!!me?.role?.admin} />}
       {undoDevice && <div className={styles.toast}>
         <span>{t('{name} removed.', { name: displayName(undoDevice) })}</span>
         <button ref={undoRef} type="button" disabled={restore.isPending || remove.isPending || preflightPending} onClick={() => restore.mutate(undoDevice)}>{t('Undo')}</button>

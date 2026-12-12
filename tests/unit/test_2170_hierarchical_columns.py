@@ -162,6 +162,10 @@ def test_the_tree_page_shows_every_level_with_its_distinct_book_count():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
     env = Environment(loader=FileSystemLoader(root), autoescape=True)
     env.globals["url_for"] = lambda endpoint, **kw: "/%s/%s" % (kw.get("column_id"), kw.get("category_path"))
+    # The macros file is compiled as a whole, so filters used by any macro must
+    # exist even when this test renders only render_details_tree.
+    env.filters["breadcrumb_trail"] = hierarchy.breadcrumb_trail
+    env.filters["classic_hierarchy_route_path"] = hierarchy.classic_route_path
     template = env.from_string(
         "{% from 'cps/templates/macros/hierarchy.html' import render_details_tree %}"
         "{{ render_details_tree(tree, 10) }}")

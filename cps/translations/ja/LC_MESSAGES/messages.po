@@ -1923,13 +1923,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"著者名を '%(src)s' から '%(dest)s' に変更できませんでした。エラー：%(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "ファイル %(file)s はGoogleドライブ上にありません"
 
@@ -12079,7 +12072,7 @@ msgstr ""
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr ""
@@ -20260,6 +20253,13 @@ msgstr "選択した本棚をKoboと同期"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "既読/未読セクションを表示"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "著者名を '%(src)s' から '%(dest)s' に変更できませんでした。エラー："
+#~ "%(error)s"
 
 #, fuzzy
 #~ msgid "title"

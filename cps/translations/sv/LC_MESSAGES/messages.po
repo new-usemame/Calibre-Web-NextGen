@@ -1950,14 +1950,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Byte av författarnamn från \"%(src)s\" till \"%(dest)s\" misslyckades med "
-"fel: %(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Filen %(file)s hittades inte på Google Drive"
 
@@ -12360,7 +12352,7 @@ msgstr "{done} av {total}"
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (kommaseparerade)"
@@ -20724,6 +20716,13 @@ msgstr "Exponera valda hyllor via OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Visa avsnittet Läst/oläst"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Byte av författarnamn från \"%(src)s\" till \"%(dest)s\" misslyckades med "
+#~ "fel: %(error)s"
 
 #~ msgid "title"
 #~ msgstr "titel"

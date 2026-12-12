@@ -343,6 +343,199 @@ def test_duplicate_resolution_confirms_the_preview_through_real_routes(real_app)
             assert list(backup.glob(f'*/book_{book_id}/original.txt')), list(backup.rglob('*'))
 
 
+def test_author_case_edit_preserves_originals_when_folder_is_taken(real_app, monkeypatch):
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from cps import calibre_db, constants, db
+
+    library = Path(real_app.config['CWA_TEST_ROOT']) / 'library'
+    fixtures = Path(__file__).resolve().parents[2] / 'fixtures' / 'sample_books'
+    monkeypatch.setattr(constants, 'CWA_METADATA_CHANGE_LOGS_DIR', str(library.parent / 'edits'))
+    (library / 'BI').mkdir()
+    # Where both spellings resolve to the same directory, use a legacy name
+    # to keep the two source folders distinct and exercise the same collision.
+    primary_folder = 'bi' if not (library / 'bi').exists() else 'bi (legacy)'
+
+    books = {}
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        session = calibre_db.session
+        primary = db.Authors('bi', 'bi', '')
+        lead = db.Authors('Lead Writer', 'Lead Writer', '')
+        wide = db.Authors('ＢＩ', 'ＢＩ', '')
+        other = db.Authors('Other Reader', 'Reader, Other', '')
+        now = datetime.now(timezone.utc)
+        for title, folder, authors, author_sort, filename in (
+            ('Minimal Primary', primary_folder, [primary, other], 'bi  &  Reader, Other', 'test_minimal_valid.epub'),
+            ('Second Primary', primary_folder, [primary, other], 'bi & Reader, Other', 'test_noteref_links.epub'),
+            ('Minimal Secondary', 'Lead Writer', [lead, primary], 'Writer, Lead & bi', 'test_rich_metadata.epub'),
+            ('Minimal Wide', 'BI', [wide], 'ＢＩ', 'test_ltr_horizontal.epub'),
+        ):
+            book = db.Books(title, title, author_sort, now, now, '1.0', now, '', None, [], [])
+            book.authors = authors
+            session.add(book)
+            session.flush()
+            book.path = f'{folder}/{title} ({book.id})'
+            stored_name = f'{title} original'
+            original = (fixtures / filename).read_bytes()
+            book.data.append(db.Data(book.id, 'EPUB', len(original), stored_name))
+            file = library / book.path / f'{stored_name}.epub'
+            file.parent.mkdir(parents=True)
+            file.write_bytes(original)
+            books[title] = (book.id, original, file)
+        session.commit()
+
+    client = real_app.test_client()
+    token = client.get('/api/v1/auth/csrf').get_json()['csrf_token']
+    assert client.post('/api/v1/auth/login', json={
+        'username': 'admin', 'password': 'admin123',
+    }, headers={'X-CSRFToken': token}).status_code == 200
+    headers = {'X-CSRFToken': client.get('/api/v1/auth/csrf').get_json()['csrf_token']}
+
+    def check_originals():
+        for title, (book_id, original, _) in books.items():
+            response = client.get(f'/show/{book_id}/epub?lookup=1')
+            assert response.status_code == 200, title
+            assert response.data == original, title
+
+    check_originals()
+    edited_id = books['Minimal Secondary'][0]
+    response = client.post(f'/api/v1/books/{edited_id}/metadata',
+                           json={'authors': 'Lead Writer & BI'}, headers=headers)
+    assert response.status_code == 200
+    check_originals()
+    result = response.get_json()
+    assert 'errors' not in result
+    assert set(result['authors'].split(' & ')) == {'Lead Writer', 'BI'}
+    primary_id, primary_bytes, primary_file = books['Minimal Primary']
+    metadata = client.get(f'/api/v1/books/{primary_id}/metadata').get_json()
+    assert set(metadata['authors'].split(' & ')) == {'BI', 'Other Reader'}
+    sort = client.get(f'/ajax/sort_value/authors/{primary_id}').get_json(force=True)
+    assert sort['author_sort'] == 'BI  &  Reader, Other'
+    assert primary_file.read_bytes() == primary_bytes
+    _, wide_bytes, wide_file = books['Minimal Wide']
+    assert wide_file.read_bytes() == wide_bytes
+
+    # Auto-sort adopts the submitted order even if the lead has an older
+    # per-author sort value that doesn't match the generated book sort.
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': [edited_id],
+        'authors': 'Lead Writer & BI & Other Reader',
+        'checkA': 'true',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        assert calibre_db.get_book(edited_id).path.split('/')[0] == 'Lead Writer'
+
+    # A different spelling of the same directory is safe, including on APFS.
+    response = client.post(f'/api/v1/books/{edited_id}/metadata',
+                           json={'authors': 'LEAD WRITER & BI'}, headers=headers)
+    result = response.get_json()
+    assert response.status_code == 200 and 'errors' not in result
+    assert set(result['authors'].split(' & ')) == {'LEAD WRITER', 'BI'}
+    check_originals()
+
+    second_primary_id = books['Second Primary'][0]
+    selected = [primary_id, second_primary_id]
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': selected,
+        'authors': 'Other Reader & BI',
+        'checkA': 'false',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    assert primary_file.read_bytes() == primary_bytes
+
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': selected,
+        'authors': 'Other Reader & Bi',
+        'checkA': 'false',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        for book_id in selected:
+            assert calibre_db.get_book(book_id).path.split('/')[0] == 'Bi'
+    check_originals()
+
+
+def test_bulk_case_edit_keeps_lead_with_custom_author_sort(real_app, monkeypatch):
+    # #3087 review: with automatic sort off, a case edit regenerated the lead's
+    # sort but left the book's custom token, so the coauthor became the lead
+    # and the book moved under the coauthor's folder.
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from cps import calibre_db, constants, db
+
+    library = Path(real_app.config['CWA_TEST_ROOT']) / 'library'
+    fixtures = Path(__file__).resolve().parents[2] / 'fixtures' / 'sample_books'
+    monkeypatch.setattr(constants, 'CWA_METADATA_CHANGE_LOGS_DIR', str(library.parent / 'edits'))
+    original = (fixtures / 'test_minimal_valid.epub').read_bytes()
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        session = calibre_db.session
+        alice = db.Authors('Alice Smith', 'Smith family, Alice', '')
+        bob = db.Authors('Bob Baker', 'Baker, Bob', '')
+        now = datetime.now(timezone.utc)
+        book = db.Books('Custom Sort', 'Custom Sort', 'Smith family, Alice & Baker, Bob',
+                        now, now, '1.0', now, '', None, [], [])
+        book.authors = [alice, bob]
+        session.add(book)
+        # A coauthor sharing Alice's custom sort keeps that token on a book
+        # that isn't edited; only Alice's own generated token changes there.
+        house = db.Authors('Bob Jones', 'Smith family, Alice', '')
+        joint = db.Books('Joint', 'Joint', 'Smith family, Alice & Smith, Alice',
+                         now, now, '1.0', now, '', None, [], [])
+        joint.authors = [house, alice]
+        session.add(joint)
+        # A coauthor whose custom sort equals Alice's generated sort keeps it.
+        carol = db.Authors('Carol Smith', 'Smith, Alice', '')
+        swapped = db.Books('Swapped', 'Swapped', 'Smith, Alice & Smith family, Alice',
+                           now, now, '1.0', now, '', None, [], [])
+        swapped.authors = [carol, alice]
+        session.add(swapped)
+        # Two equal tokens: one is the house author's, one is Alice's.
+        shared = db.Books('Shared', 'Shared', 'Smith family, Alice & Smith family, Alice',
+                          now, now, '1.0', now, '', None, [], [])
+        shared.authors = [house, alice]
+        session.add(shared)
+        session.flush()
+        joint.path = f'Bob Jones/Joint ({joint.id})'
+        swapped.path = f'Carol Smith/Swapped ({swapped.id})'
+        shared.path = f'Bob Jones/Shared ({shared.id})'
+        joint_id, swapped_id, shared_id = joint.id, swapped.id, shared.id
+        book_id = book.id
+        book.path = f'Alice Smith/Custom Sort ({book_id})'
+        book.data.append(db.Data(book_id, 'EPUB', len(original), 'Custom Sort'))
+        file = library / book.path / 'Custom Sort.epub'
+        file.parent.mkdir(parents=True)
+        file.write_bytes(original)
+        session.commit()
+
+    client = real_app.test_client()
+    token = client.get('/api/v1/auth/csrf').get_json()['csrf_token']
+    assert client.post('/api/v1/auth/login', json={
+        'username': 'admin', 'password': 'admin123',
+    }, headers={'X-CSRFToken': token}).status_code == 200
+    headers = {'X-CSRFToken': client.get('/api/v1/auth/csrf').get_json()['csrf_token']}
+    response = client.post('/ajax/editselectedbooks', json={
+        'selections': [book_id],
+        'authors': 'ALICE SMITH & Bob Baker',
+        'checkA': 'false',
+    }, headers=headers)
+    assert response.get_json(force=True)['success']
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        edited = calibre_db.get_book(book_id)
+        assert edited.path.split('/')[0] == 'ALICE SMITH', edited.path
+        assert [a.name for a in calibre_db.order_authors([edited])] == ['ALICE SMITH', 'Bob Baker']
+        assert calibre_db.get_book(joint_id).author_sort == 'Smith family, Alice & SMITH, ALICE'
+        assert calibre_db.get_book(swapped_id).author_sort == 'Smith, Alice & SMITH, ALICE'
+        assert calibre_db.get_book(shared_id).author_sort == 'Smith family, Alice & SMITH, ALICE'
+    download = client.get(f'/show/{book_id}/epub?lookup=1')
+    assert download.status_code == 200 and download.data == original
+
+
 def test_classic_sidebar_library_opens_the_classic_listing(real_app, monkeypatch):
     from bs4 import BeautifulSoup
 
@@ -367,3 +560,70 @@ def test_classic_sidebar_library_opens_the_classic_listing(real_app, monkeypatch
     home = client.get("/", headers=browser)
     assert home.status_code == 302
     assert home.location.rstrip("/") == "/app"
+
+
+def test_classic_picker_reuses_exact_category_without_renaming_neighbor(real_app):
+    import json
+    import sqlite3
+    from pathlib import Path
+
+    from cps import calibre_db, config, db, ub
+    from kobo_fixture import create_book
+
+    library = Path(real_app.config["CWA_TEST_ROOT"]) / "library"
+    catalog = library / "metadata.db"
+    with sqlite3.connect(catalog) as connection:
+        connection.executescript("""
+            INSERT INTO custom_columns (id,label,name,datatype,is_multiple,normalized)
+                VALUES (77,'genre_picker','Genre','text',1,1);
+            CREATE TABLE custom_column_77 (id INTEGER PRIMARY KEY, value TEXT NOT NULL COLLATE NOCASE UNIQUE);
+            CREATE TABLE books_custom_column_77_link
+                (book INTEGER, value INTEGER, PRIMARY KEY (book,value));
+        """)
+    calibre_db.reconnect_db(config, ub.app_DB_path)
+    source = create_book("Source category")
+    neighbor = create_book("Unrelated category")
+    target = create_book("Selected category")
+    typed_target = create_book("Typed category")
+    author = db.Authors("Fixture", "Fixture")
+    for book in (target, typed_target):
+        book.authors = [author]
+        book.author_sort = "Fixture"
+    for book in (source, neighbor, target, typed_target):
+        (library / book.path).mkdir(parents=True, exist_ok=True)
+
+    exact, similar = "Shelf_\r\nLocal ", "ShelfX\r\nLocal"
+    category = db.cc_classes[77]
+    source.custom_column_77 = [category(value=exact), category(value="Alpha")]
+    neighbor.custom_column_77 = [category(value=similar), category(value="WordsX")]
+    calibre_db.session.commit()
+    source_id, neighbor_id, target_id, typed_id = source.id, neighbor.id, target.id, typed_target.id
+    originals = {row.value: row.id for row in source.custom_column_77}
+
+    client = real_app.test_client()
+    token = client.get("/api/v1/auth/csrf").json["csrf_token"]
+    login = client.post("/api/v1/auth/login", json={"username": "admin", "password": "admin123"},
+                        headers={"X-CSRFToken": token})
+    assert login.status_code == 200
+    token = client.get("/api/v1/auth/csrf").json["csrf_token"]
+    def submit(book_id, visible, encoded=None):
+        form = {"csrf_token": token, "authors": "Fixture", "comments": "", "custom_column_77": visible}
+        if encoded is not None:
+            form["custom_column_77_picker"] = encoded
+        response = client.post(f"/admin/book/{book_id}", data=form, content_type="multipart/form-data")
+        assert response.status_code in (200, 302)
+
+    submit(target_id, exact + ", alpha", json.dumps([exact, "alpha"]))
+    submit(typed_id, "Words_", "{")
+    with sqlite3.connect(catalog) as connection:
+        links = connection.execute("""
+            SELECT links.book, category.id, category.value
+            FROM books_custom_column_77_link AS links
+            JOIN custom_column_77 AS category ON category.id = links.value
+        """).fetchall()
+    assert {(row, value) for book, row, value in links if book == target_id} == {
+        (originals[value], value) for value in (exact, "Alpha")
+    }
+    assert {value for book, _, value in links if book == source_id} == {exact, "Alpha"}
+    assert {value for book, _, value in links if book == neighbor_id} == {similar, "WordsX"}
+    assert [value for book, _, value in links if book == typed_id] == ["Words_"]

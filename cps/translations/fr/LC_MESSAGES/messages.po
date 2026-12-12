@@ -2097,14 +2097,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Échec du renommage de l’auteur de '%(src)s' en '%(dest)s' avec l’erreur : "
-"%(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Le fichier %(file)s n'a pas été trouvé dans Google Drive"
 
@@ -12986,7 +12978,7 @@ msgstr ""
 "{failed} livre(s) sur {total} n’ont pas pu être ajoutés. Ils restent "
 "sélectionnés."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (séparés par des virgules)"
@@ -21886,6 +21878,13 @@ msgstr "Éjection en cours…"
 #: cps/spa_strings.py
 msgid "Refreshing…"
 msgstr "Actualisation en cours…"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Échec du renommage de l’auteur de '%(src)s' en '%(dest)s' avec l’erreur : "
+#~ "%(error)s"
 
 #~ msgid "title"
 #~ msgstr "titre"

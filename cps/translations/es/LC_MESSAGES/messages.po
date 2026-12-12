@@ -2004,14 +2004,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Renombrar el autor de: '%(src)s' a '%(dest)s' ha fallado con el error: "
-"%(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Archivo %(file)s no encontrado en Google Drive"
 
@@ -12419,7 +12411,7 @@ msgstr "{done} de {total}"
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (separado por comas)"
@@ -20912,6 +20904,13 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Renombrar el autor de: '%(src)s' a '%(dest)s' ha fallado con el error: "
+#~ "%(error)s"
 
 #~ msgid "title"
 #~ msgstr "título"

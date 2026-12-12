@@ -2022,13 +2022,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"No s'ha pogut canviar el nom de l'autor de «%(src)s» a «%(dest)s»: %(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "No s'ha trobat el fitxer %(file)s a Google Drive"
 
@@ -12782,7 +12775,7 @@ msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr ""
 "No s'han pogut afegir {failed} dels {total} llibres. Queden seleccionats."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (separat per comes)"
@@ -21338,6 +21331,13 @@ msgstr "Mostra els prestatges seleccionats a OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra la secció de llibres llegits i no llegits"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "No s'ha pogut canviar el nom de l'autor de «%(src)s» a «%(dest)s»: "
+#~ "%(error)s"
 
 #~ msgid "title"
 #~ msgstr "Títol"

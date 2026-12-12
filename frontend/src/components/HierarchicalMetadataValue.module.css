@@ -1,0 +1,14 @@
+.values {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.values > li + li {
+  margin-top: 0.15em;
+}
+
+.separator {
+  margin: 0 0.35em;
+  opacity: 0.6;
+}

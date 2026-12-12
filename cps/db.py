@@ -2856,10 +2856,39 @@ class CalibreDB:
             type(self).config = config
 
     @classmethod
+    def _empty_catalog_wal(cls):
+        """Copy the catalog's WAL into the file this connection has open, then empty it.
+
+        SQLite names the WAL after the path (metadata.db-wal). When a sync tool
+        renames a new metadata.db over the open one, SQLite will not checkpoint
+        or delete that WAL on close, and the next open of metadata.db replays
+        the old file's pages over the new one. An empty WAL replays nothing.
+        """
+        engine = getattr(cls, "engine", None)
+        if engine is None or cls._desktop_compat:
+            # Desktop compatibility attaches metadata.db to every new connection
+            # and keeps none open, so a checkpoint here would open whichever
+            # file is at the path now, replay the old WAL into it and write it.
+            return
+        try:
+            # The StaticPool's one connection is the one that attached the
+            # catalog. Once it has closed, a new connection has no calibre
+            # schema and this fails harmlessly instead of opening the path.
+            with engine.connect() as connection:
+                busy, _log_frames, _copied = connection.exec_driver_sql(
+                    "PRAGMA calibre.wal_checkpoint(TRUNCATE)").one()
+            if busy:
+                log.warning("Could not empty the metadata.db write-ahead log before closing it: "
+                            "another connection is using the library")
+        except Exception as ex:
+            log.debug("metadata.db checkpoint before close skipped: %s", ex)
+
+    @classmethod
     def dispose(cls):
         # global session
         # Use lock to prevent concurrent dispose/reconnect operations
         with cls._reconnect_lock:
+            binds = []
             for inst in cls.instances:
                 # _peek_session, not `inst.session`: reading the property would
                 # *create* a Session for this thread just so we could close it.
@@ -2871,10 +2900,15 @@ class CalibreDB:
                     except Exception:
                         pass
                     if old_session.bind:
-                        try:
-                            old_session.bind.dispose()
-                        except Exception:
-                            pass
+                        binds.append(old_session.bind)
+            # Before any connection closes: once it has, the checkpoint would
+            # open metadata.db again and could read a swapped-in file.
+            cls._empty_catalog_wal()
+            for bind in binds:
+                try:
+                    bind.dispose()
+                except Exception:
+                    pass
 
             for attr in list(Books.__dict__.keys()):
                 if attr.startswith("custom_column_"):

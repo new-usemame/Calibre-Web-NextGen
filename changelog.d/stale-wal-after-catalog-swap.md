@@ -1,0 +1,1 @@
+- A library that a sync tool replaces while the server runs is no longer partly overwritten by the server's leftover write-ahead log when it reconnects or restarts.

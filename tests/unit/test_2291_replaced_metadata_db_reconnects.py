@@ -167,3 +167,47 @@ def test_the_same_file_under_a_new_inode_number_does_not_reconnect(library):
 
     assert _next_request(cdb, app_db) is False
     assert db.CalibreDB.engine is engine
+
+
+def test_a_synced_library_is_not_overwritten_by_the_old_files_journal(library):
+    """The connection to the replaced file keeps its WAL at metadata.db-wal.
+
+    SQLite does not checkpoint or delete that WAL when it closes a file that
+    was renamed away, and the next open of metadata.db replays it over the new
+    file. Edits made before the swap must not overwrite the synced library.
+    """
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited before the sync'"))
+    cdb.session.commit()
+    assert os.path.getsize(os.path.join(lib, "metadata.db-wal")) > 0
+
+    _sync_over(lib, ["Synced Book"])
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+    db.CalibreDB.dispose()
+    db.CalibreDB.engine.dispose()
+    fresh = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    try:
+        assert [r[0] for r in fresh.execute("SELECT title FROM books")] == ["Synced Book"]
+        assert fresh.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    finally:
+        fresh.close()
+
+
+def test_stopping_after_an_unnoticed_sync_leaves_the_synced_library_intact(library):
+    """A swap the server never noticed must survive its shutdown and restart."""
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited before the sync'"))
+    cdb.session.commit()
+
+    _sync_over(lib, ["Synced Book"])
+    db.CalibreDB.dispose()
+    db.CalibreDB.engine.dispose()
+
+    fresh = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    try:
+        assert [r[0] for r in fresh.execute("SELECT title FROM books")] == ["Synced Book"]
+    finally:
+        fresh.close()
+

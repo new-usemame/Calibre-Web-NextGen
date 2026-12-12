@@ -114,6 +114,30 @@ assert(q:readPending()[name_id].document == name_id and q:readPending()[name_id]
     'future automatic captures use filename identity and the real reader position')
 print('document matching automatic/offline capture tests passed')
 
+-- The rolling view can report the same page number after moving its locator.
+-- Keep observing in manual mode so a later Sync now captures the reading time.
+local timed = instance({ auto_sync = false, pages_before_update = 1 })
+local pos, clock = '/body/p[6]', 100
+env.os = setmetatable({ time = function() return clock end }, { __index = os })
+timed.isConfigured = function() return true end
+timed.ui.document.info = { has_pages = false }
+timed.ui.rolling = { getLastProgress = function() return pos end, getLastPercent = function() return 0.37 end }
+timed.schedulePeriodicPush = function() error('manual mode must not schedule an automatic push') end
+timed.last_page = 41
+timed:recordOpenedPosition()
+timed:registerEvents()
+assert(timed.onPageUpdate, 'manual mode still observes positions')
+pos, clock = '/body/p[7]', 110
+timed:onPageUpdate(42)
+clock = 130
+timed:onPageUpdate(42)
+assert(timed:captureOpenBook(false).captured_at == 110, 'redrawing the same spot does not advance reading time')
+pos, clock = '/body/p[8]', 150
+timed:onPageUpdate(42)
+clock = 160
+assert(timed:captureOpenBook(false).captured_at == 150, 'a new rolling locator gets its own time on the same page')
+env.os = nil
+
 local managed = instance({ document_matching = 'filename' })
 assert(managed:libraryProbe().digest('/books/download.epub.cwngsync.part') == 'binary</books/download.epub.cwngsync.part>',
     'download verification and managed-file ownership always hash bytes even in filename mode')

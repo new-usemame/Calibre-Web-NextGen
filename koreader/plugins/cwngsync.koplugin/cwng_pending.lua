@@ -25,6 +25,14 @@ function Pending.record(queue, entry)
             entry.progress = previous.progress
             entry.percentage = previous.percentage
             entry.captured_at = previous.captured_at
+            entry.queued_at = previous.queued_at
+        elseif entry.progress ~= nil and entry.progress == previous.progress then
+            -- A retry of an explicit Push can still be queued. A capture of
+            -- that same position must keep the user's later timestamp.
+            local previous_time = tonumber(previous.captured_at)
+            if previous_time and previous_time > (tonumber(entry.captured_at) or 0) then
+                entry.captured_at = previous_time
+            end
         end
         if entry.status == nil then entry.status = previous.status end
         if entry.annotations == nil then entry.annotations = previous.annotations end
@@ -105,8 +113,13 @@ end
 function Pending.shouldSendProgress(entry, remote, device_id)
     if type(remote) ~= "table" or remote.percentage == nil then return true end
     if remote.device_id ~= nil and remote.device_id == device_id then return true end
-    local remote_time = tonumber(remote.timestamp)
-    local captured = tonumber(entry.captured_at)
+    local observed = tonumber(remote.observed_timestamp)
+    local remote_time = observed or tonumber(remote.timestamp)
+    -- A server without an observation clock can only compare when it got
+    -- the remote place with when this device queued its own.
+    local local_time = entry.captured_at
+    if observed == nil then local_time = entry.queued_at or local_time end
+    local captured = tonumber(local_time)
     if remote_time and captured and remote_time > captured then return false end
     return true
 end

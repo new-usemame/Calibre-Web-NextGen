@@ -61,6 +61,29 @@ local function testStatusIsSentOnlyWhenItSaysSomethingNew()
     assertEqual(Pending.statusToSend("new", "finished"), "unread", "resetting a finished book")
 end
 
+local function testSharedPositionUsesObservationTimeWhenAvailable()
+    local entry = { captured_at = 120, queued_at = 160 }
+    assertEqual(Pending.shouldSendProgress(entry,
+        { percentage = 0.7362, observed_timestamp = 100, timestamp = 130 }, "kindle"), true,
+        "a later Kobo upload can still represent older reading")
+    assertEqual(Pending.shouldSendProgress(entry,
+        { percentage = 0.7362, observed_timestamp = 150, timestamp = 160 }, "kindle"), false,
+        "a newer Kobo observation beats an older local page captured now")
+    assertEqual(Pending.shouldSendProgress(entry,
+        { percentage = 0.7362, timestamp = 130 }, "kindle"), true,
+        "older servers retain the receipt-versus-queue comparison")
+end
+
+local function testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
+    local queue = {}
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200 })
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 100 })
+    assertEqual(queue.d1.captured_at, 200, "an automatic recapture cannot re-date a queued explicit push")
+
+    Pending.record(queue, { document = "d1", progress = "p41", percentage = 0.41, captured_at = 150 })
+    assertEqual(queue.d1.captured_at, 150, "a different position keeps its own timestamp")
+end
+
 local function testMovedMeansAwayFromWhereTheBookOpened()
     assertEqual(Pending.movedSince("/body/p[1]", "/body/p[1]"), false, "opened and closed where it opened")
     assertEqual(Pending.movedSince("/body/p[1]", "/body/p[9]"), true, "read on")
@@ -111,5 +134,7 @@ testOpeningABookWithoutReadingSendsNoPosition()
 testLatestCaptureWinsAndALateDeliveryCannotDropIt()
 testUnsentStatusAndHighlightsSurviveALaterPositionOnlyCapture()
 testAQueuedPositionNeverOverwritesNewerReadingElsewhere()
+testSharedPositionUsesObservationTimeWhenAvailable()
+testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
 testStatusIsSentOnlyWhenItSaysSomethingNew()
 print("cwng_pending_test.lua: all tests passed")

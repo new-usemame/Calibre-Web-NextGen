@@ -128,6 +128,15 @@ function AutoSync:saveBookSetting(file, key, value)
     if not ok then logger.warn("CWNGSync: could not update book settings", file, err) end
 end
 
+-- A re-render can report the same locator multiple times without new reading.
+function AutoSync:observePosition(progress, now)
+    if self.observed_progress ~= progress then
+        self.observed_progress = progress
+        self.position_observed_at = now
+    end
+    return self.position_observed_at
+end
+
 -- What the open book owes the server, read while it is still open.
 -- explicit: the reader asked to send the position, moved or not.
 function AutoSync:captureOpenBook(with_annotations, explicit)
@@ -139,12 +148,18 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
     if not (ok_progress and ok_percent) or progress == nil then return nil, digest end
     local doc_settings = self.ui.doc_settings
     local summary = doc_settings and doc_settings:readSetting("summary") or {}
+    local now = os.time()
+    -- Sync now, sleep and close can all recapture a position long after it
+    -- was read. Use the first observation of this locator until it changes.
+    local locator = tostring(progress)
+    local observed_at = self:observePosition(locator, now)
     local entry = {
         document = digest,
         file = self:getCurrentDocumentFile(),
-        progress = tostring(progress),
+        progress = locator,
         percentage = percentage,
-        captured_at = os.time(),
+        captured_at = explicit and now or observed_at,
+        queued_at = now,
         status = Pending.statusToSend(summary.status,
             doc_settings and doc_settings:readSetting(PUSHED_STATUS_KEY)),
     }
@@ -193,6 +208,8 @@ end
 function AutoSync:recordOpenedPosition()
     local ok, progress = pcall(self.getLastProgress, self)
     self.opened_progress = (ok and progress ~= nil) and tostring(progress) or nil
+    self.observed_progress = nil
+    self.position_observed_at = nil
 end
 
 -- Persist a snapshot while the book is still open.

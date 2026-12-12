@@ -50,7 +50,7 @@ from urllib.parse import quote
 from ...services import SyncToken as SyncToken, hardcover
 from ...services import (device_capabilities, device_delivery,
                          device_reading_position as device_positions)
-from ...services.place_arbiter import Report, report_wins
+from ...services.place_arbiter import Report, effective_observation_time, report_wins
 from ...services.share_place import gates_enforced
 from ...kobo import push_reading_state_to_hardcover
 
@@ -1425,6 +1425,7 @@ def get_progress(document: str):
             "device": "KOReader",
             "device_id": "device123",
             "timestamp": 1699564800,
+            "observed_timestamp": 1699564700,  # Optional: shared place for an identified device
             "calibre_book_id": 42,  # Optional: if matched
             "calibre_book_title": "Book Title",  # Optional
             "calibre_book_format": "EPUB",  # Optional
@@ -1539,6 +1540,9 @@ def get_progress(document: str):
             # would serve every position hours in the future.
             "timestamp": int(_aware_datetime(progress_record.timestamp).timestamp())
         }
+        if identified and book_id and not own_served:
+            observation = effective_observation_time(kosync_place.shared_report(progress_record))
+            response_updates["observed_timestamp"] = int(observation.timestamp())
 
         response_data = {**response_data, **response_updates}
         if (book_id and POSITION_KIND_ANCHOR in _advertised_position_kinds()

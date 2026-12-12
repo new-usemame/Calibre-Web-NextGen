@@ -1887,14 +1887,6 @@ msgid ""
 msgstr ""
 
 #: cps/helper.py
-#, fuzzy, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Tiedon muuttaminen arvosta: '%(src)s' arvoon '%(dest)s' epäonnistui "
-"virheeseen: %(error)s"
-
-#: cps/helper.py
 #, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Tiedostoa %(file)s ei löytynyt Google Drivesta"
@@ -20115,6 +20107,13 @@ msgstr ""
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Näytä sarjavalinta"
+
+#, fuzzy, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Tiedon muuttaminen arvosta: '%(src)s' arvoon '%(dest)s' epäonnistui "
+#~ "virheeseen: %(error)s"
 
 #, fuzzy
 #~ msgid "title"

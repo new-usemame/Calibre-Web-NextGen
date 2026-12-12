@@ -1883,12 +1883,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "File %(file)s không tìm thấy trẻn Google Drive"
 

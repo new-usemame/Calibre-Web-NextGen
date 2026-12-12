@@ -1852,12 +1852,6 @@ msgstr "僅從數據庫中刪除書籍 %(id)s，數據庫中的書籍路徑無�
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr "將作者從“%(src)s”改為“%(dest)s”時失敗，出現錯誤：%(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Google Drive上找不檔案 %(file)s"
 
@@ -19936,6 +19930,11 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr "將作者從“%(src)s”改為“%(dest)s”時失敗，出現錯誤：%(error)s"
 
 #, fuzzy
 #~ msgid "title"

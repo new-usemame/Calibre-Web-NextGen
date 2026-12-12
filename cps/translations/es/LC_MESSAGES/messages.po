@@ -2004,14 +2004,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Renombrar el autor de: '%(src)s' a '%(dest)s' ha fallado con el error: "
-"%(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Archivo %(file)s no encontrado en Google Drive"
 
@@ -20912,6 +20904,13 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Renombrar el autor de: '%(src)s' a '%(dest)s' ha fallado con el error: "
+#~ "%(error)s"
 
 #~ msgid "title"
 #~ msgstr "título"

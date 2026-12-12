@@ -2008,14 +2008,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"A szerző átnevezése erről: \"%(src)s\" erre: \"%(dest)s\" nem sikerült a "
-"következőhiba miatt: %(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "A \"%(file)s\" fájl nem található a Google Drive-on"
 
@@ -21348,6 +21340,13 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "A szerző átnevezése erről: \"%(src)s\" erre: \"%(dest)s\" nem sikerült a "
+#~ "következőhiba miatt: %(error)s"
 
 #~ msgid "title"
 #~ msgstr "cím"

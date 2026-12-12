@@ -1919,14 +1919,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Ganti nama pengarang dari: '%(src)s' menjadi '%(dest)s' gagal dengan "
-"kesalahan: %(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Berkas %(file)s tidak ditemukan di Google Drive"
 
@@ -20133,6 +20125,13 @@ msgstr "Sinkronkan Rak yang dipilih dengan Kob"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Tampilkan pilihan baca/belum dibaca"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Ganti nama pengarang dari: '%(src)s' menjadi '%(dest)s' gagal dengan "
+#~ "kesalahan: %(error)s"
 
 #, fuzzy
 #~ msgid "title"

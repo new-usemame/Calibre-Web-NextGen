@@ -1885,14 +1885,6 @@ msgid ""
 msgstr ""
 
 #: cps/helper.py
-#, fuzzy, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Kitap adını değiştirme sırasında hata oluştu ('%(src)s' → '%(dest)s'): "
-"%(error)s"
-
-#: cps/helper.py
 #, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "%(file)s dosyası Google Drive'da bulunamadı"
@@ -20112,6 +20104,13 @@ msgstr ""
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Seri seçimini göster"
+
+#, fuzzy, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Kitap adını değiştirme sırasında hata oluştu ('%(src)s' → '%(dest)s'): "
+#~ "%(error)s"
 
 #, fuzzy
 #~ msgid "title"

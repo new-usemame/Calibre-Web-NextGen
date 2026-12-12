@@ -1631,7 +1631,7 @@ class CalibreDB:
                     conn.close()
                 except Exception:
                     pass
-            else:
+            elif conn.execute(text("PRAGMA calibre.journal_mode")).scalar() == "wal":
                 # Last, because switching to WAL changes data_version too.
                 cls._catalog_data_version = conn.execute(text("PRAGMA calibre.data_version")).scalar()
                 cls._catalog_handle = (conn.connection.dbapi_connection, dbpath + "-wal")
@@ -2882,12 +2882,12 @@ class CalibreDB:
         program replays the old file's pages over the new one. An empty WAL
         replays nothing.
 
-        Returns False only when the WAL is in use and may still hold commits:
-        by a transaction on our own connection, or by another program's reader
-        that did not finish within ``wait_ms``.
+        Returns False when the library is in use, so this is no time to close
+        it: an edit is unfinished, or another program's reader kept the WAL from
+        being emptied within ``wait_ms``.
         """
         if cls._catalog_handle is None:
-            # Desktop compatibility keeps no connection open and uses no WAL.
+            # Not in WAL mode: network share mode, desktop compatibility.
             return True
         handle, wal_path = cls._catalog_handle
         # The raw handle, not engine.connect(): returning a pooled connection
@@ -2895,18 +2895,20 @@ class CalibreDB:
         # another request's uncommitted edit.
         try:
             with handle._cwa_sqlite_lock:
-                if cls._wal_is_for_the_new_file(handle, wal_path) or not os.path.getsize(wal_path):
-                    return True
+                if handle.in_transaction:
+                    return False  # an edit on our own connection is unfinished
                 previous = handle.execute("PRAGMA busy_timeout").fetchone()[0]
                 handle.execute(f"PRAGMA busy_timeout = {int(wait_ms)}")
                 try:
+                    if cls._wal_is_for_the_new_file(handle, wal_path) or not os.path.getsize(wal_path):
+                        return True
                     busy = handle.execute("PRAGMA calibre.wal_checkpoint(TRUNCATE)").fetchone()[0]
                 finally:
                     handle.execute(f"PRAGMA busy_timeout = {int(previous)}")
             return not busy
         except sqlite3.OperationalError as ex:
             if "locked" in str(ex):
-                return False  # an edit or a query on our own connection is unfinished
+                return False  # a query on our own connection is unfinished
             log.debug("metadata.db checkpoint skipped: %s", ex)
         except FileNotFoundError:
             pass  # no WAL

@@ -391,3 +391,41 @@ def test_an_edit_request_leaves_nothing_in_the_write_ahead_log(library, monkeypa
 
     assert os.path.getsize(os.path.join(lib, "metadata.db-wal")) == 0
     assert _titles_in_file(lib) == ["Edited"]
+
+
+def test_a_sync_waits_for_an_unfinished_edit(library):
+    """Switching closes the shared connection, and the edit's commit with it."""
+    lib, app_db, cdb = library
+    _edit(cdb, "First edit")
+    db.CalibreDB._empty_catalog_wal()
+    cdb.ensure_session()
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Unfinished'"))
+    _sync_over(lib, ["Synced Book"])
+
+    db.CalibreDB._replacement_checked_at = None
+    assert db.CalibreDB.reconnect_if_metadata_db_replaced(app_db) is False
+    cdb.session.commit()
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+
+
+def test_a_network_share_library_is_not_locked_up_by_the_wal_check(library, monkeypatch):
+    """Without a WAL any read waits for another program's write, for up to 60 s."""
+    lib, app_db, cdb = library
+    db.CalibreDB.dispose()
+    db.CalibreDB.engine.dispose()
+    con = sqlite3.connect(os.path.join(lib, "metadata.db"), check_same_thread=False)
+    con.execute("PRAGMA journal_mode=DELETE")
+    monkeypatch.setenv("NETWORK_SHARE_MODE", "true")
+    db.CalibreDB.setup_db(lib, app_db)
+    con.execute("BEGIN EXCLUSIVE")
+    release = threading.Timer(3, con.rollback)
+    release.start()
+    started = time.monotonic()
+    try:
+        assert db.CalibreDB._empty_catalog_wal() is True
+        assert time.monotonic() - started < 1
+    finally:
+        release.join()
+        con.close()

@@ -95,7 +95,7 @@ def get_device_entitlement_fingerprints(device_id, book_ids, *, _session=None):
 
 def stage_device_entitlement_fingerprints(
     device_id, fingerprints, change_bases=None, payload_schema_version=1,
-    new_after_cursor_book_ids=None,
+    *, new_after_cursor_book_ids=None, pending_page_created_at=None,
 ):
     """Upsert acknowledged entitlement hashes in the caller's transaction.
 
@@ -117,11 +117,11 @@ def stage_device_entitlement_fingerprints(
                 "fingerprint": fingerprint,
                 "payload_schema_version": int(payload_schema_version),
                 "change_basis": change_bases.get(book_id),
-                # Written when the row is first inserted and never by the
-                # conflict update below, so a later delivery cannot make an
-                # older book look new (#3035).
+                # Use the acknowledged page's offer time: the file may have
+                # arrived before the device echoed the token. Later deliveries
+                # cannot stamp an existing row (#3035).
                 "new_after_cursor_at": (
-                    now if book_id in new_after_cursor_book_ids else None
+                    pending_page_created_at if book_id in new_after_cursor_book_ids else None
                 ),
                 "updated_at": now,
             }

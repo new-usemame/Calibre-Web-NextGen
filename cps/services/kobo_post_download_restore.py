@@ -299,14 +299,12 @@ def _book_was_new_to_this_kobo(device_id, book_id):
     the book before its first recorded download (#3035).
 
     Without a validator the Kobo says nothing about its set, so the record of
-    how the book reached it has to. ``new_after_cursor_at`` is stamped once,
-    when the sync that delivered the book came from a Kobo whose token was not
-    reset and the book was created after the newest book that token knew of:
-    that Kobo could not have been offered it before. The stamp must also precede
-    the first recorded download. A row rewritten later (a Full Sync, a re-sent
-    book, or a delivery acknowledged only after the file was fetched) carries a
-    later stamp, and a row from before this change or from history seeding has
-    none; all of those keep today's behaviour.
+    how the book reached it has to. ``new_after_cursor_at`` records when CWNG
+    made its first durable offer for a book created after the device's current
+    sync cursor. We only promote that offer after the device echoes the
+    response token. The offer itself must precede the first recorded download.
+    A reset cursor or a seeded or pre-existing entitlement cannot create this
+    evidence.
     """
     try:
         row = (

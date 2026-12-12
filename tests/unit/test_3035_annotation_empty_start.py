@@ -307,9 +307,10 @@ def test_the_delivery_record_is_per_kobo(session):
 def test_the_stamp_is_written_when_the_row_is_inserted_and_never_by_a_later_delivery(session):
     from cps import kobo_sync_status as status
 
+    offered_at = datetime(2026, 12, 3, 11)
     status.stage_device_entitlement_fingerprints(
         DEVICE_A, {BOOK_ID: "a" * 64, BOOK_ID + 1: "b" * 64},
-        new_after_cursor_book_ids={BOOK_ID},
+        new_after_cursor_book_ids={BOOK_ID}, pending_page_created_at=offered_at,
     )
     session.commit()
 
@@ -318,11 +319,12 @@ def test_the_stamp_is_written_when_the_row_is_inserted_and_never_by_a_later_deli
             device_id=DEVICE_A, book_id=book_id).scalar()
 
     first = stamp(BOOK_ID)
-    assert first is not None and stamp(BOOK_ID + 1) is None
+    assert first == offered_at and stamp(BOOK_ID + 1) is None
 
     status.stage_device_entitlement_fingerprints(
         DEVICE_A, {BOOK_ID: "c" * 64, BOOK_ID + 1: "d" * 64},
         new_after_cursor_book_ids={BOOK_ID, BOOK_ID + 1},
+        pending_page_created_at=offered_at + timedelta(minutes=1),
     )
     session.commit()
     assert stamp(BOOK_ID) == first  # not moved

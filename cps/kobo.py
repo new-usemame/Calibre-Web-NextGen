@@ -590,6 +590,7 @@ def _acknowledge_pending_page(
                 int(book_id) for book_id, values in live_rows.items()
                 if values.get("new_after_cursor")
             },
+            pending_page_created_at=page.created_at,
         )
         kobo_sync_status.add_synced_books_batch(
             confirmation.get("synced_books", []),

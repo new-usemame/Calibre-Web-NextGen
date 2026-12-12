@@ -49,6 +49,7 @@ pytestmark = pytest.mark.unit
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COVER_ENFORCER = REPO_ROOT / "scripts" / "cover_enforcer.py"
 CWA_FUNCTIONS = REPO_ROOT / "cps" / "cwa_functions.py"
+LIBRARY_JOBS = REPO_ROOT / "cps" / "services" / "library_jobs.py"
 MAIN_PY = REPO_ROOT / "cps" / "main.py"
 ADMIN_HTML = REPO_ROOT / "cps" / "templates" / "admin.html"
 PAGE_TEMPLATE = REPO_ROOT / "cps" / "templates" / "cwa_cover_enforcer.html"
@@ -111,16 +112,11 @@ def test_progress_line_is_parseable_by_extract_progress():
     Pinning the format against extract_progress()'s own regex rather than a
     hand-copied one, so a change to either side goes red.
     """
-    extract_src = CWA_FUNCTIONS.read_text()
-    pattern_match = re.search(r"re\.findall\(r'(.+?)',\s*log_content\)", extract_src)
-    assert pattern_match, "extract_progress() no longer uses a findall regex"
-    progress_regex = pattern_match.group(1)
+    from cps.services.library_jobs import extract_progress
 
     sample = "[cover-metadata-enforcer]: Enforcing book 3/57 ..."
-    found = re.findall(progress_regex, sample)
-    assert found == [("3", "57")], (
-        f"the progress line format is not parseable by extract_progress's "
-        f"regex {progress_regex!r}; got {found}"
+    assert extract_progress(sample) == {"current": 3, "total": 57}, (
+        "the progress line format is not parseable by extract_progress()"
     )
 
 
@@ -189,7 +185,7 @@ def test_enforcement_routes_are_admin_gated():
     """A library-wide rewrite of every ebook file must not be reachable by a
     normal user. Every handler in the block carries @admin_required."""
     source = CWA_FUNCTIONS.read_text()
-    block = source[source.index("cover_enforcer_start"):]
+    block = source[source.index("CWA COVER & METADATA ENFORCEMENT SERVICE"):]
     routes = re.findall(
         r"@cover_enforcer_ui\.route\([^)]*\)\s*(.*?)\s*def \w+\(",
         block,
@@ -200,86 +196,6 @@ def test_enforcement_routes_are_admin_gated():
         assert "@admin_required" in decorators, (
             f"an enforcement route is not admin-gated: {decorators!r}"
         )
-
-
-def _kill_watcher() -> ast.FunctionDef:
-    # The watch loop lives in _watch_cover_enforcer(); kill_cover_enforcer() is now the
-    # thin wrapper that guarantees the run claim is released on every exit path.
-    return _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "_watch_cover_enforcer")
-
-
-def test_run_log_is_opened_in_append_mode():
-    """The child's stdout handle must be O_APPEND, not 'w'.
-
-    OBSERVED failure: with 'w', the subprocess and the kill thread each hold their
-    own file offset. On cancel the kill thread appends the TERMINATED marker, then
-    the dying child's traceback writes at its own lower offset and overwrites it.
-    The page stops polling only when it sees that marker, so the run looks live
-    forever. O_APPEND forces both writers to the current end of file.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "cover_enforcer_start")
-    opens = [
-        n for n in ast.walk(fn)
-        if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "open"
-    ]
-    assert opens, "cover_enforcer_start no longer opens the run log"
-    modes = [ast.unparse(c.args[1]) for c in opens if len(c.args) > 1]
-    assert modes, "the run log is opened without an explicit mode"
-    assert all("'w'" not in m for m in modes), (
-        f"run log opened in truncating mode {modes}; the cancellation marker will be "
-        "clobbered by the child's final writes"
-    )
-    assert any("'a'" in m for m in modes), f"expected append mode, got {modes}"
-
-
-def test_cancel_reaps_the_child_before_writing_the_marker():
-    """terminate() alone leaves a zombie and a child that can still write.
-
-    OBSERVED: cancelling left a defunct python3 under the Flask process, and the
-    marker never reached the log. Both are fixed by waiting for the child before
-    writing. Pinning the ORDER, since a wait() placed after the marker write would
-    reproduce the original bug.
-    """
-    fn = _kill_watcher()
-    src = ast.unparse(fn)
-
-    assert ".terminate()" in src, "cancel no longer signals the child"
-    assert ".wait(" in src, (
-        "cancel does not wait() for the child — it is left defunct and can still "
-        "write over the cancellation marker"
-    )
-    assert ".kill()" in src, (
-        "no SIGKILL escalation; enforcement blocks in calibredb/ebook-polish and can "
-        "outlive a SIGTERM, which would hang the watcher thread"
-    )
-
-    marker_pos = src.index("TERMINATED BY USER AT")
-    wait_pos = src.index(".wait(")
-    assert wait_pos < marker_pos, (
-        "the child must be reaped BEFORE the cancellation marker is written, or its "
-        "final output lands on top of the marker"
-    )
-
-
-def test_cancel_clears_the_lock_only_after_the_child_exits():
-    """cover_enforcer.py owns that lock via atexit.register(removeLock).
-
-    OBSERVED: deleting it while the script was still alive made the script's own
-    atexit handler raise FileNotFoundError straight into the user-visible run log.
-    Keeping the removal as a post-wait safety net (atexit does not run on SIGKILL)
-    is correct; doing it before the wait is not.
-    """
-    src = ast.unparse(_kill_watcher())
-    assert "cover_enforcer.lock" in src, "the SIGKILL lock safety net was dropped"
-    assert src.index(".wait(") < src.index("cover_enforcer.lock"), (
-        "the lock is cleared before the child exits; cover_enforcer.py's atexit "
-        "removeLock() will then raise into the run log"
-    )
-    enforcer_src = COVER_ENFORCER.read_text()
-    assert "atexit.register(removeLock)" in enforcer_src, (
-        "cover_enforcer.py no longer self-manages its lock — the ordering rationale "
-        "above needs re-checking"
-    )
 
 
 def test_blueprint_is_registered_in_main():
@@ -337,7 +253,7 @@ def test_page_reacts_to_both_terminal_markers():
     )
     cancel_marker = "TERMINATED BY USER AT"
     assert cancel_marker in tpl, "page does not detect a user cancellation"
-    assert cancel_marker in CWA_FUNCTIONS.read_text(), (
+    assert cancel_marker in LIBRARY_JOBS.read_text(), (
         "kill thread no longer writes the cancellation marker the page waits for"
     )
 
@@ -378,31 +294,6 @@ def test_status_is_rendered_as_text_not_html():
     )
 
 
-@pytest.mark.parametrize("endpoint,rule", [
-    ("start_cover_enforcer", "/cwa-cover-enforcer-start"),
-    ("cancel_cover_enforcer", "/cover-enforcer-cancel"),
-])
-def test_state_changing_routes_are_post_only(endpoint, rule):
-    """Start rewrites every book in the library; cancel kills a running job.
-
-    @admin_required is authorization, not CSRF protection. As GETs these were reachable
-    by making an admin follow a link. CSRFProtect only covers non-safe methods, so the
-    method IS the fix — hence pinning it rather than pinning a decorator.
-    """
-    source = CWA_FUNCTIONS.read_text()
-    decorator = re.search(
-        rf"@cover_enforcer_ui\.route\(\s*'{re.escape(rule)}'\s*,\s*methods=(\[[^\]]*\])",
-        source,
-    )
-    assert decorator, f"no methods= on the {rule} route"
-    methods = decorator.group(1)
-    assert '"GET"' not in methods and "'GET'" not in methods, (
-        f"{rule} still accepts GET; it is state-changing and must be POST-only so CSRF "
-        "protection applies"
-    )
-    assert '"POST"' in methods or "'POST'" in methods, f"{rule} must accept POST"
-
-
 def test_page_invokes_the_actions_with_post():
     """A POST-only route is only reachable if the page stopped using <a href>."""
     tpl = PAGE_TEMPLATE.read_text()
@@ -411,76 +302,6 @@ def test_page_invokes_the_actions_with_post():
         assert not re.search(rf"<a[^>]*url_for\('cover_enforcer_ui\.{endpoint}'\)", tpl), (
             f"{endpoint} is still a plain link, which issues a GET"
         )
-
-
-def test_start_claims_the_run_before_touching_shared_state():
-    """Two clicks used to wipe the live run's log and start a second watcher.
-
-    cover_enforcer.py holds a cross-process lockfile, but it refuses AFTER this route has
-    already truncated the shared log and spawned threads — so the second click destroyed
-    the first run's output rather than being rejected. The claim has to happen here, and
-    it has to happen before the truncate.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "start_cover_enforcer")
-    src = ast.unparse(fn)
-
-    assert "_cover_enforcer_lock" in src, "run admission is not guarded by a lock"
-    assert "409" in src, "a concurrent start must be refused with 409, not run anyway"
-
-    claim = src.index("_cover_enforcer_run['active'] = True")
-    truncate = src.index("'w'")
-    assert claim < truncate, (
-        "the run is claimed after the log is truncated; a second start still erases the "
-        "live run's log before being refused"
-    )
-
-
-def test_watcher_always_releases_the_run_claim():
-    """A claim that outlives its run is a gate that disables its own repair.
-
-    If the watcher can exit without clearing 'active', every later start returns 409
-    until the container restarts — and the UI offers no way out of that state.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "kill_cover_enforcer")
-    tries = [n for n in ast.walk(fn) if isinstance(n, ast.Try)]
-    assert tries, "kill_cover_enforcer() does not use try/finally"
-    assert any(
-        "_release_cover_enforcer_run" in ast.unparse(t.finalbody) for t in tries
-    ), "the run claim is not released in a finally; a crashed watcher wedges all starts"
-
-
-def test_spawn_failure_is_terminal_and_visible():
-    """A failed Popen published nothing, so the watcher blocked forever on queue.get().
-
-    The page also polls until it sees the end marker, so a spawn failure showed as a run
-    that never progressed and never ended.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "cover_enforcer_start")
-    src = ast.unparse(fn)
-    assert "except Exception" in src, "a spawn failure is not caught"
-    assert "Run Ended" in src, (
-        "a failed spawn must still write the end marker or the page polls forever"
-    )
-    # ce_process stays None when the spawn fails, and publication happens in the finally,
-    # so the sentinel and the success value are the same statement on every path.
-    assert "queue.put(ce_process)" in src, (
-        "the watcher must be unblocked with a sentinel when there is no process"
-    )
-
-
-def test_cancel_does_not_pkill_by_script_path():
-    """`pkill -f <script path>` killed CLI-started runs this UI never owned.
-
-    The watcher already terminates the exact Popen it holds, with bounded waits, so the
-    request only needs to signal.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "cancel_cover_enforcer")
-    src = ast.unparse(fn)
-    assert "pkill" not in src, (
-        "cancel still uses pkill -f, which matches on the script path and kills runs "
-        "started outside this UI"
-    )
-    assert "kill_cover_enforcer_trigger" in src, "cancel no longer signals the watcher"
 
 
 def test_download_handler_lets_http_errors_through():
@@ -550,155 +371,9 @@ def test_polling_chains_cannot_stack():
     assert "restartPolling" in tpl, "Start does not go through the generation bump"
 
 
-# ------------------------------------------- second review round (fixes reviewed as code)
-#
-# The re-review looked at the fixes above as new code and found three ways to wedge the
-# feature permanently. All three end the same way: the run claim is never released, so
-# every later start returns 409 and the UI offers no route back. A gate that disables its
-# own repair is worse than the bug it guards.
 
-
-def test_spawn_thread_publishes_a_result_even_if_the_log_cannot_be_opened():
-    """The log open() must be inside the try, or a disk/permission failure wedges all runs.
-
-    Outside it, the spawn thread dies before anything reaches the queue. The watcher is
-    not raising — it is looping waiting for a marker nobody will write — so its
-    release-the-claim `finally` never runs and every later start returns 409 until the
-    container restarts.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "cover_enforcer_start")
-
-    tries = [n for n in ast.walk(fn) if isinstance(n, ast.Try)]
-    assert tries, "cover_enforcer_start() has no try block"
-    outer = tries[0]
-    body_src = ast.unparse(outer.body)
-    assert "cover-enforcer.log" in body_src and "open(" in body_src, (
-        "the log open() is outside the try; a failure there publishes nothing and the "
-        "watcher waits forever"
-    )
-    assert outer.finalbody, "no finally to guarantee publication"
-    assert "queue.put" in ast.unparse(outer.finalbody), (
-        "the queue result must be published from the finally, so EVERY path — including "
-        "a failure to write the failure — still ends the run"
-    )
-
-
-def test_watcher_terminates_on_process_exit_not_only_on_the_marker():
-    """A child that dies without printing the marker used to spin the watcher forever.
-
-    An import error, a fatal signal or a disk-full write all exit without the end marker.
-    Keying the loop's exit solely on a string in the log means the run claim is held for
-    the life of the process.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "_watch_cover_enforcer")
-    src = ast.unparse(fn)
-    assert ".poll()" in src, (
-        "the watcher never checks process liveness; a child that exits without the "
-        "marker leaves it looping and the run claim held forever"
-    )
-    assert "returncode" in src, "the abnormal exit is not reported to the user"
-    # And the abnormal path must still end the run for the PAGE, which stops polling
-    # only on a marker.
-    poll_idx = src.index(".poll()")
-    tail = src[poll_idx:]
-    assert "Run Ended" in tail, (
-        "an abnormal exit must still write the end marker or the page polls forever"
-    )
-
-
-def test_watcher_does_not_double_consume_the_queue():
-    """The liveness check drains the queue, so the cancel branch must not re-get it.
-
-    A second blocking get() on an already-drained queue would block for its full timeout
-    on every cancel, which is the hang the bounded get was added to prevent.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "_watch_cover_enforcer")
-    src = ast.unparse(fn)
-    assert "published" in src, "no guard tracking whether the queue was already drained"
-    # The cancel branch must consult the already-held process before reaching for the queue.
-    assert re.search(r"if published:\s*\n\s*ce_process = watched", src), (
-        "cancel re-reads the queue instead of using the process the loop already holds"
-    )
-
-
-def test_publication_survives_a_failing_log_close():
-    """`close()` flushes, so it is a write that can fail — on a full disk especially.
-
-    Round three: the publication in the `finally` sat AFTER an unguarded `close()`, so a
-    raise there skipped it and re-opened the wedge the finally was added to close. The
-    guarantee the comment claims only holds if the close cannot pre-empt the put.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "cover_enforcer_start")
-    tries = [n for n in ast.walk(fn) if isinstance(n, ast.Try)]
-    outer = tries[0]
-    final_src = ast.unparse(outer.finalbody)
-
-    assert "queue.put" in final_src, "publication is not in the finally"
-    # The close must be individually guarded, not merely present.
-    inner_tries = [n for n in ast.walk(ast.Module(body=outer.finalbody, type_ignores=[]))
-                   if isinstance(n, ast.Try)]
-    assert inner_tries, "close() in the finally is unguarded; a raise there skips the put"
-    assert any("close()" in ast.unparse(t.body) for t in inner_tries), (
-        "the guarded block in the finally is not the close()"
-    )
-
-
-def test_none_sentinel_is_terminal_for_the_watcher():
-    """Round three: the sentinel unblocked cancel but never ended the run.
-
-    Both exit conditions were "a marker in the log" and "a live process exited". A failure
-    to open the log produces neither, so publishing None left the loop spinning at 20Hz
-    and the claim held forever — the exact wedge this watcher exists to prevent, reached
-    through its own error path.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "_watch_cover_enforcer")
-    src = ast.unparse(fn)
-    assert re.search(r"if published and watched is None:", src), (
-        "a published None sentinel is not treated as terminal"
-    )
-    sentinel = src.index("if published and watched is None:")
-    poll = src.index(".poll()")
-    assert sentinel < poll, (
-        "the None check must precede the poll(), or poll() is called on None"
-    )
-    # And it must actually end the loop.
-    after = src[sentinel:poll]
-    assert "break" in after, "the sentinel branch does not break"
-
-
-def test_terminal_process_state_does_not_fall_through_to_cancel():
-    """A cancel landing just after a clean finish showed the run as cancelled, in red.
-
-    poll() reported the exited child, the marker was present so the abnormal branch did
-    nothing — and execution fell into the trigger branch, which appends the cancellation
-    marker. The page checks that marker first, so a successful run was reported as
-    cancelled.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "_watch_cover_enforcer")
-    src = ast.unparse(fn)
-    poll_idx = src.index(".poll()")
-    trigger_idx = src.index("trigger_file.exists()")
-    between = src[poll_idx:trigger_idx]
-    assert between.count("break") >= 2, (
-        "the terminal-process branch must break on BOTH the finished and the abnormal "
-        "path; falling through reaches cancellation handling"
-    )
-    assert "is_cover_enforcer_finished()" in between, (
-        "the terminal branch does not distinguish a clean finish from a crash"
-    )
-
-
-def test_cancel_does_not_clear_the_script_lock_it_never_owned():
-    """A publication timeout is not evidence that no process exists.
-
-    The child may be running and holding that lock, or it may belong to a CLI run.
-    Removing it there strips the script's only cross-process overlap protection.
-    """
-    fn = _find_function(ast.parse(CWA_FUNCTIONS.read_text()), "_watch_cover_enforcer")
-    src = ast.unparse(fn)
-    lock_idx = src.index("cover_enforcer.lock")
-    # Walk back to the nearest enclosing condition and require it to be the ownership test.
-    preceding = src[:lock_idx]
-    assert "if ce_process is not None:" in preceding.split("os.remove(trigger_file)")[-1], (
-        "the script lock is removed without confirming this watcher owned a process"
-    )
+# The run claim, the watcher and cancel now live in cps/services/library_jobs.py, shared
+# by all three library-wide jobs. Their regressions from the #1410 review rounds (claim
+# before truncate, release on every exit, spawn and log failures that end the run,
+# reaping before the marker, lock clean-up only for an owned child) are pinned as
+# behaviour in test_3097_library_job_claims.py.

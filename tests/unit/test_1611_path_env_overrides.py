@@ -100,6 +100,7 @@ def test_missing_file_yields_defaults_at_every_python_read_site(
     monkeypatch.setattr(constants, "DIRS_JSON", str(missing))
 
     from cps import cwa_functions, web
+    from cps.services import library_jobs
     import convert_library
     import cover_enforcer
     import ingest_processor
@@ -109,7 +110,7 @@ def test_missing_file_yields_defaults_at_every_python_read_site(
 
     assert web.cwa_get_library_location() == "/calibre-library"
     assert cwa_functions.get_ingest_dir() == "/cwa-book-ingest"
-    assert cwa_functions.get_tmp_conversion_dir() == "/config/.cwa_conversion_tmp/"
+    assert library_jobs.tmp_conversion_dir() == "/config/.cwa_conversion_tmp/"
     expected_dirs = (
         "/cwa-book-ingest/",
         "/calibre-library/",
@@ -271,6 +272,7 @@ def test_read_site_trailing_separator_shapes_are_preserved(
     monkeypatch.setattr(constants, "DIRS_JSON", str(dirs_file))
 
     from cps import cwa_functions, web
+    from cps.services import library_jobs
     import convert_library
     import cover_enforcer
     import ingest_processor
@@ -280,7 +282,7 @@ def test_read_site_trailing_separator_shapes_are_preserved(
 
     assert cwa_functions.get_ingest_dir() == "/shape-ingest"
     assert web.cwa_get_library_location() == "/shape-library"
-    assert cwa_functions.get_tmp_conversion_dir() == "/shape-tmp/"
+    assert library_jobs.tmp_conversion_dir() == "/shape-tmp/"
     expected_dirs = ("/shape-ingest/", "/shape-library/", "/shape-tmp/")
     assert convert_library.LibraryConverter.get_dirs(None, str(dirs_file)) == expected_dirs
     assert ingest_processor.NewBookProcessor.get_dirs(None, str(dirs_file)) == expected_dirs

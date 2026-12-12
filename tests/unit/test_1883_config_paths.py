@@ -162,10 +162,10 @@ def test_cps_call_sites_follow_resolved_config_root(monkeypatch, tmp_path):
     assert cwa_functions._service_log_path("convert-library.log") == str(
         config_root / "convert-library.log"
     )
-    assert ops.TaskConvertLibraryRun().log_path == str(
+    assert ops.TaskConvertLibraryRun.job.log_path() == str(
         config_root / "convert-library.log"
     )
-    assert ops.TaskEpubFixerRun().log_path == str(
+    assert ops.TaskEpubFixerRun.job.log_path() == str(
         config_root / "epub-fixer.log"
     )
 

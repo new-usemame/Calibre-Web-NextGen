@@ -196,3 +196,27 @@ def test_an_older_page_acknowledged_after_a_retry_keeps_the_re_send(monkeypatch,
     sent = _sent_locations(sw, syncs=2)
     assert sw.exact in sent, sent
     assert _nudges(sw) == 0
+
+
+def test_a_pre_upgrade_page_acknowledged_after_a_retry_keeps_the_re_send(monkeypatch, placed):
+    """A persisted page with ID-only confirmation cannot acknowledge a retry
+    that completed after the page was staged."""
+    sw = placed
+    _download(monkeypatch, sw)
+    assert _sent_for_book(sw, sw.sync(sw.checked))
+
+    page = sw.session.get(ub.KoboDevicePendingSyncPage, sw.checked.id)
+    confirmation = json.loads(page.confirmation_json)
+    confirmation["share_place_nudge_positions"] = [
+        item["id"] if isinstance(item, dict) else item
+        for item in confirmation["share_place_nudge_positions"]
+    ]
+    page.confirmation_json = json.dumps(confirmation)
+    sw.session.commit()
+
+    _download(monkeypatch, sw)
+    assert _nudges(sw) == 1
+
+    sent = _sent_locations(sw, syncs=2)
+    assert sw.exact in sent, sent
+    assert _nudges(sw) == 0

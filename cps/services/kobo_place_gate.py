@@ -526,13 +526,11 @@ def arm_download_place_nudge(device_id, book_id, *, session):
     )).first()
     if not report_wins(shared_report, _journal_place_report(own)):
         return False
-    # Re-arm a nudge an unacknowledged page already carried: that page went
-    # out before this download, so its acknowledgement must not clear it.
-    now = _now()
-    session.execute(sqlite_insert(ub.KoboSharePlaceNudge.__table__).values(
-        device_id=int(device_id), book_id=int(book_id), armed_at=now,
-    ).on_conflict_do_update(index_elements=["device_id", "book_id"],
-                            set_={"armed_at": now}))
+    # Give each completed download a new nudge ID. Even an acknowledgement
+    # from before the upgrade can clear only the ID it originally carried.
+    session.execute(sqlite_insert(ub.KoboSharePlaceNudge.__table__).prefix_with(
+        "OR REPLACE",
+    ).values(device_id=int(device_id), book_id=int(book_id), armed_at=_now()))
     return True
 
 

@@ -660,23 +660,16 @@ def _acknowledge_pending_page(
             for book_id in removed_book_ids:
                 kobo_removal.record_removal_ack(requesting_device_id, book_id)
 
-        for emitted in confirmation.get("share_place_nudge_positions", []):
+        nudged_ids = [
+            int(position_id)
+            for position_id in confirmation.get("share_place_nudge_positions", [])
+        ]
+        if nudged_ids:
             # Emitted once; the acknowledged page delivered it. No echo.
-            # Pages staged by older builds hold only the id.
-            emitted = emitted if isinstance(emitted, dict) else {"id": emitted}
-            nudge = ub.session.query(ub.KoboSharePlaceNudge).filter_by(
-                id=int(emitted["id"]),
-                device_id=int(requesting_device_id),
-            ).one_or_none()
-            if nudge is None:
-                continue
-            # A download proven after this page re-armed the nudge. Keep it.
-            emitted_clock = emitted.get("armed_at")
-            if emitted_clock is not None and device_positions.timestamp_is_newer(
-                nudge.armed_at, datetime.fromisoformat(emitted_clock),
-            ):
-                continue
-            ub.session.delete(nudge)
+            ub.session.query(ub.KoboSharePlaceNudge).filter(
+                ub.KoboSharePlaceNudge.id.in_(nudged_ids),
+                ub.KoboSharePlaceNudge.device_id == int(requesting_device_id),
+            ).delete(synchronize_session=False)
 
         for emitted in confirmation.get("rehydrate_positions", []):
             position = ub.session.query(ub.DeviceReadingPosition).filter_by(
@@ -3705,11 +3698,7 @@ def HandleSyncRequest():
                 set(confirmation_echo_book_ids),
             ),
             "share_place_nudge_positions": [
-                {
-                    "id": position.id,
-                    "armed_at": _pending_position_clock(position.armed_at),
-                }
-                for position in share_place_nudges_emitted
+                position.id for position in share_place_nudges_emitted
             ],
         }
         stored_headers = {

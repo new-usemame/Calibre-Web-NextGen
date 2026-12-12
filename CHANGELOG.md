@@ -20,11 +20,9 @@ is for things you can see or feel when running the app.
 
 ### Fixed
 
-- **Sharing your place from KOReader no longer interrupts concurrent syncs while CWNG reads the book.** CWNG resolves the Kobo position before saving shared progress and keeps a newer Kobo bookmark if it arrives during conversion.
+- **A newer Kobo bookmark survives a KOReader sync that is still processing.** CWNG converts shared KOReader positions before saving and preserves a newer Kobo bookmark that arrives during conversion.
 
-- **Copying a new Calibre plugin zip and restarting could leave the old version installed.** The README now shows how to install or update a plugin manually and check its version. Thanks to @nrbeaton for asking how to update ACSM Input.
-
-- **The README no longer says Shelfmark is maintenance-only.** The Pair with Shelfmark section no longer recommends pinning Shelfmark to v1.3.0. Shelfmark is actively developed.
+- **European Portuguese shelf messages now identify the action that failed.** Catalog links and duplicate cleanup also use clearer wording.
 
 ## [v4.1.81] - 2026-12-11
 

@@ -64,6 +64,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         body: 'When a connected KOReader shares its place, CWNG can handle another sync while it finds the matching spot. If your Kobo saves a newer spot during that work, CWNG keeps it.',
         category: 'Sync',
       },
+      {
+        title: 'Clearer European Portuguese messages',
+        body: 'Shelf errors describe the action that failed. Catalog links and duplicate cleanup also use clearer wording.',
+        category: 'Under the hood',
+      },
     ],
   },
   {

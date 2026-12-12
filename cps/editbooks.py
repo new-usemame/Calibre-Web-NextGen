@@ -884,7 +884,8 @@ def edit_book_param(param, vals):
             return _("Parameter not found"), 400
         helper.mark_book_modified(book, set_dirty=metadata_changed, metadata_only=True)
 
-        calibre_db.session.commit()
+        with helper.files_follow_rollback(book):
+            calibre_db.session.commit()
         # revert change for sort if automatic fields link is deactivated
         if param == 'title' and vals.get('checkT') == "false":
             book.sort = sort_param
@@ -1158,8 +1159,11 @@ def table_xchange_author_title():
                 gdriveutils.updateGdriveCalibreFromLocal()
 
             if edited_books_id:
-                # toDo: Handle error
-                helper.update_dir_structure(edited_books_id, config.get_book_path(), input_authors[0])
+                rename_error = helper.update_dir_structure(edited_books_id, config.get_book_path(), input_authors[0])
+                if rename_error:
+                    calibre_db.session.rollback()
+                    log.error("Swapping title and author of book %s failed: %s", edited_books_id, rename_error)
+                    return json.dumps({'success': False})
             if modify_date:
                 helper.mark_book_modified(book)
             try:

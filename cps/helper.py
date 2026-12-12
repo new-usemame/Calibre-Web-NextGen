@@ -1728,24 +1728,48 @@ def restore_book_files(calibre_path, book, moved_path, moved_names):
 
     Called after a move succeeded but saving it failed and was rolled back:
     the catalog names the old place while the files sit at moved_path under
-    moved_names ({data id: file name}). Returns an error message or False.
+    moved_names ({data id: file name}). Nothing is overwritten: a file already
+    at the old place stays and is reported. Returns an error message or False.
     """
     if config.config_use_google_drive:
         return False
+    source = os.path.join(calibre_path, moved_path)
     target = os.path.join(calibre_path, book.path)
-    if moved_path != book.path:
-        holder = SimpleNamespace(id=book.id, path=moved_path)
-        author_dir, title_dir = book.path.split('/')
-        error = move_files_on_change(calibre_path, author_dir, title_dir, holder, None, None,
-                                     os.path.join(calibre_path, moved_path))
-        if error:
-            return error
-    for data in book.data:
-        moved_name = moved_names.get(data.id)
-        if moved_name and moved_name != data.name:
-            rename_all_files_on_change(
-                SimpleNamespace(data=[SimpleNamespace(name=moved_name, format=data.format)]),
-                target, target, data.name)
+    problems = []
+    try:
+        if moved_path != book.path and os.path.isdir(source):
+            if not os.path.exists(target):
+                move_path(source, target)
+            else:
+                for dir_name, __, file_list in os.walk(source):
+                    dest_dir = target + dir_name[len(source):]
+                    os.makedirs(dest_dir, exist_ok=True)
+                    for file in file_list:
+                        dest_file = os.path.join(dest_dir, file)
+                        if os.path.exists(dest_file):
+                            problems.append(dest_file)
+                        else:
+                            shutil.move(os.path.join(dir_name, file), dest_file)
+            for leftover in (source, os.path.dirname(source)):
+                try:
+                    os.rmdir(leftover)
+                except OSError:
+                    pass
+        for data in book.data:
+            extension = '.' + data.format.lower()
+            wanted = os.path.join(target, data.name + extension)
+            current = os.path.join(target, moved_names.get(data.id, data.name) + extension)
+            if current != wanted and os.path.exists(current):
+                if os.path.exists(wanted) and not _same_filesystem_entry(current, wanted):
+                    problems.append(wanted)
+                else:
+                    os.rename(current, wanted)
+            if not os.path.exists(wanted):
+                problems.append(wanted)
+    except OSError as ex:
+        return str(ex)
+    if problems:
+        return "files not back in place: " + ", ".join(problems)
     return False
 
 
@@ -1836,10 +1860,11 @@ def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, 
                         dest_dir = new_path + dir_name[len(path):]
                         dest_file = os.path.join(dest_dir, file)
                         
-                        # Create destination directory if it doesn't exist
-                        if not os.path.exists(dest_dir):
-                            os.makedirs(dest_dir)
-                        
+                        try:
+                            os.makedirs(dest_dir, exist_ok=True)
+                        except OSError:
+                            _move_back(moved)
+                            raise
                         try:
                             shutil.move(src_file, dest_file)
                         except OSError as ex:

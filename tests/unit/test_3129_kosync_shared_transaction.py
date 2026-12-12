@@ -80,3 +80,42 @@ def test_switching_off_sharing_during_conversion_keeps_the_new_place_private(
     assert sw.pull() == (40, row["xpointer"])
     assert sw.pull(raw_id="observer", name="Observer") == (30, "10")
     assert location_of(sw.get(kobo).get("CurrentBookmark")) is None
+
+
+def test_delayed_shared_push_preserves_a_newer_kobo_location(sw, monkeypatch, parallel):
+    from cps import ub
+
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
+    sw.koreader("koreader-1", "KOReader", checked=True)
+    kobo = sw.kobo_device("Kobo", checked=True)
+    sw.download(kobo)
+    koreader_row, kobo_row = span_rows()[300:302]
+    expected = span_location(kobo_row["source"], kobo_row["span"])
+
+    reading_book = Event()
+    resume_read = Event()
+    run_blocking = parallel.run_blocking
+
+    def slow_book_read(convert):
+        reading_book.set()
+        assert resume_read.wait(timeout=5)
+        return run_blocking(convert)
+
+    monkeypatch.setattr(parallel, "run_blocking", slow_book_read)
+    # Both reported clocks are beyond the accepted skew, so server receipt
+    # orders the writes. The Kobo saves a Location without a percentage.
+    bad_clock = after_now(3600)
+    shared_push = gevent.spawn(sw.push, koreader_row["xpointer"], 40, client_at=bad_clock)
+    try:
+        assert reading_book.wait(timeout=5)
+        sw.put(kobo, kobo_row["source"], kobo_row["span"], None, bad_clock)
+        assert sw.session.query(ub.KoboBookmark).one().location_value == expected["Value"]
+    finally:
+        resume_read.set()
+        shared_push.join(timeout=5)
+
+    shared_push.get(timeout=1)
+    assert sw.pull() == (40, koreader_row["xpointer"])
+    bookmark = sw.session.query(ub.KoboBookmark).one()
+    assert bookmark.location_value == expected["Value"]
+    assert not bookmark.shared_from_koreader

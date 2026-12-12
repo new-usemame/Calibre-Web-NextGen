@@ -61,7 +61,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
     items: [
       {
         title: 'Keep syncing while CWNG finds your place',
-        body: 'Sharing your reading position from KOReader no longer stalls the library when another sync arrives while CWNG reads the book.',
+        body: 'When a connected KOReader shares its place, CWNG can handle another sync while it finds the matching spot. If your Kobo saves a newer spot during that work, CWNG keeps it.',
         category: 'Sync',
       },
     ],

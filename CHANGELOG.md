@@ -20,7 +20,7 @@ is for things you can see or feel when running the app.
 
 ### Fixed
 
-- **Sharing your place from KOReader no longer interrupts concurrent syncs while CWNG reads the book.** CWNG resolves the exact Kobo position before saving shared progress, so reading an EPUB and KEPUB from a split library cannot interrupt the shared progress transaction.
+- **Sharing your place from KOReader no longer interrupts concurrent syncs while CWNG reads the book.** CWNG resolves the Kobo position before saving shared progress and keeps a newer Kobo bookmark if it arrives during conversion.
 
 - **Copying a new Calibre plugin zip and restarting could leave the old version installed.** The README now shows how to install or update a plugin manually and check its version. Thanks to @nrbeaton for asking how to update ACSM Input.
 

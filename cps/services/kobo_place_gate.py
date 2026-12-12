@@ -573,51 +573,30 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
         return False
     # The shared KOReader row identifies the winning reader and pointer.
     # The receipt links it to this bookmark, even for a percentage-only update
-    # that retained the older locator origin flag. Builds before this change
-    # stamped the bookmark a moment after the row, so allow that gap.
-    from .reading_position import _SAME_REPORT_SLACK
-    journal = ub.DeviceReadingPosition
-    # A checked Kobo writes its own journal before updating the bookmark. Its
-    # best-effort KOSync mirror can fail, leaving the older KOReader carrier in
-    # place. A Kobo receipt in the historical gap makes that gap ambiguous.
-    kobo_report_in_gap = (
-        select(journal.id)
-        .join(ub.Device, journal.device_id == ub.Device.id)
-        .where(ub.Device.user_id == device.user_id, ub.Device.kind == "kobo",
-               journal.book_id == int(book_id),
-               # A sync page can create a placeholder with a receipt but no place.
-               or_(journal.client_modified_at.is_not(None),
-                   journal.progress_percent.is_not(None),
-                   journal.content_source_progress_percent.is_not(None),
-                   journal.location_value.is_not(None)),
-               journal.server_modified_at > KOSyncProgress.timestamp,
-               journal.server_modified_at <= shared.server_modified_at)
-        .correlate(KOSyncProgress)
-        .exists()
-    )
+    # that retained the older locator origin flag. Older builds could stamp
+    # different receipts for one report. Those cannot distinguish an old
+    # shared place from a newer Kobo write whose KOSync mirror failed.
     winner_query = select(KOSyncProgress.device_id, KOSyncProgress.progress,
-                          KOSyncProgress.client_modified_at, KOSyncProgress.timestamp).where(
+                          KOSyncProgress.client_modified_at).where(
         KOSyncProgress.user_id == device.user_id,
         KOSyncProgress.document == str(book_id),
-        KOSyncProgress.timestamp <= shared.server_modified_at,
-        KOSyncProgress.timestamp >= shared.server_modified_at - _SAME_REPORT_SLACK,
-        ~kobo_report_in_gap,
+        KOSyncProgress.timestamp == shared.server_modified_at,
     )
     winner = session.execute(winner_query).one_or_none()
-    if winner is None or shared.last_modified not in {
-            effective_clock(winner.client_modified_at, winner.timestamp),
-            effective_clock(winner.client_modified_at, shared.server_modified_at)}:
+    if (winner is None
+            or effective_clock(winner.client_modified_at, shared.server_modified_at) != shared.last_modified):
         return False
     source = find_koreader_device(user_id=device.user_id, device_id=winner.device_id, session=session)
     if source is None:
         return False
+    journal = ub.DeviceReadingPosition
     observation = (
         select(journal.location_source)
         .join(ub.Device, journal.device_id == ub.Device.id)
         .where(ub.Device.id == source.id, ub.Device.user_id == device.user_id,
                ub.Device.active.is_(True), ub.Device.share_place.is_(True),
                journal.book_id == int(book_id),
-               journal.server_modified_at == winner.timestamp,
+               journal.server_modified_at == shared.server_modified_at,
                journal.client_modified_at == winner.client_modified_at,
                journal.progress_percent == shared.progress_percent,
                journal.location_type == KOREADER_LOCATION_TYPE,
@@ -643,7 +622,6 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
         mark.progress_percent == shared.progress_percent,
         mark.shared_from_koreader.is_(True),
         winner_query.where(KOSyncProgress.device_id == winner.device_id,
-                           KOSyncProgress.timestamp == winner.timestamp,
                            KOSyncProgress.client_modified_at == winner.client_modified_at,
                            KOSyncProgress.progress == winner.progress).exists(),
         observation.where(journal.location_source == document).exists(),

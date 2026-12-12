@@ -108,10 +108,11 @@ def _restamp_bookmark(sw, delta):
     sw.session.expire_all()
 
 
-def test_a_place_saved_before_the_upgrade_reaches_the_kobo(monkeypatch, no_kepub):
-    """Older builds stamped the bookmark a moment after the KOReader row. The
-    first download after the upgrade must still convert that place."""
+def test_a_place_with_unmatched_old_receipts_stays_until_a_fresh_report(monkeypatch, no_kepub):
+    """An old receipt mismatch leaves the bookmark intact. A fresh report with
+    a matching receipt allows the Kobo to resume at the exact location."""
     from datetime import timedelta
+
     sw = no_kepub
     late = span_rows()[300]
     sw.push(late["xpointer"], 40)
@@ -125,22 +126,12 @@ def test_a_place_saved_before_the_upgrade_reaches_the_kobo(monkeypatch, no_kepub
 
     after = _shared_bookmark(sw)
     assert (after.last_modified, after.server_modified_at) == clocks
-    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+    assert after.progress_percent == 40
+    assert after.location_value is None
 
-
-def test_a_bookmark_stamped_after_the_slack_is_not_converted(monkeypatch, no_kepub):
-    """A bookmark receipt far past the KOReader row belongs to another write."""
-    from datetime import timedelta
-    sw = no_kepub
-    late = span_rows()[300]
-    sw.push(late["xpointer"], 40)
-    _restamp_bookmark(sw, timedelta(minutes=5))
-    sw.settle(sw.checked)
-
-    sw.convert_on_download()
-    _download(monkeypatch, sw)
-
-    assert _shared_bookmark(sw).location_value is None
+    fresh = span_rows()[301]
+    sw.push(fresh["xpointer"], 41, client_at=after_now(5))
+    assert sw.synced_location(sw.checked) == span_location(fresh["source"], fresh["span"])
 
 
 def test_the_newest_waiting_report_is_the_one_converted(monkeypatch, no_kepub):
@@ -347,8 +338,9 @@ def test_preparing_the_shared_place_does_not_prove_an_interrupted_download(
     assert location_of(world.get(world.checked).get("CurrentBookmark")) is None
 
 
+@pytest.mark.parametrize("later_private_report", [False, True])
 def test_a_later_kobo_report_with_the_same_clock_cannot_borrow_the_koreader_span(
-        monkeypatch, no_kepub):
+        monkeypatch, no_kepub, later_private_report):
     """The bookmark and KOSync carrier can diverge if the mirror write fails."""
     from cps.services import kosync_place
 
@@ -368,6 +360,12 @@ def test_a_later_kobo_report_with_the_same_clock_cannot_borrow_the_koreader_span
     newer = _shared_bookmark(sw)
     assert newer.server_modified_at > first_receipt
     assert newer.location_value is None
+    if later_private_report:
+        # The journal retains only the last position. A private write can
+        # replace the receipt of the report that really updated the bookmark.
+        sw.share(sw.checked, False)
+        sw.put(sw.checked, None, None, 51, after_now(-10))
+        sw.checked = sw.kobo_device("Other Kobo", checked=True)
     sw.convert_on_download()
     _download(monkeypatch, sw)
 

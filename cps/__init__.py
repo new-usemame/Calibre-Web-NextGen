@@ -880,6 +880,14 @@ def create_app(config=None, services=None):
             except Exception as e:
                 log.debug("DESKTOP_COMPAT_MODE: rollback failed, snapshot may be stale: %s", e)
 
+    @application.teardown_request
+    def _empty_catalog_wal_after_edit(exception=None):
+        # An edit left in metadata.db-wal would replay over a library synced in
+        # later, whichever program opens it first (#3137).
+        from flask import request
+        if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            calibre_db._empty_catalog_wal()
+
     @application.teardown_appcontext
     def shutdown_session(exception=None):
         # Close before session_factory.remove(): they operate on different objects (concrete

@@ -1069,6 +1069,10 @@ class CalibreDB:
     _metadata_db_path = None
     _metadata_db_identity = None
     _metadata_db_content = None
+    # The engine's one SQLite connection, the WAL path it writes to, and the last
+    # data_version it saw (SQLite changes it when another connection commits).
+    _catalog_handle = None
+    _catalog_data_version = None
     _replacement_checked_at = None
     _replacement_candidate = None
     _replacement_check_gate = threading.Lock()
@@ -1438,6 +1442,7 @@ class CalibreDB:
         with cls._reconnect_lock:
             # Always call dispose to clean up old sessions/connections
             cls.dispose()
+            cls._catalog_handle = None
             cls.book_metadata_edits_available = False
 
             if not config_calibre_dir:
@@ -1626,6 +1631,10 @@ class CalibreDB:
                     conn.close()
                 except Exception:
                     pass
+            else:
+                # Last, because switching to WAL changes data_version too.
+                cls._catalog_data_version = conn.execute(text("PRAGMA calibre.data_version")).scalar()
+                cls._catalog_handle = (conn.connection.dbapi_connection, dbpath + "-wal")
 
             try:
                 st = os.stat(dbpath)
@@ -1665,6 +1674,9 @@ class CalibreDB:
             return False
         try:
             cls._replacement_checked_at = now
+            # First, while the connection still belongs to whichever file it
+            # opened: what stays in the WAL overwrites a file synced over it.
+            wal_empty = cls._empty_catalog_wal()
             try:
                 st = os.stat(path)
             except OSError:
@@ -1686,6 +1698,11 @@ class CalibreDB:
                        or time.time() - st.st_mtime >= METADATA_DB_SETTLE_SECONDS)
             if not settled:
                 cls._replacement_candidate = observation
+                return False
+            if not wal_empty:
+                # Opening the new file now would replay the old WAL over it.
+                log.warning("metadata.db at %s was replaced on disk, but the previous file is "
+                            "still in use; reconnecting once it is free", path)
                 return False
             log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
                      "reconnecting to the new file", path)
@@ -2856,39 +2873,67 @@ class CalibreDB:
             type(self).config = config
 
     @classmethod
-    def _empty_catalog_wal(cls):
-        """Copy the catalog's WAL into the file this connection has open, then empty it.
+    def _empty_catalog_wal(cls, wait_ms=0):
+        """Copy the catalog's WAL into the file we have open, then empty it.
 
         SQLite names the WAL after the path (metadata.db-wal). When a sync tool
         renames a new metadata.db over the open one, SQLite will not checkpoint
-        or delete that WAL on close, and the next open of metadata.db replays
-        the old file's pages over the new one. An empty WAL replays nothing.
+        or delete that WAL on close, and the next open of metadata.db by any
+        program replays the old file's pages over the new one. An empty WAL
+        replays nothing.
+
+        Returns False only when the WAL is in use and may still hold commits:
+        by a transaction on our own connection, or by another program's reader
+        that did not finish within ``wait_ms``.
         """
-        engine = getattr(cls, "engine", None)
-        if engine is None or cls._desktop_compat:
-            # Desktop compatibility attaches metadata.db to every new connection
-            # and keeps none open, so a checkpoint here would open whichever
-            # file is at the path now, replay the old WAL into it and write it.
-            return
+        if cls._catalog_handle is None:
+            # Desktop compatibility keeps no connection open and uses no WAL.
+            return True
+        handle, wal_path = cls._catalog_handle
+        # The raw handle, not engine.connect(): returning a pooled connection
+        # rolls it back, and every greenlet shares this one, so that would drop
+        # another request's uncommitted edit.
         try:
-            # The StaticPool's one connection is the one that attached the
-            # catalog. Once it has closed, a new connection has no calibre
-            # schema and this fails harmlessly instead of opening the path.
-            with engine.connect() as connection:
-                # TRUNCATE waits for other programs' readers. Under gevent that
-                # wait blocks every request, so keep it short.
-                previous = connection.exec_driver_sql("PRAGMA busy_timeout").scalar()
-                connection.exec_driver_sql("PRAGMA busy_timeout = 1000")
+            with handle._cwa_sqlite_lock:
+                if cls._wal_is_for_the_new_file(handle, wal_path) or not os.path.getsize(wal_path):
+                    return True
+                previous = handle.execute("PRAGMA busy_timeout").fetchone()[0]
+                handle.execute(f"PRAGMA busy_timeout = {int(wait_ms)}")
                 try:
-                    busy, _log_frames, _copied = connection.exec_driver_sql(
-                        "PRAGMA calibre.wal_checkpoint(TRUNCATE)").one()
+                    busy = handle.execute("PRAGMA calibre.wal_checkpoint(TRUNCATE)").fetchone()[0]
                 finally:
-                    connection.exec_driver_sql(f"PRAGMA busy_timeout = {int(previous)}")
-            if busy:
-                log.warning("Could not empty the metadata.db write-ahead log before closing it: "
-                            "another connection is using the library")
-        except Exception as ex:
-            log.debug("metadata.db checkpoint before close skipped: %s", ex)
+                    handle.execute(f"PRAGMA busy_timeout = {int(previous)}")
+            return not busy
+        except sqlite3.OperationalError as ex:
+            if "locked" in str(ex):
+                return False  # an edit or a query on our own connection is unfinished
+            log.debug("metadata.db checkpoint skipped: %s", ex)
+        except FileNotFoundError:
+            pass  # no WAL
+        except (OSError, sqlite3.Error) as ex:
+            log.debug("metadata.db checkpoint skipped: %s", ex)
+        return True
+
+    @classmethod
+    def _wal_is_for_the_new_file(cls, handle, wal_path):
+        """Whether another program has already edited the metadata.db that replaced ours.
+
+        It writes to the same WAL path, so a checkpoint from our connection
+        would move its commits into the old file. They are its commits when
+        they came from another connection and after the rename, which is what
+        sets the new file's ctime.
+        """
+        version = handle.execute("PRAGMA calibre.data_version").fetchone()[0]
+        if version != cls._catalog_data_version:
+            try:
+                st = os.stat(cls._metadata_db_path)
+                if ((st.st_dev, st.st_ino) != cls._metadata_db_identity
+                        and os.stat(wal_path).st_mtime_ns >= st.st_ctime_ns):
+                    return True  # keep the old version, so the next check agrees
+            except (OSError, TypeError):
+                pass  # no library file or no WAL at the moment
+            cls._catalog_data_version = version
+        return False
 
     @classmethod
     def dispose(cls):
@@ -2910,7 +2955,10 @@ class CalibreDB:
                         binds.append(old_session.bind)
             # Before any connection closes: once it has, the checkpoint would
             # open metadata.db again and could read a swapped-in file.
-            cls._empty_catalog_wal()
+            # Under gevent a wait blocks every request, so keep it short.
+            if not cls._empty_catalog_wal(wait_ms=1000):
+                log.warning("Could not empty the metadata.db write-ahead log before closing "
+                            "the library: it is still in use")
             for bind in binds:
                 try:
                     bind.dispose()

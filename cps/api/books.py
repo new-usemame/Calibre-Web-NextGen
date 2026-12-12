@@ -37,6 +37,7 @@ from ..sort_orders import READ_DATE_SORTS, RECENT_SORT
 from ..personal_ratings import PERSONAL_RATING_SORTS, personal_score, ratings_for_books
 from ..custom_column_sort import (resolve_magic_shelf_sort, custom_sort_options,
                                   load_configured_columns)
+from ..custom_column_visibility import browsable_columns, is_cc_visible
 from ..usermanagement import _fresh_user, login_required_if_no_ano
 
 log = logger.create()
@@ -108,6 +109,38 @@ def _detail_custom_columns():
     except (SQLAlchemyError, AttributeError, KeyError, TypeError):
         log.warning("Custom-column definitions unavailable for book detail", exc_info=True)
         return []
+
+
+def _detail_hierarchical_cc_ids():
+    """Configured hierarchical custom columns, degrading like the definitions.
+
+    The hierarchy preference is supplementary to the detail payload: an
+    unreadable metadata schema must not 500 the page over it.
+    """
+    try:
+        return calibre_db.get_hierarchical_column_ids()
+    except (SQLAlchemyError, AttributeError, KeyError, TypeError):
+        log.warning("Custom-column hierarchy settings unavailable for book detail", exc_info=True)
+        return set()
+
+
+def _detail_browsable_cc_ids(definitions):
+    """Custom columns this user may browse, mirroring Classic's cc_browse_ids.
+
+    Same three checks as ``web.show_book``: the column is a live
+    text/enumeration column (``browsable_columns``), the user may see the
+    category sidebar, and the per-user visibility choice allows it. Any
+    failure degrades to an empty set, so an uncertain permission never becomes
+    a link (fail closed).
+    """
+    try:
+        if not current_user.check_visibility(constants.SIDEBAR_CATEGORY):
+            return set()
+        return {column.id for column in browsable_columns(definitions)
+                if is_cc_visible(current_user, column.id)}
+    except Exception:
+        log.warning("Custom-column browse visibility unavailable for book detail", exc_info=True)
+        return set()
 
 
 def _original_filename(book_id):
@@ -1471,7 +1504,7 @@ def _list_books():
 
     # --- discovery views (mirror web.py books_list categories) ---
     if filter_val == "discover":
-        # Random unread books (single page, like the legacy Discover view).
+        # Sample unread standalones and the next available volume of each series.
         source_filter, _source_available = discover_source.filter_for(current_user)
         sort_context["sort"] = "new"
         if not config.config_read_column:
@@ -1488,7 +1521,8 @@ def _list_books():
         discover_per_page = config.config_books_per_page if select_all else per_page
         entries, _random, _pg = calibre_db.fill_indexpage(
             1, discover_per_page, db.Books, disc_filter, [func.randomblob(2)],
-            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter)
+            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter,
+            discover_series=True)
         if select_all:
             # Discover is deliberately a random, one-page sample. Its current
             # cards are the complete view; never expand this request to the
@@ -1784,6 +1818,7 @@ def book_detail(book_id):
     # book page never received the flag, so the badge was missing in the new UI.
     # Derive it from the shared helper so both surfaces stay in agreement.
     in_progress = show_personal_state and effective_read_status == "in_progress"
+    custom_column_definitions = _detail_custom_columns()
     body = serialize_book_detail(
         book,
         read=read,
@@ -1793,7 +1828,9 @@ def book_detail(book_id):
         in_progress=in_progress,
         read_status=effective_read_status,
         annotation_count=annotation_count,
-        custom_column_definitions=_detail_custom_columns(),
+        custom_column_definitions=custom_column_definitions,
+        hierarchical_custom_column_ids=_detail_hierarchical_cc_ids(),
+        browsable_custom_column_ids=_detail_browsable_cc_ids(custom_column_definitions),
         original_filename=_original_filename(book_id),
         cover_override=user_cover.override_for_user(_real_user_id(), book_id),
     )

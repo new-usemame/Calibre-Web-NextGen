@@ -17,12 +17,17 @@ rsync/Syncthing do.
 import os
 import shutil
 import sqlite3
+import subprocess
+import sys
+import threading
 import time
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
 
 from cps import catalog_files, db
+from cps.services import catalog_search_worker
 from cps.sqlite_utils import copy_sqlite_database
 
 SCHEMA = """
@@ -39,7 +44,8 @@ CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, data
 _CLASS_STATE = ("_init", "engine", "config", "session_factory", "_desktop_compat",
                 "book_metadata_edits_available",
                 "_metadata_db_path", "_guarded_catalog_file", "_metadata_db_identity", "_metadata_db_content",
-                "_replacement_checked_at", "_replacement_candidate")
+                "_replacement_checked_at", "_replacement_candidate", "_catalog_handle",
+                "_catalog_data_version")
 
 
 def _write_library(path, titles):
@@ -102,7 +108,6 @@ def library(tmp_path, monkeypatch, request):
         setattr(db.CalibreDB, name, value)
 
 
-
 @pytest.mark.parametrize("library", [True], indirect=True)
 def test_edits_follow_a_catalog_republished_on_a_network_mount(library, monkeypatch, tmp_path):
     """With the search worker enabled, edits must reach the published catalog."""
@@ -130,8 +135,6 @@ def test_edits_follow_a_catalog_republished_on_a_network_mount(library, monkeypa
 
         assert _next_request(cdb, app_db) is True
         assert _titles(cdb) == [title]
-        if destination.parent == share:
-            assert cdb.session.execute(db.text("PRAGMA calibre.journal_mode")).scalar_one() == "delete"
 
     cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited title'"))
     cdb.session.commit()
@@ -139,6 +142,7 @@ def test_edits_follow_a_catalog_republished_on_a_network_mount(library, monkeypa
     with sqlite3.connect(original) as old, sqlite3.connect(published) as current:
         assert old.execute("SELECT title FROM books").fetchone() == ("Original title",)
         assert current.execute("SELECT title FROM books").fetchone() == ("Edited title",)
+
 
 def test_a_synced_library_is_visible_on_the_next_request(library):
     lib, app_db, cdb = library
@@ -215,32 +219,31 @@ def test_the_same_file_under_a_new_inode_number_does_not_reconnect(library):
 
 
 @pytest.mark.parametrize("library", [True], indirect=True)
-def test_worker_adopts_a_safely_published_catalog_after_declining_live_wal(library):
+def test_worker_follows_each_published_catalog_and_keeps_saved_edits(library):
     folder, app_db, cdb = library
     live = os.path.join(folder, "metadata.db")
     cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Saved title'"))
     cdb.session.commit()
     source = cdb.session.connection().info["catalog_attachments"]["calibre"]
-    original_engine = cdb.engine
     assert os.path.getsize(live + "-wal") > 0
 
-    # The publisher first withdraws an unsafe replacement, then uses SQLite
-    # backup to publish the saved title as a standalone file.
+    # The saved edit is still in the WAL when another library takes the name.
     parked = os.path.join(folder, "original.db")
     os.rename(live, parked)
     _sync_over(folder, ["Unrelated replacement"])
-    assert _next_request(cdb, app_db) is False
-    assert cdb.engine is original_engine
     with pytest.raises(catalog_files.CatalogOpenChanged):
         source.check()
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Unrelated replacement"]
+
     os.replace(parked, live)
-    source.check()
+    past = time.time() - 60
+    os.utime(live, (past, past))
+    assert _next_request(cdb, app_db) is True
     assert _titles(cdb) == ["Saved title"]
+    source.check()
     staged = os.path.join(folder, "ready.db")
     copy_sqlite_database(live, staged)
-    assert cdb.session.execute(db.text("PRAGMA calibre.wal_checkpoint(TRUNCATE)")).one() == (0, 0, 0)
-    cdb.session.rollback()
-    past = time.time() - 60
     os.utime(staged, (past, past))
     link = os.path.join(folder, "ready.link")
     os.symlink(staged, link)
@@ -253,12 +256,28 @@ def test_worker_adopts_a_safely_published_catalog_after_declining_live_wal(libra
 
 
 @pytest.mark.parametrize("library", [True], indirect=True)
-def test_worker_retries_a_failed_catalog_open(library, monkeypatch):
+def test_worker_keeps_the_current_library_until_the_new_one_opens(library):
     folder, app_db, cdb = library
     live = os.path.join(folder, "metadata.db")
-    cdb.session.execute(db.text("PRAGMA calibre.journal_mode=DELETE"))
-    cdb.session.rollback()
     original_engine = cdb.engine
+    with open(live + ".partial", "wb") as half_copied:
+        half_copied.write(b"SQLite format 3\0" + b"\0" * 4096)
+    past = time.time() - 60
+    os.utime(live + ".partial", (past, past))
+    os.replace(live + ".partial", live)
+
+    assert _next_request(cdb, app_db) is False
+    assert cdb.engine is original_engine
+    assert _titles(cdb) == ["Existing Book"]
+
+    _sync_over(folder, ["Synced Book"])
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_worker_retries_a_catalog_whose_path_moved_while_opening(library, monkeypatch):
+    folder, app_db, cdb = library
     _sync_over(folder, ["Saved title"])
 
     def fail_open(*args, **kwargs):
@@ -266,10 +285,40 @@ def test_worker_retries_a_failed_catalog_open(library, monkeypatch):
 
     with monkeypatch.context() as patch:
         patch.setattr(db, "_attach_search_catalog", fail_open)
-        assert _next_request(cdb, app_db) is False
-    assert cdb.engine is original_engine
+        db.CalibreDB._replacement_checked_at = None
+        db.CalibreDB.reconnect_if_metadata_db_replaced(app_db)
     assert _next_request(cdb, app_db) is True
     assert _titles(cdb) == ["Saved title"]
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+@pytest.mark.parametrize("searching", [False, True])
+def test_worker_switch_leaves_the_new_library_locked_against_other_programs(library, searching):
+    """Two open libraries share metadata.db-shm; closing the old one second drops
+    the new one's locks, and the next program to close deletes the live WAL."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old edit'"))
+    cdb.session.commit()
+    assert _next_request(cdb, app_db) is False  # empties the WAL
+    attachments = cdb.session.connection().info["catalog_attachments"]
+    cdb.session.rollback()
+    search = catalog_search_worker._reader(catalog_search_worker._CatalogSource(attachments))
+    with search if searching else nullcontext():
+        _sync_over(folder, ["Synced Book"])
+        assert _next_request(cdb, app_db) is not searching
+    assert _next_request(cdb, app_db) is searching
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Server edit'"))
+    cdb.session.commit()
+
+    shm = os.stat(live + "-shm").st_ino
+    with open("/proc/locks") as locks:
+        assert any(f":{shm} " in line for line in locks)
+    add_book = "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); " \
+               "c.execute(\"INSERT INTO books(title) VALUES ('Other program')\"); c.commit(); c.close()"
+    subprocess.run([sys.executable, "-c", add_book, live], check=True)
+    cdb.session.rollback()
+    assert _titles(cdb) == ["Other program", "Server edit"]
 
 
 def test_worker_declines_network_mounts_with_network_share_mode_off(library, monkeypatch):
@@ -279,3 +328,281 @@ def test_worker_declines_network_mounts_with_network_share_mode_off(library, mon
     cdb.setup_db(folder, app_db)
     assert _titles(cdb) == ["Existing Book"]
     assert "catalog_attachments" not in cdb.session.connection().info
+
+
+def test_a_sync_behind_a_linked_metadata_db_is_not_overwritten_either(library, tmp_path):
+    """SQLite keeps the WAL beside the file the link points to."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    store = tmp_path / "store"
+    store.mkdir()
+    db.CalibreDB.dispose()
+    os.replace(live, store / "metadata.db")
+    os.symlink(store / "metadata.db", live)
+    db.CalibreDB.setup_db(folder, app_db)
+    cdb.ensure_session()
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old edit'"))
+    cdb.session.commit()
+    _next_request(cdb, app_db)
+
+    _sync_over(str(store), ["Synced Book"])
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+
+
+def test_a_synced_library_is_not_overwritten_by_the_old_files_journal(library):
+    """The connection to the replaced file keeps its WAL at metadata.db-wal.
+
+    SQLite does not checkpoint or delete that WAL when it closes a file that
+    was renamed away, and the next open of metadata.db replays it over the new
+    file. Edits made before the swap must not overwrite the synced library.
+    """
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited before the sync'"))
+    cdb.session.commit()
+    assert os.path.getsize(os.path.join(lib, "metadata.db-wal")) > 0
+
+    _sync_over(lib, ["Synced Book"])
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+    db.CalibreDB.dispose()
+    db.CalibreDB.engine.dispose()
+    fresh = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    try:
+        assert [r[0] for r in fresh.execute("SELECT title FROM books")] == ["Synced Book"]
+        assert fresh.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    finally:
+        fresh.close()
+
+
+def test_stopping_after_an_unnoticed_sync_leaves_the_synced_library_intact(library):
+    """A swap the server never noticed must survive its shutdown and restart."""
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited before the sync'"))
+    cdb.session.commit()
+
+    _sync_over(lib, ["Synced Book"])
+    db.CalibreDB.dispose()
+    db.CalibreDB.engine.dispose()
+
+    fresh = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    try:
+        assert [r[0] for r in fresh.execute("SELECT title FROM books")] == ["Synced Book"]
+    finally:
+        fresh.close()
+
+
+def test_closing_does_not_wait_long_for_another_program_reading_the_library(library):
+    """The checkpoint waits for readers; the server must not stall on one."""
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited'"))
+    cdb.session.commit()
+    reader = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    reader.execute("BEGIN")
+    reader.execute("SELECT count(*) FROM books").fetchone()
+    try:
+        started = time.monotonic()
+        db.CalibreDB.dispose()
+        assert time.monotonic() - started < 3
+    finally:
+        reader.close()
+
+
+def _titles_in_file(lib):
+    """What any other program opening metadata.db reads."""
+    con = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    try:
+        assert con.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        return [r[0] for r in con.execute("SELECT title FROM books")]
+    finally:
+        con.close()
+
+
+def _edit(cdb, title):
+    cdb.ensure_session()
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = :t"), {"t": title})
+    cdb.session.commit()
+
+
+def test_a_sync_waits_for_a_reader_of_the_old_library(library):
+    """The old WAL can't be emptied under an older snapshot, so don't switch yet."""
+    lib, app_db, cdb = library
+    _edit(cdb, "First edit")
+    reader = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    try:
+        reader.execute("BEGIN")
+        reader.execute("SELECT count(*) FROM books").fetchone()
+        _edit(cdb, "Second edit")
+        _sync_over(lib, ["Synced Book"])
+
+        assert _next_request(cdb, app_db) is False
+        assert _titles(cdb) == ["Second edit"]
+    finally:
+        reader.close()
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+    assert _titles_in_file(lib) == ["Synced Book"]
+
+
+def test_closing_from_another_thread_keeps_an_edit_in_progress(library):
+    """Every thread shares one SQLite connection; resetting it drops the edit."""
+    lib, app_db, cdb = library
+    _edit(cdb, "Committed")
+    cdb.ensure_session()
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'In progress'"))
+
+    other = threading.Thread(target=db.CalibreDB.dispose)
+    other.start()
+    other.join(10)
+    cdb.session.commit()
+
+    assert _titles_in_file(lib) == ["In progress"]
+
+
+def test_another_program_opening_a_synced_library_first_reads_it_unchanged(library):
+    """The check between requests empties the WAL, so a later sync is safe."""
+    lib, app_db, cdb = library
+    _edit(cdb, "Edited before the sync")
+    assert _next_request(cdb, app_db) is False
+
+    _sync_over(lib, ["Synced Book"])
+
+    assert _titles_in_file(lib) == ["Synced Book"]
+
+
+def test_the_server_closes_the_library_when_it_stops(library, monkeypatch):
+    from cps.server import WebServer
+    lib, app_db, cdb = library
+    _edit(cdb, "Edited before the sync")
+    _sync_over(lib, ["Synced Book"])
+    server = WebServer.__new__(WebServer)
+    server.restart = False
+    monkeypatch.setattr(WebServer, "_start_gevent", lambda self: None)
+    monkeypatch.setattr(WebServer, "_start_tornado", lambda self: None)
+
+    assert server.start() is True
+
+    db.CalibreDB.engine.dispose()
+    assert _titles_in_file(lib) == ["Synced Book"]
+
+
+_OTHER_PROGRAM = """
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.execute("UPDATE books SET title = 'Added by another program'")
+con.commit()
+print("committed", flush=True)
+sys.stdin.readline()
+print(con.execute("SELECT title FROM books").fetchone()[0], flush=True)
+con.execute("INSERT INTO books(title) VALUES ('And another')")
+con.commit()
+con.close()
+"""
+
+
+def test_another_programs_edit_to_the_synced_library_survives(library):
+    """calibredb can open the new file before we do; its WAL has the same name."""
+    lib, app_db, cdb = library
+    assert _next_request(cdb, app_db) is False
+    staged = os.path.join(lib, ".metadata.db.partial")
+    _write_library(staged, ["Synced Book"])
+    con = sqlite3.connect(staged)  # a library that was last open in WAL mode
+    con.execute("PRAGMA journal_mode=WAL")
+    con.close()
+    os.utime(staged, (time.time() - 60,) * 2)
+    os.replace(staged, os.path.join(lib, "metadata.db"))
+    other = subprocess.Popen([sys.executable, "-c", _OTHER_PROGRAM, os.path.join(lib, "metadata.db")],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        assert other.stdout.readline() == "committed\n"
+
+        for _ in range(2):
+            db.CalibreDB._empty_catalog_wal()
+        assert _next_request(cdb, app_db) is True
+        assert _titles(cdb) == ["Added by another program"]
+
+        out, _ = other.communicate("\n", timeout=20)
+    finally:
+        other.kill()
+    assert out == "Added by another program\n"
+    assert _titles_in_file(lib) == ["Added by another program", "And another"]
+
+
+def test_another_programs_edit_to_the_old_library_does_not_reach_the_synced_one(library):
+    """calibredb's commit stays in the WAL after it exits, because we hold the file."""
+    lib, app_db, cdb = library
+    other = subprocess.run([sys.executable, "-c", _OTHER_PROGRAM, os.path.join(lib, "metadata.db")],
+                           input="\n", capture_output=True, text=True, timeout=20)
+    assert other.returncode == 0, other.stderr
+    assert os.path.getsize(os.path.join(lib, "metadata.db-wal")) > 0
+
+    _sync_over(lib, ["Synced Book"])
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+    assert _titles_in_file(lib) == ["Synced Book"]
+
+
+def test_our_edit_just_after_an_unnoticed_sync_does_not_reach_the_synced_library(library):
+    lib, app_db, cdb = library
+    _sync_over(lib, ["Synced Book"])
+    _edit(cdb, "Edited on the replaced file")
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+    assert _titles_in_file(lib) == ["Synced Book"]
+
+
+def test_an_edit_request_leaves_nothing_in_the_write_ahead_log(library, monkeypatch):
+    """No request may follow for hours, and the sync can land in between."""
+    import cps
+    from tests.unit.test_application_factory import _stub_real_bootstrap
+    lib, app_db, cdb = library
+    services, *_ = _stub_real_bootstrap(monkeypatch)
+    application = cps.create_app(cps.config, services)
+    with application.test_request_context("/", method="POST"):
+        _edit(cdb, "Edited")
+        assert os.path.getsize(os.path.join(lib, "metadata.db-wal")) > 0
+
+    assert os.path.getsize(os.path.join(lib, "metadata.db-wal")) == 0
+    assert _titles_in_file(lib) == ["Edited"]
+
+
+def test_a_sync_waits_for_an_unfinished_edit(library):
+    """Switching closes the shared connection, and the edit's commit with it."""
+    lib, app_db, cdb = library
+    _edit(cdb, "First edit")
+    db.CalibreDB._empty_catalog_wal()
+    cdb.ensure_session()
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Unfinished'"))
+    _sync_over(lib, ["Synced Book"])
+
+    db.CalibreDB._replacement_checked_at = None
+    assert db.CalibreDB.reconnect_if_metadata_db_replaced(app_db) is False
+    cdb.session.commit()
+
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+
+
+def test_a_network_share_library_is_not_locked_up_by_the_wal_check(library, monkeypatch):
+    """Without a WAL any read waits for another program's write, for up to 60 s."""
+    lib, app_db, cdb = library
+    db.CalibreDB.dispose()
+    db.CalibreDB.engine.dispose()
+    con = sqlite3.connect(os.path.join(lib, "metadata.db"), check_same_thread=False)
+    con.execute("PRAGMA journal_mode=DELETE")
+    monkeypatch.setenv("NETWORK_SHARE_MODE", "true")
+    db.CalibreDB.setup_db(lib, app_db)
+    con.execute("BEGIN EXCLUSIVE")
+    release = threading.Timer(3, con.rollback)
+    release.start()
+    started = time.monotonic()
+    try:
+        assert db.CalibreDB._empty_catalog_wal() is True
+        assert time.monotonic() - started < 1
+    finally:
+        release.join()
+        con.close()

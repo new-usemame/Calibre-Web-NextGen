@@ -13,7 +13,8 @@ from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.pool import NullPool, StaticPool
 
 from .. import ub
-from ..catalog_files import CatalogFile, CatalogOpenChanged, guard_catalog_open, search_worker_enabled
+from ..catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open, open_readers,
+                             search_worker_enabled)
 from ..db import _register_sqlite_udfs
 
 
@@ -62,6 +63,8 @@ def _reader(source, *, snapshot=True):
     # The production engine uses StaticPool. Borrowing it here would still
     # block unrelated reads on its serialized SQLite connection.
     engine = create_engine("sqlite:///file::memory:?uri=true", poolclass=NullPool)
+    reader = object()
+    open_readers.add(reader)
     try:
         with engine.connect() as conn:
             _register_sqlite_udfs(conn.connection, None)
@@ -86,6 +89,7 @@ def _reader(source, *, snapshot=True):
         raise
     finally:
         engine.dispose()
+        open_readers.discard(reader)
 
 
 def _visibility_digest(conn, visibility):

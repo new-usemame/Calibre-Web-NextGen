@@ -34,6 +34,10 @@ def local_catalog_paths(*paths):
                for path in paths)
 
 
+# Search connections open in this process, whichever thread owns them.
+open_readers = set()
+
+
 class CatalogOpenChanged(Exception):
     """The catalog file could not be identified throughout the open."""
 
@@ -62,16 +66,19 @@ class CatalogFile:
         resolved = os.path.realpath(path)
         return cls(path, resolved, file_identity(resolved) if expected_identity is None else expected_identity)
 
-    def has_sidecars(self):
-        """Treat files we cannot inspect as potentially live SQLite state."""
-        for suffix in ("-wal", "-shm", "-journal"):
+    def has_journal(self, wal=False):
+        """Whether SQLite would find changes beside this file that it has yet to apply.
+
+        An empty file holds none. One we cannot inspect might.
+        """
+        for suffix in ("-journal", "-wal") if wal else ("-journal",):
             try:
-                os.lstat(self.resolved + suffix)
+                if os.lstat(self.resolved + suffix).st_size:
+                    return True
             except FileNotFoundError:
                 continue
             except OSError:
                 return True
-            return True
         return False
 
     def check(self):

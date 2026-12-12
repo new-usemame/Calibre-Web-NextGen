@@ -2,7 +2,11 @@ import { BookReview } from '../components/BookReview';
 import { PersonalRating } from '../components/PersonalRating';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, Fragment } from 'react';
 import { Link, useParams, useLocation } from 'wouter';
-import { Copy, Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon, Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw, TabletSmartphone, Settings, Upload as UploadIcon } from 'lucide-react';
+import {
+  Copy, Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon,
+  Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw,
+  TabletSmartphone, Usb, Check, Settings, Upload as UploadIcon, ChevronDown,
+} from 'lucide-react';
 import {
   useBook, useToggleRead, useStopReading, useClearReadingPosition, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
   useSendToEreader, useMe, useAccount, useUpdateMetadata, useDeleteBook, useReloadMetadata,
@@ -11,6 +15,7 @@ import {
   useActiveDeliveryDevices, useQueueDeviceDelivery, useOtherEreaders,
   useDeleteFormat, useConvertFormat, useAddFormat, useConversionTask,
 } from '../lib/queries';
+import { useDevices, useDeviceSources } from '../lib/device';
 import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
 import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { Pill } from '../components/Pill';
@@ -18,6 +23,7 @@ import { AddToShelf } from '../components/AddToShelf';
 import { Menu, type MenuSectionDef } from '../components/Menu';
 import { StarRating } from '../components/StarRating';
 import { MoreByAuthor } from '../components/MoreByAuthor';
+import { HierarchicalMetadataValue } from '../components/HierarchicalMetadataValue';
 import { AUTHOR_SEPARATOR } from '../lib/authors';
 import { SpinnerCentered, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
@@ -25,7 +31,7 @@ import type { ReadingStatus, CustomColumn, CustomColumnValue, EntityRef, Deliver
 import { ApiError, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { formatCustomColumnDate, formatPublishedDate } from '../lib/customColumnDisplay';
-import { getPrimaryReadTarget, withLookupMode } from '../lib/readerTarget';
+import { getPrimaryReadTarget, getReadTargets, withLookupMode } from '../lib/readerTarget';
 import { hasRecipients, splitAddresses, toggleRecipients } from '../lib/sendRecipients';
 import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
@@ -527,6 +533,40 @@ export function BookDetail() {
   };
   const [deviceSendOpen, setDeviceSendOpen] = useState(false);
   const [deviceSendBanner, setDeviceSendBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  // Send the book to a device plugged in over USB. The connections and the lists of what is on each
+  // device live in the app shell, so this page only asks "is it there?" and "send it".
+  const devices = useDevices();
+  // A kind with nothing connected yet still gets a button: it opens the browser's device chooser.
+  const unconnectedSources = useDeviceSources().filter((s) => !devices.some((d) => d.kind === s.kind));
+  const [usbSending, setUsbSending] = useState<{ key: string; label: string } | null>(null);
+  const [usbBanner, setUsbBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  const usbPhaseLabels: Record<string, string> = {
+    connecting: t('Connecting…'), preparing: t('Preparing…'), downloading: t('Downloading…'), sending: t('Sending…'),
+  };
+  /** `key` names the button that is working; `go` connects the device when needed and sends to it. */
+  const sendOverUsb = async (
+    key: string,
+    go: (phase: (key: string) => void) => Promise<{ name: string; format: string } | null>,
+    describe: (err: unknown) => string | null,
+  ) => {
+    if (!book) return;
+    setUsbBanner(null);
+    const phase = (step: string) => setUsbSending({ key, label: usbPhaseLabels[step] ?? step });
+    try {
+      const result = await go(phase);
+      if (!result) return; // closed the device chooser
+      setUsbBanner({
+        ok: true,
+        text: t('Sent to {name} as {format}. Eject it here, then unplug it to see the book.', result),
+      });
+    } catch (err) {
+      const message = describe(err);
+      if (message === null) return; // closing the device chooser is a choice, not a failure
+      setUsbBanner({ ok: false, text: err instanceof ApiError ? err.message : message || t('Could not send to the device.') });
+    } finally {
+      setUsbSending(null);
+    }
+  };
   /* Panels opened from the gear menu need a scroll nudge: the menu item's click
      doesn't pull the page to the row the way the old in-row button's click did,
      so a panel could open under the sticky TopBar or below the fold. 'nearest'
@@ -556,11 +596,24 @@ export function BookDetail() {
     );
   }
 
-  const primaryReadTarget = getPrimaryReadTarget(
-    book.id,
-    book.formats.map((f) => f.format),
-    canReadBooks(me),
-  );
+  // Every format the browser can open. With more than one, "Read now" becomes
+  // a split button: the main part keeps opening the default target and the
+  // chevron lists the others. With one, the plain button below stays as is.
+  const readable = canReadBooks(me);
+  const formats = book.formats.map((file) => file.format);
+  const primaryReadTarget = getPrimaryReadTarget(book.id, formats, readable);
+  const readTargets = getReadTargets(book.id, formats, readable);
+  const hasOtherReadTarget = readTargets.some((target) => target.href !== primaryReadTarget);
+
+  const readFormatSections: MenuSectionDef[] = [{
+    id: 'read-formats',
+    items: readTargets.map((target) => ({
+      id: `read-${target.format}`,
+      label: target.format.toUpperCase(),
+      to: target.href,
+      testId: `read-format-${target.format}`,
+    })),
+  }];
 
   // The membership endpoint returns ids only, and both it and the shelf list
   // apply the same server-side visibility filter (own shelves + public ones),
@@ -694,6 +747,32 @@ export function BookDetail() {
       onSelect: () => { setDeviceSendOpen((v) => !v); setDeviceSendBanner(null); },
     });
   }
+  for (const device of devices) {
+    const matches = device.entries.filter((entry) => entry.book?.id === book.id);
+    if (matches.length !== 1) continue;
+    const [entry] = matches;
+    const name = device.name || device.label;
+    menuItems.push({
+      id: `remove-from-${device.id}`,
+      label: t('Remove from {name}', { name }),
+      icon: <Usb size={15} />,
+      danger: true,
+      disabled: usbSending !== null || device.busy !== null,
+      onSelect: () => {
+        const file = entry.folder ? `${entry.folder}/${entry.name}` : entry.name;
+        if (!window.confirm(t('Permanently delete "{file}" from {name}?', { file, name }))) return;
+        setUsbBanner(null);
+        device.remove(entry).then(
+          () => announce(t('Removed from {name}.', { name })),
+          (err) => {
+            const message = device.describeError(err);
+            if (message !== null) setUsbBanner({ ok: false, text: message || t('Could not remove this book from the device.') });
+          },
+        );
+      },
+      testId: `menu-remove-from-${device.kind}`,
+    });
+  }
   if (me?.role?.edit) {
     menuItems.push({
       id: 'reload-metadata',
@@ -790,21 +869,39 @@ export function BookDetail() {
       <div className={styles.actions} data-testid="book-actions">
         <div className={styles.actionsGroup}>
           {canAccessBook && primaryReadTarget ? (
-            <Link href={primaryReadTarget} className={styles.actionPrimary}>
-              {t('Read now')}
-            </Link>
+            hasOtherReadTarget ? (
+              <div className={styles.readSplit} data-testid="read-split">
+                <Link href={primaryReadTarget} className={`${styles.actionPrimary} ${styles.readSplitMain}`}>
+                  {t('Read now')}
+                </Link>
+                <Menu
+                  label={t('Choose a format to read')}
+                  title={t('Choose a format to read')}
+                  icon={<ChevronDown size={16} aria-hidden="true" focusable={false} />}
+                  sections={readFormatSections}
+                  inline
+                  triggerClassName={styles.readSplitToggle}
+                  triggerTestId="read-format-menu"
+                  menuTestId="read-format-menu-list"
+                />
+              </div>
+            ) : (
+              <Link href={primaryReadTarget} className={styles.actionPrimary}>
+                {t('Read now')}
+              </Link>
+            )
           ) : null}
 
           {/* Lookup reading sits beside Read now, not in the gear menu: people
               who use it open books this way often (#2223). */}
-          {canAccessBook && primaryReadTarget ? (
+          {canAccessBook && primaryReadTarget && (
             <Link href={withLookupMode(primaryReadTarget, true)} className={styles.actionIcon}
               aria-label={t('Open without saving progress')}
               title={t('Open without saving progress')}
               data-testid="open-lookup-action">
               <Glasses size={17} aria-hidden="true" focusable={false} />
             </Link>
-          ) : null}
+          )}
 
           {canSend && <button type="button" className={styles.actionSecondary}
             ref={sendTriggerRef} onClick={toggleSendPanel}
@@ -812,6 +909,60 @@ export function BookDetail() {
             <Send size={15} aria-hidden="true" focusable={false} />
             {t('Send to e-reader')}
           </button>}
+
+          {inLibrary && !!me?.role?.download && !me.role.anonymous && book.formats.length > 0 && (
+            <>
+              {devices.map((device) => {
+                const entry = device.onDevice(book.id);
+                const name = device.name || device.label;
+                return (
+                  <button key={device.id} type="button" className={styles.actionSecondary}
+                    data-testid={`send-to-device-${device.id}`}
+                    disabled={usbSending !== null || device.status === 'connecting' || !!entry}
+                    onClick={() => {
+                      void sendOverUsb(device.id, async (phase) => {
+                        const r = await device.send(book.id, phase);
+                        return { name: device.name || device.label, format: r.format };
+                      }, device.describeError);
+                    }}
+                    title={entry
+                      ? t('This book is already on {name}.', { name })
+                      : t('Copy this book to a device connected by USB')}>
+                    {entry ? (
+                      <><Check size={15} aria-hidden="true" focusable={false} />{t('Already on device')}</>
+                    ) : (
+                      <><Usb size={15} aria-hidden="true" focusable={false} />
+                        {usbSending?.key === device.id ? usbSending.label
+                          : devices.length > 1 ? t('Send to {name}', { name }) : t('Send to device')}</>
+                    )}
+                  </button>
+                );
+              })}
+              {unconnectedSources.map((source) => {
+                const key = `source:${source.kind}`;
+                return (
+                  <button key={key} type="button" className={styles.actionSecondary}
+                    data-testid={`send-to-device-${source.kind}`}
+                    disabled={usbSending !== null}
+                    onClick={() => {
+                      void sendOverUsb(key, async (phase) => {
+                        phase('connecting');
+                        const device = await source.connect();
+                        if (!device) return null;
+                        const r = await device.send(book.id, phase);
+                        return { name: device.name || device.label, format: r.format };
+                      }, source.describeError);
+                    }}
+                    title={t('Copy this book to a device connected by USB')}>
+                    <Usb size={15} aria-hidden="true" focusable={false} />
+                    {usbSending?.key === key ? usbSending.label
+                      : devices.length + unconnectedSources.length > 1
+                        ? t('Send to {name}', { name: source.label }) : t('Send to device')}
+                  </button>
+                );
+              })}
+            </>
+          )}
 
           {/* One visible edit action: Edit metadata for anyone allowed to edit
               the book, since that is the edit people reach for most (#2338).
@@ -883,6 +1034,11 @@ export function BookDetail() {
       {/* Send-to-e-reader / send-to-device panels (opened from the action row),
           directly under the row that opens them. */}
       <div ref={sendPanelWrapRef} className={styles.sendPanelWrap}>
+        {usbBanner && (
+          <p className={usbBanner.ok ? styles.sendOk : styles.sendErr} role="status" data-testid="send-to-device-status">
+            {usbBanner.text}
+          </p>
+        )}
         {sendOpen && (
         <SendPanel
           key={`${id}:${me?.id}:${formatsKey}`}
@@ -1209,6 +1365,10 @@ export function BookDetail() {
                       // eslint-disable-next-line react/no-danger
                       dangerouslySetInnerHTML={{ __html: column.values[0].value_html }}
                     />
+                  ) : column.hierarchical
+                    && (column.datatype === 'text' || column.datatype === 'enumeration') ? (
+                    <HierarchicalMetadataValue column={column} linkClassName={styles.metaLink}
+                      browsable={column.browsable === true && inLibrary && !book.archived && !book.hidden} />
                   ) : column.values
                     .map((entry) => formatCustomValue(column, entry, t('Yes'), t('No'), locale))
                     .filter(Boolean)

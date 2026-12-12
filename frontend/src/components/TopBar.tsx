@@ -109,8 +109,9 @@ interface MenuItemProps {
   label: string;
   /** Internal SPA route (wouter, relative to the /app base) — client-side nav. */
   to?: string;
-  /** External URL — opens in a new tab. */
+  /** Document URL outside the SPA. Opens in a new tab by default. */
   href?: string;
+  sameTab?: boolean;
   /** With `href`: a same-origin file download. Saves in place instead of opening a tab. */
   download?: boolean;
   /** With `download`: take over a plain click (for progress feedback). The menu stays
@@ -124,7 +125,7 @@ interface MenuItemProps {
   onSelect: () => void;
 }
 
-function MenuItem({ icon, label, to, href, download, onDownload, busy, danger, trailing, onClick, onSelect }: MenuItemProps) {
+function MenuItem({ icon, label, to, href, sameTab, download, onDownload, busy, danger, trailing, onClick, onSelect }: MenuItemProps) {
   const cls = danger ? `${styles.menuItem} ${styles.menuItemDanger}` : styles.menuItem;
   const handle = () => { onClick?.(); onSelect(); };
   // Disclosure pattern (not an ARIA menu): plain links/buttons, icons decorative.
@@ -170,7 +171,9 @@ function MenuItem({ icon, label, to, href, download, onDownload, busy, danger, t
   }
   if (href) {
     return (
-      <a className={cls} href={href} target="_blank" rel="noopener noreferrer" onClick={onSelect}>
+      <a className={sameTab ? `${cls} ${styles.menuItemSameTab}` : cls} href={href}
+        target={sameTab ? undefined : "_blank"}
+        rel={sameTab ? undefined : "noopener noreferrer"} onClick={onSelect}>
         {inner}
       </a>
     );
@@ -240,6 +243,13 @@ function HelpMenu() {
               to="/whats-new"
               trailing={unread ? <span className={styles.itemDot} aria-hidden="true" /> : undefined}
               onSelect={close} />
+            <MenuItem
+              icon={<BookOpen size={15} />}
+              label={t('Switch to Classic')}
+              href={apiUrl('/root/stored/')}
+              sameTab
+              onSelect={close}
+            />
             {showProjectLinks && <MenuItem
               icon={<IconWithBadge base={<Bug size={16} />} badge={<GithubMark />} />}
               label={t('Report Issue on GitHub')} href={reportHref} onSelect={close} />}

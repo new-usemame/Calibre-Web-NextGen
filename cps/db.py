@@ -9,6 +9,7 @@ import os
 import re
 import json
 import threading
+from contextlib import closing
 from datetime import datetime, timezone
 from urllib.parse import quote
 import unidecode
@@ -48,7 +49,7 @@ from flask import flash, url_for, has_request_context, g
 
 from . import logger, ub, isoLanguages, hierarchy
 from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
-                            local_catalog_paths, search_worker_enabled)
+                            local_catalog_paths, open_readers, search_worker_enabled)
 from .pagination import Pagination
 from .string_helper import strip_whitespaces, title_sort_name
 from .sqlite_utils import network_share_mode_enabled
@@ -176,17 +177,33 @@ def _cross_database_book_id_filter(metadata_session, app_session, values, *, inc
     return Books.id.in_(ids) if include else Books.id.notin_(ids)
 
 
-def _attach_search_catalog(connection, metadata, settings, *, replacement=False, watch=True):
+def _attach_search_catalog(connection, metadata, settings):
     """Attach validated paths and record worker proof only after a watched open."""
-    with guard_catalog_open((metadata, settings), watch=watch, allow_unwatched=not replacement) as watched:
-        if replacement and metadata.has_sidecars():
-            raise CatalogOpenChanged("SQLite sidecars are present at the replacement path")
+    with guard_catalog_open((metadata, settings), watch=True, allow_unwatched=True) as watched:
         for schema, file in (("calibre", metadata), ("app_settings", settings)):
             mode = "rw" if os.access(file.resolved, os.W_OK) else "ro"
             connection.exec_driver_sql(f"ATTACH DATABASE ? AS {schema}",
                                        (Path(file.resolved).as_uri() + f"?mode={mode}",))
     if watched:
         connection.info["catalog_attachments"] = {"calibre": metadata, "app_settings": settings}
+
+
+def _search_catalog_opens(metadata):
+    """Check a replacement library while the current one stays open.
+
+    ``immutable`` keeps SQLite off metadata.db-wal and -shm. The open library
+    uses the same two paths, and closing it afterwards would drop the locks of
+    a second connection to them in this process.
+    """
+    try:
+        with guard_catalog_open((metadata,), watch=local_catalog_paths(metadata.resolved), allow_unwatched=True):
+            with closing(sqlite3.connect(Path(metadata.resolved).as_uri() + "?immutable=1", uri=True)) as connection:
+                connection.execute("SELECT id, datatype FROM custom_columns LIMIT 0")
+                connection.execute("SELECT id, title FROM books LIMIT 0")
+    except (CatalogOpenChanged, sqlite3.Error) as ex:
+        log.warning("The replaced metadata.db can't be opened yet: %s", ex)
+        return False
+    return True
 
 
 def _register_sqlite_udfs(dbapi_connection, _connection_record):
@@ -1086,6 +1103,10 @@ class CalibreDB:
     _guarded_catalog_file = None
     _metadata_db_identity = None
     _metadata_db_content = None
+    # The engine's one SQLite connection, the WAL path it writes to, and the last
+    # data_version it saw (SQLite changes it when another connection commits).
+    _catalog_handle = None
+    _catalog_data_version = None
     _replacement_checked_at = None
     _replacement_candidate = None
     _replacement_check_gate = threading.Lock()
@@ -1449,13 +1470,14 @@ class CalibreDB:
             raise
 
     @classmethod
-    def setup_db(cls, config_calibre_dir, app_db_path, *, search_replacement=None):
+    def setup_db(cls, config_calibre_dir, app_db_path):
         # Wrap entire method in lock to ensure atomic setup operation
         # RLock is reentrant, so nested calls (e.g., from reconnect_db) are safe
         with cls._reconnect_lock:
-            if search_replacement is None:
-                cls.dispose()
-                cls.book_metadata_edits_available = False
+            # Always call dispose to clean up old sessions/connections
+            cls.dispose()
+            cls._catalog_handle = None
+            cls.book_metadata_edits_available = False
 
             if not config_calibre_dir:
                 log.error("setup_db failed: config_calibre_dir is None or empty")
@@ -1466,7 +1488,7 @@ class CalibreDB:
             dbpath = os.path.join(config_calibre_dir, "metadata.db")
             if not os.path.exists(dbpath):
                 log.error(f"setup_db failed: metadata.db not found at {dbpath}")
-                if search_replacement is None and cls.config:
+                if cls.config:
                     if hasattr(cls.config, "invalidate"):
                         cls.config.invalidate()
                 return None
@@ -1475,17 +1497,12 @@ class CalibreDB:
             nsm = network_share_mode_enabled()
             desktop_compat = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
 
-            guarded_replacement = search_replacement is not None
-            watch_catalog_open = False
             catalog_paths = None
-            if search_worker_enabled() or guarded_replacement:
-                metadata = search_replacement or CatalogFile.at_path(dbpath)
-                settings = CatalogFile.at_path(app_db_path)
-                watch_catalog_open = local_catalog_paths(metadata.resolved, settings.resolved)
-                if watch_catalog_open or guarded_replacement:
+            if search_worker_enabled():
+                metadata, settings = CatalogFile.at_path(dbpath), CatalogFile.at_path(app_db_path)
+                if local_catalog_paths(metadata.resolved, settings.resolved):
                     catalog_paths = (metadata, settings)
 
-            engine = None
             try:
                 if desktop_compat:
                     # DESKTOP_COMPAT_MODE: use NullPool so every SQLAlchemy session
@@ -1559,36 +1576,26 @@ class CalibreDB:
                             "behaviour is technically valid on a local library but untested.")
                 else:
                     cls._desktop_compat = False
-                    # GIL↔sqlite-mutex deadlock guard, see _SerializedSqliteConnection.
-                    engine = create_engine('sqlite://',
-                                           echo=False,
-                                           isolation_level="SERIALIZABLE",
-                                           connect_args={'check_same_thread': False, 'timeout': 30,
-                                                         'factory': _SerializedSqliteConnection,
-                                                         'uri': bool(catalog_paths)},
-                                           poolclass=StaticPool)
-                    event.listen(engine, "connect", _register_sqlite_udfs)
-                    if search_replacement is None:
-                        cls.engine = engine
-                    with engine.begin() as connection:
+                    cls.engine = create_engine('sqlite://',
+                                               echo=False,
+                                               isolation_level="SERIALIZABLE",
+                                               # factory: GIL↔sqlite-mutex deadlock
+                                               # guard, see _SerializedSqliteConnection
+                                               connect_args={'check_same_thread': False, 'timeout': 30,
+                                                             'factory': _SerializedSqliteConnection,
+                                                             'uri': bool(catalog_paths)},
+                                               poolclass=StaticPool)
+                    event.listen(cls.engine, "connect", _register_sqlite_udfs)
+                    with cls.engine.begin() as connection:
                         if catalog_paths:
-                            _attach_search_catalog(connection, *catalog_paths,
-                                                   replacement=guarded_replacement,
-                                                   watch=watch_catalog_open)
+                            _attach_search_catalog(connection, *catalog_paths)
                         else:
                             connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
                             connection.execute(text("attach database '{}' as app_settings;".format(app_db_path)))
-                        if search_replacement is not None:
-                            # Validate the candidate before discarding the active connection.
-                            connection.exec_driver_sql("SELECT id, datatype FROM calibre.custom_columns LIMIT 0")
-                            connection.exec_driver_sql("SELECT id, title FROM calibre.books LIMIT 0")
-                            search_replacement.check()
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
-                            if guarded_replacement and not watch_catalog_open:
-                                log.info("Keeping existing journal modes for inline catalog replacement")
-                            elif not nsm and db_writable:
+                            if not nsm and db_writable:
                                 connection.execute(text("PRAGMA calibre.journal_mode=WAL"))
                                 connection.execute(text("PRAGMA app_settings.journal_mode=WAL"))
                             else:
@@ -1606,23 +1613,14 @@ class CalibreDB:
                         except Exception:
                             pass
 
-                conn = (cls.engine if desktop_compat else engine).connect()
+                conn = cls.engine.connect()
                 # conn.text_factory = lambda b: b.decode(errors = 'ignore') possible fix for #1302
             except Exception as ex:
                 log.error(f"setup_db failed during engine creation: {ex}")
-                if search_replacement is not None and engine is not None:
-                    engine.dispose()
-                if search_replacement is None and cls.config:
+                if cls.config:
                     if hasattr(cls.config, "invalidate"):
                         cls.config.invalidate(ex)
                 return None
-
-            if search_replacement is not None:
-                old_engine = cls.engine
-                cls.dispose()
-                old_engine.dispose()
-                cls.engine = engine
-                cls.book_metadata_edits_available = False
 
             if cls.config:
                 cls.config.db_configured = True
@@ -1677,10 +1675,13 @@ class CalibreDB:
                     conn.close()
                 except Exception:
                     pass
+            elif conn.execute(text("PRAGMA calibre.journal_mode")).scalar() == "wal":
+                # Last, because switching to WAL changes data_version too.
+                cls._catalog_data_version = conn.execute(text("PRAGMA calibre.data_version")).scalar()
+                cls._catalog_handle = (conn.connection.dbapi_connection, os.path.realpath(dbpath) + "-wal")
 
             attachments = conn.info.get("catalog_attachments", {}) if catalog_paths else {}
-            # Track the opened inline replacement for future swaps without giving it worker proof.
-            cls._guarded_catalog_file = attachments.get("calibre") or search_replacement
+            cls._guarded_catalog_file = attachments.get("calibre")
             try:
                 st = os.stat(dbpath)
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
@@ -1695,8 +1696,6 @@ class CalibreDB:
 
             cls._init = True
         # End of with cls._reconnect_lock
-
-        return True if search_replacement is not None else None
 
     @classmethod
     def reconnect_if_metadata_db_replaced(cls, app_db_path):
@@ -1724,6 +1723,9 @@ class CalibreDB:
             return False
         try:
             cls._replacement_checked_at = now
+            # First, while the connection still belongs to whichever file it
+            # opened: what stays in the WAL overwrites a file synced over it.
+            wal_empty = cls._empty_catalog_wal()
             try:
                 st = os.stat(path)
             except OSError:
@@ -1749,22 +1751,30 @@ class CalibreDB:
             if not settled:
                 cls._replacement_candidate = observation
                 return False
+            if not wal_empty:
+                # Opening the new file now would replay the old WAL over it.
+                log.warning("metadata.db at %s was replaced on disk, but the previous file is "
+                            "still in use; reconnecting once it is free", path)
+                return False
             if search_source:
+                if open_readers:
+                    # A search still has the old file open, and with it metadata.db-shm.
+                    # Closing it after we switch would drop the new library's locks
+                    # there. No search can open the old file now, so this drains.
+                    return False
                 replacement = CatalogFile.at_path(path, identity)
-                # A replacement must have been published without live sidecars.
-                # When the inode moved, sidecars at its former name still belong to it.
-                if replacement.resolved != resolved or replacement.has_sidecars():
+                # SQLite applies a journal found beside the file to it. When the same
+                # file moved, the journals at its former name still belong to it.
+                if (replacement.has_journal() or not _search_catalog_opens(replacement)
+                        or (identity == search_source.identity and search_source.has_journal(wal=True))):
                     return False
-                if identity == search_source.identity and search_source.has_sidecars():
-                    return False
-                return bool(cls.setup_db(cls.config.config_calibre_dir, app_db_path,
-                                         search_replacement=replacement))
             log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
                      "reconnecting to the new file", path)
             cls._reconnect(cls.config, app_db_path)
-            if cls._metadata_db_identity != observation[:2]:
+            if cls._metadata_db_identity != observation[:2] and not search_source:
                 # setup_db could not open the new file and logged why. Stop
                 # retrying this file every interval; a later swap is new work.
+                # A worker's library opened a moment ago, so its path moved: retry.
                 cls._metadata_db_identity = observation[:2]
             return True
         finally:
@@ -2297,19 +2307,22 @@ class CalibreDB:
                                         allow_show_global=allow_show_global,
                                         allow_public_shelf_books=allow_public_shelf_books,
                                         extra_filter=extra_filter))
+        discover_series = kwargs.get('discover_series', False)
+        if discover_series:
+            from .services import discover_source
+            query = discover_source.prefer_next_volume(query)
         entries = list()
         pagination = list()
         try:
-            if database == Books:
-                total_count = query.with_entities(Books.id).distinct().count()
-            else:
-                total_count = query.count()
-            pagination = Pagination(page, pagesize, total_count)
+            if not discover_series:
+                total_count = (query.with_entities(Books.id).distinct().count()
+                               if database == Books else query.count())
+                pagination = Pagination(page, pagesize, total_count)
             if ids_only:
                 entries = [row[0] for row in query.with_entities(database.id).distinct()
                            .order_by(*order).offset(off).limit(pagesize).all()]
-                return entries, false(), pagination
-            entries = query.order_by(*order).offset(off).limit(pagesize).all()
+            else:
+                entries = query.order_by(*order).offset(off).limit(pagesize).all()
         except Exception as ex:
             log.error_or_exception(ex)
             # Selection is an all-or-nothing operation. Returning the empty
@@ -2322,6 +2335,11 @@ class CalibreDB:
                           str(ex.orig) == 'user-defined function raised exception')
             if ids_only or udf_failed:
                 raise
+        if discover_series:
+            # Discover returns one sample. Avoid ranking the same series again to count it.
+            pagination = Pagination(page, pagesize, len(entries))
+        if ids_only:
+            return entries, false(), pagination
         # display authors in right order
         entries = self.order_authors(entries, True, join_archive_read)
         return entries, randm, pagination
@@ -2919,10 +2937,76 @@ class CalibreDB:
             type(self).config = config
 
     @classmethod
+    def _empty_catalog_wal(cls, wait_ms=0):
+        """Copy the catalog's WAL into the file we have open, then empty it.
+
+        SQLite names the WAL after the path (metadata.db-wal). When a sync tool
+        renames a new metadata.db over the open one, SQLite will not checkpoint
+        or delete that WAL on close, and the next open of metadata.db by any
+        program replays the old file's pages over the new one. An empty WAL
+        replays nothing.
+
+        Returns False when the library is in use, so this is no time to close
+        it: an edit is unfinished, or another program's reader kept the WAL from
+        being emptied within ``wait_ms``.
+        """
+        if cls._catalog_handle is None:
+            # Not in WAL mode: network share mode, desktop compatibility.
+            return True
+        handle, wal_path = cls._catalog_handle
+        # The raw handle, not engine.connect(): returning a pooled connection
+        # rolls it back, and every greenlet shares this one, so that would drop
+        # another request's uncommitted edit.
+        try:
+            with handle._cwa_sqlite_lock:
+                if handle.in_transaction:
+                    return False  # an edit on our own connection is unfinished
+                previous = handle.execute("PRAGMA busy_timeout").fetchone()[0]
+                handle.execute(f"PRAGMA busy_timeout = {int(wait_ms)}")
+                try:
+                    if cls._wal_is_for_the_new_file(handle, wal_path) or not os.path.getsize(wal_path):
+                        return True
+                    busy = handle.execute("PRAGMA calibre.wal_checkpoint(TRUNCATE)").fetchone()[0]
+                finally:
+                    handle.execute(f"PRAGMA busy_timeout = {int(previous)}")
+            return not busy
+        except sqlite3.OperationalError as ex:
+            if "locked" in str(ex):
+                return False  # a query on our own connection is unfinished
+            log.debug("metadata.db checkpoint skipped: %s", ex)
+        except FileNotFoundError:
+            pass  # no WAL
+        except (OSError, sqlite3.Error) as ex:
+            log.debug("metadata.db checkpoint skipped: %s", ex)
+        return True
+
+    @classmethod
+    def _wal_is_for_the_new_file(cls, handle, wal_path):
+        """Whether another program has already edited the metadata.db that replaced ours.
+
+        It writes to the same WAL path, so a checkpoint from our connection
+        would move its commits into the old file. They are its commits when
+        they came from another connection and after the rename, which is what
+        sets the new file's ctime.
+        """
+        version = handle.execute("PRAGMA calibre.data_version").fetchone()[0]
+        if version != cls._catalog_data_version:
+            try:
+                st = os.stat(cls._metadata_db_path)
+                if ((st.st_dev, st.st_ino) != cls._metadata_db_identity
+                        and os.stat(wal_path).st_mtime_ns >= st.st_ctime_ns):
+                    return True  # keep the old version, so the next check agrees
+            except (OSError, TypeError):
+                pass  # no library file or no WAL at the moment
+            cls._catalog_data_version = version
+        return False
+
+    @classmethod
     def dispose(cls):
         # global session
         # Use lock to prevent concurrent dispose/reconnect operations
         with cls._reconnect_lock:
+            binds = []
             for inst in cls.instances:
                 # _peek_session, not `inst.session`: reading the property would
                 # *create* a Session for this thread just so we could close it.
@@ -2934,10 +3018,18 @@ class CalibreDB:
                     except Exception:
                         pass
                     if old_session.bind:
-                        try:
-                            old_session.bind.dispose()
-                        except Exception:
-                            pass
+                        binds.append(old_session.bind)
+            # Before any connection closes: once it has, the checkpoint would
+            # open metadata.db again and could read a swapped-in file.
+            # Under gevent a wait blocks every request, so keep it short.
+            if not cls._empty_catalog_wal(wait_ms=1000):
+                log.warning("Could not empty the metadata.db write-ahead log before closing "
+                            "the library: it is still in use")
+            for bind in binds:
+                try:
+                    bind.dispose()
+                except Exception:
+                    pass
 
             for attr in list(Books.__dict__.keys()):
                 if attr.startswith("custom_column_"):

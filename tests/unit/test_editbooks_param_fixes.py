@@ -12,6 +12,7 @@
 """
 import inspect
 from pathlib import Path
+from types import SimpleNamespace
 import pytest
 
 import cps.editbooks as editbooks
@@ -41,3 +42,32 @@ def test_invalid_languages_rolls_back_and_returns():
     assert "return Response(" in lang_block, (
         "invalid-language path must early-return before the shared commit"
     )
+
+
+@pytest.mark.unit
+def test_preserve_classic_text_newlines_restores_stored_crlf():
+    """A textarea submits LF; the existing CRLF row must be written back."""
+    existing = [SimpleNamespace(value="History\r\nLocal Archives")]
+
+    assert editbooks._preserve_classic_text_newlines(
+        "History\nLocal Archives", existing, multiple=False
+    ) == "History\r\nLocal Archives"
+
+
+@pytest.mark.unit
+def test_preserve_classic_text_newlines_matches_each_multi_value_part():
+    existing = [
+        SimpleNamespace(value="History\r\nLocal Archives"),
+        SimpleNamespace(value="Computers\r\nDB"),
+    ]
+
+    assert editbooks._preserve_classic_text_newlines(
+        "History\nLocal Archives, Computers\nDB, New", existing, multiple=True
+    ) == "History\r\nLocal Archives, Computers\r\nDB, New"
+
+
+@pytest.mark.unit
+def test_preserve_classic_text_newlines_normalizes_unmatched_values():
+    assert editbooks._preserve_classic_text_newlines(
+        "Unknown\r\nValue", [], multiple=False
+    ) == "Unknown\nValue"

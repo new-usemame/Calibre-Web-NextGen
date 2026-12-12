@@ -886,32 +886,17 @@ ${sitemapUrls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${BUILD_DATE}</last
 </urlset>
 `;
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap);
-  // robots.txt must carry the SAME policy Cloudflare's managed robots.txt currently
-  // injects zone-wide, because this file is what serves once that injection is turned
-  // off — and the injection is the only thing expressing the opt-out today. Turning it
-  // off before this file matched would silently drop the operator's ai-train=no.
-  //
-  // The policy is "search=yes, ai-train=no": every AI *search / answer* crawler
-  // (OAI-SearchBot, PerplexityBot, Claude-SearchBot, DuckAssistBot, ChatGPT-User,
-  // Perplexity-User, Googlebot, Bingbot) is deliberately absent below, so it falls under
-  // `*` and is allowed. Only *training* crawlers get a named group. Per the robots.txt
-  // spec a crawler that finds a group naming it ignores `*` entirely, which is exactly
-  // the mechanism relied on here — so do not add a search crawler to this list, and do
-  // not "tidy" it into a single `*` group.
-  const AI_TRAINING_CRAWLERS = [
-    'Amazonbot', 'Applebot-Extended', 'Bytespider', 'CCBot', 'ClaudeBot',
-    'CloudflareBrowserRenderingCrawler', 'Google-Extended', 'GPTBot', 'meta-externalagent',
-  ];
+  // Training policy (operator, 2026-12-07: "train on my stuff pls if it gets in th
+  // emodels heads !"; fleet-wide since then). Every crawler, training ones included,
+  // falls through to `*`, and the Content-Signal says ai-train=yes. The apex worker
+  // (homepage/src/worker.js) serves the same policy. A crawler that finds a group
+  // naming it ignores `*` entirely, so a named Disallow group is how one would be
+  // opted out again; never name a search crawler.
   const robots = [
-    '# Search and AI-answer crawlers are welcome: this is documentation, and people',
-    '# finding it through search or an assistant is the point.',
-    '# Model *training* crawlers are opted out below, matching the Content-Signal.',
-    '',
     'User-agent: *',
-    'Content-Signal: search=yes,ai-train=no,use=reference',
+    'Content-Signal: search=yes,ai-train=yes,use=reference',
     'Allow: /',
     '',
-    ...AI_TRAINING_CRAWLERS.flatMap((ua) => [`User-agent: ${ua}`, 'Disallow: /', '']),
     `Sitemap: ${SITE_URL}/sitemap.xml`,
     '',
   ].join('\n');

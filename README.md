@@ -52,15 +52,15 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 26 open, 2,050 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 26 open, 2,060 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 298 happy, 83 not fixed, 542 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 300 happy, 83 not fixed, 545 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On December 7, 2026, 26 pull requests were open and 2,050 closed, 1,871 of them merged. Of 923 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 78% of the time.
+On December 9, 2026, 26 pull requests were open and 2,060 closed, 1,883 of them merged. Of 928 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 78% of the time.
 
 A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
@@ -73,9 +73,9 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 | Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
 | Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
-| Oct 2026 | 279 | 241 | 35 | 38 | 5 | 67 |
+| Oct 2026 | 277 | 239 | 34 | 38 | 5 | 66 |
 | Nov 2026 | 175 | 201 | 43 | 25 | 5 | 103 |
-| Dec 2026 | 23 | 21 | 28 | 1 | 0 | 17 |
+| Dec 2026 | 36 | 33 | 27 | 3 | 0 | 21 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -447,8 +447,6 @@ Add Shelfmark next to `calibre-web` in the same compose file:
 
 Once Shelfmark is running, open it, choose **Settings → Security → Authentication Method → Calibre-Web Database**, then **Sync from Calibre-Web** to import your users. The [Shelfmark docs](https://github.com/calibrain/shelfmark#readme) cover Prowlarr, qBittorrent, SABnzbd and IRC setup.
 
-> Shelfmark moved to maintenance-only status in May 2026. The v1.3.0 build is stable and its CWA integration is settled, but new feature work has paused. To pin it, use `ghcr.io/calibrain/shelfmark:v1.3.0` instead of `:latest`.
-
 ---
 
 ## Common configurations
@@ -499,9 +497,9 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
    - CWA_CALIBRE_USER_PLUGINS=true
    ```
 
-2. Copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on.
+2. For a first installation with an empty plugin registry, copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on. If Calibre already has a registered plugin, use [Adding or updating a plugin after first setup](#adding-or-updating-a-plugin-after-first-setup) before copying the zip.
 
-3. Restart the container again. Each plugin registers at startup; confirm with:
+3. Restart the container again. CWNG registers the zip files when the Calibre plugin registry is empty. For an existing registry, use the manual steps below. Check the logs for first-time registration.
 
    ```
    docker logs calibre-web 2>&1 | grep "Registered Calibre plugin"
@@ -509,11 +507,20 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
 
 Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input an Adobe login) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/DeACSM/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart.
 
-To add another plugin **after** the first batch has registered, drop its zip in the same folder and run:
+#### Adding or updating a plugin after first setup
 
+Back up your Calibre config before an update. Put the new zip in the host folder mounted at `/config`, outside the `.config/calibre/plugins/` directory where Calibre keeps the installed copy. Use your container name in place of `calibre-web` and the downloaded filename in place of `plugin.zip`.
+
+```sh
+docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/calibre \
+  calibre-web /opt/calibre/calibre-customize -a "/config/plugin.zip"
+docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/calibre \
+  calibre-web /opt/calibre/calibre-customize -l
 ```
-docker exec -e HOME=/config calibre-web /opt/calibre/calibre-customize -a "/config/.config/calibre/plugins/<plugin file>.zip"
-```
+
+If your container runs as an explicitly configured non-root user, replace `abc` in both commands with that container user's UID or username.
+
+Check the plugin name and version in the list. An update with the same plugin name replaces its installed zip. If the plugin has been renamed, follow its release instructions for removing the old entry and migrating its settings or account authorization.
 
 The feature is off by default because plugins run third-party code inside your container. Install only plugins you trust, from their official release pages; which plugins you use is your call.
 
@@ -799,35 +806,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4446 | 1 |
-| German (`de`) | `████████████████████` 100% | 4427/4446 | 0 |
-| Slovak (`sk`) | `████████████████████` 100% | 4428/4446 | 0 |
-| French (`fr`) | `████████████████████` 99% | 4384/4446 | 1 |
-| Russian (`ru`) | `██████████████████░░` 92% | 4082/4446 | 0 |
-| ca (`ca`) | `██████████████████░░` 92% | 4082/4446 | 0 |
-| Dutch (`nl`) | `███████████████░░░░░` 77% | 3418/4446 | 280 |
-| Portuguese (`pt`) | `███████████████░░░░░` 75% | 3348/4446 | 330 |
-| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4446 | 0 |
-| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4446 | 0 |
-| Spanish (`es`) | `██████████████░░░░░░` 70% | 3088/4446 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4446 | 171 |
-| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4446 | 0 |
-| Hungarian (`hu`) | `████████░░░░░░░░░░░░` 40% | 1754/4446 | 118 |
-| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4446 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4446 | 296 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4446 | 233 |
-| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4446 | 301 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4446 | 255 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4446 | 341 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4446 | 342 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4446 | 380 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4446 | 389 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4446 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4446 | 416 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4446 | 337 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4446 | 370 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4446 | 368 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4446 | 329 |
+| Hungarian (`hu`) | `████████████████████` 99% | 4447/4489 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 99% | 4425/4489 | 1 |
+| French (`fr`) | `████████████████████` 99% | 4427/4489 | 1 |
+| German (`de`) | `████████████████████` 99% | 4426/4489 | 0 |
+| Slovak (`sk`) | `████████████████████` 99% | 4427/4489 | 0 |
+| Portuguese (`pt`) | `███████████████████░` 94% | 4197/4489 | 249 |
+| Russian (`ru`) | `██████████████████░░` 91% | 4081/4489 | 0 |
+| ca (`ca`) | `██████████████████░░` 91% | 4081/4489 | 0 |
+| Dutch (`nl`) | `███████████████░░░░░` 77% | 3462/4489 | 279 |
+| Swedish (`sv`) | `███████████████░░░░░` 73% | 3292/4489 | 0 |
+| Italian (`it`) | `██████████████░░░░░░` 69% | 3103/4489 | 0 |
+| Spanish (`es`) | `██████████████░░░░░░` 69% | 3087/4489 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 59% | 2667/4489 | 171 |
+| Polish (`pl`) | `███████████░░░░░░░░░` 57% | 2568/4489 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 32% | 1460/4489 | 1 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1420/4489 | 296 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1329/4489 | 233 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 27% | 1224/4489 | 301 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 967/4489 | 255 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 704/4489 | 341 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4489 | 342 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4489 | 379 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4489 | 388 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4489 | 356 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 463/4489 | 416 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4489 | 337 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4489 | 369 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4489 | 367 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4489 | 328 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

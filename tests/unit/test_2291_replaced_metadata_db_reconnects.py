@@ -21,7 +21,7 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -80,6 +80,22 @@ def _next_request(cdb, app_db):
     return reconnected
 
 
+@contextmanager
+def _custom_columns_kept():
+    """Closing a library drops every custom column, also those other tests mapped
+    onto ``Books`` for good. Without their tables, deleting a book fails there."""
+    tables = [t for t in db.Base.metadata.sorted_tables if "custom_column_" in t.key]
+    classes = dict(db.cc_classes)
+    attributes = {k: v for k, v in vars(db.Books).items() if k.startswith("custom_column_")}
+    yield
+    for table in tables:
+        if table.key not in db.Base.metadata.tables:
+            db.Base.metadata._add_table(table.name, table.schema, table)
+    db.cc_classes.update(classes)
+    for name, value in attributes.items():
+        setattr(db.Books, name, value)
+
+
 @pytest.fixture
 def library(tmp_path, monkeypatch, request):
     monkeypatch.delenv("DESKTOP_COMPAT_MODE", raising=False)
@@ -98,10 +114,11 @@ def library(tmp_path, monkeypatch, request):
     sqlite3.connect(app_db).close()
     db.CalibreDB.config = SimpleNamespace(config_calibre_dir=str(lib), db_configured=False,
                                           invalidate=lambda *a: None)
-    db.CalibreDB.setup_db(str(lib), app_db)
-    cdb = db.CalibreDB(expire_on_commit=False, init=True)
-    yield str(lib), app_db, cdb
-    db.CalibreDB.dispose()
+    with _custom_columns_kept():
+        db.CalibreDB.setup_db(str(lib), app_db)
+        cdb = db.CalibreDB(expire_on_commit=False, init=True)
+        yield str(lib), app_db, cdb
+        db.CalibreDB.dispose()
     if db.CalibreDB.engine is not None:
         db.CalibreDB.engine.dispose()
     for name, value in saved.items():

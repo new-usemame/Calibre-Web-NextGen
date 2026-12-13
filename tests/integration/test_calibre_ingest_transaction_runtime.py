@@ -85,7 +85,7 @@ def test_real_calibre_identical_overwrite_and_rollback_recovery(
     assert records, f"probe emitted no result record:\n{completed.stdout}"
     result = json.loads(records[0])
 
-    assert result["calibre_version"] == "calibre-debug (calibre 9.11)"
+    assert result["calibre_version"] == "calibre-debug (calibre 9.20)"
     assert result["success"]["actions"].count("inspect") >= 2
     assert result["success"]["actions"][-1] == "import"
     assert result["success"]["sanity"] == [True]

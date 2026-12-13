@@ -1,7 +1,7 @@
 --[[
-Automatic sync around reading, without a "sync now" button and without ever
-turning Wi-Fi on behind the reader's back. Mixed into the CWNGSync plugin
-class by main.lua.
+Automatic sync around reading, without a "sync now" button and without
+turning Wi-Fi on behind the reader's back: only the reader's own choice
+(wifi_to_send) lets it. Mixed into the CWNGSync plugin class by main.lua.
 
   * Leaving a book (closing it, the device going to sleep, a few page turns)
     captures its position, read status and highlights while it is still open
@@ -51,6 +51,7 @@ local ANNOTATION_WATERMARK_KEY = "cwasync_pushed_annotation_ids"
 local ONLINE_RETRY_DELAYS = { 3, 10, 30 }
 local ONLINE_DEBOUNCE = 20
 local DELIVERY_CHECK_INTERVAL = 5 * 60
+local WIFI_RETRY_INTERVAL = 10 * 60
 
 -- One delivery run at a time, whichever plugin instance (library or reader)
 -- started it.
@@ -422,19 +423,82 @@ end
 -- Make a bounded last-chance push while Wi-Fi is still available.
 function AutoSync:sendOpenBookBeforeOffline()
     local _, _, document = self:recordOpenBook(true)
-    if not document or not NetworkMgr:isConnected() then return end
-    local entry = self:readPending()[document]
-    if not entry or (entry.owner ~= nil and entry.owner ~= self:accountOwner()) then return end
-    if not entry.status and (entry.progress == nil or entry.percentage == nil) then return end
+    if document and NetworkMgr:isConnected() then self:sendNow(document) end
+end
 
+-- Send one book's place and read status before returning. False when the
+-- server did not take them.
+function AutoSync:sendNow(document)
+    local entry = self:readPending()[document]
+    if not entry or (entry.owner ~= nil and entry.owner ~= self:accountOwner()) then return true end
+    if not entry.status and (entry.progress == nil or entry.percentage == nil) then return true end
+
+    local sent = false
     local delivered, err = pcall(function()
         self:deliverPending(self:newSyncClient(), entry, function(ok, reason, settled)
+            sent = ok
             local current = self:readPending()
             if Pending.settle(current, document, entry, settled) then self:writePending(current) end
             if not ok then logger.info("CWNGSync: queued sync kept for later:", reason) end
         end, nil, true)
     end)
     if not delivered then logger.warn("CWNGSync: queued sync failed", err) end
+    return sent
+end
+
+-- The book is closing, perhaps because the device is being turned off and
+-- KOReader quits right after this. So its place goes out before anything that
+-- waits for a next tick (highlights, other books).
+function AutoSync:sendOpenBookOnClose()
+    local _, _, document = self:recordOpenBook(true)
+    if not NetworkMgr:isConnected() then
+        if not (document and self:readPending()[document] and self:mayTurnOnWifi()) then return end
+        self:connectAndWait()
+        if not NetworkMgr:isConnected() then return end
+        shared.wifi_tried_at = nil
+    end
+    if document and not self:sendNow(document) then return end
+    self:flushPending()
+end
+
+-- A few page turns have passed.
+function AutoSync:sendOpenBookWhileReading()
+    self:queueOpenBook(false)
+    if NetworkMgr:isConnected() or next(self:readPending()) == nil or not self:mayTurnOnWifi() then return end
+    NetworkMgr:enableWifi(function()
+        shared.wifi_tried_at = nil
+        self:flushPending()
+    end)
+end
+
+-- Some devices switch Wi-Fi off by themselves while a page is being read
+-- (PocketBook, #2972). After a failed try, such as away from home, leave it
+-- alone for a while instead of trying on every page turn and every close.
+function AutoSync:mayTurnOnWifi()
+    if not self.settings.wifi_to_send or not self:canTurnOnWifi() then return false end
+    local now, tried_at = os.time(), shared.wifi_tried_at
+    if tried_at and now >= tried_at and now - tried_at < WIFI_RETRY_INTERVAL then return false end
+    shared.wifi_tried_at = now
+    return true
+end
+
+-- Android only opens its own settings screen, so there is nothing to offer.
+function AutoSync:canTurnOnWifi()
+    return Device:hasWifiToggle() and Device:hasSeamlessWifiToggle()
+end
+
+-- KOReader waits for a connection only if its own Wi-Fi setting is "turn on".
+-- The reader chose that for this one purpose, so it holds just for this call.
+function AutoSync:connectAndWait()
+    local before = G_reader_settings:readSetting("wifi_enable_action")
+    G_reader_settings:saveSetting("wifi_enable_action", "turn_on")
+    local ok, err = pcall(NetworkMgr.goOnlineToRun, NetworkMgr, function() end)
+    if before == nil then
+        G_reader_settings:delSetting("wifi_enable_action")
+    else
+        G_reader_settings:saveSetting("wifi_enable_action", before)
+    end
+    if not ok then logger.warn("CWNGSync: could not turn Wi-Fi on", err) end
 end
 
 -- Deliver everything queued, one request at a time. on_done(ok, reason,

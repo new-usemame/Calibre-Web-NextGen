@@ -92,7 +92,10 @@ send to the e-reader appear too, even if they aren't on those shelves.
   appear in the book when you open it, and the ones you make here appear in the web
   reader. Delete one here and it stays deleted.
 - **No Wi-Fi?** Nothing is lost. It's sent the next time the e-reader is online. The
-  plugin never turns Wi-Fi on by itself for this.
+  plugin doesn't turn Wi-Fi on for this unless you choose **Turn on Wi-Fi to send my
+  place**. That helps on e-readers that switch Wi-Fi off while you read, such as
+  PocketBook: your place is sent when you close a book or turn the e-reader off. Set
+  **Advanced → Periodically sync every # pages** to also send it as you read.
 - **Opening a book and closing it without turning a page sends nothing**, so glancing at
   a book never moves your place on your other devices.
 

@@ -8,15 +8,16 @@ data purge) for deletion, and the canonical helper validators
 legacy admin page enforce identical rules. Role changes guard against demoting
 the last admin so an admin can't lock everyone out.
 """
-from flask import jsonify, request
+from flask import g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from . import api_v1
-from .. import calibre_db, ub, constants, config, user_library
+from .. import calibre_db, ub, constants, config, user_library, logger
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write
 from .options import locale_options, book_language_options
 from ..usermanagement import login_required_if_no_ano
+from ..services import service_tokens
 from ..helper import (send_test_mail, valid_email, check_email, check_username, valid_password,
                       generate_password_hash, reset_password)
 from ..ui_themes import ALLOWED_THEME_SLUGS, config_theme_code, config_theme_slug, theme_code
@@ -28,6 +29,8 @@ from ..services import page_counts
 from ..services.opds_filename import validate_template as validate_opds_filename_template
 from ..services.mail_filename import validate_mail_filename_template
 from ..services.sidebar_links import parse_links, validate_links
+
+log = logger.create()
 
 # UI-configuration fields the SPA admin form can read/write natively. Scoped to
 # the safe, high-traffic display settings — the deep security config (LDAP,
@@ -75,7 +78,19 @@ def _conflict_message(exc):
     return "An account already exists for this email or username"
 
 
+def _service_token():
+    """The service token (#548) this request runs under, or None for a session."""
+    return g.get("api_service_token")
+
+
 def _require_admin():
+    token = _service_token()
+    if token is not None:
+        # The API gate has already matched the token to this endpoint; check
+        # again here so a route reached some other way never trusts it blind.
+        if service_tokens.allows(token, request.endpoint):
+            return None
+        return _err("forbidden", "This token can't be used for this request", 403)
     if not current_user.is_authenticated or current_user.is_anonymous:
         return _err("unauthorized", "You must be signed in", 401)
     if not current_user.role_admin():
@@ -101,6 +116,25 @@ def _serialize_user(u):
     return payload
 
 
+def _is_guest(u):
+    return u.name == "Guest" or bool(u.role & constants.ROLE_ANONYMOUS)
+
+
+def _hidden_from_token(u):
+    """True when a service token must act as if ``u`` does not exist (#548).
+
+    A token manages ordinary accounts only: admins and the Guest account are
+    out of its reach entirely, so it cannot read, change, reset or delete them,
+    and cannot learn their names to try."""
+    return _service_token() is not None and (
+        bool(u.role & constants.ROLE_ADMIN) or _is_guest(u))
+
+
+def _token_actor():
+    token = _service_token()
+    return "service token '%s'" % token.label if token is not None else None
+
+
 def _other_admin_count(exclude_id):
     return (ub.session.query(ub.User)
             .filter(ub.User.role.op('&')(constants.ROLE_ADMIN) == constants.ROLE_ADMIN,
@@ -118,7 +152,8 @@ def admin_list_users():
     # Hide the anonymous/guest row unless anon browsing is on (matches the legacy
     # admin table behaviour).
     items = [_serialize_user(u) for u in users
-             if (u.role & constants.ROLE_ANONYMOUS) != constants.ROLE_ANONYMOUS]
+             if (u.role & constants.ROLE_ANONYMOUS) != constants.ROLE_ANONYMOUS
+             and not _hidden_from_token(u)]
     return jsonify({"items": items})
 
 
@@ -269,10 +304,10 @@ def admin_reset_user_password(user_id):
     guard = _require_admin()
     if guard:
         return guard
-    if current_user.id == user_id:
+    if _service_token() is None and current_user.id == user_id:
         return _err("conflict", "Use Account settings to change your own password", 409)
     target = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
-    if target is None:
+    if target is None or _hidden_from_token(target):
         return _err("not_found", "User not found", 404)
     if target.name == "Guest" or target.role & constants.ROLE_ANONYMOUS:
         return _err("invalid_target", "The Guest password cannot be reset", 409)
@@ -287,6 +322,8 @@ def admin_reset_user_password(user_id):
     result, _ = reset_password(user_id)
     if result != 1:
         return _err("reset_failed", "The password was not changed; the reset email could not be queued", 500)
+    if _token_actor():
+        log.info("%s reset the password of user '%s'", _token_actor(), target.name)
     return jsonify({"ok": True, "message": "A password reset email has been queued."}), 202
 
 
@@ -540,6 +577,8 @@ def admin_create_user():
     # Roles: explicit set from the request, else the configured default role.
     roles = data.get("roles")
     if isinstance(roles, dict):
+        if _service_token() is not None and roles.get("admin"):
+            return _err("forbidden", "A service token can't create an administrator", 403)
         role = 0
         for key, bit in ROLE_BITS.items():
             if roles.get(key):
@@ -548,6 +587,9 @@ def admin_create_user():
         new_user.share_shelfs = bool(roles.get("share_shelfs", True))
     else:
         new_user.role = config.config_default_role
+    if _service_token() is not None:
+        # Even a default role that includes admin never reaches a token's user.
+        new_user.role &= ~constants.ROLE_ADMIN
 
     # Hygiene: refuse a request locale we do not ship, and do not let an
     # unvalidated config_default_locale seed a new account either. Read-time
@@ -578,6 +620,8 @@ def admin_create_user():
         ub.session.rollback()
         return _err("db_error", "Could not create user: %s" % ex, 500)
 
+    if _token_actor():
+        log.info("%s created user '%s'", _token_actor(), new_user.name)
     return jsonify(_serialize_user(new_user)), 201
 
 
@@ -588,10 +632,25 @@ def admin_update_user(user_id):
     if guard:
         return guard
     user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
-    if not user:
+    if not user or _hidden_from_token(user):
         return _err("not_found", "User not found", 404)
 
     data = request.get_json(silent=True) or {}
+    if (_service_token() is not None and isinstance(data.get("roles"), dict)
+            and data["roles"].get("admin")):
+        return _err("forbidden", "A service token can't grant the admin role", 403)
+
+    new_password_hash = None
+    if "password" in data:
+        password = data.get("password")
+        if not isinstance(password, str) or not password:
+            return _err("invalid_request", "password must be a non-empty string", 400)
+        if _is_guest(user):
+            return _err("invalid_target", "The Guest password cannot be set", 409)
+        try:
+            new_password_hash = generate_password_hash(valid_password(password))
+        except Exception as ex:  # the policy check raises with its message
+            return _err("invalid_request", str(ex), 400)
 
     desired_library_mode = data.get(
         "library_mode", user_library.mode_for_user(user)
@@ -666,6 +725,8 @@ def admin_update_user(user_id):
             user_library.mark_response_user_specific()
         if auto_add is not None:
             user_library.set_auto_add(user, auto_add)
+        if new_password_hash is not None:
+            user.password = new_password_hash
     except Exception as ex:  # validators raise generic Exception with a message
         ub.session.rollback()
         code = ("library_mode_rejected"
@@ -679,6 +740,9 @@ def admin_update_user(user_id):
         ub.session.rollback()
         return _err("db_error", "Could not save user: %s" % ex, 500)
 
+    if _token_actor():
+        log.info("%s updated user '%s'%s", _token_actor(), user.name,
+                 " (password set)" if new_password_hash is not None else "")
     return jsonify(_serialize_user(user))
 
 
@@ -688,11 +752,12 @@ def admin_delete_user(user_id):
     guard = _require_admin()
     if guard:
         return guard
-    if user_id == int(current_user.id):
+    if _service_token() is None and user_id == int(current_user.id):
         return _err("conflict", "You can't delete your own account here", 400)
     user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
-    if not user:
+    if not user or _hidden_from_token(user):
         return _err("not_found", "User not found", 404)
+    name = user.name
     try:
         # _delete_user enforces the last-admin + Guest guards and purges
         # everything app.db holds for the account (cps/user_account_data.py).
@@ -700,4 +765,6 @@ def admin_delete_user(user_id):
     except Exception as ex:
         ub.session.rollback()
         return _err("conflict", str(ex), 400)
+    if _token_actor():
+        log.info("%s deleted user '%s'", _token_actor(), name)
     return "", 204

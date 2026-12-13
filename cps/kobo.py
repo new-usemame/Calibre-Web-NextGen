@@ -2081,17 +2081,16 @@ def _run_sync_with_pending_page_reset_boundary(handler):
 
 @requires_kobo_auth
 # @download_required
-def HandleSyncRequest(*, places_prepared=False, capture_session=None):
+def HandleSyncRequest():
     raw_sync_token = request.headers.get(
         SyncToken.SyncToken.SYNC_TOKEN_HEADER, "",
     )
     sync_token = SyncToken.SyncToken.from_headers(request.headers)
     sync_cursor_in = _sync_cursor_summary(sync_token)
     requesting_device_id = getattr(g, "annotation_origin_device_id", None)
-    if not places_prepared:
-        capture_session = _begin_sync_exchange_capture(
-            requesting_device_id, raw_sync_token,
-        )
+    capture_session = _begin_sync_exchange_capture(
+        requesting_device_id, raw_sync_token,
+    )
     if not current_user.role_download():
         try:
             log.info("Users need download permissions for syncing library to Kobo reader")
@@ -2104,6 +2103,10 @@ def HandleSyncRequest(*, places_prepared=False, capture_session=None):
             response_mode="download_forbidden",
             capture_session=capture_session,
         )
+
+    # Takes seconds and saves in app.db, so it must come before the
+    # acknowledgment below locks app.db for the rest of this request.
+    kobo_first_offer.prepare_places(current_user.id, requesting_device_id)
 
     pending_page = kobo_sync_status.get_pending_sync_page(
         requesting_device_id,
@@ -2864,25 +2867,12 @@ def HandleSyncRequest(*, places_prepared=False, capture_session=None):
                 edit.book_id: edit for edit in calibre_db.session.query(db.BookMetadataEdit)
                 .filter(db.BookMetadataEdit.book_id.in_(prior_entitlement_fingerprints))
             }
-        first_offers = [
-            book.Books for book in candidate_page
+        first_offer_ids = {
+            book.Books.id for book in candidate_page
             if requesting_device_id and sync_place_mode == kobo_place_gate.CHECKED
             and not book.is_archived
             and book.Books.id not in prior_entitlement_fingerprints
-        ]
-        first_offer_ids = {book.id for book in first_offers}
-        waiting_places = [] if places_prepared else (
-            kobo_first_offer.books_with_waiting_places(current_user.id, first_offers))
-        if waiting_places:
-            # Preparing them takes seconds and saves in app.db, which this
-            # request has locked since it acknowledged the previous page.
-            # Nothing is committed yet, so let go of everything, prepare, and
-            # build the page again from the same request.
-            ub.session.rollback()
-            _mark_pending_page_reset_staged(False)
-            kobo_first_offer.prepare_places(requesting_device_id, waiting_places)
-            return HandleSyncRequest.__wrapped__(
-                places_prepared=True, capture_session=capture_session)
+        }
         for book in candidate_page:
             candidate_emitted_work = False
             kobo_reading_state = book.KoboReadingState  # None when no record exists yet

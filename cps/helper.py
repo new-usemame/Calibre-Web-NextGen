@@ -443,6 +443,18 @@ def get_convert_options(book):
     return valid_source_formats, allowed_conversion_formats
 
 
+def _unfinished_conversion(book_id, old_book_format, new_book_format):
+    for item in WorkerThread.get_instance().tasks:
+        task = item.task
+        if (isinstance(task, TaskConvert) and task.book_id == book_id
+                and not task.ereader_mail
+                and task.settings.get('old_book_format') == old_book_format
+                and task.settings.get('new_book_format') == new_book_format
+                and not task.done_event.is_set() and not task.dead):
+            return task
+    return None
+
+
 # Convert existing book entry to new format
 def convert_book_format(book_id, calibre_path, old_book_format, new_book_format, user_id,
                         ereader_mail=None, subject=None, blocking=False, timeout=120,
@@ -481,11 +493,17 @@ def convert_book_format(book_id, calibre_path, old_book_format, new_book_format,
            link)
     settings['old_book_format'] = old_book_format
     settings['new_book_format'] = new_book_format
-    task = TaskConvert(
-        file_path, book.id, txt, settings, ereader_mail,
-        user=user_id, cover_user_id=cover_user_id,
-    )
-    WorkerThread.add(user_id, task)
+    task = None
+    if blocking and not ereader_mail:
+        # Another request may already be waiting for this file; a second job
+        # would only write the same file again after the first one.
+        task = _unfinished_conversion(book.id, old_book_format, new_book_format)
+    if task is None:
+        task = TaskConvert(
+            file_path, book.id, txt, settings, ereader_mail,
+            user=user_id, cover_user_id=cover_user_id,
+        )
+        WorkerThread.add(user_id, task)
     if queued_tasks is not None:
         # The caller watches this task in the task list (#1110).
         queued_tasks.append(task)

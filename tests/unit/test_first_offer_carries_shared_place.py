@@ -11,6 +11,7 @@ book opened on page one.
 import os
 import shutil
 from datetime import timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
@@ -33,6 +34,7 @@ EXACT = span_location(PLACE["source"], PLACE["span"])
 def real_locks_and_gates(monkeypatch):
     monkeypatch.setattr(LibraryWorld, "on_disk", True)
     monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
+    monkeypatch.setattr(kobo_first_offer, "_tried", {})
 
 
 @pytest.fixture
@@ -81,10 +83,12 @@ def _convert_with(monkeypatch, world, tmp_path, *, error=None):
     return calls
 
 
+@pytest.mark.parametrize("plugin", [True, False], ids=["cwng-plugin", "stock-koreader"])
 def test_the_first_offer_carries_a_place_saved_before_the_kepub_existed(
-        monkeypatch, world, tmp_path):
+        monkeypatch, world, tmp_path, plugin):
     calls = _convert_with(monkeypatch, world, tmp_path)
-    world.push(PLACE["xpointer"], 40)
+    world.push(PLACE["xpointer"], 40, identified=plugin,
+               raw_id="koreader-1" if plugin else "stock-koreader")
 
     assert _offered_location(world.sync(world.kobo)) == EXACT
     assert [call[:4] for call in calls] == [(world.book.id, "EPUB", "KEPUB", True)]
@@ -102,10 +106,23 @@ def test_a_lost_first_offer_is_sent_again_with_its_place(world):
 
 
 def test_a_failed_conversion_still_offers_the_book(monkeypatch, world, tmp_path):
-    _convert_with(monkeypatch, world, tmp_path, error="kepubify: bad file")
+    calls = _convert_with(monkeypatch, world, tmp_path, error="kepubify: bad file")
     world.push(PLACE["xpointer"], 40)
 
     assert _offered_location(world.sync(world.kobo)) is None
+    # Nor does it hold up the sync of every other Kobo from now on.
+    assert _offered_location(world.sync(world.kobo_device("Second", checked=True))) is None
+    assert len(calls) == 1
+
+
+def test_only_books_this_kobo_will_hold_get_a_kepub(monkeypatch, world, tmp_path):
+    calls = _convert_with(monkeypatch, world, tmp_path)
+    world.push(PLACE["xpointer"], 40)
+    kobo.calibre_db.common_filters = lambda **_k: db.Books.id != world.book.id
+    monkeypatch.setattr(world.cdb, "common_filters", kobo.calibre_db.common_filters)
+
+    world.sync(world.kobo)
+    assert calls == []
 
 
 def test_a_book_sent_to_the_kobo_later_opens_at_its_older_place(world):
@@ -148,3 +165,26 @@ def test_a_kobo_that_syncs_regularly_gets_a_new_book_at_its_place(
     assert len(calls) == 1
     # The page before it stays acknowledged: "Held" is not offered again.
     assert not [item for item in world.sync(world.kobo).get_json() if "NewEntitlement" in item]
+
+
+def test_a_download_waits_for_the_conversion_the_sync_started(monkeypatch, world):
+    """The sync gave up waiting; a second job would write the KEPUB again
+    after the Kobo had already fetched the first one."""
+    queued = []
+    worker = SimpleNamespace(tasks=queued)
+    monkeypatch.setattr(helper.WorkerThread, "get_instance", lambda: worker)
+    monkeypatch.setattr(helper.WorkerThread, "add",
+                        lambda _user, task: queued.append(SimpleNamespace(task=task)))
+    monkeypatch.setattr(helper, "url_for", lambda *_a, **_k: "/book/1")
+
+    def ask():
+        with world.app.test_request_context("/"):
+            return helper.convert_book_format(world.book.id, str(world.root), "EPUB", "KEPUB",
+                                              None, blocking=True, timeout=0.05)
+
+    assert ask() and ask()  # both time out: nothing runs the job
+    assert len(queued) == 1
+    queued[0].task.stat = helper.STAT_FINISH_SUCCESS
+    queued[0].task.done_event.set()
+    ask()
+    assert len(queued) == 2  # a finished job is not waited for again

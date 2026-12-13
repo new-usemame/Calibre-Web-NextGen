@@ -15,74 +15,126 @@ books that have such a place waiting, make it now instead.
 
 import time
 
-from sqlalchemy import select
+from sqlalchemy import String, and_, cast, or_, select
 from sqlalchemy.orm import sessionmaker
 
 from .. import config, logger, ub
 
 log = logger.create()
 
-# A sync must answer before the Kobo gives up. A conversion not finished by
-# then carries on in the worker, and the place follows on the next sync.
+# A sync must answer before the Kobo gives up. A KEPUB not finished by then
+# carries on in the worker, and the place follows on the next sync.
 PREPARE_SECONDS = 8
 
-
-def books_with_waiting_places(user_id, books):
-    """Ids of ``books`` whose KOReader place is not yet one in the current
-    library KEPUB, the most recently read first. Writes nothing."""
-    by_id = {int(book.id): book for book in books}
-    if not by_id:
-        return []
-    from .kobo_place_gate import _book_paths, _readable_kepub_identity
-    state, mark = ub.KoboReadingState, ub.KoboBookmark
-    rows = ub.session.execute(
-        select(state.book_id, mark.span_kepub_identity)
-        .join(mark, mark.kobo_reading_state_id == state.id)
-        .where(state.user_id == int(user_id), state.book_id.in_(by_id),
-               mark.shared_from_koreader.is_(True),
-               mark.progress_percent.is_not(None))
-        .order_by(mark.last_modified.desc())
-    ).all()
-    waiting = []
-    for book_id, identity in rows:
-        _epub, kepub = _book_paths(by_id[book_id])
-        if identity is None or identity != _readable_kepub_identity(kepub):
-            waiting.append(book_id)
-    return waiting
+# What was tried before and still has no exact place, so that a book that can
+# never be converted does not slow down every sync.
+_tried = {}
 
 
-def prepare_places(device_id, book_ids):
-    """Make the KEPUBs and convert the places. The caller must hold no write
-    lock on app.db: this takes seconds and saves through its own sessions."""
-    from .kobo_place_gate import convert_waiting_koreader_place
+def prepare_places(user_id, device_id):
+    """Make KEPUBs and convert places for books this Kobo was never offered.
+
+    Call before the sync stages anything in ``ub.session``.
+    """
+    from . import kobo_place_gate
+    if not device_id:
+        return
+    try:
+        if kobo_place_gate.kobo_place_mode(user_id, device_id) != kobo_place_gate.CHECKED:
+            return
+        waiting = _waiting_books(user_id, device_id)
+    except Exception:
+        log.warning("Could not look for KOReader places before a Kobo sync", exc_info=True)
+        return
     deadline = time.monotonic() + PREPARE_SECONDS
-    for book_id in book_ids:
+    for book, attempt in waiting:
+        if time.monotonic() >= deadline:
+            break
+        if len(_tried) > 1000:
+            _tried.clear()
+        _tried[book.id] = attempt
         try:
-            if not _have_kepub(book_id, deadline):
+            if not _have_kepub(book, deadline) or time.monotonic() >= deadline:
                 continue
+            if _app_db_is_locked_here():
+                break
             with sessionmaker(bind=ub.session.get_bind())() as owned:
-                convert_waiting_koreader_place(device_id, book_id, session=owned)
+                kobo_place_gate.convert_waiting_koreader_place(
+                    device_id, book.id, session=owned)
                 owned.commit()
         except Exception:
             # The offer itself matters more than the place it could have carried.
-            log.warning("Could not prepare the KOReader place of book %d for a Kobo sync",
-                        book_id, exc_info=True)
+            log.warning("Could not prepare the KOReader place of book %s for a Kobo sync",
+                        book.id, exc_info=True)
 
 
-def _have_kepub(book_id, deadline):
+def _waiting_books(user_id, device_id):
+    """``(book, attempt)`` for books whose shared place came from KOReader and
+    is not yet one in the current library KEPUB, most recently read first."""
+    from .. import calibre_db
+    from ..progress_syncing.models import KOSyncProgress
+    from . import ereader_scope
+    from .device_registry import find_koreader_device
+    from .kobo_place_gate import _book_paths, _readable_kepub_identity
+    state, mark = ub.KoboReadingState, ub.KoboBookmark
+    offered = select(ub.KoboDeviceBookEntitlement.book_id).where(
+        ub.KoboDeviceBookEntitlement.device_id == int(device_id))
+    downloaded = select(ub.KoboDeviceBookDownload.book_id).where(
+        ub.KoboDeviceBookDownload.device_id == int(device_id))
+    rows = ub.session.execute(
+        select(state.book_id, mark.span_kepub_identity, mark.server_modified_at,
+               mark.shared_from_koreader, KOSyncProgress.device_id)
+        .join(mark, mark.kobo_reading_state_id == state.id)
+        # A report that had no KEPUB to convert to, from an app without the
+        # CWNG plugin, left only its receipt to say that it came from KOReader.
+        .outerjoin(KOSyncProgress, and_(
+            KOSyncProgress.user_id == state.user_id,
+            KOSyncProgress.document == cast(state.book_id, String),
+            KOSyncProgress.timestamp == mark.server_modified_at))
+        .where(state.user_id == int(user_id), mark.progress_percent.is_not(None),
+               or_(mark.shared_from_koreader.is_(True),
+                   and_(mark.location_value.is_(None), KOSyncProgress.device_id.is_not(None))),
+               state.book_id.not_in(offered), state.book_id.not_in(downloaded))
+        .order_by(mark.last_modified.desc())
+    ).all()
+    if not rows:
+        return []
+    user = ub.session.get(ub.User, int(user_id))
+    device = ub.session.get(ub.Device, int(device_id))
+    held = ereader_scope.held_book_ids(
+        user, cdb=calibre_db, session=ub.session,
+        scope=ereader_scope.membership(user, device=device, session=ub.session))
+    waiting = []
+    for book_id, identity, received, shared, reader in rows:
+        if book_id not in held or any(book.id == book_id for book, _ in waiting):
+            continue
+        if not shared and find_koreader_device(user_id=user_id, device_id=reader) is None:
+            continue
+        book = calibre_db.get_book(book_id)
+        if book is None:
+            continue
+        kepub = _readable_kepub_identity(_book_paths(book)[1])
+        attempt = (kepub, received)
+        if (identity is None or identity != kepub) and _tried.get(book_id) != attempt:
+            waiting.append((book, attempt))
+    return waiting
+
+
+def _app_db_is_locked_here():
+    """Another request's unsaved work in the shared session would make our own
+    session wait for a lock that cannot be released meanwhile."""
+    return bool(ub.session.connection().connection.driver_connection.in_transaction)
+
+
+def _have_kepub(book, deadline):
     from .. import calibre_db
     from ..helper import make_kepub_on_demand
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        return False
-    if calibre_db.get_book_format(book_id, "KEPUB"):
+    if calibre_db.get_book_format(book.id, "KEPUB"):
         return True
     if getattr(config, "config_use_google_drive", False):
         return False
-    if not make_kepub_on_demand(book_id, timeout=remaining):
+    if not make_kepub_on_demand(book.id, timeout=max(deadline - time.monotonic(), 0)):
         return False
     # The worker added the format through its own session.
-    book = calibre_db.get_book(book_id)
-    if book is not None:
-        calibre_db.session.expire(book, ["data"])
+    calibre_db.session.expire(book, ["data"])
     return True

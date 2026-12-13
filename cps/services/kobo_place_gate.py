@@ -819,8 +819,7 @@ def delivery_bookmark(book, bookmark, response, device_id, *, first_offer=False)
         own.served_shared_received_at = bookmark.server_modified_at
     receiver_identity = completed_kepub_identity(device_id, book)
     if (first_offer and receiver_identity is None
-            and (own is None or not own.location_value)
-            and not _has_download_record(device_id, book.id)):
+            and own is None and not _has_download_record(device_id, book.id)):
         receiver_identity = _readable_kepub_identity(_book_paths(book)[1])
     if (receiver_identity is not None and bookmark.location_value
             and bookmark.location_source and bookmark.location_type == "KoboSpan"

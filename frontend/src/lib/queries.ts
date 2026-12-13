@@ -1104,6 +1104,7 @@ export interface AdminConfig {
   config_ignore_file_sort: boolean;
   config_server_announcement: string;
   config_opds_filename_template: string;
+  config_crosspoint_pictures: boolean;
   config_kindle_usb_enabled: boolean;
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];

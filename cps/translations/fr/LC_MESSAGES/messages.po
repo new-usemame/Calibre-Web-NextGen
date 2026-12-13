@@ -4436,6 +4436,12 @@ msgstr "Étagère privée"
 msgid "Profile"
 msgstr "Profil"
 
+msgid "Shrink pictures for CrossPoint readers"
+msgstr "Réduire les images pour les liseuses CrossPoint"
+
+msgid "EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are."
+msgstr "Les EPUB qu’une liseuse Xteink ou une autre liseuse CrossPoint télécharge depuis le catalogue OPDS reçoivent des images en niveaux de gris à la taille de son écran. Le texte et les fichiers de votre bibliothèque ne changent pas."
+
 #: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profil enregistré."

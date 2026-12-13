@@ -8055,6 +8055,17 @@ msgstr "正在导入"
 msgid "In KOReader, enable Use server filenames for the OPDS catalog."
 msgstr "在 KOReader 中，为 OPDS 目录启用“使用服务器文件名”。"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Shrink pictures for CrossPoint readers"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+"catalog get grayscale pictures sized for its screen. The text and the files "
+"in your library stay as they are."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "In your book"
 msgstr "在您的书中"

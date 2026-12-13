@@ -201,6 +201,9 @@
   margin-top: var(--sp-2);
 }
 
+.actionsWrap { flex-wrap: wrap; }
+.hintLink { color: var(--accent-text); text-decoration: underline; }
+
 .msgOk { color: var(--success); font-size: var(--fs-sm); }
 .msgErr { color: var(--danger); font-size: var(--fs-sm); }
 

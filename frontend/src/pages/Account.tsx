@@ -21,6 +21,7 @@ import { ApiError } from '../lib/api';
 import { apiGet } from '../lib/api';
 import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
 import { THEMES, resolveTheme } from '../lib/themes';
+import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
 import { useT } from '../lib/i18n';
 import { authorityLabel, authorityTone, opaqueLabel } from '../lib/koboTwoWay';
 import { shelfMarkAudience } from '../lib/ereaderWording';
@@ -666,6 +667,8 @@ export function Account() {
           </div>
         </form>
       )}
+
+      {account.hardcover && <HardcoverKeyCard state={account.hardcover} />}
 
       {/* App passwords (for OPDS readers / KOReader sync over HTTP Basic) */}
       <section className={styles.card}>

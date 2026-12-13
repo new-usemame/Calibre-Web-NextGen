@@ -8,6 +8,8 @@ rules can't drift. Unlike the legacy form, the password change requires the
 current password (defence against a hijacked session silently changing it) —
 flag for /security-review before this branch merges.
 """
+import re
+
 from flask import jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -18,7 +20,7 @@ from ..cw_babel import sanitize_locale_for_write, effective_locale
 from .options import locale_options, book_language_options
 from ..helper import valid_password, valid_email, check_email
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
-from ..services import app_passwords
+from ..services import app_passwords, hardcover, parallel
 from ..ui_themes import ALLOWED_THEME_SLUGS, theme_slug, theme_code
 from ..ui_font_preferences import ALLOWED_UI_FONT_BODY, ALLOWED_UI_FONT_DISPLAY
 from ..user_preferences import (NAMED_BOOLEAN_PREFERENCE_PATHS,
@@ -119,6 +121,12 @@ def _serialize_account():
         "locales": locales,
         "languages": lang_options,
         "app_passwords": _app_passwords(),
+        # The key itself never leaves the server; the form only needs to know
+        # that one is saved. None when this install has no Hardcover support.
+        "hardcover": {
+            "key_saved": bool(getattr(current_user, "hardcover_token", None)),
+            "sends_progress": bool(config.hardcover_sync_enabled()),
+        } if hardcover else None,
     }
     payload.update(user_library.mode_payload(current_user))
     return payload
@@ -253,6 +261,38 @@ def update_profile():
         reconcile_shelves_safely(current_user.id)
 
     return jsonify(_serialize_account())
+
+
+@api_v1.route("/account/hardcover-key", methods=["POST"])
+def update_hardcover_key():
+    """Save this user's own Hardcover API key, or remove it when empty.
+
+    Hardcover is asked first, so a mistyped or expired key is refused here
+    rather than failing silently at the next sync. If Hardcover can't be
+    reached the key is kept and ``checked`` is false.
+    """
+    guard = _require_real_user()
+    if guard:
+        return guard
+    if not hardcover:
+        return _err("unavailable", "Hardcover is not available on this server", 409)
+    key = (request.get_json(silent=True) or {}).get("key")
+    if not isinstance(key, str) or len(key) > 4096:
+        return _err("invalid_request", "The key must be text", 400)
+    # Hardcover's page copies it as "Bearer ey...".
+    key = re.sub(r"^bearer\s+", "", key.strip(), flags=re.IGNORECASE)
+    checked = None
+    if key:
+        checked = parallel.run_blocking(lambda: hardcover.token_status(key))["valid"]
+        if checked is False:
+            return _err("key_rejected", "Hardcover did not accept this key", 400)
+    current_user.hardcover_token = key or None
+    try:
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not save the key: %s" % ex, 500)
+    return jsonify({"key_saved": bool(key), "checked": bool(checked)})
 
 
 @api_v1.route("/account/password", methods=["POST"])

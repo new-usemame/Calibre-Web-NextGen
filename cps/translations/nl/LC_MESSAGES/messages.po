@@ -14298,6 +14298,58 @@ msgstr ""
 msgid "Calibre failed with error: %(error)s"
 msgstr "Calibre mislukt met foutmelding: %(error)s"
 
+#: cps/spa_strings.py
+msgid "Could not save the Hardcover key."
+msgstr "Kan de Hardcover-sleutel niet opslaan."
+
+#: cps/spa_strings.py
+msgid "Get your key"
+msgstr "Je sleutel ophalen"
+
+#: cps/spa_strings.py
+msgid "Hardcover API key"
+msgstr "Hardcover-API-sleutel"
+
+#: cps/spa_strings.py
+msgid "Hardcover did not accept this key. It may have expired. Copy a new one from your Hardcover account."
+msgstr "Hardcover accepteerde deze sleutel niet. Misschien is hij verlopen. Kopieer een nieuwe uit je Hardcover-account."
+
+#: cps/spa_strings.py
+msgid "Hardcover key removed."
+msgstr "Hardcover-sleutel verwijderd."
+
+#: cps/spa_strings.py
+msgid "Remove key"
+msgstr "Sleutel verwijderen"
+
+#: cps/spa_strings.py
+msgid "Remove your Hardcover key?"
+msgstr "Je Hardcover-sleutel verwijderen?"
+
+#: cps/spa_strings.py
+msgid "Replace the saved key"
+msgstr "Opgeslagen sleutel vervangen"
+
+#: cps/spa_strings.py
+msgid "Save key"
+msgstr "Sleutel opslaan"
+
+#: cps/spa_strings.py
+msgid "Saved, but Hardcover could not be reached to check the key."
+msgstr "Opgeslagen, maar Hardcover was niet bereikbaar om de sleutel te controleren."
+
+#: cps/spa_strings.py
+msgid "Saved. Hardcover accepted the key."
+msgstr "Opgeslagen. Hardcover heeft de sleutel geaccepteerd."
+
+#: cps/spa_strings.py
+msgid "With your own API key, you can look up books on Hardcover. Sending reading progress is turned off on this server."
+msgstr "Met je eigen API-sleutel kun je boeken opzoeken op Hardcover. Het versturen van leesvoortgang staat uit op deze server."
+
+#: cps/spa_strings.py
+msgid "With your own API key, your reading progress goes to your Hardcover account, and you can look up books there."
+msgstr "Met je eigen API-sleutel gaat je leesvoortgang naar je Hardcover-account en kun je daar boeken opzoeken."
+
 #: cps/tasks/convert.py
 #, python-format
 msgid "Ebook-converter failed: %(error)s"

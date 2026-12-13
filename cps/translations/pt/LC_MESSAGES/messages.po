@@ -9290,6 +9290,10 @@ msgid "More actions for {name}"
 msgstr "Mais ações para {name}"
 
 #: cps/spa_strings.py
+msgid "More settings"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Most books first"
 msgstr "Mais livros primeiro"
 
@@ -9911,6 +9915,10 @@ msgid "Open the classic interface"
 msgstr "Abra a interface clássica"
 
 #: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
 msgstr "Abra o link abaixo no dispositivo em que está conectado."
 
@@ -9942,6 +9950,13 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "Abre na vista clássica"
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Opt in to Kobo two-way annotation sync"

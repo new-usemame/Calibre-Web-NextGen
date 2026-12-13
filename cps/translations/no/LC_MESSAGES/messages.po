@@ -8780,6 +8780,10 @@ msgid "More actions for {name}"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "More settings"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Most books first"
 msgstr ""
 
@@ -9356,6 +9360,10 @@ msgid "Open the classic interface"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
 msgstr ""
 
@@ -9384,6 +9392,13 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Opens in classic view"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html

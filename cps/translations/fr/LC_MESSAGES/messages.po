@@ -9414,6 +9414,10 @@ msgid "More actions for {name}"
 msgstr "Plus d'actions pour {name}"
 
 #: cps/spa_strings.py
+msgid "More settings"
+msgstr "Autres réglages"
+
+#: cps/spa_strings.py
 msgid "Most books first"
 msgstr "Le plus de livres d’abord"
 
@@ -10025,18 +10029,6 @@ msgid "Open book"
 msgstr "Ouvrir le livre"
 
 #: cps/spa_strings.py
-msgid "More settings"
-msgstr "Autres réglages"
-
-#: cps/spa_strings.py
-msgid "Open the classic profile page"
-msgstr "Ouvrir la page de profil classique"
-
-#: cps/spa_strings.py
-msgid "Some of your settings are still on the classic profile page, such as sending new books to your e-reader automatically, linked sign-ins and the order of the OPDS menu."
-msgstr "Certains de vos réglages se trouvent encore sur la page de profil classique, comme l’envoi automatique des nouveaux livres à votre liseuse, les connexions liées et l’ordre du menu OPDS."
-
-#: cps/spa_strings.py
 msgid "Open classic reader"
 msgstr "Ouvrir le lecteur classique"
 
@@ -10055,6 +10047,10 @@ msgstr "Ouvrir le lecteur"
 #: cps/spa_strings.py
 msgid "Open the classic interface"
 msgstr "Ouvrir l’interface classique"
+
+#: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr "Ouvrir la page de profil classique"
 
 #: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
@@ -10088,6 +10084,16 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "S’ouvre dans la vue classique"
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
+"Certains de vos réglages se trouvent encore sur la page de profil classique, "
+"comme l’envoi automatique des nouveaux livres à votre liseuse, les "
+"connexions liées et l’ordre du menu OPDS."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Opt in to Kobo two-way annotation sync"

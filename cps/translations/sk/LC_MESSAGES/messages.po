@@ -13330,6 +13330,23 @@ msgstr ""
 "Už dlhšie sa neobjavili žiadne nové knihy; zatiaľ neimportované: {count}."
 
 #: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Already on device"
 msgstr ""
 
@@ -14334,6 +14351,56 @@ msgstr ""
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"
 msgstr "Nenašiel sa súbor gmail.json s OAuth informáciou"
+
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: the library already has this book, and the duplicate setting "
+"keeps the existing copy."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added yet. The file is still in the ingest folder and will be tried "
+"again."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: it took longer than the ingest timeout. A copy of your file was "
+"kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr ""
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -21050,6 +21117,14 @@ msgstr "Prehľad úloh na pozadí"
 #: cps/templates/tasks.html
 msgid "Run Time"
 msgstr "Čas spustenia"
+
+#: cps/templates/tasks.html
+msgid "File"
+msgstr ""
+
+#: cps/templates/tasks.html
+msgid "Time"
+msgstr ""
 
 #: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"

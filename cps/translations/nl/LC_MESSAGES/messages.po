@@ -13444,56 +13444,15 @@ msgid "Recent imports"
 msgstr "Recente imports"
 
 #: cps/spa_strings.py
-msgid "Files that are uploaded or put in the ingest folder will be listed here."
-msgstr "Bestanden die worden geüpload of in de importmap worden gezet, komen hier te staan."
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
+"Bestanden die worden geüpload of in de importmap worden gezet, komen hier te "
+"staan."
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "Copy:"
 msgstr "Kopie:"
-
-#: cps/services/ingest_results.py
-msgid "Added to the library."
-msgstr "Toegevoegd aan de bibliotheek."
-
-#: cps/services/ingest_results.py
-msgid "Added in its original format, because converting it did not work."
-msgstr "Toegevoegd in het oorspronkelijke formaat, omdat het converteren niet lukte."
-
-#: cps/services/ingest_results.py
-msgid "Added to a book as another format."
-msgstr "Als extra formaat aan een boek toegevoegd."
-
-#: cps/services/ingest_results.py
-msgid "Not added: the library already has this book, and the duplicate setting keeps the existing copy."
-msgstr "Niet toegevoegd: de bibliotheek heeft dit boek al, en de instelling voor duplicaten behoudt het bestaande exemplaar."
-
-#: cps/services/ingest_results.py
-msgid "Not added: this exact file was imported before."
-msgstr "Niet toegevoegd: precies dit bestand is al eerder geïmporteerd."
-
-#: cps/services/ingest_results.py
-msgid "A copy of your file was kept."
-msgstr "Er is een kopie van je bestand bewaard."
-
-#: cps/services/ingest_results.py
-msgid "No copy of your file was kept."
-msgstr "Er is geen kopie van je bestand bewaard."
-
-#: cps/services/ingest_results.py
-msgid "Not added yet. The file is still in the ingest folder and will be tried again."
-msgstr "Nog niet toegevoegd. Het bestand staat nog in de importmap en wordt opnieuw geprobeerd."
-
-#: cps/services/ingest_results.py
-msgid "Not added. The file is still in the ingest folder."
-msgstr "Niet toegevoegd. Het bestand staat nog in de importmap."
-
-#: cps/services/ingest_results.py
-msgid "Not added: it took longer than the ingest timeout. A copy of your file was kept."
-msgstr "Niet toegevoegd: het duurde langer dan de importtijdslimiet. Er is een kopie van je bestand bewaard."
-
-#: cps/services/ingest_results.py
-msgid "Not added. A copy of your file was kept."
-msgstr "Niet toegevoegd. Er is een kopie van je bestand bewaard."
 
 #: cps/spa_strings.py
 msgid "Already on device"
@@ -14536,6 +14495,63 @@ msgstr ""
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"
 msgstr "Geen geldig gmail.json bestand gevonden met OAuth informatie"
+
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr "Toegevoegd aan de bibliotheek."
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr ""
+"Toegevoegd in het oorspronkelijke formaat, omdat het converteren niet lukte."
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr "Als extra formaat aan een boek toegevoegd."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: the library already has this book, and the duplicate setting "
+"keeps the existing copy."
+msgstr ""
+"Niet toegevoegd: de bibliotheek heeft dit boek al, en de instelling voor "
+"duplicaten behoudt het bestaande exemplaar."
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr "Niet toegevoegd: precies dit bestand is al eerder geïmporteerd."
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr "Er is een kopie van je bestand bewaard."
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr "Er is geen kopie van je bestand bewaard."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added yet. The file is still in the ingest folder and will be tried "
+"again."
+msgstr ""
+"Nog niet toegevoegd. Het bestand staat nog in de importmap en wordt opnieuw "
+"geprobeerd."
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr "Niet toegevoegd. Het bestand staat nog in de importmap."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: it took longer than the ingest timeout. A copy of your file was "
+"kept."
+msgstr ""
+"Niet toegevoegd: het duurde langer dan de importtijdslimiet. Er is een kopie "
+"van je bestand bewaard."
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr "Niet toegevoegd. Er is een kopie van je bestand bewaard."
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -20940,6 +20956,14 @@ msgstr ""
 #: cps/templates/tasks.html
 msgid "Run Time"
 msgstr "Looptijd"
+
+#: cps/templates/tasks.html
+msgid "File"
+msgstr ""
+
+#: cps/templates/tasks.html
+msgid "Time"
+msgstr ""
 
 #: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"

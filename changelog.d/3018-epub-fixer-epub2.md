@@ -1,0 +1,2 @@
+### Fixed
+- **The Kindle EPUB Fixer no longer breaks chapters in older EPUBs.** In EPUB 2 books whose chapters are `.html` or `.htm` files, it could add a tag that EPUB 2 doesn't allow, or put one in front of the whole chapter so that it no longer opened. Running the fixer again repairs the chapters it broke that way. Thanks to @kthistlewood for the report, @nfvelten for proposing a fix and @ivanpuhachov for showing the effect on an Xteink X4. (#3018)

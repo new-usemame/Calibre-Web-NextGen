@@ -64,6 +64,7 @@ SSOT_EXCEPTIONS = {
     "CI": "provided and interpreted by the CI and Playwright runtimes",
     "CONFIG_DIR": "Compose interpolation helper; CWNG reads the resulting CALIBRE_DBPATH instead",
     "LISTEN_FDS": "provided by systemd's socket-activation protocol",
+    "MAGIC": "libmagic's own database path; set on Windows to the copy we ship",
     "NODE_ENV": "provided and interpreted by the Node and Vite runtimes",
     "SECRET": "injected transiently by the operator's secret broker into measurement tools",
     "SYSTEMROOT": "provided by Windows and inherited by the isolated ISBN extraction process",

@@ -1370,6 +1370,7 @@ function Runtime:downloadLibraryBook(book_id, cover, title)
     info.checksum = digest
     Library.record(state, { op = "download", book_id = book_id, path = path, book = book }, true, info)
     self:saveLibraryState()
+    self:startCopyAtSavedPlace(path)
     self:refreshLibraryViews({ path })
     logger.info("CWNGSync: downloaded library book", book_id, title)
     return true, path

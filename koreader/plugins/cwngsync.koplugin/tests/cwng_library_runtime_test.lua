@@ -1127,6 +1127,7 @@ local function deviceWithBooksFolder()
     function runtime:refreshLibraryViews() end
     function runtime:applyLibraryCollections() end
     function runtime:getDocumentContentDigest(path) return device.read(path) end
+    function runtime:startCopyAtSavedPlace(path) device.placed = path end
     device.runtime, device.state = runtime, state
     function device.run()
         while #ticks > 0 do table.remove(ticks, 1)() end
@@ -1186,6 +1187,7 @@ local function testDownloadedBooksLiveInTheFolderTheReaderChose()
     sidecars[cover(2)] = { data = { percent_finished = 0.7, annotations = {} } }
     local _, opened = d.runtime:downloadLibraryBook(2, cover(2))
     assertEqual(opened, book(2), "a book opened from its cover is downloaded there")
+    assertEqual(d.placed, book(2), "and starts at the place saved for it")
     assertEqual(sidecars[book(2)] and sidecars[book(2)].data.percent_finished, 0.7, "and takes over the place its cover kept")
 
     d.write(book(3), "book 3")

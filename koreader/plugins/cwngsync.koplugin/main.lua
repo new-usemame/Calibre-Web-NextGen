@@ -66,6 +66,8 @@ local SYNC_STRATEGY = {
     DISABLE = 3,
 }
 
+CWNGSync.SYNC_STRATEGY = SYNC_STRATEGY
+
 local DELIVERY_RECEIPTS_KEY = "cwngsync_delivery_receipts"
 
 
@@ -1719,6 +1721,7 @@ function CWNGSync:collectDeliveries(
 
             local noted, note_error = pcall(self.noteDelivered, self, installed)
             if not noted then logger.warn("CWNGSync: could not note the sent book", note_error) end
+            self:startCopyAtSavedPlace(installed.path)
             self:refreshLibraryViews({ installed.path })
             Home.bookArrived(installed.path)
             client:complete_delivery(
@@ -1812,12 +1815,14 @@ function CWNGSync:refreshLibraryViews(changed_files)
     end
 end
 
--- Where a closed book's sidecar says it was, or nil when it has none. Bulk
--- pull treats every book as unattended: a same-device position is restored
--- only onto a book with no position of its own (#2380).
-function CWNGSync:readLocalPercentFinished(file_path)
+-- Whether a book that is not open was read in this copy. A cloud book's cover
+-- has the percentage from the website, but no place to open at. Bulk pull
+-- restores a same-device position only onto a book that wasn't (#2380).
+function CWNGSync:wasReadHere(file_path)
     local DocSettings = require("docsettings")
-    return DocSettings:open(file_path):readSetting("percent_finished")
+    local doc_settings = DocSettings:open(file_path)
+    return doc_settings:readSetting("last_xpointer") ~= nil
+        or (tonumber(doc_settings:readSetting("last_page")) or 0) > 1
 end
 
 function CWNGSync:applyProgressToBook(file_path, progress, percentage)
@@ -2023,7 +2028,7 @@ function CWNGSync:pullLibraryProgress(ensure_networking)
                 -- The sidecar is only read for this device's own pushes.
                 if SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id)
                         and SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, false,
-                            self:readLocalPercentFinished(file_path)) then
+                            self:wasReadHere(file_path)) then
                     logger.dbg("CWNGSync: [Bulk Pull] skipping same-device progress for", file_path)
                     pullNextBook()
                     return
@@ -2315,7 +2320,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
 
             local progress = self:getLastProgress()
             local percentage = self:getLastPercent()
-            if SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, interactive, percentage) then
+            local has_own_place = self:openBookHasOwnPlace()
+            if SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, interactive, has_own_place) then
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "latest progress already belongs to this device")
                 return
             end
@@ -2324,7 +2330,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
             logger.dbg("CWNGSync: Current progress:", percentage * 100, "% =>", progress)
 
             if percentage == body.percentage
-            or body.progress == progress then
+            or body.progress == progress
+            or (not interactive and self:startedAt(current_file, body.progress)) then
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "progress already synchronized")
                 if interactive then
                     UIManager:show(InfoMessage:new{
@@ -2341,7 +2348,7 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                 -- own: usually the reader has moved on since, so ask rather
                 -- than jump back (#2380). With no local position it applies
                 -- straight away, like any other device's.
-                if percentage > 0 and SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id) then
+                if has_own_place and SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id) then
                     UIManager:show(ConfirmBox:new{
                         text = T(_("The latest position on the server, %1%, was saved from this device. Go to it?"),
                                  Math.round(body.percentage * 100)),

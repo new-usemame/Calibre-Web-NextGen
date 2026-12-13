@@ -3166,6 +3166,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr ""
 "{succeeded} Buch/Bücher aus Ihrer Bibliothek entfernt; {failed} "
@@ -4685,6 +4690,11 @@ msgstr "{format} Reader"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "{name} API Schlüssel"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6279,6 +6289,12 @@ msgstr "Bücher pro Seite"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Platzierung der Bücher"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -10781,6 +10797,10 @@ msgid "Search all catalogs"
 msgstr "Alle Kataloge durchsuchen"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Im Buch suchen"
 
@@ -11476,6 +11496,10 @@ msgstr "Schlagwort"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Tag aus {n} Buch/Büchern entfernt."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

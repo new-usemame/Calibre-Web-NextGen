@@ -3122,6 +3122,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr "Удалено книг из вашей библиотеки: {succeeded}; с ошибкой: {failed}."
 
@@ -4617,6 +4622,11 @@ msgstr "Читалка {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "API-ключ {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6154,6 +6164,12 @@ msgstr "Книг на странице"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Размещение книг"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -10536,6 +10552,10 @@ msgid "Search all catalogs"
 msgstr "Искать во всех каталогах"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Искать внутри книги"
 
@@ -11225,6 +11245,10 @@ msgstr "Тег"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Тег удалён из книг: {n}."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

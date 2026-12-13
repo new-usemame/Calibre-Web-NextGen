@@ -3103,6 +3103,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr "Knihy odstránené z vašej knižnice: {succeeded}; zlyhalo: {failed}."
 
@@ -4591,6 +4596,11 @@ msgstr "Čítačka {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "API kľúč {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6147,6 +6157,12 @@ msgstr "Kníh na stránku"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Umiestnenie kníh"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -10537,6 +10553,10 @@ msgid "Search all catalogs"
 msgstr "Hľadať vo všetkých katalógoch"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Hľadať v knihe"
 
@@ -11221,6 +11241,10 @@ msgstr "Značka"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Značka bola odstránená z kníh: {n}."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

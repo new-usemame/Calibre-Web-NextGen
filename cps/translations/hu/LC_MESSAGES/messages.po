@@ -3131,6 +3131,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr "{succeeded} könyv eltávolítva a könyvtáradból; {failed} sikertelen."
 
@@ -4627,6 +4632,11 @@ msgstr "{format} olvasó"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "{name} API-kulcs"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6192,6 +6202,12 @@ msgstr "Könyvek oldalanként"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Könyvek elhelyezése"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -10617,6 +10633,10 @@ msgid "Search all catalogs"
 msgstr "Keresés minden katalógusban"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Keresés a könyvben"
 
@@ -11307,6 +11327,10 @@ msgstr "Címke"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "A címke eltávolítva {n} könyvről."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

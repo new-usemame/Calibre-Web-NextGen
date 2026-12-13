@@ -3208,6 +3208,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr "{succeeded} livro(s) removido(s) da sua biblioteca; {failed} falha(s)."
 
@@ -4708,6 +4713,11 @@ msgstr "leitor de {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "Chave de API {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6281,6 +6291,12 @@ msgstr "Livros por página"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Disposição dos livros"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -10708,6 +10724,10 @@ msgid "Search all catalogs"
 msgstr "Pesquisar em todos os catálogos"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Pesquisar dentro do livro"
 
@@ -11397,6 +11417,10 @@ msgstr "Etiqueta"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Etiqueta removida de {n} livro(s)."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

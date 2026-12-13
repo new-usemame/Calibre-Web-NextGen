@@ -2936,6 +2936,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr "تمت إزالة {succeeded} من الكتب من مكتبتك؛ وفشل {failed}."
 
@@ -4347,6 +4352,11 @@ msgstr "قارئ {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "مفتاح API لـ {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5837,6 +5847,12 @@ msgstr "عدد الكتب في الصفحة"
 
 #: cps/spa_strings.py
 msgid "Books placement"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10044,6 +10060,10 @@ msgid "Search all catalogs"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr ""
 
@@ -10699,6 +10719,10 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
 msgstr ""
 
 #: cps/spa_strings.py

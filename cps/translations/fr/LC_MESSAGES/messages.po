@@ -3257,6 +3257,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+"{succeeded} livre(s) ajouté(s) à votre bibliothèque ; {failed} échec(s)."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr ""
 "{succeeded} livre(s) retiré(s) de votre bibliothèque ; {failed} échec(s)."
@@ -4769,6 +4775,11 @@ msgstr "Lecteur {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "Clé API {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr "{n} livre(s) ajouté(s) à votre bibliothèque."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6357,6 +6368,14 @@ msgstr "Livres par page"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Emplacement des livres"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+"Les livres téléversés depuis le navigateur reçoivent l’étiquette user/NOM. "
+"Ceux du dossier d’import n’en reçoivent pas."
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -10823,6 +10842,10 @@ msgid "Search all catalogs"
 msgstr "Rechercher dans tous les catalogues"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr "Rechercher dans"
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Rechercher dans le livre"
 
@@ -11381,26 +11404,6 @@ msgid "Sort values"
 msgstr "Trier les valeurs"
 
 #: cps/spa_strings.py
-msgid "Search in"
-msgstr "Rechercher dans"
-
-#: cps/spa_strings.py
-msgid "Tag uploaded books with the uploader's name"
-msgstr "Étiqueter les livres téléversés avec le nom de l’utilisateur"
-
-#: cps/spa_strings.py
-msgid "Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not."
-msgstr "Les livres téléversés depuis le navigateur reçoivent l’étiquette user/NOM. Ceux du dossier d’import n’en reçoivent pas."
-
-#: cps/spa_strings.py
-msgid "{n} book(s) added to your library."
-msgstr "{n} livre(s) ajouté(s) à votre bibliothèque."
-
-#: cps/spa_strings.py
-msgid "{succeeded} book(s) added to your library; {failed} failed."
-msgstr "{succeeded} livre(s) ajouté(s) à votre bibliothèque ; {failed} échec(s)."
-
-#: cps/spa_strings.py
 msgid "Source details"
 msgstr "Détails de la source"
 
@@ -11533,6 +11536,10 @@ msgstr "Étiquette"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Étiquette retirée de {n} livre(s)."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr "Étiqueter les livres téléversés avec le nom de l’utilisateur"
 
 #: cps/spa_strings.py
 #, python-brace-format

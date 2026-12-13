@@ -3082,6 +3082,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr "{succeeded} boek(en) toegevoegd aan je bibliotheek; {failed} mislukt."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} book(s) removed from your library; {failed} failed."
 msgstr "{succeeded} boek(en) uit je bibliotheek verwijderd; {failed} mislukt."
 
@@ -4587,6 +4592,11 @@ msgstr "{format} lezer"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "{name} API-sleutel"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr "{n} boek(en) toegevoegd aan je bibliotheek."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6162,6 +6172,14 @@ msgstr "Aantal boeken per pagina"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Plaatsing van boeken"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+"Boeken die via de browser zijn geüpload krijgen het label user/NAAM. Boeken "
+"uit de importmap niet."
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -10592,6 +10610,10 @@ msgid "Search all catalogs"
 msgstr "Alle catalogi doorzoeken"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr "Zoeken in"
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Zoeken in het boek"
 
@@ -11146,26 +11168,6 @@ msgid "Sort values"
 msgstr "Waarden sorteren"
 
 #: cps/spa_strings.py
-msgid "Search in"
-msgstr "Zoeken in"
-
-#: cps/spa_strings.py
-msgid "Tag uploaded books with the uploader's name"
-msgstr "Geüploade boeken labelen met de naam van de uploader"
-
-#: cps/spa_strings.py
-msgid "Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not."
-msgstr "Boeken die via de browser zijn geüpload krijgen het label user/NAAM. Boeken uit de importmap niet."
-
-#: cps/spa_strings.py
-msgid "{n} book(s) added to your library."
-msgstr "{n} boek(en) toegevoegd aan je bibliotheek."
-
-#: cps/spa_strings.py
-msgid "{succeeded} book(s) added to your library; {failed} failed."
-msgstr "{succeeded} boek(en) toegevoegd aan je bibliotheek; {failed} mislukt."
-
-#: cps/spa_strings.py
 msgid "Source details"
 msgstr "Brondetails"
 
@@ -11300,6 +11302,10 @@ msgstr "Label"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Label verwijderd van {n} boek(en)."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr "Geüploade boeken labelen met de naam van de uploader"
 
 #: cps/spa_strings.py
 #, python-brace-format

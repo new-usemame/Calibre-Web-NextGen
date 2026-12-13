@@ -1,3 +1,3 @@
 ### Fixed
 
-- **Keep a shared KOReader position when CWNG makes the KEPUB at download time.** If CWNG had only an EPUB when KOReader saved the position, it can prepare the matching Kobo location when the KEPUB becomes available and send it after confirming the download. Older positions whose source cannot be confirmed may need a fresh KOReader sync.
+- **Your KOReader position reaches a Kobo even if CWNG had no KEPUB when you synced.** CWNG used to drop the exact paragraph when the library only had an EPUB at that moment. It now converts the position once the KEPUB exists. This works with the CWNG plugin and with KOReader's built-in sync. Positions saved before this release may need one more sync from KOReader. Thanks to @wolffshots. (#3064)

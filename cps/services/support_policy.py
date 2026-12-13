@@ -18,7 +18,7 @@ def validate_support_settings(url, label):
     if not isinstance(url, str) or not isinstance(label, str):
         raise ValueError("Support URL and label must be text")
 
-    if _has_control_characters(url) or _has_control_characters(label):
+    if has_control_characters(url) or has_control_characters(label):
         raise ValueError("Support URL and label cannot contain control characters")
 
     url = url.strip()
@@ -27,24 +27,27 @@ def validate_support_settings(url, label):
         raise ValueError("Support URL must be at most 2048 characters")
     if len(label) > MAX_SUPPORT_LABEL_LENGTH:
         raise ValueError("Support label must be at most 80 characters")
-    if url:
-        try:
-            parsed = urlsplit(url)
-            # Accessing port validates malformed numeric ports as well.
-            _ = parsed.port
-        except ValueError as error:
-            raise ValueError("Support URL must be an absolute HTTP or HTTPS URL") from error
-        if (
-            parsed.scheme.lower() not in ("http", "https")
-            or not parsed.netloc
-            or not parsed.hostname
-            or parsed.username is not None
-            or parsed.password is not None
-            or any(character.isspace() for character in url)
-        ):
-            raise ValueError("Support URL must be an absolute HTTP or HTTPS URL without credentials")
+    if url and not is_http_url(url):
+        raise ValueError("Support URL must be an absolute HTTP or HTTPS URL without credentials")
 
     return url, label
+
+
+def is_http_url(url):
+    """Whether this is an absolute HTTP(S) address without credentials or spaces."""
+    try:
+        parsed = urlsplit(url)
+        # Accessing port validates malformed numeric ports as well.
+        _ = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme.lower() in ("http", "https")
+        and bool(parsed.netloc and parsed.hostname)
+        and parsed.username is None
+        and parsed.password is None
+        and not any(character.isspace() for character in url)
+    )
 
 
 def support_policy(settings, *, is_admin=False, contact_support_label="Contact support"):
@@ -74,5 +77,5 @@ def support_policy(settings, *, is_admin=False, contact_support_label="Contact s
     }
 
 
-def _has_control_characters(value):
+def has_control_characters(value):
     return any(unicodedata.category(character) == "Cc" for character in value)

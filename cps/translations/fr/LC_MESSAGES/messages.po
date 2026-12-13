@@ -11228,6 +11228,35 @@ msgid "Server SSL / HTTPS"
 msgstr "SSL / HTTPS du serveur"
 
 #: cps/spa_strings.py
+msgid "Sidebar links"
+msgstr "Liens de la barre latérale"
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr "Adresse web"
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr "Chaque lien doit avoir une adresse qui commence par http://, https:// ou /."
+
+#: cps/spa_strings.py
+msgid "For example to Shelfmark. Everyone who is signed in sees these links in the sidebar. They open in a new tab."
+msgstr "Par exemple vers Shelfmark. Toutes les personnes connectées voient ces liens dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr "{name} (s’ouvre dans un nouvel onglet)"
+
+#: cps/templates/config_view_edit.html
+msgid "One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab."
+msgstr "Un par ligne : un nom, un | et l’adresse. Toutes les personnes connectées les voient dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
+
+#: cps/admin.py
+msgid "The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."
+msgstr "Les liens de la barre latérale n’ont pas été enregistrés. Écrivez chacun sous la forme d’un nom, d’un | et d’une adresse qui commence par http://, https:// ou /."
+
+#: cps/spa_strings.py
 msgid "Server announcement (shown to all users)"
 msgstr "Annonce du serveur (visible par tous les utilisateurs)"
 

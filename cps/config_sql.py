@@ -146,6 +146,8 @@ class _Settings(_Base):
     config_upload_user_tag = Column(Boolean, nullable=False, default=False, server_default=text("0"))
     # Tags every new web upload gets, separated by commas, e.g. "To review" (#3104).
     config_upload_tags = Column(String(1024), default="")
+    # Links in everyone's sidebar, one "Name | address" per line (#1785).
+    config_sidebar_links = Column(String, default="")
     config_default_role = Column(SmallInteger, default=0)
     config_default_show = Column(SmallInteger, default=constants.ADMIN_USER_SIDEBAR)
     config_default_language = Column(String(3), default="all")

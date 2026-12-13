@@ -276,6 +276,8 @@ def _me_payload(user):
         is_admin=bool(role_admin()) if callable(role_admin) else False,
         contact_support_label=contact_support_label,
     )
+    from ..services.sidebar_links import links_for
+    payload["sidebar_links"] = links_for(user, config)
     return payload
 
 

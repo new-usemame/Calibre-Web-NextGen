@@ -175,6 +175,12 @@
         <textarea class="form-control" name="config_server_announcement" id="config_server_announcement" rows="2" maxlength="500" placeholder="{{_('Leave blank to hide the banner. Shown at the top of every page until each user dismisses it.')}}">{% if conf.config_server_announcement %}{{ conf.config_server_announcement }}{% endif %}</textarea>
         <small class="help-block">{{_('Up to 500 characters. HTML is escaped. Each user dismisses the banner independently; editing the text re-shows it for everyone.')}}</small>
       </div>
+      {# #1785: admin-set links in everyone's sidebar, e.g. to Shelfmark. #}
+      <div class="form-group">
+        <label for="config_sidebar_links">{{_('Sidebar links')}}</label>
+        <textarea class="form-control" name="config_sidebar_links" id="config_sidebar_links" rows="3" spellcheck="false" placeholder="Shelfmark | https://shelfmark.example.com">{{ conf.config_sidebar_links or '' }}</textarea>
+        <small class="help-block">{{_('One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab.')}}</small>
+      </div>
       {# Fork #323 (@olskar): admin-set custom CSS injected site-wide. #}
       <div class="form-group">
         <label for="config_custom_css">{{_('Custom CSS')}}</label>

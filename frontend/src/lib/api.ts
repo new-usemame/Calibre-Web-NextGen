@@ -82,6 +82,11 @@ export interface ServerFeatures {
   uploading?: boolean;
 }
 
+export interface SidebarLink {
+  name: string;
+  url: string;
+}
+
 export interface Me {
   id: number;
   name: string;
@@ -113,6 +118,8 @@ export interface Me {
   opds_only_shelves_sync?: boolean;
   features?: ServerFeatures;
   instance_name?: string;
+  /** Links an administrator added to the sidebar (#1785). Absent on older servers. */
+  sidebar_links?: SidebarLink[];
   /** Instance support links, resolved by the server for this account. */
   support?: {
     show_project_links: boolean;

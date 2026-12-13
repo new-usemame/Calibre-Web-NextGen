@@ -13,13 +13,14 @@ import type { SecurityConfig, SecurityUpdate } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { IngestFolderLabels } from '../components/IngestFolderLabels';
+import { SidebarLinksField } from '../components/SidebarLinksField';
 import { MyLibraryIntro } from '../components/MyLibraryIntro';
 import { PasswordInput } from '../components/PasswordInput';
 import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
-import type { AdminUser } from '../lib/api';
+import type { AdminUser, SidebarLink } from '../lib/api';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { THEMES, DEFAULT_THEME } from '../lib/themes';
@@ -371,6 +372,8 @@ function AdminConfigForm() {
   const [form, setForm] = useState<Record<string, string | number | boolean>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [filenameError, setFilenameError] = useState<string | null>(null);
+  const [links, setLinks] = useState<SidebarLink[]>([]);
+  const [linksError, setLinksError] = useState(false);
   const filenameInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -394,6 +397,7 @@ function AdminConfigForm() {
       config_upload_user_tag: cfg.config_upload_user_tag === true,
       config_upload_tags: cfg.config_upload_tags,
     });
+    setLinks(cfg.sidebar_links ?? []);
   }, [cfg]);
 
   if (!cfg) return null;
@@ -403,7 +407,9 @@ function AdminConfigForm() {
     e.preventDefault();
     setMsg(null);
     setFilenameError(null);
-    update.mutate(form, {
+    setLinksError(false);
+    const sidebar_links = links.filter((link) => link.name.trim() || link.url.trim());
+    update.mutate({ ...form, sidebar_links }, {
       onSuccess: () => setMsg({ ok: true, text: t('Settings saved.') }),
       onError: (err) => {
         if (err instanceof ApiError && err.detail?.code === 'invalid_opds_filename_template') {
@@ -412,6 +418,8 @@ function AdminConfigForm() {
             filenameInput.current?.focus({ preventScroll: true });
             filenameInput.current?.scrollIntoView({ block: 'center' });
           });
+        } else if (err instanceof ApiError && err.detail?.code === 'invalid_sidebar_links') {
+          setLinksError(true);
         } else {
           setMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') });
         }
@@ -545,6 +553,8 @@ function AdminConfigForm() {
         <input value={String(form.config_server_announcement ?? '')}
           onChange={(e) => set('config_server_announcement', e.target.value)} />
       </label>
+      <SidebarLinksField links={links} error={linksError}
+        onChange={(next) => { setLinks(next); setLinksError(false); }} />
       <div className={styles.field}>
         <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
         <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}

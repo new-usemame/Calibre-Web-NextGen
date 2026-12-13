@@ -501,6 +501,9 @@
                     </li>
                 {% endif %}
               {% endfor %}
+              {% for link in sidebar_links %}
+                <li class="nav-admin-link"><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer"><span class="glyphicon glyphicon-new-window"></span> {{ link.name }}</a></li>
+              {% endfor %}
               {% if current_user.is_authenticated or g.allow_anonymous %}
                 <li class="nav-head hidden-xs public-shelves">{{_('Shelves')}}</li>
                 {% for shelf in g.shelves_access %}

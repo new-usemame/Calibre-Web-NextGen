@@ -164,6 +164,10 @@ def rewrite(source_path, target_path) -> bool:
         for info in book.infolist():
             if not info.is_dir():
                 members.setdefault(info.filename, info)
+        # EPUB allows only these two, and only they can be unpacked in steps.
+        if any(info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+               for info in members.values()):
+            return False
         if sum(info.file_size for info in members.values()) > MAX_BOOK_BYTES:
             return False
         pictures = _converted_pictures(book, members)
@@ -190,12 +194,24 @@ def rewrite(source_path, target_path) -> bool:
                 if info.compress_type == zipfile.ZIP_STORED:
                     entry.compress_type = zipfile.ZIP_STORED
                 if renamed and _has_links(name):
-                    out.writestr(entry, _with_new_links(name, book.read(info), renamed))
+                    out.writestr(entry, _with_new_links(name, _content(book, info), renamed))
                     continue
                 entry.file_size = info.file_size
                 with book.open(info) as original, out.open(entry, "w") as copy:
                     shutil.copyfileobj(original, copy, 1024 * 1024)
     return True
+
+
+def _content(book, info):
+    """The unpacked member, in steps that keep to the size it declares.
+
+    ``ZipFile.read`` unpacks everything first and cuts it to size afterwards.
+    """
+    data = bytearray()
+    with book.open(info) as member:
+        while chunk := member.read(1024 * 1024):
+            data += chunk
+    return bytes(data)
 
 
 def _converted_pictures(book, members):
@@ -207,7 +223,7 @@ def _converted_pictures(book, members):
         # A few at a time: the originals of a whole comic don't fit in memory.
         for start in range(0, len(names), WORKERS):
             batch = names[start:start + WORKERS]
-            jobs = [(name, pool.submit(convert_picture, book.read(members[name]))) for name in batch]
+            jobs = [(name, pool.submit(convert_picture, _content(book, members[name]))) for name in batch]
             for name, job in jobs:
                 try:
                     result = job.result()

@@ -4,6 +4,7 @@
 import io
 import random
 import time
+import tracemalloc
 import zipfile
 
 import pytest
@@ -150,6 +151,28 @@ def test_a_picture_too_big_to_decode_is_left_alone():
 def test_a_page_too_big_to_relink_leaves_the_book_as_it_is(members, tmp_path, monkeypatch):
     monkeypatch.setattr(small_screen_epub, "MAX_MARKUP_BYTES", 100)
     assert not small_screen_epub.rewrite(write_epub(tmp_path / "in.epub", members), tmp_path / "out.epub")
+
+
+def test_a_member_larger_than_it_claims_is_not_unpacked_whole(members, tmp_path):
+    source = write_epub(tmp_path / "in.epub", members)
+    with zipfile.ZipFile(source, "a", zipfile.ZIP_DEFLATED) as book:
+        book.writestr("OPS/img/bomb.jpg", bytes(200 * 1024 * 1024))
+        # The claim is written to the zip's directory on closing.
+        book.getinfo("OPS/img/bomb.jpg").file_size = 1000
+    tracemalloc.start()
+    try:
+        with pytest.raises(zipfile.BadZipFile):
+            small_screen_epub.rewrite(source, tmp_path / "out.epub")
+        assert tracemalloc.get_traced_memory()[1] < 100 * 1024 * 1024
+    finally:
+        tracemalloc.stop()
+
+
+def test_a_book_packed_in_a_way_epub_does_not_allow_is_left_alone(members, tmp_path):
+    source = write_epub(tmp_path / "in.epub", members)
+    with zipfile.ZipFile(source, "a", zipfile.ZIP_LZMA) as book:
+        book.writestr("OPS/extra.txt", b"x")
+    assert small_screen_epub.rewrite(source, tmp_path / "out.epub") is False
 
 
 def test_old_copies_make_room_for_new_ones(tmp_path, monkeypatch):

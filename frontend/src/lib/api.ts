@@ -74,6 +74,7 @@ export interface ServerFeatures {
    *  Absent on older servers → treat as off, so the SPA does not call a
    *  preference endpoint that would 404. */
   kobo_two_way_annotations?: boolean;
+  kindle_usb?: boolean;
   /** #1288 — the admin's "Enable Uploads" switch. Classic gates its navbar
    *  upload button on this; the SPA offered Upload regardless. Absent on older
    *  servers → treat as ON, matching the server's column default (the other
@@ -245,10 +246,18 @@ export interface EntityRef {
   name: string;
 }
 
+export interface CustomColumnBreadcrumb {
+  name: string;
+  path: string;
+}
+
 export interface CustomColumnValue {
   value: string | number | boolean | null;
   extra: string | number | null;
   value_html?: string;
+  /** Present for a hierarchical text/enumeration column: the trail computed
+   *  by hierarchy.py, including its handling of empty segments. */
+  breadcrumbs?: CustomColumnBreadcrumb[];
 }
 
 export interface CustomColumn {
@@ -257,11 +266,21 @@ export interface CustomColumn {
   name: string;
   datatype: string;
   is_multiple: boolean;
+  /** True when this column's values are a dotted hierarchy rather than
+   *  atomic strings (a flat Dewey `778.3` column is false). Older servers
+   *  omit it; treat that as false. */
+  hierarchical?: boolean;
+  /** Whether this user may open the column's browse page. Separate from
+   *  `hierarchical`; older servers omit it and callers must fail closed
+   *  (render plain text, never a link). */
+  browsable?: boolean;
   values: CustomColumnValue[];
 }
 
 export interface BookDetail {
   id: number;
+  /** Absent on older servers. */
+  uuid?: string | null;
   title: string;
   authors: EntityRef[];
   series: EntityRef | null;
@@ -442,6 +461,7 @@ export interface CcValueWriteResult {
 /** One row in an entity-browse list, with how many books reference it. */
 export interface EntityListItem extends EntityRef {
   count: number;
+  cover_url?: string;
 }
 
 export interface EntityList {
@@ -502,6 +522,7 @@ export interface AdvancedSearchParams {
   exclude_language?: (string | number)[];
   include_extension?: string[];
   exclude_extension?: string[];
+  shelf_count?: { operator: 'exactly' | 'at_least' | 'at_most'; count: number };
   /** Custom-column criteria keyed by the classic form's field names:
    *  custom_column_<id> (text/series/enumeration/rating/Yes-No) and
    *  custom_column_<id>_low|_high (numbers) or _start|_end (dates). */

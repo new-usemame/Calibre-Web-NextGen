@@ -21,6 +21,7 @@ const FORMAT_LIST_KEYS = ['include_extension', 'exclude_extension'] as const;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CUSTOM_KEY_RE = /^custom_column_\d+(?:_low|_high|_start|_end)?$/;
 const RATING_RE = /^[1-5]$/;
+export const MAX_SHELF_COUNT = 2 ** 31 - 1;
 
 /** Serialize submitted criteria to a query string (no leading `?`). Empty
  *  fields and the "any read status" default are omitted, so an empty search
@@ -33,6 +34,10 @@ export function advancedSearchToQuery(params: AdvancedSearchParams): string {
   }
   if (params.read_status && params.read_status !== 'all') {
     out.set('read_status', params.read_status);
+  }
+  if (params.shelf_count) {
+    out.set('shelf_count_operator', params.shelf_count.operator);
+    out.set('shelf_count', String(params.shelf_count.count));
   }
   for (const key of [...ID_LIST_KEYS, ...FORMAT_LIST_KEYS]) {
     for (const value of params[key] ?? []) out.append(key, String(value));
@@ -75,6 +80,13 @@ export function advancedSearchFromQuery(search: string): AdvancedSearchParams | 
   const readStatus = query.get('read_status');
   if (readStatus === 'read' || readStatus === 'unread' || readStatus === 'in_progress' || readStatus === 'did_not_finish' || readStatus === 'on_hold') {
     params.read_status = readStatus;
+    found = true;
+  }
+  const shelfCountOperator = query.get('shelf_count_operator');
+  const shelfCount = query.get('shelf_count');
+  if ((shelfCountOperator === 'exactly' || shelfCountOperator === 'at_least' || shelfCountOperator === 'at_most')
+      && shelfCount !== null && /^\d+$/.test(shelfCount) && Number(shelfCount) <= MAX_SHELF_COUNT) {
+    params.shelf_count = { operator: shelfCountOperator, count: Number(shelfCount) };
     found = true;
   }
   // Tag, series and language ids are numeric; restore them as numbers so the

@@ -1,3 +1,4 @@
+import { apiUrl } from './api.ts';
 import { parseApiTimestamp } from './relativeTime.ts';
 
 export interface PairingDevice {
@@ -10,14 +11,16 @@ export interface PairingVisibility {
   showKoreader: boolean;
   showStockSetup: boolean;
   canGenerateStockToken: boolean;
+  disabledSettingsUrl: string | null;
 }
 
 /** Current pairing-surface visibility, kept explicit so every feature state is testable. */
-export function pairingVisibility(koboEnabled: boolean, tokenConfigured: boolean): PairingVisibility {
+export function pairingVisibility(koboEnabled: boolean, tokenConfigured: boolean, isAdmin = false): PairingVisibility {
   return {
     showKoreader: true,
     showStockSetup: tokenConfigured,
     canGenerateStockToken: koboEnabled && !tokenConfigured,
+    disabledSettingsUrl: !koboEnabled && isAdmin ? apiUrl('/admin/config#config_kobo_sync') : null,
   };
 }
 

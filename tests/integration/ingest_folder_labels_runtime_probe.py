@@ -54,6 +54,7 @@ def source(root, fixture, relative):
 def ingest(module, root, source_path, *, target='tags', nested=False, converted=None):
     processor = _processor(module, root, source_path)
     processor.ingest_folder = str(root / 'ingest')
+    processor.ingest_ignored_formats = []
     processor.cwa_settings.update(auto_ingest_folder_label_target=target,
                                   auto_ingest_folder_label_nested=nested)
     processor.add_book_to_library(str(converted or source_path))
@@ -99,9 +100,11 @@ def main():
         book_id = initial[0]['id']
         fields(root, 'seed', book_id)
         second = source(root, args.fixture, 'Other/book.epub')
-        ingest(module, root, second)
+        second_processor = ingest(module, root, second)
         replay = fields(root)
         assert len(replay) == 1 and set(replay[0]['tags']) == {'Existing', 'james', 'Other'}, replay
+        second_processor.delete_current_file()
+        assert not second.exists() and second.parent.is_dir()
         ingest(module, root, first, nested=True)
         nested = fields(root)
         assert len(nested) == 1 and set(nested[0]['tags']) == {'Existing', 'james', 'Other', 'scifi'}, nested
@@ -116,10 +119,12 @@ def main():
         converted = root / 'conversion-stage' / 'not-the-label.epub'
         converted.parent.mkdir()
         shutil.copy2(args.fixture, converted)
-        ingest(module, root, owner_source, target='#owner', nested=True, converted=converted)
+        owner_processor = ingest(module, root, owner_source, target='#owner', nested=True, converted=converted)
         custom = fields(root)
         assert len(custom) == 1 and set(custom[0]['owner']) == {'Alice', 'fantasy'}, custom
         assert custom[0]['tags'] == nested[0]['tags']
+        owner_processor.delete_current_file()
+        assert not owner_source.exists() and owner_source.parent.is_dir()
         stale = source(root, args.fixture, 'Private/book.epub')
         before = fields(root)
         failed = False

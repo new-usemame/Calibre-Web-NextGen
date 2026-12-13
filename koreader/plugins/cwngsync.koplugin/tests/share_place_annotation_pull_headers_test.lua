@@ -108,7 +108,7 @@ end
 local function testHighlightSyncPullsAsThisDevice()
     local pulled
     local Client = {
-        pull_annotations = function(_, ...) pulled = table.pack(...) end,
+        pull_annotations = function(_, ...) pulled = { n = select("#", ...), ... } end,
     }
     Client.new = function(_, o) return setmetatable(o or {}, { __index = Client }) end
     local env = setmetatable({

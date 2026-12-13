@@ -4,10 +4,6 @@ For QTS/QuTS with **Container Station 3+** (the "Applications" feature, which ru
 docker-compose files). Works whether you're installing fresh or switching from the standard
 Calibre-Web-Automated (CWA) image.
 
-**Your books, users, settings and the Read checkmarks you've set all live in the folders
-mapped into the container; nothing gets converted or deleted, and you can undo the whole
-thing** by starting your old application again.
-
 > **Needs hardware verification:** these QNAP labels and steps are docs-verified, but we do not
 > yet have a real Container Station walkthrough or screenshots. Please use the help links below if your screen differs.
 
@@ -19,8 +15,8 @@ thing** by starting your old application again.
    `/cwa-book-ingest` (Container Station shows these under the container's **Storage** /
    volume settings).
 3. Note the `PUID`, `PGID`, and `TZ` from its **Environment** settings.
-4. **Stop** the old container, but **don't delete it.** A stopped container is your instant
-   undo.
+4. **Stop** the old container. Keep it and back up its mounted folders before starting
+   NextGen. See [Returning to CWA](../../README.md#returning-to-cwa).
 
 *(Fresh install? Skip the four steps above and just decide which QNAP shared folders you want
 for `/config`, `/calibre-library` and `/cwa-book-ingest`, and your `PUID`/`PGID`.)*

@@ -2097,14 +2097,6 @@ msgstr ""
 
 #: cps/helper.py
 #, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Échec du renommage de l’auteur de '%(src)s' en '%(dest)s' avec l’erreur : "
-"%(error)s"
-
-#: cps/helper.py
-#, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Le fichier %(file)s n'a pas été trouvé dans Google Drive"
 
@@ -3061,6 +3053,13 @@ msgstr "Modifié (du plus ancien au plus récent)"
 msgid "Manual (drag below)"
 msgstr "Manuel (glisser vers le bas)"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+"Un pack est déjà en cours de préparation. Patientez quelques secondes, puis "
+"réessayez."
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
@@ -3088,6 +3087,29 @@ msgstr ""
 "conversion habituels s’appliquent ; sans conversion, le MOBI peut être "
 "téléchargé, mais ne peut pas être ouvert dans le lecteur Web. Les clients de "
 "téléchargement disposent d’une autorisation distincte pour les formats."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+"Préparation du pack… cela peut prendre un moment. Merci de ne pas cliquer à "
+"nouveau."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "The pack could not be created. Please try again, or check the logs."
+msgstr "Le pack n’a pas pu être créé. Réessayez, ou consultez les journaux."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid ""
+"This is taking longer than expected. If nothing downloads, wait a minute and "
+"try again."
+msgstr ""
+"Cela prend plus de temps que prévu. Si rien ne se télécharge, patientez une "
+"minute puis réessayez."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Your download has started."
+msgstr "Votre téléchargement a démarré."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3177,6 +3199,10 @@ msgstr "Ouvrir les détails de {title}"
 #, python-brace-format
 msgid "Read {title}"
 msgstr "Lire {title}"
+
+#: cps/spa_strings.py
+msgid "Choose a format to read"
+msgstr "Choisir un format de lecture"
 
 #: cps/spa_strings.py
 msgid "Standard (username / password)"
@@ -3339,8 +3365,9 @@ msgstr "Ajouter un livre à cette bibliothèque"
 msgid "Added book {book} to {name}."
 msgstr "Livre {book} ajouté à la bibliothèque de {name}."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html cps/templates/user_table.html
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+#: cps/templates/user_table.html
 msgid "Browse global library"
 msgstr "Parcourir la bibliothèque globale"
 
@@ -4775,6 +4802,10 @@ msgstr "Éditions"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Back to New UI"
 msgstr "Retour à la nouvelle interface"
+
+#: cps/spa_strings.py
+msgid "Switch to Classic"
+msgstr "Passer à l’interface classique"
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -6601,6 +6632,18 @@ msgstr "Copié dans le presse-papiers."
 msgid "Could not copy the selected text."
 msgstr "Impossible de copier le texte sélectionné."
 
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "Copy UUID"
+msgstr "Copier l'UUID"
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr "Copie impossible. Sélectionnez l'UUID et copiez-le manuellement."
+
 #: cps/spa_strings.py
 msgid "Copy link"
 msgstr "Copier le lien"
@@ -7189,6 +7232,12 @@ msgstr "Filtre de bibliothèque par défaut enregistré."
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
 msgstr "Rôles par défaut des nouveaux utilisateurs OAuth :"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users (managed by environment variables)"
+msgstr ""
+"Rôles par défaut des nouveaux utilisateurs OAuth (définis par des variables "
+"d’environnement)"
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -8105,6 +8154,10 @@ msgstr "Générer l’URL de synchronisation"
 msgid "Generating…"
 msgstr "Génération…"
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Get Support Pack"
+msgstr "Obtenir le pack d’assistance"
+
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
 msgstr "Donnez un nom à votre étagère intelligente."
@@ -8533,6 +8586,14 @@ msgid "Kobo sync is not enabled on this server."
 msgstr "La synchronisation Kobo n’est pas activée sur ce serveur."
 
 #: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr "Activer la synchronisation Kobo dans les paramètres de base"
+
+#: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr "Un administrateur doit activer la synchronisation Kobo."
+
+#: cps/spa_strings.py
 msgid "Kobo sync on"
 msgstr "Synchronisation Kobo activée"
 
@@ -8956,6 +9017,30 @@ msgstr "Nombre minimum de livres"
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Note minimale"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr "Nombre d’étagères classiques"
+
+#: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr "Comparer le nombre d’étagères"
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr "Nombre d’étagères"
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr "Exactement"
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr "Au moins"
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr "Au plus"
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
@@ -12893,7 +12978,7 @@ msgstr ""
 "{failed} livre(s) sur {total} n’ont pas pu être ajoutés. Ils restent "
 "sélectionnés."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (séparés par des virgules)"
@@ -13340,6 +13425,211 @@ msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr ""
 "Aucun nouveau livre n’est apparu depuis un moment ; il en reste {count} à "
 "importer."
+
+#: cps/spa_strings.py
+msgid "Already on device"
+msgstr "Déjà sur l’appareil"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect {name}"
+msgstr "Connecter {name}"
+
+#: cps/spa_strings.py
+msgid "Connected device"
+msgstr "Appareil connecté"
+
+#: cps/spa_strings.py
+msgid "Connecting…"
+msgstr "Connexion en cours…"
+
+#: cps/spa_strings.py
+msgid "Copy this book to a device connected by USB"
+msgstr "Copier ce livre sur un appareil connecté par USB"
+
+#: cps/spa_strings.py
+msgid "Could not send to the device."
+msgstr "Impossible d’envoyer le livre à l’appareil."
+
+#: cps/spa_strings.py
+msgid "Downloading…"
+msgstr "Téléchargement en cours…"
+
+#: cps/spa_strings.py
+msgid "Eject"
+msgstr "Éjecter"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Eject {name}"
+msgstr "Éjecter {name}"
+
+#: cps/spa_strings.py
+msgid "It is safe to unplug. Connect again to see its books."
+msgstr ""
+"Vous pouvez débrancher l’appareil. Reconnectez-le pour voir ses livres."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No {name} connected"
+msgstr "Aucun appareil {name} connecté"
+
+#: cps/spa_strings.py
+msgid "Not in this library"
+msgstr "Absent de cette bibliothèque"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
+msgstr ""
+"Branchez votre {name} avec un câble USB, déverrouillez-le, puis connectez-le "
+"ici."
+
+#: cps/spa_strings.py
+msgid "Reconnect"
+msgstr "Reconnecter"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {name}"
+msgstr "Envoyer à {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
+msgstr ""
+"Envoyé à {name} au format {format}. Éjectez l’appareil ici, puis débranchez-"
+"le pour voir le livre."
+
+#: cps/spa_strings.py
+msgid "There are no books on this device yet. Send one from any book page."
+msgstr ""
+"Cet appareil ne contient encore aucun livre. Vous pouvez en envoyer un "
+"depuis la fiche d’un livre."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This book is already on {name}."
+msgstr "Ce livre se trouve déjà sur {name}."
+
+#: cps/spa_strings.py
+msgid ""
+"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
+"or localhost address, signed in with download permission."
+msgstr ""
+"Ce navigateur ne peut pas accéder aux appareils USB. Utilisez Chrome ou Edge "
+"sur une adresse https:// ou localhost et connectez-vous avec un compte "
+"autorisé à télécharger."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books on the device"
+msgstr "{count} livres sur l’appareil"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected"
+msgstr "{name} a été éjecté"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected. It is safe to unplug."
+msgstr "{name} a été éjecté. Vous pouvez le débrancher."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} not connected"
+msgstr "{name} non connecté"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is being added to the library."
+msgstr "Ajout de {name} à la bibliothèque en cours."
+
+#: cps/spa_strings.py
+msgid "Added to the library"
+msgstr "Ajouté à la bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Could not import this book."
+msgstr "Impossible d’importer ce livre."
+
+#: cps/spa_strings.py
+msgid "Importing…"
+msgstr "Importation en cours…"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove from {name}"
+msgstr "Supprimer de {name}"
+
+#: cps/spa_strings.py
+msgid "Remove from device"
+msgstr "Supprimer de l’appareil"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Removed from {name}."
+msgstr "Supprimé de {name}."
+
+#: cps/spa_strings.py
+msgid "Could not remove this book from the device."
+msgstr "Impossible de supprimer ce livre de l’appareil."
+
+#: cps/spa_strings.py
+msgid "Device not connected"
+msgstr "Appareil non connecté"
+
+#: cps/spa_strings.py
+msgid "Plug in your device with a USB cable, unlock it, and connect it here."
+msgstr ""
+"Branchez votre appareil avec un câble USB, déverrouillez-le, puis connectez-"
+"le ici."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect another {name}"
+msgstr "Connecter un autre {name}"
+
+#: cps/spa_strings.py
+msgid "Could not connect."
+msgstr "Connexion impossible."
+
+#: cps/spa_strings.py
+msgid "Enable Kindle USB (experimental)"
+msgstr "Activer la connexion USB au Kindle (expérimental)"
+
+#: cps/spa_strings.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+"Utilisez Chrome ou Edge sur une adresse HTTPS ou localhost. Les lecteurs "
+"connectés qui sont autorisés à télécharger peuvent gérer les fichiers d’un "
+"Kindle branché."
+
+#: cps/spa_strings.py
+msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
+msgstr ""
+"Impossible de confirmer l’éjection. Laissez le Kindle branché et réessayez."
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Débranchez votre Kindle, rebranchez-le, puis réessayez."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Permanently delete \"{file}\" from {name}?"
+msgstr "Supprimer définitivement « {file} » de {name} ?"
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr "Éjection en cours…"
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr "Actualisation en cours…"
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -13967,6 +14257,17 @@ msgstr "Vous n’êtes pas autorisé à consulter cette étagère"
 #: cps/api/magicshelves.py
 msgid "visible must be a boolean"
 msgstr "`visible` doit être une valeur booléenne"
+
+#: cps/api/search.py
+msgid "Choose a shelf count comparison and a non-negative whole number."
+msgstr ""
+"Choisissez une comparaison et saisissez un nombre entier d’étagères "
+"supérieur ou égal à zéro."
+
+#: cps/api/search.py
+#, python-format
+msgid "Regular shelves %(symbol)s %(count)s"
+msgstr "Étagères classiques %(symbol)s %(count)s"
 
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
@@ -14641,8 +14942,12 @@ msgstr ""
 "de passe, jetons, adresses IP et chemins d’installation sont supprimés."
 
 #: cps/templates/admin.html
-msgid "Get Support Pack"
-msgstr "Obtenir le pack d’assistance"
+msgid "View Logs"
+msgstr "Afficher les fichiers journaux"
+
+#: cps/templates/admin.html
+msgid "Download Debug Package"
+msgstr "Télécharger le package de débogage"
 
 #: cps/templates/admin.html
 msgid ""
@@ -14650,14 +14955,6 @@ msgid ""
 msgstr ""
 "Pack complet non expurgé. Réservé à l’usage privé des administrateurs — "
 "contient des secrets et des adresses IP."
-
-#: cps/templates/admin.html
-msgid "Download Debug Package"
-msgstr "Télécharger le package de débogage"
-
-#: cps/templates/admin.html
-msgid "View Logs"
-msgstr "Afficher les fichiers journaux"
 
 #: cps/templates/admin.html
 msgid "Restart"
@@ -19253,20 +19550,12 @@ msgid "ID"
 msgstr "ID"
 
 #: cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/templates/detail.html
 msgid "UUID copied to clipboard"
 msgstr "UUID copié dans le presse-papiers"
 
 #: cps/templates/detail.html
 msgid "Unable to copy UUID"
 msgstr "Impossible de copier l'UUID"
-
-#: cps/templates/detail.html
-msgid "Copy UUID"
-msgstr "Copier l'UUID"
 
 #: cps/templates/detail.html
 msgid "File sizes"
@@ -21614,6 +21903,13 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Échec du renommage de l’auteur de '%(src)s' en '%(dest)s' avec l’erreur : "
+#~ "%(error)s"
 
 #~ msgid "title"
 #~ msgstr "titre"

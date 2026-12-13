@@ -1,5 +1,5 @@
 """Additional browse contract checks; the committed paging gate is unchanged."""
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import pytest
 from sqlalchemy import event, update
@@ -91,3 +91,31 @@ def test_visible_book_counts_and_totals_are_computed_in_sql(catalog, monkeypatch
     assert all('count(*)' in sql.lower() and 'FROM (SELECT' in sql for sql in statements[:2])
     assert 'HAVING count(' in statements[0]
     assert 'LIMIT' in statements[2] and 'OFFSET' in statements[2]
+
+
+def test_series_cover_uses_the_first_visible_book_with_artwork(catalog, monkeypatch):
+    """A cover URL identifies only a book in the same scope as the series count (#1765)."""
+    from cps import db
+    from cps.api import browse
+
+    session = browse.calibre_db.session
+    # Asimov has books 2, 3, 4. Book 3 would win by series index, but the
+    # reader cannot see it. Of the visible books, book 4 comes before book 2.
+    session.execute(update(db.Books).where(db.Books.id.in_([2, 3, 4])).values(has_cover=1))
+    session.execute(update(db.Books).where(db.Books.id == 2).values(series_index=10))
+    session.execute(update(db.Books).where(db.Books.id == 4).values(series_index=2))
+    session.commit()
+    monkeypatch.setattr(browse.calibre_db, 'common_filters', lambda: db.Books.id != 3)
+
+    payload = catalog.get('/series?limit=1&offset=1').get_json()
+    assert payload['total'] == 10
+    assert payload['next_offset'] == 2
+    item, = payload['items']
+    assert (item['name'], item['count']) == ('Asimov', 2)
+    assert urlsplit(item['cover_url']).path == '/cover/4/sm'
+
+    # A hidden book's cover must also stay hidden when every visible book has no art.
+    session.execute(update(db.Books).where(db.Books.id.in_([2, 4])).values(has_cover=0))
+    session.commit()
+    item, = catalog.get('/series?limit=1&offset=1').get_json()['items']
+    assert not item.get('cover_url')

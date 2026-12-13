@@ -472,7 +472,7 @@ local function testQueueOnExit(event)
     assertEqual(requests[2].params.progress, "page42", "the handler sends the saved position")
     assertEqual(requests[2].params.percentage, 0.42, "the handler sends the saved percentage")
     assertEqual(requests[3].params.status, "finished", "the handler sends the changed read status")
-    pending = settings.durable.cwngsync_pending
+    pending = (settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()]
     assertEqual(pending[current_book].progress, nil, "sent progress is settled")
     assertEqual(pending[current_book].status, nil, "sent status is settled")
     assertEqual(pending[current_book].annotations.list[1].annotation_id, "highlight-id", "highlight stays queued")
@@ -490,12 +490,12 @@ local function testQueueOnExit(event)
     assertEqual(arrived["update_progress " .. other_book].params.progress, "page12", "other book goes out on reconnect")
     assertEqual(arrived["push_annotations " .. current_book].params.annotations[1].annotation_id, "highlight-id",
         "open book's highlight goes out on reconnect")
-    assertEqual(settings.durable.cwngsync_pending, nil, "reconnect settles the remaining queue")
+    assertEqual((settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()], nil, "reconnect settles the remaining queue")
 
     doc_settings.summary.status = "new"
     refuse_status = true
     plugin[event](plugin)
-    pending = settings.durable.cwngsync_pending
+    pending = (settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()]
     assertEqual(pending[current_book].progress, nil, "status failure preserves settlement of the successful position")
     assertEqual(pending[current_book].status, "unread", "transient status failure leaves status queued")
     refuse_status = false
@@ -503,13 +503,13 @@ local function testQueueOnExit(event)
     plugin:onNetworkConnected()
     finishWorkers()
     assertEqual(requests[before_reconnect + 1].method, "update_read_status", "reconnect retries status without resending progress")
-    assertEqual(settings.durable.cwngsync_pending, nil, "the retried status and annotations settle")
+    assertEqual((settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()], nil, "the retried status and annotations settle")
 
     plugin.settings.sync_annotations = false
     local before_unchanged_status = #requests
     plugin[event](plugin)
     assertEqual(#requests - before_unchanged_status, 2, "an unchanged status needs only the progress pair")
-    assertEqual(settings.durable.cwngsync_pending, nil, "an entry with no deferred work is removed")
+    assertEqual((settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()], nil, "an entry with no deferred work is removed")
 
     hold = true
     plugin:queueOpenBook(false)
@@ -523,12 +523,12 @@ local function testQueueOnExit(event)
     late_response()
     assertEqual(next(scheduled), nil, "the handler cancels scheduled online work")
     assertEqual(#requests, before_exit, "the offline handler only records and late results start no requests")
-    assertEqual(settings.durable.cwngsync_pending[current_book].progress, "page42", "interrupted flush leaves progress queued")
+    assertEqual((settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()][current_book].progress, "page42", "interrupted flush leaves progress queued")
     connected = true
     plugin:onNetworkConnected()
     finishWorkers()
     assertEqual(requests[before_exit + 2].method, "update_progress", "an immediate reconnect sends the waiting progress")
-    assertEqual(settings.durable.cwngsync_pending, nil, "the immediate reconnect settles progress")
+    assertEqual((settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()], nil, "the immediate reconnect settles progress")
 
     plugin:writePending({
         [other_book] = { document = other_book, progress = "page12", percentage = 0.12, seq = 1,
@@ -542,7 +542,7 @@ local function testQueueOnExit(event)
     connected = true
     plugin:onNetworkConnected()
     finishWorkers()
-    assertEqual(settings.durable.cwngsync_pending, nil, "the canceled continuation's entries settle on reconnect")
+    assertEqual((settings.durable.cwngsync_account_queues or {})[plugin:accountOwner()], nil, "the canceled continuation's entries settle on reconnect")
     ui_manager.looper = nil
 end
 

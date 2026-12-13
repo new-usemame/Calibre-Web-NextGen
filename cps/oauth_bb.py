@@ -59,6 +59,7 @@ from .usermanagement import user_login_required
 
 from . import app, config, constants, logger, oauth_auto_redirect, ub
 from . import oauth_config
+from .oauth_config import effective_default_role as _oauth_effective_default_role
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults
 
@@ -77,23 +78,6 @@ def _oauth_role_enabled(role_value, role_flag):
         return constants.has_flag(int(role_value or 0), role_flag)
     except (TypeError, ValueError):
         return False
-
-
-def _oauth_effective_default_role(provider_role, config_default_role):
-    """Resolve the role assigned to a newly created Generic OAuth user.
-
-    ``provider_role`` is the per-provider ``oauth_default_role`` column. NULL
-    (None) means the admin never configured a per-provider role, so we fall
-    back to the global ``config_default_role`` — preserving the pre-feature
-    behavior and avoiding a silent permission-strip on upgrade. An explicitly
-    stored value (including 0 = no extra permissions) is honored as configured.
-    """
-    if provider_role is None:
-        return config_default_role
-    try:
-        return int(provider_role)
-    except (TypeError, ValueError):
-        return config_default_role
 
 
 class GenericOIDCSession(BaseOAuth2Session):
@@ -898,13 +882,8 @@ def generate_oauth_blueprints(application):
                 oauth_default_role=provider_values["oauth_default_role"],
                 environment_managed=environment_managed,
                 environment_error=environment.get("error"),
-                oauth_default_role_download=_oauth_role_enabled(effective_default_role, constants.ROLE_DOWNLOAD),
-                oauth_default_role_viewer=_oauth_role_enabled(effective_default_role, constants.ROLE_VIEWER),
-                oauth_default_role_upload=_oauth_role_enabled(effective_default_role, constants.ROLE_UPLOAD),
-                oauth_default_role_edit=_oauth_role_enabled(effective_default_role, constants.ROLE_EDIT),
-                oauth_default_role_delete=_oauth_role_enabled(effective_default_role, constants.ROLE_DELETE_BOOKS),
-                oauth_default_role_passwd=_oauth_role_enabled(effective_default_role, constants.ROLE_PASSWD),
-                oauth_default_role_edit_shelf=_oauth_role_enabled(effective_default_role, constants.ROLE_EDIT_SHELFS))
+                **{f"oauth_default_role_{key}": _oauth_role_enabled(effective_default_role, bit)
+                   for key, bit in oauth_config.ADMIN_DEFAULT_ROLE_BITS.items()})
     generated.append(ele3)
 
     for element in generated:

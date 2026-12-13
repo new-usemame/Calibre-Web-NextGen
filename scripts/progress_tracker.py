@@ -316,13 +316,20 @@ def build_threads(cache: dict) -> list[dict]:
         if is_outside(author):
             t = thread(f"pr#{pr['number']}", pr, "pr")
             seen = set()
+            previous_close_by_author = False
             for e in pr["timelineItems"]["nodes"]:
                 if e["__typename"] in ("MergedEvent", "ClosedEvent") and e["createdAt"] not in seen:
                     seen.add(e["createdAt"])  # a merge also emits a ClosedEvent at the same moment
                     merged = e["__typename"] == "MergedEvent" or e["createdAt"] == pr["mergedAt"]
-                    t["events"].append({"at": e["createdAt"], "kind": "deliver", "via": "merged" if merged else "closed"})
-                elif e["__typename"] == "ReopenedEvent" and is_outside(login(e)):
-                    t["events"].append({"at": e["createdAt"], "kind": "reopen", "who": login(e)})
+                    # Withdrawing a PR or removing its branch is the author's
+                    # action. It does not represent a maintainer delivery.
+                    previous_close_by_author = not merged and login(e) == author
+                    if not previous_close_by_author:
+                        t["events"].append({"at": e["createdAt"], "kind": "deliver", "via": "merged" if merged else "closed"})
+                elif e["__typename"] == "ReopenedEvent":
+                    if not previous_close_by_author and is_outside(login(e)):
+                        t["events"].append({"at": e["createdAt"], "kind": "reopen", "who": login(e)})
+                    previous_close_by_author = False
             first = min((e["at"] for e in t["events"] if e["kind"] == "deliver"), default=None)
             if first:
                 add_comments(t, pr, since=first)
@@ -710,9 +717,9 @@ def readme_block(rows: list[dict], attempts: list[dict], cache: dict, today: dt.
         "their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or "
         "Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content "
         "with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy "
-        "with how it went, and every close in a close-and-reopen cycle counts. No reply means nothing came "
-        "back. Each reply is judged against [a written rubric](docs/progress-tracker/JUDGING.md) by one model "
-        "and checked by a second; where they disagree the thread is reread and settled. Every verdict and the "
+        "with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means "
+        "nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and "
+        "source threads are reread when needed. Every verdict and the "
         "quote behind it are in [docs/progress-tracker](docs/progress-tracker/). "
         "Replies on Discord and Reddit are not counted.",
         "",

@@ -6,6 +6,8 @@
 # See CONTRIBUTORS for full list of authors.
 
 import os
+from contextlib import contextmanager
+from types import SimpleNamespace
 import random
 import io
 import mimetypes
@@ -734,6 +736,8 @@ def get_valid_filename(value, replace_whitespace=True, chars=128):
         value = re.sub(r'[*+:\\"/<>?]+', '_', value, flags=re.U)
         value = re.sub(r'[|]+', ',', value, flags=re.U)
     value = strip_whitespaces(value.encode('utf-8')[:chars].decode('utf-8', errors='ignore'))
+    if value[-1:] == '.':
+        value = value[:-1] + '_'
     if not value:
         raise ValueError("Filename cannot be empty")
     return value
@@ -1532,7 +1536,7 @@ def delete_book_file(book, calibrepath, book_format=None):
                 authorpath = os.path.join(calibrepath, os.path.split(book.path)[0])
                 if not os.listdir(authorpath):
                     try:
-                        shutil.rmtree(authorpath)
+                        os.rmdir(authorpath)
                     except (IOError, OSError) as ex:
                         log.error("Deleting authorpath for book %s failed: %s", book.id, ex)
                 return True, None
@@ -1616,41 +1620,20 @@ def rename_all_files_on_change(one_book, new_path, old_path, all_new_name, gdriv
             if g_file:
                 gd.moveGdriveFileRemote(g_file, all_new_name + '.' + file_format.format.lower())
                 gd.updateDatabaseOnEdit(g_file['id'], all_new_name + '.' + file_format.format.lower())
+            elif gd.getFileFromEbooksFolder(new_path, all_new_name + '.' + file_format.format.lower()):
+                log.info("File already renamed on gdrive: %s", all_new_name)
             else:
+                # Nothing was renamed, so the catalog keeps the name the file has.
                 log.error(
                     "File %s not found on gdrive path %s",
                     file_format.name + '.' + file_format.format.lower(),
                     old_path,
                 )
+                continue
 
         # change name in Database
         file_format.name = all_new_name
 
-
-def rename_author_path(first_author, old_author_dir, renamed_author, calibre_path="", gdrive=False):
-    # Create new_author_dir from parameter or from database
-    # Create new title_dir from database and add id
-    new_authordir = get_valid_filename(first_author, chars=96)
-    new_author_rename_dir = get_valid_filename(renamed_author, chars=96)
-    if gdrive:
-        g_file = gd.getFileFromEbooksFolder(None, old_author_dir)
-        if g_file:
-            gd.moveGdriveFolderRemote(g_file, new_author_rename_dir)
-    else:
-        if os.path.isdir(os.path.join(calibre_path, old_author_dir)):
-            old_author_path = os.path.join(calibre_path, old_author_dir)
-            new_author_path = os.path.join(calibre_path, new_author_rename_dir)
-            try:
-                os.rename(old_author_path, new_author_path)
-            except OSError:
-                try:
-                    shutil.move(old_author_path, new_author_path)
-                except OSError as ex:
-                    log.error("Rename author from: %s to %s: %s", old_author_path, new_author_path, ex)
-                    log.error_or_exception(ex)
-                    raise Exception(_("Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s",
-                             src=old_author_path, dest=new_author_path, error=str(ex)))
-    return new_authordir
 
 # Moves files in file storage during author/title rename, or from temp dir to file storage
 def update_dir_structure_file(book_id, calibre_path, original_filepath, new_author, db_filename):
@@ -1679,14 +1662,13 @@ def update_dir_structure_file(book_id, calibre_path, original_filepath, new_auth
                                      db_filename,
                                      original_filepath,
                                      path)
+        if error:
+            return error
         new_path = os.path.join(calibre_path, new_author_dir, new_title_dir).replace('\\', '/')
         all_new_name = get_valid_filename(local_book.title, chars=42) + ' - ' \
                        + get_valid_filename(new_author, chars=42)
         # Book folder already moved, only files need to be renamed
         rename_all_files_on_change(local_book, new_path, new_path, all_new_name)
-
-        if error:
-            return error
     return False
 
 
@@ -1706,7 +1688,6 @@ def update_dir_structure_gdrive(book_id, first_author):
 
     authordir = book.path.split('/')[0]
     titledir = book.path.split('/')[1]
-    # new_authordir = rename_all_authors(first_author, renamed_author, gdrive=True)
     new_authordir = get_valid_filename(first_author, chars=96)
     new_titledir = get_valid_filename(book.title, chars=96) + " (" + str(book_id) + ")"
 
@@ -1722,7 +1703,7 @@ def update_dir_structure_gdrive(book_id, first_author):
     if authordir != new_authordir:
         g_file = gd.getFileFromEbooksFolder(authordir, new_titledir)
         if g_file:
-            gd.moveGdriveFolderRemote(g_file, new_authordir, single_book=True)
+            new_authordir = gd.moveGdriveFolderRemote(g_file, new_authordir, single_book=True)
             book.path = new_authordir + '/' + book.path.split('/')[1]
             gd.updateDatabaseOnEdit(g_file['id'], book.path)
         else:
@@ -1732,6 +1713,105 @@ def update_dir_structure_gdrive(book_id, first_author):
                        + get_valid_filename(new_authordir, chars=42)
         rename_all_files_on_change(book, book.path, book.path, all_new_name, gdrive=True)  # todo: Move filenames on gdrive
     return False
+
+
+def _move_back(moved):
+    for src_file, dest_file in reversed(moved):
+        try:
+            shutil.move(dest_file, src_file)
+        except OSError as ex:
+            log.error("Could not move %s back to %s: %s", dest_file, src_file, ex)
+
+
+def restore_book_files(calibre_path, book, moved_path, moved_names):
+    """Move a book's files back to the folder and names the catalog holds.
+
+    Called after a move succeeded but saving it failed and was rolled back:
+    the catalog names the old place while the files sit at moved_path under
+    moved_names ({data id: file name}). Nothing is overwritten: a file already
+    at the old place stays and is reported. Returns an error message or False.
+    """
+    if config.config_use_google_drive:
+        return False
+    source = os.path.join(calibre_path, moved_path)
+    target = os.path.join(calibre_path, book.path)
+    problems = []
+    try:
+        if moved_path != book.path and os.path.isdir(source):
+            if not os.path.exists(target):
+                move_path(source, target)
+            elif _same_filesystem_entry(source, target):
+                # Case-only change on a case-insensitive filesystem (#2559).
+                os.rename(source, target)
+            else:
+                # The folder name carries this book's id, so anything already
+                # in it is this book's, left by an earlier interrupted move.
+                for dir_name, __, file_list in os.walk(source):
+                    dest_dir = target + dir_name[len(source):]
+                    os.makedirs(dest_dir, exist_ok=True)
+                    for file in file_list:
+                        dest_file = os.path.join(dest_dir, file)
+                        if os.path.exists(dest_file):
+                            problems.append(dest_file)
+                        else:
+                            shutil.move(os.path.join(dir_name, file), dest_file)
+            for leftover in (source, os.path.dirname(source)):
+                try:
+                    os.rmdir(leftover)
+                except OSError:
+                    pass
+    except OSError as ex:
+        return str(ex)
+    for data in book.data:
+        extension = '.' + data.format.lower()
+        wanted = os.path.join(target, data.name + extension)
+        current = os.path.join(target, moved_names.get(data.id, data.name) + extension)
+        try:
+            if current != wanted and os.path.exists(current):
+                if os.path.exists(wanted) and not _same_filesystem_entry(current, wanted):
+                    problems.append(wanted)
+                    continue
+                os.rename(current, wanted)
+        except OSError as ex:
+            problems.append("{} ({})".format(wanted, ex))
+            continue
+        if not os.path.exists(wanted):
+            problems.append(wanted)
+    if problems:
+        return "files not back in place: " + ", ".join(problems)
+    return False
+
+
+@contextmanager
+def files_follow_rollback(book):
+    """Keep a book's files where the catalog says they are if saving fails.
+
+    Wrap the commit that follows a move of the book's files. If it raises,
+    the session is rolled back, which restores the old folder and file names
+    in the catalog, and the files are moved back to match. The exception is
+    re-raised with ``files_restored`` set to whether that worked.
+    """
+    book_id = book.id
+    moved_path = book.path
+    moved_names = {data.id: data.name for data in book.data}
+    try:
+        yield
+    except Exception as ex:
+        try:
+            calibre_db.session.rollback()
+            restored = calibre_db.get_book(book_id)
+            error = False
+            if restored is not None and (
+                    restored.path != moved_path
+                    or any(moved_names.get(data.id, data.name) != data.name for data in restored.data)):
+                error = restore_book_files(config.get_book_path(), restored, moved_path, moved_names)
+            if error:
+                log.error("Could not move book %s back after a failed save: %s", book_id, error)
+            ex.files_restored = not error
+        except Exception as restore_ex:
+            log.error_or_exception("Could not move book %s back after a failed save: %s", book_id, restore_ex)
+            ex.files_restored = False
+        raise
 
 
 def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, db_filename, original_filepath, path):
@@ -1780,17 +1860,20 @@ def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, 
                 os.rename(path, new_path)
             else:  # path is valid copy only files to new location (merge)
                 log.info("Moving title: %s into existing: %s", path, new_path)
-                # Take all files and subfolder from old path (strange command)
+                # Every file moves or none does: a book split across two folders
+                # can't be read from the one the catalog names.
+                moved = []
                 for dir_name, __, file_list in os.walk(path):
                     for file in file_list:
                         src_file = os.path.join(dir_name, file)
                         dest_dir = new_path + dir_name[len(path):]
                         dest_file = os.path.join(dest_dir, file)
                         
-                        # Create destination directory if it doesn't exist
-                        if not os.path.exists(dest_dir):
-                            os.makedirs(dest_dir)
-                        
+                        try:
+                            os.makedirs(dest_dir, exist_ok=True)
+                        except OSError:
+                            _move_back(moved)
+                            raise
                         try:
                             shutil.move(src_file, dest_file)
                         except OSError as ex:
@@ -1802,13 +1885,14 @@ def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, 
                                 os.remove(src_file)
                             except (OSError, IOError) as fallback_ex:
                                 log.error("Copy+delete fallback failed for %s: %s", src_file, fallback_ex)
-                                # Continue with other files even if one fails
-                                continue
+                                _move_back(moved)
+                                raise
+                        moved.append((src_file, dest_file))
             
             # Try to remove old author directory if empty
             if os.path.exists(os.path.split(path)[0]) and not os.listdir(os.path.split(path)[0]):
                 try:
-                    shutil.rmtree(os.path.split(path)[0])
+                    os.rmdir(os.path.split(path)[0])
                 except (IOError, OSError) as ex:
                     log.error("Deleting authorpath for book %s failed: %s", localbook.id, ex)
         
@@ -2830,7 +2914,7 @@ class InPlaceStagedCoverWrite(StagedCoverWrite):
             # this path exists to do without, and it must fail loudly instead.
             fd = os.open(
                 self.target_path,
-                os.O_WRONLY | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0),
+                os.O_WRONLY | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0),
             )
             try:
                 _write_all(fd, content)
@@ -2934,8 +3018,9 @@ def _validate_and_normalize_staged_cover(staged_path):
         else:
             normalized = decoded.convert("RGB")
 
-    normalized.save(staged_path, format="JPEG")
-    with open(staged_path, "rb") as staged_file:
+    with open(staged_path, "wb") as staged_file:
+        normalized.save(staged_file, format="JPEG")
+        staged_file.flush()
         os.fsync(staged_file.fileno())
     with PILImage.open(staged_path) as verified:
         if verified.format != "JPEG":
@@ -2995,9 +3080,9 @@ def _create_cover_stage(directory, prefix):
         # An unwritable registry must not cost the user their cover; the
         # stage is then only found by a full sweep.
         log.error("Could not register cover stage %s: %s", staged_path, ex)
+    flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(staged_path,
-                     os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        fd = os.open(staged_path, flags, 0o600)
     except BaseException:
         _forget_cover_stage(staged_path)
         raise
@@ -3069,11 +3154,12 @@ def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=No
     in_place = False
     try:
         fd, staged_path, in_place = _open_cover_stage(filepath, saved_filename)
-        try:
-            staged_mode = os.stat(target).st_mode & 0o777
-        except OSError:
-            staged_mode = 0o644
-        os.fchmod(fd, staged_mode)
+        if hasattr(os, "fchmod"):
+            try:
+                staged_mode = os.stat(target).st_mode & 0o777
+            except OSError:
+                staged_mode = 0o644
+            os.fchmod(fd, staged_mode)
         if isinstance(img, requests.Response):
             content_len = len(img.content) if img.content is not None else 0
             ct = img.headers.get("content-type") if hasattr(img, "headers") else None
@@ -3102,7 +3188,10 @@ def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=No
             os.close(fd)
             fd = None
         else:
-            sync_fd = os.open(staged_path, os.O_RDONLY)
+            # Windows needs a writable descriptor to flush, and a text-mode
+            # open can strip a trailing EOF byte from the image.
+            sync_mode = os.O_RDWR | os.O_BINARY if os.name == "nt" else os.O_RDONLY
+            sync_fd = os.open(staged_path, sync_mode)
             try:
                 os.fsync(sync_fd)
             finally:

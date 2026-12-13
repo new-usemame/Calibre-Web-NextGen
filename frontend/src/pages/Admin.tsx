@@ -26,7 +26,7 @@ import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
 import styles from './Admin.module.css';
 
 // Default-role checkboxes auto-granted to new OAuth users. Keys MUST match
-// _OAUTH_DEFAULT_ROLE_BITS in cps/api/admin_security.py.
+// ADMIN_DEFAULT_ROLE_BITS in cps/oauth_config.py.
 const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'download', label: 'Download' },
   { key: 'viewer', label: 'View' },
@@ -35,6 +35,7 @@ const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'delete', label: 'Delete books' },
   { key: 'passwd', label: 'Change password' },
   { key: 'edit_shelf', label: 'Edit public shelves' },
+  { key: 'browse_global', label: 'Browse global library' },
 ];
 
 // Order + labels for the role toggles shown per user.
@@ -413,7 +414,7 @@ function AdminConfigForm() {
   const t = useT();
   const { data: cfg } = useAdminConfig();
   const update = useUpdateAdminConfig();
-  const [form, setForm] = useState<Record<string, string | number>>({});
+  const [form, setForm] = useState<Record<string, string | number | boolean>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [filenameError, setFilenameError] = useState<string | null>(null);
   const filenameInput = useRef<HTMLInputElement>(null);
@@ -432,11 +433,12 @@ function AdminConfigForm() {
       config_default_ui_font_display: cfg.config_default_ui_font_display,
       config_server_announcement: cfg.config_server_announcement,
       config_opds_filename_template: cfg.config_opds_filename_template,
+      config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
     });
   }, [cfg]);
 
   if (!cfg) return null;
-  const set = (k: string, v: string | number) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: string, v: string | number | boolean) => setForm((f) => ({ ...f, [k]: v }));
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -557,6 +559,17 @@ function AdminConfigForm() {
         <input value={String(form.config_server_announcement ?? '')}
           onChange={(e) => set('config_server_announcement', e.target.value)} />
       </label>
+      <div>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={form.config_kindle_usb_enabled === true}
+            aria-describedby="kindle-usb-help"
+            onChange={(e) => set('config_kindle_usb_enabled', e.target.checked)} />
+          <span>{t('Enable Kindle USB (experimental)')}</span>
+        </label>
+        <p id="kindle-usb-help" className={styles.fieldHint}>
+          {t('Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers with download permission manage files on a connected Kindle.')}
+        </p>
+      </div>
       <div className={styles.newActions}>
         <button type="submit" className={styles.submitBtn} disabled={update.isPending}>
           {update.isPending ? t('Saving…') : t('Save settings')}
@@ -898,11 +911,17 @@ function SecurityConfigForm() {
             <label className={styles.checkField}><input type="checkbox" checked={f.oauth.generic.require_group}
               onChange={(e) => setGen('require_group', e.target.checked)} /><span>{t('Require group membership')}</span></label>
           </div>
-          <div className={styles.newRow}>
-            <span className={styles.settingsHint} style={{ margin: 0, alignSelf: 'center' }}>{t('Default roles for new OAuth users:')}</span>
+          <div className={`${styles.newRow} ${styles.oauthDefaultRoles}`} role="group"
+            aria-labelledby="generic-oauth-default-roles" data-managed={f.oauth.generic.default_roles_managed}>
+            <span id="generic-oauth-default-roles" className={styles.settingsHint} style={{ gridColumn: '1 / -1', margin: 0 }}>
+              {f.oauth.generic.default_roles_managed
+                ? t('Default roles for new OAuth users (managed by environment variables)')
+                : t('Default roles for new OAuth users:')}
+            </span>
             {OAUTH_DEFAULT_ROLE_FIELDS.map(({ key, label }) => (
               <label key={key} className={styles.checkField}>
                 <input type="checkbox" checked={Boolean(f.oauth.generic.default_roles?.[key])}
+                  disabled={f.oauth.generic.default_roles_managed}
                   onChange={(e) => setGenRole(key, e.target.checked)} /><span>{t(label)}</span>
               </label>
             ))}

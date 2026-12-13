@@ -46,7 +46,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.76",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.78",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -115,6 +115,7 @@ function CWNGSync:init()
 
     -- Like AutoSuspend, we need an instance-specific task for scheduling/resource management reasons.
     self.periodic_push_task = function()
+        if not self.periodic_push_scheduled then return end
         self.periodic_push_scheduled = false
         self.page_update_counter = 0
         -- Position only; highlights go when the book is closed or the device
@@ -469,13 +470,14 @@ function CWNGSync:getAdvancedMenuItems()
             {
                 text = _("Set NextGen Server"),
                 keep_menu_open = true,
-                tap_input_func = function()
-                    return {
+                callback = function(menu)
+                    menu:onInput{
                         -- @translators Server address defined by user for progress sync.
                         title = _("NextGen Server Address"),
                         input = self.settings.server or "https://",
                         callback = function(input)
                             self:setServer(input)
+                            menu:updateItems()
                         end,
                     }
                 end,
@@ -688,24 +690,25 @@ end
 
 function CWNGSync:setServer(server)
     logger.dbg("CWNGSync: Setting server to:", server)
-    if server == "" then
-        if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
-        self.settings.server = nil
-        self:checkBuiltinProgressSync()
-        return
-    end
-    -- Stored the way setup stores it, so the same server typed with a slash
-    -- at the end is still the same server.
-    local normalized = Setup.normalizeServer(server)
-    if not normalized then
+    local normalized = server ~= "" and Setup.normalizeServer(server) or nil
+    if server ~= "" and not normalized then
         UIManager:show(InfoMessage:new{
             text = T(_("%1 is not a server address. Type it like books.example.com or http://192.168.1.20:8083."), server),
         })
         return
     end
-    if normalized ~= self.settings.server and self.restoreSleepScreen and not self:restoreSleepScreen() then return end
+    if normalized == self.settings.server then return end
+    if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
+    self:prepareConnectionChange()
+    self.settings.username, self.settings.password = nil, nil
+    ServerCapabilities.remember(self.settings, nil)
     self.settings.server = normalized
-    UIManager:nextTick(function() self:checkBuiltinProgressSync() end)
+    self.last_typed_server = normalized
+    G_reader_settings:saveSetting(self.settings_key, self.settings)
+    G_reader_settings:flush()
+    self:registerEvents()
+    self:checkBuiltinProgressSync()
+    if normalized then self:showConnectChoices() end
 end
 
 function CWNGSync:checkBuiltinProgressSync()
@@ -811,7 +814,7 @@ function CWNGSync:doLogin(username, password, menu)
     }
     Device:setIgnoreInput(true)
     local ok, status, body, reason = pcall(client.authorize, client, username, password)
-    if ok and reason == nil then
+    if ok and not status and reason == nil then
         ServerCapabilities.remember(self.settings, body)
         G_reader_settings:saveSetting(self.settings_key, self.settings)
         self:checkBuiltinProgressSync()
@@ -834,8 +837,17 @@ function CWNGSync:doLogin(username, password, menu)
             Device:setIgnoreInput(false)
             return
         end
+        if username ~= self.settings.username or password ~= self.settings.password then
+            self:prepareConnectionChange()
+        end
         self.settings.username = username
         self.settings.password = password
+        ServerCapabilities.remember(self.settings, body)
+        G_reader_settings:saveSetting(self.settings_key, self.settings)
+        G_reader_settings:flush()
+        self:registerEvents()
+        self:checkBuiltinProgressSync()
+        self:onlineSoon()
         if menu then
             menu:updateItems()
         end
@@ -852,9 +864,11 @@ end
 
 function CWNGSync:logout(menu)
     if self.restoreSleepScreen and not self:restoreSleepScreen() then return end
+    self:prepareConnectionChange()
     self.settings.password = nil
     ServerCapabilities.remember(self.settings, nil)
     G_reader_settings:saveSetting(self.settings_key, self.settings)
+    self:registerEvents()
     self:checkBuiltinProgressSync()
     if menu then
         menu:updateItems()

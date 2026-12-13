@@ -2020,6 +2020,24 @@ class NewBookProcessor:
             return False, ""
 
 
+    def _keep_ingest_label_folders(self, parent_dir: str) -> bool:
+        """Whether pruning this subtree could remove a reusable label folder."""
+        folder = Path(os.path.abspath(parent_dir))
+        ingest_root = Path(os.path.abspath(self.ingest_folder))
+        if not folder.is_relative_to(ingest_root):
+            return False
+
+        _ensure_project_root_on_path()
+        from cps.services.ingest_folder_labels import NESTED_SETTING, TARGET_DISABLED, TARGET_SETTING
+
+        if self.cwa_settings.get(TARGET_SETTING, TARGET_DISABLED) == TARGET_DISABLED:
+            return False
+        if self.cwa_settings.get(NESTED_SETTING, False):
+            # Even a blank folder name can contain reusable nested labels.
+            return True
+        return folder.parent == ingest_root and bool(folder.name.strip())
+
+
     def delete_current_file(self) -> None:
         """Deletes file just processed from ingest folder"""
         try:
@@ -2035,13 +2053,13 @@ class NewBookProcessor:
                 return
 
             parent_dir = os.path.dirname(self.filepath)
-            # Only attempt folder cleanup if parent still exists and isn't the ingest root
-            if os.path.isdir(parent_dir) and os.path.exists(parent_dir):
-                try:
-                    if os.path.exists(self.ingest_folder) and os.path.normpath(parent_dir) != self.ingest_folder:
-                        subprocess.run(["find", parent_dir, "-type", "d", "-empty", "-delete"], check=False)
-                except Exception as e:
-                    print(f"[ingest-processor] WARN: Failed pruning empty folders for {parent_dir}: {e}", flush=True)
+            try:
+                if (os.path.isdir(parent_dir) and os.path.exists(self.ingest_folder)
+                        and os.path.normpath(parent_dir) != self.ingest_folder
+                        and not self._keep_ingest_label_folders(parent_dir)):
+                    subprocess.run(["find", parent_dir, "-type", "d", "-empty", "-delete"], check=False)
+            except Exception as e:
+                print(f"[ingest-processor] WARN: Failed pruning empty folders for {parent_dir}: {e}", flush=True)
         except Exception as e:
             print(f"[ingest-processor] WARN: Failed to delete processed file {self.filepath}: {e}", flush=True)
 

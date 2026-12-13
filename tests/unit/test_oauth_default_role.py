@@ -27,11 +27,13 @@ back to the global ``config_default_role`` when the per-provider role is unset
 import inspect
 import os
 import tempfile
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import create_engine, inspect as sa_inspect, text
 
 from cps import oauth_bb, ub, admin
+from cps import app
 from cps import constants
 
 pytestmark = pytest.mark.unit
@@ -86,6 +88,75 @@ class TestSelectedDefaultRole:
         ]}
         role = admin._selected_generic_oauth_default_role(to_save)
         assert not constants.has_flag(role, constants.ROLE_ADMIN)
+
+
+@pytest.mark.parametrize(
+    ("provider_role", "global_role", "checked", "stored"),
+    [
+        (None, constants.ROLE_BROWSE_GLOBAL, {}, 0),
+        (None, constants.ROLE_BROWSE_GLOBAL, {"browse_global": "on"}, None),
+        (0, 0, {"browse_global": "on"}, constants.ROLE_BROWSE_GLOBAL),
+        (constants.ROLE_BROWSE_GLOBAL | constants.ROLE_DOWNLOAD, 0,
+         {"download": "on"}, constants.ROLE_DOWNLOAD),
+    ],
+)
+def test_generic_settings_save_global_library_role(monkeypatch, provider_role, global_role, checked, stored):
+    from sqlalchemy.orm import Session
+
+    engine = create_engine("sqlite://")
+    ub.OAuthProvider.__table__.create(engine)
+    ub.User.__table__.create(engine)
+    ub.OAuth.__table__.create(engine)
+    try:
+        with Session(engine) as session:
+            row = ub.OAuthProvider(
+                provider_name="generic", oauth_client_id="", oauth_client_secret="",
+                oauth_admin_group="", oauth_default_role=provider_role,
+            )
+            session.add(row)
+            session.commit()
+            monkeypatch.setattr(admin.ub, "session", session)
+            monkeypatch.setattr(admin.config, "config_default_role", global_role, raising=False)
+            monkeypatch.setattr(admin.oauth_bb, "get_oauth_blueprints", lambda: [{
+                "provider_name": "generic", "id": row.id, "oauth_client_id": "",
+                "oauth_client_secret": "", "oauth_admin_group": "", "oauth_base_url": "",
+                # The running blueprint can still hold its startup value.
+                "oauth_default_role": None,
+            }])
+            form = {
+                "config_generic_oauth_client_id": "",
+                "config_generic_oauth_client_secret": "",
+                "config_generic_oauth_admin_group": "",
+                "config_generic_oauth_server_url": "",
+                **{f"config_generic_oauth_default_{key}_role": value for key, value in checked.items()},
+            }
+            _, message = admin._configuration_oauth_helper(form)
+            assert message is None
+            session.commit()
+            assert session.get(ub.OAuthProvider, row.id).oauth_default_role == stored
+
+            identity = SimpleNamespace(
+                raise_for_status=lambda: None,
+                json=lambda: {"sub": "new-reader", "preferred_username": "new-reader",
+                              "email": "reader@example.invalid"},
+            )
+            provider = {
+                "id": row.id, "provider_name": "generic",
+                "oauth_default_role": row.oauth_default_role,
+                "oauth_userinfo_url": "https://example.invalid/userinfo",
+                "blueprint": SimpleNamespace(session=SimpleNamespace(get=lambda *args, **kwargs: identity)),
+            }
+            monkeypatch.setattr(oauth_bb, "get_oauth_blueprints", lambda: [None, None, provider])
+            monkeypatch.setattr(oauth_bb, "current_user", None)
+            monkeypatch.setattr(oauth_bb, "bind_oauth_or_register", lambda *args: "signed in")
+            monkeypatch.setitem(app.config, "SECRET_KEY", "test")
+            with app.test_request_context():
+                assert oauth_bb.register_user_from_generic_oauth() == "signed in"
+
+            new_reader = session.query(ub.User).filter_by(name="new-reader").one()
+            assert new_reader.role == (global_role if stored is None else stored)
+    finally:
+        engine.dispose()
 
 
 # ---------------------------------------------------------------------------

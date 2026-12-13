@@ -142,3 +142,18 @@ def test_the_open_count_is_what_is_open_when_fetched(pt):
     block = pt.readme_block(rows, [], cache, rows[-1]["day"], 0)
     assert "2 pull requests were open" in block
     assert "Pull request throughput: 2 open" in block
+
+
+def test_author_closed_and_reopened_pr_is_not_a_failed_delivery(pt):
+    pull = pr(10, "Contributor fix", None, author="contributor")
+    pull["timelineItems"]["nodes"] = [
+        closed("2026-06-02T00:00:00Z", "contributor"),
+        reopened("2026-06-02T00:02:00Z", "contributor"),
+    ]
+    assert outcomes(pt, prs=[pull]) == {}
+
+    pull["timelineItems"]["nodes"].extend([
+        closed("2026-06-03T00:00:00Z"),
+        reopened("2026-06-04T00:00:00Z", "contributor"),
+    ])
+    assert outcomes(pt, prs=[pull]) == {"not_fixed": 1}

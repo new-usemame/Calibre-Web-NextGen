@@ -55,9 +55,14 @@ class TestSanitizeLogBytes:
         return out.decode("utf-8")
 
     def test_drops_only_routine_lines_and_counts_them(self):
-        text = self._run(REAL, RUNNING, SUCCESS, ERRORED, MISSED, SUCCESS, RUNNING)
-        assert RUNNING.strip() not in text and SUCCESS.strip() not in text
-        assert ERRORED.strip() in text and MISSED.strip() in text and REAL.strip() in text
+        debug_running = RUNNING.replace(" INFO ", " DEBUG ", 1)
+        debug_success = SUCCESS.replace(" INFO ", " DEBUG ", 1)
+        quoted_debug_line = ERRORED.rstrip("\n") + ": " + debug_success
+        text = self._run(REAL, RUNNING, SUCCESS, ERRORED, MISSED, debug_success, debug_running,
+                         quoted_debug_line)
+        assert text.splitlines()[1:] == [line.rstrip("\n") for line in (
+            REAL, ERRORED, MISSED, quoted_debug_line,
+        )]
         assert text.startswith("[support pack] Omitted 4 routine APScheduler per-run lines")
         assert "between 2026-11-20 19:31:44 and 2026-11-20 19:31:44" in text
 

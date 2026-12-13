@@ -33,6 +33,7 @@ from ..sort_orders import READ_DATE_SORTS, RECENT_SORT
 from ..personal_ratings import PERSONAL_RATING_SORTS, personal_score, ratings_for_books
 from ..custom_column_sort import (resolve_magic_shelf_sort, custom_sort_options,
                                   load_configured_columns)
+from ..custom_column_visibility import browsable_columns, is_cc_visible
 from ..usermanagement import login_required_if_no_ano
 
 log = logger.create()
@@ -104,6 +105,38 @@ def _detail_custom_columns():
     except (SQLAlchemyError, AttributeError, KeyError, TypeError):
         log.warning("Custom-column definitions unavailable for book detail", exc_info=True)
         return []
+
+
+def _detail_hierarchical_cc_ids():
+    """Configured hierarchical custom columns, degrading like the definitions.
+
+    The hierarchy preference is supplementary to the detail payload: an
+    unreadable metadata schema must not 500 the page over it.
+    """
+    try:
+        return calibre_db.get_hierarchical_column_ids()
+    except (SQLAlchemyError, AttributeError, KeyError, TypeError):
+        log.warning("Custom-column hierarchy settings unavailable for book detail", exc_info=True)
+        return set()
+
+
+def _detail_browsable_cc_ids(definitions):
+    """Custom columns this user may browse, mirroring Classic's cc_browse_ids.
+
+    Same three checks as ``web.show_book``: the column is a live
+    text/enumeration column (``browsable_columns``), the user may see the
+    category sidebar, and the per-user visibility choice allows it. Any
+    failure degrades to an empty set, so an uncertain permission never becomes
+    a link (fail closed).
+    """
+    try:
+        if not current_user.check_visibility(constants.SIDEBAR_CATEGORY):
+            return set()
+        return {column.id for column in browsable_columns(definitions)
+                if is_cc_visible(current_user, column.id)}
+    except Exception:
+        log.warning("Custom-column browse visibility unavailable for book detail", exc_info=True)
+        return set()
 
 
 def _original_filename(book_id):
@@ -942,15 +975,20 @@ def _catalog_export_query(params, *, classic_tag_view=False):
 
 def _advanced_export_query(params):
     from ..search import build_adv_search_query
-    from .search import _CC_KEY, _CC_RANGE, _CC_SINGLE, _custom_value, _json_to_term
+    from .search import (_CC_KEY, _CC_RANGE, _CC_SINGLE, _custom_value, _filter_shelf_count,
+                         _json_to_term, _parse_shelf_count)
 
     params = _export_params_object(params, {
         "title", "authors", "publisher", "comments", "publishstart", "publishend",
         "rating_high", "rating_low", "read_status", "include_tag", "exclude_tag",
         "include_serie", "exclude_serie", "include_language", "exclude_language",
         "include_extension", "exclude_extension", "include_shelf", "exclude_shelf",
-        "custom", "sort",
+        "custom", "sort", "shelf_count",
     }, "Advanced search")
+    try:
+        shelf_count = _parse_shelf_count(params.get("shelf_count"))
+    except ValueError as error:
+        raise BookExportRequestError("invalid_shelf_count", str(error), 400) from error
     for key in ("title", "authors", "publisher", "comments", "publishstart", "publishend",
                 "read_status"):
         value = params.get(key)
@@ -1021,6 +1059,7 @@ def _advanced_export_query(params):
             raise BookExportRequestError("invalid_request", "Invalid custom-column filter value", 400)
     term = _json_to_term(params, columns)
     query, _criteria = build_adv_search_query(term)
+    query = _filter_shelf_count(query, shelf_count)
     sort_context = _export_sort(params.get("sort"))
     return _join_sort(query, sort_context).options(
         selectinload(db.Books.authors), selectinload(db.Books.series),
@@ -1310,7 +1349,7 @@ def list_books():
 
     # --- discovery views (mirror web.py books_list categories) ---
     if filter_val == "discover":
-        # Random unread books (single page, like the legacy Discover view).
+        # Sample unread standalones and the next available volume of each series.
         source_filter, _source_available = discover_source.filter_for(current_user)
         sort_context["sort"] = "new"
         if not config.config_read_column:
@@ -1327,7 +1366,8 @@ def list_books():
         discover_per_page = config.config_books_per_page if select_all else per_page
         entries, _random, _pg = calibre_db.fill_indexpage(
             1, discover_per_page, db.Books, disc_filter, [func.randomblob(2)],
-            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter)
+            True, config.config_read_column, ids_only=select_all, extra_filter=source_filter,
+            discover_series=True)
         if select_all:
             # Discover is deliberately a random, one-page sample. Its current
             # cards are the complete view; never expand this request to the
@@ -1623,6 +1663,7 @@ def book_detail(book_id):
     # book page never received the flag, so the badge was missing in the new UI.
     # Derive it from the shared helper so both surfaces stay in agreement.
     in_progress = show_personal_state and effective_read_status == "in_progress"
+    custom_column_definitions = _detail_custom_columns()
     body = serialize_book_detail(
         book,
         read=read,
@@ -1632,7 +1673,9 @@ def book_detail(book_id):
         in_progress=in_progress,
         read_status=effective_read_status,
         annotation_count=annotation_count,
-        custom_column_definitions=_detail_custom_columns(),
+        custom_column_definitions=custom_column_definitions,
+        hierarchical_custom_column_ids=_detail_hierarchical_cc_ids(),
+        browsable_custom_column_ids=_detail_browsable_cc_ids(custom_column_definitions),
         original_filename=_original_filename(book_id),
         cover_override=user_cover.override_for_user(_real_user_id(), book_id),
     )

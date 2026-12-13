@@ -236,7 +236,20 @@ def advance_kobo_bookmark(
         ),
     }
     if received_at is not None:
-        values["server_modified_at"] = received_at
+        # A Kobo can report between that receipt and this write. It has not
+        # seen this place, and ``is_unmoved_report`` knows that only from a
+        # later stamp on the bookmark, so then the place keeps the write time.
+        journal, state = ub.DeviceReadingPosition, ub.KoboReadingState
+        reported_since = (
+            select(journal.id)
+            .join(ub.Device, ub.Device.id == journal.device_id)
+            .join(state, and_(state.user_id == ub.Device.user_id,
+                              state.book_id == journal.book_id))
+            .where(state.id == bookmark.kobo_reading_state_id,
+                   ub.Device.kind == "kobo",
+                   journal.server_modified_at >= received_at)
+            .exists())
+        values["server_modified_at"] = case((reported_since, now), else_=received_at)
     if content_source_supplied:
         values["content_source_progress_percent"] = content_source_progress_percent
     if location_supplied:

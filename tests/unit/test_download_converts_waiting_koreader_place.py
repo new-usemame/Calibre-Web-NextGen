@@ -493,3 +493,26 @@ def test_a_plugin_report_with_a_wrong_clock_is_still_converted(monkeypatch, no_k
     _download(monkeypatch, sw)
 
     assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_a_kobo_report_during_a_headerless_save_cannot_undo_it(monkeypatch, no_kepub):
+    """The app's report and its mirror onto the bookmark are two commits. A
+    Kobo that reports between them, then repeats that place before it has seen
+    the app's, has not moved (#2783)."""
+    import importlib
+    kosync = importlib.import_module("cps.progress_syncing.protocols.kosync")
+    sw = no_kepub
+    rows = span_rows()
+    journal = kosync._journal_koreader_report
+
+    def journal_then_kobo(*args, **kwargs):
+        journal(*args, **kwargs)
+        sw.put(sw.checked, rows[5]["source"], rows[5]["span"], 10, after_now(-60))
+    monkeypatch.setattr(kosync, "_journal_koreader_report", journal_then_kobo)
+    sw.push(rows[300]["xpointer"], 40, **APP)
+    assert _shared_bookmark(sw).progress_percent == 40
+
+    sw.put(sw.checked, rows[5]["source"], rows[5]["span"], 10, after_now(5))
+
+    assert _shared_bookmark(sw).progress_percent == 40
+    assert sw.pull(**{k: v for k, v in APP.items() if k != "identified"})[0] == 40

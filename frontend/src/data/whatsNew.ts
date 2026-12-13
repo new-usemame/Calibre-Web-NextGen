@@ -61,7 +61,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
     items: [
       {
         title: 'Open a new book on your Kobo where you left off in KOReader',
-        body: 'The first sync now brings the book and your place together, so it no longer opens on page one. This works with the CWNG plugin and with KOReader’s built-in sync, for Kobos that share their place.',
+        body: 'New Kobo downloads can now open at your KOReader position after one sync. If the book is still converting, your position follows on the next sync. This works with the CWNG plugin and with KOReader’s built-in sync, for Kobos that share their place.',
         category: 'Sync',
       },
       {
@@ -88,6 +88,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       {
         title: 'Edit an author without losing other books',
         body: 'Changing the spelling of a shared author name used to leave that author’s other books unreadable. They now stay where they are, and a move that fails partway is undone.',
+        category: 'Library',
+      },
+      {
+        title: 'A failed edit leaves your book as it was',
+        body: 'An error while saving could leave a book that no longer opened, or keep a new title although the page said it failed. The book now goes back to how it was.',
         category: 'Library',
       },
       {

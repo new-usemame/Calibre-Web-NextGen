@@ -26,12 +26,14 @@ function Pending.record(queue, entry)
             entry.percentage = previous.percentage
             entry.captured_at = previous.captured_at
             entry.queued_at = previous.queued_at
+            entry.explicit = previous.explicit
         elseif entry.progress ~= nil and entry.progress == previous.progress then
             -- A retry of an explicit Push can still be queued. A capture of
             -- that same position must keep the user's later timestamp.
             local previous_time = tonumber(previous.captured_at)
             if previous_time and previous_time > (tonumber(entry.captured_at) or 0) then
                 entry.captured_at = previous_time
+                entry.explicit = previous.explicit
             end
         end
         if entry.status == nil then entry.status = previous.status end
@@ -109,11 +111,19 @@ end
 
 -- Whether a queued position should still be sent, given what the server holds
 -- now. A position another device recorded after this one was captured is
--- newer reading, and sending the old one late would overwrite it.
-function Pending.shouldSendProgress(entry, remote, device_id)
-    if type(remote) ~= "table" or remote.percentage == nil then return true end
-    if remote.device_id ~= nil and remote.device_id == device_id then return true end
+-- newer reading, and sending the old one late would overwrite it. Also
+-- returns the reading time to send it with.
+function Pending.shouldSendProgress(entry, remote, device_id, now)
+    local read_at = entry.captured_at
+    if type(remote) ~= "table" or remote.percentage == nil then return true, read_at end
+    if remote.device_id ~= nil and remote.device_id == device_id then return true, read_at end
     local observed = tonumber(remote.observed_timestamp)
+    -- A Push going out as it is pressed is the reader's decision, whatever
+    -- the other device's clock said. One that waited offline has to be newer.
+    local pressed = entry.explicit and now and tonumber(read_at)
+    if pressed and now >= pressed and now - pressed < 120 then
+        return true, math.max(pressed, observed and observed + 1 or pressed)
+    end
     local remote_time = observed or tonumber(remote.timestamp)
     -- A server without an observation clock can only compare when it got
     -- the remote place with when this device queued its own.
@@ -121,7 +131,7 @@ function Pending.shouldSendProgress(entry, remote, device_id)
     if observed == nil then local_time = entry.queued_at or local_time end
     local captured = tonumber(local_time)
     if remote_time and captured and remote_time > captured then return false end
-    return true
+    return true, read_at
 end
 
 -- The CWNG read status to send for a KOReader status, or nil when there is

@@ -74,6 +74,13 @@ local function testSharedPositionUsesObservationTimeWhenAvailable()
         "older servers retain the receipt-versus-queue comparison")
 end
 
+local function testAPushThatWaitedOfflineHasToBeNewer()
+    local entry = { percentage = 0.3, captured_at = 5000, queued_at = 5000, explicit = true }
+    local remote = { percentage = 0.6, observed_timestamp = 5100, timestamp = 5100 }
+    assertEqual(Pending.shouldSendProgress(entry, remote, "me", 5110), true, "pressed just now")
+    assertEqual(Pending.shouldSendProgress(entry, remote, "me", 90000), false, "read on elsewhere while it waited")
+end
+
 local function testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
     local queue = {}
     Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200 })
@@ -135,6 +142,7 @@ testLatestCaptureWinsAndALateDeliveryCannotDropIt()
 testUnsentStatusAndHighlightsSurviveALaterPositionOnlyCapture()
 testAQueuedPositionNeverOverwritesNewerReadingElsewhere()
 testSharedPositionUsesObservationTimeWhenAvailable()
+testAPushThatWaitedOfflineHasToBeNewer()
 testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
 testStatusIsSentOnlyWhenItSaysSomethingNew()
 print("cwng_pending_test.lua: all tests passed")

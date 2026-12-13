@@ -144,6 +144,9 @@ local function testRecapturingAnOpenPageDoesNotMakeItNewerReading()
     end
 
     plugin:observePosition("page43", now - 60)
+    remote.observed_timestamp = now + 120
+    assertEqual(captureAndDeliver(true), now + 121, "a Push wins over a Kobo whose clock runs ahead")
+    remote.observed_timestamp = now - 30
     assertEqual(captureAndDeliver(false), nil, "the Kobo read on after the last local page turn")
     plugin.getLastProgress = function() return "page44" end
     plugin:observePosition("page44", now - 10)

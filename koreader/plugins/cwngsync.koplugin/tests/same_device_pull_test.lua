@@ -57,6 +57,7 @@ local function pressSyncNow(plugin)
         ["ui/widget/infomessage"] = { new = function(_, o) return o end },
         ["ffi/util"] = { template = function(s) return s end },
         ["cwng_l10n"] = function(s) return s end,
+        ["CWNGSyncClient"] = { plainReason = function(reason) return reason end },
         ["logger"] = { info = quiet, warn = quiet, dbg = quiet },
     }) do package.loaded[name] = stub end
     plugin.isConfigured = function() return true end
@@ -64,7 +65,11 @@ local function pressSyncNow(plugin)
     for _, name in ipairs({ "syncSleepScreen", "syncDeviceCapabilities", "collectDeliveries" }) do
         plugin[name] = quiet
     end
-    plugin.queueOpenBook = function(_, _, done) done(true) end
+    plugin.queueOpenBook = function(_, _, done)
+        if plugin.unsent then done(false, "HTTP 503") else done(true) end
+    end
+    plugin.readPending = function() return { digest = plugin.unsent } end
+    plugin.pullAfterPush = require("cwng_auto_sync").pullAfterPush
     require("cwng_auto_sync").syncEverythingNow(plugin)
 end
 
@@ -124,6 +129,7 @@ local function pull(opts)
         },
         device_id = THIS_ID,
         pull_timestamp = opts.pull_timestamp or 0,
+        unsent = opts.unsent,
         last_page_turn_timestamp = 0,
         path = ".",
         hasCurrentDocument = function() return true end,
@@ -242,7 +248,22 @@ local function testSyncNowPullsRightAfterAnAutomaticPull()
     assertEqual(moved.progress, "/body/DocFragment[7].0", "and goes there")
 end
 
+-- The reader went back on purpose and the server could not take it: the
+-- further place it still holds is the older one.
+local function testSyncNowKeepsAPlaceItCouldNotSend()
+    local opts = { local_percent = 0.3, local_progress = "/body/DocFragment[4].0", sync_now = true,
+        remote = { device = "Other", device_id = "other", percentage = 0.62,
+            progress = "/body/DocFragment[7].0", timestamp = 10 },
+        unsent = { progress = "/body/DocFragment[4].0", percentage = 0.3 } }
+    local seen = pull(opts)
+    assertEqual(seen.synced_to, nil, "the book stays where the reader put it")
+    assertEqual(seen.confirms, 0, "and nothing offers the older place")
+    opts.unsent = { status = "finished" }
+    assert(pull(opts).synced_to, "an unsent read status does not hold the pull back")
+end
+
 testSyncNowPullsRightAfterAnAutomaticPull()
+testSyncNowKeepsAPlaceItCouldNotSend()
 testManualPullAfterWipeRestoresOwnPosition()
 testManualPullHonoursOwnDifferingPosition()
 testManualPullAtSamePositionIsAlreadySynced()

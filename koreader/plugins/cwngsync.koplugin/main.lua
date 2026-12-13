@@ -2342,14 +2342,10 @@ function CWNGSync:_onPageUpdate(page)
         return
     end
 
-    local now = os.time()
-    if self:hasCurrentDocument() then
-        local ok, progress = pcall(self.getLastProgress, self)
-        if ok and progress ~= nil then self:observePosition(tostring(progress), now) end
-    end
+    self:observeMove()
     if self.last_page ~= page then
         self.last_page = page
-        self.last_page_turn_timestamp = now
+        self.last_page_turn_timestamp = os.time()
         if not self.settings.auto_sync then return end
         self.page_update_counter = self.page_update_counter + 1
         -- If we've already scheduled a push, regardless of the counter's state, delay it until we're *actually* idle
@@ -2357,6 +2353,11 @@ function CWNGSync:_onPageUpdate(page)
             self:schedulePeriodicPush()
         end
     end
+end
+
+-- Scroll mode moves without turning a page.
+function CWNGSync:_onPosUpdate()
+    self:observeMove()
 end
 
 function CWNGSync:_onResume()
@@ -2430,6 +2431,7 @@ function CWNGSync:registerEvents()
     local online = configured and (auto or self:libraryEnabled())
     self.onCloseDocument = auto and self._onCloseDocument or nil
     self.onPageUpdate = configured and self._onPageUpdate or nil
+    self.onPosUpdate = configured and self._onPosUpdate or nil
     self.onSuspend = online and self._onSuspend or nil
     self.onNetworkDisconnecting = online and self._onNetworkDisconnecting or nil
     self.onResume = online and self._onResume or nil

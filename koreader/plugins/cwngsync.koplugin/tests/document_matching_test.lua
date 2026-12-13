@@ -5,7 +5,12 @@ local function stub()
         __call = function() return stub() end })
 end
 local data, hashed, file_reads, flushed = {}, {}, 0, 0
-local scheduled, online = {}, false
+local scheduled, online, ticks = {}, false, {}
+local function nextTick()
+    local due = ticks
+    ticks = {}
+    for _, task in ipairs(due) do task() end
+end
 local real_md5 = os.getenv('CWNG_REAL_MD5') == '1' and require('ffi/sha2').md5 or nil
 local function nameDigest(value) return real_md5 and real_md5(value) or ('hash<' .. value .. '>') end
 local reader_settings = {
@@ -34,6 +39,7 @@ env = setmetatable({
             return {
                 show = function() end,
                 scheduleIn = function(_, _, task) scheduled[task] = true end,
+                nextTick = function(_, task) ticks[#ticks + 1] = task end,
                 unschedule = function(_, task) if task then scheduled[task] = nil end end,
             }
         elseif name == 'optmath' then return { roundPercent = function(value) return value end }
@@ -117,7 +123,8 @@ print('document matching automatic/offline capture tests passed')
 -- The rolling view can report the same page number after moving its locator.
 -- Keep observing in manual mode so a later Sync now captures the reading time.
 local timed = instance({ auto_sync = false, pages_before_update = 1 })
-local pos, clock = '/body/p[6]', 100
+local evening = 1790000000
+local pos, clock = '/body/p[6]', evening
 env.os = setmetatable({ time = function() return clock end }, { __index = os })
 timed.isConfigured = function() return true end
 timed.ui.document.info = { has_pages = false }
@@ -127,15 +134,45 @@ timed.last_page = 41
 timed:recordOpenedPosition()
 timed:registerEvents()
 assert(timed.onPageUpdate, 'manual mode still observes positions')
-pos, clock = '/body/p[7]', 110
-timed:onPageUpdate(42)
-clock = 130
-timed:onPageUpdate(42)
-assert(timed:captureOpenBook(false).captured_at == 110, 'redrawing the same spot does not advance reading time')
-pos, clock = '/body/p[8]', 150
-timed:onPageUpdate(42)
-clock = 160
-assert(timed:captureOpenBook(false).captured_at == 150, 'a new rolling locator gets its own time on the same page')
+-- KOReader sends the event first and updates its position after it.
+local function moveTo(locator, at, event)
+    clock = at
+    timed[event](timed, 42)
+    pos = locator
+    nextTick()
+end
+moveTo('/body/p[7]', evening + 10, 'onPageUpdate')
+clock = evening + 20
+assert(timed:captureOpenBook(false).captured_at == evening + 10, 'a page is dated when it was turned to, not at Sync now')
+moveTo('/body/p[7]', evening + 30, 'onPageUpdate')
+assert(timed:captureOpenBook(false).captured_at == evening + 10, 'redrawing the same spot does not advance reading time')
+moveTo('/body/p[8]', evening + 50, 'onPageUpdate')
+clock = evening + 60
+assert(timed:captureOpenBook(false).captured_at == evening + 50, 'a new rolling locator gets its own time on the same page')
+moveTo('/body/p[9]', evening + 70, 'onPosUpdate')
+clock = evening + 80
+assert(timed:captureOpenBook(false).captured_at == evening + 70, 'scrolling is dated too')
+
+-- A book closed before the tick must not lend its move to the next one.
+timed:onPageUpdate(43)
+local closed = timed.ui.document
+timed.ui.document, pos = { file = '/books/Next.epub', info = { has_pages = false } }, '/body/p[1]'
+timed:recordOpenedPosition()
+nextTick()
+clock = evening + 90
+assert(timed:captureOpenBook(false, true).captured_at == evening + 90)
+assert(timed.position_observed_at == evening + 90, 'the next book starts its own clock')
+timed.ui.document = closed
+timed:recordOpenedPosition()
+
+-- Read while the device clock stood at 1970, or ahead; corrected since.
+moveTo('/body/p[10]', 40, 'onPageUpdate')
+clock = evening + 100
+assert(timed:captureOpenBook(false, true) and timed.position_observed_at == evening + 100, 'a 1970 reading time is not kept')
+moveTo('/body/p[11]', evening + 90000, 'onPageUpdate')
+clock = evening + 110
+timed.opened_progress = nil
+assert(timed:captureOpenBook(false).captured_at == evening + 110, 'nor is one from the future')
 env.os = nil
 
 local managed = instance({ document_matching = 'filename' })

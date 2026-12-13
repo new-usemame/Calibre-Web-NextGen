@@ -129,12 +129,38 @@ function AutoSync:saveBookSetting(file, key, value)
 end
 
 -- A re-render can report the same locator multiple times without new reading.
+-- A time from before 2000 or after now was read off a clock that has been
+-- corrected since (a flat battery, the first Wi-Fi), so it starts over.
 function AutoSync:observePosition(progress, now)
-    if self.observed_progress ~= progress then
+    local seen = self.position_observed_at
+    if self.observed_progress ~= progress or seen < 946684800 or seen > now then
         self.observed_progress = progress
         self.position_observed_at = now
     end
     return self.position_observed_at
+end
+
+-- KOReader announces a move before it updates the position it reports, so
+-- the new position is read on the next tick and keeps the time of the move.
+function AutoSync:observeMove()
+    local document = self.ui and self.ui.document
+    if self.move_pending or not document then return end
+    self.move_pending = true
+    local moved_at = os.time()
+    UIManager:nextTick(function()
+        self.move_pending = nil
+        if self.ui.document ~= document or not self:hasCurrentDocument() then return end
+        local ok, progress = pcall(self.getLastProgress, self)
+        if ok and progress ~= nil then self:observePosition(tostring(progress), moved_at) end
+    end)
+end
+
+-- Fetch the place read elsewhere, unless this book's own has not gone out:
+-- until it has, the server's is the older one.
+function AutoSync:pullAfterPush()
+    local entry = self:readPending()[self:getDocumentDigest() or ""]
+    if entry and entry.progress ~= nil and entry.percentage ~= nil then return end
+    self:getProgress(false, false)
 end
 
 -- What the open book owes the server, read while it is still open.
@@ -160,6 +186,7 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
         percentage = percentage,
         captured_at = explicit and now or observed_at,
         queued_at = now,
+        explicit = explicit or nil,
         status = Pending.statusToSend(summary.status,
             doc_settings and doc_settings:readSetting(PUSHED_STATUS_KEY)),
     }
@@ -307,7 +334,8 @@ function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
                 if isCurrent and not isCurrent() then return end
                 if not ok and reason ~= "HTTP 404" then return finish(false, reason) end
                 local remote = ok and decodeBody(body) or nil
-                if not Pending.shouldSendProgress(entry, remote, self.device_id) then
+                local send, read_at = Pending.shouldSendProgress(entry, remote, self.device_id, os.time())
+                if not send then
                     logger.info("CWNGSync: newer position from another device; not sending the queued one")
                     settled.progress = true
                     return continue()
@@ -320,7 +348,7 @@ function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
                             return continue()
                         end
                         finish(false, send_reason)
-                    end, entry.captured_at, inline)
+                    end, read_at, inline)
             end, inline)
         end
     end
@@ -543,9 +571,7 @@ function AutoSync:onDeviceOnline(force)
     if not auto and not library then return end
     self:syncSleepScreen(true)
     self:flushPending(function()
-        if auto and self:hasCurrentDocument() then
-            self:getProgress(false, false)
-        end
+        if auto and self:hasCurrentDocument() then self:pullAfterPush() end
         if library then self:syncLibrary({}) end
         self:syncDeviceCapabilities(false, false)
         self:checkDeliveriesIfDue()
@@ -590,7 +616,7 @@ function AutoSync:syncEverythingNow()
                 -- The reader asked for this pull, so a recent automatic one
                 -- (opening the book, a reconnect) must not swallow it.
                 self.pull_timestamp = 0
-                self:getProgress(false, false)
+                self:pullAfterPush()
                 if self.settings.sync_annotations then self:syncAnnotations(false) end
             end
             self:syncDeviceCapabilities(false, false)

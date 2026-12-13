@@ -719,3 +719,49 @@ def test_a_network_share_library_is_not_locked_up_by_the_wal_check(library, monk
     finally:
         release.join()
         con.close()
+
+
+def test_a_manual_reconnect_waits_for_a_reader_of_the_replaced_library(library):
+    """"Reconnect Calibre Database" must not open the new file beside the old WAL."""
+    lib, app_db, cdb = library
+    _edit(cdb, "First edit")
+    reader = sqlite3.connect(os.path.join(lib, "metadata.db"))
+    try:
+        reader.execute("BEGIN")
+        reader.execute("SELECT count(*) FROM books").fetchone()
+        _edit(cdb, "Second edit")
+        _sync_over(lib, ["Synced Book"])
+
+        assert cdb.reconnect_db(db.CalibreDB.config, app_db) is False
+        assert _titles(cdb) == ["Second edit"]
+    finally:
+        reader.close()
+
+    assert cdb.reconnect_db(db.CalibreDB.config, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+    assert _titles_in_file(lib) == ["Synced Book"]
+
+
+def test_a_background_task_leaves_nothing_in_the_write_ahead_log(library, monkeypatch):
+    """A Kobo download can start a conversion, and its GET doesn't empty the WAL."""
+    import cps
+    from cps.services.worker import CalibreTask, WorkerThread
+    lib, app_db, cdb = library
+    monkeypatch.setattr(cps, "calibre_db", cdb)
+    in_wal = []
+
+    class SaveFormat(CalibreTask):
+        name = "Save format"
+        is_cancellable = False
+
+        def run(self, worker_thread):
+            _edit(cdb, "Converted")
+            in_wal.append(os.path.getsize(os.path.join(lib, "metadata.db-wal")))
+            self._handleSuccess()
+
+    WorkerThread.add(None, SaveFormat("save"), hidden=True)
+    WorkerThread.get_instance().queue.join()
+
+    assert in_wal and in_wal[0] > 0
+    assert os.path.getsize(os.path.join(lib, "metadata.db-wal")) == 0
+    assert _titles_in_file(lib) == ["Converted"]

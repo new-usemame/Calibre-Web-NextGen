@@ -540,6 +540,48 @@ has_processing_markers() {
 	find "$PROCESSING_DIR" -type f -name '*.processing' -print -quit 2>/dev/null | grep -q .
 }
 
+# Folders inside the watch folder whose files are ours already: the library and
+# the processed-books backups. Importing those copies a book over and over and
+# deletes the library's own file (#2482). `-ef` compares the folders themselves,
+# because Docker can mount one folder at two unrelated paths. The rules are
+# those of owning_folder() in ingest_owned_folders.py, which the processor uses;
+# this copy spares a large library one processor start per book.
+LIBRARY_FOLDERS=()
+while IFS= read -r library_folder; do
+        [ -n "$library_folder" ] && LIBRARY_FOLDERS+=("$library_folder")
+done < <("$CWA_PYTHON" "$CWA_SCRIPTS/ingest_owned_folders.py" 2>/dev/null)
+OWNED_FOLDER_REPORTED=0
+
+is_library_owned_file() {
+        # A name with a line break in it can arrive in pieces, and a piece has
+        # no folders above it to climb.
+        [[ "$1" == /* ]] || return 1
+        local start="${1%/*}" folder library owner=""
+        folder="${start:-/}"
+        while :; do
+                if [ -n "$PROCESSED_BOOKS_DIR" ] && [ "$folder" -ef "$PROCESSED_BOOKS_DIR" ]; then
+                        owner="$PROCESSED_BOOKS_DIR"
+                        break
+                fi
+                for library in "${LIBRARY_FOLDERS[@]}"; do
+                        if [ "$folder" -ef "$library" ]; then
+                                [ "$folder" = "$start" ] && return 1
+                                owner="$library"
+                                break 2
+                        fi
+                done
+                [ "$folder" -ef "$WATCH_FOLDER" ] && return 1
+                [ "$folder" = "/" ] && return 1
+                folder="${folder%/*}"
+                folder="${folder:-/}"
+        done
+        if [ "$OWNED_FOLDER_REPORTED" = 0 ]; then
+                OWNED_FOLDER_REPORTED=1
+                echo "[cwa-ingest-service] WARN: $owner lies inside the ingest folder ($WATCH_FOLDER). Files in it are not imported. Give the ingest folder a place of its own."
+        fi
+        return 0
+}
+
 is_supported_ingest_file() {
         local filepath="$1"
         local suf
@@ -548,7 +590,8 @@ is_supported_ingest_file() {
                 [[ "$filepath" == *.$suf ]] && return 1
         done
         [[ "$filepath" == *.cwa.json ]] || [[ "$filepath" == *.cwa.failed.json ]] && return 1
-        [[ "$extension_path" =~ $SUPPORTED_EXT_REGEX ]]
+        [[ "$extension_path" =~ $SUPPORTED_EXT_REGEX ]] || return 1
+        ! is_library_owned_file "$filepath"
 }
 
 has_pending_ingest_files() {
@@ -911,6 +954,8 @@ handle_event() {
         if ! [[ "$extension_path" =~ $SUPPORTED_EXT_REGEX ]]; then
                 return 0
         fi
+
+        is_library_owned_file "$filepath" && return 0
 
         # Hardlink ingest support (fork #465 / CWA #1396): a hardlink fires
         # only IN_CREATE -- no IN_CLOSE_WRITE, because link() never opens or

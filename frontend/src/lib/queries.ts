@@ -1134,6 +1134,7 @@ export interface AdminConfig {
   config_opds_filename_template: string;
   config_crosspoint_pictures: boolean;
   config_kindle_usb_enabled: boolean;
+  config_upload_user_tag: boolean;
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
 }
@@ -1374,12 +1375,42 @@ export function useDeleteAdminUser() {
 
 // ── Bulk operations ──────────────────────────────────────────────────────────
 
+/** Add books to, or remove them from, the user's own library in bounded batches.
+ *  Keep the size synchronized with cps.api.actions.BATCH_MEMBERSHIP_LIMIT; the
+ *  server still validates it and answers batch_too_large, which settleByBatch
+ *  preserves for the UI. */
+function changeMyLibrary(operation: 'add' | 'remove', ids: number[]) {
+  return settleByBatch(ids, 200, async (bookIds) => {
+    const result = await apiPost<{
+      succeeded_ids: number[];
+      failed_ids: number[];
+      results: Array<{
+        book_id: number;
+        status: 'succeeded' | 'failed';
+        error?: { code?: unknown; message?: unknown };
+      }>;
+    }>('/api/v1/books/my-library/batch', { operation, book_ids: bookIds });
+    const failureDetails: BulkFailureDetail[] = result.results.flatMap((item) => {
+      if (item.status !== 'failed' || typeof item.error?.message !== 'string') return [];
+      return [{
+        id: item.book_id,
+        ...(typeof item.error.code === 'string' ? { code: item.error.code } : {}),
+        message: item.error.message,
+      }];
+    });
+    return { succeededIds: result.succeeded_ids, failedIds: result.failed_ids, failureDetails };
+  });
+}
+
 /** Bulk actions over a set of book ids, each implemented as a fan-out over the
  *  existing per-book endpoints (settle-all so one failure doesn't abort the
  *  batch). Suitable for the moderate selections the catalog allows. */
 export function useBulkActions() {
   const qc = useQueryClient();
-  const refresh = () => invalidateBookVisibilityViews(qc);
+  const refresh = () => {
+    invalidateBookVisibilityViews(qc);
+    void qc.invalidateQueries({ queryKey: ['adv-search'] });
+  };
   const markRead = useMutation({
     mutationFn: (v: { ids: number[]; read: boolean }) =>
       settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/read`, { read: v.read })),
@@ -1409,39 +1440,15 @@ export function useBulkActions() {
       refresh();
     },
   });
+  // Both ways share one bounded request. A lost response can hide a committed
+  // change, so refresh even when every outcome is unknown; the result still
+  // preserves the failed selection ids.
   const removeFromMyLibrary = useMutation({
-    // Keep this synchronized with cps.api.actions.BATCH_MEMBERSHIP_LIMIT. The
-    // server still validates the request and returns a structured
-    // batch_too_large error, which settleByBatch preserves for the UI.
-    mutationFn: (ids: number[]) => settleByBatch(ids, 200, async (bookIds) => {
-      const result = await apiPost<{
-        succeeded_ids: number[];
-        failed_ids: number[];
-        results: Array<{
-          book_id: number;
-          status: 'succeeded' | 'failed';
-          error?: { code?: unknown; message?: unknown };
-        }>;
-      }>(
-        '/api/v1/books/my-library/batch',
-        { operation: 'remove', book_ids: bookIds },
-      );
-      const failureDetails: BulkFailureDetail[] = result.results.flatMap((item) => {
-        if (item.status !== 'failed' || typeof item.error?.message !== 'string') return [];
-        return [{
-          id: item.book_id,
-          ...(typeof item.error.code === 'string' ? { code: item.error.code } : {}),
-          message: item.error.message,
-        }];
-      });
-      return {
-        succeededIds: result.succeeded_ids,
-        failedIds: result.failed_ids,
-        failureDetails,
-      };
-    }),
-    // A lost response can hide a committed removal. Refresh even when all
-    // outcomes are unknown; the result still preserves failed selection IDs.
+    mutationFn: (ids: number[]) => changeMyLibrary('remove', ids),
+    onSuccess: () => refreshLibraryViews(qc),
+  });
+  const addToMyLibrary = useMutation({
+    mutationFn: (ids: number[]) => changeMyLibrary('add', ids),
     onSuccess: () => refreshLibraryViews(qc),
   });
   // Bulk metadata: apply the same partial field set and explicit relationship
@@ -1458,7 +1465,7 @@ export function useBulkActions() {
       }),
     onSuccess: refresh,
   });
-  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, setMetadata };
+  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
 }
 
 /** Merge books: the first id is the target (kept); the rest are merged into it

@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { Check, X, BookCopy, BookMinus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon } from 'lucide-react';
+import { Check, X, BookCopy, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon } from 'lucide-react';
 import {
   useActiveDeliveryDevices, useBulkActions, useShelves, useMe, useMergeBooks, useSendBooksToDevice,
 } from '../lib/queries';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { MetadataTypeahead } from './MetadataTypeahead';
 import { Spinner } from './Spinner';
 import { useShelfDrag } from './ShelfDrag';
 import { ApiError, type DeliveryDevice, type MetadataListMode, type MetadataUpdate } from '../lib/api';
@@ -25,7 +26,7 @@ import styles from './BulkBar.module.css';
 interface BulkBarProps {
   ids: number[];
   /** The books the page has loaded, so a failure can name the book. */
-  books: readonly { id: number; title: string }[];
+  books: readonly { id: number; title: string; in_my_library?: boolean }[];
   personalLibrary: boolean;
   onClear: () => void;
   /** Keep only failed ids selected so invoking the same action retries them. */
@@ -138,7 +139,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const announce = useAnnouncer();
   const me = useMe().data;
   const [location, navigate] = useLocation();
-  const { markRead, addToShelf, deleteBooks, removeFromMyLibrary, setMetadata } = useBulkActions();
+  const { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata } = useBulkActions();
   const mergeBooks = useMergeBooks();
   const sendBooks = useSendBooksToDevice();
   const canSend = !!me?.role?.download && !me.role.anonymous;
@@ -152,7 +153,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const editableShelves = (shelvesData?.items ?? []).filter((s) => canEditShelf(me, s));
   const shelfDrag = useShelfDrag();
   const busy = !!shelfDrag?.busy || markRead.isPending || addToShelf.isPending || deleteBooks.isPending
-    || removeFromMyLibrary.isPending
+    || removeFromMyLibrary.isPending || addToMyLibrary.isPending
     || setMetadata.isPending || mergeBooks.isPending || sendBooks.isPending;
   const actionsBusy = busy || actionsDisabled;
   useEffect(() => {
@@ -160,6 +161,12 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   }, [busy, onBusyChange]);
   useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
   const count = ids.length;
+  // Whole-archive views say per book whether it is in the user's library. One
+  // chosen book outside it, or one never loaded ("select all"), makes this a
+  // selection to add: the reading actions only work on books in the library.
+  const ownership = new Map(books.map((book) => [book.id, book.in_my_library]));
+  const wholeArchive = books.some((book) => book.in_my_library !== undefined);
+  const canAdd = personalLibrary && wholeArchive && ids.some((id) => ownership.get(id) !== true);
 
   const reportAccounting = (
     result: BulkActionResult,
@@ -262,6 +269,18 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
       },
     });
   };
+
+  const onAddToMyLibrary = () => addToMyLibrary.mutate(ids, {
+    onSuccess: (result) => {
+      const succeeded = result.succeededIds.length;
+      const failed = result.failedIds.length;
+      reportAccounting(result, failed
+        ? t('{succeeded} book(s) added to your library; {failed} failed.', { succeeded, failed })
+        : t('{n} book(s) added to your library.', { n: succeeded }));
+      if (succeeded) onChanged?.(result.succeededIds);
+      if (!failed) onClear();
+    },
+  });
 
   const doMarkRead = (read: boolean) =>
     markRead.mutate({ ids, read }, {
@@ -386,18 +405,18 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
               : t("Every filled field will replace each book's existing values.")}
         </p>
         <div className={styles.metaGrid}>
-          <input placeholder={t('Authors (separate with &)')} aria-label={t('Authors (separate with &)')} value={meta.authors}
-            onChange={(e) => setMeta({ ...meta, authors: e.target.value })} />
+          <MetadataTypeahead field="authors" multi sep=" & " placeholder={t('Authors (separate with &)')} aria-label={t('Authors (separate with &)')}
+            value={meta.authors} onChange={(authors) => setMeta((current) => ({ ...current, authors }))} />
           {listMode !== 'remove' && (
-            <input placeholder={t('Series')} aria-label={t('Series')} value={meta.series}
-              onChange={(e) => setMeta({ ...meta, series: e.target.value })} />
+            <MetadataTypeahead field="series" multi={false} placeholder={t('Series')} aria-label={t('Series')}
+            value={meta.series} onChange={(series) => setMeta((current) => ({ ...current, series }))} />
           )}
-          <input placeholder={t('Tags (comma separated)')} aria-label={t('Tags (comma separated)')} value={meta.tags}
-            onChange={(e) => setMeta({ ...meta, tags: e.target.value })} />
-          <input placeholder={t('Publishers (comma separated)')} aria-label={t('Publishers (comma separated)')} value={meta.publishers}
-            onChange={(e) => setMeta({ ...meta, publishers: e.target.value })} />
-          <input placeholder={t('Languages (comma separated)')} aria-label={t('Languages (comma separated)')} value={meta.languages}
-            onChange={(e) => setMeta({ ...meta, languages: e.target.value })} />
+          <MetadataTypeahead field="tags" multi placeholder={t('Tags (comma separated)')} aria-label={t('Tags (comma separated)')}
+            value={meta.tags} onChange={(tags) => setMeta((current) => ({ ...current, tags }))} />
+          <MetadataTypeahead field="publishers" multi placeholder={t('Publishers (comma separated)')} aria-label={t('Publishers (comma separated)')}
+            value={meta.publishers} onChange={(publishers) => setMeta((current) => ({ ...current, publishers }))} />
+          <MetadataTypeahead field="languages" multi placeholder={t('Languages (comma separated)')} aria-label={t('Languages (comma separated)')}
+            value={meta.languages} onChange={(languages) => setMeta((current) => ({ ...current, languages }))} />
         </div>
         <button className={styles.metaApply} onClick={applyMeta} disabled={actionsBusy}>
           {setMetadata.isPending ? t('Applying…') : t('Apply to {n} books', { n: count })}
@@ -405,12 +424,19 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
       </div>
     )}
     <BulkSelectionBar count={count} onClear={onClear} busy={busy}>
-        {personalLibrary && (
+        {canAdd && (
+          <button type="button" className={styles.actionPrimary} disabled={actionsBusy}
+            onClick={onAddToMyLibrary}>
+            <BookPlus size={15} aria-hidden="true" focusable={false} /> {t('Add to my library')}
+          </button>
+        )}
+        {personalLibrary && !canAdd && (
           <button type="button" className={styles.actionPrimary} disabled={actionsBusy}
             onClick={onRemoveFromMyLibrary}>
             <BookMinus size={15} aria-hidden="true" focusable={false} /> {t('Remove from my library')}
           </button>
         )}
+        {!canAdd && <>
         <button className={styles.action} disabled={actionsBusy}
           onClick={() => doMarkRead(true)}>
           <CheckCheck size={15} aria-hidden="true" focusable={false} /> {t('Mark read')}
@@ -437,6 +463,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
             items={devices.map((device) => ({ key: device.public_id, label: device.label }))}
             onPick={(index) => doSend(devices[index])} />
         )}
+        </>}
 
         {canEdit && (
           <button className={styles.action} disabled={actionsBusy} aria-expanded={metaOpen}

@@ -182,6 +182,11 @@
         <label for="config_upload_formats">{{_('Allowed Upload Fileformats')}}</label>
         <input type="text" class="form-control" name="config_upload_formats" id="config_upload_formats" value="{% if config.config_upload_formats != None %}{{ config.config_upload_formats }}{% endif %}" autocomplete="off">
       </div>
+      <div class="form-group">
+        <input type="checkbox" id="config_upload_user_tag" name="config_upload_user_tag" {% if config.config_upload_user_tag %}checked{% endif %}>
+        <label for="config_upload_user_tag">{{_("Tag uploaded books with the uploader's name")}}</label>
+        <p class="help-block">{{_('Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not.')}}</p>
+      </div>
     </div>
     <div class="form-group">
       <label for="config_cover_generator_default_preset">{{_('Default cover design')}}</label>

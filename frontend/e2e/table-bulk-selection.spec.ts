@@ -94,7 +94,7 @@ test('table ranges and complete selection edit beyond loaded rows and retain onl
     expect(data.selectedScopes).toEqual(['new']);
     await expect(page.getByRole('checkbox', { name: /^Select Table selection / })).toHaveCount(3);
     await page.getByRole('button', { name: 'Edit metadata', exact: true }).click();
-    await page.getByRole('textbox', { name: 'Tags (comma separated)', exact: true }).fill('Table changed');
+    await page.getByRole('combobox', { name: 'Tags (comma separated)', exact: true }).fill('Table changed');
     await page.getByRole('button', { name: 'Apply to 6 books', exact: true }).click();
     await expect.poll(() => data.writes.length).toBeGreaterThan(0);
     await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
@@ -110,7 +110,7 @@ test('table ranges and complete selection edit beyond loaded rows and retain onl
     await expect(row(page, IDS[5])).toContainText('Original');
     expect(await row(page, IDS[5]).textContent()).not.toContain('Table changed'); data.acceptLast();
     await page.getByRole('button', { name: 'Edit metadata', exact: true }).click();
-    await expect(page.getByRole('textbox', { name: 'Tags (comma separated)', exact: true })).toHaveValue('Table changed');
+    await expect(page.getByRole('combobox', { name: 'Tags (comma separated)', exact: true })).toHaveValue('Table changed');
     await page.getByRole('button', { name: 'Apply to 1 books', exact: true }).click();
     await expect.poll(() => data.writes.length).toBe(7); expect(data.writes[6].id).toBe(IDS[5]);
     await expect(page.getByRole('region', { name: 'Apply metadata', exact: true })).toHaveCount(0);
@@ -202,12 +202,12 @@ test('live permission revocation closes selected metadata drafts', async ({ page
     await page.goto('/app/table'); await expect(row(page, IDS[0])).toBeVisible();
     await page.getByRole('button', { name: 'Select', exact: true }).click(); await checkbox(page, IDS[0]).check();
     await page.getByRole('button', { name: 'Edit metadata', exact: true }).click();
-    await page.getByRole('textbox', { name: 'Tags (comma separated)', exact: true }).fill('Uncommitted bulk draft');
+    await page.getByRole('combobox', { name: 'Tags (comma separated)', exact: true }).fill('Uncommitted bulk draft');
     data.revokeEdit();
     // Removal refreshes the real me query as well as the library revision.
     await page.getByRole('button', { name: 'Remove from my library', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Tags (comma separated)', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Tags (comma separated)', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Edit title for / })).toHaveCount(0);
     await page.getByRole('button', { name: 'Select', exact: true }).click(); await checkbox(page, IDS[0]).check();
     await expect(page.getByRole('button', { name: 'Edit metadata', exact: true })).toHaveCount(0);

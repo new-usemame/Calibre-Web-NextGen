@@ -39,6 +39,7 @@ export function advancedSearchToQuery(params: AdvancedSearchParams): string {
     out.set('shelf_count_operator', params.shelf_count.operator);
     out.set('shelf_count', String(params.shelf_count.count));
   }
+  if (params.scope) out.set('scope', params.scope);
   for (const key of [...ID_LIST_KEYS, ...FORMAT_LIST_KEYS]) {
     for (const value of params[key] ?? []) out.append(key, String(value));
   }
@@ -54,6 +55,13 @@ export function advancedSearchToQuery(params: AdvancedSearchParams): string {
 export function advancedSearchHref(params: AdvancedSearchParams | null | undefined): string {
   const query = params ? advancedSearchToQuery(params) : '';
   return query ? `/search?${query}` : '/search';
+}
+
+/** Which library the query string searches; undefined is the user's own. On its
+ *  own it is not a criterion: it opens an empty form on that library. */
+export function advancedSearchScope(search: string): AdvancedSearchParams['scope'] {
+  const scope = new URLSearchParams(search).get('scope');
+  return scope === 'global' || scope === 'unowned' ? scope : undefined;
 }
 
 /** Read criteria back from a query string. Returns null when the URL carries
@@ -107,5 +115,7 @@ export function advancedSearchFromQuery(search: string): AdvancedSearchParams | 
     if (value && CUSTOM_KEY_RE.test(key)) custom[key] = value;
   }
   if (Object.keys(custom).length) { params.custom = custom; found = true; }
+  const scope = advancedSearchScope(search);
+  if (scope) params.scope = scope;
   return found ? params : null;
 }

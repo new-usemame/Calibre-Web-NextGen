@@ -218,13 +218,7 @@ def upload():
                 final_path = _get_ingest_path(requested_file, prefix_parts=["new", current_user.id])
                 tmp_path, final_path = _save_to_ingest_atomic_rename(requested_file, final_path)
                 with open(final_path + ".cwa.json", 'w', encoding='utf-8') as mf:
-                    json.dump({"action": "import",
-                               "original_filename": requested_file.filename,
-                               "uploader_user_id": int(current_user.id),
-                               "uploader_personal_library": bool(
-                                   current_user.has_own_library
-                               )},
-                              mf, ensure_ascii=False)
+                    json.dump(_import_manifest(requested_file.filename), mf, ensure_ascii=False)
                 os.replace(tmp_path, final_path)
                 upload_text = N_("Upload done, processing, please wait...")
                 WorkerThread.add(current_user.name, TaskUpload(upload_text, escape(requested_file.filename)))
@@ -594,6 +588,23 @@ def _safe_upload_basename(filename):
     safe_stem = secure_filename(stem) or "book"
     safe_extension = secure_filename(extension)
     return f"{safe_stem}.{safe_extension}" if safe_extension else safe_stem
+
+
+def _import_manifest(original_filename):
+    """The sidecar that tells ingest who sent a browser upload and under what
+    file name. Shared by the classic and the API upload routes."""
+    manifest = {
+        "action": "import",
+        "original_filename": original_filename,
+        "uploader_user_id": int(current_user.id),
+        "uploader_personal_library": bool(current_user.has_own_library),
+    }
+    if getattr(config, "config_upload_user_tag", False) is True:
+        # A comma separates tags everywhere Calibre reads them.
+        name = " ".join(str(current_user.name or "").replace(",", " ").split())
+        if name:
+            manifest["uploader_tag"] = "user/" + name
+    return manifest
 
 
 def _get_ingest_path(uploaded_file, prefix_parts=None):

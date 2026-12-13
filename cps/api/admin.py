@@ -42,7 +42,7 @@ _UI_CONFIG_STR = ("config_calibre_web_title", "config_default_language",
                   "config_opds_filename_template")
 
 _UI_CONFIG_BOOL = ("config_author_sort_as_written", "config_ignore_file_sort",
-                   "config_crosspoint_pictures")
+                   "config_crosspoint_pictures", "config_upload_user_tag")
 
 # SPA role key -> the User.role bitmask bit. ROLE_ANONYMOUS is intentionally
 # excluded — it's not an admin-assignable permission.
@@ -305,6 +305,7 @@ def _ui_config_payload():
         "config_server_announcement": config.config_server_announcement or "",
         "config_kindle_usb_enabled": bool(getattr(config, "config_kindle_usb_enabled", False)),
         "config_crosspoint_pictures": bool(getattr(config, "config_crosspoint_pictures", True)),
+        "config_upload_user_tag": bool(getattr(config, "config_upload_user_tag", False)),
         "config_opds_filename_template": getattr(config, "config_opds_filename_template", "") or "",
         # Shared with the account form so the two settings pages can never
         # disagree about these options again (#886).

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advancedSearchFromQuery, advancedSearchToQuery } from '../src/lib/advancedSearchUrl.ts';
+import { advancedSearchFromQuery, advancedSearchScope, advancedSearchToQuery } from '../src/lib/advancedSearchUrl.ts';
 
 /* #2211: the submitted advanced search is carried in the URL so it survives
  * opening a result and coming back, and a reload. The URL is now the only
@@ -89,4 +89,12 @@ test('exact reading statuses survive a bookmarked search and a remount', () => {
     assert.deepEqual(advancedSearchFromQuery(query), params);
     assert.equal(new URLSearchParams(query).get('read_status'), status);
   }
+});
+
+test('the searched library survives the round trip, and alone only opens the form on it', () => {
+  const params = { title: 'biology', scope: 'unowned' as const };
+  assert.deepEqual(advancedSearchFromQuery(advancedSearchToQuery(params)), params);
+  assert.equal(advancedSearchFromQuery('?scope=global'), null);
+  assert.equal(advancedSearchScope('?scope=global'), 'global');
+  assert.equal(advancedSearchScope('?scope=everything'), undefined);
 });

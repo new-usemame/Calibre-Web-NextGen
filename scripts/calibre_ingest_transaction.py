@@ -15,6 +15,7 @@ callers preserve the prior file separately for that reason.
 """
 
 import argparse
+import gc
 import hashlib
 import json
 import os
@@ -745,6 +746,23 @@ def add_acquisition(cache, metadata, extension, path, source_digest):
     cache.dump_metadata(book_ids=book_ids)
     return result
 
+def open_library(path):
+    """Open the library with cyclic garbage collection paused.
+
+    Opening loads every book's fields into memory. None of it is garbage, yet
+    the collector walks all of it again and again as it grows, which was a
+    quarter of the open on a 270,000-book library (#2907).
+    """
+    paused = gc.isenabled()
+    gc.disable()
+    try:
+        return LibraryDatabase(path)
+    finally:
+        if paused:
+            gc.freeze()
+            gc.enable()
+
+
 def run(args):
     imported_digest = content_digest(args.path)
     if args.expected_import_sha256 and imported_digest != args.expected_import_sha256:
@@ -758,7 +776,7 @@ def run(args):
         os.environ["CALIBRE_OVERRIDE_DATABASE_PATH"] = args.database_path
     database = None
     try:
-        database = LibraryDatabase(args.library_path)
+        database = open_library(args.library_path)
         cache = database.new_api
         acquisition = getattr(args, "acquisition", False)
         if args.action == "apply-folder-labels":
@@ -846,6 +864,17 @@ def run(args):
                 folder_labels = overrides.get("ingest_folder_labels")
                 validated_folder_labels = validate_folder_label_operation(cache, folder_labels)
                 existing = marker_book_ids(cache, source_digest)
+                if args.action == "import-unless-replacing" and not existing:
+                    formats = identical_format_paths(cache, metadata, extension)
+                    if formats:
+                        # Nothing has been written yet. The caller validates the
+                        # new file and keeps a copy of the old one first.
+                        return {
+                            "status": "inspect",
+                            "imported_sha256": imported_digest,
+                            "source_sha256": source_digest,
+                            "formats": formats,
+                        }
                 if existing:
                     result = {"status": "already_imported", "book_ids": sorted(existing)}
                 else:
@@ -877,7 +906,9 @@ def run(args):
 def parse_args(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--action", choices=("inspect", "import", "apply-folder-labels"), default="import"
+        "--action",
+        choices=("inspect", "import", "import-unless-replacing", "apply-folder-labels"),
+        default="import",
     )
     parser.add_argument("--library-path", required=True)
     parser.add_argument("--database-path")

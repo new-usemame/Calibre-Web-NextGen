@@ -1655,13 +1655,16 @@ class CalibreDB:
             # (ingest_processor, cover_enforcer, kindle_epub_fixer) historically
             # fire on every ingest. The table is small and empty when sync is
             # off; the writers themselves are gated separately. See fork #219.
+            # A library shared with other programs (NETWORK_SHARE_MODE,
+            # DESKTOP_COMPAT_MODE) gets no table it didn't ask for, so there it
+            # waits for KOReader sync, which cannot match a push to a book
+            # without it (#3125).
             from .progress_syncing.models import ensure_calibre_db_tables
-            if (
-                db_writable
-                and not nsm
-                and not desktop_compat
-            ):
+            from .progress_syncing.settings import is_koreader_sync_enabled
+            shared_library = nsm or desktop_compat
+            if db_writable and (not shared_library or is_koreader_sync_enabled()):
                 ensure_calibre_db_tables(conn)
+            if db_writable and not shared_library:
                 try:
                     BookMetadataEdit.__table__.create(conn, checkfirst=True)
                     conn.commit()

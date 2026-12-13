@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
 """New books join My Library by themselves for an account that asks for it (#2791)."""
+import inspect
+
 import pytest
 
-from cps import constants, ub, user_library
+from cps import admin, constants, ub, user_library
 from cps.unicode_collation import unicode_sort_key
 from tests.unit.koreader_library_world import LibraryWorld
 
@@ -118,9 +120,52 @@ def test_an_account_an_administrator_manages_cannot_turn_it_on(world):
     assert chosen(world) == {2}
 
 
-def test_taking_away_the_browse_role_ends_the_accounts_own_choice(world):
+def classic_form(world, monkeypatch, **form):
+    """Save the classic user page, with the boxes it would have posted."""
+    for name, value in {"get_sidebar_config": lambda: ([], None), "save_cc_visibility": lambda *_: None,
+                        "get_custom_column_visibility_options": lambda _u: []}.items():
+        monkeypatch.setattr(admin, name, value)
+    form = {"library_mode": "personal_library", "library_auto_add_present": "1", "kindle_mail": "",
+            "email": "ada@example.invalid", **form}
+    with world.app.test_request_context("/admin/user/1", method="POST", data=form):
+        admin._handle_edit_user(form, world.reader, [], [], False)
+
+
+def classic_table(world, monkeypatch):
+    with world.app.test_request_context("/ajax/editlistusers/role", method="POST", data={
+            "pk": world.reader.id, "field_index": constants.ROLE_BROWSE_GLOBAL, "value": "false"}):
+        inspect.unwrap(admin.edit_list_user)("role")
+
+
+def is_on(world):
+    world.session.expire_all()
+    return user_library.auto_adds_new_books(world.reader)
+
+
+@pytest.mark.parametrize("take_away", [
+    lambda world, _m: admin_change(world, roles={"browse_global": False}),
+    classic_table,
+    lambda world, m: classic_form(world, m, library_auto_add="on"),
+], ids=["new interface", "classic table", "classic form"])
+def test_taking_away_the_browse_role_ends_the_accounts_own_choice(world, monkeypatch, take_away):
+    user_library.add_book(world.reader, 1)  # an account without the role may not have an empty library
     choose(world, True)
-    assert admin_change(world, roles={"browse_global": False}).json["auto_add_new_books"] is False
+    assert is_on(world)
+    take_away(world, monkeypatch)
+    assert not world.reader.role_browse_global()
+    assert not is_on(world)
+
+
+def test_the_classic_form_turns_it_on_and_off(world, monkeypatch):
+    user_library.add_book(world.reader, 1)
+    classic_form(world, monkeypatch, browse_global_role="on", library_auto_add="on")
+    assert is_on(world)
+    classic_form(world, monkeypatch, browse_global_role="on")
+    assert not is_on(world)
+    # An administrator may still choose it for an account they manage.
+    classic_form(world, monkeypatch)
+    classic_form(world, monkeypatch, library_auto_add="on")
+    assert is_on(world)
 
 
 @pytest.mark.parametrize("value", ["yes", 1])

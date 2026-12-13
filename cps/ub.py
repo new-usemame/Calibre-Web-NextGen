@@ -380,6 +380,15 @@ class User(UserBase, Base):
     ui_font_body = Column(String, default="")
     ui_font_display = Column(String, default="")
 
+    @validates("role")
+    def _end_auto_add_with_browse_role(self, _key, role):
+        """Without the browse role an administrator decides what this account
+        gets, so a choice made earlier must not keep bringing in every new book
+        (#2791). Here because the role is set in many places."""
+        if (self.role or 0) & ~(role or 0) & constants.ROLE_BROWSE_GLOBAL:
+            self.library_auto_add_after = None
+        return role
+
     @validates("email")
     def _blank_email_is_null(self, _key, value):
         """Keep "no email" as NULL so any number of accounts can omit it (#2153)."""

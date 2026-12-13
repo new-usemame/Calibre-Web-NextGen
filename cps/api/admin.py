@@ -621,11 +621,6 @@ def admin_update_user(user_id):
         losing_admin = (user.role & constants.ROLE_ADMIN) and not (new_role & constants.ROLE_ADMIN)
         if losing_admin and _other_admin_count(user.id) == 0:
             return _err("conflict", "Can't remove admin from the last administrator", 400)
-        if (auto_add is None and user.role & constants.ROLE_BROWSE_GLOBAL
-                and not new_role & constants.ROLE_BROWSE_GLOBAL):
-            # From here on an administrator decides what this account gets, so a
-            # choice it made for itself must not keep bringing in every new book.
-            auto_add = False
         user.role = new_role
         if "share_shelfs" in data["roles"]:
             user.share_shelfs = bool(data["roles"]["share_shelfs"])

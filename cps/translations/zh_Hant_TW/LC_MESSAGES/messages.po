@@ -7033,6 +7033,10 @@ msgid "Drawing the cover…"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Drop books to upload"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
 msgstr "將檔案拖放至此處，或點擊選擇"
 

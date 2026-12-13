@@ -7453,6 +7453,10 @@ msgid "Drawing the cover…"
 msgstr "A borító rajzolása…"
 
 #: cps/spa_strings.py
+msgid "Drop books to upload"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
 msgstr "Húzd ide a fájlokat, vagy kattints a kiválasztáshoz"
 

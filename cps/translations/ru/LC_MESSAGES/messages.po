@@ -7414,6 +7414,10 @@ msgid "Drawing the cover…"
 msgstr "Отрисовка обложки…"
 
 #: cps/spa_strings.py
+msgid "Drop books to upload"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
 msgstr "Перетащите файлы сюда или нажмите, чтобы выбрать"
 

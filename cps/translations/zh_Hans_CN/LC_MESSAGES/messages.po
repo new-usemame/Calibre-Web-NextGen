@@ -7135,6 +7135,10 @@ msgid "Drawing the cover…"
 msgstr "正在绘制封面…"
 
 #: cps/spa_strings.py
+msgid "Drop books to upload"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
 msgstr "将文件拖放至此处，或点击选择"
 

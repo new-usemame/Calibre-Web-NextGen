@@ -7419,6 +7419,7 @@ msgstr "Sleep naar een plank of kies een plank"
 msgid "Drawing the cover…"
 msgstr "De omslag wordt getekend…"
 
+#: cps/spa_strings.py
 msgid "Drop books to upload"
 msgstr "Zet de boeken hier neer om ze te uploaden"
 

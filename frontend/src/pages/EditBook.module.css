@@ -327,6 +327,8 @@
 .metaTitle { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
 .metaAuthors { color: var(--text-muted); font-size: var(--fs-xs); }
 .metaSource { color: var(--text-muted); font-size: var(--fs-xs); text-transform: uppercase; opacity: 0.7; }
+.metaCoverSize { color: var(--text-muted); font-size: var(--fs-xs); }
+.metaLowRes { color: var(--danger-text); }
 
 /* A metadata review walks a selection of books (#2382). */
 .reviewBar {

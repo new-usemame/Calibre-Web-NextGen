@@ -177,13 +177,14 @@ test('a book card sends its book without opening it', async ({ page }) => {
     results: [{ book_id: 25301, status: 'succeeded', state: 'queued' }],
   } }));
 
-  await page.getByRole('button', { name: 'Actions for First to send' }).click();
+  // Discover may show the same book above the grid.
+  await page.getByRole('button', { name: 'Actions for First to send' }).last().click();
   await page.getByRole('button', { name: 'Send to Reader A' }).click();
 
   await expect(page.getByTestId('notice')).toContainText('1 book(s) will download to Reader A');
   await expect(page).toHaveURL(/\/app\/?$/);
 
   // The message belongs to this page.
-  await page.getByRole('link', { name: 'Open details for First to send' }).click();
+  await page.getByRole('link', { name: 'Open details for First to send' }).last().click();
   await expect(page.getByTestId('notice')).toHaveCount(0);
 });

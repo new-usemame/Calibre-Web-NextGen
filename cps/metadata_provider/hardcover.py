@@ -144,6 +144,7 @@ def normalize_isbn(value) -> str:
 class Hardcover(Metadata):
     __name__ = "Hardcover"
     __id__ = "hardcover"
+    SUPPORTS_ISBN_QUERY = True
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
     DESCRIPTION = "Hardcover"
     META_URL = "https://hardcover.app/"
@@ -204,6 +205,8 @@ class Hardcover(Metadata):
             log.warning("Hardcover token missing; set a user token or global token to enable results.")
             return []
 
+        # Hardcover's book search covers ISBNs, but not with a prefix.
+        query = self.isbn_lookup(query) or query
         edition_search = query.split(":")[0] == "hardcover-id"
         payload = {
             "query": Hardcover.EDITION_QUERY if edition_search else Hardcover.SEARCH_QUERY,

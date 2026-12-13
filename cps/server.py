@@ -283,6 +283,15 @@ class WebServer(object):
         # prevent irritating log of pending tasks message from asyncio
         logger.get('asyncio').setLevel(logger.logging.CRITICAL)
 
+        # Close the library while this process still holds the file it opened,
+        # so a metadata.db that a sync tool replaced is not overwritten by our
+        # write-ahead log on the next start (CalibreDB._empty_catalog_wal).
+        try:
+            from . import calibre_db
+            calibre_db.dispose()
+        except Exception as ex:
+            log.debug("Closing the library before exit failed: %s", ex)
+
         if not self.restart:
             log.info("Performing shutdown of Calibre-Web NextGen")
             return True

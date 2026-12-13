@@ -236,14 +236,13 @@ def test_web_cancel_waits_for_the_script_and_leaves_its_lock(tmp_path, monkeypat
     It must not delete the lock, clean up under a run that is still stopping, or touch
     the shared conversion dir, where an ingest may be converting a book.
     """
-    from cps import cwa_functions
-    import queue as queue_module
+    from cps import constants
+    from cps.services import library_jobs
 
-    monkeypatch.setattr(cwa_functions.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(constants, "CONFIG_DIR", str(tmp_path))
     log_path = tmp_path / "convert-library.log"
     log_path.write_text("")
-    monkeypatch.setattr(cwa_functions, "_service_log_path", lambda name: str(log_path))
-    monkeypatch.setattr(cwa_functions, "archive_run_log", lambda path: None)
+    monkeypatch.setattr(library_jobs, "archive_run_log", lambda path: None)
     config = tmp_path / "config"
     shared = config / ".cwa_conversion_tmp"
     shared.mkdir(parents=True)
@@ -251,7 +250,7 @@ def test_web_cancel_waits_for_the_script_and_leaves_its_lock(tmp_path, monkeypat
     ingest_book.write_text("x")
     newer_run = shared / (convert_library.PRIVATE_TMP_PREFIX + "99999999_newer")
     newer_run.mkdir()
-    monkeypatch.setattr(cwa_functions, "get_tmp_conversion_dir", lambda: str(shared) + "/")
+    monkeypatch.setattr(library_jobs, "tmp_conversion_dir", lambda: str(shared) + "/")
 
     # Stands in for the script: it works in its own dir, and on SIGTERM it finishes
     # its step there, then exits. If Cancel cleaned up first, the write fails.
@@ -270,10 +269,7 @@ def test_web_cancel_waits_for_the_script_and_leaves_its_lock(tmp_path, monkeypat
         assert script.stdout.readline().strip() == "ready"
         lock = tmp_path / "convert_library.lock"
         lock.write_text(str(script.pid))
-        (tmp_path / ".kill_convert_library_trigger").write_text("")
-        q = queue_module.Queue()
-        q.put(script)
-        cwa_functions.kill_convert_library(q)
+        library_jobs.convert_library._cancel(script)
         assert script.returncode == 143, "Cancel removed the working dir while the run was still stopping"
         assert ingest_book.exists(), "Cancel deleted a book an ingest was converting"
         assert not list(shared.glob(f"{convert_library.PRIVATE_TMP_PREFIX}{script.pid}_*")), \

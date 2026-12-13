@@ -138,11 +138,47 @@ def test_charset_update_preserves_existing_meta_structure(fixer_module, tag):
     assert output == source.replace("latin-1", "utf-8")
 
 
-def test_missing_charset_insert_remains_xml(fixer_module):
-    source = '<html><head><title>Keep</title></head><body>text</body></html>'
-    output = fixer_module.EPUBFixer()._update_html_charset(source, "utf-8")
-    assert '<meta charset="utf-8"/>' in output
+DOCTYPE_11 = ('<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" '
+              '"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">\n')
+XML_UTF8 = '<?xml version="1.0" encoding="utf-8"?>\n'
+CONTENT_FIRST = '<meta content="text/html; charset=%s" http-equiv="Content-Type"/>'
+ADDED = '<meta charset="utf-8"/>'  # what earlier versions wrote into .html chapters
+
+
+def _chapter(head="<head><title>Caf\u00e9</title></head>"):
+    return f'<html xmlns="http://www.w3.org/1999/xhtml">{head}<body><p>caf\u00e9</p></body></html>'
+
+
+@pytest.mark.parametrize("source,encoding,expected", [
+    # Named in a Content-Type tag whose attributes come in the less usual order.
+    (DOCTYPE_11 + _chapter("<head>" + CONTENT_FIRST % "utf-8" + "<title>x</title></head>"), "utf-8", None),
+    (_chapter("<head>" + CONTENT_FIRST % "iso-8859-1" + "<title>x</title></head>"), "iso-8859-1",
+     _chapter("<head>" + CONTENT_FIRST % "utf-8" + "<title>x</title></head>")),
+    # Named only in the XML declaration.
+    (XML_UTF8 + DOCTYPE_11 + _chapter(), "utf-8", None),
+    # Named nowhere, with and without a head.
+    (DOCTYPE_11 + _chapter(), "utf-8", XML_UTF8 + DOCTYPE_11 + _chapter()),
+    (DOCTYPE_11 + _chapter(""), "utf-8", XML_UTF8 + DOCTYPE_11 + _chapter("")),
+    # Chapters an earlier version of the fixer already damaged.
+    (ADDED + "\n" + XML_UTF8 + _chapter(""), "utf-8", XML_UTF8 + _chapter("")),
+    (ADDED + "\n" + _chapter(""), "utf-8", XML_UTF8 + _chapter("")),
+    (_chapter("<head>\n    " + ADDED + CONTENT_FIRST % "utf-8" + "<title>x</title></head>"), "utf-8",
+     _chapter("<head>" + CONTENT_FIRST % "utf-8" + "<title>x</title></head>")),
+    # An EPUB 3 chapter's own charset tag stays.
+    (_chapter("<head>\n    " + ADDED + "<title>x</title></head>"), "utf-8", None),
+])
+def test_html_chapter_stays_valid_in_epub2(fixer_module, tmp_path, source, encoding, expected):
+    """#3018: a .html chapter got <meta charset>, which EPUB 2 does not allow,
+    and without a head it landed in front of the document."""
+    book = build_epub(tmp_path / "book.epub")
+    payload = epub_payload(book)
+    payload["OEBPS/chapter.html"] = source.encode(encoding)
+    replace_payload(book, payload)
+    fixer_module.EPUBFixer().process(str(book))
+    output = epub_payload(book)["OEBPS/chapter.html"]
+    assert output.decode("utf-8") == (expected or source)
     minidom.parseString(output)
+    assert fixer_module.EPUBFixer().process(str(book)) == []
 
 
 def test_clean_bom_document_is_not_given_a_second_xml_declaration(fixer_module, tmp_path):

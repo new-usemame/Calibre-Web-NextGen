@@ -111,6 +111,7 @@
 .count {
   color: var(--text-muted);
   font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 
 .grid {

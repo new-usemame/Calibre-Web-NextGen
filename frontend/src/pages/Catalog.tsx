@@ -7,7 +7,7 @@ import { ChevronLeft, SlidersHorizontal, ListChecks, Settings, RefreshCw, Upload
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { BookCard } from '../components/BookCard';
 import { BookCover } from '../components/BookCover';
-import { BookListExport } from '../components/BookListExport';
+import { BookListExport, BookListExportMenu, type BookExportSource } from '../components/BookListExport';
 import { BulkBar } from '../components/BulkBar';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
@@ -1025,7 +1025,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const countLabel = total > 0
     ? search && !filtered
       ? t('{count} results for "{query}"', { count: total, query: search })
-      : t('{count} books', { count: total })
+      : total === 1 ? t('{count} book', { count: total }) : t('{count} books', { count: total })
     : '';
 
   const removeBook = (book: Book) => {
@@ -1057,8 +1057,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     });
   };
 
-  const showExport = view !== 'discover' && view !== 'hot';
-  const bookListExport = <BookListExport onPendingChange={hideLibraryControls ? undefined : setExportPending} disabled={isLoading || isPlaceholderData || !!error} source={filterActive
+  const fixedOrder = view === 'discover' || view === 'hot';
+  const showExport = !fixedOrder;
+  const exportDisabled = isLoading || isPlaceholderData || !!error;
+  const exportSource: BookExportSource = filterActive
           ? { source: 'advanced', params: { ...advParams } }
           : { source: 'catalog', params: {
               sort,
@@ -1069,7 +1071,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               ...(entityKind && entityId !== undefined && entityId !== '' ? {
                 [entityKind === 'rating' && me && !me.role.anonymous ? 'personal_rating' : entityKind]: String(entityId),
               } : {}),
-            } }} />;
+            } };
   return (
     <main ref={setCatalogNode} className={`${styles.container} ${selecting && selected.size > 0 ? styles.containerBulkActive : ''}`} data-testid="catalog-page">
       {tagPath !== undefined && <Link href="/tags" className={styles.back}>
@@ -1185,10 +1187,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
       {/* Toolbar */}
       <div className={styles.toolbar}>
-        {/* #2475: the library landing keeps Export in View settings; filtered
-            views have no gear, so it stays in the toolbar there. */}
-        {showExport && hideLibraryControls && bookListExport}
-
         {/* #1288: Upload is a library-wide ACTION, not one of the view-scoped
             controls hideLibraryControls exists to hide (search box, Advanced,
             read-status filter). Gating it there made it vanish on every entity
@@ -1225,18 +1223,22 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         </div>
         )}
 
-        <select
-          className={styles.sortSelect}
-          value={sort}
-          onChange={(e) => chooseSort(e.target.value)}
-          aria-label={t('Sort order')}
-        >
-          {activeSortOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {t(opt.label)}
-            </option>
-          ))}
-        </select>
+        {/* Hot is ordered by downloads and Discover is a random sample; the
+            server ignores a sort there, so a sort box would do nothing. */}
+        {!fixedOrder && (
+          <select
+            className={styles.sortSelect}
+            value={sort}
+            onChange={(e) => chooseSort(e.target.value)}
+            aria-label={t('Sort order')}
+          >
+            {activeSortOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.label)}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button
           type="button"
@@ -1374,7 +1376,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                     <span>{t('Show shelf drag handles')}</span>
                   </label>
                 )}
-                {showExport && !me?.role?.anonymous && <div className={styles.settingsExport}>{bookListExport}</div>}
+                {showExport && !me?.role?.anonymous && <div className={styles.settingsExport}>
+                  <BookListExport onPendingChange={setExportPending} disabled={exportDisabled} source={exportSource} />
+                </div>}
                 {customColumnDefinitions.length > 0 && (
                   <fieldset className={styles.densityField}>
                     <legend>{t('Custom fields on book cards')}</legend>
@@ -1431,6 +1435,12 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               </div>
             )}
           </div>
+        )}
+
+        {/* #2475: the library landing keeps Export in View settings; filtered
+            views have no gear, so it closes their toolbar. */}
+        {showExport && hideLibraryControls && total > 0 && (
+          <BookListExportMenu disabled={exportDisabled} source={exportSource} />
         )}
       </div>
       {selectAllError && <p className={styles.refreshStatusError}>{selectAllError}</p>}

@@ -50,7 +50,7 @@ from urllib.parse import quote
 from ...services import SyncToken as SyncToken, hardcover
 from ...services import (device_capabilities, device_delivery,
                          device_reading_position as device_positions)
-from ...services.place_arbiter import Report, report_wins
+from ...services.place_arbiter import Report, effective_observation_time, report_wins
 from ...services.share_place import gates_enforced
 from ...kobo import push_reading_state_to_hardcover
 
@@ -92,6 +92,9 @@ MAX_DOCUMENT_LENGTH = 255  # Maximum document identifier length
 MAX_PROGRESS_LENGTH = 255  # Maximum progress string length
 MAX_DEVICE_LENGTH = 100    # Maximum device name length
 MAX_DEVICE_ID_LENGTH = 100 # Maximum device ID length
+# The KOReader plugin reports a failed sync after two silent seconds, so a push
+# waits this long at most for its exact Kobo place.
+SPAN_WAIT_SECONDS = 1
 MAX_INVENTORY_BYTES = 2 * 1024 * 1024
 MAX_INVENTORY_ITEMS = 5000
 INVENTORY_CHECKSUM_BATCH = 500  # Below SQLite's legacy 999 bind parameter limit.
@@ -810,7 +813,7 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
                             source_document=None, source_progress=None,
                             web_report=False, source_cfi=None, source_format="epub",
                             report_received_at=None, web_status_accepted=True,
-                            unidentified_place=False):
+                            unidentified_place=False, converted_koreader_span=(None, None)):
     """
     Update the user's ReadBook status based on reading progress percentage.
 
@@ -890,12 +893,12 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
     # savepoint/transaction boundary; position acceptance itself is SQL-only.
     ub.session.flush()
     if shared_accepted:
-        from ...services.kobo_place_gate import write_shared_bookmark, koreader_span
+        from ...services.kobo_place_gate import write_shared_bookmark
         if web_report:
             from ...services.reading_position import web_span
             location, identity = web_span(book_id, source_cfi, source_format)
         else:
-            location, identity = koreader_span(book_id, source_document, source_progress)
+            location, identity = converted_koreader_span
         outcome = write_shared_bookmark(
             bookmark.id, client_at=client_at, progress_percent=percentage,
             location=location, location_supplied=web_report or location is not None,
@@ -926,6 +929,7 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
             location_value=(location or {}).get("Value"),
             location_supplied=location is not None,
             converted_span_identity=identity if location is not None else None,
+            received_at=report_received_at if unidentified_place else None,
             clock_accepts=False,
             session=ub.session,
         )
@@ -1425,6 +1429,7 @@ def get_progress(document: str):
             "device": "KOReader",
             "device_id": "device123",
             "timestamp": 1699564800,
+            "observed_timestamp": 1699564700,  # Optional: shared place for an identified device
             "calibre_book_id": 42,  # Optional: if matched
             "calibre_book_title": "Book Title",  # Optional
             "calibre_book_format": "EPUB",  # Optional
@@ -1539,6 +1544,9 @@ def get_progress(document: str):
             # would serve every position hours in the future.
             "timestamp": int(_aware_datetime(progress_record.timestamp).timestamp())
         }
+        if identified and book_id and not own_served:
+            observation = effective_observation_time(kosync_place.shared_report(progress_record))
+            response_updates["observed_timestamp"] = int(observation.timestamp())
 
         response_data = {**response_data, **response_updates}
         if (book_id and POSITION_KIND_ANCHOR in _advertised_position_kinds()
@@ -2499,6 +2507,19 @@ def export_progress():
         return handle_sync_error(KOSyncError(ERROR_INTERNAL, "Internal server error"))
 
 
+def _removed_progress_device(user_id, device_public_id):
+    log.warning(
+        "Progress report refused: device %s of user %s was removed "
+        "from the account, so it no longer syncs",
+        device_public_id, user_id,
+    )
+    ub.session.rollback()
+    return jsonify({
+        "error": "device_inactive",
+        "message": "This device was removed from the account, so it no longer syncs",
+    }), 409
+
+
 @csrf.exempt
 @kosync.route("/kosync/syncs/progress", methods=["PUT"])
 def update_progress():
@@ -2631,16 +2652,7 @@ def update_progress():
         from ...services import kosync_place
         target, identified, raw_id = kosync_place.request_device(user.id, data, observe=True)
         if target is not None and not target.active:
-            log.warning(
-                "Progress report refused: device %s of user %s was removed "
-                "from the account, so it no longer syncs",
-                target.public_id, user.id,
-            )
-            ub.session.rollback()
-            return jsonify({
-                "error": "device_inactive",
-                "message": "This device was removed from the account, so it no longer syncs",
-            }), 409
+            return _removed_progress_device(user.id, target.public_id)
 
         timestamp = datetime.now(timezone.utc)
         received_at = timestamp
@@ -2689,6 +2701,27 @@ def update_progress():
         # Unmatched documents cannot have a book journal. They and failed or
         # capped registrations retain the legacy shared path.
         gated = gates_enforced(user.id) and identified and bool(book_id)
+        converted_span = (None, None)
+        if gated and target.share_place:
+            from ...services import kobo_first_offer
+            from ...services.kobo_place_gate import koreader_span
+
+            # Span conversion yields while reading the book files. Finish it
+            # before writing through the session shared by request greenlets.
+            # Clock arbitration below still decides which report is saved.
+            device_public_id = target.public_id
+            try:
+                converted_span = koreader_span(
+                    book_id, journal_document, journal_progress, wait=SPAN_WAIT_SECONDS)
+            except TimeoutError:
+                kobo_first_offer.finish_later(user.id, book_id)
+            except Exception:
+                log.warning("Could not convert KOReader place for book %s", book_id, exc_info=True)
+            # A device can be removed or switch sharing off during the read.
+            target = ub.session.get(ub.Device, internal_device_id, populate_existing=True)
+            if target is None or not target.active:
+                return _removed_progress_device(user.id, device_public_id)
+
         private = gated and not target.share_place
         canonical_document = str(book_id or document)
         proposed_percentage = percentage_float
@@ -2738,8 +2771,8 @@ def update_progress():
                             update_book_read_status(user, book_id, proposed_percentage,
                                                     shared_accepted=True,
                                                     client_at=report.client_at,
-                                                    source_document=journal_document,
-                                                    source_progress=journal_progress)
+                                                    report_received_at=report.server_at,
+                                                    converted_koreader_span=converted_span)
                     except Exception:
                         log.warning("Could not mirror accepted shared place for book %s",
                                     book_id, exc_info=True)
@@ -2855,6 +2888,7 @@ def update_progress():
                         user, book_id, percentage_float,
                         source_document=journal_document if unidentified_place else None,
                         source_progress=journal_progress if unidentified_place else None,
+                        report_received_at=received_at,
                         unidentified_place=unidentified_place)
                     if bookmark_outcome is not None and bookmark_outcome.percentage is not None:
                         resolved_percentage = bookmark_outcome.percentage

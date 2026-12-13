@@ -38,6 +38,12 @@ msgstr "Server wird heruntergefahren, bitte Fenster schließen."
 msgid "Success! Database Reconnected"
 msgstr "Erfolg! Datenbank wurde erneut verbunden"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Unbekannter Befehl"
@@ -1523,6 +1529,26 @@ msgid "An Error has occurred"
 msgstr "Ein Fehler ist aufgetreten"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web Nextgen - Konvertiere Bibliothek"
 
@@ -1552,6 +1578,10 @@ msgid "EPUB file not found on disk."
 msgstr "EPUB-Datei wurde nicht auf dem Datenträger gefunden."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "EPUB-Fixer für das ausgewählte Buch gestartet."
 
@@ -1562,14 +1592,6 @@ msgstr "EPUB Fixer konnte für das aktuelle Buch nicht gestartet werden."
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen Cover- & Metadaten-Einbettung"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "Ein Einbettungslauf wird bereits ausgeführt."
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "Der Einbettungslauf konnte nicht gestartet werden."
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -2027,14 +2049,6 @@ msgid ""
 msgstr ""
 "Lösche Buch %(id)s nur aus Datenbank, Pfad zum Buch in Datenbank ist nicht "
 "gültig: %(path)s"
-
-#: cps/helper.py
-#, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Umbenennen des Autors '%(src)s' zu '%(dest)s' fehlgeschlagen mit dem Fehler: "
-"%(error)s"
 
 #: cps/helper.py
 #, python-format
@@ -3028,6 +3042,12 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
@@ -13013,7 +13033,7 @@ msgstr ""
 "{failed} von {total} Büchern konnten nicht hinzugefügt werden. Sie bleiben "
 "weiterhin ausgewählt."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (Komma getrennt)"
@@ -13459,6 +13479,195 @@ msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr ""
 "Seit einiger Zeit sind keine neuen Bücher aufgetaucht. {count} noch nicht "
 "importiert."
+
+#: cps/spa_strings.py
+msgid "Already on device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connected device"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Copy this book to a device connected by USB"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not send to the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Downloading…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Eject"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It is safe to unplug. Connect again to see its books."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No {name} connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not in this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Reconnect"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There are no books on this device yet. Send one from any book page."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This book is already on {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
+"or localhost address, signed in with download permission."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books on the device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected. It is safe to unplug."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is being added to the library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Added to the library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not import this book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Importing…"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove from {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Removed from {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not remove this book from the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Device not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Plug in your device with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect another {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not connect."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Permanently delete \"{file}\" from {name}?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr ""
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -17257,13 +17466,14 @@ msgstr "In 5 Min. planen"
 msgid "Schedule 15m"
 msgstr "In 15 Min. planen"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "Die Anfrage ist fehlgeschlagen."
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Bibliothekskonvertierung erfolgreich geplant"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Fehler beim Planen der Bibliothekskonvertierung"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -17321,10 +17531,6 @@ msgstr ""
 "auf die Schaltfläche „Start“, um einen Vorgang zu starten."
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "Die Anfrage ist fehlgeschlagen."
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "Wird gestartet..."
 
@@ -17347,10 +17553,6 @@ msgstr "Für das ausgewählte Buch ausführen"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "EPUB Fixer erfolgreich geplant"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "Fehler beim Planen des EPUB Fixers"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -21702,6 +21904,25 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "Ein Einbettungslauf wird bereits ausgeführt."
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "Der Einbettungslauf konnte nicht gestartet werden."
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Fehler beim Planen der Bibliothekskonvertierung"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Fehler beim Planen des EPUB Fixers"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Umbenennen des Autors '%(src)s' zu '%(dest)s' fehlgeschlagen mit dem "
+#~ "Fehler: %(error)s"
 
 #~ msgid "title"
 #~ msgstr "Titel"

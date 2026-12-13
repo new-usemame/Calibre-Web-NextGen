@@ -447,8 +447,6 @@ Add Shelfmark next to `calibre-web` in the same compose file:
 
 Once Shelfmark is running, open it, choose **Settings → Security → Authentication Method → Calibre-Web Database**, then **Sync from Calibre-Web** to import your users. The [Shelfmark docs](https://github.com/calibrain/shelfmark#readme) cover Prowlarr, qBittorrent, SABnzbd and IRC setup.
 
-> Shelfmark moved to maintenance-only status in May 2026. The v1.3.0 build is stable and its CWA integration is settled, but new feature work has paused. To pin it, use `ghcr.io/calibrain/shelfmark:v1.3.0` instead of `:latest`.
-
 ---
 
 ## Common configurations
@@ -499,9 +497,9 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
    - CWA_CALIBRE_USER_PLUGINS=true
    ```
 
-2. Copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on.
+2. For a first installation with an empty plugin registry, copy the plugin `.zip` files into `<your config folder>/.config/calibre/plugins/` on the host. The folder appears once the option is on. If Calibre already has a registered plugin, use [Adding or updating a plugin after first setup](#adding-or-updating-a-plugin-after-first-setup) before copying the zip.
 
-3. Restart the container again. Each plugin registers at startup; confirm with:
+3. Restart the container again. CWNG registers the zip files when the Calibre plugin registry is empty. For an existing registry, use the manual steps below. Check the logs for first-time registration.
 
    ```
    docker logs calibre-web 2>&1 | grep "Registered Calibre plugin"
@@ -509,11 +507,20 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
 
 Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input an Adobe login) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/DeACSM/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart.
 
-To add another plugin **after** the first batch has registered, drop its zip in the same folder and run:
+#### Adding or updating a plugin after first setup
 
+Back up your Calibre config before an update. Put the new zip in the host folder mounted at `/config`, outside the `.config/calibre/plugins/` directory where Calibre keeps the installed copy. Use your container name in place of `calibre-web` and the downloaded filename in place of `plugin.zip`.
+
+```sh
+docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/calibre \
+  calibre-web /opt/calibre/calibre-customize -a "/config/plugin.zip"
+docker exec -u abc -e HOME=/config -e CALIBRE_CONFIG_DIRECTORY=/config/.config/calibre \
+  calibre-web /opt/calibre/calibre-customize -l
 ```
-docker exec -e HOME=/config calibre-web /opt/calibre/calibre-customize -a "/config/.config/calibre/plugins/<plugin file>.zip"
-```
+
+If your container runs as an explicitly configured non-root user, replace `abc` in both commands with that container user's UID or username.
+
+Check the plugin name and version in the list. An update with the same plugin name replaces its installed zip. If the plugin has been renamed, follow its release instructions for removing the old entry and migrating its settings or account authorization.
 
 The feature is off by default because plugins run third-party code inside your container. Install only plugins you trust, from their official release pages; which plugins you use is your call.
 
@@ -799,35 +806,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Hungarian (`hu`) | `████████████████████` 100% | 4448/4448 | 0 |
-| Slovak (`sk`) | `████████████████████` 100% | 4428/4448 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4448 | 1 |
-| German (`de`) | `████████████████████` 100% | 4427/4448 | 0 |
-| French (`fr`) | `████████████████████` 99% | 4386/4448 | 1 |
-| Russian (`ru`) | `██████████████████░░` 92% | 4082/4448 | 0 |
-| ca (`ca`) | `██████████████████░░` 92% | 4082/4448 | 0 |
-| Portuguese (`pt`) | `██████████████████░░` 90% | 4008/4448 | 330 |
-| Dutch (`nl`) | `███████████████░░░░░` 77% | 3420/4448 | 280 |
-| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4448 | 0 |
-| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4448 | 0 |
-| Spanish (`es`) | `██████████████░░░░░░` 69% | 3088/4448 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4448 | 171 |
-| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4448 | 0 |
-| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4448 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4448 | 296 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4448 | 233 |
-| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4448 | 301 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4448 | 255 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4448 | 342 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4448 | 341 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4448 | 380 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4448 | 389 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4448 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4448 | 416 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4448 | 337 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4448 | 370 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4448 | 368 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4448 | 329 |
+| Hungarian (`hu`) | `████████████████████` 99% | 4443/4493 | 0 |
+| French (`fr`) | `████████████████████` 98% | 4425/4493 | 1 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 98% | 4421/4493 | 1 |
+| German (`de`) | `████████████████████` 98% | 4422/4493 | 0 |
+| Slovak (`sk`) | `████████████████████` 98% | 4423/4493 | 0 |
+| Portuguese (`pt`) | `███████████████████░` 93% | 4194/4493 | 248 |
+| Russian (`ru`) | `██████████████████░░` 91% | 4077/4493 | 0 |
+| ca (`ca`) | `██████████████████░░` 91% | 4077/4493 | 0 |
+| Dutch (`nl`) | `███████████████░░░░░` 77% | 3464/4493 | 278 |
+| Swedish (`sv`) | `███████████████░░░░░` 73% | 3288/4493 | 0 |
+| Italian (`it`) | `██████████████░░░░░░` 69% | 3099/4493 | 0 |
+| Spanish (`es`) | `██████████████░░░░░░` 69% | 3083/4493 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 59% | 2664/4493 | 170 |
+| Polish (`pl`) | `███████████░░░░░░░░░` 57% | 2566/4493 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 32% | 1459/4493 | 1 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1420/4493 | 295 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1327/4493 | 233 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 27% | 1223/4493 | 300 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 967/4493 | 254 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 704/4493 | 340 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4493 | 341 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4493 | 378 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4493 | 387 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4493 | 356 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 463/4493 | 415 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4493 | 336 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4493 | 369 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4493 | 367 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4493 | 328 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

@@ -25,6 +25,7 @@ class Google(Metadata):
     BOOK_URL = "https://books.google.com/books?id="
     SEARCH_URL = "https://www.googleapis.com/books/v1/volumes?q="
     ISBN_TYPE = "ISBN_13"
+    SUPPORTS_ISBN_QUERY = True
 
     def search(
         self, query: str, generic_cover: str = "", locale: str = "en"
@@ -32,8 +33,11 @@ class Google(Metadata):
         val = list()    
         if self.active:
 
+            isbn = self.isbn_lookup(query)
             title_tokens = list(self.get_title_tokens(query, strip_joiners=False))
-            if title_tokens:
+            if isbn:
+                query = "isbn:" + quote(isbn)
+            elif title_tokens:
                 tokens = [quote(t.encode("utf-8")) for t in title_tokens]
                 query = "+".join(tokens)
             url = Google.SEARCH_URL + query

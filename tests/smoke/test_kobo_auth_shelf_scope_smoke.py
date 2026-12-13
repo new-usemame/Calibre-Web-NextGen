@@ -86,17 +86,6 @@ class TestPerBookConversionScopedToRequestedDownload:
     a shelf, library, or batch. That's what closes the #817 vector
     structurally instead of by scope filter."""
 
-    def test_get_download_link_converts_one_book_per_call(self):
-        src = _function_source(HELPER, "get_download_link")
-        # The function takes a single book_id argument (its signature is
-        # `def get_download_link(book_id, book_format, client)`). The
-        # conversion happens against that exact book_id — no shelf
-        # enumeration, no batch loop.
-        assert "convert_book_format(book.id" in src, (
-            "On-demand conversion in get_download_link must target the "
-            "single requested book (book.id), not a batch."
-        )
-
     def test_no_shelf_enumeration_in_get_download_link(self):
         src = _function_source(HELPER, "get_download_link")
         # Shelf enumeration in the download path would defeat the

@@ -5,7 +5,7 @@ import { ChevronLeft, Save, Trash2, Image as ImageIcon, Sparkles, Search, Plus, 
 import {
   useBookMetadata, useUpdateMetadata, useBook, useMe,
   useSetCover, useMetadataSearch, useMetadataProviders, useSetMetadataProviderActive,
-  useDeleteBook,
+  useDeleteBook, type KnownBook,
 } from '../lib/queries';
 import { Button } from '../components/Button';
 import { MetadataTypeahead } from '../components/MetadataTypeahead';
@@ -17,6 +17,9 @@ import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
 import type { MetadataUpdate, MetaResult, EditableCustomColumn } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import {
+  customValuesForForm, isMultilineCustomColumn,
+} from '../lib/customColumnMultiline';
 import { ApiError, resourceUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
 import styles from './EditBook.module.css';
@@ -36,9 +39,8 @@ interface FormState {
   comments: string;
   pubdate: string;
   identifiers: Ident[];
-  /** Custom-column values keyed by their server key ('custom_column_7'). Held
-   *  as strings throughout, because that is the wire format in both directions
-   *  — see EditableCustomColumn.value. */
+  /** Custom-column values keyed by their server key ('custom_column_7').
+   *  The comma-separated API format also accepts wrapped lines in the editor. */
   custom: Record<string, string>;
 }
 
@@ -146,7 +148,7 @@ export function EditBook({ id }: { id: string }) {
       comments: meta.comments,
       pubdate: meta.pubdate || '',
       identifiers: (meta.identifiers || []).map((i) => ({ type: i.type, val: i.val })),
-      custom: Object.fromEntries((meta.custom_columns || []).map((c) => [c.key, c.value])),
+      custom: customValuesForForm(meta.custom_columns || []),
     });
   }, [meta]);
 
@@ -289,7 +291,9 @@ export function EditBook({ id }: { id: string }) {
 
       <CoverManager id={id} />
 
-      <MetadataFetch defaultQuery={form.title} onApply={applySelected} />
+      <MetadataFetch defaultQuery={form.title} onApply={applySelected}
+        known={{ authors: form.authors, isbn: form.identifiers
+          .filter((i) => /^isbn(_?1[03])?$/i.test(i.type.trim())).map((i) => i.val).join(',') }} />
 
       <form className={styles.form} onSubmit={onSubmit}>
         <Field label={t('Title')} error={fieldErrors.title}>
@@ -414,8 +418,8 @@ export function EditBook({ id }: { id: string }) {
  *  ComicVine, …). Each result expands a per-field checklist so you apply only the
  *  values you want (fork #580) instead of overwriting the whole form. Reuses the
  *  legacy /metadata/search endpoint (per-user provider toggles live there). */
-function MetadataFetch({ defaultQuery, onApply }:
-  { defaultQuery: string; onApply: (r: MetaResult, sel: Set<ApplyKey>) => void }) {
+function MetadataFetch({ defaultQuery, known, onApply }:
+  { defaultQuery: string; known: KnownBook; onApply: (r: MetaResult, sel: Set<ApplyKey>) => void }) {
   const t = useT();
   const search = useMetadataSearch();
   const [open, setOpen] = useState(false);
@@ -434,6 +438,10 @@ function MetadataFetch({ defaultQuery, onApply }:
   // can't force the panel into a stale editions view or show the wrong book.
   const seq = useRef(0);
 
+  // The book's author and ISBN belong to its own title. Once the user types
+  // something else, they are looking for what they typed.
+  const isOwnTitle = (q: string) => q.trim() === defaultQuery.trim();
+
   // Single search path for the normal form, the editions drill-down, and Back.
   // `ed` is the title-level snapshot captured before drilling in; when present
   // the search is restricted server-side to Hardcover, because `hardcover-id:<id>`
@@ -445,7 +453,11 @@ function MetadataFetch({ defaultQuery, onApply }:
     const mine = ++seq.current;
     setErr(null);
     setQuery(term);
-    search.mutate({ query: term, providers: ed ? ['hardcover'] : undefined }, {
+    search.mutate({
+      query: term,
+      providers: ed ? ['hardcover'] : undefined,
+      known: !ed && isOwnTitle(term) ? known : undefined,
+    }, {
       onSuccess: (r) => {
         if (mine !== seq.current) return; // superseded/abandoned — ignore
         if (ed) {
@@ -533,6 +545,11 @@ function MetadataFetch({ defaultQuery, onApply }:
               </Button>
               <button type="button" className={styles.cancel} onClick={closePanel}>{t('Close')}</button>
             </form>
+          )}
+          {!editions && isOwnTitle(query) && (known.authors || known.isbn) && (
+            <p className={styles.hint}>
+              {t('The author and ISBN of this book are used too. Change the text to search only for what you type.')}
+            </p>
           )}
           {/* Announced to screen readers (SC 4.1.3). */}
           <span className={err ? styles.msgErr : undefined} role="alert">{err}</span>
@@ -844,19 +861,32 @@ function CustomColumnField({ column, value, error, onChange }:
     );
   }
 
-  // text (and anything new calibre grows) — comma separated when the column
-  // holds several values, which is how the server splits it back apart.
+  // Everything else: text and any datatype calibre grows, plus the multi-value
+  // forms of the typed controls above.
   //
-  // Text columns also get the value picker: `hierarchical` (sent by the server
-  // from the same detector CcBrowse uses) chooses an indented tree or a plain
-  // list, so both kinds of column can be filled by choosing rather than by
-  // remembering exact spellings. Typing stays available — the picker only ever
-  // writes a comma-joined string back into this same field.
+  // Wrap long paths and start each comma-separated value on its own line.
+  // The picker uses the same hierarchy mode as the browse page.
+  const multiline = isMultilineCustomColumn(column);
   return (
     <>
-      <Field label={column.is_multiple ? t('{field} (comma separated)', { field: label }) : label} error={error} composite>
-        <div className={styles.inputWithButton}>
-          <input className={styles.input} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Field
+        label={column.is_multiple
+          ? t('{field} (comma separated)', { field: label })
+          : label}
+        error={error}
+        composite>
+        <div className={`${styles.inputWithButton} ${multiline ? styles.multilineInput : ''}`}>
+          {multiline ? (
+            <textarea
+              className={`${styles.textarea} ${styles.customTextarea}`}
+              rows={3}
+              aria-label={label}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          ) : (
+            <input className={styles.input} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+          )}
           <button type="button" className={styles.pickerBtn}
             onClick={() => setPickerOpen(true)}
             aria-label={t('Choose from stored values')}

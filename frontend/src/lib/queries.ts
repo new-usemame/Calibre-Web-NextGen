@@ -1102,6 +1102,7 @@ export interface AdminConfig {
   config_default_ui_font_display: string;
   config_server_announcement: string;
   config_opds_filename_template: string;
+  config_kindle_usb_enabled: boolean;
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
 }
@@ -1462,9 +1463,10 @@ export function useUploadBooks() {
     // The total before the files are queued is what later arrivals are counted
     // against (#1044).
     onMutate: async () => ({ watch: getImportWatch(), baseline: await readLibraryTotal() }),
-    mutationFn: (files: File[]) => {
+    mutationFn: (input: File[] | { files: File[]; kindleOwnerId: number }) => {
       const fd = new FormData();
-      for (const f of files) fd.append('file', f);
+      if (!Array.isArray(input)) fd.set('kindle_owner_id', String(input.kindleOwnerId));
+      for (const file of Array.isArray(input) ? input : input.files) fd.append('file', file);
       return apiUpload<UploadResult>('/api/v1/upload', fd);
     },
     onSuccess: (result, _files, context) => {
@@ -1642,15 +1644,23 @@ export function useConversionTask(bookId: string | number, taskId: string | null
   return { task, gone };
 }
 
+/** What the edit form knows besides the title: "A & B" authors, and every ISBN
+ *  comma-separated. The server asks each source by ISBN, then title and author. */
+export interface KnownBook { authors: string; isbn: string }
+
 /** Search online metadata providers (reuses the legacy /metadata/search).
  *  `providers` restricts the run to specific provider ids — used by the
  *  editions drill-down, whose query is one provider's own identifier syntax
  *  and means nothing to the rest (#303). Omit it for a normal search. */
 export function useMetadataSearch() {
   return useMutation({
-    mutationFn: ({ query, providers }: { query: string; providers?: string[] }) =>
-      apiPostForm<MetaSearchResponse>('/metadata/search',
-        providers?.length ? { query, providers: providers.join(',') } : { query }),
+    mutationFn: ({ query, providers, known }:
+      { query: string; providers?: string[]; known?: KnownBook }) =>
+      apiPostForm<MetaSearchResponse>('/metadata/search', {
+        query,
+        ...(providers?.length ? { providers: providers.join(',') } : {}),
+        ...known,
+      }),
   });
 }
 

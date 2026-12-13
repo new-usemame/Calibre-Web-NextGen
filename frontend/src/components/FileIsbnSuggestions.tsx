@@ -9,7 +9,7 @@ export interface FileIsbnResult {
   available: boolean;
   unavailable_formats: string[];
   failed_formats: string[];
-  candidates: { isbn: string; context: string; format: string }[];
+  candidates: { isbn: string; type?: 'isbn10' | 'isbn13'; context: string; format: string }[];
   scanned_formats: string[];
   unsupported_formats: string[];
   truncated: boolean;
@@ -46,7 +46,9 @@ export function FileIsbnSuggestions({ bookId, onUse, disabled = false }:
       {result.truncated && <p className={styles.hint}>{t('The scan reached its limit. More ISBNs may be present in the file.')}</p>}
       {result.candidates.length > 0 && <ul className={styles.list}>
         {result.candidates.map(candidate => <li key={candidate.isbn} className={styles.candidate}>
-          <div className={styles.text}><strong>{candidate.isbn}</strong><span className={styles.format}>{candidate.format}</span>
+          <div className={styles.text}><strong>{candidate.isbn}</strong>
+            {candidate.type && <span className={styles.format}>{candidate.type === 'isbn10' ? 'ISBN-10' : 'ISBN-13'}</span>}
+            <span className={styles.format}>{candidate.format}</span>
             <p dir="auto">{candidate.context}</p></div>
           <Button variant="ghost" type="button" disabled={disabled || scan.isPending} onClick={() => {
             onUse(candidate.isbn); setMessage(t('ISBN added to the form. Save changes to keep it.')); setFailed(false);

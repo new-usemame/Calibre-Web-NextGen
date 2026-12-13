@@ -179,3 +179,48 @@ def test_turning_the_box_off_after_the_download_disarms_the_re_send(monkeypatch,
 
     assert _nudges(sw) == 0
     assert not _sent_for_book(sw, sw.sync(sw.checked))
+
+
+def test_an_older_page_acknowledged_after_a_retry_keeps_the_re_send(monkeypatch, placed):
+    """A page carried the re-send, then the Kobo downloaded the book again
+    before it acknowledged that page. The new download forgot the place, so
+    the acknowledgement of the older page must not clear the new re-send."""
+    sw = placed
+    _download(monkeypatch, sw)
+    assert _sent_for_book(sw, sw.sync(sw.checked))
+
+    _download(monkeypatch, sw)
+    assert _nudges(sw) == 1
+
+    # This sync acknowledges the older page. The re-send must still follow.
+    sent = _sent_locations(sw, syncs=2)
+    assert sw.exact in sent, sent
+    assert _nudges(sw) == 0
+
+
+@pytest.mark.parametrize("clocked_page", [False, True], ids=["released", "preview"])
+def test_a_pre_upgrade_page_acknowledged_after_a_retry_keeps_the_re_send(
+        monkeypatch, placed, clocked_page):
+    """A page saved in either existing format can acknowledge only its own
+    download, not a retry completed after it was staged."""
+    sw = placed
+    _download(monkeypatch, sw)
+    assert _sent_for_book(sw, sw.sync(sw.checked))
+
+    if clocked_page:
+        page = sw.session.get(ub.KoboDevicePendingSyncPage, sw.checked.id)
+        confirmation = json.loads(page.confirmation_json)
+        nudge = sw.session.query(ub.KoboSharePlaceNudge).filter_by(
+            device_id=sw.checked.id, book_id=sw.book.id).one()
+        confirmation["share_place_nudge_positions"] = [
+            {"id": nudge.id, "armed_at": nudge.armed_at.isoformat()},
+        ]
+        page.confirmation_json = json.dumps(confirmation)
+        sw.session.commit()
+
+    _download(monkeypatch, sw)
+    assert _nudges(sw) == 1
+
+    sent = _sent_locations(sw, syncs=2)
+    assert sw.exact in sent, sent
+    assert _nudges(sw) == 0

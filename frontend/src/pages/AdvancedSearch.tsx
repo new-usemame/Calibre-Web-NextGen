@@ -1,4 +1,4 @@
-import { BookListExport } from '../components/BookListExport';
+import { BookListExportMenu } from '../components/BookListExport';
 import { useState, useEffect, useRef, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useSearch } from 'wouter';
@@ -351,8 +351,6 @@ export function AdvancedSearch() {
       {/* Results */}
       {submitted !== null && (
         <section className={styles.results} aria-label={t('Search results')}>
-          <BookListExport disabled={isFetching || isPlaceholderData || !!error} source={{ source: 'advanced', params: { ...submitted } }} />
-
           {error ? (
             <EmptyState message={error instanceof Error ? error.message : t('Search failed.')} />
           ) : isFetching && results.length === 0 ? (
@@ -361,12 +359,16 @@ export function AdvancedSearch() {
             <EmptyState message={t('No books match those criteria.')} />
           ) : (
             <>
-              <p className={styles.resultCount}>
-                {total === 1
-                  ? t('{count} result', { count: total })
-                  : t('{count} results', { count: total })}
-                {data?.criteria ? ` · ${data.criteria}` : ''}
-              </p>
+              <div className={styles.resultsHead}>
+                <p className={styles.resultCount}>
+                  {total === 1
+                    ? t('{count} result', { count: total })
+                    : t('{count} results', { count: total })}
+                  {data?.criteria ? ` · ${data.criteria}` : ''}
+                </p>
+                <BookListExportMenu disabled={isFetching || isPlaceholderData || !!error}
+                  source={{ source: 'advanced', params: { ...submitted } }} />
+              </div>
               <div className={styles.resultsGrid}>
                 {results.map((book, i) => (
                   <BookCard key={book.id} book={book} quickEdit={canEdit} canRead={!!me?.role?.viewer}

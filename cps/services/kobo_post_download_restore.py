@@ -345,17 +345,35 @@ def confirm_download(*, download_id, downloaded_at, file_identity, kepub_path,
     return confirmed
 
 
+def _prepare_shared_place(download_id, *, session, log):
+    """Align the account's shared place to the current library KEPUB."""
+    table = ub.KoboDeviceBookDownload.__table__
+    row = None
+    try:
+        row = session.execute(
+            select(table.c.device_id, table.c.book_id).where(table.c.id == download_id)
+        ).first()
+        if row is not None:
+            # A KOReader place shared before this KEPUB existed has no span for it.
+            from .kobo_place_gate import convert_waiting_koreader_place
+            convert_waiting_koreader_place(row.device_id, row.book_id, session=session)
+            session.commit()
+    except Exception:
+        session.rollback()
+        log.warning("Could not convert the waiting KOReader place for download %s",
+                    download_id, exc_info=True)
+    return row
+
+
 def _re_send_shared_place(download_id, *, session, log):
     """Arm the one-time re-send of the shared place for a proven download.
 
     Separate from the proof's own commit: failing here must never undo the
     proof, so it rolls back only its own work (#2688).
     """
-    table = ub.KoboDeviceBookDownload.__table__
+    # A newer report or file may have arrived during the transfer.
+    row = _prepare_shared_place(download_id, session=session, log=log)
     try:
-        row = session.execute(
-            select(table.c.device_id, table.c.book_id).where(table.c.id == download_id)
-        ).first()
         if row is not None:
             from .kobo_place_gate import arm_download_place_nudge
             arm_download_place_nudge(row.device_id, row.book_id, session=session)
@@ -387,6 +405,17 @@ def completed_download_body(body, *, application, bind, download_id,
         return body
 
     def stream():
+        if file_identity:
+            # Nickel can request state as soon as it has the bytes. Prepare the
+            # account's span before streaming. Only the completed body below
+            # can prove that this particular Kobo holds the file.
+            try:
+                with application.app_context(), sessionmaker(bind=bind)() as owned:
+                    _prepare_shared_place(download_id, session=owned, log=log)
+            except Exception:
+                log.warning("Could not prepare Kobo place for download %s",
+                            download_id, exc_info=True)
+
         yielded = 0
         try:
             for chunk in body:

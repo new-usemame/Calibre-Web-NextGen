@@ -45,6 +45,14 @@ msgstr "Bezig met het afsluiten van de server, sluit het venster"
 msgid "Success! Database Reconnected"
 msgstr "Gelukt! Database opnieuw verbonden"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+"De bibliotheek is nog in gebruik en is daarom niet opnieuw verbonden. "
+"Probeer het zo nog eens."
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Onbekende opdracht"
@@ -1479,6 +1487,26 @@ msgid "An Error has occurred"
 msgstr "Er is een fout opgetreden"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr ""
 
@@ -1507,6 +1535,10 @@ msgid "EPUB file not found on disk."
 msgstr "EPUB bestand is niet gevonden op de schijf"
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "EPUB reparatie is gestart voor geselecteerde boek."
 
@@ -1516,14 +1548,6 @@ msgstr "Starten EPUB reparatie is mislukt voor geselecteerde boek."
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
 msgstr ""
 
 #: cps/cwa_functions.py
@@ -1962,12 +1986,6 @@ msgid ""
 "%(path)s"
 msgstr ""
 "Verwijder boek %(id)s alleen uit database, boek pad is ongeldig: %(path)s"
-
-#: cps/helper.py
-#, fuzzy, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr "Kan de titel '%(src)s' niet wijzigen in '%(dest)s': %(error)s"
 
 #: cps/helper.py
 #, python-format
@@ -2925,6 +2943,14 @@ msgid ""
 msgstr ""
 "Het pakket wordt voorbereid… dit kan even duren. Klik alstublieft niet "
 "nogmaals."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
+msgstr ""
+"De auteur en het ISBN van dit boek worden ook gebruikt. Wijzig de tekst om "
+"alleen te zoeken op wat je typt."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
@@ -12738,7 +12764,7 @@ msgstr ""
 "{failed} van {total} boeken konden niet worden toegevoegd. Ze blijven "
 "geselecteerd."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "{field} (comma separated)"
 msgstr "{field} (door komma's gescheiden)"
@@ -13185,6 +13211,210 @@ msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr ""
 "Er zijn al een tijdje geen nieuwe boeken verschenen; {count} nog niet "
 "geïmporteerd."
+
+#: cps/spa_strings.py
+msgid "Already on device"
+msgstr "Staat al op het apparaat"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect {name}"
+msgstr "{name} verbinden"
+
+#: cps/spa_strings.py
+msgid "Connected device"
+msgstr "Verbonden apparaat"
+
+#: cps/spa_strings.py
+msgid "Connecting…"
+msgstr "Verbinden…"
+
+#: cps/spa_strings.py
+msgid "Copy this book to a device connected by USB"
+msgstr "Kopieer dit boek naar een apparaat dat via USB is aangesloten"
+
+#: cps/spa_strings.py
+msgid "Could not send to the device."
+msgstr "Verzenden naar het apparaat is mislukt."
+
+#: cps/spa_strings.py
+msgid "Downloading…"
+msgstr "Downloaden…"
+
+#: cps/spa_strings.py
+msgid "Eject"
+msgstr "Uitwerpen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Eject {name}"
+msgstr "{name} uitwerpen"
+
+#: cps/spa_strings.py
+msgid "It is safe to unplug. Connect again to see its books."
+msgstr ""
+"Je kunt het apparaat veilig loskoppelen. Verbind het opnieuw om de boeken te "
+"bekijken."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No {name} connected"
+msgstr "Geen {name} verbonden"
+
+#: cps/spa_strings.py
+msgid "Not in this library"
+msgstr "Staat niet in deze bibliotheek"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
+msgstr ""
+"Sluit je {name} aan met een USB-kabel, ontgrendel hem en verbind hem hier."
+
+#: cps/spa_strings.py
+msgid "Reconnect"
+msgstr "Opnieuw verbinden"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {name}"
+msgstr "Naar {name} verzenden"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
+msgstr ""
+"Verzonden naar {name} als {format}. Werp het apparaat hier uit en koppel het "
+"los om het boek te bekijken."
+
+#: cps/spa_strings.py
+msgid "There are no books on this device yet. Send one from any book page."
+msgstr ""
+"Er staan nog geen boeken op dit apparaat. Je kunt er een verzenden vanaf de "
+"pagina van een boek."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This book is already on {name}."
+msgstr "Dit boek staat al op {name}."
+
+#: cps/spa_strings.py
+msgid ""
+"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
+"or localhost address, signed in with download permission."
+msgstr ""
+"Deze browser kan geen verbinding maken met USB-apparaten. Gebruik Chrome of "
+"Edge op een https://- of localhost-adres en meld je aan met een account dat "
+"mag downloaden."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books on the device"
+msgstr "{count} boeken op het apparaat"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected"
+msgstr "{name} uitgeworpen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected. It is safe to unplug."
+msgstr "{name} is uitgeworpen. Je kunt het apparaat veilig loskoppelen."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} not connected"
+msgstr "{name} is niet verbonden"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is being added to the library."
+msgstr "{name} wordt toegevoegd aan de bibliotheek."
+
+#: cps/spa_strings.py
+msgid "Added to the library"
+msgstr "Toegevoegd aan de bibliotheek"
+
+#: cps/spa_strings.py
+msgid "Could not import this book."
+msgstr "Dit boek kon niet worden geïmporteerd."
+
+#: cps/spa_strings.py
+msgid "Importing…"
+msgstr "Importeren…"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove from {name}"
+msgstr "Van {name} verwijderen"
+
+#: cps/spa_strings.py
+msgid "Remove from device"
+msgstr "Van apparaat verwijderen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Removed from {name}."
+msgstr "Verwijderd van {name}."
+
+#: cps/spa_strings.py
+msgid "Could not remove this book from the device."
+msgstr "Dit boek kon niet van het apparaat worden verwijderd."
+
+#: cps/spa_strings.py
+msgid "Device not connected"
+msgstr "Apparaat niet verbonden"
+
+#: cps/spa_strings.py
+msgid "Plug in your device with a USB cable, unlock it, and connect it here."
+msgstr ""
+"Sluit je apparaat aan met een USB-kabel, ontgrendel het en verbind het hier."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect another {name}"
+msgstr "Nog een {name} verbinden"
+
+#: cps/spa_strings.py
+msgid "Could not connect."
+msgstr "Verbinding mislukt."
+
+#: cps/spa_strings.py
+msgid "Enable Kindle USB (experimental)"
+msgstr "Kindle via USB inschakelen (experimenteel)"
+
+#: cps/spa_strings.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+"Gebruik Chrome of Edge via HTTPS of op localhost. Aangemelde lezers die "
+"mogen downloaden, kunnen bestanden beheren op een aangesloten Kindle."
+
+#: cps/spa_strings.py
+msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
+msgstr ""
+"Veilig uitwerpen is niet bevestigd. Laat de Kindle aangesloten en probeer "
+"het opnieuw."
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Koppel je Kindle los, sluit hem weer aan en probeer het opnieuw."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Permanently delete \"{file}\" from {name}?"
+msgstr "‘{file}’ permanent van {name} verwijderen?"
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr "Uitwerpen…"
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr "Vernieuwen…"
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -16764,12 +16994,13 @@ msgstr ""
 msgid "Schedule 15m"
 msgstr ""
 
-#: cps/templates/cwa_convert_library.html
-msgid "Convert Library scheduled successfully"
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
 msgstr ""
 
 #: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
+msgid "Convert Library scheduled successfully"
 msgstr ""
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
@@ -16812,10 +17043,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr ""
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "Starten..."
 
@@ -16839,11 +17066,6 @@ msgstr "Uitvoeren voor geselecteerde boeken"
 #, fuzzy
 msgid "EPUB Fixer scheduled successfully"
 msgstr "{} gebruikers succesvol verwijderd"
-
-#: cps/templates/cwa_epub_fixer.html
-#, fuzzy
-msgid "Error scheduling EPUB Fixer"
-msgstr "Fout bij verwijderen boekenplank!"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -20904,6 +21126,15 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
+
+#, fuzzy
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Fout bij verwijderen boekenplank!"
+
+#, fuzzy, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr "Kan de titel '%(src)s' niet wijzigen in '%(dest)s': %(error)s"
 
 #~ msgid "title"
 #~ msgstr "titel"

@@ -83,7 +83,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Copy books to a Kindle over USB',
         body: 'Plug your Kindle into your computer and send books to it from the book page, or see what is already on it. An administrator first turns on Kindle USB in the admin settings. It is experimental, and needs Chrome or Edge over https.',
         category: 'Library',
-        link: { to: '/admin', label: 'Open admin settings' },
+        link: { to: '/admin', label: 'Open Admin' },
       },
       {
         title: 'Edit an author without losing other books',

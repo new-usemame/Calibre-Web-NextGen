@@ -260,7 +260,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // Series views expose two extra series-order options and default to ascending
   // series order so the list reads 1, 2, 3… instead of newest-first (#573).
   const readerSorts = SORT_OPTIONS.filter(option => !option.value.startsWith('rating') || (me && !me.role.anonymous));
-  const sortOptions = isSeries ? [...SERIES_SORT_OPTIONS, ...readerSorts] : readerSorts;
+  // Inside one series every book shares its name, so sorting by it says nothing.
+  const sortOptions = isSeries
+    ? [...SERIES_SORT_OPTIONS, ...readerSorts.filter((option) => !['seriesaz', 'seriesza'].includes(option.value))]
+    : readerSorts;
   // Library-only controls (search box, advanced link, read-status filter) are
   // hidden for both entity-scoped and discovery views.
   const hideLibraryControls = filtered || isView || tagPath !== undefined;

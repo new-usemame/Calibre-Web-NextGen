@@ -3378,6 +3378,14 @@ msgid "Series order"
 msgstr "Ordre dans la série"
 
 #: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr "Série A–Z"
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr "Série Z–A"
+
+#: cps/spa_strings.py
 msgid "Series order (reverse)"
 msgstr "Ordre dans la série (inverse)"
 
@@ -15299,6 +15307,14 @@ msgstr "Auteur, A → Z"
 #: cps/templates/_book_organizer.html
 msgid "Author Z → A"
 msgstr "Auteur, Z → A"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr "Série, A → Z"
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr "Série, Z → A"
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"

@@ -98,6 +98,7 @@ export function GlobalLibrary() {
     { value: 'old', label: t('Oldest') },
     { value: 'abc', label: t('Title A–Z') },
     { value: 'authaz', label: t('Author A–Z') },
+    { value: 'seriesaz', label: t('Series A–Z') },
     ...(listing.data?.custom_sort_options ?? []),
   ];
 

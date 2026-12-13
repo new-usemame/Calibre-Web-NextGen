@@ -18,7 +18,7 @@ from sqlalchemy.sql.expression import func, true
 
 from . import calibre_db, config, constants, db, logger, ub, user_library
 from .render_template import render_title_template
-from .sort_orders import BOOK_SORT_ORDERS
+from .sort_orders import BOOK_SORT_ORDERS, SERIES_NAME_SORTS, book_sort_order
 from .usermanagement import login_required_if_no_ano, user_login_required
 from .services import ereader_scope, hardcover
 from .services.worker import WorkerThread
@@ -950,6 +950,8 @@ def render_show_shelf(shelf_type, shelf_id, page_no, sort_param):
                     change_shelf_order(shelf_id, BOOK_SORT_ORDERS["new"])
                 if sort_param == 'old':
                     change_shelf_order(shelf_id, BOOK_SORT_ORDERS["old"])
+                if sort_param in SERIES_NAME_SORTS:
+                    change_shelf_order(shelf_id, book_sort_order(sort_param))
                 if sort_param == 'authaz':
                     change_shelf_order(shelf_id, [db.Books.author_sort.asc(), db.Series.name, db.Books.series_index])
                 if sort_param == 'authza':

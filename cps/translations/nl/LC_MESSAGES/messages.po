@@ -3202,6 +3202,14 @@ msgid "Series order"
 msgstr "Reeksvolgorde"
 
 #: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr "Reeks A–Z"
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr "Reeks Z–A"
+
+#: cps/spa_strings.py
 msgid "Series order (reverse)"
 msgstr "Reeksvolgorde (omgekeerd)"
 
@@ -15041,6 +15049,14 @@ msgstr "Auteur"
 #, fuzzy
 msgid "Author Z → A"
 msgstr "Auteur"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr "Reeks A → Z"
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr "Reeks Z → A"
 
 #: cps/templates/_book_organizer.html
 #, fuzzy

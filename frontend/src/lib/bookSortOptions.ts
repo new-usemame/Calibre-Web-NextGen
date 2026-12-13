@@ -13,6 +13,9 @@ export const SORT_OPTIONS = [
   { label: 'Title Z–A', value: 'zyx' },
   { label: 'Author A–Z', value: 'authaz' },
   { label: 'Author Z–A', value: 'authza' },
+  // By series name, in reading order inside each series; books in no series last.
+  { label: 'Series A–Z', value: 'seriesaz' },
+  { label: 'Series Z–A', value: 'seriesza' },
   { label: 'Newest published', value: 'pubnew' },
   { label: 'Oldest published', value: 'pubold' },
 ] as const;

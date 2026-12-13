@@ -50,7 +50,7 @@ from .helper import check_valid_domain, check_email, check_username, \
     send_registration_mail, check_send_to_ereader, check_read_formats, tags_filters, reset_password, valid_email, \
     edit_book_read_status, valid_password, get_kosync_progress_display, get_sendable_book, set_inline_filename
 from .pagination import Pagination
-from .sort_orders import BOOK_SORT_ORDERS, DEFAULT_SORT, book_sort_order, viewer_id
+from .sort_orders import BOOK_SORT_ORDERS, DEFAULT_SORT, SERIES_NAME_SORTS, book_sort_order, viewer_id
 from .unicode_collation import locale_sort_key, locale_initial, unicode_sort_key
 from .cw_babel import get_collation_locale
 from .custom_column_sort import (
@@ -750,9 +750,14 @@ def _sort_join(order):
     return order[2] if order and len(order) > 2 else ()
 
 
+def _is_whole_order(order):
+    """True for a sort that only works with all of its terms, in its own order."""
+    return bool(_sort_join(order)) or order[1] in ('ratingdesc', 'ratingasc', *SERIES_NAME_SORTS)
+
+
 def _category_order(order, *secondary):
     """Keep category grouping for built-ins, but never truncate custom order."""
-    return list(order[0]) if _sort_join(order) or order[1] in ('ratingdesc', 'ratingasc') else [order[0][0], *secondary]
+    return list(order[0]) if _is_whole_order(order) else [order[0][0], *secondary]
 
 
 def _sortable_custom_columns():
@@ -1119,7 +1124,7 @@ def render_publisher_books(page, book_id, order):
         entries, random, pagination = calibre_db.fill_indexpage(page, 0,
                                                                 db.Books,
                                                                 db.Publishers.name == None,
-                                                                list(order[0]) if _sort_join(order) else [db.Series.name, order[0][0], db.Books.series_index],
+                                                                list(order[0]) if _is_whole_order(order) else [db.Series.name, order[0][0], db.Books.series_index],
                                                                 True, config.config_read_column,
                                                                 db.books_publishers_link,
                                                                 db.Books.id == db.books_publishers_link.c.book,
@@ -1136,7 +1141,7 @@ def render_publisher_books(page, book_id, order):
                                                                     db.Books,
                                                                     db.Books.publishers.any(
                                                                         db.Publishers.id == book_id),
-                                                                    list(order[0]) if _sort_join(order) else [db.Series.name, order[0][0],
+                                                                    list(order[0]) if _is_whole_order(order) else [db.Series.name, order[0][0],
                                                                                                                db.Books.series_index],
                                                                     True, config.config_read_column,
                                                                     db.books_series_link,

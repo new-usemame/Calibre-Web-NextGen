@@ -111,6 +111,7 @@ export function ManagedLibrary({ userId }: { userId: number }) {
           <option value="old">{t('Oldest')}</option>
           <option value="abc">{t('Title A–Z')}</option>
           <option value="authaz">{t('Author A–Z')}</option>
+          <option value="seriesaz">{t('Series A–Z')}</option>
         </select>
         {total > 0 && <SelectControls selection={selection} total={total}
           disabled={listing.isFetching || change.isPending} />}

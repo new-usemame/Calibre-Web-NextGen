@@ -714,7 +714,7 @@ test.describe('My Library', () => {
     expect(me.role.browse_global).toBe(false);
     await page.goto('/app');
     await expect(page.getByRole('link', { name: 'Global Library', includeHidden: true })).toHaveCount(0);
-    await expect(page.getByTestId('catalog-count')).toHaveText('1 books');
+    await expect(page.getByTestId('catalog-count')).toHaveText('1 book');
 
     // Use the structured bulk lane: it presents the backend policy reason to
     // the user instead of collapsing the rejection into a generic error.

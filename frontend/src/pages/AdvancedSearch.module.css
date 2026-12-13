@@ -134,10 +134,17 @@
   margin-top: var(--sp-6);
 }
 
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
 .resultCount {
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  margin-bottom: var(--sp-4);
 }
 
 .resultsGrid {

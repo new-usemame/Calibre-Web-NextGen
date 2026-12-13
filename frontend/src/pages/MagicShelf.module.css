@@ -1,4 +1,6 @@
 .container { max-width: 760px; margin: 0 auto; padding: var(--sp-6) var(--sp-5); }
+.back { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); margin-bottom: var(--sp-3); transition: color var(--dur-fast) var(--ease); }
+.back:hover { color: var(--accent); }
 .header { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-5); }
 .headerIcon { color: var(--accent); }
 .title { font-family: var(--font-display); font-size: var(--fs-xl); color: var(--text); }
@@ -9,7 +11,7 @@
 .iconInput { width: 64px; text-align: center; font-size: var(--fs-lg); }
 .topRow input { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); color: var(--text); }
 
-.matchRow { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
+.matchRow { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-5); margin-bottom: var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
 .matchRow select { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-1) var(--sp-2); color: var(--text); }
 
 .rules { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); }

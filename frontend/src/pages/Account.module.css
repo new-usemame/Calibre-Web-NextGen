@@ -122,6 +122,8 @@
 .retryButton:disabled { opacity: .6; cursor: default; }
 
 /* Identity */
+.identity + .field { margin-top: var(--sp-4); }
+
 .identity {
   display: flex;
   align-items: center;

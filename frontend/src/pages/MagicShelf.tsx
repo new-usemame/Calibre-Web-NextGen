@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'wouter';
-import { Wand2, Plus, Trash2 } from 'lucide-react';
+import { Link, useLocation } from 'wouter';
+import { ChevronLeft, Wand2, Plus, Trash2 } from 'lucide-react';
 import {
   useMagicShelfPreview, useCreateMagicShelf, useEditMagicShelf,
   useMagicShelfBooks, useMagicShelfRuleSchema, useMe,
@@ -274,6 +274,9 @@ export function MagicShelf({ editId }: { editId?: string }) {
 
   return (
     <div className={styles.container}>
+      <Link href={editId ? `/magic/${editId}` : '/magic'} className={styles.back}>
+        <ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Back')}
+      </Link>
       <div className={styles.header}>
         <Wand2 size={22} className={styles.headerIcon} aria-hidden="true" focusable={false} />
         <h1 className={styles.title}>{editId ? t('Edit smart shelf') : t('New smart shelf')}</h1>

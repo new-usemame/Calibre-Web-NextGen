@@ -131,6 +131,16 @@ def test_an_ingest_folder_inside_the_library_works_as_before(install):
     install.check(new=[install.book("new.epub"), install.book("Author", "new.epub")], ours=[])
 
 
+def test_a_line_break_in_a_name_does_not_hang_the_watcher(install):
+    """Such a name can reach the check in pieces, the second without a folder."""
+    books = install.root / "books"
+    install.folders(books, books / "library")
+    install.book("one\ntwo.epub")
+    subprocess.run(["bash", "-c", f'source "{SCRIPTS}/services/cwa-ingest-service.sh"; has_pending_ingest_files; true'],
+                   env={**os.environ, **install.env, "CWA_INGEST_SERVICE_TEST_MODE": "1"},
+                   capture_output=True, timeout=20, check=True)
+
+
 def test_the_importer_does_not_touch_a_library_book(install):
     """The processor run by itself, without the watcher in front of it."""
     books = install.root / "books"

@@ -553,6 +553,9 @@ done < <("$CWA_PYTHON" "$CWA_SCRIPTS/ingest_owned_folders.py" 2>/dev/null)
 OWNED_FOLDER_REPORTED=0
 
 is_library_owned_file() {
+        # A name with a line break in it can arrive in pieces, and a piece has
+        # no folders above it to climb.
+        [[ "$1" == /* ]] || return 1
         local start="${1%/*}" folder library owner=""
         folder="${start:-/}"
         while :; do

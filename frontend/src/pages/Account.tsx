@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'wouter';
+import { Link, useSearch } from 'wouter';
 import {
   useAccount, useMe, useUpdateProfile, useChangePassword,
   useCreateAppPassword, useRevokeAppPassword,
@@ -33,6 +33,17 @@ const ROLE_LABELS: Record<string, string> = {
   passwd: 'Change password',
 };
 
+/* A fixed function, so React calls it once and not on every render. */
+const scrollToMiddle = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'center' });
+
+/* Where the confirmation link in the email lands: /account?email=<result>. */
+const EMAIL_LINK_RESULT: Record<string, { ok: boolean; text: string }> = {
+  confirmed: { ok: true, text: 'Your new email address is confirmed.' },
+  expired: { ok: false, text: 'This confirmation link no longer works. Save the new address again to get another.' },
+  'other-account': { ok: false, text: 'This confirmation link belongs to another account. Sign in to that account and open it again.' },
+  taken: { ok: false, text: 'Another account already uses this email address.' },
+};
+
 /* Static tone → class map (CSS-module friendly; a computed key would defeat
  * grep-ability and dead-class checks). */
 const STATE_TONE_CLASS: Record<string, string> = {
@@ -48,6 +59,7 @@ export function Account() {
   const { data: account, isLoading, error } = useAccount();
   const me = useMe().data;
   const avatar = me?.avatar;
+  const emailLinkResult = EMAIL_LINK_RESULT[new URLSearchParams(useSearch()).get('email') ?? ''];
   const updateProfile = useUpdateProfile();
   const changePassword = useChangePassword();
   const createAppPw = useCreateAppPassword();
@@ -132,7 +144,12 @@ export function Account() {
         ui_font_body: uiFontBody, ui_font_display: uiFontDisplay,
       },
       {
-        onSuccess: () => setProfileMsg({ ok: true, text: t('Profile saved.') }),
+        onSuccess: (saved) => {
+          const sentTo = saved.email_confirmation_sent_to;
+          setProfileMsg({ ok: true, text: sentTo
+            ? t('We sent a link to {email}. Your email address changes when you open it.', { email: sentTo })
+            : t('Profile saved.') });
+        },
         onError: (err) =>
           setProfileMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') }),
       },
@@ -510,6 +527,13 @@ export function Account() {
           <label className={styles.label} htmlFor="acc-email">{t('Email')}</label>
           <input id="acc-email" type="email" className={styles.input}
             value={email} onChange={(e) => setEmail(e.target.value)} />
+          {/* Arriving from the confirmation link: this card is below the fold. */}
+          {emailLinkResult && !profileMsg && (
+            <p role="status" className={emailLinkResult.ok ? styles.msgOk : styles.msgErr}
+              ref={scrollToMiddle}>
+              {t(emailLinkResult.text)}
+            </p>
+          )}
         </div>
 
         <div className={styles.row}>

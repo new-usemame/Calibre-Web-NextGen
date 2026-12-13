@@ -376,7 +376,7 @@ def test_register_blueprints_preserves_order_on_each_factory_product(
         "cwa_logs", "profile_pictures", "cwa_internal", "search", "tasks",
         "web", "opds", "jinjia", "about", "shelf", "admin", "remotelogin",
         "metadata", "gdrive", "edit-book", "cover_picker", "cover_preview_bp",
-        "annotations", "kosync", "duplicates", "api_v1", "spa", "oauth",
+        "annotations", "kosync", "duplicates", "api_v1", "spa", "email_change", "oauth",
     ]
     expected = list(expected_without_generated_oauth)
     if kobo_available:

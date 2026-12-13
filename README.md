@@ -135,6 +135,7 @@ CWNG is built on CWA and adds the changes listed in [`CHANGES-vs-upstream.md`](C
 - On a Kindle or any e-reader running KOReader, the plugin opens on your library's covers, downloads a book when you tap it, and syncs position, read status and highlights back. See [Your library on a Kindle](docs/koreader-kindle.md).
 - Kobo sync of the shelves you choose, which appear on the device as collections. See [Choosing which books go to your Kobo](docs/kobo-shelves.md).
 - [Reading status](docs/reading-status.md), [ratings](docs/personal-book-ratings.md) and [private reviews](docs/private-book-reviews.md) kept per account.
+- All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed.
 - Sharper covers for high-DPI e-readers, a [cover designer](docs/cover-designer.md) for books that have none, and [ISBN lookup inside book files](docs/file-isbn.md).
 - [Book sources (Beta)](docs/book-sources.md): request books from OPDS catalogs and Newznab/Torznab indexers and have them imported through the normal ingest. New UI only, off by default.
 - A Docker healthcheck that also fails when the library database, the ingest service or the metadata-change service is down.

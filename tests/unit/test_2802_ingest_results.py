@@ -122,6 +122,7 @@ def world(ingest_processor, monkeypatch, tmp_path):
     processor.helper_says = helper_says
     processor.source, processor.processed, processor.touched = source, processed, touched
     processor.run = lambda: module.main(str(source))
+    processor.module = module
     return processor
 
 
@@ -226,6 +227,44 @@ def test_an_unsupported_file_is_copied_or_left_in_place(world, copy_works):
     else:
         assert world.source.read_bytes() == b"the newer edition"
         assert _only_result(world)["result"] == "retained"
+
+
+def test_a_second_rejected_file_of_the_same_name_does_not_replace_the_first(world):
+    """The failed folder may hold the only copy there is (#3177)."""
+    world.is_target_format = world.can_convert = False
+    for content in (b"first file", b"second file", b"first file"):
+        world.source.write_bytes(content)
+        world.run()
+
+    copies = [Path(row["saved_to"]) for row in world.db.results]
+    assert [copy.read_bytes() for copy in copies] == [b"first file", b"second file", b"first file"]
+    assert len(list((world.processed / "failed").iterdir())) == 2
+
+
+def test_a_copy_that_breaks_off_leaves_the_file_and_no_half_copy(world, monkeypatch):
+    world.is_target_format = world.can_convert = False
+
+    def disk_full(_source, target, **_kwargs):
+        Path(target).write_bytes(b"the ne")
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(world.module.shutil, "copy", disk_full)
+
+    assert world.run() == 3
+
+    assert world.source.read_bytes() == b"the newer edition"
+    assert list((world.processed / "failed").iterdir()) == []
+    assert _only_result(world)["result"] == "retained"
+
+
+@pytest.mark.parametrize("name, reason", [
+    ("A. Author - Titlepdf", "The file name has no extension"),
+    ("Field Guide.xyz", "XYZ files are not supported"),
+])
+def test_the_reason_names_a_format_only_when_the_file_has_one(world, name, reason):
+    world.is_target_format = world.can_convert = False
+    world.filename = name
+    world.run()
+    assert _only_result(world)["detail"].startswith(reason)
 
 
 def test_an_import_survives_a_results_table_that_cannot_be_written(world):

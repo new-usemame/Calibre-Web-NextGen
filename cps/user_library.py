@@ -187,8 +187,12 @@ def add_new_books(*, app_session=None, cdb=None):
             invalidate_request_cache(user_id)
         return added
     except Exception:
-        app_session.rollback()
         log.warning("Could not add new books to My Library; trying again later", exc_info=True)
+        try:
+            app_session.rollback()
+        except Exception:
+            # With the settings database itself out of reach, undoing fails too.
+            log.warning("Could not undo the unfinished My Library change", exc_info=True)
         return 0
 
 

@@ -263,6 +263,9 @@
 .revokeBtn::before { content: ''; position: absolute; inset: -1px; }
 .revokeBtn:hover:not(:disabled) { color: var(--danger); }
 
+.emailCodeHint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.emailCodeRow { display: flex; gap: var(--sp-2); align-items: stretch; }
+.emailCodeRow .input { flex: 1; min-width: 0; }
 .appPwForm { display: flex; gap: var(--sp-2); align-items: stretch; }
 .appPwForm .input { flex: 1; }
 

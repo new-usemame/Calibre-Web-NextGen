@@ -197,7 +197,7 @@ def test_account_payload_serves_the_translated_options():
     from cps.api import options as opt_mod
 
     user = SimpleNamespace(
-        name="alice", email="a@x.com", kindle_mail="", kindle_mail_subject="",
+        id=1, name="alice", email="a@x.com", kindle_mail="", kindle_mail_subject="",
         kobo_only_shelves_sync=False, opds_only_shelves_sync=False,
         locale="nl", default_language="all", theme=0,
         ui_font_body="", ui_font_display="",

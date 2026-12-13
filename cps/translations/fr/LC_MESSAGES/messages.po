@@ -2007,21 +2007,54 @@ msgid "Hi %(name)s!"
 msgstr "Bonjour %(name)s !"
 
 #: cps/email_change.py
-msgid ""
-"Open this link to use this email address for your Calibre-Web NextGen "
-"account:"
-msgstr ""
-"Ouvrez ce lien pour utiliser cette adresse e-mail avec votre compte Calibre-"
-"Web NextGen :"
-
-#: cps/email_change.py
-msgid "The link works for 24 hours, in a browser where you are signed in."
-msgstr ""
-"Le lien est valable 24 heures, dans un navigateur où vous êtes connecté."
-
-#: cps/email_change.py
 msgid "If you didn't ask for this, you can ignore this email."
 msgstr "Si vous n'avez pas demandé cela, vous pouvez ignorer cet e-mail."
+
+#: cps/email_change.py
+msgid "To use this email address for your Calibre-Web NextGen account, enter this code on your account page:"
+msgstr "Pour utiliser cette adresse e-mail avec votre compte Calibre-Web NextGen, saisissez ce code sur la page de votre compte :"
+
+#: cps/email_change.py
+msgid "The code works for one hour."
+msgstr "Le code est valable une heure."
+
+#: cps/email_change.py
+msgid "This code no longer works. Save the new address again to get another."
+msgstr "Ce code ne fonctionne plus. Enregistrez à nouveau la nouvelle adresse pour en recevoir un autre."
+
+#: cps/email_change.py
+msgid "Too many wrong codes. Save the new address again to get another."
+msgstr "Trop de codes erronés. Enregistrez à nouveau la nouvelle adresse pour en recevoir un autre."
+
+#: cps/email_change.py
+msgid "That code isn't right. Check the email and try again."
+msgstr "Ce code n'est pas correct. Vérifiez l'e-mail et réessayez."
+
+#: cps/spa_strings.py
+msgid "We sent a code to {email}. Enter it here to change your email address."
+msgstr "Nous avons envoyé un code à {email}. Saisissez-le ici pour changer votre adresse e-mail."
+
+#: cps/web.py
+#, python-format
+msgid "We sent a code to %(email)s. Enter it here to change your email address."
+msgstr "Nous avons envoyé un code à %(email)s. Saisissez-le ici pour changer votre adresse e-mail."
+
+#: cps/spa_strings.py
+msgid "Confirmation code"
+msgstr "Code de confirmation"
+
+#: cps/spa_strings.py
+msgid "Confirm address"
+msgstr "Confirmer l'adresse"
+
+#: cps/templates/user_edit.html
+#, python-format
+msgid "Code sent to %(email)s"
+msgstr "Code envoyé à %(email)s"
+
+#: cps/templates/user_edit.html
+msgid "Enter the code and save to change your email address."
+msgstr "Saisissez le code et enregistrez pour changer votre adresse e-mail."
 
 #: cps/email_change.py
 msgid "Confirm your new email address"
@@ -2032,25 +2065,9 @@ msgstr "Confirmez votre nouvelle adresse e-mail"
 msgid "Email address confirmation for user: %(name)s"
 msgstr "Confirmation de l'adresse e-mail de l'utilisateur : %(name)s"
 
-#: cps/email_change.py cps/spa_strings.py
+#: cps/spa_strings.py
 msgid "Your new email address is confirmed."
 msgstr "Votre nouvelle adresse e-mail est confirmée."
-
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link no longer works. Save the new address again to get "
-"another."
-msgstr ""
-"Ce lien de confirmation ne fonctionne plus. Enregistrez à nouveau la "
-"nouvelle adresse pour en recevoir un autre."
-
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link belongs to another account. Sign in to that account "
-"and open it again."
-msgstr ""
-"Ce lien de confirmation appartient à un autre compte. Connectez-vous à ce "
-"compte et ouvrez-le à nouveau."
 
 #: cps/email_change.py cps/helper.py
 msgid "Found an existing account for this Email address"
@@ -4542,17 +4559,6 @@ msgstr "Profil"
 #: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profil enregistré."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "We sent a link to {email}. Your email address changes when you open it."
-msgstr ""
-"Nous avons envoyé un lien à {email}. Votre adresse e-mail changera quand "
-"vous l'ouvrirez."
-
-#: cps/spa_strings.py
-msgid "Another account already uses this email address."
-msgstr "Un autre compte utilise déjà cette adresse e-mail."
 
 #: cps/spa_strings.py
 msgid "Public shelf"
@@ -14419,14 +14425,6 @@ msgstr ""
 #, python-format
 msgid "You are now logged in as: '%(nickname)s'"
 msgstr "Vous êtes maintenant connecté en tant que : '%(nickname)s'"
-
-#: cps/web.py
-#, python-format
-msgid ""
-"We sent a link to %(email)s. Your email address changes when you open it."
-msgstr ""
-"Nous avons envoyé un lien à %(email)s. Votre adresse e-mail changera quand "
-"vous l'ouvrirez."
 
 #: cps/web.py
 msgid "Success! Profile Updated"

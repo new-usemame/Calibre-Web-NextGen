@@ -200,6 +200,13 @@
         <label for="email">{{_('Email')}}</label>
         <input type="email" class="form-control" name="email" id="email" value="{{ content.email if content.email != None }}" autocomplete="off">
       </div>
+      {% if email_to_confirm %}
+      <div class="form-group">
+        <label for="email_code">{{_('Code sent to %(email)s', email=email_to_confirm)}}</label>
+        <input type="text" class="form-control" name="email_code" id="email_code" inputmode="numeric" autocomplete="one-time-code" maxlength="20">
+        <p class="cwa-settings-tip">{{_('Enter the code and save to change your email address.')}}</p>
+      </div>
+      {% endif %}
       
       {% if ( current_user and current_user.role_passwd() or current_user.role_admin() ) and not content.role_anonymous() %}
         {% if current_user and current_user.role_admin() and not new_user and not profile and ( mail_configured and content.email if content.email != None ) %}

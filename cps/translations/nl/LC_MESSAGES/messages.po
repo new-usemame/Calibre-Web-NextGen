@@ -1876,20 +1876,54 @@ msgid "Hi %(name)s!"
 msgstr "Hallo %(name)s!"
 
 #: cps/email_change.py
-msgid ""
-"Open this link to use this email address for your Calibre-Web NextGen "
-"account:"
-msgstr ""
-"Open deze link om dit e-mailadres te gebruiken voor je Calibre-Web NextGen-"
-"account:"
-
-#: cps/email_change.py
-msgid "The link works for 24 hours, in a browser where you are signed in."
-msgstr "De link werkt 24 uur, in een browser waarin je bent ingelogd."
-
-#: cps/email_change.py
 msgid "If you didn't ask for this, you can ignore this email."
 msgstr "Als je dit niet hebt aangevraagd, kun je deze e-mail negeren."
+
+#: cps/email_change.py
+msgid "To use this email address for your Calibre-Web NextGen account, enter this code on your account page:"
+msgstr "Voer deze code in op je accountpagina om dit e-mailadres te gebruiken voor je Calibre-Web NextGen-account:"
+
+#: cps/email_change.py
+msgid "The code works for one hour."
+msgstr "De code werkt één uur."
+
+#: cps/email_change.py
+msgid "This code no longer works. Save the new address again to get another."
+msgstr "Deze code werkt niet meer. Sla het nieuwe adres opnieuw op om een andere te krijgen."
+
+#: cps/email_change.py
+msgid "Too many wrong codes. Save the new address again to get another."
+msgstr "Te veel verkeerde codes. Sla het nieuwe adres opnieuw op om een andere te krijgen."
+
+#: cps/email_change.py
+msgid "That code isn't right. Check the email and try again."
+msgstr "Die code klopt niet. Controleer de e-mail en probeer het opnieuw."
+
+#: cps/spa_strings.py
+msgid "We sent a code to {email}. Enter it here to change your email address."
+msgstr "We hebben een code naar {email} gestuurd. Voer die hier in om je e-mailadres te wijzigen."
+
+#: cps/web.py
+#, python-format
+msgid "We sent a code to %(email)s. Enter it here to change your email address."
+msgstr "We hebben een code naar %(email)s gestuurd. Voer die hier in om je e-mailadres te wijzigen."
+
+#: cps/spa_strings.py
+msgid "Confirmation code"
+msgstr "Bevestigingscode"
+
+#: cps/spa_strings.py
+msgid "Confirm address"
+msgstr "Adres bevestigen"
+
+#: cps/templates/user_edit.html
+#, python-format
+msgid "Code sent to %(email)s"
+msgstr "Code verstuurd naar %(email)s"
+
+#: cps/templates/user_edit.html
+msgid "Enter the code and save to change your email address."
+msgstr "Voer de code in en sla op om je e-mailadres te wijzigen."
 
 #: cps/email_change.py
 msgid "Confirm your new email address"
@@ -1900,25 +1934,9 @@ msgstr "Bevestig je nieuwe e-mailadres"
 msgid "Email address confirmation for user: %(name)s"
 msgstr "Bevestiging van e-mailadres voor gebruiker: %(name)s"
 
-#: cps/email_change.py cps/spa_strings.py
+#: cps/spa_strings.py
 msgid "Your new email address is confirmed."
 msgstr "Je nieuwe e-mailadres is bevestigd."
-
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link no longer works. Save the new address again to get "
-"another."
-msgstr ""
-"Deze bevestigingslink werkt niet meer. Sla het nieuwe adres opnieuw op om "
-"een andere te krijgen."
-
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link belongs to another account. Sign in to that account "
-"and open it again."
-msgstr ""
-"Deze bevestigingslink hoort bij een ander account. Log in op dat account en "
-"open de link opnieuw."
 
 #: cps/email_change.py cps/helper.py
 msgid "Found an existing account for this Email address"
@@ -4359,17 +4377,6 @@ msgstr "Profiel"
 #: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profiel opgeslagen."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "We sent a link to {email}. Your email address changes when you open it."
-msgstr ""
-"We hebben een link gestuurd naar {email}. Je e-mailadres verandert zodra je "
-"die opent."
-
-#: cps/spa_strings.py
-msgid "Another account already uses this email address."
-msgstr "Een ander account gebruikt dit e-mailadres al."
 
 #: cps/spa_strings.py
 msgid "Public shelf"
@@ -14165,14 +14172,6 @@ msgstr "Geef een geldige gebruikersnaam op om je wachtwoord te herstellen"
 #, python-format
 msgid "You are now logged in as: '%(nickname)s'"
 msgstr "Je bent nu ingelogd als: '%(nickname)s'"
-
-#: cps/web.py
-#, python-format
-msgid ""
-"We sent a link to %(email)s. Your email address changes when you open it."
-msgstr ""
-"We hebben een link gestuurd naar %(email)s. Je e-mailadres verandert zodra "
-"je die opent."
 
 #: cps/web.py
 #, fuzzy

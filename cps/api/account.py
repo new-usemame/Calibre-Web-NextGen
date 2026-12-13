@@ -19,7 +19,7 @@ from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write, effective_locale
 from .options import locale_options, book_language_options
 from ..helper import valid_password, valid_email
-from ..email_change import change_own_email, send_confirmation
+from ..email_change import address_to_confirm, apply_code, change_own_email, send_code
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
 from ..services import app_passwords, hardcover, parallel
 from ..ui_themes import ALLOWED_THEME_SLUGS, theme_slug, theme_code
@@ -86,6 +86,7 @@ def _serialize_account():
     payload = {
         "name": current_user.name,
         "email": current_user.email or "",
+        "email_to_confirm": address_to_confirm(current_user),
         "kindle_mail": current_user.kindle_mail or "",
         "kindle_mail_subject": current_user.kindle_mail_subject or "",
         # Classic parity: the message body is a global mail setting, so expose
@@ -262,11 +263,31 @@ def update_profile():
     if needs_shelf_reconciliation(kobo_shelves_was_on, current_user.kobo_only_shelves_sync):
         reconcile_shelves_safely(current_user.id)
 
-    payload = _serialize_account()
     if email_to_confirm:
-        send_confirmation(current_user, email_to_confirm)
-        payload["email_confirmation_sent_to"] = email_to_confirm
-    return jsonify(payload)
+        send_code(current_user, email_to_confirm)
+    return jsonify(_serialize_account())
+
+
+@api_v1.route("/account/email-code", methods=["POST"])
+def confirm_new_email():
+    """Switch to the new address once its emailed code is typed (#3048)."""
+    guard = _require_real_user()
+    if guard:
+        return guard
+    code = (request.get_json(silent=True) or {}).get("code")
+    if not isinstance(code, str):
+        return _err("invalid_request", "The code must be text", 400)
+    try:
+        apply_code(current_user, code)
+    except Exception as ex:  # validators raise generic Exception with a message
+        ub.session.rollback()
+        return _err("invalid_request", str(ex), 400)
+    try:
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not save profile: %s" % ex, 500)
+    return jsonify(_serialize_account())
 
 
 @api_v1.route("/account/hardcover-key", methods=["POST"])

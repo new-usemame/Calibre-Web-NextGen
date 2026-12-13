@@ -6,64 +6,75 @@
 
 The address receives password resets, so a typo locks people out of their
 account and a stranger's address hands it over. A change made on the account
-page therefore only takes effect once a link sent to the new address is opened
-by the same signed-in user. Until then the old address stays in use.
+page therefore only takes effect once the code sent to the new address is typed
+there. Until then the old address stays in use.
 
 Two cases apply at once. A server without outgoing mail has no way to send the
-link. Admins can set any address on the user page anyway, which is also how
-they help someone whose link never arrives.
+code. Admins can set any address on the user page anyway, which is also how
+they help someone whose code never arrives.
 
-Nothing is stored while a change is pending. The link names the account, its
-address at the time and the new one, so it stops working as soon as the
-address changes by any route.
+The waiting change is kept in memory, as the app is a single process. After a
+restart the person saves the address again and gets another code.
 """
 
+import hmac
+import re
+import secrets
 import time
-from collections import deque
+from collections import deque, namedtuple
 
-from flask import Blueprint, current_app, flash, redirect, url_for
 from flask_babel import gettext as _
 from flask_babel import lazy_gettext as N_
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from markupsafe import escape
 
-from . import config, logger, spa, ub
-from .cw_login import current_user
+from . import config
 from .helper import check_email
 from .services.worker import WorkerThread
 from .tasks.mail import TaskEmail
-from .usermanagement import user_login_required
 
-log = logger.create()
-email_change = Blueprint("email_change", __name__)
+CODE_DIGITS = 8
+CODE_MAX_AGE = 60 * 60
+MAX_TRIES = 5
+MAX_CODES_PER_HOUR = 5
 
-TOKEN_SALT = "confirm-profile-email"
-TOKEN_MAX_AGE = 24 * 60 * 60
-MAX_LINKS_PER_HOUR = 5
+Waiting = namedtuple("Waiting", "old_email new_email code sent_at wrong")
 
-# Per user, when the recent links were sent. The app is a single process.
-_recent_links = {}
-
-
-def _serializer():
-    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=TOKEN_SALT)
+# Both per user id: the change that waits for its code, and when the recent
+# codes were sent.
+_waiting = {}
+_recent_codes = {}
 
 
-def _count_link(user_id):
+def _count_code(user_id):
     now = time.monotonic()
-    sent = _recent_links.setdefault(user_id, deque())
+    sent = _recent_codes.setdefault(user_id, deque())
     while sent and now - sent[0] > 3600:
         sent.popleft()
-    if len(sent) >= MAX_LINKS_PER_HOUR:
+    if len(sent) >= MAX_CODES_PER_HOUR:
         raise ValueError(_("Too many confirmation emails. Try again in an hour."))
     sent.append(now)
+
+
+def _waiting_for(user):
+    change = _waiting.get(user.id)
+    if change and (time.monotonic() - change.sent_at > CODE_MAX_AGE
+                   or change.old_email != (user.email or "")):
+        del _waiting[user.id]
+        return None
+    return change
+
+
+def address_to_confirm(user):
+    """The new address that waits for its code, or an empty string."""
+    change = _waiting_for(user)
+    return change.new_email if change else ""
 
 
 def change_own_email(user, new_email):
     """Apply a validated new address, or return it when it must be confirmed.
 
     The caller commits its other changes first and then passes the returned
-    address to ``send_confirmation``. Raises with a message for the user."""
+    address to ``send_code``. Raises with a message for the user."""
     if new_email == user.email:
         return None
     new_email = check_email(new_email, user.id)
@@ -72,18 +83,18 @@ def change_own_email(user, new_email):
         return None
     if "," in new_email:
         raise ValueError(_("Enter a single email address."))
-    _count_link(user.id)
+    _count_code(user.id)
     return new_email
 
 
-def send_confirmation(user, new_email):
-    token = _serializer().dumps([user.id, user.email or "", new_email])
-    link = url_for("email_change.confirm", token=token, _external=True)
+def send_code(user, new_email):
+    code = "%0*d" % (CODE_DIGITS, secrets.randbelow(10 ** CODE_DIGITS))
+    _waiting[user.id] = Waiting(user.email or "", new_email, code, time.monotonic(), 0)
     text = "\r\n\r\n".join((
         _("Hi %(name)s!", name=user.name),
-        _("Open this link to use this email address for your Calibre-Web NextGen account:"),
-        link,
-        _("The link works for 24 hours, in a browser where you are signed in."),
+        _("To use this email address for your Calibre-Web NextGen account, enter this code on your account page:"),
+        code,
+        _("The code works for one hour."),
         _("If you didn't ask for this, you can ignore this email."),
     ))
     WorkerThread.add(user.name, TaskEmail(
@@ -97,43 +108,19 @@ def send_confirmation(user, new_email):
     ))
 
 
-def _apply(token):
-    """"confirmed", "expired", "other-account" or "taken"."""
-    try:
-        user_id, old_email, new_email = _serializer().loads(token, max_age=TOKEN_MAX_AGE)
-    except (SignatureExpired, BadSignature, ValueError):
-        return "expired"
-    if user_id != current_user.id:
-        return "other-account"
-    if current_user.email == new_email:
-        return "confirmed"  # the link was opened twice
-    if (current_user.email or "") != old_email:
-        return "expired"
-    try:
-        current_user.email = check_email(new_email, current_user.id)
-    except Exception:
-        return "taken"
-    try:
-        ub.session.commit()
-    except Exception:
-        ub.session.rollback()
-        raise
-    return "confirmed"
-
-
-@email_change.route("/me/confirm-email/<token>")
-@user_login_required
-def confirm(token):
-    """Opened from the email. Signed-in only, so a mail scanner that fetches the
-    link changes nothing."""
-    result = _apply(token)
-    if spa.preferred_spa_html_request():
-        return redirect(spa.mount_prefix() + "/app/account?email=" + result)
-    message = {
-        "confirmed": _("Your new email address is confirmed."),
-        "expired": _("This confirmation link no longer works. Save the new address again to get another."),
-        "other-account": _("This confirmation link belongs to another account. Sign in to that account and open it again."),
-        "taken": _("Found an existing account for this Email address"),
-    }[result]
-    flash(message, category="success" if result == "confirmed" else "error")
-    return redirect(url_for("web.profile"))
+def apply_code(user, typed):
+    """Give the user the waiting address if the code is right; the caller
+    commits. Raises with a message for the user."""
+    change = _waiting_for(user)
+    if not change:
+        raise ValueError(_("This code no longer works. Save the new address again to get another."))
+    typed = re.sub(r"[^0-9]", "", typed)
+    if not hmac.compare_digest(typed, change.code):
+        wrong = change.wrong + 1
+        if wrong >= MAX_TRIES:
+            del _waiting[user.id]
+            raise ValueError(_("Too many wrong codes. Save the new address again to get another."))
+        _waiting[user.id] = change._replace(wrong=wrong)
+        raise ValueError(_("That code isn't right. Check the email and try again."))
+    del _waiting[user.id]
+    user.email = check_email(change.new_email, user.id)

@@ -278,7 +278,9 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
         # Update tags if available and enabled in settings
         if (cwa_settings.get('auto_metadata_update_tags', True) and 
             hasattr(metadata, 'tags') and metadata.tags):
-            for tag_name in metadata.tags:
+            # The admin's clean-up rules decide what a source's tags become (#2438).
+            from cps.services.value_map import map_incoming
+            for tag_name in map_incoming("tags", metadata.tags, calibre_db_instance.session, cwa_settings):
                 if tag_name and tag_name.strip():
                     tag = calibre_db_instance.get_tag_by_name(tag_name.strip())
                     if not tag:

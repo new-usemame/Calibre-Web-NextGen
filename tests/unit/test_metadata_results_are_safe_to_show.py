@@ -32,3 +32,19 @@ def test_description_keeps_formatting_and_loses_code():
 ])
 def test_only_web_links_reach_the_page(url, kept):
     assert _shown(url=url)["url"] == (url if kept else "")
+
+
+def test_tags_are_shown_as_the_clean_up_rules_want_them(monkeypatch):
+    # #2438: the editors offer what an automatic fetch would have written.
+    from cps import search_metadata
+    from cps.services import value_map as vm
+
+    rules = vm.IncomingRules(vm.ValueMap.from_rules(
+        vm.clean_rules("tags", {"General": [], "Sci-Fi": ["Science Fiction"]})[0]))
+    monkeypatch.setattr(vm, "incoming_rules", lambda *_args, **_kw: rules)
+    record = MetaRecord(
+        id="1", title="Title", authors=["A"], url="https://openlibrary.org/works/OL1W",
+        source=MetaSourceInfo(id="openlibrary", description="Open Library", link="https://openlibrary.org/"),
+        tags=["general", "sci-fi", "Dragons"])
+    assert search_metadata._result_for_browser(record, search_metadata._tag_rules())["tags"] == [
+        "Science Fiction", "Dragons"]

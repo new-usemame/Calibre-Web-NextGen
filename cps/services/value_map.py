@@ -17,8 +17,10 @@ from dataclasses import dataclass, field as dc_field
 
 from sqlalchemy import func
 
-from .. import db
+from .. import db, logger
 from .fields import FIELD_SPECS
+
+log = logger.create()
 
 
 def fold(value):
@@ -131,31 +133,158 @@ class ValueMap:
         return out
 
 
-def apply_value_map(field, values, app_session=None, allowed=None):
-    """Map ``values`` for ``field`` with the stored rules: ``(kept, rejected)``.
+# What the rules do to values that arrive by themselves: an import, a metadata
+# fetch, a search in the editor, a file read again. One admin setting (cwa.db).
+NEW_VALUES_SETTING = "value_rules_on_new_values"
+OFF, RULES, KNOWN = "off", "rules", "known"
+NEW_VALUES_MODES = (OFF, RULES, KNOWN)
 
-    The single entry point every caller uses (clean-up preview, ingest,
-    automatic and manual fetch). ``allowed`` is the allow set when "only allow
-    mapped or existing values" is on (the library's values; every map target
-    is added here, since library values are pruned when unused). A value no
-    rule matched and not allowed is rejected; a value a rule drops is not, it
-    has already been ruled on. With ``allowed`` None nothing is rejected.
+
+def new_values_mode(settings):
+    mode = settings.get(NEW_VALUES_SETTING, RULES)
+    return mode if mode in NEW_VALUES_MODES else RULES
+
+
+class IncomingRules:
+    """The stored rules as arriving values meet them, loaded once per run.
+
+    ``in_use`` is given in KNOWN mode: the library's values, the most used
+    first. A value neither a rule nor the library knows is then left out, and
+    one that differs from the library's only by case or accents takes the
+    library's spelling. Without it no value is left out.
     """
+
+    def __init__(self, value_map, in_use=None):
+        self.value_map = value_map
+        self._spelling = None
+        if in_use is not None:
+            in_use = list(in_use)
+            self._exact = set(in_use)
+            self._spelling = {}
+            for name in in_use:
+                self._spelling.setdefault(fold(name), name)
+
+    def apply(self, values):
+        """``(kept, left_out)``. A value a rule drops is in neither."""
+        values = [value.strip() for value in values if value and value.strip()]
+        if self._spelling is None:
+            return self.value_map.map_values(values), []
+        kept, left_out = [], []
+        for value in values:
+            if self.value_map.covers(value) or value in self._exact:
+                kept.append(value)
+            elif fold(value) in self._spelling:
+                kept.append(self._spelling[fold(value)])
+            else:
+                left_out.append(value)
+        return self.value_map.map_values(kept), left_out
+
+
+def incoming_rules(field, calibre_session, settings=None, app_session=None):
+    """The rules for values arriving from a file or a provider, or None when off."""
+    mode = new_values_mode(_settings() if settings is None else settings)
+    if mode == OFF:
+        return None
+    if app_session is None:
+        from .. import ub
+        app_session = ub.session
+    in_use = None
+    if mode == KNOWN:
+        in_use = [item["name"] for item in library_values(calibre_session, field) if item["count"]]
+    return IncomingRules(load_map(app_session, field), in_use)
+
+
+def _settings():
+    from ..cwa_db_loader import load_cwa_db
+    cwa_db = load_cwa_db().CWA_DB()
+    try:
+        return cwa_db.get_cwa_settings()
+    finally:
+        cwa_db.con.close()
+
+
+def map_incoming(field, values, calibre_session, settings=None):
+    """``values`` from a file or a provider as the rules want them.
+
+    The single call for a caller with one list. A fault in the rules must not
+    cost the book its values, so they then come back as they arrived.
+    """
+    try:
+        rules = incoming_rules(field, calibre_session, settings)
+        if rules is None:
+            return list(values)
+        kept, left_out = rules.apply(values)
+        if left_out:
+            log.info("Left out %s no rule and no book uses: %s", field, ", ".join(left_out))
+        return kept
+    except Exception:
+        log.exception("Could not apply the clean-up rules to new %s", field)
+        return list(values)
+
+
+def tidy_new_books(connection, field, book_ids, settings, app_session=None):
+    """Apply the rules to books that were just imported. Returns the ids changed.
+
+    ``connection`` is a plain sqlite3 connection to metadata.db: the importer
+    has no mapped session worth opening for this (#2907). The caller commits.
+    A value other books share keeps their spelling; calibre holds one row for
+    all of them.
+    """
+    mode = new_values_mode(settings)
+    if mode == OFF or not book_ids:
+        return []
     if app_session is None:
         from .. import ub
         app_session = ub.session
     value_map = load_map(app_session, field)
-    if allowed is None:
-        return value_map.map_values(values), []
-    allow_keys = {fold(v) for v in allowed} | set(value_map.canonical)
-    kept, rejected = [], []
-    for value in values:
-        key = fold(value)
-        if key in value_map.rules or key in allow_keys:
-            kept.append(value)
-        else:
-            rejected.append(value)
-    return value_map.map_values(kept), rejected
+    if mode == RULES and not value_map.rules:
+        return []
+    spec = FIELD_SPECS[field]
+    table, link, column = spec.model.__tablename__, spec.link_table.name, spec.link_column
+    marks = ",".join("?" * len(book_ids))
+    in_use = None
+    if mode == KNOWN:
+        in_use = [name for (name,) in connection.execute(
+            f"SELECT v.name FROM {table} v JOIN {link} l ON l.{column} = v.id"
+            f" WHERE l.book NOT IN ({marks}) GROUP BY v.id ORDER BY COUNT(*) DESC, v.name", book_ids)]
+    rules = IncomingRules(value_map, in_use)
+    changed = []
+    for book_id in book_ids:
+        rows = connection.execute(
+            f"SELECT v.id, v.name FROM {table} v JOIN {link} l ON l.{column} = v.id"
+            " WHERE l.book = ? ORDER BY l.rowid", (book_id,)).fetchall()
+        kept, left_out = rules.apply([name for _id, name in rows])
+        if left_out:
+            log.info("Book %s: left out %s no rule and no book uses: %s", book_id, field, ", ".join(left_out))
+        touched = False
+        wanted = []
+        for name in kept:
+            row = connection.execute(f"SELECT id, name FROM {table} WHERE name = ?", (name,)).fetchone()
+            if row is None:
+                value_id = connection.execute(f"INSERT INTO {table} (name) VALUES (?)", (name,)).lastrowid
+            else:
+                value_id = row[0]
+                if row[1] != name and not connection.execute(
+                        f"SELECT 1 FROM {link} WHERE {column} = ? AND book NOT IN ({marks})",
+                        (value_id, *book_ids)).fetchone():
+                    connection.execute(f"UPDATE {table} SET name = ? WHERE id = ?", (name, value_id))
+                    touched = True
+            if value_id not in wanted:
+                wanted.append(value_id)
+        had = [value_id for value_id, _name in rows]
+        if set(had) != set(wanted):
+            touched = True
+            connection.execute(f"DELETE FROM {link} WHERE book = ?", (book_id,))
+            connection.executemany(f"INSERT INTO {link} (book, {column}) VALUES (?, ?)",
+                                   [(book_id, value_id) for value_id in wanted])
+            for value_id in set(had) - set(wanted):
+                connection.execute(
+                    f"DELETE FROM {table} WHERE id = ? AND NOT EXISTS"
+                    f" (SELECT 1 FROM {link} WHERE {column} = ?)", (value_id, value_id))
+        if touched:
+            connection.execute("INSERT OR IGNORE INTO metadata_dirtied (book) VALUES (?)", (book_id,))
+            changed.append(book_id)
+    return changed
 
 
 def load_map(app_session, field):

@@ -41,6 +41,7 @@ from .cwa_functions import get_ingest_dir
 from .services.calibre_db_lock import metadata_db_write_lock
 from .services.kepub_package_normalizer import normalize_kepub_package
 from .services.pubdate_parse import parse_partial_pubdate
+from .services.value_map import map_incoming
 from .sqlite_utils import network_share_mode_enabled
 from .usermanagement import user_login_required, login_required_if_no_ano
 from .string_helper import has_same_words, replace_author_sort, strip_whitespaces
@@ -3141,7 +3142,10 @@ def reload_metadata_from_disk(book_id):
         # has none, which is ambiguous (the editing tool may simply
         # not write subjects) and must not wipe curated tags.
         if meta.tags and strip_whitespaces(meta.tags):
-            if edit_book_tags(meta.tags, book):
+            # They arrive from a file, so the clean-up rules apply (#2438).
+            # An empty result leaves the book's tags alone, like an empty file.
+            file_tags = map_incoming("tags", meta.tags.split(","), calibre_db.session)
+            if file_tags and edit_book_tags(",".join(file_tags), book):
                 updated.append('tags')
 
         # Series + index — create-on-demand via the standard helper.

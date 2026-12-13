@@ -6,8 +6,10 @@
 # See CONTRIBUTORS for full list of authors.
 
 from tempfile import gettempdir
+import importlib.util
 import os
 import shutil
+import sys
 import zipfile
 import mimetypes
 from io import BytesIO
@@ -16,7 +18,28 @@ from . import logger
 
 log = logger.create()
 
+
+def _prefer_bundled_libmagic():
+    """Make python-magic load the libmagic that python-magic-bin ships (Windows).
+
+    python-magic only searches PATH. Without this it finds nothing, and every
+    upload is refused; or it finds Git for Windows' msys-magic-1.dll, which
+    hangs when loaded outside an MSYS process.
+    """
+    if sys.platform != "win32":
+        return
+    spec = importlib.util.find_spec("magic")
+    if spec is None or not spec.origin:
+        return
+    bundled = os.path.join(os.path.dirname(spec.origin), "libmagic")
+    if not os.path.isfile(os.path.join(bundled, "libmagic.dll")):
+        return
+    os.environ["PATH"] = bundled + os.pathsep + os.environ.get("PATH", "")
+    os.environ.setdefault("MAGIC", os.path.join(bundled, "magic.mgc"))
+
+
 try:
+    _prefer_bundled_libmagic()
     import magic
     error = None
 except ImportError as e:

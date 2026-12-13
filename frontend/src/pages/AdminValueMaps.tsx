@@ -11,6 +11,8 @@ import styles from './AdminValueMaps.module.css';
 
 type Field = 'tags';
 
+type NewValues = 'rules' | 'known' | 'off';
+
 interface Rule { incoming: string; targets: string[] }
 interface LibraryValue { name: string; count: number; covered: boolean }
 interface Change { book_id: number; title: string; authors: string[]; before: string[]; after: string[] }
@@ -22,7 +24,7 @@ interface SetSummary {
 interface SetDetail extends SetSummary { changes: SetRow[] }
 interface MapState {
   preview_token: string; field: Field; multi: boolean; rules: Rule[]; values: LibraryValue[]; changes: Change[];
-  history: SetSummary[]; files_rewritten: boolean;
+  history: SetSummary[]; files_rewritten: boolean; new_values: NewValues;
 }
 interface RunResponse {
   written: number;
@@ -34,6 +36,15 @@ interface RunResponse {
 
 const FIELDS: { id: Field; label: string }[] = [
   { id: 'tags', label: 'Tags' },
+];
+
+const NEW_VALUES: { id: NewValues; label: string; hint: string }[] = [
+  { id: 'rules', label: 'Apply the rules',
+    hint: 'Tags no rule covers are kept.' },
+  { id: 'known', label: 'Apply the rules and leave out unknown tags',
+    hint: 'A new tag is only kept if a rule names it or a book in the library already has it.' },
+  { id: 'off', label: 'Do nothing',
+    hint: 'New books and fetched metadata keep their tags. The rules only run from this page.' },
 ];
 
 const endpoint = (field: Field) => `/api/v1/admin/value-maps/${field}`;
@@ -118,6 +129,7 @@ function FieldPanel({ field }: { field: Field }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [newValuesFailure, setNewValuesFailure] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -224,6 +236,20 @@ function FieldPanel({ field }: { field: Field }) {
     }
   };
 
+  const chooseNewValues = async (mode: NewValues) => {
+    const before = data.new_values;
+    const show = (new_values: NewValues) => queryClient.setQueryData<MapState>(
+      ['value-map', field], (current) => (current ? { ...current, new_values } : current));
+    setNewValuesFailure(null);
+    show(mode);
+    try {
+      show((await apiPut<{ new_values: NewValues }>(`${endpoint(field)}/new-values`, { mode })).new_values);
+    } catch (e) {
+      show(before);
+      setNewValuesFailure(errorText(e));
+    }
+  };
+
   const apply = () => run(async () => {
     // The preview becomes a stored change set, then that exact set is applied;
     // a book that changed in between is skipped and reported, not overwritten.
@@ -290,6 +316,20 @@ function FieldPanel({ field }: { field: Field }) {
           </ul>
         )}
 
+      </section>
+
+      <section className={styles.card}>
+        <fieldset className={styles.choices}>
+          <legend>{t('New books and fetched metadata')}</legend>
+          {NEW_VALUES.map((item) => (
+            <label key={item.id} className={styles.choice}>
+              <input type="radio" name={`${field}-new-values`} value={item.id}
+                checked={data.new_values === item.id} onChange={() => void chooseNewValues(item.id)} />
+              <span>{t(item.label)}<span className={styles.choiceHint}>{t(item.hint)}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        {newValuesFailure && <p className={styles.problem} role="alert">{newValuesFailure}</p>}
       </section>
 
       <section className={styles.card} aria-labelledby={`${field}-values`}>
@@ -454,7 +494,7 @@ export function AdminValueMaps() {
         <h1>{t('Metadata clean-up')}</h1>
       </div>
       <p className={styles.intro}>
-        {t('One map per field. A rule turns a value into another (rename), several (split) or none (drop), matching regardless of case and accents. Values no rule covers stay as they are. Nothing changes in the library until you apply the preview.')}
+        {t('One map per field. A rule turns a value into another (rename), several (split) or none (drop), matching regardless of case and accents. Books already in the library only change when you apply the preview.')}
       </p>
       <div className={styles.tabs} role="tablist" aria-label={t('Field')} onKeyDown={onTabKeyDown}>
         {FIELDS.map((item) => (

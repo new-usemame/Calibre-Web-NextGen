@@ -1716,6 +1716,7 @@ class NewBookProcessor:
             lambda: self.backup(str(staged_path), backup_type="imported") if self.cwa_settings.get("auto_backup_imports") else None,
             lambda: self.db.import_add_entry(staged_path.stem, str(self.cwa_settings.get("auto_backup_imports", False))),
             lambda: gdrive_sync_if_enabled(),
+            lambda: self.apply_tag_rules(self.last_added_book_ids),
             lambda: self.fetch_metadata_if_enabled(book_id=self.last_added_book_id),
             lambda: self._fix_unicode_path(self.last_added_book_id),
             lambda: self.trigger_auto_send_if_enabled(book_id=self.last_added_book_id, book_path=book_path),
@@ -2992,6 +2993,11 @@ class NewBookProcessor:
             # Optional post-import GDrive sync
             gdrive_sync_if_enabled()
 
+            # The file's tags as the admin's clean-up rules want them (#2438),
+            # before the fetch adds its own. Only for books this import added:
+            # an existing book's tags are the clean-up page's to change.
+            self.apply_tag_rules(transaction_result.get("added_ids"))
+
             # Fetch metadata if enabled, for the exact book Calibre reported
             self.fetch_metadata_if_enabled(book_id=self.last_added_book_id)
             self.tag_with_uploader()
@@ -3155,6 +3161,34 @@ class NewBookProcessor:
         except Exception as e:
             print(f"[ingest-processor] An error occurred while processing {os.path.basename(filepath)} with the kindle-epub-fixer. See the following error:\n{e}")
 
+
+    def apply_tag_rules(self, book_ids) -> None:
+        """Run the admin's tag clean-up rules over books just imported (#2438).
+
+        Best effort: rules that cannot be read must not fail an import.
+        """
+        book_ids = _distinct_book_ids(book_ids)
+        if not book_ids or not _CPS_AVAILABLE:
+            return
+        try:
+            from types import SimpleNamespace
+            from cps import helper
+            from cps.services.value_map import tidy_new_books
+            with offline_library_access(), metadata_db_write_lock(), \
+                    sqlite3.connect(self.metadata_db, timeout=30) as con:
+                changed = tidy_new_books(con, "tags", book_ids, self.cwa_settings, _ub.session)
+                books = [SimpleNamespace(
+                    id=book_id,
+                    title=con.execute("SELECT title FROM books WHERE id = ?", (book_id,)).fetchone()[0],
+                    authors=[SimpleNamespace(name=name) for (name,) in con.execute(
+                        "SELECT a.name FROM authors a JOIN books_authors_link l ON l.author = a.id "
+                        "WHERE l.book = ? ORDER BY l.id", (book_id,))]) for book_id in changed]
+            for book in books:
+                print(f"[ingest-processor] Applied the tag clean-up rules to: {book.title}", flush=True)
+                # As after a clean-up run or a fetch, the file takes the new tags too.
+                helper.log_metadata_change(book, {"metadata": True})
+        except Exception as e:
+            print(f"[ingest-processor] WARN: Could not apply the tag clean-up rules: {e}", flush=True)
 
     def fetch_metadata_if_enabled(self, book_title: str | None = None, book_id: int | None = None) -> None:
         """Fetch and apply metadata for newly ingested books if enabled"""

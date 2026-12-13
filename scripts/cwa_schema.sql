@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS cwa_settings(
     auto_metadata_update_description SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_publisher SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_tags SMALLINT DEFAULT 1 NOT NULL,
+    value_rules_on_new_values TEXT DEFAULT 'rules' NOT NULL,
     auto_metadata_update_series SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_rating SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_published_date SMALLINT DEFAULT 1 NOT NULL,

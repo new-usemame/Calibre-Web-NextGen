@@ -8988,6 +8988,34 @@ msgid "Metadata clean-up"
 msgstr "Metadata opschonen"
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr "Nieuwe boeken en opgehaalde metadata"
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr "Regels toepassen"
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr "Tags waarvoor geen regel geldt, blijven behouden."
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr "Regels toepassen en onbekende tags weglaten"
+
+#: cps/spa_strings.py
+msgid "A new tag is only kept if a rule names it or a book in the library already has it."
+msgstr "Een nieuwe tag blijft alleen als een regel hem noemt of een boek in de bibliotheek hem al heeft."
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr "Niets doen"
+
+#: cps/spa_strings.py
+msgid "New books and fetched metadata keep their tags. The rules only run from this page."
+msgstr "Nieuwe boeken en opgehaalde metadata houden hun tags. De regels werken alleen vanaf deze pagina."
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 "Het toepassen van metadata staat uit, dus de boekbestanden houden hun oude "
@@ -9627,15 +9655,13 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books already "
+"in the library only change when you apply the preview."
 msgstr ""
 "Eén set regels per veld. Een regel maakt van een waarde een andere "
 "(hernoemen), meerdere (splitsen) of geen (verwijderen), ongeacht "
-"hoofdletters en accenten. Waarden waarvoor geen regel geldt, blijven zoals "
-"ze zijn. Er verandert niets in de bibliotheek totdat je het voorbeeld "
-"toepast."
+"hoofdletters en accenten. Boeken die al in de bibliotheek staan, veranderen "
+"pas als je het voorbeeld toepast."
 
 #: cps/spa_strings.py
 msgid "Only values without a rule"

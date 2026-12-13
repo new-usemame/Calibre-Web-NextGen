@@ -51,6 +51,13 @@
 .editorActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .inlineSwitch { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
 
+/* What the rules do by themselves: one choice per row, its meaning under it. */
+.choices { display: flex; flex-direction: column; gap: var(--sp-1); margin: 0; padding: 0; border: 0; min-width: 0; }
+.choices legend { margin-bottom: var(--sp-2); padding: 0; font-size: var(--fs-md); font-weight: var(--fw-semi); }
+.choice { display: flex; align-items: flex-start; gap: var(--sp-2); min-height: 44px; padding: var(--sp-1) 0; font-size: var(--fs-sm); cursor: pointer; }
+.choice input { margin-top: 3px; flex: none; }
+.choiceHint { display: block; color: var(--text-muted); font-size: var(--fs-xs); }
+
 .primary, .secondary {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1);
   min-height: 40px; padding: 0 var(--sp-3);

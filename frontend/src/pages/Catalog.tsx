@@ -27,6 +27,7 @@ import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
+import { useStickyToolbar } from '../lib/useStickyToolbar';
 import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
 import { useTouchInput } from '../lib/useMediaQuery';
 import { useShelfDragHandlesHidden } from '../lib/useShelfDragHandlesHidden';
@@ -398,6 +399,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const exportPending = useRef(false);
   const setExportPending = useCallback((pending: boolean) => { exportPending.current = pending; }, []);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const { markerRef: toolbarMarkerRef, toolbarRef, listRef: listStartRef, scrollToListStart, keepPlace } = useStickyToolbar();
   const settingsTriggerRef = useRef<HTMLButtonElement>(null);
   // `null` means show every administrator-enabled field. Signed-in readers
   // follow their account; guest choices remain local to this browser.
@@ -624,7 +626,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       const parent = menu.offsetParent;
       if (parent instanceof HTMLElement) {
         const right = parent.getBoundingClientRect().right;
-        const left = Math.max(8, Math.min(right - menu.offsetWidth,
+        // The stuck toolbar lies below the sidebar, so the menu may not reach
+        // past the page's own edge.
+        const edge = Math.max(8, menu.closest('main')?.getBoundingClientRect().left ?? 0);
+        const left = Math.max(edge, Math.min(right - menu.offsetWidth,
           window.innerWidth - menu.offsetWidth - 8));
         menu.style.right = `${right - left - menu.offsetWidth}px`;
       }
@@ -1190,8 +1195,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         )}
       </div>
 
-      {/* Toolbar */}
-      <div className={styles.toolbar}>
+      {/* Toolbar: stays in reach while the list scrolls (#1486). */}
+      <div ref={toolbarMarkerRef} aria-hidden="true" />
+      <div ref={toolbarRef} className={styles.toolbar} data-testid="catalog-toolbar">
         {/* #1288: Upload is a library-wide ACTION, not one of the view-scoped
             controls hideLibraryControls exists to hide (search box, Advanced,
             read-status filter). Gating it there made it vanish on every entity
@@ -1220,7 +1226,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               type="button"
               className={readFilter === rf.value ? styles.segActive : styles.seg}
               aria-pressed={readFilter === rf.value}
-              onClick={() => setReadFilter(rf.value)}
+              onClick={() => { setReadFilter(rf.value); scrollToListStart(); }}
             >
               {t(rf.label)}
             </button>
@@ -1233,8 +1239,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         {!fixedOrder && (
           <select
             className={styles.sortSelect}
+            data-sticky-from
             value={sort}
-            onChange={(e) => chooseSort(e.target.value)}
+            onChange={(e) => { chooseSort(e.target.value); scrollToListStart(); }}
             aria-label={t('Sort order')}
           >
             {activeSortOptions.map((opt) => (
@@ -1248,8 +1255,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         <button
           type="button"
           className={selecting ? styles.selectBtnActive : styles.selectBtn}
+          data-sticky-from={fixedOrder || undefined}
           disabled={bulkBusy}
           onClick={() => {
+            keepPlace();
             selectAllRequest.current += 1;
             setSelectAllBusy(false);
             setSelecting((s) => !s);
@@ -1479,6 +1488,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       {/* One stable grid node spans first-load, loaded, empty, and error states.
           ResizeObserver is therefore the only owner of column measurement and
           never has to follow a loading -> loaded ref replacement (#1813 item 8). */}
+      <div ref={listStartRef} aria-hidden="true" />
       {(usesGrid || isFirstLoad) && (
         <div
           ref={setGridNode}

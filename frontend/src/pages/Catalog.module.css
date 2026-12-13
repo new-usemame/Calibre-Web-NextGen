@@ -18,7 +18,7 @@
 /* Focus scrolling must keep catalog controls clear of the sticky TopBar.
    This also applies to card controls nested below the wrapping toolbar. */
 .container :is(a, button, input, select, textarea) {
-  scroll-margin-top: calc(var(--topbar-h) + var(--sp-2));
+  scroll-margin-top: calc(var(--topbar-h) + var(--catalog-toolbar-h, 0px) + 2 * var(--sp-2));
 }
 
 /* #1756 — while a multi-selection is active the bulk bar floats fixed over the
@@ -217,12 +217,44 @@
 
 /* Toolbar */
 .toolbar {
+  position: sticky;
+  /* Rows above the sort box slide under the top bar, so a phone gives up one
+     row of books to the toolbar instead of four. */
+  top: calc(var(--topbar-h) + var(--sp-2) - var(--catalog-toolbar-skip, 0px));
+  /* Above the covers and their badges, below the top bar and every overlay. */
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: var(--sp-4);
   flex-wrap: wrap;
   margin-bottom: var(--sp-5);
 }
+/* Its own controls only have to clear the top bar. With the list's margin above,
+   using a stuck control would scroll the page. */
+.toolbar :is(a, button, input, select) { scroll-margin-top: var(--topbar-h); }
+/* The surface is drawn around the controls, so sticking moves nothing. */
+.toolbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3));
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  background: var(--surface-1);
+  box-shadow: var(--elev-2);
+  opacity: 0;
+  pointer-events: none;
+}
+.toolbar[data-stuck]::before { opacity: 1; }
+/* Tabbing through it brings the hidden rows back, so focus is never covered. */
+.toolbar:has(:focus-visible) { top: calc(var(--topbar-h) + var(--sp-2)); }
+@media (max-width: 600px) {
+  .toolbar { gap: var(--sp-2); }
+  .sortSelect { flex: 1 1 120px; min-width: 0; }
+}
+/* A phone on its side, or a page zoomed far in, keeps its few lines for books. */
+@media (max-height: 440px) { .toolbar { position: static; } .toolbar::before { content: none; } }
 
 .searchWrap {
   position: relative;

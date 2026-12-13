@@ -19,6 +19,7 @@ import {
 import { SidebarEditList } from './SidebarEditList';
 import { useShelfDrag } from './ShelfDrag';
 import { canEditShelf } from '../lib/permissions';
+import { initials } from '../lib/initials';
 import styles from './Sidebar.module.css';
 
 // Lower-frequency info pages (pinned; not customizable).
@@ -215,7 +216,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                   onClick={onNavigate}
                   title={s.name}
                 >
-                  <span className={styles.shelfInitials} aria-hidden="true">{s.name}</span>
+                  <span className={styles.shelfInitials} aria-hidden="true">{initials(s.name)}</span>
                   <span className={styles.shelfName}>{s.name}</span>
                   <span className={styles.shelfCount}>{s.count}</span>
                 </Link>
@@ -388,7 +389,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                           <>
                             <Link href={href} className={active ? styles.shelfItemActive : styles.shelfItem}
                               aria-current={active ? 'page' : undefined} onClick={onNavigate} title={device.name}>
-                              <span className={styles.shelfInitials} aria-hidden="true">{device.name}</span>
+                              <span className={styles.shelfInitials} aria-hidden="true">{initials(device.name)}</span>
                               <span className={styles.shelfName}>{device.name}</span>
                               <span className={styles.shelfCount}>{device.entries.length}</span>
                             </Link>
@@ -407,7 +408,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                         ) : (
                           <Link href={href} className={styles.shelfItem} onClick={onNavigate}
                             data-testid={`sidebar-device-${device.id}-state`}>
-                            <span className={styles.shelfInitials} aria-hidden="true">{device.name || device.label}</span>
+                            <span className={styles.shelfInitials} aria-hidden="true">{initials(device.name || device.label)}</span>
                             <span className={styles.shelfName}>
                               {device.status === 'connecting' ? t('Connecting…')
                                 : device.status === 'ejected' ? t('{name} ejected', { name: device.name || device.label })

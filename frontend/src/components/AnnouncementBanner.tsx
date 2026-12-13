@@ -96,7 +96,7 @@ const ANNOUNCEMENTS: readonly Announcement[] = [
           <LifeBuoy size={17} aria-hidden="true" focusable={false} />
         </span>
         <span className={styles.text}>
-          {t('Need to report an issue? Try the new')} <strong>{t('Help menu')}</strong>
+          {t('Need to report an issue? Try the new')} <span className={styles.helpTarget}><strong>{t('Help menu')}</strong>
           {/* The nudge belongs on this wrapper, NOT on the icon: in Chrome a
               transform animation targeting an SVG element cannot be composited
               and runs on the main thread on every route. See HelpBanner.module.css
@@ -104,7 +104,7 @@ const ANNOUNCEMENTS: readonly Announcement[] = [
               which fails if the class moves back onto the SVG. */}
           <span className={styles.arrow}>
             <ArrowUpRight size={15} aria-hidden="true" focusable={false} />
-          </span>
+          </span></span>
         </span>
       </>
     ),

@@ -1519,6 +1519,26 @@ msgid "An Error has occurred"
 msgstr "Произошла ошибка"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen - Конвертация библиотеки"
 
@@ -1549,6 +1569,10 @@ msgid "EPUB file not found on disk."
 msgstr "Файл EPUB не найден на диске."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "EPUB Fixer запущен для выбранной книги."
 
@@ -1559,14 +1583,6 @@ msgstr "Не удалось запустить EPUB Fixer для выбранн�
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen - Принудительное обновление обложек и метаданных"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "Принудительное обновление уже выполняется."
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "Не удалось запустить принудительное обновление."
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -2982,6 +2998,12 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
@@ -16988,13 +17010,14 @@ msgstr "Каждые 5 минут"
 msgid "Schedule 15m"
 msgstr "Каждые 15 минут"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "Запрос завершился ошибкой."
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Конвертация библиотеки успешно запланирована"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Ошибка планирования конвертации библиотеки"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -17051,10 +17074,6 @@ msgstr ""
 "\"Старт\" выше, чтобы начать."
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "Запрос завершился ошибкой."
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "Запуск..."
 
@@ -17077,10 +17096,6 @@ msgstr "Запустить для выбранной книги"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "Запуск EPUB Fixer успешно запланирован"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "Ошибка планирования запуска EPUB Fixer"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -21359,6 +21374,18 @@ msgstr "Показывать выбранные полки в OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Показать раздел прочитанного/непрочитанного"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "Принудительное обновление уже выполняется."
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "Не удалось запустить принудительное обновление."
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Ошибка планирования конвертации библиотеки"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Ошибка планирования запуска EPUB Fixer"
 
 #, python-format
 #~ msgid ""

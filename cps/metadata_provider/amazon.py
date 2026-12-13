@@ -27,6 +27,7 @@ log = logger.create()
 class Amazon(Metadata):
     __name__ = "Amazon"
     __id__ = "amazon"
+    SUPPORTS_ISBN_QUERY = True
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
     # CW #3648: a Firefox User-Agent alone isn't enough — Amazon's
     # bot detection 503s when the request lacks the full browser-shape
@@ -120,7 +121,7 @@ class Amazon(Metadata):
                 except (AttributeError, TypeError):
                     return []  # if there is no description it is not a book and therefore should be ignored
                 try:
-                    match.title = soup2.find("span", attrs={"id": "productTitle"}).text
+                    match.title = soup2.find("span", attrs={"id": "productTitle"}).text.strip()
                 except (AttributeError, TypeError):
                     match.title = ""
                 try:
@@ -184,7 +185,8 @@ class Amazon(Metadata):
             # chars are stripped (issue #217) before Amazon URL-encodes them.
             # Amazon's catalog index stores the apostrophe-free form, so the
             # raw query `Alice's` → `Alice%27s` historically returned no hits.
-            search_query = " ".join(self.get_title_tokens(query, strip_joiners=False)) or query
+            search_query = (self.isbn_lookup(query)
+                            or " ".join(self.get_title_tokens(query, strip_joiners=False)) or query)
             q = {
                 'unfiltered': '1',
                 'sort': 'relevanceexprank',

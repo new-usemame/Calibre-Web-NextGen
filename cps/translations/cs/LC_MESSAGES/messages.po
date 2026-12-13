@@ -1419,6 +1419,26 @@ msgid "An Error has occurred"
 msgstr ""
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr ""
 
@@ -1450,6 +1470,10 @@ msgid "EPUB file not found on disk."
 msgstr "%(format)s formát nenalezen na disku"
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr ""
 
@@ -1459,14 +1483,6 @@ msgstr ""
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
 msgstr ""
 
 #: cps/cwa_functions.py
@@ -2837,6 +2853,12 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
@@ -16187,12 +16209,13 @@ msgstr ""
 msgid "Schedule 15m"
 msgstr ""
 
-#: cps/templates/cwa_convert_library.html
-msgid "Convert Library scheduled successfully"
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
 msgstr ""
 
 #: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
+msgid "Convert Library scheduled successfully"
 msgstr ""
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
@@ -16235,10 +16258,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr ""
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr ""
 
@@ -16262,11 +16281,6 @@ msgstr "Archivované knihy"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr ""
-
-#: cps/templates/cwa_epub_fixer.html
-#, fuzzy
-msgid "Error scheduling EPUB Fixer"
-msgstr "Chyba stahování obalu"
 
 #: cps/templates/cwa_epub_fixer.html
 #, fuzzy
@@ -20322,6 +20336,10 @@ msgstr ""
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Zobrazit výběr sérií"
+
+#, fuzzy
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Chyba stahování obalu"
 
 #, fuzzy, python-format
 #~ msgid ""

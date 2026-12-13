@@ -3051,6 +3051,11 @@ msgid ""
 "from the beginning."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Permet directament llibres MOBI 6 sense DRM"
@@ -3095,6 +3100,10 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Search log"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html

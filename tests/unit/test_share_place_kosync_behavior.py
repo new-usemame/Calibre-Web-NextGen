@@ -90,6 +90,24 @@ def test_progress_timestamps_remain_receipt_time(world, private, offset):
         assert int(before) <= reply["timestamp"] <= int(after)
 
 
+@pytest.mark.parametrize("offset", [-300, None, 86400])
+def test_peer_progress_exposes_the_arbiter_observation_without_changing_legacy_time(world, offset):
+    source = _register(world, "reader-a", "First device")
+    target = _register(world, "reader-b", "Second device")
+    _share(world, source, True)
+    _share(world, target, True)
+    now = int(time.time())
+    _put(world, 74, device_id="reader-a", name="First device",
+         client_at=now + offset if offset is not None else None)
+
+    peer = _get(world, device_id="reader-b", name="Second device").get_json()
+    legacy = _get(world).get_json()
+    assert peer["device_id"] == "reader-a"
+    assert peer["timestamp"] == legacy["timestamp"]
+    assert peer["observed_timestamp"] == (now - 300 if offset == -300 else peer["timestamp"])
+    assert "observed_timestamp" not in legacy
+
+
 def test_dormant_library_and_status_follow_the_account(world, monkeypatch):
     world.position(world.reader, BOOK, 80)
     _put(world, 20, device_id="kindle-a", name="Kindle A")

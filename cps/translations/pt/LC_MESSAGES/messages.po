@@ -378,8 +378,8 @@ msgid ""
 "Are you sure you want to change the selected visibility restrictions for the "
 "selected user(s)?"
 msgstr ""
-"Tem a certeza de que quer alterar as restrições de visibilidade "
-"selecionadas para os utilizadores selecionados?"
+"Tem a certeza de que quer alterar as restrições de visibilidade selecionadas "
+"para os utilizadores selecionados?"
 
 #: cps/admin.py
 msgid ""
@@ -684,8 +684,8 @@ msgid ""
 "Announcement email queued for %(num)s recipient(s) — check Tasks for "
 "delivery."
 msgstr ""
-"E-mail de anúncio colocado em fila para %(num)s destinatário(s) — consulte Tarefas para "
-"acompanhar a entrega."
+"E-mail de anúncio colocado em fila para %(num)s destinatário(s) — consulte "
+"Tarefas para acompanhar a entrega."
 
 #: cps/admin.py
 #, python-format
@@ -1146,8 +1146,8 @@ msgstr "Falha no restauro: %(err)s"
 #: cps/admin.py
 msgid "Restore completed but app.db cleanup failed. See logs for details."
 msgstr ""
-"Restauro concluído, mas a limpeza do ficheiro app.db falhou. Consulte os logs "
-"para obter mais detalhes."
+"Restauro concluído, mas a limpeza do ficheiro app.db falhou. Consulte os "
+"logs para obter mais detalhes."
 
 #: cps/admin.py
 #, python-format
@@ -2061,13 +2061,6 @@ msgid ""
 msgstr ""
 "Eliminar livro %(id)s apenas da base de dados, caminho do livro inválido: "
 "%(path)s"
-
-#: cps/helper.py
-#, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Renomear autor de: '%(src)s' para '%(dest)s' falhou com o erro: %(error)s"
 
 #: cps/helper.py
 #, python-format
@@ -3065,11 +3058,13 @@ msgstr ""
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr ""
-"A preparar o pacote… isto pode demorar um pouco. Por favor, não cliques novamente."
+"A preparar o pacote… isto pode demorar um pouco. Por favor, não cliques "
+"novamente."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
-msgstr "Não foi possível criar o pacote. Tenta novamente ou consulta os registos."
+msgstr ""
+"Não foi possível criar o pacote. Tenta novamente ou consulta os registos."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
@@ -4157,7 +4152,8 @@ msgstr "Não foi possível apagar este livro."
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Delete the {fmt} file? The book stays; only this format is removed."
-msgstr "Eliminar o ficheiro {fmt}? O livro mantém-se e só este formato é removido."
+msgstr ""
+"Eliminar o ficheiro {fmt}? O livro mantém-se e só este formato é removido."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -7175,7 +7171,9 @@ msgstr "Funções predefinidas para novos utilizadores OAuth:"
 
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users (managed by environment variables)"
-msgstr "Funções predefinidas para novos utilizadores OAuth (geridas por variáveis de ambiente)"
+msgstr ""
+"Funções predefinidas para novos utilizadores OAuth (geridas por variáveis de "
+"ambiente)"
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -13310,6 +13308,195 @@ msgstr "{done} de {total} importados"
 msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr "Não surgem novos livros há algum tempo; {count} ainda por importar."
 
+#: cps/spa_strings.py
+msgid "Already on device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connected device"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Copy this book to a device connected by USB"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not send to the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Downloading…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Eject"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It is safe to unplug. Connect again to see its books."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No {name} connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not in this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Reconnect"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There are no books on this device yet. Send one from any book page."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This book is already on {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
+"or localhost address, signed in with download permission."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books on the device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected. It is safe to unplug."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is being added to the library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Added to the library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not import this book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Importing…"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove from {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Removed from {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not remove this book from the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Device not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Plug in your device with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect another {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not connect."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Permanently delete \"{file}\" from {name}?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr ""
+
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
 msgstr "Etiqueta sem nome"
@@ -13341,8 +13528,7 @@ msgstr "Dados inesperados ao ler informações de atualização"
 #: cps/updater.py
 msgid "No update available. You already have the latest version installed"
 msgstr ""
-"Não existem atualizações disponíveis. Já tem a versão mais recente "
-"instalada."
+"Não existem atualizações disponíveis. Já tem a versão mais recente instalada."
 
 #: cps/updater.py
 msgid ""
@@ -13600,7 +13786,9 @@ msgstr "Endereços de e-mail adicionais estão desativados para a sua conta."
 
 #: cps/web.py
 msgid "Success! Book queued for sending to the selected address(es)!"
-msgstr "Sucesso! Livro colocado em fila para envio para o(s) endereço(s) selecionado(s)!"
+msgstr ""
+"Sucesso! Livro colocado em fila para envio para o(s) endereço(s) "
+"selecionado(s)!"
 
 #: cps/web.py
 msgid "Please wait one minute to register next user"
@@ -13613,7 +13801,8 @@ msgstr "Registar"
 
 #: cps/web.py
 msgid "Connection error to limiter backend, please contact your administrator"
-msgstr "Erro de ligação ao serviço que limita os pedidos. Contacte o administrador."
+msgstr ""
+"Erro de ligação ao serviço que limita os pedidos. Contacte o administrador."
 
 #: cps/web.py
 msgid ""
@@ -13635,8 +13824,8 @@ msgid ""
 "Authentication loop detected. If you're experiencing login issues, please "
 "contact your administrator."
 msgstr ""
-"Foi detetado um ciclo de autenticação. Se tiver problemas ao iniciar "
-"sessão, contacte o administrador."
+"Foi detetado um ciclo de autenticação. Se tiver problemas ao iniciar sessão, "
+"contacte o administrador."
 
 #: cps/web.py
 msgid ""
@@ -17632,15 +17821,15 @@ msgid ""
 "only the copy that gets imported."
 msgstr ""
 "A norma ComicInfo.xml exige que o ficheiro fique na raiz do arquivo; o "
-"comicapi (e todos os outros leitores de que temos conhecimento) só "
-"procuram aí. Alguns lançamentos .cbz reais empacotam-no uma pasta abaixo, "
-"pelo que o título/série/autor/editora nunca são detetados. Quando está "
-"ativada, a ingestão reescreve uma cópia do arquivo com o ComicInfo.xml "
-"movido para a raiz antes de ser importado — apenas quando está presente "
-"mas mal colocado, sem nunca tocar num ficheiro que já esteja correto. "
-"Apenas arquivos baseados em ZIP (.cbz); .cbr/.cb7/.cbt não são contentores "
-"ZIP e ficam tal como estão. A tua transferência original nunca é "
-"modificada, apenas a cópia que é importada."
+"comicapi (e todos os outros leitores de que temos conhecimento) só procuram "
+"aí. Alguns lançamentos .cbz reais empacotam-no uma pasta abaixo, pelo que o "
+"título/série/autor/editora nunca são detetados. Quando está ativada, a "
+"ingestão reescreve uma cópia do arquivo com o ComicInfo.xml movido para a "
+"raiz antes de ser importado — apenas quando está presente mas mal colocado, "
+"sem nunca tocar num ficheiro que já esteja correto. Apenas arquivos baseados "
+"em ZIP (.cbz); .cbr/.cb7/.cbt não são contentores ZIP e ficam tal como "
+"estão. A tua transferência original nunca é modificada, apenas a cópia que é "
+"importada."
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -19477,8 +19666,7 @@ msgstr ""
 
 #: cps/templates/duplicates.html
 msgid "Keep Largest File Size - Keep book with largest total file size"
-msgstr ""
-"Manter o livro cujos formatos ocupam, em conjunto, mais espaço"
+msgstr "Manter o livro cujos formatos ocupam, em conjunto, mais espaço"
 
 #: cps/templates/duplicates.html
 msgid "Execute Resolution"
@@ -20390,7 +20578,8 @@ msgstr "Autentique-se com o SSO"
 msgid ""
 "Standard login is disabled. Please use one of the alternative login methods."
 msgstr ""
-"O início de sessão padrão está desativado. Utiliza um dos métodos de início de sessão alternativos."
+"O início de sessão padrão está desativado. Utiliza um dos métodos de início "
+"de sessão alternativos."
 
 #: cps/templates/logviewer.html
 msgid "Show Calibre-Web Log: "
@@ -20437,7 +20626,8 @@ msgstr "Modelo do sistema"
 
 #: cps/templates/magic_shelf_edit.html
 msgid "This is a pre-configured template shelf. You can edit it freely."
-msgstr "Esta é uma estante de modelo pré-configurada. Podes editá-la livremente."
+msgstr ""
+"Esta é uma estante de modelo pré-configurada. Podes editá-la livremente."
 
 #: cps/templates/magic_shelf_edit.html
 #, python-format
@@ -20511,13 +20701,14 @@ msgid ""
 "next time they sync. If that update cannot be recorded, the book may remain "
 "on a device."
 msgstr ""
-"Eliminar este livro tenta também arquivar a respetiva cópia nos "
-"dispositivos Kobo emparelhados na próxima sincronização. Se essa atualização "
-"não puder ser registada, o livro poderá permanecer num dispositivo."
+"Eliminar este livro tenta também arquivar a respetiva cópia nos dispositivos "
+"Kobo emparelhados na próxima sincronização. Se essa atualização não puder "
+"ser registada, o livro poderá permanecer num dispositivo."
 
 #: cps/templates/modal_dialogs.html
 msgid "It disappears from every member's library and e-reader."
-msgstr "Desaparece da biblioteca e do leitor de livros eletrónicos de cada membro."
+msgstr ""
+"Desaparece da biblioteca e do leitor de livros eletrónicos de cada membro."
 
 #: cps/templates/modal_dialogs.html
 msgid "Choose File Location"
@@ -20754,8 +20945,7 @@ msgstr "Noutro dispositivo, autentique-se e visite:"
 #: cps/templates/remote_login.html
 msgid "Once verified, you will automatically be logged in on this device."
 msgstr ""
-"Após a verificação, a sessão será iniciada automaticamente neste "
-"dispositivo."
+"Após a verificação, a sessão será iniciada automaticamente neste dispositivo."
 
 #: cps/templates/remote_login.html
 msgid "This verification link will expire in 10 minutes."
@@ -20766,8 +20956,8 @@ msgid ""
 "Automatically refresh all thumbnails during scheduled maintenance. "
 "Thumbnails are always generated on-demand regardless of this setting."
 msgstr ""
-"Atualizar automaticamente todas as miniaturas durante a manutenção "
-"agendada. As miniaturas são sempre geradas a pedido, independentemente desta definição."
+"Atualizar automaticamente todas as miniaturas durante a manutenção agendada. "
+"As miniaturas são sempre geradas a pedido, independentemente desta definição."
 
 #: cps/templates/schedule_edit.html
 msgid "Generate Series Cover Thumbnails"
@@ -20915,7 +21105,8 @@ msgstr "Expor esta estante no meu feed OPDS"
 
 #: cps/templates/shelf_order.html
 msgid "Drag a cover to its new spot — the order saves automatically."
-msgstr "Arrasta uma capa para a nova posição — a ordem é guardada automaticamente."
+msgstr ""
+"Arrasta uma capa para a nova posição — a ordem é guardada automaticamente."
 
 #: cps/templates/shelf_order.html
 msgid "Keyboard: focus a cover with Tab, then move it with the arrow keys."
@@ -20952,7 +21143,8 @@ msgstr "Arrasta para reorganizar a ordem das tuas estantes na barra lateral."
 
 #: cps/templates/shelf_reorder.html
 msgid "Order saved. The sidebar reflects the new order on next page load."
-msgstr "Ordem guardada. A barra lateral reflete a nova ordem ao recarregar a página."
+msgstr ""
+"Ordem guardada. A barra lateral reflete a nova ordem ao recarregar a página."
 
 #: cps/templates/stats.html
 msgid "Books in this Library"
@@ -21101,15 +21293,16 @@ msgstr "Executa isto na pasta que contém o teu ficheiro compose:"
 
 #: cps/templates/update_now_modal.html
 msgid "Replace calibre-web-nextgen with your service name if it differs."
-msgstr "Substitui calibre-web-nextgen pelo nome do teu serviço caso seja diferente."
+msgstr ""
+"Substitui calibre-web-nextgen pelo nome do teu serviço caso seja diferente."
 
 #: cps/templates/update_now_modal.html
 msgid ""
 "Pull the new image, then recreate your container with the same options you "
 "started it with:"
 msgstr ""
-"Transfere a nova imagem e depois recria o contentor com as mesmas opções "
-"com que o iniciaste:"
+"Transfere a nova imagem e depois recria o contentor com as mesmas opções com "
+"que o iniciaste:"
 
 #: cps/templates/update_now_modal.html
 msgid ""
@@ -21128,8 +21321,8 @@ msgid ""
 "Click the Calibre-Web NextGen container icon and choose Force update (check "
 "for updates first if you want to see what changed)."
 msgstr ""
-"Clica no ícone do contentor Calibre-Web NextGen e escolhe Forçar "
-"atualização (verifica primeiro se existem atualizações se quiseres ver o que mudou)."
+"Clica no ícone do contentor Calibre-Web NextGen e escolhe Forçar atualização "
+"(verifica primeiro se existem atualizações se quiseres ver o que mudou)."
 
 #: cps/templates/update_now_modal.html
 msgid ""
@@ -21183,7 +21376,8 @@ msgstr "Informações da conta"
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr ""
-"Se precisares de alterar o teu endereço de email ou palavra-passe, podes fazê-lo aqui."
+"Se precisares de alterar o teu endereço de email ou palavra-passe, podes "
+"fazê-lo aqui."
 
 #: cps/templates/user_edit.html
 msgid "Reset user Password"
@@ -21298,7 +21492,8 @@ msgstr "Token da API do Hardcover"
 
 #: cps/templates/user_edit.html
 msgid "API token for Hardcover metadata provider integration."
-msgstr "Token de API para a integração com o fornecedor de metadados Hardcover."
+msgstr ""
+"Token de API para a integração com o fornecedor de metadados Hardcover."
 
 #: cps/templates/user_edit.html
 msgid "Kobo Sync Token"
@@ -21408,7 +21603,8 @@ msgid ""
 "Unknown IDs are ignored and missing entries are appended automatically."
 msgstr ""
 "Reordena o catálogo raiz do OPDS listando os IDs das entradas pela ordem "
-"pretendida. Os IDs desconhecidos são ignorados e as entradas em falta são adicionadas automaticamente no fim."
+"pretendida. Os IDs desconhecidos são ignorados e as entradas em falta são "
+"adicionadas automaticamente no fim."
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -21476,7 +21672,9 @@ msgstr "Modificado há mais tempo"
 
 #: cps/templates/user_edit.html
 msgid "Manual order is used only when the order mode is set to Manual."
-msgstr "A ordem manual é utilizada apenas quando o modo de ordenação está definido como Manual."
+msgstr ""
+"A ordem manual é utilizada apenas quando o modo de ordenação está definido "
+"como Manual."
 
 #: cps/templates/user_edit.html
 msgid "Smart shelves visibility"
@@ -21488,7 +21686,8 @@ msgid ""
 "deleted, only hidden. Public shelves from other users can also be hidden."
 msgstr ""
 "Desmarca as estantes que queres ocultar da barra lateral. As estantes do "
-"sistema não podem ser eliminadas, apenas ocultadas. As estantes públicas de outros utilizadores também podem ser ocultadas."
+"sistema não podem ser eliminadas, apenas ocultadas. As estantes públicas de "
+"outros utilizadores também podem ser ocultadas."
 
 #: cps/templates/user_edit.html
 msgid "Default System Shelves:"
@@ -21526,7 +21725,8 @@ msgstr ""
 "Os leitores OPDS e o KOReader não conseguem iniciar sessão através do teu "
 "IdP — suportam apenas autenticação básica HTTP. Cria aqui uma palavra-passe "
 "de aplicação, identifica-a com o dispositivo que a vai utilizar e copia o "
-"token apresentado após a criação. Podes revogar qualquer palavra-passe de aplicação a qualquer momento sem afetar a tua sessão web ativa."
+"token apresentado após a criação. Podes revogar qualquer palavra-passe de "
+"aplicação a qualquer momento sem afetar a tua sessão web ativa."
 
 #: cps/templates/user_edit.html
 #, fuzzy
@@ -21676,6 +21876,12 @@ msgstr "Sincronizar com Kobo as estantes selecionadas"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção de lidos/não lidos"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Renomear autor de: '%(src)s' para '%(dest)s' falhou com o erro: %(error)s"
 
 #, fuzzy
 #~ msgid "title"

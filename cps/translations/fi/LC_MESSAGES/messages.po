@@ -1887,14 +1887,6 @@ msgid ""
 msgstr ""
 
 #: cps/helper.py
-#, fuzzy, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Tiedon muuttaminen arvosta: '%(src)s' arvoon '%(dest)s' epäonnistui "
-"virheeseen: %(error)s"
-
-#: cps/helper.py
 #, python-format
 msgid "File %(file)s not found on Google Drive"
 msgstr "Tiedostoa %(file)s ei löytynyt Google Drivesta"
@@ -12450,6 +12442,195 @@ msgstr ""
 msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Already on device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connected device"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Copy this book to a device connected by USB"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not send to the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Downloading…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Eject"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It is safe to unplug. Connect again to see its books."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No {name} connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not in this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Reconnect"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There are no books on this device yet. Send one from any book page."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This book is already on {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
+"or localhost address, signed in with download permission."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books on the device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected. It is safe to unplug."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is being added to the library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Added to the library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not import this book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Importing…"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove from {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Removed from {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not remove this book from the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Device not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Plug in your device with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect another {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not connect."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Permanently delete \"{file}\" from {name}?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr ""
+
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
 msgstr "Nimetön tunniste"
@@ -20115,6 +20296,13 @@ msgstr ""
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Näytä sarjavalinta"
+
+#, fuzzy, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Tiedon muuttaminen arvosta: '%(src)s' arvoon '%(dest)s' epäonnistui "
+#~ "virheeseen: %(error)s"
 
 #, fuzzy
 #~ msgid "title"

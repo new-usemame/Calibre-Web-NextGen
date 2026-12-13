@@ -12,7 +12,7 @@ from flask import jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from . import api_v1
-from .. import ub, constants, config, user_library
+from .. import calibre_db, ub, constants, config, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write
 from .options import locale_options, book_language_options
@@ -24,6 +24,7 @@ from ..ui_font_preferences import (seed_new_user_ui_font_defaults,
                                    validate_default_font_updates)
 from ..admin import _delete_user
 from ..string_helper import strip_whitespaces
+from ..services import page_counts
 from ..services.opds_filename import validate_template as validate_opds_filename_template
 from ..services.mail_filename import validate_mail_filename_template
 from ..services.sidebar_links import parse_links, validate_links
@@ -37,7 +38,7 @@ from ..services.sidebar_links import parse_links, validate_links
 # let the admin form invent its own Light=0/Dark=1 numbering and drift out of
 # sync with ui_themes.THEME_CODES — the #736 bug.
 _UI_CONFIG_INT = ("config_books_per_page", "config_random_books",
-                  "config_authors_max")
+                  "config_authors_max", "config_page_count_column")
 _UI_CONFIG_STR = ("config_calibre_web_title", "config_default_language",
                   "config_default_locale", "config_server_announcement",
                   "config_opds_filename_template", "config_upload_tags")
@@ -310,6 +311,9 @@ def _ui_config_payload():
         "config_upload_user_tag": bool(getattr(config, "config_upload_user_tag", False)),
         "config_upload_tags": getattr(config, "config_upload_tags", "") or "",
         "config_opds_filename_template": getattr(config, "config_opds_filename_template", "") or "",
+        "config_page_count_column": getattr(config, "config_page_count_column", 0) or 0,
+        "page_count_columns": [{"id": column.id, "name": column.name}
+                               for column in page_counts.whole_number_columns(calibre_db)],
         # Shared with the account form so the two settings pages can never
         # disagree about these options again (#886).
         "locales": locale_options(),
@@ -468,6 +472,8 @@ def admin_update_config():
                 integer_updates[key] = value
             except (TypeError, ValueError, OverflowError):
                 return _err("invalid_request", "%s must be a number" % key, 400)
+    if not page_counts.is_choice(calibre_db, integer_updates.get("config_page_count_column", 0)):
+        return _err("invalid_request", "Page counts need a custom column for whole numbers", 400)
     if "config_theme" in data:
         # Validated against the SSOT slug set, exactly like the per-account
         # endpoint (cps/api/account.py), so an unknown theme is rejected loudly

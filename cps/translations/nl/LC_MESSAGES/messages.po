@@ -3045,6 +3045,22 @@ msgstr "Auteurs sorteren op naam zoals geschreven"
 msgid "Search log"
 msgstr "Zoeklogboek"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr "Opgehaald aantal pagina's opslaan in"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Fetching metadata then fills this column. Only custom columns for whole numbers are listed."
+msgstr "Bij het ophalen van metadata wordt deze kolom dan ingevuld. Alleen eigen kolommen voor hele getallen staan in de lijst."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr "Aantal pagina's"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr "Ongeldige kolom voor aantal pagina's"
+
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
 msgstr "Labels voor geüploade boeken"

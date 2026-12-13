@@ -903,11 +903,11 @@ export function BookDetail() {
             </Link>
           )}
 
-          {canSend && <button type="button" className={styles.actionSecondary}
-            ref={sendTriggerRef} onClick={toggleSendPanel}
+          {canSend && <button type="button" className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+            title={t('Send to e-reader')} ref={sendTriggerRef} onClick={toggleSendPanel}
             aria-expanded={sendOpen} aria-controls="book-send-ereader">
             <Send size={15} aria-hidden="true" focusable={false} />
-            {t('Send to e-reader')}
+            <span>{t('Send to e-reader')}</span>
           </button>}
 
           {inLibrary && !!me?.role?.download && !me.role.anonymous && book.formats.length > 0 && (
@@ -970,16 +970,16 @@ export function BookDetail() {
               here. Both stay in the gear menu, and the metadata editor links
               to the cover editor too. */}
           {me?.role?.edit ? (
-            <Link href={`/book/${book.id}/edit`} className={styles.actionSecondary}
-              data-testid="edit-metadata-action">
+            <Link href={`/book/${book.id}/edit`} className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+              title={t('Edit metadata')} data-testid="edit-metadata-action">
               <Pencil size={15} aria-hidden="true" focusable={false} />
-              {t('Edit metadata')}
+              <span>{t('Edit metadata')}</span>
             </Link>
           ) : canEditCover && (
-            <Link href={`/book/${book.id}/cover`} className={styles.actionSecondary}
-              data-testid="edit-cover-action">
+            <Link href={`/book/${book.id}/cover`} className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+              title={t('Edit cover')} data-testid="edit-cover-action">
               <ImageIcon size={15} aria-hidden="true" focusable={false} />
-              {t('Edit cover')}
+              <span>{t('Edit cover')}</span>
             </Link>
           )}
 
@@ -1156,7 +1156,6 @@ export function BookDetail() {
             {/* Rating — star parity with the classic detail page. Calibre stores
                 0–10 (half-star granularity); null means unrated (no stars shown,
                 not zero stars). */}
-            {me && !me.role?.anonymous && <PersonalRating key={`${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />}
             {me?.preferences?.show_library_rating !== false && book.rating != null && book.rating > 0 && (
               <div className={styles.rating}>
                 <span>{t('Library rating')}</span>
@@ -1215,21 +1214,21 @@ export function BookDetail() {
             )}
           </div>
 
-          {/* Description — in the DOM directly under the title/author header,
-              because on a phone that is where it belongs (#1828): the thing the
-              page is about comes before the controls and the attribute list.
-              Desktop keeps its long-standing in-column order (description last)
-              via `order` in the stylesheet; the visible action row leads the
-              whole page above the layout grid on both viewports. */}
+          {/* Description directly under the title and author, then tags, the
+              reader's own rating and review, and the attribute list last, on
+              every screen size (#1828). */}
           {book.description_html && (
             <DescriptionBlock html={book.description_html} bookId={book.id} />
           )}
 
-          {me && !me.role?.anonymous && <BookReview key={`${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />}
-
           {/* Tags — inline add/remove for editors (fork #572), read-only links
               otherwise. */}
           <TagEditor bookId={book.id} tags={book.tags} canEdit={!!me?.role?.edit} />
+
+          {me && !me.role?.anonymous && <>
+            <PersonalRating key={`rating:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
+            <BookReview key={`review:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
+          </>}
 
           {/* Metadata definition list */}
           <dl className={styles.meta}>

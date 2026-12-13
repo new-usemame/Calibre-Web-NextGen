@@ -28,7 +28,7 @@ import script_lock
 from kindle_epub_fixer import EPUBFixer
 
 ### Global Variables
-convert_library_log_file = str(app_paths.config_path("convert-library.log"))
+convert_library_log_file = str(app_paths.log_path("convert-library.log"))
 
 # Define the logger
 logger = logging.getLogger(__name__)

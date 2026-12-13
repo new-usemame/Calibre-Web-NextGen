@@ -27,6 +27,17 @@ CWA_TMP_CONVERSION_DIR=/var/cache/calibre-web-nextgen/conversion
 
 `CWA_PROCESSED_BOOKS_DIR` moves the retained originals, failed imports and backup archives (default: `processed_books` in the config dir) somewhere else, such as a larger disk. It follows the same path rules and has no `dirs.json` key.
 
+`CWA_LOG_DIR` moves the log files (default: the config dir) to a folder of their own, for example to keep them out of config backups or to give fail2ban only the logs. It covers `calibre-web.log`, `access.log`, the Convert Library, EPUB Fixer and cover enforcement logs, and `log_archive`. In Docker, mount a folder and name it:
+
+```yaml
+    environment:
+      - CWA_LOG_DIR=/logs
+    volumes:
+      - /path/to/logs:/logs
+```
+
+An access log location you changed in the settings keeps its place. Existing log files are not moved. If the app can't write to the folder, it logs to the config dir and prints a warning at startup.
+
 When `CWA_CALIBRE_LIBRARY_DIR` is set, it is authoritative. Automatic library discovery leaves `dirs.json` unchanged, and if discovery finds a different library, startup stops and reports both paths so you can correct the environment file.
 
 In Docker, the same three variables appear, commented out, in the [full Docker Compose setup](../README.md#full-docker-compose-setup). The volume targets must use the same paths.

@@ -14,7 +14,7 @@ import threading
 from logging import Formatter, StreamHandler
 from logging.handlers import RotatingFileHandler
 
-from .constants import CONFIG_DIR as _CONFIG_DIR
+from .constants import CONFIG_DIR as _CONFIG_DIR, log_dir as _log_dir
 
 
 ACCESS_FORMATTER_GEVENT  = Formatter("%(message)s")
@@ -22,8 +22,9 @@ ACCESS_FORMATTER_TORNADO = Formatter("[%(asctime)s] %(message)s")
 
 FORMATTER           = Formatter("[%(asctime)s] %(levelname)5s {%(name)s:%(lineno)d} %(message)s")
 DEFAULT_LOG_LEVEL   = logging.INFO
-DEFAULT_LOG_FILE    = os.path.join(_CONFIG_DIR, "calibre-web.log")
-DEFAULT_ACCESS_LOG  = os.path.join(_CONFIG_DIR, "access.log")
+_LOG_DIR            = _log_dir()
+DEFAULT_LOG_FILE    = os.path.join(_LOG_DIR, "calibre-web.log")
+DEFAULT_ACCESS_LOG  = os.path.join(_LOG_DIR, "access.log")
 LOG_TO_STDERR       = '/dev/stderr'
 LOG_TO_STDOUT       = '/dev/stdout'
 _SETUP_LOCK = threading.RLock()
@@ -115,8 +116,13 @@ def is_valid_logfile(file_path):
 def _absolute_log_file(log_file, default_log_file):
     if log_file:
         if not os.path.dirname(log_file):
-            log_file = os.path.join(_CONFIG_DIR, log_file)
-        return os.path.abspath(log_file)
+            log_file = os.path.join(_LOG_DIR, log_file)
+        log_file = os.path.abspath(log_file)
+        # Settings store the default as a full path, so an untouched setting
+        # still names the config dir after CWA_LOG_DIR moves the logs (#3121).
+        if log_file != os.path.abspath(
+                os.path.join(_CONFIG_DIR, os.path.basename(default_log_file))):
+            return log_file
     return default_log_file
 
 

@@ -67,6 +67,19 @@ fi
 
 export CALIBRE_DBPATH=/config
 
+# CWA_LOG_DIR can keep the logs out of /config (#3121). A folder that cannot be
+# prepared is not fatal: the app then logs to /config and says so. This comes
+# before the first run below, which already writes a log.
+if [[ -n "${CWA_LOG_DIR//[[:space:]]/}" ]]; then
+  case "$CWA_LOG_DIR" in
+    "/"|*$'\n'*|*$'\r'*|*/../*|*/..|[!/]*)
+      echo "[cwa-init] WARNING: CWA_LOG_DIR must be an absolute path without '..'; logs stay in /config" ;;
+    *)
+      /app/calibre-web-automated/scripts/ensure_runtime_dirs.sh "$CWA_LOG_DIR" "$CWA_LOG_DIR/log_archive" \
+        || echo "[cwa-init] WARNING: could not prepare CWA_LOG_DIR=$CWA_LOG_DIR" ;;
+  esac
+fi
+
 if [[ ! -f /config/app.db ]]; then
   echo "First time run, creating app.db..."
   # Match svc-calibre-web-automated's import boundary exactly: -P excludes the

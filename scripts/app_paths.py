@@ -30,6 +30,7 @@ library directory    ``CWA_CALIBRE_LIBRARY_DIR``            ``/calibre-library``
 conversion temp      ``CWA_TMP_CONVERSION_DIR``             ``/config/.cwa_conversion_tmp``
 ``app.db``           ``CWA_APP_DB_PATH``, ``CALIBRE_DBPATH`` ``<config dir>/app.db``
 processed books      ``CWA_PROCESSED_BOOKS_DIR``            ``<config dir>/processed_books``
+log files            ``CWA_LOG_DIR``                        ``<config dir>``
 ===================  ====================================  =========================
 
 The three runtime directories use their matching key in ``dirs.json`` between
@@ -81,6 +82,8 @@ __all__ = [
     "config_dir",
     "config_path",
     "processed_books_dir",
+    "log_dir",
+    "log_path",
     "stray_legacy_config_dir",
     "dirs_json",
     "ingest_folder",
@@ -233,6 +236,29 @@ def processed_books_dir():
             _validated_runtime_dir(override, "CWA_PROCESSED_BOOKS_DIR")
         )
     return config_path("processed_books")
+
+
+def log_dir():
+    """Folder for the log files: the config dir unless ``CWA_LOG_DIR`` moves them (#3121).
+
+    An unusable value falls back to the config dir, exactly as
+    ``cps/constants.py`` does, so the app shows the log a script writes.
+    """
+    override = (os.environ.get("CWA_LOG_DIR") or "").strip()
+    if override:
+        try:
+            folder = _validated_runtime_dir(override, "CWA_LOG_DIR")
+            os.makedirs(folder, exist_ok=True)
+            if os.access(folder, os.W_OK | os.X_OK):
+                return Path(folder)
+        except (RuntimePathError, OSError):
+            pass
+    return config_dir()
+
+
+def log_path(*parts):
+    """A file beneath the folder that holds the log files."""
+    return log_dir().joinpath(*parts)
 
 
 def _default_config_dir():

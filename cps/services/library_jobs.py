@@ -92,6 +92,7 @@ def extract_progress(log_content: str) -> dict[str, int]:
 def archive_run_log(log_path: str) -> None:
     try:
         log_name = Path(log_path).stem + f"-{datetime.now().strftime('%Y-%m-%d-%H%M%S')}.log"
+        os.makedirs(constants.LOG_ARCHIVE, exist_ok=True)
         shutil.copy2(log_path, f"{constants.LOG_ARCHIVE}/{log_name}")
         log.info(f"Run log '{log_path}' archived as {log_name}")
     except Exception as e:
@@ -212,7 +213,7 @@ class LibraryJob:
     # ------------------------------------------------------------------ public
 
     def log_path(self) -> str:
-        return constants.config_path(self.log_name)
+        return constants.log_path(self.log_name)
 
     def start(self, args=None) -> Run | None:
         """Claim and start a run; None when one is already running.

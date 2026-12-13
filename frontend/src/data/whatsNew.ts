@@ -70,6 +70,16 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         category: 'Sync',
       },
       {
+        title: 'See KOReader progress with a library on a network share',
+        body: 'With network share or Calibre desktop mode on, your devices synced with each other but the library page kept an old percentage. It now keeps up. The first scan of a large library can take a while.',
+        category: 'Sync',
+      },
+      {
+        title: 'Open Libby on a Kobo that syncs with CWNG',
+        body: 'The Libby section showed “Network Error” on Kobos with linked library cards. It needs “Proxy unknown requests to Kobo Store” turned on.',
+        category: 'Sync',
+      },
+      {
         title: 'Copy books to a Kindle over USB',
         body: 'Plug your Kindle into your computer and send books to it from the book page, or see what is already on it. An administrator first turns on Kindle USB in the admin settings. It is experimental, and needs Chrome or Edge over https.',
         category: 'Library',

@@ -27,7 +27,8 @@ from cps.services.Metadata import Metadata, ProviderRefused
 from cps.services.cover_picker import format_provider_summary
 from cps.services.cover_booster import boost_covers
 from .clean_html import clean_string
-from . import calibre_db, config, constants, logger, search_trace, ub, web_server
+from . import calibre_db, config, constants, db, logger, search_trace, ub, web_server
+from .helper import tags_filters
 from .usermanagement import user_login_required
 from .metadata_constants import metadata_provider_enabled, ORDER_OPT_IN_METADATA_PROVIDERS
 
@@ -350,6 +351,28 @@ def _tag_rules():
         return None
 
 
+def _mark_library_tags(results) -> None:
+    """Give each result the tags of its own that the library already has (#1403).
+
+    They are spelled the library's way, so choosing one reuses that tag. A tag
+    this user may not see isn't given away: it counts as new, like in the
+    editor's suggestions.
+    """
+    if not any(result.get("tags") for result in results) or not current_user.role_edit():
+        return
+    try:
+        names = [name for (name,) in calibre_db.session.query(db.Tags.name).filter(tags_filters())]
+    except Exception:
+        log.exception("Could not look up which fetched tags the library has")
+        return
+    by_key = {name.casefold(): name for name in names}
+    for result in results:
+        # Saving splits a tag at its commas, so each part is looked up.
+        parts = (part.strip() for part in ",".join(result.get("tags") or []).split(","))
+        result["library_tags"] = list(dict.fromkeys(
+            by_key[part.casefold()] for part in parts if part.casefold() in by_key))
+
+
 def _result_for_browser(record, tag_rules=None) -> dict:
     """A provider's record as JSON, safe to show in either editor.
 
@@ -598,6 +621,7 @@ def metadata_search():
     except Exception as exc:  # pragma: no cover - defensive: never break search
         log.warning("cover boost pass failed: %s", exc)
 
+    _mark_library_tags(results)
     answer = {"results": results, "providers": provider_status}
     trace = search_trace.current()
     if trace and _is_admin_user():

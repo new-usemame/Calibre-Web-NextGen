@@ -82,7 +82,7 @@
   white-space: nowrap;
 }
 
-/* #2536: the collapsed desktop rail's stand-in for a shelf's name. Only the
+/* #2536: the collapsed desktop rail's stand-in for a shelf's name (its initials). Only the
    desktop rail shows it (below); the drawer always shows full names. */
 .shelfInitials {
   display: none;
@@ -270,7 +270,6 @@
     transform: translateY(-50%);
     width: calc(18px + var(--sp-2));
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     transition: opacity var(--dur-fast) var(--ease);
   }

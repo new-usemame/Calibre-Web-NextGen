@@ -38,6 +38,9 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Checkboxes, radios and sliders in the theme's colour, not the browser's. */
+  input { accent-color: var(--accent); }
+
   h1, h2, h3 {
     font-family: var(--font-display);
     line-height: var(--lh-tight);

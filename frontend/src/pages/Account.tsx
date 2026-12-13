@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine } from 'lucide-react';
+import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine, Settings } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import {
@@ -18,7 +18,7 @@ import { PasswordInput } from '../components/PasswordInput';
 import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ApiError } from '../lib/api';
-import { apiGet } from '../lib/api';
+import { apiGet, apiUrl } from '../lib/api';
 import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
 import { THEMES, resolveTheme } from '../lib/themes';
 import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
@@ -779,6 +779,18 @@ export function Account() {
         <span className={appPwMsg ? (appPwMsg.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">
           {appPwMsg?.text}
         </span>
+      </section>
+
+      <section className={styles.card} aria-labelledby="more-settings-title">
+        <h2 id="more-settings-title" className={styles.cardTitle}>
+          <Settings size={16} aria-hidden="true" focusable={false} /> {t('More settings')}
+        </h2>
+        <p className={styles.hint}>
+          {t('Some of your settings are still on the classic profile page, such as sending new books to your e-reader automatically, linked sign-ins and the order of the OPDS menu.')}
+        </p>
+        <div className={styles.deviceActions}>
+          <a href={apiUrl('/me')} className={styles.pairLink}>{t('Open the classic profile page')}</a>
+        </div>
       </section>
     </main>
   );

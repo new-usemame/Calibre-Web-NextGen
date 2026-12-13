@@ -1,4 +1,4 @@
-.handle { margin: 4px 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-sm); touch-action: none; cursor: grab; z-index: 2; }
+.handle { composes: trigger from './BookCardActions.module.css'; touch-action: none; cursor: grab; }
 .handle:active { cursor: grabbing; }
 .ghost { position: fixed; z-index: 1200; pointer-events: none; padding: 8px 12px; border-radius: var(--r-md); background: var(--surface-1); border: 2px solid var(--accent); color: var(--text); box-shadow: var(--elev-3); white-space: nowrap; }
 .scrim { position: fixed; inset: 0; z-index: 1100; display: flex; justify-content: center; align-items: center; padding: 16px; background: rgba(0,0,0,.5); }

@@ -28,6 +28,7 @@ import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
 import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useTouchInput } from '../lib/useMediaQuery';
 import { useShelfDragHandlesHidden } from '../lib/useShelfDragHandlesHidden';
 import { useT } from '../lib/i18n';
 import { useRangeSelection } from '../lib/useRangeSelection';
@@ -385,6 +386,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const [shelfBadgesHidden, setShelfBadgesHidden, shelfBadgesPreferenceSaving]
     = useShelfBadgesHidden({ onError: catalogPreferenceError });
   // #2475: the grip on each card, for people who drag the card itself.
+  const touchInput = useTouchInput();
   const [shelfDragHandlesHidden, setShelfDragHandlesHidden, shelfDragHandlesPreferenceSaving]
     = useShelfDragHandlesHidden({ onError: catalogPreferenceError });
   const shelfDragAvailable = !!useShelfDrag()?.available;
@@ -1363,7 +1365,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                   />
                   <span>{t('Show shelf tags')}</span>
                 </label>
-                {shelfDragAvailable && (
+                {shelfDragAvailable && !touchInput && (
                   <label className={styles.settingsItem}>
                     <input
                       type="checkbox"

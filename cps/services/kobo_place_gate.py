@@ -556,14 +556,15 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     state, mark = ub.KoboReadingState, ub.KoboBookmark
     shared = session.execute(
         select(mark.id, mark.progress_percent, mark.last_modified, mark.server_modified_at,
-               mark.span_kepub_identity, mark.shared_from_koreader)
+               mark.span_kepub_identity, mark.shared_from_koreader, mark.location_value)
         .join(state, mark.kobo_reading_state_id == state.id)
         .where(state.user_id == device.user_id, state.book_id == int(book_id))
     ).first()
+    if shared is None or shared.progress_percent is None or shared.server_modified_at is None:
+        return False
     # A Kobo that saved its own Location owns the shared place, even at the
     # same percentage: its write clears shared_from_koreader.
-    if (shared is None or shared.progress_percent is None
-            or shared.server_modified_at is None or not shared.shared_from_koreader):
+    if shared.location_value is not None and not shared.shared_from_koreader:
         return False
     book = calibre_db.get_book(int(book_id))
     if book is None:
@@ -576,15 +577,24 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     # that retained the older locator origin flag. Older builds could stamp
     # different receipts for one report. Those cannot distinguish an old
     # shared place from a newer Kobo write whose KOSync mirror failed.
+    # A KOSync app without our device header (#2783, KOReader's built-in sync)
+    # has no client clock, and its bookmark gets a receipt of its own. The
+    # exact percentage links those two, since a later place changes one of them.
     winner_query = select(KOSyncProgress.device_id, KOSyncProgress.progress,
-                          KOSyncProgress.client_modified_at).where(
+                          KOSyncProgress.client_modified_at, KOSyncProgress.timestamp).where(
         KOSyncProgress.user_id == device.user_id,
         KOSyncProgress.document == str(book_id),
-        KOSyncProgress.timestamp == shared.server_modified_at,
+        or_(and_(shared.shared_from_koreader,
+                 KOSyncProgress.timestamp == shared.server_modified_at),
+            and_(KOSyncProgress.client_modified_at.is_(None),
+                 KOSyncProgress.percentage == shared.progress_percent)),
     )
     winner = session.execute(winner_query).one_or_none()
-    if (winner is None
-            or effective_clock(winner.client_modified_at, shared.server_modified_at) != shared.last_modified):
+    if winner is None:
+        return False
+    headerless = winner.client_modified_at is None
+    if not headerless and (
+            effective_clock(winner.client_modified_at, shared.server_modified_at) != shared.last_modified):
         return False
     source = find_koreader_device(user_id=device.user_id, device_id=winner.device_id, session=session)
     if source is None:
@@ -594,10 +604,12 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
         select(journal.location_source)
         .join(ub.Device, journal.device_id == ub.Device.id)
         .where(ub.Device.id == source.id, ub.Device.user_id == device.user_id,
-               ub.Device.active.is_(True), ub.Device.share_place.is_(True),
+               # A headerless app always shares its place, whatever its box says.
+               *((journal.client_modified_at == winner.timestamp,) if headerless else (
+                   ub.Device.active.is_(True), ub.Device.share_place.is_(True),
+                   journal.server_modified_at == shared.server_modified_at,
+                   journal.client_modified_at == winner.client_modified_at)),
                journal.book_id == int(book_id),
-               journal.server_modified_at == shared.server_modified_at,
-               journal.client_modified_at == winner.client_modified_at,
                journal.progress_percent == shared.progress_percent,
                journal.location_type == KOREADER_LOCATION_TYPE,
                journal.location_value == winner.progress)
@@ -612,6 +624,7 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
               "location_source": location.get("Source"),
               "location_type": location.get("Type"),
               "span_kepub_identity": identity,
+              "shared_from_koreader": True,
               # Override the column onupdate defaults. This is the same report.
               "last_modified": shared.last_modified,
               "server_modified_at": shared.server_modified_at}
@@ -620,7 +633,8 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
         mark.last_modified == shared.last_modified,
         mark.server_modified_at == shared.server_modified_at,
         mark.progress_percent == shared.progress_percent,
-        mark.shared_from_koreader.is_(True),
+        mark.shared_from_koreader == shared.shared_from_koreader,
+        mark.location_value.is_not_distinct_from(shared.location_value),
         winner_query.where(KOSyncProgress.device_id == winner.device_id,
                            KOSyncProgress.client_modified_at == winner.client_modified_at,
                            KOSyncProgress.progress == winner.progress).exists(),

@@ -370,3 +370,74 @@ def test_a_later_kobo_report_with_the_same_clock_cannot_borrow_the_koreader_span
     _download(monkeypatch, sw)
 
     assert _shared_bookmark(sw).location_value is None
+
+
+# KOReader's built-in sync and other KOSync apps send no CWNG device header.
+APP = dict(identified=False, raw_id="stock-koreader", name="KOReader")
+
+
+def test_a_headerless_place_shared_before_the_kepub_existed_reaches_the_kobo_exactly(
+        monkeypatch, no_kepub):
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40, **APP)
+    before = _shared_bookmark(sw)
+    assert before.location_value is None
+    clocks = before.last_modified, before.server_modified_at
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.last_modified, after.server_modified_at) == clocks
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_a_headerless_place_follows_a_remade_kepub(monkeypatch, no_kepub):
+    """The span was exact for the old KEPUB; the Kobo then downloads a new one."""
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.convert_on_download()
+    sw.push(late["xpointer"], 40, **APP)
+    old = _shared_bookmark(sw).span_kepub_identity
+    assert old is not None
+
+    stamp = after_now(-10).replace(tzinfo=timezone.utc).timestamp()
+    os.utime(sw.kepub, (stamp, stamp))
+    sw.settle(sw.checked)
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).span_kepub_identity != old
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_a_headerless_report_behind_the_kobo_is_not_converted(monkeypatch, no_kepub):
+    """Forward-only: the Kobo is at 60%, so an app at 40% is not the shared place."""
+    sw = no_kepub
+    rows = span_rows()
+    sw.put(sw.checked, rows[100]["source"], rows[100]["span"], 60, after_now())
+    own = _shared_bookmark(sw).location_value
+    sw.push(rows[300]["xpointer"], 40, **APP)
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.progress_percent, after.location_value) == (60, own)
+
+
+def test_a_kobo_span_at_the_headerless_percentage_is_not_replaced(monkeypatch, no_kepub):
+    sw = no_kepub
+    rows = span_rows()
+    sw.push(rows[300]["xpointer"], 40, **APP)
+    sw.put(sw.checked, rows[100]["source"], rows[100]["span"], 40, after_now())
+    own = _shared_bookmark(sw).location_value
+    assert own == rows[100]["span"]
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).location_value == own

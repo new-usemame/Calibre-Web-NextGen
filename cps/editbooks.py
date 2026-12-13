@@ -43,7 +43,7 @@ from .services.kepub_package_normalizer import normalize_kepub_package
 from .services.pubdate_parse import parse_partial_pubdate
 from .sqlite_utils import network_share_mode_enabled
 from .usermanagement import user_login_required, login_required_if_no_ano
-from .string_helper import strip_whitespaces
+from .string_helper import has_same_words, replace_author_sort, strip_whitespaces
 from werkzeug.utils import secure_filename
 import uuid
 
@@ -1621,7 +1621,8 @@ def prepare_authors(authr):
         # generated one); tokens those authors still need are left alone, and
         # only one token, this author's own, is replaced.
         generated_sort = helper.get_sorted_author(author.name.replace('|', ','))
-        candidates = [sort for sort in dict.fromkeys((author.sort, generated_sort)) if sort]
+        candidates = [sort for sort in dict.fromkeys((
+            author.sort, generated_sort, helper.invert_author_name(author.name.replace('|', ',')))) if sort]
         create_objects_for_addition(author, name, 'author')
         books = calibre_db.session.query(db.Books).filter(
             db.Books.authors.any(db.Authors.id == author.id)).all()
@@ -1639,6 +1640,22 @@ def prepare_authors(authr):
         renamed.add(name)
 
     return input_authors, renamed
+
+
+def _library_author_sort(author):
+    """This author's sort name, filed as written when the library asks for it (#3062).
+
+    An author has one sort name, so their other books follow. A sort name that
+    isn't just the name reordered was chosen by somebody and stays.
+    """
+    name = author.name.replace('|', ',')
+    if (getattr(config, 'config_author_sort_as_written', False) is True
+            and author.sort != name and has_same_words(author.sort, name)):
+        old, author.sort = author.sort, name
+        for book in calibre_db.session.query(db.Books).filter(
+                db.Books.authors.any(db.Authors.id == author.id)).all():
+            book.author_sort = replace_author_sort(book.author_sort, old, name)
+    return author.sort
 
 
 def prepare_authors_on_upload(title, authr):
@@ -1670,7 +1687,7 @@ def prepare_authors_on_upload(title, authr):
         else:
             if not db_author:
                 db_author = stored_author
-            sort_author = stored_author.sort
+            sort_author = _library_author_sort(stored_author)
         sort_authors_list.append(sort_author)
     sort_authors = ' & '.join(sort_authors_list)
     return sort_authors, input_authors, db_author
@@ -2739,7 +2756,7 @@ def handle_author_on_edit(book, author_name, update_stored=True, *, renamed_auth
         if not stored_author:
             stored_author = helper.get_sorted_author(inp.replace('|', ','))
         else:
-            stored_author = stored_author.sort
+            stored_author = _library_author_sort(stored_author)
         sort_authors_list.append(helper.get_sorted_author(stored_author))
     sort_authors = ' & '.join(sort_authors_list)
     if book.author_sort != sort_authors and update_stored:

@@ -130,7 +130,18 @@
       <div class="form-group">
         <label for="config_title_regex">{{_('Regular Expression for Title Sorting')}}</label>
         <input type="text" class="form-control" name="config_title_regex" id="config_title_regex" value="{% if conf.config_title_regex != None %}{{ conf.config_title_regex }}{% endif %}" autocomplete="off">
-        <p class="settings-explanation">{{_('Regex to strip prefixes from titles for proper sorting (e.g., "The", "A", "An").')}}</p>
+        <p class="settings-explanation">{{_('Regex to strip prefixes from titles for proper sorting (e.g., "The", "A", "An").')}} {{_('Leave empty to sort titles as written.')}}</p>
+      </div>
+      <input type="hidden" name="sort_settings_present" value="1">
+      <div class="form-group">
+        <input type="checkbox" name="config_author_sort_as_written" id="config_author_sort_as_written" {% if conf.config_author_sort_as_written %}checked{% endif %} style="accent-color: var(--color-secondary);">
+        <label for="config_author_sort_as_written">{{_('Sort authors by name as written')}}</label>
+        <p class="settings-explanation">{{_('Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author\'s other books too.')}}</p>
+      </div>
+      <div class="form-group">
+        <input type="checkbox" name="config_ignore_file_sort" id="config_ignore_file_sort" {% if conf.config_ignore_file_sort %}checked{% endif %} style="accent-color: var(--color-secondary);">
+        <label for="config_ignore_file_sort">{{_('Ignore sort names in imported files')}}</label>
+        <p class="settings-explanation">{{_('New books always use this library\'s sorting, even if the file has its own sort title or author.')}}</p>
       </div>
     </div>
 

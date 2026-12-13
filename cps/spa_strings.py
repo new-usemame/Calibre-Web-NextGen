@@ -35,7 +35,11 @@ _("Allow direct DRM-free MOBI 6 books")
 _("Applies only to this catalog. The server upload-format setting must also allow MOBI. Normal conversion settings apply; without conversion, MOBI can be downloaded but cannot be opened in the web reader. Download clients have a separate format opt-in.")
 
 
+_("Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author's other books too.")
+_("Ignore sort names in imported files")
+_("New books always use this library's sorting, even if the file has its own sort title or author.")
 _("Preparing the pack… this can take a little while. Please don't click again.")
+_("Sort authors by name as written")
 _("The author and ISBN of this book are used too. Change the text to search only for what you type.")
 _("The pack could not be created. Please try again, or check the logs.")
 _("This is taking longer than expected. If nothing downloads, wait a minute and try again.")

@@ -1468,6 +1468,10 @@ def update_view_configuration():
                     "library failed — books may keep their previous order until "
                     "you retry or edit them."), category="error")
 
+    if "sort_settings_present" in to_save:
+        _config_checkbox(to_save, "config_author_sort_as_written")
+        _config_checkbox(to_save, "config_ignore_file_sort")
+
     _config_int(to_save, "config_read_column")
     _config_int(to_save, "config_restricted_column")
 

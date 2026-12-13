@@ -7395,6 +7395,21 @@ msgstr "Sleep naar een plank of kies een plank"
 msgid "Drawing the cover…"
 msgstr "De omslag wordt getekend…"
 
+msgid "Leave empty to sort titles as written."
+msgstr "Laat leeg om titels te sorteren zoals geschreven."
+
+msgid "Sort authors by name as written"
+msgstr "Auteurs sorteren op naam zoals geschreven"
+
+msgid "Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author's other books too."
+msgstr "Zet Jane Austen onder J in plaats van A. Geldt wanneer een boek wordt toegevoegd of bewerkt, en verplaatst ook de andere boeken van die auteur."
+
+msgid "Ignore sort names in imported files"
+msgstr "Sorteernamen in geïmporteerde bestanden negeren"
+
+msgid "New books always use this library's sorting, even if the file has its own sort title or author."
+msgstr "Nieuwe boeken volgen altijd de sortering van deze bibliotheek, ook als het bestand een eigen sorteertitel of sorteerauteur heeft."
+
 #: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
 msgstr "Sleep bestanden hierheen, of klik om te kiezen"

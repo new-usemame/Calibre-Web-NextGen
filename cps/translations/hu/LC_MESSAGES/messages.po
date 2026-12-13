@@ -3363,15 +3363,6 @@ msgstr "A könyv polcra tétele a könyvtáradhoz is hozzáadja."
 msgid "Adding…"
 msgstr "Hozzáadás…"
 
-#: cps/spa_strings.py
-msgid "Add book to this library"
-msgstr "Könyv hozzáadása ehhez a könyvtárhoz"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Added book {book} to {name}."
-msgstr "A(z) {book} könyv hozzáadva a(z) {name} könyvtárhoz."
-
 #: cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -3435,6 +3426,93 @@ msgstr ""
 "könyvtárat."
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Remove {n} selected book(s) from {name}'s library? They also leave {name}'s "
+"regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
+"next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
+"nothing is deleted from the global library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The last book cannot be removed unless this user can browse the global "
+"library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This user's restrictions hide this book, or they hid or archived it "
+"themselves."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The server rejected a batch as too large (maximum {max} books)."
 msgstr "A szerver túl nagynak ítélte a köteget (legfeljebb {max} könyv)."
@@ -3463,10 +3541,6 @@ msgstr "Itt minden könyv már a könyvtáradban van."
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Everything on the server, including every new book added to it."
 msgstr "Minden a szerveren, beleértve minden újonnan hozzáadott könyvet is."
-
-#: cps/spa_strings.py
-msgid "Enter a valid book ID."
-msgstr "Adjon meg érvényes könyvazonosítót."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -21990,6 +22064,16 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "Add book to this library"
+#~ msgstr "Könyv hozzáadása ehhez a könyvtárhoz"
+
+#, python-brace-format
+#~ msgid "Added book {book} to {name}."
+#~ msgstr "A(z) {book} könyv hozzáadva a(z) {name} könyvtárhoz."
+
+#~ msgid "Enter a valid book ID."
+#~ msgstr "Adjon meg érvényes könyvazonosítót."
 
 #~ msgid ""
 #~ "One map per field. A rule turns a value into another (rename), several "

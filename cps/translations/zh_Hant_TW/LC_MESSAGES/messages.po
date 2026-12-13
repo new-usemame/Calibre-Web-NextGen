@@ -3148,15 +3148,6 @@ msgstr "將此書加入書架時，也會一併加入您的書庫。"
 msgid "Adding…"
 msgstr "正在加入…"
 
-#: cps/spa_strings.py
-msgid "Add book to this library"
-msgstr "將書籍加入此書庫"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Added book {book} to {name}."
-msgstr "已將書籍 {book} 加入 {name}。"
-
 #: cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -3208,6 +3199,93 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Remove {n} selected book(s) from {name}'s library? They also leave {name}'s "
+"regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
+"next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
+"nothing is deleted from the global library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The last book cannot be removed unless this user can browse the global "
+"library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This user's restrictions hide this book, or they hid or archived it "
+"themselves."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The server rejected a batch as too large (maximum {max} books)."
 msgstr "伺服器拒絕了過大的批次（最多 {max} 本）。"
@@ -3234,10 +3312,6 @@ msgstr "這裡的每一本書都已在您的書庫中。"
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Everything on the server, including every new book added to it."
 msgstr "伺服器上的所有內容，包括新增的每一本書。"
-
-#: cps/spa_strings.py
-msgid "Enter a valid book ID."
-msgstr "請輸入有效的書籍 ID。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -20584,6 +20658,16 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "Add book to this library"
+#~ msgstr "將書籍加入此書庫"
+
+#, python-brace-format
+#~ msgid "Added book {book} to {name}."
+#~ msgstr "已將書籍 {book} 加入 {name}。"
+
+#~ msgid "Enter a valid book ID."
+#~ msgstr "請輸入有效的書籍 ID。"
 
 #~ msgid "An enforcement run is already in progress."
 #~ msgstr "執行已經在進行中"

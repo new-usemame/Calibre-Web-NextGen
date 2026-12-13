@@ -264,11 +264,11 @@ class TestCallSitesUseTheHelper:
 
         assert "service_user.chown_to_service_user(" in source
 
-    def test_auto_library_still_chowns_all_four_of_its_targets(self):
-        """config dir, library dir, and the calibre plugin dir twice."""
+    def test_auto_library_still_chowns_all_of_its_targets(self):
+        """config dir, library dir, a new metadata.db, and the calibre plugin dir twice."""
         source = (SCRIPTS_DIR / "auto_library.py").read_text()
 
-        assert source.count("service_user.chown_to_service_user(") == 4
+        assert source.count("service_user.chown_to_service_user(") == 5
 
     def test_the_plugin_dir_chown_ignores_network_share_mode(self):
         """The calibre config dir is a local volume even when the library is on NFS.
@@ -278,4 +278,4 @@ class TestCallSitesUseTheHelper:
         """
         source = (SCRIPTS_DIR / "auto_library.py").read_text()
 
-        assert source.count("respect_network_share_mode=False") == 2
+        assert source.count("respect_network_share_mode=False") == 3

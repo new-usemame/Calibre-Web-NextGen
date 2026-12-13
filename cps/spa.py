@@ -12,6 +12,7 @@ from flask import (
     Response,
     abort,
     current_app,
+    jsonify,
     redirect,
     has_request_context,
     session as flask_session,
@@ -352,6 +353,48 @@ def _csrf_meta_tag():
         generate_csrf(), quote=True)
 
 
+_DEFAULT_APP_NAME = "Calibre-Web NextGen"
+
+
+def _app_names():
+    """(full name, home-screen name) of the installed app: the instance title."""
+    name = (getattr(config, "config_calibre_web_title", None) or "").strip() or _DEFAULT_APP_NAME
+    # Phones cut a label off after about 12 characters.
+    return name, "CW NextGen" if name == _DEFAULT_APP_NAME else name
+
+
+@spa.route("/app/manifest.webmanifest")
+def web_app_manifest():
+    """What a browser needs to install the web app (#2950).
+
+    There is deliberately no service worker: browsers no longer ask for one to
+    install an app, and one could keep serving a page from before an upgrade.
+    """
+    if not spa_available():
+        abort(404)
+    prefix = mount_prefix()
+    name, short_name = _app_names()
+    icons = [(192, "any", "app-icon-192"), (512, "any", "app-icon-512"),
+             (512, "maskable", "app-icon-maskable-512")]
+    resp = jsonify({
+        "id": prefix + "/app/",
+        "name": name,
+        "short_name": short_name,
+        "start_url": prefix + "/app/",
+        # The whole site, so the classic pages and readers stay in the window.
+        "scope": prefix + "/",
+        "display": "standalone",
+        "background_color": "#141c24",
+        "theme_color": "#141c24",
+        "icons": [{"src": "%s/static/img/%s.png" % (prefix, stem), "type": "image/png",
+                   "sizes": "%dx%d" % (size, size), "purpose": purpose}
+                  for size, purpose, stem in icons],
+    })
+    resp.mimetype = "application/manifest+json"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def _render_shell(index_path, prefix):
     """Serve the built index.html adapted to the current mount prefix.
 
@@ -393,12 +436,20 @@ def _render_shell(index_path, prefix):
     inject = (
         '<link rel="icon" href="%s/favicon.ico">'
         '<link rel="apple-touch-icon" sizes="180x180" href="%s/img/apple-touch-icon.png">'
+        # use-credentials: a login proxy in front of the server would otherwise
+        # answer the manifest request, which browsers send without cookies.
+        '<link rel="manifest" href="%s" crossorigin="use-credentials">'
+        '<meta name="mobile-web-app-capable" content="yes">'
+        '<meta name="apple-mobile-web-app-capable" content="yes">'
+        '<meta name="apple-mobile-web-app-title" content="%s">'
         '<noscript><meta http-equiv="refresh" content="0;url=%s"></noscript>'
         '<script nomodule>window.location.replace(%s);</script>'
         '<script>window.__CWNG_PREFIX__=%s;window.__CWNG_VERSION__=%s;</script>'
     ) % (
         escaped_static,
         escaped_static,
+        html_escape(prefix + "/app/manifest.webmanifest", quote=True),
+        html_escape(_app_names()[1], quote=True),
         escaped_classic_fallback,
         _inline_script_json(classic_fallback),
         _inline_script_json(prefix),

@@ -204,3 +204,31 @@ def test_a_download_waits_for_the_conversion_the_sync_started(monkeypatch, world
     queued[0].task.done_event.set()
     ask()
     assert len(queued) == 2  # a finished job is not waited for again
+
+
+@pytest.mark.parametrize("finished_on", ["web", "kobo"])
+def test_a_finished_book_sent_to_the_kobo_later_arrives_finished(world, finished_on):
+    """Marked read before the Kobo had the book, and before its last sync:
+    no later page would carry the mark (#2144)."""
+    if finished_on == "web":
+        read = ub.ReadBook(user_id=world.reader.id, book_id=world.book.id,
+                           read_status=ub.ReadBook.STATUS_FINISHED)
+        state = ub.KoboReadingState(user_id=world.reader.id, book_id=world.book.id)
+        state.current_bookmark = ub.KoboBookmark()
+        state.statistics = ub.KoboStatistics()
+        read.kobo_reading_state = state
+        world.session.add(read)
+        world.session.commit()
+    else:
+        world.put(world.kobo, None, None, 100, after_now(-60), status="Finished")
+    earlier = world.kobo_device("Kobo without the book", checked=True)
+    world.settle(earlier)
+    token = world.sync(earlier).headers[world.token_header]
+    world.book.last_modified = after_now(60).replace(tzinfo=timezone.utc)
+    world.session.commit()
+
+    second = world.kobo_device("Second", checked=True)
+    offers = [item["NewEntitlement"] for item in world.sync(second, token=token).get_json()
+              if "NewEntitlement" in item]
+    assert len(offers) == 1
+    assert (offers[0].get("ReadingState") or {}).get("StatusInfo", {}).get("Status") == "Finished"

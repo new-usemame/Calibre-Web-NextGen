@@ -8626,6 +8626,22 @@ msgid "Highlights"
 msgstr "Surlignages"
 
 #: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr "Téléchargez dans un seul fichier les surlignages et les notes de tous vos livres."
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr "Télécharger en Markdown"
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr "Télécharger en JSON"
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr "Les récupérer avec un script"
+
+#: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "Surlignages et notes"
 

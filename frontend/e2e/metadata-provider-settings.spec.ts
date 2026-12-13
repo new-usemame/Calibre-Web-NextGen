@@ -1,4 +1,5 @@
-import { test, expect, type Page } from './fixtures';
+import type { Page } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 /** The metadata provider list on the classic settings page (#1695). Nothing is
  * saved: the form's two values are read from the page. */

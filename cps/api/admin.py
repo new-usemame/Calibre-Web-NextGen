@@ -26,6 +26,7 @@ from ..admin import _delete_user
 from ..string_helper import strip_whitespaces
 from ..services.opds_filename import validate_template as validate_opds_filename_template
 from ..services.mail_filename import validate_mail_filename_template
+from ..services.sidebar_links import parse_links, validate_links
 
 # UI-configuration fields the SPA admin form can read/write natively. Scoped to
 # the safe, high-traffic display settings — the deep security config (LDAP,
@@ -303,6 +304,7 @@ def _ui_config_payload():
         "config_author_sort_as_written": bool(getattr(config, "config_author_sort_as_written", False)),
         "config_ignore_file_sort": bool(getattr(config, "config_ignore_file_sort", False)),
         "config_server_announcement": config.config_server_announcement or "",
+        "sidebar_links": parse_links(getattr(config, "config_sidebar_links", "")),
         "config_kindle_usb_enabled": bool(getattr(config, "config_kindle_usb_enabled", False)),
         "config_crosspoint_pictures": bool(getattr(config, "config_crosspoint_pictures", True)),
         "config_upload_user_tag": bool(getattr(config, "config_upload_user_tag", False)),
@@ -450,6 +452,12 @@ def admin_update_config():
             validate_opds_filename_template(data["config_opds_filename_template"] if data["config_opds_filename_template"] is not None else "")
         except ValueError as error:
             return _err("invalid_opds_filename_template", str(error), 400)
+    sidebar_links = None
+    if "sidebar_links" in data:
+        try:
+            sidebar_links = validate_links(data["sidebar_links"])
+        except ValueError as error:
+            return _err("invalid_sidebar_links", str(error), 400)
     integer_updates = {}
     for key in _UI_CONFIG_INT:
         if key in data:
@@ -485,6 +493,8 @@ def admin_update_config():
             setattr(config, key, strip_whitespaces(value) if key in ("config_opds_filename_template", "config_upload_tags") else value)
     for key, value in font_updates.items():
         setattr(config, key, value)
+    if sidebar_links is not None:
+        config.config_sidebar_links = sidebar_links
     try:
         config.save()
     except Exception as ex:

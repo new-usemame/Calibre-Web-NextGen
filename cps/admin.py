@@ -64,6 +64,7 @@ from .services.kobo_reconcile import (
 )
 from .services import cover_flag_repair
 from .services.calibre_db_lock import metadata_db_write_lock
+from .services.sidebar_links import validate_links_text
 from .services.support_policy import validate_support_settings
 from .usermanagement import user_login_required
 from .ui_themes import config_theme_code
@@ -1420,6 +1421,14 @@ def update_view_configuration():
             flash(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters."), category="error")
             return view_configuration(draft_config=_view_configuration_draft(request.form))
 
+    sidebar_links = None
+    if "config_sidebar_links" in request.form:
+        try:
+            sidebar_links = validate_links_text(request.form["config_sidebar_links"])
+        except ValueError:
+            flash(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."), category="error")
+            return view_configuration(draft_config=_view_configuration_draft(request.form))
+
     # Validate both presets before any other form fields mutate the config.
     # This keeps a stale/manual POST from partially applying unrelated settings.
     try:
@@ -1511,6 +1520,8 @@ def update_view_configuration():
         config.config_show_project_support = "config_show_project_support" in request.form
         config.config_support_url = support_url
         config.config_support_label = support_label
+    if sidebar_links is not None:
+        config.config_sidebar_links = sidebar_links
 
     _save_cc_hierarchy_verdicts()
     config.save()

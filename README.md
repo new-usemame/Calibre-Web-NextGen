@@ -445,6 +445,8 @@ Add Shelfmark next to `calibre-web` in the same compose file:
     restart: unless-stopped
 ```
 
+For the way back, add Shelfmark under Admin → Library settings → Sidebar links. Everyone who is signed in to CWNG then has a link to it in the sidebar.
+
 Once Shelfmark is running, open it, choose **Settings → Security → Authentication Method → Calibre-Web Database**, then **Sync from Calibre-Web** to import your users. The [Shelfmark docs](https://github.com/calibrain/shelfmark#readme) cover Prowlarr, qBittorrent, SABnzbd and IRC setup.
 
 ---

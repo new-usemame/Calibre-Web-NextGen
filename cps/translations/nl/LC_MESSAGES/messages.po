@@ -10978,6 +10978,35 @@ msgid "Server SSL / HTTPS"
 msgstr "Server SSL / HTTPS"
 
 #: cps/spa_strings.py
+msgid "Sidebar links"
+msgstr "Links in de zijbalk"
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr "Webadres"
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr "Elke link heeft een adres nodig dat begint met http://, https:// of /."
+
+#: cps/spa_strings.py
+msgid "For example to Shelfmark. Everyone who is signed in sees these links in the sidebar. They open in a new tab."
+msgstr "Bijvoorbeeld naar Shelfmark. Iedereen die is ingelogd ziet deze links in de zijbalk. Ze openen in een nieuw tabblad."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr "{name} (opent in een nieuw tabblad)"
+
+#: cps/templates/config_view_edit.html
+msgid "One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab."
+msgstr "Eén per regel: een naam, een | en het adres. Iedereen die is ingelogd ziet ze in de zijbalk. Ze openen in een nieuw tabblad."
+
+#: cps/admin.py
+msgid "The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."
+msgstr "De links in de zijbalk zijn niet opgeslagen. Schrijf elke link als een naam, een | en een adres dat begint met http://, https:// of /."
+
+#: cps/spa_strings.py
 msgid "Server announcement (shown to all users)"
 msgstr "Serveraankondiging (getoond aan alle gebruikers)"
 

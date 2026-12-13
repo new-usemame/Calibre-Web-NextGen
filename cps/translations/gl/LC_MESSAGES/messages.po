@@ -12779,6 +12779,64 @@ msgstr ""
 msgid "The fields below are filled in. Save to keep them."
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Could not save the Hardcover key."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Get your key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover API key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Hardcover did not accept this key. It may have expired. Copy a new one from "
+"your Hardcover account."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover key removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove your Hardcover key?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Replace the saved key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Save key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved, but Hardcover could not be reached to check the key."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. Hardcover accepted the key."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"With your own API key, you can look up books on Hardcover. Sending reading "
+"progress is turned off on this server."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"With your own API key, your reading progress goes to your Hardcover account, "
+"and you can look up books there."
+msgstr ""
+
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
 msgstr "Etiqueta sen nome"

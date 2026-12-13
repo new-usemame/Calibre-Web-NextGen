@@ -17,7 +17,7 @@ import { StarRating } from '../components/StarRating';
 import { ApiKeysPanel, SearchLog, SourceReport, SourceSummary } from '../components/MetadataSources';
 import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
-import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn } from '../lib/api';
+import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn, HardcoverExclusions } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { coverSizeLabel, isLowRes, useCoverSize } from '../lib/coverSize';
 import { mergeTags } from '../lib/mergeTags';
@@ -46,6 +46,7 @@ interface FormState {
   /** Custom-column values keyed by their server key ('custom_column_7').
    *  The comma-separated API format also accepts wrapped lines in the editor. */
   custom: Record<string, string>;
+  hardcover: HardcoverExclusions;
 }
 
 function RatingSelector({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -184,6 +185,7 @@ export function EditBook({ id }: { id: string }) {
       pubdate: meta.pubdate || '',
       identifiers: (meta.identifiers || []).map((i) => ({ type: i.type, val: i.val })),
       custom: customValuesForForm(meta.custom_columns || []),
+      hardcover: meta.hardcover_exclusions ?? {},
     });
   }, [meta]);
 
@@ -292,6 +294,7 @@ export function EditBook({ id }: { id: string }) {
       // told us about are in `form.custom`, so this can't invent a key; an empty
       // string clears the value, which is what the classic editor does too.
       ...form.custom,
+      hardcover_exclusions: form.hardcover,
     };
     update.mutate(payload, {
       onSuccess: (data) => {
@@ -465,6 +468,30 @@ export function EditBook({ id }: { id: string }) {
                   onChange={(v) => setCustom(column.key, v)} />
               ))}
             </div>
+          </div>
+        )}
+
+        {Object.keys(form.hardcover).length > 0 && (
+          <div className={styles.customSection} role="group" aria-labelledby="edit-hardcover">
+            <h2 id="edit-hardcover" className={styles.customHeading}>{t('Hardcover sync')}</h2>
+            {fieldErrors.hardcover_exclusions && (
+              <span className={styles.fieldError} role="alert">{fieldErrors.hardcover_exclusions}</span>
+            )}
+            {form.hardcover.annotations !== undefined && (
+              <label className={styles.checkRow}>
+                <input type="checkbox" checked={form.hardcover.annotations}
+                  onChange={(e) => set('hardcover', { ...form.hardcover, annotations: e.target.checked })} />
+                {t("Don't send highlights and notes from this book")}
+              </label>
+            )}
+            {form.hardcover.reading_progress !== undefined && (
+              <label className={styles.checkRow}>
+                <input type="checkbox" checked={form.hardcover.reading_progress}
+                  onChange={(e) => set('hardcover', { ...form.hardcover, reading_progress: e.target.checked })} />
+                {t("Don't send reading progress for this book")}
+              </label>
+            )}
+            <span className={styles.hint}>{t('This applies to everyone who reads the book on this server.')}</span>
           </div>
         )}
 

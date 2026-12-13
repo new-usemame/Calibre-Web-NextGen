@@ -690,7 +690,15 @@ export interface BookMetadata {
    *  bool is 'True'/'False', datetime is YYYY-MM-DD, rating is 0-5 half-stars,
    *  and a multi-value column is comma-joined. */
   custom_columns?: EditableCustomColumn[];
+  /** Switches that keep this book's reading away from Hardcover. Holds only
+   *  the ones the server offers; empty when Hardcover sync is off. */
+  hardcover_exclusions?: HardcoverExclusions;
   errors?: Record<string, string>;
+}
+
+export interface HardcoverExclusions {
+  annotations?: boolean;
+  reading_progress?: boolean;
 }
 
 export interface EditableCustomColumn {

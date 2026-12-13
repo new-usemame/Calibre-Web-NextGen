@@ -31,7 +31,7 @@ from .clean_html import clean_string
 from . import config, ub, db, calibre_db
 from .config_sql import uploads_enabled
 from .services.worker import WorkerThread
-from .services import parallel
+from .services import hardcover_exclusions, parallel
 from .tasks.upload import TaskUpload
 from .render_template import render_title_template
 from .kobo_sync_status import change_archived_books
@@ -1364,9 +1364,12 @@ def do_edit_book(book_id, upload_formats=None):
 
         modify_date |= edit_all_cc_data(book_id, book, to_save)
 
-        # Handle hardcover sync blacklist settings
-        if config.config_kobo_sync and config.hardcover_sync_enabled():
-            modify_date |= edit_hardcover_blacklist(book_id, to_save)
+        # Stored in app.db, so the book itself is not marked as modified.
+        if not hardcover_exclusions.save(book_id, {
+            "annotations": "blacklist_annotations" in to_save,
+            "reading_progress": "blacklist_reading_progress" in to_save,
+        }):
+            flash(_("The Hardcover settings could not be saved"), category="error")
 
         previous_pubdate = book.pubdate
         if to_save.get("pubdate"):
@@ -2188,10 +2191,6 @@ def render_edit_book(book_id):
 
     # Option for showing convert_book button
     valid_source_formats, allowed_conversion_formats = helper.get_convert_options(book)
-    # Check for existing hardcover blacklist settings
-    hardcover_blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-        ub.HardcoverBookBlacklist.book_id == book.id
-    ).first()
     original_filename_row = ub.session.query(ub.BookOriginalFilename).filter(
         ub.BookOriginalFilename.book_id == book.id).first()
     return render_title_template('book_edit.html', book=book, authors=author_names, cc=cc,
@@ -2200,7 +2199,7 @@ def render_edit_book(book_id):
                                  title=_("edit metadata"), page="editbook",
                                  conversion_formats=allowed_conversion_formats,
                                  config=config,
-                                 hardcover_blacklist=hardcover_blacklist,
+                                 hardcover_exclusions=hardcover_exclusions.for_book(book.id),
                                  source_formats=valid_source_formats)
 
 
@@ -2525,45 +2524,6 @@ def edit_cc_data(book_id, book, to_save, cc):
                                                   calibre_db.session,
                                                   'custom')
     # CWA: Export of changed metadata moved to do_edit_book after commit to avoid race conditions
-    return changed
-
-
-def edit_hardcover_blacklist(book_id, to_save):
-    """Handle hardcover sync blacklist settings for a book."""
-    changed = False
-    new_blacklist_annotations = 'blacklist_annotations' in to_save
-    new_blacklist_progress = 'blacklist_reading_progress' in to_save
-    
-    # Only create/update record if at least one blacklist is active
-    if not new_blacklist_annotations and not new_blacklist_progress:
-        # Check if record exists and delete it
-        blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-            ub.HardcoverBookBlacklist.book_id == book_id
-        ).first()
-        if blacklist:
-            ub.session.delete(blacklist)
-            changed = True
-        return changed
-    
-    # Get or create blacklist record
-    blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-        ub.HardcoverBookBlacklist.book_id == book_id
-    ).first()
-    
-    if blacklist is None:
-        blacklist = ub.HardcoverBookBlacklist(book_id=book_id)
-        ub.session.add(blacklist)
-        changed = True
-    
-    # Update settings
-    if blacklist.blacklist_annotations != new_blacklist_annotations:
-        blacklist.blacklist_annotations = new_blacklist_annotations
-        changed = True
-    
-    if blacklist.blacklist_reading_progress != new_blacklist_progress:
-        blacklist.blacklist_reading_progress = new_blacklist_progress
-        changed = True
-    
     return changed
 
 

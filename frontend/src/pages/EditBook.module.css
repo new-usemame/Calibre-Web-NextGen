@@ -121,6 +121,17 @@
   flex: 0 0 auto;
 }
 
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 32px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.checkRow input { flex: none; width: 16px; height: 16px; accent-color: var(--accent); }
+
 .hint {
   font-size: var(--fs-xs);
   color: var(--text-faint);

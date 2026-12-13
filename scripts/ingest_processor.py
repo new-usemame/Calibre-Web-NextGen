@@ -2512,6 +2512,46 @@ class NewBookProcessor:
         )
         return [Path(item["path"]) for item in inspection.get("formats", [])]
 
+    def _import_unless_replacing(
+        self,
+        staged_path: Path,
+        staged_identity_path: Path,
+        imported_digest: str,
+        source_digest: str,
+        metadata_override: dict,
+    ) -> dict | None:
+        """Import in one library open when overwrite mode has nothing to replace.
+
+        Opening a large library takes seconds, and most imports are new books
+        (#2907). The helper checks and imports under the same lock, and changes
+        nothing when a matching format exists: the result then has the status
+        "inspect" and lists those formats, for the caller to validate and
+        preserve before importing. None means nothing was learned and the caller
+        has to inspect. That also covers any failure here, so failures are still
+        judged in one place.
+        """
+        if (getattr(self, "acquisition_intent", None)
+                or self.cwa_settings.get("auto_ingest_automerge") != "overwrite"
+                # Folder labels already inspect once, under the lock.
+                or metadata_override.get("ingest_folder_labels")):
+            return None
+        try:
+            with offline_library_access(), metadata_db_write_lock() as transaction_fd, offline_writer_ownership(transaction_fd):
+                return self._run_calibre_transaction(
+                    staged_path,
+                    staged_identity_path,
+                    imported_digest,
+                    source_digest,
+                    metadata_override,
+                    "import-unless-replacing",
+                )
+        except (LibraryBusyError, TimeoutError):
+            raise
+        except Exception as error:
+            print(f"[ingest-processor] Direct import did not complete, checking the "
+                  f"library first: {error}", flush=True)
+            return None
+
     def _preserve_current_overwrite_candidates(
         self, staged_path: Path, existing_paths: list[Path]
     ) -> bool:
@@ -2731,12 +2771,27 @@ class NewBookProcessor:
 
             overwrite_validated = False
             self._folder_label_marker_replay = False
+            transaction_result = self._import_unless_replacing(
+                staged_path,
+                staged_identity_path,
+                imported_digest,
+                source_digest,
+                metadata_override,
+            )
+            known_candidates = None
+            if transaction_result and transaction_result.get("status") == "inspect":
+                known_candidates = [
+                    Path(item["path"]) for item in transaction_result.get("formats", [])
+                ]
+                transaction_result = None
             try:
                 # Folder-label imports defer overwrite inspection until the
                 # shared writer lock is held. Same-content imports can then
                 # observe the marker from the preceding process and skip the
                 # fragile, format-oriented Calibre inspection entirely.
-                if folder_label_data is None:
+                if known_candidates is not None:
+                    candidates = known_candidates
+                elif transaction_result is None and folder_label_data is None:
                     candidates = self._current_overwrite_candidates(
                         staged_path,
                         staged_identity_path,
@@ -2764,7 +2819,7 @@ class NewBookProcessor:
                     return
                 overwrite_validated = True
 
-            while True:
+            while transaction_result is None:
                 needs_validation = False
                 # Reinspect under the cooperating-writer lock. If a matching
                 # format appeared after the unlocked inspection, release the

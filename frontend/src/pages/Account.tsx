@@ -245,6 +245,15 @@ export function Account() {
     });
   };
 
+  const chooseAutoAdd = (enabled: boolean) => {
+    setLibraryModeError('');
+    updateLibraryMode.mutate({ auto_add_new_books: enabled }, {
+      onSuccess: () => announce(enabled
+        ? t('New books will be added to your library.') : t('New books are no longer added to your library.')),
+      onError: (err) => setLibraryModeError(err instanceof ApiError ? err.message : t('Could not save.')),
+    });
+  };
+
   const chooseLibraryMode = (mode: 'monolibrary' | 'personal_library') => {
     if (mode === account.library_mode || updateLibraryMode.isPending) return;
     const confirmText = mode === 'monolibrary'
@@ -254,7 +263,7 @@ export function Account() {
         : t('Start My Library? It begins as everything you can see now, so nothing changes until you remove books yourself. Your e-reader keeps the same books at its next update.');
     if (!window.confirm(confirmText)) return;
     setLibraryModeError('');
-    updateLibraryMode.mutate(mode, {
+    updateLibraryMode.mutate({ mode }, {
       onSuccess: () => announce(t(mode === 'monolibrary'
         ? 'You now see the global library.' : 'Your library now shows your selection.')),
       onError: (err) => setLibraryModeError(err instanceof ApiError ? err.message : t('Could not save.')),
@@ -332,6 +341,15 @@ export function Account() {
                 <span className={styles.scopeText}><strong>{t('My Library')}</strong>
                   <small>{t('Only the books you choose. Add them from the global library; remove them any time.')}</small></span>
               </label>
+              {account.library_mode === 'personal_library' && (
+                <label className={`${styles.scopeOption} ${styles.scopeNested}`}>
+                  <input type="checkbox" checked={account.auto_add_new_books}
+                    disabled={updateLibraryMode.isPending}
+                    onChange={(event) => chooseAutoAdd(event.currentTarget.checked)} />
+                  <span className={styles.scopeText}><strong>{t('Add every new book automatically')}</strong>
+                    <small>{t('Each book added to the server from now on joins your library too. Books you remove stay removed.')}</small></span>
+                </label>
+              )}
             </>
           ) : <p className={styles.muted}>{t('Your library contents are managed by an administrator.')}</p>}
         </fieldset>

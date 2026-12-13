@@ -2673,6 +2673,15 @@ _("Give {name} an empty My Library? They start with no books and add what they w
 _("Needs the global-browse role: without it the user could not add any books.")
 _("Start My Library empty")
 
+# #2791 — new books join My Library by themselves.
+_("Add every new book automatically")
+_("Each book added to the server from now on joins your library too. Books you remove stay removed.")
+_("Each book added to the server from now on joins this library too. Books the user removes stay removed.")
+_("New books will be added to your library.")
+_("New books are no longer added to your library.")
+_("New books will be added to {name}'s library.")
+_("New books are no longer added to {name}'s library.")
+
 # #2747 — merge copies from the new UI's Duplicates page.
 _("Keep this copy")
 _("Merge this copy")

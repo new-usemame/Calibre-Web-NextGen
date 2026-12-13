@@ -145,12 +145,15 @@ def get_account():
 
 @api_v1.route("/account/library-mode", methods=["POST"])
 def update_library_mode():
-    """Switch this account between monolibrary and personal-library modes."""
+    """Switch this account's library mode, or whether new books join My Library."""
     guard = _require_real_user()
     if guard:
         return guard
     data = request.get_json(silent=True) or {}
-    mode = data.get("mode")
+    auto_add = data.get("auto_add_new_books")
+    if auto_add is not None and not isinstance(auto_add, bool):
+        return _err("invalid_request", "auto_add_new_books must be true or false", 400)
+    mode = data.get("mode", None if auto_add is None else user_library.mode_for_user(current_user))
     if mode not in constants.LIBRARY_MODES:
         return _err(
             "invalid_library_mode",
@@ -164,7 +167,10 @@ def update_library_mode():
             403,
         )
     try:
-        user_library.set_library_mode(current_user, mode)
+        user_library.set_library_mode(current_user, mode, commit=False)
+        if auto_add is not None:
+            user_library.set_auto_add(current_user, auto_add)
+        ub.session.commit()
     except user_library.UserLibraryError as ex:
         ub.session.rollback()
         return _err("library_mode_rejected", str(ex), 409)

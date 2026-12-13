@@ -3971,6 +3971,7 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
         to_save.get("library_start_empty")
         and desired_library_mode == constants.LIBRARY_MODE_PERSONAL
     )
+    auto_add_was_on = user_library.auto_adds_new_books(content)
     library_seed_prepared = False
     if (desired_library_mode == constants.LIBRARY_MODE_PERSONAL
             and not bool(content.user_library_seeded)
@@ -4199,6 +4200,11 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
             commit=False,
             start_empty=library_start_empty,
         )
+        # Taking the browse role away just turned the option off; the form still
+        # carries the box as it was drawn, which is not a new choice.
+        ended_with_role = auto_add_was_on and not user_library.auto_adds_new_books(content)
+        if "library_auto_add_present" in to_save and not ended_with_role:
+            user_library.set_auto_add(content, "library_auto_add" in to_save)
         ub.session.commit()
         flash(_("User '%(nick)s' updated", nick=content.name), category="success")
     except user_library.UserLibraryError as ex:

@@ -337,6 +337,10 @@ class User(UserBase, Base):
     user_library_seeded = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
     )
+    # New books join this account's My Library by themselves (#2791): the highest
+    # metadata.db book id already handled, or NULL while the option is off. Calibre
+    # never reuses an id, so a book the user removed is not added again.
+    library_auto_add_after = Column(Integer, nullable=True)
     # The My Library introductory card is account state, not browser storage.
     my_library_intro_dismissed = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
@@ -375,6 +379,15 @@ class User(UserBase, Base):
     # only in the SPA (frontend/src/lib/fonts.ts). "" = use the theme default.
     ui_font_body = Column(String, default="")
     ui_font_display = Column(String, default="")
+
+    @validates("role")
+    def _end_auto_add_with_browse_role(self, _key, role):
+        """Without the browse role an administrator decides what this account
+        gets, so a choice made earlier must not keep bringing in every new book
+        (#2791). Here because the role is set in many places."""
+        if (self.role or 0) & ~(role or 0) & constants.ROLE_BROWSE_GLOBAL:
+            self.library_auto_add_after = None
+        return role
 
     @validates("email")
     def _blank_email_is_null(self, _key, value):
@@ -3263,6 +3276,15 @@ def migrate_user_table(engine, _session):
             "NOT NULL DEFAULT 0",
         )
 
+    # #2791 — adding new books to My Library automatically; off for everyone.
+    try:
+        _session.query(exists().where(User.library_auto_add_after)).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "user.library_auto_add_after")
+        _run_ddl_with_retry(
+            engine, "ALTER TABLE user ADD column 'library_auto_add_after' Integer")
+
     # #1734 — publishing a user's own shelves is independent of the existing
     # edit-public-shelves role. Preserve current behavior for existing users.
     migrate_user_share_shelfs(engine)
@@ -3354,6 +3376,7 @@ def rollback_user_library_schema(engine):
         )
         user_columns = {column["name"] for column in inspector.get_columns("user")}
         for column_name in (
+            "library_auto_add_after",
             "my_library_intro_dismissed",
             "user_library_seeded",
             "has_own_library",

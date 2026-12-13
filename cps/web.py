@@ -1867,6 +1867,7 @@ def index(page):
     if spa.classic_index_redirects_to_spa():
         return redirect(spa.spa_shell_url())
 
+    user_library.add_new_books()
     if current_user.is_authenticated and current_user.role_admin():
         arch_warning = helper.check_architecture()
         if arch_warning:
@@ -4084,6 +4085,8 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
             seed_rows_prepared=library_seed_prepared,
             commit=False,
         )
+        if "library_auto_add_present" in to_save and current_user.role_browse_global():
+            user_library.set_auto_add(current_user, "library_auto_add" in to_save)
         ub.session.commit()
         # One message only: the theme draws several on top of each other.
         if email_to_confirm:

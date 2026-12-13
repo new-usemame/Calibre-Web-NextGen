@@ -593,6 +593,9 @@ def admin_update_user(user_id):
         return _err(
             "invalid_request", "start_empty requires library_mode", 400
         )
+    auto_add = data.get("auto_add_new_books")
+    if auto_add is not None and not isinstance(auto_add, bool):
+        return _err("invalid_request", "auto_add_new_books must be true or false", 400)
     library_seed_prepared = False
     if (desired_library_mode == constants.LIBRARY_MODE_PERSONAL
             and not bool(user.user_library_seeded)
@@ -645,6 +648,8 @@ def admin_update_user(user_id):
                 start_empty=start_empty,
             )
             user_library.mark_response_user_specific()
+        if auto_add is not None:
+            user_library.set_auto_add(user, auto_add)
     except Exception as ex:  # validators raise generic Exception with a message
         ub.session.rollback()
         code = ("library_mode_rejected"

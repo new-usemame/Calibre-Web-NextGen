@@ -198,6 +198,7 @@
   user-select: none;
   transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
+.modeOptions ~ .modeOption { margin-top: var(--sp-2); }
 .modeOption:hover { border-color: var(--border-strong); }
 .modeOption:has(input:checked) {
   border-color: var(--accent);

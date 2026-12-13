@@ -589,6 +589,8 @@ export interface Account {
   hardcover: { key_saved: boolean; sends_progress: boolean } | null;
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -738,6 +740,8 @@ export interface AdminUser {
   roles: Record<string, boolean>;
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -746,6 +750,8 @@ export interface AdminUser {
 export interface LibraryModePayload {
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;

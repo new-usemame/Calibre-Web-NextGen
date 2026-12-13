@@ -124,20 +124,22 @@ def test_databazeknih_retries_by_isbn_after_the_title_misses(run):
     from tests.unit.test_databazeknih_provider import _FakeResponse, _fixture, _provider
 
     base = databazeknih.BASE_URL
-    title_url = f"{base}/search?q=Postovy%20urad%20Charles%20Bukowski"
+    title_search = f"{base}/search?q=Postovy%20urad"  # with and without the author
     isbn_url = f"{base}/search?q=9788081820960"
     book_path = "/prehled-knihy/henry-chinaski-postovy-urad-499580"
     book_url = f"{base}{book_path}"
     details_url = f"{base}/book-detail-more-info/499580"
     provider = _provider(databazeknih, {
-        title_url: _FakeResponse(title_url, "<html><body></body></html>"),
+        title_search: _FakeResponse(title_search, "<html><body></body></html>"),
         isbn_url: _FakeResponse(isbn_url, status=302, location=book_path),
         book_url: _FakeResponse(book_url, _fixture("book_499580.html")),
         details_url: _FakeResponse(details_url, _fixture("more_info_499580.html")),
     })
 
     assert run(provider, title="Postovy urad", author="Charles Bukowski") is True
-    assert provider.session.calls[:3] == [
-        title_url, isbn_url, book_url,
+    calls = provider.session.calls
+    assert calls[0].startswith(title_search)
+    assert [url for url in calls if not url.startswith(title_search)][:2] == [
+        isbn_url, book_url,
     ]
     assert [record.title for record in run.applied] == ["Poštový úrad"]

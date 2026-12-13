@@ -220,6 +220,12 @@ _("Book queued for this device")
 _("This book is already queued for this device")
 _("This book is already on that device")
 _("Could not queue this book for the device.")
+_("{n} book(s) will download to {device} at its next sync.")
+_("{n} already there.")
+_("{n} could not be sent.")
+_("There is not enough free space on the device.")
+_("It has no format the device can open.")
+_("This device is no longer connected to your account.")
 
 # Bulk-selection toolbar (BulkBar.tsx) — previously unanchored AND written with
 # %(n)s, so they were dropped on re-extract and rendered the placeholder

@@ -341,7 +341,7 @@ function CWNGSyncClient:report_inventory(
 end
 
 function CWNGSyncClient:claim_delivery(
-        username, password, device, device_id, free_space, total_space, callback)
+        username, password, device, device_id, free_space, total_space, callback, skipped)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -357,6 +357,8 @@ function CWNGSyncClient:claim_delivery(
                 device_id = device_id,
                 free_space = free_space,
                 total_space = total_space,
+                -- Left out when empty: servers before v4.1.84 refuse the field.
+                skip = skipped and #skipped > 0 and skipped or nil,
             })
         end)
         finish(callback, ok, res, "CWNGSyncClient:claim_delivery")

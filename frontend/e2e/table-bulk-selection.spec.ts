@@ -195,6 +195,9 @@ for (const theme of ['light', 'dark']) {
 test('live permission revocation closes selected metadata drafts', async ({ page }) => {
   const data = await fixture(page, { personal: true }); const errors = collectPageErrors(page);
   page.on('dialog', (dialog) => { void dialog.accept(); });
+  // The removal's result is shown unless losing the permission closes the selection first.
+  await page.addLocatorHandler(page.getByTestId('notice'),
+    (notice) => notice.getByRole('button', { name: 'Close', exact: true }).click());
   try {
     await page.goto('/app/table'); await expect(row(page, IDS[0])).toBeVisible();
     await page.getByRole('button', { name: 'Select', exact: true }).click(); await checkbox(page, IDS[0]).check();

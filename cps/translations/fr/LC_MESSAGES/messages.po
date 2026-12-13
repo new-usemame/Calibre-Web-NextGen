@@ -3901,6 +3901,30 @@ msgid "Could not queue this book for the device."
 msgstr "Impossible de mettre ce livre en file d’attente pour l’appareil."
 
 #: cps/spa_strings.py
+msgid "{n} book(s) will download to {device} at its next sync."
+msgstr "{n} livre(s) seront téléchargés sur {device} à sa prochaine synchronisation."
+
+#: cps/spa_strings.py
+msgid "{n} already there."
+msgstr "{n} déjà présent(s)."
+
+#: cps/spa_strings.py
+msgid "{n} could not be sent."
+msgstr "{n} n’ont pas pu être envoyés."
+
+#: cps/spa_strings.py
+msgid "There is not enough free space on the device."
+msgstr "L’espace libre sur l’appareil est insuffisant."
+
+#: cps/spa_strings.py
+msgid "It has no format the device can open."
+msgstr "Aucun de ses formats ne peut être ouvert par l’appareil."
+
+#: cps/spa_strings.py
+msgid "This device is no longer connected to your account."
+msgstr "Cet appareil n’est plus associé à votre compte."
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "Merge {n} books into the first selected? The others are removed after their "

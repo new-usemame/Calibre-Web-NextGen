@@ -365,7 +365,7 @@ function TableContents() {
           )}
         </>
       )}
-      {selecting && selected.size > 0 && <BulkBar ids={[...selected]}
+      {selecting && selected.size > 0 && <BulkBar ids={[...selected]} books={rows}
         personalLibrary={me?.library_mode === 'personal_library'} onClear={() => cancelSelection(true)}
         onRetryable={(failed) => setSelected(new Set(failed))}
         actionsDisabled={selectAllBusy} onBusyChange={setBulkBusy}

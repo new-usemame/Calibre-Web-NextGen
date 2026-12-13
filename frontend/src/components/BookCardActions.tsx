@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'wouter';
-import { BookOpen, Check, MoreHorizontal, Pencil, Star, X } from 'lucide-react';
-import type { Book } from '../lib/api';
-import { useMe, useToggleFavorite, useToggleRead } from '../lib/queries';
+import { BookOpen, Check, MoreHorizontal, Pencil, Star, TabletSmartphone, X } from 'lucide-react';
+import type { Book, DeliveryDevice } from '../lib/api';
+import {
+  useActiveDeliveryDevices, useMe, useSendBooksToDevice, useToggleFavorite, useToggleRead,
+} from '../lib/queries';
+import { devicesByLastUse, rememberDevice, sendFailureReason, sendSummary } from '../lib/deviceSend';
 import { useT } from '../lib/i18n';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -26,10 +29,16 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
   const announce = useAnnouncer();
   const panel = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: 8, top: 8 });
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const favorite = useToggleFavorite(book.id);
   const read = useToggleRead(book.id);
-  const busy = favorite.isPending || read.isPending;
+  const send = useSendBooksToDevice();
+  const me = useMe().data;
+  const canSend = personal && !!me?.role?.download && book.formats.length > 0;
+  // The reader used last, and at most two others: this is the quick way. The
+  // book page lists them all.
+  const devices = devicesByLastUse(useActiveDeliveryDevices(canSend).data?.devices ?? []).slice(0, 3);
+  const busy = favorite.isPending || read.isPending || send.isPending;
   useFocusTrap(panel, { onClose });
   useEffect(() => () => {
     // A successful filtered-list mutation can remove its own card. Restore to
@@ -64,12 +73,23 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
     window.addEventListener('resize', place);
     return () => { observer.disconnect(); window.removeEventListener('resize', place); };
   }, [anchor]);
-  const failed = () => {
-    setError(true);
-    announce(t('Could not update this book. Try again.'), { assertive: true });
+  const failed = (message = t('Could not update this book. Try again.')) => {
+    setError(message);
+    announce(message, { assertive: true });
+  };
+  const sendTo = async (device: DeliveryDevice) => {
+    setError('');
+    rememberDevice(device.public_id);
+    const result = await send.mutateAsync({ ids: [book.id], device: device.public_id });
+    if (result.failedIds.length) {
+      failed(sendFailureReason(result.failureDetails[0], t) || t('Could not queue this book for the device.'));
+      return;
+    }
+    announce(sendSummary(result, device.label, t), { show: true });
+    onClose();
   };
   const update = async (mutation: Promise<unknown>) => {
-    setError(false);
+    setError('');
     try {
       await mutation;
       // Revision refresh may unmount this card before the mutation completes.
@@ -105,6 +125,13 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
             <Check size={18} aria-hidden="true" focusable={false} />
             {book.read ? t('Mark as unread') : t('Mark as read')}
           </button>
+          {devices.map((device) => (
+            <button key={device.public_id} type="button" className={styles.action} disabled={busy}
+              onClick={() => void sendTo(device)}>
+              <TabletSmartphone size={18} aria-hidden="true" focusable={false} />
+              {t('Send to {name}', { name: device.label })}
+            </button>
+          ))}
           <p className={styles.status}>{book.read_status === 'did_not_finish' ? t('Did not finish') : book.read_status === 'on_hold' ? t('On hold') : book.in_progress ? t('Reading') : book.read ? t('Read') : t('Unread')}</p>
         </>}
         {shelfNames.length > 0 && <section className={styles.shelves} aria-label={t('Shelves')}>
@@ -117,7 +144,7 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
           onClick={() => { onClose(); onRemove(book); }}>
           <X size={18} aria-hidden="true" focusable={false} /> {t(removeLabel)}
         </button>}
-        {error && <p className={styles.error}>{t('Could not update this book. Try again.')}</p>}
+        {error && <p className={styles.error}>{error}</p>}
       </div>
     </div>, document.body,
   );

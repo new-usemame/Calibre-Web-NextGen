@@ -779,6 +779,86 @@ def list_send_recipients():
     return jsonify({"others": others})
 
 
+def _queue_outcome(result):
+    """``(state, message, error)`` of one queue attempt; ``error`` is the
+    ``(code, HTTP status)`` of a refusal, or ``None``."""
+    if result.reason == "already_on_device":
+        return "already_on_device", "This book is already on that device", None
+    if result.reason == "insufficient_storage":
+        return None, (
+            "This device does not have enough reported free space for this book"
+        ), ("insufficient_storage", 409)
+    if result.delivery.state == device_delivery.FAILED:
+        return None, result.reason, ("no_readable_format", 422)
+    return result.delivery.state, (
+        "Book queued for this device"
+        if result.created else "This book is already queued for this device"
+    ), None
+
+
+@api_v1.route("/device-deliveries/batch", methods=["POST"])
+@login_required_if_no_ano
+def queue_books_for_device():
+    """Queue up to ``BATCH_MEMBERSHIP_LIMIT`` books for one of this user's readers.
+
+    Body: {device, book_ids}. Every book gets its own outcome, so one book the
+    reader cannot open does not hold back the rest of the selection.
+    """
+    guard = _require_real_user()
+    if guard:
+        return guard
+    if not current_user.role_download():
+        return _err("forbidden", "You don't have download permission", 403)
+
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    public_id = data.get("device")
+    if not isinstance(public_id, str) or not public_id or len(public_id) > 36:
+        return _err("invalid_request", "A device is required", 400)
+    book_ids = data.get("book_ids")
+    if (not isinstance(book_ids, list) or not book_ids
+            or any(type(book_id) is not int or book_id <= 0 for book_id in book_ids)):
+        return _err("invalid_request", "book_ids must list positive integers", 400)
+    if len(book_ids) > BATCH_MEMBERSHIP_LIMIT:
+        return _err(
+            "batch_too_large",
+            "book_ids accepts at most {} items".format(BATCH_MEMBERSHIP_LIMIT),
+            400, max_items=BATCH_MEMBERSHIP_LIMIT,
+        )
+
+    books = {
+        book.id: book
+        for book in calibre_db.session.query(db.Books)
+        .filter(db.Books.id.in_(book_ids))
+        .filter(calibre_db.common_filters(allow_show_archived=True, allow_show_hidden=True))
+        .all()
+    }
+    results = []
+    try:
+        for book_id in dict.fromkeys(book_ids):
+            state, message, error = None, "Book not found", ("not_found", 404)
+            if book_id in books:
+                state, message, error = _queue_outcome(device_delivery.queue_book_for_device(
+                    session=ub.session,
+                    user_id=int(current_user.id),
+                    device_public_id=public_id,
+                    book=books[book_id],
+                ))
+            results.append(
+                {"book_id": book_id, "status": "succeeded", "state": state} if error is None
+                else {"book_id": book_id, "status": "failed",
+                      "error": {"code": error[0], "message": message}}
+            )
+        ub.session.commit()
+    except device_delivery.DeliveryValidationError as error:
+        ub.session.rollback()
+        return _err("device_not_found", str(error), 404)
+    except Exception:
+        ub.session.rollback()
+        raise
+    return jsonify({"results": results})
+
+
 @api_v1.route("/books/<int:book_id>/device-deliveries", methods=["POST"])
 @login_required_if_no_ano
 def queue_book_for_device(book_id):
@@ -815,28 +895,10 @@ def queue_book_for_device(book_id):
         ub.session.rollback()
         raise
 
-    if result.reason == "already_on_device":
-        return jsonify({
-            "queued": False,
-            "state": "already_on_device",
-            "message": "This book is already on that device",
-        })
-    if result.reason == "insufficient_storage":
-        return _err(
-            "insufficient_storage",
-            "This device does not have enough reported free space for this book",
-            409,
-        )
-    if result.delivery.state == device_delivery.FAILED:
-        return _err("no_readable_format", result.reason, 422)
-
-    return jsonify({
-        "delivery_id": result.delivery.id,
-        "format": result.delivery.format,
-        "queued": bool(result.created),
-        "state": result.delivery.state,
-        "message": (
-            "Book queued for this device"
-            if result.created else "This book is already queued for this device"
-        ),
-    })
+    state, message, error = _queue_outcome(result)
+    if error is not None:
+        return _err(error[0], message, error[1])
+    body = {"queued": bool(result.created), "state": state, "message": message}
+    if result.delivery is not None:
+        body.update(delivery_id=result.delivery.id, format=result.delivery.format)
+    return jsonify(body)

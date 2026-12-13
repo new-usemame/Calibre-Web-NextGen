@@ -8640,6 +8640,38 @@ msgid "Metadata clean-up"
 msgstr "元数据清理"
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr "元数据强制更新已关闭，因此书籍文件将保留原有元数据。"
 
@@ -9255,13 +9287,9 @@ msgstr "只能删除没有子值的值。请先移动或重命名其子值。"
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
 msgstr ""
-"每个字段对应一个映射。规则可将某个值转换为另一个值（重命名）、多个值（拆分）"
-"或不保留任何值（移除）；匹配时不区分大小写和重音符号。未被规则覆盖的值将保持"
-"不变。在应用预览结果之前，书库不会发生任何更改。"
 
 #: cps/spa_strings.py
 msgid "Only values without a rule"
@@ -20859,6 +20887,16 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid ""
+#~ "One map per field. A rule turns a value into another (rename), several "
+#~ "(split) or none (drop), matching regardless of case and accents. Values "
+#~ "no rule covers stay as they are. Nothing changes in the library until you "
+#~ "apply the preview."
+#~ msgstr ""
+#~ "每个字段对应一个映射。规则可将某个值转换为另一个值（重命名）、多个值（拆"
+#~ "分）或不保留任何值（移除）；匹配时不区分大小写和重音符号。未被规则覆盖的值"
+#~ "将保持不变。在应用预览结果之前，书库不会发生任何更改。"
 
 #~ msgid "An enforcement run is already in progress."
 #~ msgstr "封面与元数据写入已在进行中。"

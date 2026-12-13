@@ -9007,6 +9007,38 @@ msgid "Metadata clean-up"
 msgstr "Metaadat-tisztítás"
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 "A metaadat-érvényesítés ki van kapcsolva, így a könyvfájlok megőrzik a régi "
@@ -9649,15 +9681,9 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
 msgstr ""
-"Mezőnként egy leképezés. A szabály egy értéket egy másikká (átnevezés), "
-"többe (szétválasztás) vagy semmivé (eldobás) alakít, kis- és nagybetűktől, "
-"valamint ékezetektől függetlenül. A szabály által nem érintett értékek "
-"változatlanok maradnak. A könyvtárban semmi sem változik, amíg nem "
-"alkalmazod az előnézetet."
 
 #: cps/spa_strings.py
 msgid "Only values without a rule"
@@ -21880,6 +21906,18 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid ""
+#~ "One map per field. A rule turns a value into another (rename), several "
+#~ "(split) or none (drop), matching regardless of case and accents. Values "
+#~ "no rule covers stay as they are. Nothing changes in the library until you "
+#~ "apply the preview."
+#~ msgstr ""
+#~ "Mezőnként egy leképezés. A szabály egy értéket egy másikká (átnevezés), "
+#~ "többe (szétválasztás) vagy semmivé (eldobás) alakít, kis- és "
+#~ "nagybetűktől, valamint ékezetektől függetlenül. A szabály által nem "
+#~ "érintett értékek változatlanok maradnak. A könyvtárban semmi sem "
+#~ "változik, amíg nem alkalmazod az előnézetet."
 
 #~ msgid "An enforcement run is already in progress."
 #~ msgstr "Egy érvényesítési futtatás már folyamatban van."

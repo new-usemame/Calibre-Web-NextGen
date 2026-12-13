@@ -78,8 +78,10 @@ CWNGSync.default_settings = {
     username = nil,
     password = nil,
     -- Off until the device is connected through setup (which turns it on);
-    -- it never turns Wi-Fi on by itself, so there is nothing to nag about.
+    -- it doesn't turn Wi-Fi on by itself, so there is nothing to nag about.
     auto_sync = false,
+    -- Turn Wi-Fi on when the open book's place has to be sent.
+    wifi_to_send = false,
     pages_before_update = nil,
     sync_forward = SYNC_STRATEGY.PROMPT,
     sync_backward = SYNC_STRATEGY.DISABLE,
@@ -119,8 +121,8 @@ function CWNGSync:init()
         self.periodic_push_scheduled = false
         self.page_update_counter = 0
         -- Position only; highlights go when the book is closed or the device
-        -- sleeps. Queued when offline, never a reason to turn Wi-Fi on.
-        self:queueOpenBook(false)
+        -- sleeps. Queued when offline, unless the reader lets this turn Wi-Fi on.
+        self:sendOpenBookWhileReading()
     end
 
     local migrated_settings = Migration.migrateSettings(G_reader_settings)
@@ -391,7 +393,7 @@ function CWNGSync:addToMainMenu(menu_items)
             },
             {
                 text = _("Sync reading automatically"),
-                help_text = _([[Your position, read status and highlights are sent when you close a book or the device sleeps, and brought in whenever the device is online. Wi-Fi is never turned on for this; anything waiting goes the next time it is.]]),
+                help_text = _([[Your position, read status and highlights are sent when you close a book or the device sleeps, and brought in whenever the device is online. Wi-Fi is not turned on for this unless you allow it below; anything waiting goes the next time it is on.]]),
                 checked_func = function() return self.settings.auto_sync end,
                 callback = function()
                     self.settings.auto_sync = not self.settings.auto_sync
@@ -409,6 +411,13 @@ function CWNGSync:addToMainMenu(menu_items)
                         self:queueOpenBook(true)
                     end
                 end,
+            },
+            {
+                text = _("Turn on Wi-Fi to send my place"),
+                help_text = _([[For devices that switch Wi-Fi off while you read, such as PocketBook. Wi-Fi is turned on when you close a book or turn the device off with a book open, and after the number of pages set under Advanced, so your place is there when you pick up another device. It uses more battery. Away from your network, closing a book can wait up to 30 seconds (tap to skip); after that Wi-Fi is left alone for ten minutes.]]),
+                enabled_func = function() return self.settings.auto_sync and self:canTurnOnWifi() end,
+                checked_func = function() return self.settings.wifi_to_send == true end,
+                callback = function() self.settings.wifi_to_send = not self.settings.wifi_to_send end,
             },
             {
                 text = _("Include highlights and notes"),
@@ -2327,7 +2336,7 @@ function CWNGSync:_onCloseDocument()
     logger.dbg("CWNGSync: onCloseDocument")
     -- The book is still open while this event runs: capture everything now.
     -- Delivery happens now if online, else on the next connection.
-    self:queueOpenBook(true)
+    self:sendOpenBookOnClose()
 end
 
 function CWNGSync:schedulePeriodicPush()

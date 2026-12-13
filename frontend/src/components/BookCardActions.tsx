@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'wouter';
-import { BookCopy, BookOpen, Check, MoreHorizontal, Pencil, Star, TabletSmartphone, X } from 'lucide-react';
-import type { Book, DeliveryDevice } from '../lib/api';
+import { BookCopy, BookOpen, Check, Download, MoreHorizontal, Pencil, Star, TabletSmartphone, X } from 'lucide-react';
+import { resourceUrl, type Book, type DeliveryDevice } from '../lib/api';
 import {
   useActiveDeliveryDevices, useMe, useSendBooksToDevice, useToggleFavorite, useToggleRead,
 } from '../lib/queries';
 import { devicesByLastUse, rememberDevice, sendFailureReason, sendSummary } from '../lib/deviceSend';
 import { useT } from '../lib/i18n';
+import { cardDownloads } from '../lib/permissions';
+import { useTouchInput } from '../lib/useMediaQuery';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
 import { useShelfDrag } from './ShelfDrag';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -23,8 +25,8 @@ interface Props {
 }
 
 /** Mount mutations only for the open card, rather than every tile in a library. */
-function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shelfNames, anchor, onClose, personal, opener }: Props & {
-  anchor: DOMRect; onClose: () => void; personal: boolean; opener: HTMLButtonElement | null;
+function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shelfNames, anchor, onClose, personal, opener, label }: Props & {
+  anchor: DOMRect; onClose: () => void; personal: boolean; opener: HTMLButtonElement | null; label?: string;
 }) {
   const t = useT();
   const announce = useAnnouncer();
@@ -36,6 +38,7 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
   const send = useSendBooksToDevice();
   const me = useMe().data;
   const canSend = personal && !!me?.role?.download && book.formats.length > 0;
+  const downloads = cardDownloads(me, book);
   // The reader used last, and at most two others: this is the quick way. The
   // book page lists them all.
   const devices = devicesByLastUse(useActiveDeliveryDevices(canSend).data?.devices ?? []).slice(0, 3);
@@ -103,7 +106,7 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
   return createPortal(
     <div className={styles.backdrop} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={panel} className={styles.panel} style={position} role="dialog" aria-modal="true"
-        aria-label={t('Actions for {title}', { title: book.title })} tabIndex={-1}>
+        aria-label={label ?? t('Actions for {title}', { title: book.title })} tabIndex={-1}>
         <div className={styles.heading}>
           <span dir="auto">{book.title}</span>
           <button type="button" className={styles.close} onClick={onClose} aria-label={t('Close')}>
@@ -113,6 +116,13 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
         {readTarget && <Link href={readTarget} className={styles.action} onClick={onClose}>
           <BookOpen size={18} aria-hidden="true" focusable={false} /> {t('Read now')}
         </Link>}
+        {downloads.map(({ format, href }) => (
+          // The same link as the book page's Files list, new tab included (#716).
+          <a key={format} href={resourceUrl(href)} download target="_blank" rel="noopener"
+            className={styles.action} onClick={onClose}>
+            <Download size={18} aria-hidden="true" focusable={false} /> {t('Download {format}', { format })}
+          </a>
+        ))}
         {quickEdit && <Link href={`/book/${book.id}/edit`} className={styles.action} onClick={onClose}>
           <Pencil size={18} aria-hidden="true" focusable={false} /> {t('Edit')}
         </Link>}
@@ -171,5 +181,33 @@ export function BookCardActions(props: Props) {
       <MoreHorizontal size={20} aria-hidden="true" focusable={false} />
     </button>
     {anchor && <ActionDialog {...props} personal={personal} anchor={anchor} opener={trigger.current} onClose={close} />}
+  </>;
+}
+
+/** Download on the cover (#757, #1412). One file downloads straight away; with
+ *  several, a chooser lists them, so nobody gets a format they did not pick. */
+export function CoverDownload({ book, className }: { book: Book; className: string }) {
+  const t = useT();
+  const me = useMe().data;
+  const touchInput = useTouchInput();
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setAnchor(null), []);
+  const downloads = cardDownloads(me, book);
+  // As with Read now, a tap could reveal and press it at once. The menu has it.
+  if (touchInput || downloads.length === 0) return null;
+  const label = t('Download {title}', { title: book.title });
+  const icon = <Download size={18} aria-hidden="true" focusable={false} />;
+  if (downloads.length === 1) {
+    return <a className={className} href={resourceUrl(downloads[0].href)} download target="_blank" rel="noopener"
+      aria-label={label} title={label}>{icon}</a>;
+  }
+  return <>
+    <button ref={trigger} type="button" className={className} aria-haspopup="dialog" aria-expanded={!!anchor}
+      aria-label={label} title={label} onClick={e => setAnchor(e.currentTarget.getBoundingClientRect())}>
+      {icon}
+    </button>
+    {anchor && <ActionDialog book={book} readTarget={null} quickEdit={false} removeLabel="" shelfNames={[]}
+      label={label} personal={false} anchor={anchor} opener={trigger.current} onClose={close} />}
   </>;
 }

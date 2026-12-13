@@ -4,12 +4,17 @@ import type { Page } from '@playwright/test';
 /* Upstream #757 and #1412: download a book from its cover without opening it. */
 const cards = 'a[aria-label^="Open details for"]';
 
-/** Give the first catalog book these formats, leaving the rest of the page real. */
-async function firstBookFormats(page: Page, formats: string[]) {
+/** Give the first catalog book these formats, leaving the rest of the page real.
+ *  A function receives the book's real formats, for a test that downloads one. */
+async function firstBookFormats(page: Page, formats: string[] | ((real: string[]) => string[])) {
+  let applied: string[] = [];
   await page.route(/\/api\/v1\/books\?.*/, async (route) => {
     const response = await route.fetch();
-    const payload = await response.json() as { items?: Array<Record<string, unknown>> };
-    if (payload.items?.[0]) payload.items[0].formats = formats;
+    const payload = await response.json() as { items?: Array<{ formats: string[] }> };
+    if (payload.items?.[0]) {
+      applied = typeof formats === 'function' ? formats(payload.items[0].formats) : formats;
+      payload.items[0].formats = applied;
+    }
     await route.fulfill({ response, json: payload });
   });
   await page.goto('/app');
@@ -17,7 +22,7 @@ async function firstBookFormats(page: Page, formats: string[]) {
   await expect(details).toBeVisible();
   const id = (await details.getAttribute('href'))!.match(/\/book\/(\d+)/)![1];
   const title = (await details.getAttribute('aria-label'))!.replace(/^Open details for /, '');
-  return { details, card: details.locator('..'), id, title };
+  return { details, card: details.locator('..'), id, title, formats: applied };
 }
 
 test.describe('desktop cover', () => {
@@ -25,13 +30,14 @@ test.describe('desktop cover', () => {
 
   test('Download sits below Read now and downloads the only file', async ({ secondaryUser }, info) => {
     const { page } = secondaryUser;
-    const { details, card, id, title } = await firstBookFormats(page, ['EPUB']);
+    const { details, card, id, title, formats } = await firstBookFormats(page, real => real.slice(0, 1));
+    const format = formats[0].toLowerCase();
     await details.hover();
     const menu = card.getByRole('button', { name: `Actions for ${title}`, exact: true });
     const read = card.getByRole('button', { name: 'Read now', exact: true });
     const download = card.getByRole('link', { name: `Download ${title}`, exact: true });
     await expect(download).toBeVisible();
-    await expect(download).toHaveAttribute('href', new RegExp(`/download/${id}/epub$`));
+    await expect(download).toHaveAttribute('href', new RegExp(`/download/${id}/${format}$`));
     await expect(download).toHaveAttribute('download', '');
     const [m, r, d] = await Promise.all([menu, read, download].map(async l => (await l.boundingBox())!));
     const cover = (await card.locator('[class*="coverWrap"]').boundingBox())!;
@@ -43,7 +49,7 @@ test.describe('desktop cover', () => {
     if (info.project.name === 'desktop') {
       const file = page.waitForEvent('download', { timeout: 8_000 });
       await download.click();
-      expect((await file).suggestedFilename()).toMatch(/\.epub$/i);
+      expect((await file).suggestedFilename()).toMatch(new RegExp(`\\.${format}$`, 'i'));
     }
   });
 

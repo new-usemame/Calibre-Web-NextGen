@@ -436,8 +436,13 @@
     --fallback-cover-top: 44px;
   }
 
-  .wrap:has(.coverActions .coverRead) .coverWrap {
+  .wrap:has(.coverActions .coverRead) .coverWrap,
+  .wrap:has(.coverActions .coverDownload) .coverWrap {
     --fallback-cover-top: 80px;
+  }
+
+  .wrap:has(.coverActions .coverRead + .coverDownload) .coverWrap {
+    --fallback-cover-top: 116px;
   }
 }
 
@@ -459,6 +464,17 @@
 .coverRead {
   composes: trigger from './BookCardActions.module.css';
   flex: none;
+}
+.coverDownload {
+  composes: trigger from './BookCardActions.module.css';
+  flex: none;
+}
+
+/* The third button ends 112px down: 8px padding, three 32px buttons and two
+   4px gaps. A cover narrower than 80px is shorter than 120px and would clip
+   it, so there Download stays in the menu only. */
+@container book-card (width < 80px) {
+  .coverDownload { display: none; }
 }
 
 .favoriteBadge {

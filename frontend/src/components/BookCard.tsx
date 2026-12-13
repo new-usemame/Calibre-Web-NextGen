@@ -10,7 +10,7 @@ import { formatCustomColumnDate } from '../lib/customColumnDisplay';
 import { useTouchInput } from '../lib/useMediaQuery';
 import styles from './BookCard.module.css';
 import { Spinner } from './Spinner';
-import { BookCardActions } from './BookCardActions';
+import { BookCardActions, CoverDownload } from './BookCardActions';
 import { ShelfDragHandle, useShelfDrag } from './ShelfDrag';
 
 interface BookCardProps {
@@ -357,6 +357,7 @@ function BookCardInner({
         <BookCardActions book={book} readTarget={readTarget} quickEdit={quickEdit}
           onRemove={onRemove} removeLabel={removeLabel} shelfNames={shelves.map(shelf => shelf.name)} />
         {readTarget && <CoverReadButton target={readTarget} />}
+        <CoverDownload book={book} className={styles.coverDownload} />
       </div>}
       {shelfDraggable && <div className={styles.coverCorner}>
         <ShelfDragHandle book={book} disabled={selectionDisabled} />

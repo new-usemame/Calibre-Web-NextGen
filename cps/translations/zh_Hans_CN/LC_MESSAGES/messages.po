@@ -39,6 +39,12 @@ msgstr "正在关闭服务器，请关闭窗口"
 msgid "Success! Database Reconnected"
 msgstr "数据库重新连接成功"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "未知命令"

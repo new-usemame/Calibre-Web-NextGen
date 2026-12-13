@@ -92,6 +92,9 @@ MAX_DOCUMENT_LENGTH = 255  # Maximum document identifier length
 MAX_PROGRESS_LENGTH = 255  # Maximum progress string length
 MAX_DEVICE_LENGTH = 100    # Maximum device name length
 MAX_DEVICE_ID_LENGTH = 100 # Maximum device ID length
+# The KOReader plugin reports a failed sync after two silent seconds, so a push
+# waits this long at most for its exact Kobo place.
+SPAN_WAIT_SECONDS = 1
 MAX_INVENTORY_BYTES = 2 * 1024 * 1024
 MAX_INVENTORY_ITEMS = 5000
 INVENTORY_CHECKSUM_BATCH = 500  # Below SQLite's legacy 999 bind parameter limit.
@@ -2700,6 +2703,7 @@ def update_progress():
         gated = gates_enforced(user.id) and identified and bool(book_id)
         converted_span = (None, None)
         if gated and target.share_place:
+            from ...services import kobo_first_offer
             from ...services.kobo_place_gate import koreader_span
 
             # Span conversion yields while reading the book files. Finish it
@@ -2707,7 +2711,10 @@ def update_progress():
             # Clock arbitration below still decides which report is saved.
             device_public_id = target.public_id
             try:
-                converted_span = koreader_span(book_id, journal_document, journal_progress)
+                converted_span = koreader_span(
+                    book_id, journal_document, journal_progress, wait=SPAN_WAIT_SECONDS)
+            except TimeoutError:
+                kobo_first_offer.finish_later(user.id, book_id)
             except Exception:
                 log.warning("Could not convert KOReader place for book %s", book_id, exc_info=True)
             # A device can be removed or switch sharing off during the read.

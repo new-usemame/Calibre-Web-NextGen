@@ -382,7 +382,7 @@ def test_register_blueprints_preserves_order_on_each_factory_product(
     if kobo_available:
         expected[-1:-1] = [
             "kobo", "kobo_auth", "readingservices_api_v3",
-            "readingservices_userstorage",
+            "readingservices_overdrive", "readingservices_userstorage",
         ]
     assert list(first.blueprints) == expected
     assert list(second.blueprints) == expected

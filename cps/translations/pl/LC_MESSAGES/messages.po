@@ -44,6 +44,12 @@ msgstr "Wyłączanie serwera, proszę zamknąć okno."
 msgid "Success! Database Reconnected"
 msgstr "Sukces! Połączono ponownie z bazą danych"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Nieznane polecenie"

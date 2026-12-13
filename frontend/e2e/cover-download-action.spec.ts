@@ -64,6 +64,7 @@ test.describe('desktop cover', () => {
     const chooser = page.getByRole('dialog', { name: `Download ${title}`, exact: true });
     await expect(chooser).toBeVisible();
     await expect(chooser.getByRole('link')).toHaveText(['Download EPUB', 'Download PDF']);
+    await expect(chooser.getByRole('link', { name: 'Download EPUB' }), 'keyboard focus starts on the first format').toBeFocused();
     await expect(chooser.getByRole('link', { name: 'Download PDF' })).toHaveAttribute('href', new RegExp(`/download/${id}/pdf$`));
     await expect(chooser.getByRole('button', { name: 'Mark as read' })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('cover-download-chooser.png') });

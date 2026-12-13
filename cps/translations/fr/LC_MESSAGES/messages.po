@@ -331,6 +331,15 @@ msgstr ""
 "caractères maximum."
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+"Les liens de la barre latérale n’ont pas été enregistrés. Écrivez chacun "
+"sous la forme d’un nom, d’un | et d’une adresse qui commence par http://, "
+"https:// ou /."
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr "Option de police de corps par défaut invalide"
 
@@ -1859,6 +1868,10 @@ msgstr ""
 #, python-format
 msgid "'%(langname)s' is not a valid language"
 msgstr "'%(langname)s' n’est pas une langue valide"
+
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr "Les réglages Hardcover n'ont pas pu être enregistrés"
 
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
@@ -7463,6 +7476,10 @@ msgstr "Couleur de bordure personnalisée"
 msgid "Custom colours"
 msgstr "Couleurs personnalisées"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Custom columns"
+msgstr "Colonnes personnalisées"
+
 #: cps/spa_strings.py
 msgid "Hardcover sync"
 msgstr "Synchronisation Hardcover"
@@ -7478,14 +7495,6 @@ msgstr "Ne pas envoyer la progression de lecture de ce livre"
 #: cps/spa_strings.py
 msgid "This applies to everyone who reads the book on this server."
 msgstr "S'applique à toutes les personnes qui lisent ce livre sur ce serveur."
-
-#: cps/editbooks.py
-msgid "The Hardcover settings could not be saved"
-msgstr "Les réglages Hardcover n'ont pas pu être enregistrés"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Custom columns"
-msgstr "Colonnes personnalisées"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -11228,6 +11237,10 @@ msgid "Server SSL / HTTPS"
 msgstr "SSL / HTTPS du serveur"
 
 #: cps/spa_strings.py
+msgid "Server announcement (shown to all users)"
+msgstr "Annonce du serveur (visible par tous les utilisateurs)"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Sidebar links"
 msgstr "Liens de la barre latérale"
 
@@ -11237,28 +11250,21 @@ msgstr "Adresse web"
 
 #: cps/spa_strings.py
 msgid "Each link needs an address that starts with http://, https:// or /."
-msgstr "Chaque lien doit avoir une adresse qui commence par http://, https:// ou /."
+msgstr ""
+"Chaque lien doit avoir une adresse qui commence par http://, https:// ou /."
 
 #: cps/spa_strings.py
-msgid "For example to Shelfmark. Everyone who is signed in sees these links in the sidebar. They open in a new tab."
-msgstr "Par exemple vers Shelfmark. Toutes les personnes connectées voient ces liens dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+"Par exemple vers Shelfmark. Toutes les personnes connectées voient ces liens "
+"dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} (opens in a new tab)"
 msgstr "{name} (s’ouvre dans un nouvel onglet)"
-
-#: cps/templates/config_view_edit.html
-msgid "One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab."
-msgstr "Un par ligne : un nom, un | et l’adresse. Toutes les personnes connectées les voient dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
-
-#: cps/admin.py
-msgid "The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."
-msgstr "Les liens de la barre latérale n’ont pas été enregistrés. Écrivez chacun sous la forme d’un nom, d’un | et d’une adresse qui commence par http://, https:// ou /."
-
-#: cps/spa_strings.py
-msgid "Server announcement (shown to all users)"
-msgstr "Annonce du serveur (visible par tous les utilisateurs)"
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -17814,6 +17820,14 @@ msgstr ""
 "500 caractères maximum. Le HTML est échappé. Chaque utilisateur ferme la "
 "bannière indépendamment ; toute modification du texte l’affiche de nouveau "
 "pour tout le monde."
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
+"Un par ligne : un nom, un | et l’adresse. Toutes les personnes connectées "
+"les voient dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
 
 #: cps/templates/config_view_edit.html
 msgid "Custom CSS"

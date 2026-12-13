@@ -311,6 +311,14 @@ msgstr ""
 "maximaal 80 tekens."
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+"De links in de zijbalk zijn niet opgeslagen. Schrijf elke link als een naam, "
+"een | en een adres dat begint met http://, https:// of /."
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr "Ongeldige standaardlettertypeoptie voor tekst"
 
@@ -1740,6 +1748,10 @@ msgstr ""
 #, python-format
 msgid "'%(langname)s' is not a valid language"
 msgstr "%(langname)s is geen geldige taal"
+
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr "De Hardcover-instellingen konden niet worden opgeslagen"
 
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
@@ -7269,6 +7281,10 @@ msgstr "Aangepaste randkleur"
 msgid "Custom colours"
 msgstr "Aangepaste kleuren"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Custom columns"
+msgstr "Aangepaste kolommen"
+
 #: cps/spa_strings.py
 msgid "Hardcover sync"
 msgstr "Hardcover-synchronisatie"
@@ -7284,14 +7300,6 @@ msgstr "Leesvoortgang van dit boek niet versturen"
 #: cps/spa_strings.py
 msgid "This applies to everyone who reads the book on this server."
 msgstr "Dit geldt voor iedereen die het boek op deze server leest."
-
-#: cps/editbooks.py
-msgid "The Hardcover settings could not be saved"
-msgstr "De Hardcover-instellingen konden niet worden opgeslagen"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Custom columns"
-msgstr "Aangepaste kolommen"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -10998,6 +11006,10 @@ msgid "Server SSL / HTTPS"
 msgstr "Server SSL / HTTPS"
 
 #: cps/spa_strings.py
+msgid "Server announcement (shown to all users)"
+msgstr "Serveraankondiging (getoond aan alle gebruikers)"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Sidebar links"
 msgstr "Links in de zijbalk"
 
@@ -11010,25 +11022,17 @@ msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr "Elke link heeft een adres nodig dat begint met http://, https:// of /."
 
 #: cps/spa_strings.py
-msgid "For example to Shelfmark. Everyone who is signed in sees these links in the sidebar. They open in a new tab."
-msgstr "Bijvoorbeeld naar Shelfmark. Iedereen die is ingelogd ziet deze links in de zijbalk. Ze openen in een nieuw tabblad."
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+"Bijvoorbeeld naar Shelfmark. Iedereen die is ingelogd ziet deze links in de "
+"zijbalk. Ze openen in een nieuw tabblad."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} (opens in a new tab)"
 msgstr "{name} (opent in een nieuw tabblad)"
-
-#: cps/templates/config_view_edit.html
-msgid "One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab."
-msgstr "Eén per regel: een naam, een | en het adres. Iedereen die is ingelogd ziet ze in de zijbalk. Ze openen in een nieuw tabblad."
-
-#: cps/admin.py
-msgid "The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."
-msgstr "De links in de zijbalk zijn niet opgeslagen. Schrijf elke link als een naam, een | en een adres dat begint met http://, https:// of /."
-
-#: cps/spa_strings.py
-msgid "Server announcement (shown to all users)"
-msgstr "Serveraankondiging (getoond aan alle gebruikers)"
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -17365,6 +17369,14 @@ msgid ""
 "Up to 500 characters. HTML is escaped. Each user dismisses the banner "
 "independently; editing the text re-shows it for everyone."
 msgstr ""
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
+"Eén per regel: een naam, een | en het adres. Iedereen die is ingelogd ziet "
+"ze in de zijbalk. Ze openen in een nieuw tabblad."
 
 #: cps/templates/config_view_edit.html
 #, fuzzy

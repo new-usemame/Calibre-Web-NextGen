@@ -177,7 +177,10 @@ def main():
 
     from . import web_server
     from . import content_server, logger
+    from .services import library_jobs
 
+    # Before the content server: a run that holds the library keeps it.
+    library_jobs.adopt_running_jobs()
     try:
         content_server.start()
     except Exception as ex:  # an optional side service must not keep the app down

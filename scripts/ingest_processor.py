@@ -476,6 +476,14 @@ def conversion_budget_remaining():
     return max(0.1, total - (time.monotonic() - _PROCESS_START_MONOTONIC))
 
 
+def _is_heavy_scan(filepath) -> bool:
+    """Whether the file is a PDF that would keep the converter busy for hours (#3070)."""
+    if Path(filepath).suffix.lower() != ".pdf":
+        return False
+    from cps.services import pdf_scan
+    return pdf_scan.check(filepath) != pdf_scan.CONVERTIBLE
+
+
 def failed_backup_dir() -> str:
     """Absolute path of the folder holding files that failed to convert.
 
@@ -2500,7 +2508,7 @@ class NewBookProcessor:
                           f"{book_path}: {e}", flush=True)
 
         # If kindle-epub-fixer is on, run it first and import the *fixed* file.
-        if self.target_format == "epub" and self.is_kindle_epub_fixer:
+        if str(book_path).lower().endswith(".epub") and self.target_format == "epub" and self.is_kindle_epub_fixer:
             fixed_epub_path = Path(self.tmp_conversion_dir) / os.path.basename(book_path)
             self.run_kindle_epub_fixer(book_path, dest=self.tmp_conversion_dir)
             try:
@@ -3500,6 +3508,10 @@ def main(filepath=None):
 
                 if nbp.input_format in nbp.convert_ignored_formats and not fulfilment_ticket: # User has specified that this book format should not be converted
                     print(f"\n[ingest-processor]: {nbp.filename} not in target format but user has told CWA not to convert this format so importing the file anyway...", flush=True)
+                    nbp.add_book_to_library(filepath)
+                    convert_successful = False
+                elif _is_heavy_scan(filepath):
+                    print(f"\n[ingest-processor]: {nbp.filename} is a scan whose page images are too large to convert in a reasonable time, so it is imported as a PDF.", flush=True)
                     nbp.add_book_to_library(filepath)
                     convert_successful = False
                 elif nbp.target_format == "kepub": # File is not in the convert ignore list and target is kepub, so we start the kepub conversion process

@@ -33,6 +33,7 @@ log = logger.create()
 class AppleBooks(Metadata):
     __name__ = "Apple Books"
     __id__ = "applebooks"
+    SUPPORTS_ISBN_QUERY = True
     DESCRIPTION = "Apple Books"
     META_URL = "https://books.apple.com/"
 
@@ -58,7 +59,7 @@ class AppleBooks(Metadata):
             return []
 
         items = self._lookup_isbn(query) if self._looks_like_isbn(query) else None
-        if not items:
+        if not items and not self.isbn_lookup(query):
             items = self._search(query)
         if not items:
             return []

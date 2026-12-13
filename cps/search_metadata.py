@@ -19,7 +19,8 @@ from flask_babel import get_locale
 from sqlalchemy.exc import InvalidRequestError, OperationalError
 from sqlalchemy.orm.attributes import flag_modified
 
-from cps.services import parallel
+from cps.services import book_lookup, parallel
+from cps.services.isbn import normalize as normalize_isbn
 from cps.services.Metadata import Metadata, ProviderRefused
 from cps.services.cover_picker import format_provider_summary
 from cps.services.cover_booster import boost_covers
@@ -453,6 +454,11 @@ def metadata_search():
     """
     form = request.form.to_dict()
     query = form.get("query")
+    # What the library already knows about the book being edited. The edit pages
+    # send these while the query is still the book's own title; once the user
+    # types something else, only their words count (#3024).
+    isbn = book_lookup.first_isbn(form.get("isbn")) or normalize_isbn(query)
+    author = book_lookup.first_author(form.get("authors"))
     # Optional comma-separated provider allowlist. The editions drill-down asks
     # for one provider's own identifier syntax (`hardcover-id:<id>`); without
     # this every other enabled provider was handed that literal string, searched
@@ -502,6 +508,8 @@ def metadata_search():
         return make_response(jsonify({"results": results, "providers": provider_status}))
 
     static_cover = url_for("static", filename="generic_cover.svg")
+    title = None if normalize_isbn(query) else query
+    exact_editions = set()
 
     # parallel.fan_out, not concurrent.futures: gevent runs unpatched, so a
     # stdlib as_completed() wait here blocks the hub and makes the whole app
@@ -509,7 +517,8 @@ def metadata_search():
     # cover picker's fork #954, reached through the "Search metadata" button.
     jobs = [
         (provider, functools.partial(
-            copy_current_request_context(provider.search), query, static_cover, locale))
+            copy_current_request_context(book_lookup.search),
+            provider, query, static_cover, locale, author, isbn))
         for provider in runnable.values()
     ]
     for provider, result in parallel.fan_out(jobs, max_workers=5):
@@ -533,7 +542,11 @@ def metadata_search():
             })
             continue
         provider_results = result.value or []
-        results.extend([asdict(x) for x in provider_results if x])
+        for record in provider_results:
+            if record:
+                results.append(asdict(record))
+                if isbn and book_lookup.closeness(record, title, author, isbn) == book_lookup.EXACT_EDITION:
+                    exact_editions.add(id(results[-1]))
         count = len(provider_results)
         status, message = ("ok", "") if count else _classify_empty_provider(provider)
         provider_status.append({
@@ -544,7 +557,7 @@ def metadata_search():
             "message": message,
             "duration_ms": elapsed_ms,
         })
-    log.info("metadata search query=%r: %s", query, format_provider_summary(provider_status, len(results)))
+    log.info("metadata search query=%r author=%r isbn=%r: %s", query, author, isbn, format_provider_summary(provider_status, len(results)))
     # Order provider rows by the configured hierarchy (fork #405) so the modal
     # presents providers in the order the user set — the same order the ingest
     # auto-fetch obeys — with alphabetical fallback for providers not listed.
@@ -552,10 +565,12 @@ def metadata_search():
     _hkey = _hierarchy_sort_key(_hierarchy)
     provider_status.sort(key=lambda p: _hkey(p["id"], p["name"]))
     # Same ordering for the flattened results so the preferred provider's
-    # matches lead; stable sort preserves each provider's internal order.
+    # matches lead; stable sort preserves each provider's internal order. The
+    # exact edition comes before everything, whichever source has it.
     _rank = {pid: idx for idx, pid in enumerate(_hierarchy)}
     _big = len(_rank)
-    results.sort(key=lambda r: _rank.get((r.get("source") or {}).get("id"), _big))
+    results.sort(key=lambda r: (id(r) not in exact_editions,
+                                _rank.get((r.get("source") or {}).get("id"), _big)))
 
     # Upgrade thumbnail-sized covers to high-DPI variants (Kobo Libra Color
     # etc.) by ISBN/title lookup against iTunes Search API. No-op when the

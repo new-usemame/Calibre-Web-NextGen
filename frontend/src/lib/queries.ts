@@ -1644,15 +1644,23 @@ export function useConversionTask(bookId: string | number, taskId: string | null
   return { task, gone };
 }
 
+/** What the edit form knows besides the title: "A & B" authors, and every ISBN
+ *  comma-separated. The server asks each source by ISBN, then title and author. */
+export interface KnownBook { authors: string; isbn: string }
+
 /** Search online metadata providers (reuses the legacy /metadata/search).
  *  `providers` restricts the run to specific provider ids — used by the
  *  editions drill-down, whose query is one provider's own identifier syntax
  *  and means nothing to the rest (#303). Omit it for a normal search. */
 export function useMetadataSearch() {
   return useMutation({
-    mutationFn: ({ query, providers }: { query: string; providers?: string[] }) =>
-      apiPostForm<MetaSearchResponse>('/metadata/search',
-        providers?.length ? { query, providers: providers.join(',') } : { query }),
+    mutationFn: ({ query, providers, known }:
+      { query: string; providers?: string[]; known?: KnownBook }) =>
+      apiPostForm<MetaSearchResponse>('/metadata/search', {
+        query,
+        ...(providers?.length ? { providers: providers.join(',') } : {}),
+        ...known,
+      }),
   });
 }
 

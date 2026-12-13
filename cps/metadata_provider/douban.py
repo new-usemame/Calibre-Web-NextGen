@@ -31,6 +31,7 @@ def html2text(html: str) -> str:
 class Douban(Metadata):
     __name__ = "豆瓣"
     __id__ = "douban"
+    SUPPORTS_ISBN_QUERY = True
     DESCRIPTION = "豆瓣"
     META_URL = "https://book.douban.com/"
     SEARCH_JSON_URL = "https://www.douban.com/j/search"
@@ -65,7 +66,9 @@ class Douban(Metadata):
         val = []
         if self.active:
             log.debug(f"start searching {query} on douban")
-            if title_tokens := list(
+            if isbn := self.isbn_lookup(query):
+                query = isbn
+            elif title_tokens := list(
                     self.get_title_tokens(query, strip_joiners=False)):
                 query = "+".join(title_tokens)
 

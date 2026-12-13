@@ -69,6 +69,7 @@ def html2text(html: str) -> str:
 class LubimyCzytac(Metadata):
     __name__ = "LubimyCzytac.pl"
     __id__ = "lubimyczytac"
+    AUTHOR_IN_QUERY = False  # its search ranks the author's name above the title
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
 
     BASE_URL = "https://lubimyczytac.pl"

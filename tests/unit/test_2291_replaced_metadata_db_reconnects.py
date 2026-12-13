@@ -742,6 +742,30 @@ def test_a_manual_reconnect_waits_for_a_reader_of_the_replaced_library(library):
     assert _titles_in_file(lib) == ["Synced Book"]
 
 
+def test_a_copy_with_the_same_size_and_time_is_not_taken_for_the_open_library(library):
+    """Restoring a backup with its times kept must not slip past that refusal."""
+    lib, app_db, cdb = library
+    live, backup = os.path.join(lib, "metadata.db"), os.path.join(lib, "backup.db")
+    _edit(cdb, "Backed up")
+    assert _next_request(cdb, app_db) is False  # empties the WAL and notes size and time
+    shutil.copy2(live, backup)
+    reader = sqlite3.connect(live)
+    try:
+        reader.execute("BEGIN")
+        reader.execute("SELECT count(*) FROM books").fetchone()
+        _edit(cdb, "Edited after the backup")
+        os.replace(backup, live)
+
+        assert _next_request(cdb, app_db) is False
+        assert cdb.reconnect_db(db.CalibreDB.config, app_db) is False
+    finally:
+        reader.close()
+
+    assert cdb.reconnect_db(db.CalibreDB.config, app_db) is True
+    assert _titles(cdb) == ["Backed up"]
+    assert _titles_in_file(lib) == ["Backed up"]
+
+
 def test_a_background_task_leaves_nothing_in_the_write_ahead_log(library, monkeypatch):
     """A Kobo download can start a conversion, and its GET doesn't empty the WAL."""
     import cps

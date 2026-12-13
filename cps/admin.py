@@ -4514,7 +4514,9 @@ def restore_calibre_db():
 
         # 6. Reconnect CalibreDB to clear stale sessions
         try:
-            calibre_db.reconnect_db(config, ub.app_DB_path)
+            if not calibre_db.reconnect_db(config, ub.app_DB_path):
+                flash(_('The library is still in use, so it was not reconnected. Try again in a moment.'),
+                      category="warning")
         except Exception as e:
             log.error("Failed to reconnect CalibreDB after restore: %s", e)
 

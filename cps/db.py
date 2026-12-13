@@ -1749,8 +1749,11 @@ class CalibreDB:
                     wal_empty = cls._empty_catalog_wal()
             if not search_source and content == cls._metadata_db_content:
                 # Same bytes under a new inode number: SMB mounts with
-                # noserverino renumber files the client re-looks-up.
-                cls._metadata_db_identity = (st.st_dev, st.st_ino)
+                # noserverino renumber files the client re-looks-up. A copy that
+                # kept the size and time looks the same, so while the old WAL is
+                # in use the file stays unknown and a reconnect is still refused.
+                if wal_empty:
+                    cls._metadata_db_identity = (st.st_dev, st.st_ino)
                 return False
             observation = (*identity, *content, resolved)
             settled = (observation == cls._replacement_candidate

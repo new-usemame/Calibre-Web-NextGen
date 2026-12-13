@@ -1915,6 +1915,17 @@ export function useAccount(options?: { enabled?: boolean }) {
   });
 }
 
+/** The code sent to a new email address; the answer holds the new address. */
+export function useConfirmNewEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => apiPost<Account>('/api/v1/account/email-code', { code }),
+    onSuccess: (data) => { qc.setQueryData(['account'], data); },
+    // After too many wrong codes the address no longer waits for one.
+    onError: () => { void qc.invalidateQueries({ queryKey: ['account'] }); },
+  });
+}
+
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({

@@ -296,10 +296,19 @@ local function validateUser(user, pass)
     end
 end
 
+-- Titles start with "CWNG: " so the actions stay together in KOReader's lists,
+-- which mix every plugin's. The names are kept in people's gestures: don't
+-- rename them.
 function CWNGSync:onDispatcherRegisterActions()
-    Dispatcher:registerAction("cwngsync_sync_now", { category="none", event="CWNGSyncSyncNow", title=_("Sync with CWNG now"), general=true,})
-    Dispatcher:registerAction("cwngsync_push_progress", { category="none", event="CWNGSyncPushProgress", title=_("Push progress from this device"), reader=true,})
-    Dispatcher:registerAction("cwngsync_pull_progress", { category="none", event="CWNGSyncPullProgress", title=_("Pull progress from other devices"), reader=true, separator=true,})
+    local function register(name, event, title, where)
+        where.category, where.event, where.title = "none", event, "CWNG: " .. title
+        Dispatcher:registerAction(name, where)
+    end
+    register("cwngsync_show_library", "CWNGSyncShowLibrary", _("Show my library"), { general = true })
+    register("cwngsync_sync_now", "CWNGSyncSyncNow", _("Sync now"), { general = true })
+    register("cwngsync_push_progress", "CWNGSyncPushProgress", _("Push progress from this device"), { reader = true })
+    register("cwngsync_pull_progress", "CWNGSyncPullProgress", _("Pull progress from other devices"),
+        { reader = true, separator = true })
 end
 
 function CWNGSync:onReaderReady()
@@ -322,6 +331,27 @@ function CWNGSync:onReaderReady()
             end)
         end)
     end
+end
+
+-- From a gesture or another plugin's button, with a book open or not. An open
+-- book is closed the way KOReader's own home action does it, which starts a
+-- new file browser with its own copy of this plugin.
+function CWNGSync:onCWNGSyncShowLibrary()
+    if not self:libraryEnabled() then
+        UIManager:show(InfoMessage:new{
+            text = _("Your CWNG library is not shown on this device. Connect it, or turn the library on, in the CWNG menu."),
+        })
+        return true
+    end
+    if not self:hasActiveDocument() then
+        self:showLibrary()
+        return true
+    end
+    self.ui:onHome()
+    local FileManager = require("apps/filemanager/filemanager")
+    local plugin = FileManager.instance and FileManager.instance[CWNGSync.name]
+    if plugin then plugin:showLibrary() end
+    return true
 end
 
 function CWNGSync:onCWNGSyncSyncNow()

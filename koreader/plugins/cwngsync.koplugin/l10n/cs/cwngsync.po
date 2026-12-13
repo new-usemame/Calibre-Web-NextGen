@@ -562,9 +562,9 @@ msgstr "neplatné uživatelské jméno"
 msgid "invalid password"
 msgstr "neplatné heslo"
 
-#: main.lua:300
-msgid "Sync with CWNG now"
-msgstr "Synchronizovat s CWNG nyní"
+#: main.lua:347
+msgid "Your CWNG library is not shown on this device. Connect it, or turn the library on, in the CWNG menu."
+msgstr "Vaše knihovna CWNG se v tomto zařízení nezobrazuje. Připojte ji nebo ji zapněte v nabídce CWNG."
 
 #: main.lua:301
 msgid "Push progress from this device"

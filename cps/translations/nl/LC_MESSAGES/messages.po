@@ -3723,14 +3723,18 @@ msgid "Could not queue this book for the device."
 msgstr "Kan dit boek niet in de wachtrij voor het apparaat plaatsen."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) will download to {device} at its next sync."
-msgstr "{n} boek(en) worden bij de volgende synchronisatie naar {device} gedownload."
+msgstr ""
+"{n} boek(en) worden bij de volgende synchronisatie naar {device} gedownload."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} already there."
 msgstr "{n} stonden er al op."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} could not be sent."
 msgstr "{n} konden niet worden verstuurd."
 

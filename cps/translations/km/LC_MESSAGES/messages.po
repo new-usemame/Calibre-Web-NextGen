@@ -3518,6 +3518,33 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) will download to {device} at its next sync."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} already there."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} could not be sent."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There is not enough free space on the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It has no format the device can open."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This device is no longer connected to your account."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid ""
 "Merge {n} books into the first selected? The others are removed after their "
 "formats are copied over."

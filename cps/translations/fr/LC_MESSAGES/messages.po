@@ -3901,14 +3901,18 @@ msgid "Could not queue this book for the device."
 msgstr "Impossible de mettre ce livre en file d’attente pour l’appareil."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) will download to {device} at its next sync."
-msgstr "{n} livre(s) seront téléchargés sur {device} à sa prochaine synchronisation."
+msgstr ""
+"{n} livre(s) seront téléchargés sur {device} à sa prochaine synchronisation."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} already there."
 msgstr "{n} déjà présent(s)."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} could not be sent."
 msgstr "{n} n’ont pas pu être envoyés."
 

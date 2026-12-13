@@ -36,7 +36,8 @@ env = setmetatable({
             hashed[#hashed + 1] = value
             return nameDigest(value)
         end }
-        elseif name == 'cwng_setup' or name == 'sync_logic' or name == 'cwng_pending' then return require(name)
+        elseif name == 'cwng_setup' or name == 'sync_logic' or name == 'cwng_pending'
+                or name == 'cwng_library' then return require(name)
         elseif name == 'cwng_l10n' then return assert(loadfile('../cwng_l10n.lua', 't', env))()
         elseif name == 'cwng_auto_sync' then return assert(loadfile('../cwng_auto_sync.lua', 't', env))()
         elseif name == 'cwng_library_runtime' then return assert(loadfile('../cwng_library_runtime.lua', 't', env))()
@@ -329,3 +330,36 @@ do
     assert(saved.progress == "page2" and saved.status == "finished", "the prior account retains its changes")
     online = false
 end
+
+-- A folder the reader chose for downloaded books can hold their own books too.
+-- The report of what is on the device names only the library's (#2522).
+do
+    local on_disk = { '/mine/Title - Author [12].epub', '/mine/Title - Author [12] (2).epub', '/mine/My diary.epub' }
+    package.loaded.util = nil
+    local util_stub = { directoryExists = function() return true end,
+        findFiles = function(_, report) for _, path in ipairs(on_disk) do report(path) end end }
+    local original = env.require
+    env.require = function(name)
+        if name == 'util' then return util_stub end
+        if name == 'document/documentregistry' then return { hasProvider = function() return true end } end
+        return original(name)
+    end
+    local fresh = assert(loadfile('../main.lua', 't', env))()
+    local settings = { library_enabled = true, library_root = '/covers', books_folder = '/mine' }
+    local r = setmetatable({ settings_key = 'cwngsync', settings = settings, libraryEnabled = function() return true end,
+        getLibraryRoot = function() return '/covers' end, getBooksFolder = function() return settings.books_folder end,
+        booksFolderAway = function() return false end, libraryPlaceholderTest = function() return nil end },
+        { __index = fresh })
+    local paths, root = r:getInventoryBooks()
+    assert(root == '/mine' and table.concat(paths, '|') == on_disk[1] .. '|' .. on_disk[2],
+        "the reader's own books must not be reported")
+    settings.books_left_by = { folder = '/mine', names = { ['Title - Author [12].epub'] = 'http://other|ann' } }
+    paths = r:getInventoryBooks()
+    assert(#paths == 1 and paths[1] == on_disk[2], 'a book another account left there is not reported')
+    settings.books_left_by = { folder = '/mine', names = {}, owner = 'http://other|ann' }
+    assert(#r:getInventoryBooks() == 0, "nor any while which ones they left is not known")
+    settings.books_left_by, settings.books_folder = nil, '/covers'
+    assert(#r:getInventoryBooks() == 3, 'the library folder is reported whole, as before')
+    env.require = original
+end
+print('device report tests passed')

@@ -29,6 +29,7 @@ local _ = require("cwng_l10n")
 local bit = require("bit")
 local AutoSync = require("cwng_auto_sync")
 local Home = require("cwng_home")
+local Library = require("cwng_library")
 local LibraryRuntime = require("cwng_library_runtime")
 local Setup = require("cwng_setup")
 local SetupFlow = require("cwng_setup_flow")
@@ -328,6 +329,34 @@ function CWNGSync:onCWNGSyncSyncNow()
     return true
 end
 
+function CWNGSync:chooseBooksFolder(touchmenu_instance)
+    local library_folder = self:getLibraryRoot()
+    local function moveTo(folder)
+        local started, reason = self:setBooksFolder(folder, function(moved, left)
+            if touchmenu_instance then touchmenu_instance:updateItems() end
+            local text = T(_("Books you download are now kept in this folder:\n\n%1"), folder)
+            if moved > 0 then
+                text = text .. "\n\n" .. T(_("Books moved there: %1"), moved)
+            end
+            if left > 0 then
+                text = text .. "\n\n" .. T(_("Books that could not be moved: %1. They stay where they were and can still be read."), left)
+            end
+            UIManager:show(InfoMessage:new{ text = text })
+        end)
+        if not started then
+            UIManager:show(InfoMessage:new{ text = T(_("The folder was not changed: %1."), reason) })
+        end
+    end
+    require("apps/filemanager/filemanagerutil").showChooseDialog(_("Folder for downloaded books:"), function(folder)
+        if folder == self:getBooksFolder() then return end
+        UIManager:show(ConfirmBox:new{
+            text = T(_("Keep downloaded books in this folder?\n\n%1\n\nBooks already on this device move there, together with your highlights and your place in them."), folder),
+            ok_text = _("Move"),
+            ok_callback = function() moveTo(folder) end,
+        })
+    end, self:getBooksFolder(), library_folder)
+end
+
 local function hostOf(server)
     return (server or ""):match("^https?://([^/]+)") or server or ""
 end
@@ -390,6 +419,19 @@ function CWNGSync:addToMainMenu(menu_items)
                         self:restoreReaderDefaults()
                     end
                 end,
+            },
+            {
+                text_func = function()
+                    local folder = self:libraryEnabled() and self:getBooksFolder()
+                    if folder and folder ~= self:getLibraryRoot() then
+                        return T(_("Folder for downloaded books: %1"), folder:match("[^/]+$") or folder)
+                    end
+                    return _("Folder for downloaded books")
+                end,
+                help_text = _([[Where the books you download, and those sent from the website, are kept. Normally they share a folder with the covers of books you have not downloaded. With a folder of your own choice, only real books are in it, each with the folder KOReader keeps your highlights in, so a sync tool or another app can use them. On a Kobo, books in an ordinary folder also appear on the Kobo's own home screen.]]),
+                enabled_func = function() return self:libraryEnabled() and not self:hasActiveDocument() end,
+                keep_menu_open = true,
+                callback = function(touchmenu_instance) self:chooseBooksFolder(touchmenu_instance) end,
             },
             {
                 text = _("Sync reading automatically"),
@@ -1188,8 +1230,18 @@ function CWNGSync:getInventoryBooks()
     local document_registry_ok, DocumentRegistry = pcall(require, "document/documentregistry")
     local paths = {}
     local seen = {}
+    -- A folder the reader chose for downloaded books can hold books of their
+    -- own. Those have nothing to do with the library and are not reported.
+    local only_ours = self:libraryEnabled() and root_path ~= self:getLibraryRoot()
+    -- Nor are books another account left there, until a sync sets them aside.
+    local left = only_ours and self:leftBooksIn(root_path)
+    if left and left.owner then return {}, root_path end
     util.findFiles(root_path, function(path)
         if seen[path] then
+            return
+        end
+        local name = path:match("[^/]+$")
+        if only_ours and (not Library.isOurName(name) or (left and left.names[name])) then
             return
         end
         -- A cover waiting to be downloaded is not a book on this device.
@@ -1203,7 +1255,7 @@ function CWNGSync:getInventoryBooks()
                 paths[#paths + 1] = path
             end
         end
-    end, true)
+    end, not only_ours)
     return paths, root_path
 end
 
@@ -1297,6 +1349,9 @@ function CWNGSync:getDeliveryRootPath()
     -- With the library on, sent books land in it: that is where the reader
     -- looks, and a sent book replaces its own cover there.
     if self:libraryEnabled() then
+        if not self:booksFolderAway() and usableRoot(self:getBooksFolder()) then
+            return self:getBooksFolder()
+        end
         local root = self:getLibraryRoot()
         if root and not util.directoryExists(root) then util.makePath(root) end
         if usableRoot(root) then return root end

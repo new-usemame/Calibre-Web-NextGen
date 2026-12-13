@@ -1233,16 +1233,15 @@ function CWNGSync:getInventoryBooks()
     -- A folder the reader chose for downloaded books can hold books of their
     -- own. Those have nothing to do with the library and are not reported.
     local only_ours = self:libraryEnabled() and root_path ~= self:getLibraryRoot()
-    local left = self.settings.books_left_by
-    if only_ours and left and left.folder == root_path then
-        -- Still another account's books: the next sync sets them aside.
-        return {}, root_path
-    end
+    -- Nor are books another account left there, until a sync sets them aside.
+    local left = only_ours and self:leftBooksIn(root_path)
+    if left and left.owner then return {}, root_path end
     util.findFiles(root_path, function(path)
         if seen[path] then
             return
         end
-        if only_ours and not Library.isOurName(path:match("[^/]+$")) then
+        local name = path:match("[^/]+$")
+        if only_ours and (not Library.isOurName(name) or (left and left.names[name])) then
             return
         end
         -- A cover waiting to be downloaded is not a book on this device.

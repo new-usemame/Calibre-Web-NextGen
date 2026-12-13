@@ -353,8 +353,11 @@ do
     local paths, root = r:getInventoryBooks()
     assert(root == '/mine' and table.concat(paths, '|') == on_disk[1] .. '|' .. on_disk[2],
         "the reader's own books must not be reported")
-    settings.books_left_by = { folder = '/mine', owner = 'http://other|ann' }
-    assert(#r:getInventoryBooks() == 0, "nor books another account left there")
+    settings.books_left_by = { folder = '/mine', names = { ['Title - Author [12].epub'] = 'http://other|ann' } }
+    paths = r:getInventoryBooks()
+    assert(#paths == 1 and paths[1] == on_disk[2], 'a book another account left there is not reported')
+    settings.books_left_by = { folder = '/mine', names = {}, owner = 'http://other|ann' }
+    assert(#r:getInventoryBooks() == 0, "nor any while which ones they left is not known")
     settings.books_left_by, settings.books_folder = nil, '/covers'
     assert(#r:getInventoryBooks() == 3, 'the library folder is reported whole, as before')
     env.require = original

@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 
-#: CWNGSyncClient.lua:68 cwng_library_runtime.lua:1198
+#: CWNGSyncClient.lua:68 cwng_library_runtime.lua:1232
 msgid "no response from server"
 msgstr "server neodpovídá"
 
@@ -226,45 +226,45 @@ msgstr ""
 "Knihy z účtu, který toto zařízení používalo dříve, jsou nyní ve složce „%1“. "
 "Najdete je přes Nabídka ▸ Procházet soubory."
 
-#: cwng_library_runtime.lua:951
+#: cwng_library_runtime.lua:985
 msgid "the library is being updated. Try again in a moment"
 msgstr "knihovna se právě aktualizuje. Zkuste to za chvíli znovu"
 
-#: cwng_library_runtime.lua:957
+#: cwng_library_runtime.lua:991
 msgid "KOReader cannot write to that folder"
 msgstr "KOReader nemůže do této složky zapisovat"
 
-#: cwng_library_runtime.lua:1009
+#: cwng_library_runtime.lua:1043
 msgid "Adding %1 books to your library…"
 msgstr "Přidávám knihy do knihovny (%1)…"
 
-#: cwng_library_runtime.lua:1042
+#: cwng_library_runtime.lua:1076
 msgid "the network went away; the rest comes on the next sync"
 msgstr "síť vypadla; zbytek přijde při další synchronizaci"
 
-#: cwng_library_runtime.lua:1065
+#: cwng_library_runtime.lua:1099
 msgid "the server stopped answering; the rest comes on the next sync"
 msgstr "server přestal odpovídat; zbytek přijde při další synchronizaci"
 
-#: cwng_library_runtime.lua:1082
+#: cwng_library_runtime.lua:1116
 msgid "Adding books to your library: %1 of %2"
 msgstr "Přidávám knihy do knihovny: %1 z %2"
 
-#: cwng_library_runtime.lua:1085
+#: cwng_library_runtime.lua:1119
 msgid "Moving your books: %1 of %2"
 msgstr "Přesouvání knih: %1 z %2"
 
-#: cwng_library_runtime.lua:1101 cwng_library_runtime.lua:1214
-#: cwng_library_runtime.lua:1283
+#: cwng_library_runtime.lua:1135 cwng_library_runtime.lua:1248
+#: cwng_library_runtime.lua:1317
 msgid "something went wrong while updating the library"
 msgstr "při aktualizaci knihovny se něco pokazilo"
 
-#: cwng_library_runtime.lua:1166
+#: cwng_library_runtime.lua:1200
 msgid ""
 "The books this account had on the device before are back in the library."
 msgstr "Knihy, které měl tento účet dříve v zařízení, jsou zpět v knihovně."
 
-#: cwng_library_runtime.lua:1190
+#: cwng_library_runtime.lua:1224
 msgid ""
 "Your library is updated, except %1 books. They are tried again on the next "
 "sync."
@@ -272,39 +272,39 @@ msgstr ""
 "Knihovna je aktualizována, kromě knih: %1. Zkusí se znovu při další "
 "synchronizaci."
 
-#: cwng_library_runtime.lua:1195
+#: cwng_library_runtime.lua:1229
 msgid "Your library is up to date."
 msgstr "Vaše knihovna je aktuální."
 
-#: cwng_library_runtime.lua:1198
+#: cwng_library_runtime.lua:1232
 msgid "Could not update your library: %1"
 msgstr "Knihovnu se nepodařilo aktualizovat: %1"
 
-#: cwng_library_runtime.lua:1237
+#: cwng_library_runtime.lua:1271
 msgid "the server's list of books did not arrive"
 msgstr "seznam knih ze serveru nedorazil"
 
-#: cwng_library_runtime.lua:1254
+#: cwng_library_runtime.lua:1288
 msgid "the server's list of books did not finish"
 msgstr "seznam knih ze serveru se nedokončil"
 
-#: cwng_library_runtime.lua:1260
+#: cwng_library_runtime.lua:1294
 msgid "Getting your library list: %1 of %2 books"
 msgstr "Načítám seznam knihovny: %1 z %2 knih"
 
-#: cwng_library_runtime.lua:1310
+#: cwng_library_runtime.lua:1344
 msgid "the download was incomplete"
 msgstr "stahování bylo neúplné"
 
-#: cwng_library_runtime.lua:1315
+#: cwng_library_runtime.lua:1349
 msgid "the downloaded file was damaged"
 msgstr "stažený soubor byl poškozený"
 
-#: cwng_library_runtime.lua:1381 cwng_library_runtime.lua:1460
+#: cwng_library_runtime.lua:1415 cwng_library_runtime.lua:1494
 msgid "Downloading %1…"
 msgstr "Stahuji %1…"
 
-#: cwng_library_runtime.lua:1394
+#: cwng_library_runtime.lua:1428
 msgid ""
 "Could not download %1.\n"
 "\n"
@@ -318,7 +318,7 @@ msgstr ""
 "\n"
 "Zkontrolujte, zda je zapnutá Wi-Fi, a zkuste to znovu."
 
-#: cwng_library_runtime.lua:1471
+#: cwng_library_runtime.lua:1505
 msgid ""
 "Could not download %1.\n"
 "\n"
@@ -929,59 +929,59 @@ msgstr "Přihlášeno k serveru NextGen."
 msgid "Unknown server error"
 msgstr "Neznámá chyba serveru"
 
-#: main.lua:1288
+#: main.lua:1287
 msgid "Please login before reporting this device's library."
 msgstr "Před nahlášením knihovny tohoto zařízení se přihlaste."
 
-#: main.lua:1327
+#: main.lua:1326
 msgid "Device library reported: %1 books, %2 matched."
 msgstr "Knihovna zařízení nahlášena: knih %1, spárováno %2."
 
-#: main.lua:1337
+#: main.lua:1336
 msgid "Device library report failed: %1"
 msgstr "Nahlášení knihovny zařízení selhalo: %1"
 
-#: main.lua:1337 main.lua:1619 main.lua:1686 main.lua:1743
+#: main.lua:1336 main.lua:1618 main.lua:1685 main.lua:1742
 msgid "unknown error"
 msgstr "neznámá chyba"
 
-#: main.lua:1588
+#: main.lua:1587
 msgid "Choose a device library folder before collecting queued books."
 msgstr "Před převzetím zařazených knih zvolte složku knihovny zařízení."
 
-#: main.lua:1619
+#: main.lua:1618
 msgid "Queued-book check failed: %1"
 msgstr "Kontrola zařazených knih selhala: %1"
 
-#: main.lua:1646 main.lua:1764
+#: main.lua:1645 main.lua:1763
 msgid "Collected %1 queued books."
 msgstr "Převzaté zařazené knihy: %1."
 
-#: main.lua:1647
+#: main.lua:1646
 msgid "No books are queued for this device."
 msgstr "Pro toto zařízení nejsou zařazeny žádné knihy."
 
-#: main.lua:1685
+#: main.lua:1684
 msgid "Queued book could not be installed: %1"
 msgstr "Zařazenou knihu se nepodařilo nainstalovat: %1"
 
-#: main.lua:1742
+#: main.lua:1741
 msgid "Book installed, but confirmation failed: %1"
 msgstr "Kniha byla nainstalována, ale potvrzení selhalo: %1"
 
-#: main.lua:1756
+#: main.lua:1755
 msgid "Collected %1 queued books so far."
 msgstr "Zatím převzaté zařazené knihy: %1."
 
-#: main.lua:1931
+#: main.lua:1930
 msgid "No supported books were found under %1."
 msgstr "V %1 nebyly nalezeny žádné podporované knihy."
 
-#: main.lua:1932
+#: main.lua:1931
 msgid "No books were found in the current library view."
 msgstr "V aktuálním zobrazení knihovny nebyly nalezeny žádné knihy."
 
-#: main.lua:1963
+#: main.lua:1962
 msgid ""
 "Library sync finished. Remote progress: %1, changed: %2, no remote progress: "
 "%3, failed: %4."
@@ -989,19 +989,19 @@ msgstr ""
 "Synchronizace knihovny dokončena. Vzdálený postup: %1, změněno: %2, bez "
 "vzdáleného postupu: %3, selhalo: %4."
 
-#: main.lua:2130 main.lua:2249
+#: main.lua:2129 main.lua:2248
 msgid "Unable to compute document checksum for this book."
 msgstr "Pro tuto knihu se nepodařilo vypočítat kontrolní součet dokumentu."
 
-#: main.lua:2161 main.lua:2510
+#: main.lua:2160 main.lua:2509
 msgid "Progress has been pushed."
 msgstr "Postup byl odeslán."
 
-#: main.lua:2213
+#: main.lua:2212
 msgid "No book is currently open. Pull progress for all books under %1?"
 msgstr "Není otevřena žádná kniha. Načíst postup pro všechny knihy v %1?"
 
-#: main.lua:2214
+#: main.lua:2213
 msgid ""
 "No book is currently open. Pull progress for all books in the current "
 "library view?"
@@ -1009,56 +1009,56 @@ msgstr ""
 "Není otevřena žádná kniha. Načíst postup pro všechny knihy v aktuálním "
 "zobrazení knihovny?"
 
-#: main.lua:2302
+#: main.lua:2301
 msgid "No progress found for this document."
 msgstr "Pro tento dokument nebyl nalezen žádný postup."
 
-#: main.lua:2332
+#: main.lua:2331
 msgid "The progress has already been synchronized."
 msgstr "Postup již byl synchronizován."
 
-#: main.lua:2347
+#: main.lua:2346
 msgid ""
 "The latest position on the server, %1%, was saved from this device. Go to it?"
 msgstr ""
 "Nejnovější pozice na serveru, %1 %, byla uložena z tohoto zařízení. Přejít "
 "na ni?"
 
-#: main.lua:2389
+#: main.lua:2388
 msgid "Sync to latest location %1% from device '%2'?"
 msgstr "Synchronizovat na nejnovější pozici %1 % ze zařízení „%2“?"
 
-#: main.lua:2405
+#: main.lua:2404
 msgid "Sync to previous location %1% from device '%2'?"
 msgstr "Synchronizovat na předchozí pozici %1 % ze zařízení „%2“?"
 
-#: main.lua:2509
+#: main.lua:2508
 msgid "Your place was not pushed: another device has just sent a newer one."
 msgstr ""
 
-#: main.lua:2618
+#: main.lua:2617
 msgid "Highlight sync is off."
 msgstr "Synchronizace zvýraznění je vypnutá."
 
-#: main.lua:2640
+#: main.lua:2639
 msgid "Highlight sync is unavailable for this document."
 msgstr "Synchronizace zvýraznění není pro tento dokument dostupná."
 
-#: main.lua:2741
+#: main.lua:2740
 msgid "Highlights synced: %1 to device, %2 to server."
 msgstr "Zvýraznění synchronizována: %1 do zařízení, %2 na server."
 
-#: main.lua:2753
+#: main.lua:2752
 msgid "Highlights synced: %1 to device. Server push failed: %2"
 msgstr ""
 "Zvýraznění synchronizována: %1 do zařízení. Odeslání na server selhalo: %2"
 
-#: main.lua:2754
+#: main.lua:2753
 msgid "Highlights synced: %1 to device. Server push failed."
 msgstr ""
 "Zvýraznění synchronizována: %1 do zařízení. Odeslání na server selhalo."
 
-#: main.lua:2762
+#: main.lua:2761
 msgid "Highlights synced: %1 to device."
 msgstr "Zvýraznění synchronizována: %1 do zařízení."
 

@@ -724,64 +724,98 @@ end
 -- does a book open right now (move_download refuses it: KOReader would write
 -- its sidecar back here).
 -- With a folder of their own for downloaded books, the library folder can still
--- hold one that could not move there. While that folder's memory card is out,
--- its books wait: setAsideReturnedBooks moves them once it is back.
+-- hold one that could not move there. Books that stay behind in that folder are
+-- remembered as the earlier account's (rememberLeftBooks), all of them while its
+-- memory card is out: setAsideReturnedBooks moves them on a later sync.
 -- Returns that folder and the paths that were moved.
 function Runtime:setAsideBooksOf(previous_owner, client)
     local root, home = self:getLibraryRoot(), self:getBooksFolder()
-    local folders = { root }
-    if home ~= root then
-        if self:booksFolderAway() then
-            local waiting = self.settings.books_left_by
-            if not waiting or waiting.folder ~= home then
-                self.settings.books_left_by = { folder = home, owner = previous_owner }
-                G_reader_settings:saveSetting(self.settings_key, self.settings)
-            end
-            home = root
-        else
-            folders[2] = home
-        end
+    local away = home ~= root and self:booksFolderAway()
+    local aside_home = away and root or home
+    local aside = self:asideMover(client, aside_home)
+    for _, name in ipairs(booksIn(root)) do
+        aside.move(root, name, previous_owner)
     end
-    local aside
-    local moved = {}
-    local exists = function(path) return lfs.attributes(path, "mode") ~= nil end
-    local paths = {}
-    for _, folder in ipairs(folders) do
-        for _, name in ipairs(booksIn(folder, folder ~= root)) do
-            paths[#paths + 1] = { name = name, path = Library.join(folder, name) }
+    if away then
+        self:rememberLeftBooks({}, previous_owner)
+    elseif home ~= root then
+        local left = {}
+        local known = self:leftBooksIn(home)
+        for _, name in ipairs(booksIn(home, true)) do
+            local owner = known and known.names[name] or previous_owner
+            if not aside.move(home, name, owner) then left[name] = owner end
         end
+        self:rememberLeftBooks(left)
     end
-    for _, found in ipairs(paths) do
-        local name, path = found.name, found.path
-        if not Runtime.readPlaceholderId(path) then
-            aside = aside or self:asideFolderOf(home, previous_owner, true)
-            local target = aside and Library.freeName(aside, name, exists)
-            local ok_call, done = false, false
-            if target then
-                ok_call, done = pcall(self.performLibraryAction, self, client,
-                    { op = "move_download", from = path, path = target })
-            end
-            if ok_call and done then
-                moved[#moved + 1] = path
-            else
-                logger.warn("CWNGSync: could not set aside", path)
-            end
-        end
-    end
-    return aside, moved
+    return aside.folder, aside.moved
 end
 
--- The folder for downloaded books is back after the account changed while its
--- memory card was out. Nothing was downloaded to it meanwhile, so every book of
--- ours in it is still the earlier account's.
+-- Moves books into the folder named after their account, beside `home`.
+-- move() answers false for a book that is still where it was.
+function Runtime:asideMover(client, home)
+    local mover = { moved = {} }
+    local exists = function(path) return lfs.attributes(path, "mode") ~= nil end
+    function mover.move(folder, name, owner)
+        local path = Library.join(folder, name)
+        if Runtime.readPlaceholderId(path) then return true end
+        local aside = self:asideFolderOf(home, owner, true)
+        local target = aside and Library.freeName(aside, name, exists)
+        local ok_call, done = false, false
+        if target then
+            ok_call, done = pcall(self.performLibraryAction, self, client,
+                { op = "move_download", from = path, path = target })
+        end
+        if not (ok_call and done) then
+            logger.warn("CWNGSync: could not set aside", path)
+            return false
+        end
+        mover.folder = mover.folder or aside
+        mover.moved[#mover.moved + 1] = path
+        return true
+    end
+    return mover
+end
+
+-- What other accounts left in the folder for downloaded books:
+-- { folder, names = { [name] = owner }, owner = whose every other book there is }.
+function Runtime:leftBooksIn(folder)
+    local left = self.settings.books_left_by
+    return left and left.folder == folder and left or nil
+end
+
+-- `everything_of`: the folder is away, so which books are in it is not known.
+-- The first account to leave while it is away is the one they belong to.
+function Runtime:rememberLeftBooks(names, everything_of)
+    local folder = self:getBooksFolder()
+    if everything_of then
+        local left = self:leftBooksIn(folder) or { folder = folder, names = {} }
+        left.owner = left.owner or everything_of
+        self.settings.books_left_by = left
+    elseif next(names) then
+        self.settings.books_left_by = { folder = folder, names = names }
+    elseif self:leftBooksIn(folder) then
+        self.settings.books_left_by = nil
+    end
+    G_reader_settings:saveSetting(self.settings_key, self.settings)
+end
+
+-- Books an earlier account left in the folder for downloaded books, because its
+-- memory card was out or a book was in use. Only that folder is looked at: the
+-- library folder holds the present account's own. A book that still cannot move
+-- stays remembered.
 -- Returns as setAsideBooksOf does, or nil when nothing was waiting.
 function Runtime:setAsideReturnedBooks(client)
-    local waiting = self.settings.books_left_by
-    if not waiting or waiting.folder ~= self:getBooksFolder() or self:booksFolderAway() then return nil end
-    self.settings.books_left_by = nil
-    G_reader_settings:saveSetting(self.settings_key, self.settings)
-    if waiting.owner == self:getLibraryState().owner then return nil end
-    return self:setAsideBooksOf(waiting.owner, client)
+    local home = self:getBooksFolder()
+    local known = self:leftBooksIn(home)
+    if not known or home == self:getLibraryRoot() or self:booksFolderAway() then return nil end
+    local current = self:getLibraryState().owner
+    local aside, left = self:asideMover(client, home), {}
+    for _, name in ipairs(booksIn(home, true)) do
+        local owner = known.names[name] or known.owner
+        if owner and owner ~= current and not aside.move(home, name, owner) then left[name] = owner end
+    end
+    self:rememberLeftBooks(left)
+    return aside.folder, aside.moved
 end
 
 -- The device is back on an account whose books were set aside: they return

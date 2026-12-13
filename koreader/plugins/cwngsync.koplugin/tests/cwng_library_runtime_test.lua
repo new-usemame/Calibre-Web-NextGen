@@ -1283,6 +1283,25 @@ local function testAnotherAccountsBooksLeaveBothFolders()
     assertEqual(d.read(d.books .. "/My own.epub"), "mine", "the reader's own book stays")
     d.write(d.books .. "/" .. d.name(3), "book 3")
     assertEqual(d.runtime:setAsideReturnedBooks(client), nil, "and the kid's later books are left alone")
+
+    -- A book that cannot move (it is open) stays its owner's until it can.
+    local perform, stuck = d.runtime.performLibraryAction, true
+    d.runtime.performLibraryAction = function(this, c, step)
+        if stuck and step.from == d.books .. "/" .. d.name(3) then return false end
+        return perform(this, c, step)
+    end
+    d.runtime:setAsideBooksOf("http://s|kid", client)
+    d.state.owner = "http://s|bob"
+    d.write(d.books .. "/" .. d.name(4), "book 4")
+    d.write(d.library .. "/" .. d.name(6), "book 6, could not move")
+    d.runtime:setAsideReturnedBooks(client)
+    assertEqual(d.runtime:leftBooksIn(d.books).names[d.name(3)], "http://s|kid", "still known as the kid's")
+    stuck = false
+    local kids = d.runtime:setAsideReturnedBooks(client)
+    assertEqual(d.holds(kids), "3:book", "set aside once it can move")
+    assertEqual(kids:match(" %- (%w+)$"), "kid", "as the kid's")
+    assertEqual(d.holds(d.books) .. "/" .. d.holds(d.library), "4:book/2:cover 6:book", "bob keeps his own")
+    assertEqual(d.runtime:leftBooksIn(d.books), nil, "and nothing is waiting any more")
     d.close()
 end
 

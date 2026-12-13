@@ -563,6 +563,9 @@ export interface PasswordPolicy {
 export interface Account {
   name: string;
   email: string;
+  /** Only in the answer to a save: the new address that has to be confirmed
+   *  from a link sent to it. `email` keeps the old one until then. */
+  email_confirmation_sent_to?: string;
   kindle_mail: string;
   kindle_mail_subject: string;
   mail_body_text: string | null;

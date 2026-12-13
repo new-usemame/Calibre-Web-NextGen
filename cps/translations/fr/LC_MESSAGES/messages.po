@@ -4465,6 +4465,65 @@ msgid "Profile"
 msgstr "Profil"
 
 #: cps/spa_strings.py
+msgid "We sent a link to {email}. Your email address changes when you open it."
+msgstr "Nous avons envoyé un lien à {email}. Votre adresse e-mail changera quand vous l'ouvrirez."
+
+#: cps/spa_strings.py
+#, python-format
+msgid "We sent a link to %(email)s. Your email address changes when you open it."
+msgstr "Nous avons envoyé un lien à %(email)s. Votre adresse e-mail changera quand vous l'ouvrirez."
+
+#: cps/spa_strings.py
+msgid "Your new email address is confirmed."
+msgstr "Votre nouvelle adresse e-mail est confirmée."
+
+#: cps/spa_strings.py
+msgid "This confirmation link no longer works. Save the new address again to get another."
+msgstr "Ce lien de confirmation ne fonctionne plus. Enregistrez à nouveau la nouvelle adresse pour en recevoir un autre."
+
+#: cps/spa_strings.py
+msgid "This confirmation link belongs to another account. Sign in to that account and open it again."
+msgstr "Ce lien de confirmation appartient à un autre compte. Connectez-vous à ce compte et ouvrez-le à nouveau."
+
+#: cps/spa_strings.py
+msgid "Another account already uses this email address."
+msgstr "Un autre compte utilise déjà cette adresse e-mail."
+
+#: cps/spa_strings.py
+msgid "Too many confirmation emails. Try again in an hour."
+msgstr "Trop d'e-mails de confirmation. Réessayez dans une heure."
+
+#: cps/spa_strings.py
+msgid "Enter a single email address."
+msgstr "Saisissez une seule adresse e-mail."
+
+#: cps/spa_strings.py
+#, python-format
+msgid "Hi %(name)s!"
+msgstr "Bonjour %(name)s !"
+
+#: cps/spa_strings.py
+msgid "Open this link to use this email address for your Calibre-Web NextGen account:"
+msgstr "Ouvrez ce lien pour utiliser cette adresse e-mail avec votre compte Calibre-Web NextGen :"
+
+#: cps/spa_strings.py
+msgid "The link works for 24 hours, in a browser where you are signed in."
+msgstr "Le lien est valable 24 heures, dans un navigateur où vous êtes connecté."
+
+#: cps/spa_strings.py
+msgid "If you didn't ask for this, you can ignore this email."
+msgstr "Si vous n'avez pas demandé cela, vous pouvez ignorer cet e-mail."
+
+#: cps/spa_strings.py
+msgid "Confirm your new email address"
+msgstr "Confirmez votre nouvelle adresse e-mail"
+
+#: cps/spa_strings.py
+#, python-format
+msgid "Email address confirmation for user: %(name)s"
+msgstr "Confirmation de l'adresse e-mail de l'utilisateur : %(name)s"
+
+#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profil enregistré."
 

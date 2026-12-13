@@ -3,7 +3,7 @@
 """Self-service account endpoints for /api/v1 (the logged-in user's own profile).
 
 Reuses the same validators the legacy /me form uses (valid_password applies the
-configured password policy; valid_email/check_email validate + dedupe), so the
+configured password policy; valid_email/change_own_email validate + dedupe), so the
 rules can't drift. Unlike the legacy form, the password change requires the
 current password (defence against a hijacked session silently changing it) —
 flag for /security-review before this branch merges.
@@ -18,7 +18,8 @@ from .. import config, constants, logger, ub, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write, effective_locale
 from .options import locale_options, book_language_options
-from ..helper import valid_password, valid_email, check_email
+from ..helper import valid_password, valid_email
+from ..email_change import change_own_email, send_confirmation
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
 from ..services import app_passwords, hardcover, parallel
 from ..ui_themes import ALLOWED_THEME_SLUGS, theme_slug, theme_code
@@ -190,14 +191,15 @@ def update_profile():
     # on a real 0 -> 1 transition (classic /me form parity, cps/web.py).
     kobo_shelves_was_on = bool(getattr(current_user, "kobo_only_shelves_sync", 0))
 
+    email_to_confirm = None
     try:
         if "email" in data:
             new_email = valid_email(data.get("email") or "")
             if not new_email:
                 return _err("invalid_request", "Email can't be empty", 400)
-            if new_email != current_user.email:
-                # check_email raises if the address is already taken
-                current_user.email = check_email(new_email, current_user.id)
+            # Raises if the address is already taken. Returns it when the new
+            # address has to be confirmed first (#3048).
+            email_to_confirm = change_own_email(current_user, new_email)
         if "kindle_mail" in data:
             current_user.kindle_mail = valid_email(data.get("kindle_mail") or "")
         if "kindle_mail_subject" in data:
@@ -260,7 +262,11 @@ def update_profile():
     if needs_shelf_reconciliation(kobo_shelves_was_on, current_user.kobo_only_shelves_sync):
         reconcile_shelves_safely(current_user.id)
 
-    return jsonify(_serialize_account())
+    payload = _serialize_account()
+    if email_to_confirm:
+        send_confirmation(current_user, email_to_confirm)
+        payload["email_confirmation_sent_to"] = email_to_confirm
+    return jsonify(payload)
 
 
 @api_v1.route("/account/hardcover-key", methods=["POST"])

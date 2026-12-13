@@ -40,6 +40,7 @@ from .services.ereader_send import (
     ereader_addresses, other_users_with_ereader, record_email_activity,
     send_includes_own_address,
 )
+from .email_change import change_own_email, send_confirmation
 from .services import app_passwords, ereader_scope, reading_position, discover_source as discover_source_service
 from .services.read_status import stop_reading as stop_reading_status
 from .search import render_search_results, render_adv_search_results
@@ -3792,8 +3793,7 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
         new_email = valid_email(to_save.get("email", current_user.email))
         if not new_email:
             raise Exception(_("Email can't be empty and has to be a valid Email"))
-        if new_email != current_user.email:
-            current_user.email = check_email(new_email, current_user.id)
+        email_to_confirm = change_own_email(current_user, new_email)
         if current_user.role_admin():
             if to_save.get("name", current_user.name) != current_user.name:
                 # Query username, if not existing, change
@@ -4080,7 +4080,13 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
             commit=False,
         )
         ub.session.commit()
-        flash(_("Success! Profile Updated"), category="success")
+        # One message only: the theme draws several on top of each other.
+        if email_to_confirm:
+            send_confirmation(current_user, email_to_confirm)
+            flash(_("We sent a link to %(email)s. Your email address changes when you open it.",
+                    email=email_to_confirm), category="success")
+        else:
+            flash(_("Success! Profile Updated"), category="success")
         log.debug("Profile updated")
         # Redirect to refresh sidebar with updated shelf visibility
         return redirect(url_for('web.profile'))

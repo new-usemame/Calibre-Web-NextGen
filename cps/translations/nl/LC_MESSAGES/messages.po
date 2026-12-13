@@ -4285,6 +4285,65 @@ msgid "Profile"
 msgstr "Profiel"
 
 #: cps/spa_strings.py
+msgid "We sent a link to {email}. Your email address changes when you open it."
+msgstr "We hebben een link gestuurd naar {email}. Je e-mailadres verandert zodra je die opent."
+
+#: cps/spa_strings.py
+#, python-format
+msgid "We sent a link to %(email)s. Your email address changes when you open it."
+msgstr "We hebben een link gestuurd naar %(email)s. Je e-mailadres verandert zodra je die opent."
+
+#: cps/spa_strings.py
+msgid "Your new email address is confirmed."
+msgstr "Je nieuwe e-mailadres is bevestigd."
+
+#: cps/spa_strings.py
+msgid "This confirmation link no longer works. Save the new address again to get another."
+msgstr "Deze bevestigingslink werkt niet meer. Sla het nieuwe adres opnieuw op om een andere te krijgen."
+
+#: cps/spa_strings.py
+msgid "This confirmation link belongs to another account. Sign in to that account and open it again."
+msgstr "Deze bevestigingslink hoort bij een ander account. Log in op dat account en open de link opnieuw."
+
+#: cps/spa_strings.py
+msgid "Another account already uses this email address."
+msgstr "Een ander account gebruikt dit e-mailadres al."
+
+#: cps/spa_strings.py
+msgid "Too many confirmation emails. Try again in an hour."
+msgstr "Te veel bevestigingsmails. Probeer het over een uur opnieuw."
+
+#: cps/spa_strings.py
+msgid "Enter a single email address."
+msgstr "Voer één e-mailadres in."
+
+#: cps/spa_strings.py
+#, python-format
+msgid "Hi %(name)s!"
+msgstr "Hallo %(name)s!"
+
+#: cps/spa_strings.py
+msgid "Open this link to use this email address for your Calibre-Web NextGen account:"
+msgstr "Open deze link om dit e-mailadres te gebruiken voor je Calibre-Web NextGen-account:"
+
+#: cps/spa_strings.py
+msgid "The link works for 24 hours, in a browser where you are signed in."
+msgstr "De link werkt 24 uur, in een browser waarin je bent ingelogd."
+
+#: cps/spa_strings.py
+msgid "If you didn't ask for this, you can ignore this email."
+msgstr "Als je dit niet hebt aangevraagd, kun je deze e-mail negeren."
+
+#: cps/spa_strings.py
+msgid "Confirm your new email address"
+msgstr "Bevestig je nieuwe e-mailadres"
+
+#: cps/spa_strings.py
+#, python-format
+msgid "Email address confirmation for user: %(name)s"
+msgstr "Bevestiging van e-mailadres voor gebruiker: %(name)s"
+
+#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profiel opgeslagen."
 

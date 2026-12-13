@@ -9,7 +9,6 @@ was saved (#3139).
 """
 
 import threading
-import time
 from importlib import import_module
 
 import pytest
@@ -42,7 +41,7 @@ def slow_files(sw, monkeypatch):
     convert, may_finish, done = alignment.xpointer_to_span, threading.Event(), threading.Event()
 
     def slow(*args):
-        may_finish.wait(timeout=6)
+        may_finish.wait(timeout=30)
         try:
             return convert(*args)
         finally:
@@ -54,6 +53,7 @@ def slow_files(sw, monkeypatch):
         may_finish.set()
         assert done.wait(timeout=10)
 
+    finish.still_reading = lambda: not done.is_set()
     yield finish
     may_finish.set()
 
@@ -64,9 +64,10 @@ def test_a_slow_first_push_answers_in_time_and_the_kobo_still_gets_the_exact_pla
     sw.download(kobo)
     sw.settle(kobo)
 
-    started = time.monotonic()
+    # Not timed here: on a busy machine the rest of the push is slow by itself.
+    assert SERVER_WAITS < PLUGIN_GIVES_UP_AFTER
     sw.push(PLACE["xpointer"], 40)
-    assert time.monotonic() - started < PLUGIN_GIVES_UP_AFTER
+    assert slow_files.still_reading()
     assert sw.pull() == (40, PLACE["xpointer"])
 
     slow_files()

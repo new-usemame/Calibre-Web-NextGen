@@ -579,6 +579,8 @@ export interface Account {
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
   app_passwords: AppPassword[];
+  /** Null when the server has no Hardcover support. The key itself is never sent. */
+  hardcover: { key_saved: boolean; sends_progress: boolean } | null;
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
   show_my_library_intro: boolean;

@@ -1910,6 +1910,16 @@ export function useChangePassword() {
   });
 }
 
+/** Save this user's own Hardcover API key; an empty key removes it. */
+export function useUpdateHardcoverKey() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (key: string) =>
+      apiPost<{ key_saved: boolean; checked: boolean }>('/api/v1/account/hardcover-key', { key }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['account'] }),
+  });
+}
+
 /** Create an app password (for OPDS/KOSync). Returns the cleartext token once. */
 export function useCreateAppPassword() {
   const qc = useQueryClient();

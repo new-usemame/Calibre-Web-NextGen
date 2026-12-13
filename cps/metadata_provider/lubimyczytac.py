@@ -18,7 +18,7 @@ from html2text import HTML2Text
 from lxml.html import HtmlElement, fromstring, tostring
 from markdown2 import Markdown
 
-from cps import logger
+from cps import logger, search_trace
 from cps.isoLanguages import get_language_name
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
 
@@ -121,7 +121,7 @@ class LubimyCzytac(Metadata):
             if matches:
                 with ThreadPool(processes=10) as pool:
                     final_matches = pool.starmap(
-                        lc_parser.parse_single_book,
+                        search_trace.carry(lc_parser.parse_single_book),
                         [(match, generic_cover, locale) for match in matches],
                     )
                 # Filter out None values from failed individual book parsing

@@ -22,7 +22,7 @@ except ImportError:
     
 from bs4 import BeautifulSoup as BS
 from bs4.element import Tag
-from cps import logger
+from cps import logger, search_trace
 from cps.isoLanguages import get_lang3, get_language_name
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 from cps.services.isbn import is_valid as isbn_is_valid
@@ -211,7 +211,7 @@ class Kobo(Metadata):
             return []
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-            futs = {executor.submit(fetch_and_parse, link, i): i for i, link in enumerate(links)}
+            futs = {executor.submit(search_trace.carry(fetch_and_parse), link, i): i for i, link in enumerate(links)}
             try:
                 for fut in concurrent.futures.as_completed(futs, timeout=self.DETAIL_TIMEOUT):
                     item = fut.result()

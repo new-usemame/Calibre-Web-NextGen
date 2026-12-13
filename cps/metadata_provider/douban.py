@@ -13,7 +13,7 @@ import requests
 from html2text import HTML2Text
 from lxml import etree
 
-from cps import logger
+from cps import logger, search_trace
 from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo, ProviderRefused
 
 log = logger.create()
@@ -83,8 +83,8 @@ class Douban(Metadata):
                     max_workers=5, thread_name_prefix='douban') as executor:
 
                 fut = [
-                    executor.submit(self._parse_single_book, book_id,
-                                    generic_cover) for book_id in book_id_list
+                    executor.submit(search_trace.carry(self._parse_single_book),
+                                    book_id, generic_cover) for book_id in book_id_list
                 ]
 
                 val = [

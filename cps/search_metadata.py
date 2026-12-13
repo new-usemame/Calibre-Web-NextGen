@@ -26,7 +26,7 @@ from cps.services.Metadata import Metadata, ProviderRefused
 from cps.services.cover_picker import format_provider_summary
 from cps.services.cover_booster import boost_covers
 from .clean_html import clean_string
-from . import config, constants, logger, ub, web_server
+from . import config, constants, logger, search_trace, ub, web_server
 from .usermanagement import user_login_required
 from .metadata_constants import metadata_provider_enabled, ORDER_OPT_IN_METADATA_PROVIDERS
 
@@ -435,6 +435,7 @@ def _classify_provider_failure(exc: Exception, provider=None) -> tuple:
 
 @meta.route("/metadata/search", methods=["POST"])
 @user_login_required
+@search_trace.traced
 def metadata_search():
     """Run all enabled providers in parallel and return a structured response.
 
@@ -448,7 +449,8 @@ def metadata_search():
               "message": "<short, user-facing reason>",
               "duration_ms": <int> },
             ...
-          ]
+          ],
+          "log": { "id": "<search ID>", "lines": ["<log line>", ...] }   # admins only
         }
     """
     form = request.form.to_dict()
@@ -516,7 +518,7 @@ def metadata_search():
     # cover picker's fork #954, reached through the "Search metadata" button.
     jobs = [
         (provider, functools.partial(
-            copy_current_request_context(book_lookup.search),
+            search_trace.carry(copy_current_request_context(book_lookup.search)),
             provider, query, static_cover, locale, author, isbn))
         for provider in runnable.values()
     ]
@@ -579,4 +581,9 @@ def metadata_search():
     except Exception as exc:  # pragma: no cover - defensive: never break search
         log.warning("cover boost pass failed: %s", exc)
 
-    return make_response(jsonify({"results": results, "providers": provider_status}))
+    answer = {"results": results, "providers": provider_status}
+    trace = search_trace.current()
+    if trace and _is_admin_user():
+        # The log itself is admin-only, so its lines are too.
+        answer["log"] = {"id": trace.id, "lines": trace.lines()}
+    return make_response(jsonify(answer))

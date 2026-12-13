@@ -289,8 +289,30 @@ $(function () {
   }
   $("#keyword").on("input", showKnownBookHint);
 
+  // What the server logged during this search. Only an admin is sent it.
+  function showSearchLog(log) {
+    var has = Boolean(log && log.lines && log.lines.length);
+    $("#meta-log-toggle").toggle(has);
+    if (!has) {
+      $("#meta-log-toggle").attr("aria-expanded", "false");
+      $("#meta-log-panel").hide();
+      return;
+    }
+    var $hint = $("#meta-log-hint");
+    $hint.text($hint.data("text").replace("{id}", log.id));
+    $("#meta-log-lines").text(log.lines.join("\n"));
+  }
+
+  $(document).on("click", "#meta-log-toggle", function () {
+    var $panel = $("#meta-log-panel");
+    var willShow = $panel.is(":hidden");
+    $(this).attr("aria-expanded", willShow ? "true" : "false");
+    $panel.toggle(willShow);
+  });
+
   function doSearch(keyword) {
     if (keyword) {
+      showSearchLog(null);
       $("#meta-info").text(msg.loading);
       $.ajax({
         url: getPath() + "/metadata/search",
@@ -306,6 +328,7 @@ $(function () {
           var results  = (data && data.results)   ? data.results   : (Array.isArray(data) ? data : []);
           var providers = (data && data.providers) ? data.providers : [];
           var providerHtml = renderProviderStatus(providers);
+          showSearchLog(data && data.log);
 
           if (results.length) {
             $("#meta-info").html(providerHtml + '<ul id="book-list" class="media-list"></ul>');

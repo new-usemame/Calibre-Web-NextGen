@@ -18,6 +18,7 @@ except ImportError:
 
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 import cps.logger as logger
+from cps import search_trace
 
 #from time import time
 from operator import itemgetter
@@ -227,7 +228,7 @@ class Amazon(Metadata):
                 log.info(f"No Amazon search results found for query: {query}")
                 return []
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-                fut = {executor.submit(inner, link, index) for index, link in enumerate(links_list[:3])}
+                fut = {executor.submit(search_trace.carry(inner), link, index) for index, link in enumerate(links_list[:3])}
                 try:
                     val = list(map(lambda x : x.result(), concurrent.futures.as_completed(fut, timeout=15)))
                 except concurrent.futures.TimeoutError:

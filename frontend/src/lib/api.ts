@@ -1244,6 +1244,13 @@ export interface MetaResult {
 export interface MetaSearchResponse {
   results: MetaResult[];
   providers: import('./coverPicker').ProviderStatus[];
+  /** What the server logged during this search; only sent to an admin. */
+  log?: SearchLogData;
+}
+
+export interface SearchLogData {
+  id: string;
+  lines: string[];
 }
 
 export interface MetadataProvider {

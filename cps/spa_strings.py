@@ -31,6 +31,7 @@ def _(message):  # noqa: E743 - intentional gettext extraction marker, not the b
 
 _("A pack is already being prepared. Please wait a few seconds, then try again.")
 _("A large library then arrives about 100 books per sync, so it can take many syncs to finish. Forcing another full sync part-way through starts again from the beginning.")
+_("Added to new books uploaded in the browser. Separate several with commas.")
 _("Allow direct DRM-free MOBI 6 books")
 _("Applies only to this catalog. The server upload-format setting must also allow MOBI. Normal conversion settings apply; without conversion, MOBI can be downloaded but cannot be opened in the web reader. Download clients have a separate format opt-in.")
 
@@ -41,6 +42,7 @@ _("New books always use this library's sorting, even if the file has its own sor
 _("Preparing the pack… this can take a little while. Please don't click again.")
 _("Sort authors by name as written")
 _("Search log")
+_("Tags for uploaded books")
 _("The author and ISBN of this book are used too. Change the text to search only for what you type.")
 _("The pack could not be created. Please try again, or check the logs.")
 _("These lines are marked [search {id}] in the server log.")

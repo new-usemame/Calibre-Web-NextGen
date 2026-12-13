@@ -4535,6 +4535,14 @@ msgid "Profile"
 msgstr "Profil"
 
 #: cps/spa_strings.py
+msgid "Tags for uploaded books"
+msgstr "Étiquettes des livres téléversés"
+
+#: cps/spa_strings.py
+msgid "Added to new books uploaded in the browser. Separate several with commas."
+msgstr "Ajoutées aux nouveaux livres téléversés depuis le navigateur. Séparez-les par des virgules."
+
+#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profil enregistré."
 

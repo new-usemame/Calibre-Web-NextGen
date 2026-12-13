@@ -4353,6 +4353,14 @@ msgid "Profile"
 msgstr "Profiel"
 
 #: cps/spa_strings.py
+msgid "Tags for uploaded books"
+msgstr "Labels voor geüploade boeken"
+
+#: cps/spa_strings.py
+msgid "Added to new books uploaded in the browser. Separate several with commas."
+msgstr "Toegevoegd aan nieuwe boeken die via de browser zijn geüpload. Scheid meerdere met komma's."
+
+#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profiel opgeslagen."
 

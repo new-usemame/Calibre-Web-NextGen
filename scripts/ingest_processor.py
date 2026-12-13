@@ -1342,7 +1342,7 @@ class NewBookProcessor:
         # remain global-only because they have no authenticated uploader.
         self.uploader_user_id = None
         self.uploader_was_personal_library = False
-        self.uploader_tag = None
+        self.upload_tags: list[str] = []
         self.can_convert, self.input_format = self.can_convert_check()
         # Determine if the file is already in the desired target format using normalized extensions
         self.is_target_format = (self.input_format.lower() == str(self.target_format).lower())
@@ -1810,20 +1810,21 @@ class NewBookProcessor:
             except (OSError, ValueError, TypeError):
                 pass
 
-    def tag_with_uploader(self) -> None:
-        """Add the tag the upload's manifest asks for (#3028). Runs after the
-        metadata fetch, which may replace a book's tags. Best effort: a missing
-        tag must never cost anyone their book."""
-        tag = getattr(self, 'uploader_tag', None)
-        if not tag:
+    def tag_upload(self, new_book_ids) -> None:
+        """Add the tags the upload's manifest asks for (#3028, #3104) to the books
+        it created. A file merged into a book that was already there leaves that
+        book's tags alone. Runs after the metadata fetch, which may replace a
+        book's tags. Best effort: a missing tag must never cost anyone their book."""
+        tags = getattr(self, 'upload_tags', None)
+        if not tags or not new_book_ids:
             return
-        book_ids = self.last_added_book_ids or [self.last_added_book_id]
         try:
             with offline_library_access(), metadata_db_write_lock(), sqlite3.connect(self.metadata_db, timeout=30) as con:
-                add_tag_to_books(con, book_ids, tag)
-            print(f"[ingest-processor] INFO: Tagged {book_ids} with the uploader's tag.", flush=True)
+                for tag in tags:
+                    add_tag_to_books(con, new_book_ids, tag)
+            print(f"[ingest-processor] INFO: Tagged {new_book_ids} with {tags}.", flush=True)
         except Exception as e:
-            print(f"[ingest-processor] WARN: Could not tag {book_ids} with the uploader's tag: {e}", flush=True)
+            print(f"[ingest-processor] WARN: Could not tag {new_book_ids} with {tags}: {e}", flush=True)
 
     def backup(self, input_file, backup_type):
         output_path = None
@@ -3000,7 +3001,7 @@ class NewBookProcessor:
 
             # Fetch metadata if enabled, for the exact book Calibre reported
             self.fetch_metadata_if_enabled(book_id=self.last_added_book_id)
-            self.tag_with_uploader()
+            self.tag_upload(transaction_result.get("added_ids") or [])
 
             # Fix paths garbled by calibredb add's ascii_filename() transliteration.
             # Runs after fetch_metadata so any author-name update is already in the DB.
@@ -3597,9 +3598,10 @@ def main(filepath=None):
                         nbp.uploader_was_personal_library = bool(
                             manifest.get("uploader_personal_library", False)
                         )
-                    uploader_tag = manifest.get("uploader_tag")
-                    if isinstance(uploader_tag, str) and uploader_tag.strip() and "," not in uploader_tag:
-                        nbp.uploader_tag = uploader_tag.strip()
+                    tags = manifest.get("tags")
+                    if isinstance(tags, list):
+                        nbp.upload_tags = [tag.strip() for tag in tags
+                                           if isinstance(tag, str) and tag.strip() and "," not in tag]
                 if action == "add_format":
                     success = False
                     try:

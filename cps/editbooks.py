@@ -600,11 +600,19 @@ def _import_manifest(original_filename):
         "uploader_user_id": int(current_user.id),
         "uploader_personal_library": bool(current_user.has_own_library),
     }
+    tags = {}
+    setting = getattr(config, "config_upload_tags", None)
+    for tag in (setting.split(",") if isinstance(setting, str) else []):
+        tag = " ".join(tag.split())
+        if tag:
+            tags.setdefault(tag.casefold(), tag)
     if getattr(config, "config_upload_user_tag", False) is True:
         # A comma separates tags everywhere Calibre reads them.
         name = " ".join(str(current_user.name or "").replace(",", " ").split())
         if name:
-            manifest["uploader_tag"] = "user/" + name
+            tags.setdefault(f"user/{name}".casefold(), "user/" + name)
+    if tags:
+        manifest["tags"] = list(tags.values())
     return manifest
 
 

@@ -63,7 +63,9 @@ def register_blueprints(app):
     try:
         from .kobo import kobo, get_kobo_activated
         from .kobo_auth import kobo_auth
-        from .readingservices import readingservices_api_v3, readingservices_userstorage
+        from .readingservices import (
+            readingservices_api_v3, readingservices_overdrive, readingservices_userstorage,
+        )
         from flask_limiter.util import get_remote_address
         kobo_available = get_kobo_activated()
     except (ImportError, AttributeError):  # Catch also error for not installed flask-WTF (missing csrf decorator)
@@ -122,6 +124,7 @@ def register_blueprints(app):
             limiter.limit("3/minute", key_func=get_remote_address)(kobo)
             kobo._cps_rate_limit_registered = True
         app.register_blueprint(readingservices_api_v3)
+        app.register_blueprint(readingservices_overdrive)
         app.register_blueprint(readingservices_userstorage)
         from .services import kobo_patch_spool
         kobo_patch_spool.start_retention_maintenance()

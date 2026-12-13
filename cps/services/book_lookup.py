@@ -103,8 +103,14 @@ def search(provider, query, static_cover="", locale="en", author="", isbn=None):
         queries.insert(0, f"{title} {author}")
     for text in queries:
         seen = {r.id for r in found if r.id}
-        found += [r for r in provider.search(text, static_cover, locale) or []
-                  if r and r.id not in seen]
+        try:
+            records = provider.search(text, static_cover, locale) or []
+        except Exception:
+            # Keep what the source already gave us over why it then stopped.
+            if found:
+                break
+            raise
+        found += [r for r in records if r and r.id not in seen]
         if any(rank(r) != OTHER for r in found):
             break
     return sorted(found, key=rank)

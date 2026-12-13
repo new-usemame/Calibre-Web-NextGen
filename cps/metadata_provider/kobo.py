@@ -24,7 +24,7 @@ from bs4 import BeautifulSoup as BS
 from bs4.element import Tag
 from cps import logger
 from cps.isoLanguages import get_lang3, get_language_name
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 from cps.services.isbn import is_valid as isbn_is_valid
 
 log = logger.create()
@@ -170,8 +170,13 @@ class Kobo(Metadata):
                 continue  # Try next URL instead of returning immediately
                 
         if not r or r.status_code >= 400:
-            log.warning("Kobo search failed: no usable response (last status %s)", r.status_code if r else None)
-            return []
+            # A Response is falsy from HTTP 400 up, so ask for None by name.
+            status = r.status_code if r is not None else None
+            log.warning("Kobo search failed: no usable response (last status %s)", status)
+            if status is None:
+                raise ProviderRefused("error", "Could not connect to Kobo. Try again shortly.")
+            kind = {429: "rate_limited", 403: "blocked", 503: "blocked"}.get(status, "error")
+            raise ProviderRefused(kind, f"Kobo refused the search (HTTP {status}). Try again later.")
 
         soup = BS(r.text, "lxml")
         next_data = self._get_next_data_json(soup)

@@ -94,18 +94,13 @@ class Douban(Metadata):
         return val
 
     def _get_book_id_list_from_html(self, query: str) -> List[str]:
-        try:
-            r = self.session.get(self.SEARCH_URL,
-                                 params={
-                                     "cat": 1001,
-                                     "q": query
-                                 },
-                                 timeout=15)
-            r.raise_for_status()
-
-        except Exception as e:
-            log.warning(e)
-            return []
+        r = self.session.get(self.SEARCH_URL,
+                             params={
+                                 "cat": 1001,
+                                 "q": query
+                             },
+                             timeout=15)
+        r.raise_for_status()
 
         html = etree.HTML(r.content.decode("utf8"))
         result_list = html.xpath(self.COVER_XPATH)
@@ -117,18 +112,13 @@ class Douban(Metadata):
         ]
 
     def _get_book_id_list_from_json(self, query: str) -> List[str]:
-        try:
-            r = self.session.get(self.SEARCH_JSON_URL,
-                                 params={
-                                     "cat": 1001,
-                                     "q": query
-                                 },
-                                 timeout=15)
-            r.raise_for_status()
-
-        except Exception as e:
-            log.warning(e)
-            return []
+        r = self.session.get(self.SEARCH_JSON_URL,
+                             params={
+                                 "cat": 1001,
+                                 "q": query
+                             },
+                             timeout=15)
+        r.raise_for_status()
 
         results = r.json()
         if results["total"] == 0:

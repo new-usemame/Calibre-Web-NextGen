@@ -101,6 +101,7 @@ class Litres(Metadata):
                     log.warning("Litres API error details: %s", error_data)
                 except:
                     log.warning("Litres API error response: %s", response.text[:200])
+                response.raise_for_status()
                 return []
 
             data = response.json()
@@ -122,14 +123,16 @@ class Litres(Metadata):
 
         except requests.exceptions.Timeout:
             log.error("Litres API request timed out")
+            raise
         except requests.exceptions.RequestException as e:
             log.error("Litres API request failed: %s", e)
+            raise
         except json.JSONDecodeError:
             log.error("Failed to decode JSON from Litres API response")
+            raise
         except Exception as e:
             log.exception("Unexpected error in Litres search: %s", e)
-
-        return []
+            raise
 
     @staticmethod
     def _locale_to_string(locale: Any) -> str:

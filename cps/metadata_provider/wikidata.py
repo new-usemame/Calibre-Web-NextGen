@@ -85,22 +85,17 @@ class Wikidata(Metadata):
         return records
 
     def _call(self, params: Dict) -> Dict:
-        try:
-            response = requests.get(self.API_URL, params=params, headers=self.HEADERS,
-                                    timeout=self.REQUEST_TIMEOUT)
-        except requests.RequestException as error:
-            log.warning("Wikidata request failed: %s", error)
-            return {}
+        response = requests.get(self.API_URL, params=params, headers=self.HEADERS,
+                                timeout=self.REQUEST_TIMEOUT)
         if response.status_code == 429:
             raise ProviderRefused("rate_limited", "Wikidata is limiting requests from this server; try again later.")
         if response.status_code != 200:
-            log.warning("Wikidata answered HTTP %s", response.status_code)
-            return {}
+            kind = "blocked" if response.status_code in (403, 503) else "error"
+            raise ProviderRefused(kind, f"Wikidata returned HTTP {response.status_code}. Try again shortly.")
         try:
             return response.json()
         except ValueError:
-            log.warning("Wikidata returned invalid JSON")
-            return {}
+            raise ProviderRefused("error", "Wikidata returned an invalid response.") from None
 
     def _entities(self, ids: List[str], props: str, language: str) -> Dict:
         found = {}

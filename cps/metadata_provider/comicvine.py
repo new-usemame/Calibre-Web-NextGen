@@ -128,12 +128,12 @@ class ComicVine(Metadata):
                 code = getattr(e.response, "status_code", None)
                 if code in (401, 403, 420, 429):
                     self._log_refusal(_scrub(e, api_key), api_key, key_rejected=code in (401, 403))
-                else:
-                    log.warning(_scrub(e, api_key))
-                return []
+                log.warning(_scrub(e, api_key))
+                # `from None`: the original error carries the key in its URL.
+                raise ProviderRefused("error", f"ComicVine returned HTTP {code}. Try again shortly.") from None
             except Exception as e:
                 log.warning(_scrub(e, api_key))
-                return []
+                raise ProviderRefused("error", "Could not connect to ComicVine. Try again shortly.") from None
             payload = result.json()
             # The other refusal channel: ComicVine also reports failures in an
             # otherwise-200 body, where an exhausted quota is indistinguishable

@@ -336,3 +336,94 @@ def test_picker_reports_the_refusal_and_logs_one_summary_line(monkeypatch):
     assert "empty: quiet" in line
     assert "rate_limited: throttled" in line
     assert "Nineteen Eighty-Four George Orwell" in line
+
+
+ALL_HTTP_PROVIDERS = [
+    "amazon.Amazon", "amazonjp.AmazonJp", "apple_books.AppleBooks", "bolcom.BolCom",
+    "comicvine.ComicVine", "databazeknih.DatabazeKnih", "dnb.DNB", "douban.Douban", "google.Google",
+    "goodreads.Goodreads", "hardcover.Hardcover", "ibdb.IBDb", "kobo.Kobo", "litres.Litres",
+    "lubimyczytac.LubimyCzytac", "openlibrary.OpenLibrary", "wikidata.Wikidata",
+]
+
+
+def _provider_under_test(monkeypatch, path, answer):
+    """The provider `path`, with every HTTP request it makes going to `answer`."""
+    from importlib import import_module
+
+    import requests
+
+    module_name, class_name = path.split(".")
+    module = import_module(f"cps.metadata_provider.{module_name}")
+    if hasattr(module, "config"):
+        monkeypatch.setattr(module, "config", types.SimpleNamespace(
+            resolved_hardcover_token=lambda: "token", resolved_comicvine_api_key=lambda: "own-secret-key",
+            config_google_books_api_key=""))
+    if hasattr(module, "current_user"):
+        monkeypatch.setattr(module, "current_user", types.SimpleNamespace(hardcover_token="token"))
+
+    def request(_session, method, url, **_kwargs):
+        if isinstance(answer, Exception):
+            raise answer
+        response = requests.Response()
+        response.status_code, response.url, response._content = answer, url, b""
+        return response
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    provider = getattr(module, class_name)()
+    provider.active = True
+    if class_name == "Kobo":  # talks through curl_cffi rather than requests
+        monkeypatch.setattr(provider, "_get_session", requests.Session)
+    return provider
+
+
+@pytest.mark.parametrize("path", ALL_HTTP_PROVIDERS)
+@pytest.mark.parametrize("failure", [403, 429, 500, 503, "unreachable"])
+def test_no_provider_reports_a_failure_as_no_results(monkeypatch, path, failure):
+    """#3025: a source that refused or could not be reached said "No results"."""
+    import requests
+
+    from cps.search_metadata import _classify_provider_failure
+
+    answer = requests.ConnectionError("down") if failure == "unreachable" else failure
+    provider = _provider_under_test(monkeypatch, path, answer)
+    with pytest.raises(Exception) as raised:
+        provider.search("a dune book")
+    status, message = _classify_provider_failure(raised.value, provider)
+    expected = {
+        403: {"blocked", "missing_key"}, 429: {"rate_limited"},
+        500: {"error"}, 503: {"blocked", "error"}, "unreachable": {"error"},
+    }[failure]
+    assert status in expected
+    # The reader sees this sentence: no address, no key, no Python error.
+    assert message.endswith(".") and "://" not in message.replace("https://hardcover.app/account/api", "")
+    assert "own-secret-key" not in message
+
+
+def test_a_captcha_from_google_scholar_is_a_refusal(monkeypatch):
+    from scholarly import MaxTriesExceededException
+
+    from cps.metadata_provider import scholar
+    from cps.services.Metadata import ProviderRefused
+
+    client = types.SimpleNamespace(
+        set_timeout=lambda _s: None, set_retries=lambda _n: None,
+        search_pubs=_raise(MaxTriesExceededException("Cannot Fetch from Google Scholar.")))
+    monkeypatch.setattr(scholar, "_new_scholarly", lambda: client)
+    provider = scholar.google_scholar()
+    provider.active = True
+    with pytest.raises(ProviderRefused) as refused:
+        provider.search("dune")
+    assert refused.value.status == "blocked"
+
+
+def test_a_later_refusal_keeps_the_books_already_found():
+    from cps.services import book_lookup
+    from cps.services.Metadata import ProviderRefused
+
+    def search(text, *_args):
+        if "Herbert" in text:
+            return [types.SimpleNamespace(id="1", title="Unrelated", authors=["Nobody"], identifiers={})]
+        raise ProviderRefused("rate_limited", "Slow down.")
+
+    provider = types.SimpleNamespace(search=search, SUPPORTS_ISBN_QUERY=False, AUTHOR_IN_QUERY=True)
+    assert [r.id for r in book_lookup.search(provider, "Dune", author="Frank Herbert")] == ["1"]

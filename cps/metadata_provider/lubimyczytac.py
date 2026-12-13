@@ -113,12 +113,8 @@ class LubimyCzytac(Metadata):
         self, query: str, generic_cover: str = "", locale: str = "en"
     ) -> Optional[List[MetaRecord]]:
         if self.active:
-            try:
-                result = requests.get(self._prepare_query(title=query), timeout=15)
-                result.raise_for_status()
-            except Exception as e:
-                log.warning(e)
-                return []
+            result = requests.get(self._prepare_query(title=query), timeout=15)
+            result.raise_for_status()
             root = fromstring(result.text)
             lc_parser = LubimyCzytacParser(root=root, metadata=self)
             matches = lc_parser.parse_search_results()

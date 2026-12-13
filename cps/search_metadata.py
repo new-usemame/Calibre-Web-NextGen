@@ -442,13 +442,17 @@ def _classify_provider_failure(exc: Exception, provider=None) -> tuple:
         return ("blocked", "This source is temporarily unavailable. Try again shortly.")
     if is_status(401, 403) or "forbidden" in lowered or "unauthorized" in lowered:
         if takes_key:
-            return ("missing_key", text)
+            return ("missing_key", text if code is None else
+                    "This source refused the request (HTTP %d). Check its API key." % code)
         return ("blocked",
                 "This source refused the request, usually short-lived "
                 "throttling. Wait a minute and search again.")
     if "token missing" in lowered or "api key" in lowered:
         return ("missing_key", text)
-    return ("error", text)
+    if code is not None:
+        return ("error", "This source returned HTTP %d. Try again shortly." % code)
+    # A bare Python error means nothing to a reader; the caller logs it.
+    return ("error", "This source sent an answer that could not be read. Try again later.")
 
 
 @meta.route("/metadata/search", methods=["POST"])

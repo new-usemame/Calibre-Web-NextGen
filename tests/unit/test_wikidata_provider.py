@@ -106,11 +106,12 @@ def test_rate_limiting_is_a_refusal_not_an_empty_result(monkeypatch):
     assert refused.value.status == "rate_limited"
 
 
-def test_a_network_failure_is_an_empty_result(monkeypatch):
+def test_a_network_failure_is_not_an_empty_result(monkeypatch):
     def down(*_a, **_k):
         raise requests.ConnectionError("down")
     monkeypatch.setattr(wd.requests, "get", down)
-    assert wd.Wikidata().search("Dune Frank Herbert") == []
+    with pytest.raises(requests.ConnectionError):
+        wd.Wikidata().search("Dune Frank Herbert")
 
 
 @pytest.mark.parametrize("configured", [False, True])

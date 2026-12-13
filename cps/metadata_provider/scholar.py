@@ -14,13 +14,14 @@ try:
 except (ImportError):
     FakeUserAgentError = BaseException
 try:
+    from scholarly import MaxTriesExceededException
     from scholarly._navigator import Navigator
     from scholarly._scholarly import _Scholarly
 except FakeUserAgentError:
     raise ImportError("No module named 'scholarly'")
 
 from cps import logger
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 
 log = logger.create()
 
@@ -54,20 +55,23 @@ class google_scholar(Metadata):
             if title_tokens:
                 tokens = [quote(t.encode("utf-8")) for t in title_tokens]
                 query = " ".join(tokens)
+            scholarly = _new_scholarly()
+            scholarly.set_timeout(20)
+            scholarly.set_retries(2)
             try:
-                scholarly = _new_scholarly()
-                scholarly.set_timeout(20)
-                scholarly.set_retries(2)
-                scholar_gen = itertools.islice(scholarly.search_pubs(query), 10)
-            except Exception as e:
+                for result in itertools.islice(scholarly.search_pubs(query), 10):
+                    match = self._parse_search_result(
+                        result=result, generic_cover="", locale=locale
+                    )
+                    if match:
+                        val.append(match)
+            except MaxTriesExceededException as e:
+                # What scholarly ends in after a captcha or repeated refusals.
                 log.warning(e)
-                return list()
-            for result in scholar_gen:
-                match = self._parse_search_result(
-                    result=result, generic_cover="", locale=locale
-                )
-                if match:
-                    val.append(match)
+                if not val:
+                    raise ProviderRefused(
+                        "blocked", "Google Scholar refused the search, as it often does for "
+                        "automated lookups. Try again later, or turn this source off.") from None
         return val
 
     def _parse_search_result(

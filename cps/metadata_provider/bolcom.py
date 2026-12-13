@@ -56,13 +56,10 @@ class BolCom(Metadata):
             response = session.get(self.SEARCH_URL.format(quote_plus(query.strip())), timeout=self.TIMEOUT)
             response.raise_for_status()
             links = self._parse_search(response.text)
-        except requests.HTTPError as exc:
-            # Refused, not empty — see the module docstring (#303).
-            log.warning("bol.com search refused: %s", exc)
-            raise
         except (requests.RequestException, ValueError, TypeError) as exc:
+            # Not an empty result — see the module docstring (#303).
             log.warning("bol.com search failed: %s", exc)
-            return []
+            raise
         records = []
         refusal = None
         for link in links[:self.MAX_RESULTS]:

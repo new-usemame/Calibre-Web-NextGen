@@ -1227,6 +1227,32 @@ def _fail_not_a_book_input(processor, filepath) -> None:
         print(f"\n[ingest-processor]: {guidance}\n", flush=True)
 
 
+def _reject_unsupported_input(processor, filepath) -> int:
+    """Verify a byte-identical failed-folder copy before allowing deletion, or keep the original."""
+    source_path = Path(filepath)
+    failed_dir = Path(failed_backup_dir())
+    backup_path = failed_dir / source_path.name
+    if not processor.backup(filepath, backup_type="failed"):
+        raise PreserveIngestSourceError(
+            f"Failed to back up unsupported file '{processor.filename}' to {failed_dir}; original retained"
+        )
+    try:
+        if not backup_path.is_file() or _sha256_file(source_path) != _sha256_file(backup_path):
+            raise PreserveIngestSourceError(
+                f"Backup verification failed for unsupported file '{processor.filename}'; original retained"
+            )
+    except OSError as exc:
+        raise PreserveIngestSourceError(
+            f"Backup verification failed for unsupported file '{processor.filename}': {exc}; original retained"
+        ) from exc
+    _remove_completed_import_manifest(filepath)
+    print(
+        f"[ingest-processor]: Rejected unsupported file '{processor.filename}'; verified copy saved to {failed_dir}",
+        flush=True,
+    )
+    return 3
+
+
 def _remove_completed_import_manifest(filepath) -> None:
     """Remove only a successfully handled browser-upload import sidecar."""
     manifest_path = filepath + ".cwa.json"
@@ -3667,6 +3693,7 @@ def main(filepath=None):
             else:
                 if is_a_book_format(nbp.input_format):
                     print(f"[ingest-processor]: Cannot convert {nbp.filepath}. {nbp.input_format} is currently unsupported / is not a known ebook format.", flush=True)
+                    return _reject_unsupported_input(nbp, filepath)
                 else:
                     _fail_not_a_book_input(nbp, filepath)
 

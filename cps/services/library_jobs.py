@@ -10,15 +10,21 @@ spawned. A second start is refused, so it cannot wipe the live run's log,
 start a second child that fails on the first one's lock, or leave the first
 run without a watcher. The claimed run owns its log and its cancel event; one
 watcher thread owns its process and releases the claim on every exit path.
+
+An admin Restart replaces this process with os.execv: the watcher and the claim
+are gone, but the process id and its children are not, so the job keeps running.
+Each run therefore records its child's pid, and main() adopts what it finds there.
 """
 
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -90,6 +96,62 @@ def archive_run_log(log_path: str) -> None:
         log.info(f"Run log '{log_path}' archived as {log_name}")
     except Exception as e:
         log.error(f"Could not archive run log {log_path}: {e}")
+
+
+class AdoptedProcess:
+    """The child of a run that was started before this process restarted itself.
+
+    The part of subprocess.Popen the watcher uses. Once the child is gone and its
+    exit code can't be read, the code is 0: its log says how the run ended.
+    """
+
+    def __init__(self, pid: int, script: str):
+        self.pid = pid
+        self.script = script
+        self.returncode = None
+
+    def _is_ours(self) -> bool:
+        """Whether the pid is still that child (a finished one has no command line)."""
+        try:
+            command = Path(f"/proc/{self.pid}/cmdline").read_bytes()
+        except OSError:
+            return False
+        return not command or self.script.encode() in command
+
+    def poll(self):
+        if self.returncode is None:
+            if not self._is_ours():
+                self.returncode = 0
+                return self.returncode
+            try:
+                pid, status = os.waitpid(self.pid, os.WNOHANG)
+            except ChildProcessError:
+                # Running, but not a child of this process.
+                return None
+            if pid:
+                self.returncode = os.waitstatus_to_exitcode(status)
+        return self.returncode
+
+    def wait(self, timeout=None):
+        deadline = None if timeout is None else time.monotonic() + timeout
+        while self.poll() is None:
+            if deadline is not None and time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired(self.script, timeout)
+            time.sleep(0.05)
+        return self.returncode
+
+    def _signal(self, number) -> None:
+        if self.poll() is None:
+            try:
+                os.kill(self.pid, number)
+            except ProcessLookupError:
+                pass
+
+    def terminate(self) -> None:
+        self._signal(signal.SIGTERM)
+
+    def kill(self) -> None:
+        self._signal(signal.SIGKILL)
 
 
 class Run:
@@ -166,10 +228,43 @@ class LibraryJob:
             if self.legacy_cancel_trigger:
                 Path(tempfile.gettempdir(), self.legacy_cancel_trigger).unlink(missing_ok=True)
             open(self.log_path(), 'w').close()
-            threading.Thread(target=self._watch, args=(run, args or self.args),
+            threading.Thread(target=self._watch,
+                             args=(run, lambda: self._run_to_end(run, args or self.args)),
                              daemon=False).start()
         except Exception:
             # Nothing is watching, so nothing else would ever release the claim.
+            self._release(run)
+            raise
+        return run
+
+    def adopt(self) -> Run | None:
+        """Take over the run this app was watching when it restarted, if there is one.
+
+        Call it before the content server starts: the library hold is taken here, not
+        in the watcher, so the server can't come back in the middle of the run.
+        """
+        try:
+            pid = int(self._record_path().read_text())
+        except (OSError, ValueError):
+            return None
+        if not os.path.isdir("/proc"):
+            # Nothing here can tell whose pid that is now.
+            self._record(None)
+            return None
+        with self._lock:
+            if self._run is not None:
+                return None
+            run = self._run = Run()
+        hold = None
+        try:
+            run.process = AdoptedProcess(pid, self.script)
+            if self.holds_library and run.process.poll() is None:
+                hold = content_server.hold_library()
+            threading.Thread(target=self._watch, args=(run, lambda: self._follow(run, hold)),
+                             daemon=False).start()
+        except Exception:
+            if hold is not None:
+                hold.release()
             self._release(run)
             raise
         return run
@@ -213,17 +308,31 @@ class LibraryJob:
         except Exception as e:
             log.error(f"Could not write to {self.log_name}: {e}")
 
-    def _watch(self, run: Run, args) -> None:
+    def _watch(self, run: Run, to_end) -> None:
         # The claim is released on EVERY exit path. A claim that outlives its run
         # refuses every later start until a restart: a gate that disables its repair.
         try:
-            run.outcome = self._run_to_end(run, args)
+            run.outcome = to_end()
         except Exception as e:
             log.error(f"{self.service}: watcher failed: {e}")
             run.outcome = FAILED
         finally:
+            self._record(None)
             self._release(run)
             run.done.set()
+
+    def _record_path(self) -> Path:
+        return Path(constants.config_path(f"{Path(self.log_name).stem}.pid"))
+
+    def _record(self, pid: int | None) -> None:
+        """Write down the running child for adopt(), or clear it."""
+        try:
+            if pid is None:
+                self._record_path().unlink(missing_ok=True)
+            else:
+                self._record_path().write_text(str(pid))
+        except OSError as e:
+            log.error(f"{self.service}: could not update {self._record_path().name}: {e}")
 
     def _spawn(self, args):
         command = [sys.executable, os.path.join(constants.SCRIPTS_DIR, self.script), *args]
@@ -250,6 +359,7 @@ class LibraryJob:
                 # to itself (#2210).
                 hold = content_server.hold_library()
             run.process = self._spawn(args)
+            self._record(run.process.pid)
         except Exception as e:
             # A run that never started still ends, so the page and the task stop
             # waiting and the admin sees why.
@@ -260,6 +370,9 @@ class LibraryJob:
             if hold is not None:
                 hold.release()
             return FAILED
+        return self._follow(run, hold)
+
+    def _follow(self, run: Run, hold) -> str:
         process = run.process
         try:
             while True:
@@ -280,8 +393,9 @@ class LibraryJob:
     def _ended(self, process) -> str:
         if not self.is_finished():
             # An import error, a fatal signal or a full disk exits without the marker.
-            self._append(f"\n{self.service} stopped unexpectedly (exit code "
-                         f"{process.returncode}).\n{self.end_marker}{datetime.now()}\n")
+            code = f" (exit code {process.returncode})" if process.returncode else ""
+            self._append(f"\n{self.service} stopped unexpectedly{code}.\n"
+                         f"{self.end_marker}{datetime.now()}\n")
             archive_run_log(self.log_path())
             return FAILED
         archive_run_log(self.log_path())
@@ -363,3 +477,13 @@ cover_enforcer = LibraryJob(
     cancel_wait=15,
     log_stdout=True,
 )
+
+
+def adopt_running_jobs() -> None:
+    """After a restart, go back to watching the jobs that kept running through it."""
+    for job in (convert_library, epub_fixer, cover_enforcer):
+        try:
+            if job.adopt() is not None:
+                log.info(f"{job.service}: picked up the run from before the restart")
+        except Exception as e:
+            log.error(f"{job.service}: could not pick up the run from before the restart: {e}")

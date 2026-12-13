@@ -9,7 +9,10 @@ cps/services/library_jobs.py; these tests pin its claim, watcher and cancel, and
 content-server hold Convert Library takes for its run (#2210).
 """
 
+import json
+import os
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -340,6 +343,83 @@ def test_a_nonzero_exit_with_an_end_marker_is_a_failure(env, monkeypatch):
     (env / "test.log").write_text(f"script lock is busy\n{END}now\n")
     process.returncode = 2
     assert _finish(run) == FAILED
+
+
+# ------------------------------------------------------------------ admin Restart
+
+# The app's own restart: the same process id runs a new program, and the job it
+# started goes on. Prints what the restarted app can see and do.
+RESTARTING_APP = """
+import json, os, pathlib, sys, time
+from types import SimpleNamespace
+from cps import constants
+from cps.services import library_jobs
+folder, phase = sys.argv[1:3]
+constants.CONFIG_DIR = constants.SCRIPTS_DIR = constants.LOG_ARCHIVE = folder
+holds = []
+library_jobs.content_server.hold_library = lambda: (
+    holds.append("held"), SimpleNamespace(release=lambda: holds.append("released")))[1]
+job = library_jobs.LibraryJob(service="Test Service", log_name="test.log", script="job.py", args=[],
+                              cancel_marker="CANCELLED AT", cancel_wait=10, holds_library=True,
+                              log_stdout=True)
+log = pathlib.Path(folder, "test.log")
+def wait_for(text):
+    deadline = time.monotonic() + 20
+    while text not in log.read_text():
+        assert time.monotonic() < deadline, log.read_text()
+        time.sleep(0.02)
+if phase == "before":
+    job.start()
+    wait_for("1/100")
+    os.execv(sys.executable, [sys.executable, "-c", os.environ["APP"], folder, "after"])
+run = job.adopt()
+seen = {"adopted": run is not None, "held": list(holds), "refused": job.start() is None,
+        "log_kept": "1/100" in log.read_text()}
+if run is not None:
+    if os.environ["THEN"] == "cancel":
+        job.cancel()
+    else:
+        pathlib.Path(folder, "go").touch()
+    run.done.wait(20)
+    seen["outcome"] = run.outcome
+    seen["child_gone"] = not os.path.exists(f"/proc/{run.process.pid}")
+seen["holds"] = holds
+seen["running"] = job.is_running()
+seen["again"] = job.adopt() is not None
+print("SEEN" + json.dumps(seen), flush=True)
+os._exit(0)
+"""
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc"), reason="a run is only adopted where /proc names its process")
+@pytest.mark.parametrize("then,outcome", [("cancel", CANCELLED), ("finish", FINISHED)])
+def test_a_run_that_outlives_a_restart_is_still_watched(tmp_path, then, outcome):
+    (tmp_path / "job.py").write_text(
+        "import pathlib, time\n"
+        "print('1/100', flush=True)\n"
+        "while not pathlib.Path(__file__).with_name('go').exists(): time.sleep(0.02)\n"
+        f"print('{END}now', flush=True)\n")
+    result = subprocess.run(
+        [sys.executable, "-c", RESTARTING_APP, str(tmp_path), "before"],
+        cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=120,
+        env={**os.environ, "APP": RESTARTING_APP, "THEN": then})
+    assert "SEEN" in result.stdout, result.stderr[-2000:]
+    seen = json.loads(result.stdout.split("SEEN", 1)[1])
+    assert seen == {"adopted": True, "held": ["held"], "refused": True, "log_kept": True,
+                    "outcome": outcome, "child_gone": True, "holds": ["held", "released"],
+                    "running": False, "again": False}
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc"), reason="a run is only adopted where /proc names its process")
+def test_a_run_that_died_with_the_container_ends_its_log(env):
+    """Its recorded pid now belongs to another program, or to nothing."""
+    (env / "test.log").write_text("first run: 1/100\n")
+    (env / "test.pid").write_text(str(os.getpid()))
+    job = _job()
+    assert _finish(job.adopt()) == FAILED
+    text = (env / "test.log").read_text()
+    assert text.startswith("first run: 1/100") and END in text
+    assert job.adopt() is None, "the ended run was picked up again"
 
 
 # ------------------------------------------------------------------------ routes

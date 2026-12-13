@@ -765,6 +765,30 @@ pause_before_pid_publication_for_test() {
         done
 }
 
+# Move a file the processor could not finish in time to the failed folder. The
+# file stays where it is when no copy can be made.
+set_aside_timed_out_file() {
+        local filepath="$1" label="$2" saved_to="" result=retained
+        if [ -d "$FAILED_BOOKS_DIR" ]; then
+                saved_to="$FAILED_BOOKS_DIR/$(date '+%Y%m%d_%H%M%S')_${label}_$(basename "$filepath")"
+                if ! cp "$filepath" "$saved_to" 2>/dev/null; then
+                        rm -f "$saved_to" 2>/dev/null || true
+                        saved_to=""
+                fi
+        fi
+        [ -z "$saved_to" ] || result=timed_out
+        cwa_run_as "$CWA_PYTHON" "$CWA_SCRIPTS/ingest_results.py" "$filepath" "$result" "$saved_to" || true
+        if [ -z "$saved_to" ]; then
+                echo "[cwa-ingest-service] ERROR: no copy could be saved, leaving it in place: $filepath" >&2
+                return 0
+        fi
+        echo "[cwa-ingest-service] Moved $(basename "$filepath") to $saved_to"
+        rm -f "$filepath" 2>/dev/null || true
+        # An upload's sidecar is of no use without its file. Book sources clears
+        # up after its own downloads.
+        [[ "$(basename "$filepath")" == cwng-acquisition-* ]] || rm -f "$filepath.cwa.json" 2>/dev/null || true
+}
+
 process_retry_queue() {
         local retry_scope="${1:-all}" succeeded=0
         if [ "$retry_scope" = "busy-only" ] && [ "${#BUSY_RETRY_PATHS[@]}" -eq 0 ]; then
@@ -813,14 +837,9 @@ process_retry_queue() {
                                                 break
                                         fi
                                 elif [ $retry_exit -eq 124 ]; then
-                                        # Timeout, remove problematic file
-                                        echo "[cwa-ingest-service] TIMEOUT on retry: $queued_file, removing"
-                                        if [ -d "$FAILED_BOOKS_DIR" ]; then
-                                                local timestamp=$(date '+%Y%m%d_%H%M%S')
-                                                local failed_filename="${timestamp}_retry_timeout_$(basename "$queued_file")"
-                                                cp "$queued_file" "$FAILED_BOOKS_DIR/$failed_filename" 2>/dev/null || true
-                                        fi
-                                        rm -f "$queued_file" 2>/dev/null || true
+                                        # Timeout
+                                        echo "[cwa-ingest-service] TIMEOUT on retry: $queued_file"
+                                        set_aside_timed_out_file "$queued_file" retry_timeout
                                         mark_recent_path "$queued_file"
                                 elif [ $retry_exit -eq 0 ]; then
                                         echo "[cwa-ingest-service] Successfully processed retry: $queued_file"
@@ -1028,15 +1047,8 @@ handle_event() {
                 echo "[cwa-ingest-service] The processor normally ends conversion earlier to leave time for importing the original."
                 echo "[cwa-ingest-service] Raise 'Ingest Timeout' in CWA Settings to increase the base budget; PDFs above 500 pages receive an automatic extension."
                 echo "safety_timeout:$filename:$(date '+%Y-%m-%d %H:%M:%S')" > "$STATUS_FILE"
-                # Move problematic file to failed backup with timestamp
-                if [ -d "$FAILED_BOOKS_DIR" ]; then
-                        local timestamp=$(date '+%Y%m%d_%H%M%S')
-                        local failed_filename="${timestamp}_safety_timeout_${filename}"
-                        echo "[cwa-ingest-service] Moving $filename to $FAILED_BOOKS_DIR/$failed_filename"
-                        cp "$filepath" "$FAILED_BOOKS_DIR/$failed_filename" 2>/dev/null || true
-                fi
                 record_acquisition_failure "$filepath" "$exit_code"
-                rm -f "$filepath" 2>/dev/null || true
+                set_aside_timed_out_file "$filepath" safety_timeout
                 mark_recent_path "$filepath"
         elif [ $exit_code -eq 2 ]; then
                 echo "[cwa-ingest-service] Processor busy, adding to retry queue: $filepath"

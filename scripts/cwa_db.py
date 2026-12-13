@@ -9,7 +9,7 @@ import sys
 import os
 from sqlite3 import Error as sqlError
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from tabulate import tabulate
 
@@ -897,6 +897,36 @@ class CWA_DB:
         timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         self.cur.execute("INSERT INTO cwa_import(timestamp, filename, original_backed_up) VALUES (?, ?, ?);", (timestamp, filename, original_backed_up))
         self.con.commit()
+
+
+    # Enough to look back over a large batch without growing for ever.
+    INGEST_RESULTS_KEPT = 2000
+
+    def ingest_result_add(self, *, ingest_path, filename, result, book_id=None,
+                          saved_to=None, detail=None, uploader_user_id=None):
+        timestamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        # A file that is tried again has one row: its latest result.
+        self.cur.execute("DELETE FROM cwa_ingest_results WHERE ingest_path = ? "
+                         "AND result IN ('retrying', 'retained');", (ingest_path,))
+        self.cur.execute(
+            "INSERT INTO cwa_ingest_results(timestamp, ingest_path, filename, result, book_id, "
+            "saved_to, detail, uploader_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
+            (timestamp, ingest_path, filename, result, book_id, saved_to, detail, uploader_user_id))
+        self.cur.execute("DELETE FROM cwa_ingest_results WHERE id <= ?;",
+                         (self.cur.lastrowid - self.INGEST_RESULTS_KEPT,))
+        self.con.commit()
+
+
+    def get_ingest_results(self, limit=50, uploader_user_id=None) -> list[dict]:
+        """Newest first; only one person's uploads when an uploader is given."""
+        where, params = "", [limit]
+        if uploader_user_id is not None:
+            where, params = "WHERE uploader_user_id = ? ", [uploader_user_id, limit]
+        columns = ("id", "timestamp", "filename", "result", "book_id", "saved_to", "detail")
+        rows = self.cur.execute(
+            f"SELECT {', '.join(columns)} FROM cwa_ingest_results {where}ORDER BY id DESC LIMIT ?;",
+            params).fetchall()
+        return [dict(zip(columns, row)) for row in rows]
 
 
     def conversion_add_entry(self, filename, original_format, end_format, original_backed_up): # TODO Add end_format - 22.11.2024 - Done?

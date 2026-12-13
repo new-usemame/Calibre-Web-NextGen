@@ -7,6 +7,7 @@
 import atexit
 import collections
 import hashlib
+import filecmp
 import json
 import os
 import re
@@ -25,6 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 import app_paths
+import ingest_results
 from ingest_owned_folders import owning_folder
 from library_copy import copy_file as _copy_file
 import service_user
@@ -425,7 +427,7 @@ def _ensure_processed_books_dirs() -> None:
     try:
         processed_root = str(app_paths.processed_books_dir())
         os.makedirs(processed_root, exist_ok=True)
-        for name in ("converted", "imported", "fixed_originals", "failed", "overwritten"):
+        for name in ("converted", "imported", "fixed_originals", "failed", "overwritten", "not_added"):
             os.makedirs(os.path.join(processed_root, name), exist_ok=True)
     except Exception as e:
         print(f"[ingest-processor] WARN: Could not ensure processed_books directories: {e}", flush=True)
@@ -1244,13 +1246,61 @@ def conversion_failure_guidance(input_format, filename, converter_output=None):
 
 def _fail_not_a_book_input(processor, filepath) -> None:
     """Preserve a ticket/licence and explain why it was not imported."""
-    if processor.backup(filepath, backup_type="failed"):
-        _remove_completed_import_manifest(filepath)
     guidance = conversion_failure_guidance(
         processor.input_format, processor.filename
     )
     if guidance:
         print(f"\n[ingest-processor]: {guidance}\n", flush=True)
+    if not processor.backup(filepath, backup_type="failed"):
+        raise PreserveIngestSourceError(
+            f"{processor.filename} is not a book and no copy could be saved; original retained")
+    _remove_completed_import_manifest(filepath)
+    processor.ingest_result = {
+        "result": ingest_results.FAILED, "detail": guidance,
+        "saved_to": os.path.join(failed_backup_dir(), os.path.basename(filepath)),
+    }
+
+
+def _set_aside_as_failed(processor, reason: str) -> None:
+    """Keep a copy of a file that cannot be imported, or keep the file itself.
+
+    main() deletes the dropped file when this returns, so a copy that could
+    not be made has to stop that (#2802).
+    """
+    if not processor.backup(processor.filepath, backup_type="failed"):
+        raise PreserveIngestSourceError(f"{reason}; no copy could be saved, so the original is retained")
+    processor.ingest_result = {
+        "result": ingest_results.FAILED,
+        "detail": reason,
+        "saved_to": os.path.join(failed_backup_dir(), os.path.basename(processor.filepath)),
+    }
+
+
+def _keep_unconverted_input(processor) -> None:
+    """Copy a file that failed to convert to the failed folder.
+
+    A book is still imported in its own format afterwards. For a ticket or
+    licence this is the end, so the copy is its result.
+    """
+    if is_a_book_format(processor.input_format):
+        processor.backup(processor.filepath, backup_type="failed")
+        return
+    _set_aside_as_failed(processor, f"The {processor.input_format.upper()} file could not be turned into a book")
+    _remove_completed_import_manifest(processor.filepath)
+
+
+def _record_ingest_result(processor) -> None:
+    """Store what became of the file. Runs during cleanup, so it never raises."""
+    result = getattr(processor, "ingest_result", None)
+    # Book sources has its own page for the books it fetched.
+    if not result or getattr(processor, "acquisition_required", False):
+        return
+    try:
+        ingest_results.record(
+            processor.db, processor.filepath, filename=processor.original_filename,
+            uploader_user_id=processor.uploader_user_id, **result)
+    except AttributeError as error:
+        print(f"[ingest-processor] WARN: could not record the result: {error}", flush=True)
 
 
 def _remove_completed_import_manifest(filepath) -> None:
@@ -1266,6 +1316,9 @@ def _remove_completed_import_manifest(filepath) -> None:
 
 
 class NewBookProcessor:
+    # What became of the file, for the record main() writes. None until known.
+    ingest_result: dict | None = None
+
     def __init__(self, filepath: str):
         def _normalize_format(value: str) -> str:
             if value is None:
@@ -1745,7 +1798,7 @@ class NewBookProcessor:
                 "imported_sha256": outcome.imported_sha256,
                 "book_ids": list(outcome.book_ids), "disposition": outcome.disposition}
 
-    def record_original_filename(self) -> None:
+    def record_original_filename(self, added: bool = True) -> None:
         """Persist the as-imported filename for every book id this add
         produced (fork #346) — the one stable reference for recognizing
         misidentified auto-matches after ingest renames the file.
@@ -1771,7 +1824,9 @@ class NewBookProcessor:
         try:
             with sqlite3.connect(get_app_db_path(), timeout=30) as con:
                 for bid in book_ids:
-                    if getattr(self, 'original_filename', None):
+                    # A file the library turned away did not create this book,
+                    # but its uploader still gets to see the copy that was kept.
+                    if added and getattr(self, 'original_filename', None):
                         con.execute(
                             "INSERT INTO book_original_filename "
                             "(book_id, filename, created_at) "
@@ -1824,6 +1879,35 @@ class NewBookProcessor:
             print(f"[ingest-processor] INFO: Tagged {book_ids} with the uploader's tag.", flush=True)
         except Exception as e:
             print(f"[ingest-processor] WARN: Could not tag {book_ids} with the uploader's tag: {e}", flush=True)
+
+    def _report_not_added(self, result: str, book_ids: list[int], reason: str) -> None:
+        """Say plainly that the library did not take this file, and where a copy is."""
+        saved_to = None
+        if self.cwa_settings.get("auto_backup_imports"):
+            # Named after the file people dropped. An earlier one of the same
+            # name may be a different edition, so it is not overwritten.
+            folder = backup_destinations.get("not_added") or str(app_paths.processed_books_dir() / "not_added")
+            presented = Path(self._presented_name(self.filepath))
+            target = Path(folder) / presented.name
+            number = 2
+            while target.exists() and not filecmp.cmp(self.filepath, target, shallow=False):
+                target = Path(folder) / f"{presented.stem} ({number}){presented.suffix}"
+                number += 1
+            try:
+                os.makedirs(folder, exist_ok=True)
+                if not target.exists():
+                    _copy_file(self.filepath, target)
+                saved_to = str(target)
+            except OSError as error:
+                raise PreserveIngestSourceError(
+                    f"{self.filename} was not added ({reason}) and no copy could be saved, "
+                    f"so the original is retained: {error}") from error
+        self.ingest_result = {
+            "result": result, "book_id": book_ids[-1] if book_ids else None, "saved_to": saved_to,
+        }
+        kept = f"A copy is in {saved_to}." if saved_to else "No copy was kept, because import backups are off."
+        print(f"[ingest-processor] NOT ADDED: {self._presented_name(self.filepath)}: {reason}. {kept}",
+              flush=True)
 
     def backup(self, input_file, backup_type):
         output_path = None
@@ -1904,6 +1988,11 @@ class NewBookProcessor:
             if acquisition:
                 raise PreserveIngestSourceError("ACSM fulfillment failed; acquisition original retained")
             _remove_completed_import_manifest(str(ticket))
+            self.ingest_result = {
+                "result": ingest_results.FAILED,
+                "detail": guidance or "The ACSM ticket could not be turned into a book",
+                "saved_to": os.path.join(failed_backup_dir(), ticket.name),
+            }
             return
 
         import_path = str(fulfilled)
@@ -1923,7 +2012,8 @@ class NewBookProcessor:
             finally:
                 self.filepath, self.input_format = old_path, old_format
         self.add_book_to_library(import_path, identity_path=str(ticket))
-        if not self.last_added_book_ids:
+        kept_existing = (self.ingest_result or {}).get("result") == ingest_results.KEPT_EXISTING
+        if not self.last_added_book_ids and not kept_existing:
             print(f"[ingest-processor] Fulfilled ACSM import incomplete; book retained at {fulfilled}", flush=True)
             raise PreserveIngestSourceError("Fulfilled ACSM book import incomplete; original and fulfilled book retained")
         shutil.rmtree(destination, ignore_errors=True)
@@ -2032,8 +2122,7 @@ class NewBookProcessor:
                                                    converter_output=getattr(e, 'output', None))
             if guidance:
                 print(f"\n[ingest-processor]: {guidance}\n", flush=True)
-            if self.backup(self.filepath, backup_type="failed") and not is_a_book_format(self.input_format):
-                _remove_completed_import_manifest(self.filepath)
+            _keep_unconverted_input(self)
             return False, ""
 
         except subprocess.TimeoutExpired:
@@ -2046,16 +2135,14 @@ class NewBookProcessor:
                   f"the wait for the file to finish copying in, so a slow copy leaves less time to convert.\n"
                   f"A large or image-heavy book can legitimately need longer — raise 'Ingest Timeout' in CWA Settings "
                   f"to allow more time.", flush=True)
-            if self.backup(self.filepath, backup_type="failed") and not is_a_book_format(self.input_format):
-                _remove_completed_import_manifest(self.filepath)
+            _keep_unconverted_input(self)
             return False, ""
 
         except OSError as e:
             # ebook-convert missing or not executable. Still a conversion
             # failure, so it must not fall through as an unhandled exception.
             print(f"\n[ingest-processor]: CON_ERROR: could not run the converter for {self.filename}: {e}", flush=True)
-            if self.backup(self.filepath, backup_type="failed") and not is_a_book_format(self.input_format):
-                _remove_completed_import_manifest(self.filepath)
+            _keep_unconverted_input(self)
             return False, ""
 
 
@@ -2067,11 +2154,7 @@ class NewBookProcessor:
         input the failed folder never held the file the user actually dropped
         in, which is the one they would retry (#1094).
         """
-        if (
-            self.backup(self.filepath, backup_type="failed")
-            and not is_a_book_format(self.input_format)
-        ):
-            _remove_completed_import_manifest(self.filepath)
+        _keep_unconverted_input(self)
         if converted_filepath and str(converted_filepath) != str(self.filepath):
             self.backup(str(converted_filepath), backup_type="failed")
 
@@ -2510,6 +2593,10 @@ class NewBookProcessor:
     def _quarantine_or_preserve_source(self, staged_path: Path, reason: str) -> bool:
         print(f"[ingest-processor] ERROR: {reason}", flush=True)
         if self.backup(str(staged_path), backup_type="failed"):
+            self.ingest_result = {
+                "result": ingest_results.FAILED, "detail": reason,
+                "saved_to": os.path.join(failed_backup_dir(), staged_path.name),
+            }
             return False
         raise PreserveIngestSourceError(
             f"quarantine failed; source retained for operator recovery: {self.filepath}"
@@ -2661,6 +2748,7 @@ class NewBookProcessor:
             except OSError as e:
                 if e.errno == 36: # Filename too long
                     print(f"[ingest-processor] Skipping file due to OS path length error: {book_path}", flush=True)
+                    _set_aside_as_failed(self, "The file name is too long for this system")
                     return
                 else:
                     print(f"[ingest-processor] An error occurred while checking the fixed EPUB path on {book_path}:\n{e}", flush=True)
@@ -2670,7 +2758,7 @@ class NewBookProcessor:
         source_path = Path(book_path)
         if not source_path.exists() or source_path.stat().st_size == 0:
             print(f"[ingest-processor] ERROR: Import file is missing or empty, skipping: {book_path}", flush=True)
-            self.backup(self.filepath, backup_type="failed") # Backup original file
+            _set_aside_as_failed(self, "The file to import is missing or empty")
             return
 
         # Stage file for import
@@ -2694,7 +2782,7 @@ class NewBookProcessor:
                 _copy_file(source_path, staged_path)
         except Exception as e:
             print(f"[ingest-processor] ERROR: Failed to stage file for import: {e}", flush=True)
-            self.backup(self.filepath, backup_type="failed")
+            _set_aside_as_failed(self, f"The file could not be copied for import: {e}")
             return
 
         staged_identity_path = staged_path
@@ -2710,9 +2798,9 @@ class NewBookProcessor:
                 _copy_file(identity_source_path, staged_identity_path)
             except Exception as e:
                 print(f"[ingest-processor] ERROR: Failed to stage source identity: {e}", flush=True)
-                self.backup(self.filepath, backup_type="failed")
                 if staged_path.exists():
                     os.remove(staged_path)
+                _set_aside_as_failed(self, f"The file could not be copied for import: {e}")
                 return
 
         if getattr(self, "is_comic_flatten_comicinfo", False) and comic is not None and staged_path.suffix.lower() == ".cbz":
@@ -2742,10 +2830,15 @@ class NewBookProcessor:
                 if folder_label_data is None:
                     if acquisition:
                         self._finish_acquisition(prior_acquisition)
-                    print(
-                        f"[ingest-processor] Content already imported; skipping duplicate add: {staged_path.name}",
-                        flush=True,
-                    )
+                        print(
+                            f"[ingest-processor] Content already imported; skipping duplicate add: {staged_path.name}",
+                            flush=True,
+                        )
+                        return
+                    self.record_original_filename()
+                    self._report_not_added(
+                        ingest_results.ALREADY_IMPORTED, already_imported_ids,
+                        f"this exact file was already imported, as book {already_imported_ids[-1]}")
                     return
                 # A known duplicate only needs a narrow metadata update. Do
                 # not run overwrite inspection or format recovery for it:
@@ -2771,6 +2864,11 @@ class NewBookProcessor:
                     f"[ingest-processor] Applied folder labels to already imported book: {staged_path.name}",
                     flush=True,
                 )
+                if not acquisition:
+                    self.record_original_filename()
+                    self._report_not_added(
+                        ingest_results.ALREADY_IMPORTED, self.last_added_book_ids,
+                        f"this exact file was already imported, as book {self.last_added_book_id}")
                 return
 
             if text:
@@ -2957,6 +3055,26 @@ class NewBookProcessor:
                     f"[ingest-processor] Concurrent import already committed; skipping duplicate add: {staged_path.name}",
                     flush=True,
                 )
+                if not acquisition:
+                    self.record_original_filename()
+                return
+
+            if transaction_result.get("status") == "kept_existing":
+                # Nothing in the library changed: the book that was already
+                # there gets no import entry, metadata fetch, e-mail or new
+                # "date added", and the file's other format is not attached.
+                kept_ids = [int(value) for value in transaction_result.get("book_ids", [])]
+                self.last_added_book_ids = kept_ids
+                self.last_added_book_id = kept_ids[-1] if kept_ids else None
+                self.record_original_filename(added=False)
+                self.last_added_book_ids, self.last_added_book_id = [], None
+                if folder_label_data is not None:
+                    mark_ingest_batch_dirty()
+                self._report_not_added(
+                    ingest_results.KEPT_EXISTING, kept_ids,
+                    f"the library already has this book (book "
+                    f"{', '.join(map(str, kept_ids))}), and duplicates are set to "
+                    f"\"{self.cwa_settings.get('auto_ingest_automerge')}\"")
                 return
 
             imported_ids = [int(value) for value in transaction_result.get("book_ids", [])]
@@ -3105,13 +3223,13 @@ class NewBookProcessor:
         source_path = Path(book_path)
         if not source_path.exists() or source_path.stat().st_size == 0:
             print(f"[ingest-processor] ERROR: Source file for add_format is missing or empty, skipping: {book_path}", flush=True)
-            self.backup(self.filepath, backup_type="failed") # Backup original file
+            _set_aside_as_failed(self, "The file to add is missing or empty")
             return
 
         # Validate that the book exists before attempting to add format
         if not self._validate_book_exists(book_id):
             print(f"[ingest-processor] ERROR: Book ID {book_id} not found in library, cannot add format: {os.path.basename(book_path)}", flush=True)
-            self.backup(self.filepath, backup_type="failed")
+            _set_aside_as_failed(self, f"Book {book_id} is not in the library")
             return
 
         # Stage file for import
@@ -3120,7 +3238,7 @@ class NewBookProcessor:
             _copy_file(source_path, staged_path)
         except Exception as e:
             print(f"[ingest-processor] ERROR: Failed to stage file for add_format: {e}", flush=True)
-            self.backup(self.filepath, backup_type="failed")
+            _set_aside_as_failed(self, f"The file could not be copied for import: {e}")
             return
 
         try:
@@ -3612,15 +3730,17 @@ def main(filepath=None):
                         if nbp._validate_book_exists(book_id):
                             if is_a_book_format(nbp.input_format):
                                 nbp.add_format_to_book(book_id, filepath)
-                                success = True
+                                success = getattr(nbp, "ingest_result", None) is None
+                                if success:
+                                    nbp.ingest_result = {"result": ingest_results.FORMAT_ADDED, "book_id": book_id}
                             else:
                                 _fail_not_a_book_input(nbp, filepath)
                         else:
                             print(f"[ingest-processor] ERROR: Book ID {book_id} not found in library for {os.path.basename(filepath)}", flush=True)
-                            nbp.backup(filepath, backup_type="failed")
+                            _set_aside_as_failed(nbp, f"Book {book_id} is not in the library")
                     else:
                         print(f"[ingest-processor] ERROR: Invalid book_id in manifest for {os.path.basename(filepath)}", flush=True)
-                        nbp.backup(filepath, backup_type="failed")
+                        _set_aside_as_failed(nbp, "The upload does not say which book it belongs to")
                     
                     # Cleanup manifest: delete on success, preserve on failure for debugging
                     try:
@@ -3746,6 +3866,11 @@ def main(filepath=None):
                     print(f"\n[ingest-processor]: {nbp.filename} could not be converted to {nbp.target_format}, importing the original {nbp.input_format} instead so the book still lands in your library...", flush=True)
                     print(f"[ingest-processor]: The file that failed to convert was also copied to {failed_backup_dir()} if you want to retry it by hand.", flush=True)
                     nbp.add_book_to_library(filepath)
+                    if getattr(nbp, "ingest_result", None) is None and getattr(nbp, "last_added_book_ids", None):
+                        nbp.ingest_result = {
+                            "result": ingest_results.IMPORTED_UNCONVERTED, "book_id": nbp.last_added_book_ids[-1],
+                            "saved_to": os.path.join(failed_backup_dir(), os.path.basename(nbp.filepath)),
+                        }
 
             elif nbp.can_convert and not nbp.auto_convert_on: # Books not in target format but Auto-Converter is off so files are imported anyway
                 if is_a_book_format(nbp.input_format):
@@ -3756,19 +3881,26 @@ def main(filepath=None):
             else:
                 if is_a_book_format(nbp.input_format):
                     print(f"[ingest-processor]: Cannot convert {nbp.filepath}. {nbp.input_format} is currently unsupported / is not a known ebook format.", flush=True)
+                    _set_aside_as_failed(nbp, f"{nbp.input_format.upper()} files are not supported")
                 else:
                     _fail_not_a_book_input(nbp, filepath)
 
         if getattr(nbp, "acquisition_required", False) and not getattr(nbp, "acquisition_acknowledged", False):
             raise RetryIngestSourceError("Acquisition import incomplete; original retained")
+        if getattr(nbp, "ingest_result", None) is None and getattr(nbp, "last_added_book_ids", None):
+            nbp.ingest_result = {"result": ingest_results.IMPORTED, "book_id": nbp.last_added_book_ids[-1]}
         return 0
 
     except PreserveIngestSourceError as error:
         skip_delete = True
+        if nbp:
+            nbp.ingest_result = {"result": ingest_results.RETAINED, "detail": error}
         print(f"[ingest-processor] TERMINAL: {error}", flush=True)
         return 3
     except RetryIngestSourceError as error:
         skip_delete = True
+        if nbp:
+            nbp.ingest_result = {"result": ingest_results.RETRYING, "detail": error}
         print(f"[ingest-processor] RETRY: {error}", flush=True)
         return 1
     except (LibraryBusyError, TimeoutError, PermissionError) as error:
@@ -3777,6 +3909,8 @@ def main(filepath=None):
         return 2
     except Exception as e:
         skip_delete = True
+        if nbp:
+            nbp.ingest_result = {"result": ingest_results.RETRYING, "detail": e}
         print(f"[ingest-processor] Unexpected error during processing: {e}", flush=True)
         raise
     finally:
@@ -3786,6 +3920,8 @@ def main(filepath=None):
                 nbp.set_library_permissions()
             except Exception as e:
                 print(f"[ingest-processor] Error setting library permissions during cleanup: {e}", flush=True)
+
+            _record_ingest_result(nbp)
 
             try:
                 if getattr(nbp, "acquisition_required", False):
@@ -3802,6 +3938,9 @@ def main(filepath=None):
                     print(f"[ingest-processor] Skipping delete for ignored/temporary file: {nbp.filename}", flush=True)
                 else:
                     nbp.delete_current_file()
+                    if not os.path.exists(nbp.filepath):
+                        # An upload's sidecar is of no use without its file.
+                        _remove_completed_import_manifest(nbp.filepath)
             except Exception as e:
                 print(f"[ingest-processor] Error deleting current file during cleanup: {e}", flush=True)
 

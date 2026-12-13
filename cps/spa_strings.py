@@ -2680,6 +2680,10 @@ _('Search or filter values...')
 _('e.g. Category.SubCategory.Item')
 _("{done} of {total} imported")
 _("No new books have appeared for a while; {count} not imported yet.")
+_("See what happened to each file")
+_("Recent imports")
+_("Files that are uploaded or put in the ingest folder will be listed here.")
+_("Copy:")
 
 # Devices connected over USB (WebUSB, today a Kindle): send, 'already on device', sidebar entry, device page, eject.
 _("Already on device")

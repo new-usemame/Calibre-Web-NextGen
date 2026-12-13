@@ -134,6 +134,7 @@ export function Upload() {
           {result.queued.length > 0 && (
             <div className={styles.afterActions}>
               <Link href="/"><Button variant="ghost">{t('Back to library')}</Button></Link>
+              <Link href="/tasks"><Button variant="ghost">{t('See what happened to each file')}</Button></Link>
             </div>
           )}
         </>}

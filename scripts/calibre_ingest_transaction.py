@@ -620,8 +620,7 @@ def add_with_automerge(cache, metadata, extension, path, automerge, digest):
                 updated_ids.add(book_id)
             elif automerge == "new_record":
                 needs_add = True
-            # ``ignore`` deliberately changes no format. The marker is still
-            # attached below so a crash/retry cannot repeat side effects.
+            # ``ignore`` deliberately changes no format.
         if needs_add:
             add_book()
     elif automerge == "disabled" and identical:
@@ -631,12 +630,15 @@ def add_with_automerge(cache, metadata, extension, path, automerge, digest):
     else:
         add_book()
 
-    marker_targets = added_ids | updated_ids
-    if not marker_targets:
-        marker_targets = identical
-    attach_marker(cache, marker_targets, digest)
-    cache.dump_metadata(book_ids=marker_targets)
-    return added_ids, updated_ids, marker_targets
+    marked = added_ids | updated_ids
+    if not marked:
+        # The library kept its own copy and this file is in no book, so it must
+        # not be marked as imported: that would also turn it away after the
+        # duplicate setting is changed (#2802).
+        return added_ids, updated_ids, identical
+    attach_marker(cache, marked, digest)
+    cache.dump_metadata(book_ids=marked)
+    return added_ids, updated_ids, marked
 
 
 
@@ -882,7 +884,7 @@ def run(args):
                         cache, metadata, extension, imported_path, args.automerge, source_digest
                     )
                     result = {
-                        "status": "imported",
+                        "status": "imported" if added or updated else "kept_existing",
                         "added_ids": sorted(added),
                         "updated_ids": sorted(updated),
                         "book_ids": sorted(marked),

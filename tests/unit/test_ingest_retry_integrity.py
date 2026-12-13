@@ -78,9 +78,9 @@ def test_calibre_helper_rechecks_and_marks_inside_one_transaction():
     transaction = source.index("with cache.write_lock, cache.backend.conn:")
     recheck = source.index("existing = marker_book_ids(cache, source_digest)", transaction)
     add = source.index("add_with_automerge(", recheck)
-    marker = source.index("attach_marker(cache, marker_targets, digest)")
+    marker = source.index("attach_marker(cache, marked, digest)")
     assert transaction < recheck < add
-    assert marker < source.index("cache.dump_metadata(book_ids=marker_targets)")
+    assert marker < source.index("cache.dump_metadata(book_ids=marked)")
     assert "MARKER_PREFIX = \"cwng_ingest_sha256_\"" in source
 
 

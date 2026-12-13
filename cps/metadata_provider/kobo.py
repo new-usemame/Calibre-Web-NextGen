@@ -377,6 +377,8 @@ class Kobo(Metadata):
 
         # 1) Prefer data from Next.js __NEXT_DATA__ first
         data = self._parse_next_data_detail(soup, url, next_data)
+        if next_data is None:
+            data.update(self._parse_app_stream_detail(soup, self._extract_kobo_id_from_url(url)))
         # 2) Then augment with DOM fallbacks
         # Basic meta/OG fallbacks (image, short description, etc.)
         meta_data = self._parse_meta_fallbacks(soup)
@@ -467,7 +469,10 @@ class Kobo(Metadata):
         match.series = series
         match.series_index = series_index
         match.identifiers = identifiers
-        match.tags = []
+        # The page header lists every store category, so read only the book's own.
+        match.tags = self.category_tags(
+            chip.get_text(" ", strip=True)
+            for chip in soup.select("[data-testid='categories-item-details'] a"))
 
         # If there is no synopsis, treat as not-a-book and skip
         if not match.description:
@@ -1158,6 +1163,87 @@ class Kobo(Metadata):
             return json.loads(t)
         except Exception:
             return None
+
+    _STREAM_PUSH_RE = re.compile(r"^\s*self\.__next_f\.push\((\[.*\])\)\s*;?\s*$", re.S)
+    _STREAM_ROW_RE = re.compile(rb"\n*([0-9a-f]+):(?:T([0-9a-f]+),)?")
+
+    def _app_stream_rows(self, soup: BS) -> Dict[str, Any]:
+        """The rows of the page's app data, by ID.
+
+        Kobo's book pages no longer carry __NEXT_DATA__. They push the same data
+        as a text stream in pieces (React's server component format): a row is
+        "<id>:<json>" up to a newline, or "<id>:T<length>,<text>" with the length
+        in hexadecimal bytes.
+        """
+        pieces = []
+        for script in soup.find_all("script"):
+            push = self._STREAM_PUSH_RE.match(script.get_text() or "")
+            if not push:
+                continue
+            try:
+                args = json.loads(push.group(1))
+            except ValueError:
+                continue
+            if len(args) == 2 and args[0] == 1 and isinstance(args[1], str):
+                pieces.append(args[1])
+        stream = "".join(pieces).encode("utf-8", "surrogatepass")
+        rows: Dict[str, Any] = {}
+        at = 0
+        while at < len(stream):
+            row = self._STREAM_ROW_RE.match(stream, at)
+            newline = stream.find(b"\n", row.end() if row else at)
+            end = newline if newline >= 0 else len(stream)
+            if row and row.group(2):
+                end = row.end() + int(row.group(2), 16)
+                rows[row.group(1).decode()] = stream[row.end():end].decode("utf-8", "replace")
+                at = end
+                continue
+            if row:
+                try:
+                    rows[row.group(1).decode()] = json.loads(stream[row.end():end])
+                except ValueError:
+                    pass  # a module reference or similar, not data
+            at = end + 1
+        return rows
+
+    def _parse_app_stream_detail(self, soup: BS, slug: str) -> Dict[str, Any]:
+        """This book's record from the page's app data, or {} when there is none."""
+        rows = self._app_stream_rows(soup)
+        book = None
+        nodes = list(rows.values())
+        while nodes and book is None:
+            node = nodes.pop()
+            if isinstance(node, dict):
+                # Other books on the page (the series, recommendations) have other slugs.
+                if node.get("slug") == slug and "isbn" in node:
+                    book = node
+                nodes.extend(node.values())
+            elif isinstance(node, list):
+                nodes.extend(node)
+        if book is None:
+            return {}
+
+        def text(value: Any) -> str:
+            # A long text is its own row, and the record holds "$<row id>".
+            if isinstance(value, str) and value.startswith("$"):
+                value = rows.get(value[1:])
+            return value if isinstance(value, str) else ""
+
+        def part(key: str) -> Dict[str, Any]:
+            value = book.get(key)
+            return value if isinstance(value, dict) else {}
+
+        cover = text(part("image").get("imageUrl"))
+        found = {
+            "description": self._clean_description(BS(text(book.get("description")), "lxml").get_text().strip()),
+            "image": "https:" + cover if cover.startswith("//") else cover,
+            "publishedDate": self._normalize_date(text(book.get("publicationDate"))),
+            "language": text(book.get("languageCode")).lower(),
+            "series": text(part("series").get("name")).strip(),
+            "series_index": self._parse_series_index(part("series").get("number") or 0),
+            "isbn": self._validate_isbn(str(book.get("isbn") or "")),
+        }
+        return {key: value for key, value in found.items() if value}
 
     def _find_series_scope(self, soup: BS) -> Optional[Tag]:
         """Find a DOM scope near the main title to avoid picking series data from widgets."""

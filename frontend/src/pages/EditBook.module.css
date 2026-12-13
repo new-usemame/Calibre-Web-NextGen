@@ -286,6 +286,9 @@
 .applyRow input { accent-color: var(--accent); }
 .applyLabel { color: var(--text); font-weight: 500; }
 .applyPreview { color: var(--text-muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tagMode { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); padding: 0 2px 4px 26px; font-size: var(--fs-sm); color: var(--text); }
+.tagMode label { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 4px 0; cursor: pointer; }
+.tagMode input { accent-color: var(--accent); }
 .applyActions { display: flex; justify-content: flex-end; margin-top: var(--sp-2); }
 
 /* Identifiers table (fork #580) */

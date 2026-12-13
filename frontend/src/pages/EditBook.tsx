@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId, cloneElement, isValidElement, type ReactElement } from 'react';
+import { Fragment, useState, useEffect, useRef, useId, cloneElement, isValidElement, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ChevronLeft, Save, Trash2, Image as ImageIcon, Sparkles, Search, Plus, X, MoreHorizontal } from 'lucide-react';
@@ -19,6 +19,7 @@ import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
 import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import { mergeTags } from '../lib/mergeTags';
 import {
   customValuesForForm, isMultilineCustomColumn,
 } from '../lib/customColumnMultiline';
@@ -216,17 +217,18 @@ export function EditBook({ id }: { id: string }) {
   // carries values, and the datatype decides which control to render.
   const customColumns = meta?.custom_columns ?? [];
 
-  // Apply only the user-selected fields of an online result into the form. Cover
+  // Apply only the user-selected fields of an online result into the form. Tags
+  // join the book's own unless the user chose to replace them (#3132). Cover
   // is applied as a side effect (it isn't a form field). Identifiers merge by
   // type (result overrides same-type rows, keeps the rest).
-  const applySelected = (r: MetaResult, sel: Set<ApplyKey>) => {
+  const applySelected = (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => {
     setApplied(true);
     setForm((f) => {
       if (!f) return f;
       const next = { ...f };
       if (sel.has('title') && r.title) next.title = r.title;
       if (sel.has('authors') && r.authors?.length) next.authors = formatAuthors(r.authors);
-      if (sel.has('tags') && r.tags?.length) next.tags = r.tags.join(', ');
+      if (sel.has('tags') && r.tags?.length) next.tags = mergeTags(replaceTags ? '' : f.tags, r.tags);
       if (sel.has('publisher') && r.publisher) next.publishers = r.publisher;
       if (sel.has('pubdate')) {
         const date = normalizePublicationDate(r.publishedDate);
@@ -521,7 +523,7 @@ function ReviewBar({ queue, id, title, canSave, busy, applied, problem, onSkip, 
  *  legacy /metadata/search endpoint (per-user provider toggles live there). */
 function MetadataFetch({ defaultQuery, known, review, onApply }:
   { defaultQuery: string; known: KnownBook; review?: { id: string; next?: number };
-    onApply: (r: MetaResult, sel: Set<ApplyKey>) => void }) {
+    onApply: (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => void }) {
   const t = useT();
   const search = useMetadataSearch();
   const searchBook = useBookSearch();
@@ -714,7 +716,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
  *  pick a specific edition — each carries its own `hardcover-edition`/ISBN
  *  identifiers, which Hardcover progress-sync needs. */
 function ResultRow({ r, onApply, onEditions }:
-  { r: MetaResult; onApply: (r: MetaResult, sel: Set<ApplyKey>) => void; onEditions?: (hardcoverId: string) => void }) {
+  { r: MetaResult; onApply: (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => void; onEditions?: (hardcoverId: string) => void }) {
   const t = useT();
   const fields = APPLY_FIELDS.filter((f) => f.has(r));
   const [showDetails, setShowDetails] = useState(false);
@@ -726,12 +728,15 @@ function ResultRow({ r, onApply, onEditions }:
   const editionMeta = [r.format, r.publisher, r.publishedDate].filter(Boolean).join(' · ');
   const [expanded, setExpanded] = useState(false);
   const [sel, setSel] = useState<Set<ApplyKey>>(() => new Set(fields.map((f) => f.key)));
+  const [replaceTags, setReplaceTags] = useState(false);
+  const tagModeName = useId();
 
   // Results are keyed by index, so a new search reuses this instance rather than
   // remounting — reset the checklist (and collapse) whenever the result changes,
   // or a prior result's selection would leak onto a different book.
   useEffect(() => {
     setSel(new Set(APPLY_FIELDS.filter((f) => f.has(r)).map((f) => f.key)));
+    setReplaceTags(false);
     setExpanded(false);
     setShowDetails(false);
   }, [r]);
@@ -771,15 +776,29 @@ function ResultRow({ r, onApply, onEditions }:
       {expanded && (
         <div className={styles.applyPanel}>
           {fields.map((f) => (
-            <label key={f.key} className={styles.applyRow}>
-              <input type="checkbox" checked={sel.has(f.key)} onChange={() => toggle(f.key)} />
-              <span className={styles.applyLabel}>{t(f.label)}</span>
-              <span className={styles.applyPreview}>{f.key === 'cover' ? t('(replace cover)') : f.preview(r)}</span>
-            </label>
+            <Fragment key={f.key}>
+              <label className={styles.applyRow}>
+                <input type="checkbox" checked={sel.has(f.key)} onChange={() => toggle(f.key)} />
+                <span className={styles.applyLabel}>{t(f.label)}</span>
+                <span className={styles.applyPreview}>{f.key === 'cover' ? t('(replace cover)') : f.preview(r)}</span>
+              </label>
+              {f.key === 'tags' && sel.has('tags') && (
+                <div className={styles.tagMode} role="radiogroup" aria-label={t('Tags')}>
+                  <label>
+                    <input type="radio" name={tagModeName} checked={!replaceTags} onChange={() => setReplaceTags(false)} />
+                    {t('Add to existing')}
+                  </label>
+                  <label>
+                    <input type="radio" name={tagModeName} checked={replaceTags} onChange={() => setReplaceTags(true)} />
+                    {t('Replace existing')}
+                  </label>
+                </div>
+              )}
+            </Fragment>
           ))}
           <div className={styles.applyActions}>
             <Button type="button" disabled={sel.size === 0}
-              onClick={() => { onApply(r, sel); setExpanded(false); }}>
+              onClick={() => { onApply(r, sel, replaceTags); setExpanded(false); }}>
               {t('Apply selected')}
             </Button>
           </div>

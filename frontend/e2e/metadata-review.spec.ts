@@ -95,3 +95,26 @@ test('Back returns to the book before, a reload keeps the place, and Stop leaves
   await expect(page.getByTestId('catalog-page')).toBeVisible();
   expect(saves).toEqual([]);
 });
+
+/* #3132: a result's tags used to wipe the book's own. */
+test('fetched tags join the tags already there, and can replace them instead', async ({ page }) => {
+  await page.route('**/metadata/search', (route) => route.fulfill({ json: {
+    results: [{ title: 'Found', authors: ['Somebody'], tags: ['music', 'Harmonicas'], source: { id: 'kobo' } }],
+    providers: [{ id: 'kobo', name: 'Kobo', status: 'ok', count: 1, message: '' }],
+  } }));
+  const { items } = await (await page.request.get('/api/v1/books?per_page=1')).json() as { items: { id: number }[] };
+  await page.goto(`/app/book/${items[0].id}/edit`);
+  const tags = page.getByRole('combobox', { name: 'Tags (comma separated)' });
+  await tags.fill('To read, Music');
+  await page.getByRole('button', { name: 'Fetch metadata from web' }).click();
+  await page.getByRole('textbox', { name: 'Search for metadata' }).press('Enter');
+
+  await page.getByRole('button', { name: 'Choose fields' }).click();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(tags).toHaveValue('To read, Music, Harmonicas');
+
+  await page.getByRole('button', { name: 'Choose fields' }).click();
+  await page.getByRole('radio', { name: 'Replace existing' }).check();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(tags).toHaveValue('music, Harmonicas');
+});

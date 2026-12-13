@@ -441,3 +441,55 @@ def test_a_kobo_span_at_the_headerless_percentage_is_not_replaced(monkeypatch, n
     _download(monkeypatch, sw)
 
     assert _shared_bookmark(sw).location_value == own
+
+
+@pytest.mark.parametrize("first", ["headerless", "plugin", "kobo"])
+def test_another_report_at_the_same_percentage_does_not_lend_its_paragraph(
+        monkeypatch, no_kepub, first):
+    """A bookmark keeps its first report at a percentage; the KOSync row takes
+    the last one. Only the report that wrote the bookmark may be converted."""
+    sw = no_kepub
+    rows = span_rows()
+    if first == "kobo":
+        sw.put(sw.checked, None, None, 40, after_now(-60))
+    else:
+        sw.push(rows[5]["xpointer"], 40, **(APP if first == "headerless" else {}))
+    before = _shared_bookmark(sw)
+    clocks = before.last_modified, before.server_modified_at
+    sw.push(rows[300]["xpointer"], 40, **dict(APP, raw_id="another-app"))
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.progress_percent, after.location_value) == (40, None)
+    assert (after.last_modified, after.server_modified_at) == clocks
+
+
+def test_a_plugin_report_made_while_sharing_was_off_is_not_taken_for_an_app(
+        monkeypatch, no_kepub):
+    sw = no_kepub
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "0")
+    sw.push(span_rows()[300]["xpointer"], 40)
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
+    sw.share(sw.koreader_device, False)
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).location_value is None
+
+
+def test_a_plugin_report_with_a_wrong_clock_is_still_converted(monkeypatch, no_kepub):
+    """A clock far ahead is ignored, so the report has only its receipt."""
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40, client_at=after_now(600))
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])

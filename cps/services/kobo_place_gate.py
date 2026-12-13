@@ -577,38 +577,37 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     # that retained the older locator origin flag. Older builds could stamp
     # different receipts for one report. Those cannot distinguish an old
     # shared place from a newer Kobo write whose KOSync mirror failed.
-    # A KOSync app without our device header (#2783, KOReader's built-in sync)
-    # has no client clock, and its bookmark gets a receipt of its own. The
-    # exact percentage links those two, since a later place changes one of them.
     winner_query = select(KOSyncProgress.device_id, KOSyncProgress.progress,
-                          KOSyncProgress.client_modified_at, KOSyncProgress.timestamp).where(
+                          KOSyncProgress.client_modified_at).where(
         KOSyncProgress.user_id == device.user_id,
         KOSyncProgress.document == str(book_id),
-        or_(and_(shared.shared_from_koreader,
-                 KOSyncProgress.timestamp == shared.server_modified_at),
-            and_(KOSyncProgress.client_modified_at.is_(None),
-                 KOSyncProgress.percentage == shared.progress_percent)),
+        KOSyncProgress.timestamp == shared.server_modified_at,
     )
     winner = session.execute(winner_query).one_or_none()
     if winner is None:
-        return False
-    headerless = winner.client_modified_at is None
-    if not headerless and (
-            effective_clock(winner.client_modified_at, shared.server_modified_at) != shared.last_modified):
         return False
     source = find_koreader_device(user_id=device.user_id, device_id=winner.device_id, session=session)
     if source is None:
         return False
     journal = ub.DeviceReadingPosition
+    origins = []
+    if (shared.shared_from_koreader and effective_clock(
+            winner.client_modified_at, shared.server_modified_at) == shared.last_modified):
+        origins.append(and_(ub.Device.share_place.is_(True),
+                            journal.server_modified_at == shared.server_modified_at,
+                            journal.client_modified_at == winner.client_modified_at))
+    if winner.client_modified_at is None:
+        # An app without our device header (#2783, KOReader's built-in sync)
+        # has no share box: its place is always shared. Its journal row keeps
+        # the receipt as the observation clock.
+        origins.append(journal.client_modified_at == shared.server_modified_at)
+    if not origins:
+        return False
     observation = (
         select(journal.location_source)
         .join(ub.Device, journal.device_id == ub.Device.id)
         .where(ub.Device.id == source.id, ub.Device.user_id == device.user_id,
-               # A headerless app always shares its place, whatever its box says.
-               *((journal.client_modified_at == winner.timestamp,) if headerless else (
-                   ub.Device.active.is_(True), ub.Device.share_place.is_(True),
-                   journal.server_modified_at == shared.server_modified_at,
-                   journal.client_modified_at == winner.client_modified_at)),
+               ub.Device.active.is_(True), or_(*origins),
                journal.book_id == int(book_id),
                journal.progress_percent == shared.progress_percent,
                journal.location_type == KOREADER_LOCATION_TYPE,

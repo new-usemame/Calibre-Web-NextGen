@@ -212,9 +212,15 @@ def advance_kobo_bookmark(
     equal_accepts=False,
     preserve_clock_when_missing=False,
     block_lower_at_or_below=None,
+    received_at=None,
     session=None,
 ):
-    """Apply the shared SQL arbiter to the resolved Kobo bookmark carrier."""
+    """Apply the shared SQL arbiter to the resolved Kobo bookmark carrier.
+
+    ``received_at`` is the receipt of the report being mirrored. It links an
+    accepted place to the KOSync row that supplied it, which a later download
+    needs to convert that report (``convert_waiting_koreader_place``).
+    """
     s = session if session is not None else ub.session
     if getattr(bookmark, "id", None) is None:
         s.flush()
@@ -229,6 +235,8 @@ def advance_kobo_bookmark(
             if write_clock is not None else ub.KoboBookmark.last_modified
         ),
     }
+    if received_at is not None:
+        values["server_modified_at"] = received_at
     if content_source_supplied:
         values["content_source_progress_percent"] = content_source_progress_percent
     if location_supplied:

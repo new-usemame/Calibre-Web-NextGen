@@ -322,6 +322,11 @@ function Runtime.missingFolderText(folder)
         folder)
 end
 
+local function asideText(aside)
+    return T(_("Books from the account this device used before are now in the folder “%1”. Menu ▸ Browse files shows them."),
+        aside:match("[^/]+$"))
+end
+
 -- Whose library and queued reading this device holds: one account on one server.
 function Runtime:accountOwner()
     return Setup.accountKey(self.settings.server, self.settings.username)
@@ -718,16 +723,38 @@ end
 -- after the account they came from. A stray cover is not a book and stays, as
 -- does a book open right now (move_download refuses it: KOReader would write
 -- its sidecar back here).
+-- With a folder of their own for downloaded books, the library folder can still
+-- hold one that could not move there. While that folder's memory card is out,
+-- its books wait: setAsideReturnedBooks moves them once it is back.
 -- Returns that folder and the paths that were moved.
 function Runtime:setAsideBooksOf(previous_owner, client)
-    local root = self:getBooksFolder()
+    local root, home = self:getLibraryRoot(), self:getBooksFolder()
+    local folders = { root }
+    if home ~= root then
+        if self:booksFolderAway() then
+            local waiting = self.settings.books_left_by
+            if not waiting or waiting.folder ~= home then
+                self.settings.books_left_by = { folder = home, owner = previous_owner }
+                G_reader_settings:saveSetting(self.settings_key, self.settings)
+            end
+            home = root
+        else
+            folders[2] = home
+        end
+    end
     local aside
     local moved = {}
     local exists = function(path) return lfs.attributes(path, "mode") ~= nil end
-    for _, name in ipairs(booksIn(root, root ~= self:getLibraryRoot())) do
-        local path = Library.join(root, name)
+    local paths = {}
+    for _, folder in ipairs(folders) do
+        for _, name in ipairs(booksIn(folder, folder ~= root)) do
+            paths[#paths + 1] = { name = name, path = Library.join(folder, name) }
+        end
+    end
+    for _, found in ipairs(paths) do
+        local name, path = found.name, found.path
         if not Runtime.readPlaceholderId(path) then
-            aside = aside or self:asideFolderOf(root, previous_owner, true)
+            aside = aside or self:asideFolderOf(home, previous_owner, true)
             local target = aside and Library.freeName(aside, name, exists)
             local ok_call, done = false, false
             if target then
@@ -742,6 +769,19 @@ function Runtime:setAsideBooksOf(previous_owner, client)
         end
     end
     return aside, moved
+end
+
+-- The folder for downloaded books is back after the account changed while its
+-- memory card was out. Nothing was downloaded to it meanwhile, so every book of
+-- ours in it is still the earlier account's.
+-- Returns as setAsideBooksOf does, or nil when nothing was waiting.
+function Runtime:setAsideReturnedBooks(client)
+    local waiting = self.settings.books_left_by
+    if not waiting or waiting.folder ~= self:getBooksFolder() or self:booksFolderAway() then return nil end
+    self.settings.books_left_by = nil
+    G_reader_settings:saveSetting(self.settings_key, self.settings)
+    if waiting.owner == self:getLibraryState().owner then return nil end
+    return self:setAsideBooksOf(waiting.owner, client)
 end
 
 -- The device is back on an account whose books were set aside: they return
@@ -927,6 +967,9 @@ function Runtime:setBooksFolder(folder, on_done)
     G_reader_settings:saveSetting(self.settings_key, self.settings)
     pcall(G_reader_settings.flush, G_reader_settings)
 
+    -- Books another account left in that folder make room before ours arrive.
+    self:setAsideReturnedBooks(self:newSyncClient())
+
     local token = {}
     shared.running = token
     local state = self:getLibraryState()
@@ -1092,6 +1135,11 @@ function Runtime:syncLibrary(opts)
     local state = self:getLibraryState()
     local client = self:newSyncClient()
     local previous_owner = state.owner
+    local returned_aside, returned_books = self:setAsideReturnedBooks(client)
+    if returned_books and #returned_books > 0 then
+        self:refreshLibraryViews(returned_books)
+        UIManager:show(InfoMessage:new{ text = asideText(returned_aside) })
+    end
     local leaving = Library.handover(state, self:accountOwner(), self:libraryProbe())
     if leaving then
         -- Another account's covers go before this one's arrive; its downloaded
@@ -1112,8 +1160,7 @@ function Runtime:syncLibrary(opts)
         self:refreshLibraryViews(cleared)
         local told = {}
         if #moved > 0 then
-            told[#told + 1] = T(_("Books from the account this device used before are now in the folder “%1”. Menu ▸ Browse files shows them."),
-                aside:match("[^/]+$"))
+            told[#told + 1] = asideText(aside)
         end
         if #returned > 0 then
             told[#told + 1] = _("The books this account had on the device before are back in the library.")

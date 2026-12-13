@@ -1254,6 +1254,39 @@ local function testTheFolderCanBeChosenBeforeTheFirstSync()
     d.close()
 end
 
+-- The device changes account: the earlier one's books leave both folders, and
+-- those on a memory card that is out leave once it is back.
+local function testAnotherAccountsBooksLeaveBothFolders()
+    local d = deviceWithBooksFolder()
+    d.sync({ 1, 2 })
+    d.move(d.books)
+    d.runtime:downloadLibraryBook(1, d.library .. "/" .. d.name(1))
+    d.write(d.library .. "/" .. d.name(5), "book 5, could not move")
+    d.write(d.books .. "/My own.epub", "mine")
+    local client = d.runtime:newSyncClient()
+    local aside = d.runtime:setAsideBooksOf("http://s|ann", client)
+    assertEqual(d.holds(aside), "1:book 5:book", "her books wait together")
+    assertEqual(d.holds(d.books) .. "/" .. d.holds(d.library), "/2:cover", "and none stays with the next account")
+    assertEqual(d.read(d.books .. "/My own.epub"), "mine", "the reader's own book is nobody's")
+    assertEqual(#d.runtime:bringBackBooksOf("http://s|ann", client), 2, "they return with her")
+
+    os.execute("mv '" .. d.books .. "' '" .. d.home .. "/card'")
+    d.runtime:setAsideBooksOf("http://s|ann", client)
+    d.runtime:setAsideBooksOf("http://s|bob", client)
+    d.state.owner = "http://s|kid"
+    assertEqual(d.runtime:setAsideReturnedBooks(client), nil, "nothing to move while the card is out")
+    os.execute("mv '" .. d.home .. "/card' '" .. d.books .. "'")
+    local late = d.runtime:setAsideReturnedBooks(client)
+    assertEqual(d.holds(d.books), "", "back in, the card shows the kid none of her books")
+    assertEqual(d.holds(late), "1:book 5:book", "which are set aside")
+    assertEqual(late:match(" %- (%w+)$"), "ann", "as hers: bob never had the card")
+    assertEqual(d.read(d.books .. "/My own.epub"), "mine", "the reader's own book stays")
+    d.write(d.books .. "/" .. d.name(3), "book 3")
+    assertEqual(d.runtime:setAsideReturnedBooks(client), nil, "and the kid's later books are left alone")
+    d.close()
+end
+
+testAnotherAccountsBooksLeaveBothFolders()
 testTheFolderCanBeChosenBeforeTheFirstSync()
 testDownloadedBooksLiveInTheFolderTheReaderChose()
 testAMissingFolderLosesNoBook()

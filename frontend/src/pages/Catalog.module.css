@@ -78,8 +78,9 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
   margin-bottom: var(--sp-5);
 }
 .viewToggle { margin-left: auto; display: flex; gap: 2px; padding: 2px; background: var(--surface-2); border-radius: var(--r-md); }
@@ -111,7 +112,9 @@
 .count {
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  white-space: nowrap;
+  /* Holds the search text, which can be wider than a phone. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .grid {

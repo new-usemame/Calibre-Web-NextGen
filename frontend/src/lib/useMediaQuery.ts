@@ -18,3 +18,9 @@ export function useMediaQuery(query: string): boolean {
 
   return matches;
 }
+
+/** Whether a finger can reach the page, also beside a mouse. A control that
+ *  appears on hover must not exist then: one tap would reveal and press it. */
+export function useTouchInput(): boolean {
+  return useMediaQuery('(hover: none), (pointer: coarse), (any-pointer: coarse)');
+}

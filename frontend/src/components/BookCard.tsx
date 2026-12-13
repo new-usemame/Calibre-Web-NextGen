@@ -7,7 +7,7 @@ import { BookCover } from './BookCover';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
 import { formatAuthors } from '../lib/authors';
 import { formatCustomColumnDate } from '../lib/customColumnDisplay';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import { useTouchInput } from '../lib/useMediaQuery';
 import styles from './BookCard.module.css';
 import { Spinner } from './Spinner';
 import { BookCardActions } from './BookCardActions';
@@ -74,7 +74,7 @@ const MAX_SHELF_TAGS = 2;
 function CoverReadButton({ target }: { target: string }) {
   const t = useT();
   const [, navigate] = useLocation();
-  const touchInput = useMediaQuery('(hover: none), (pointer: coarse), (any-pointer: coarse)');
+  const touchInput = useTouchInput();
   // A touch can reveal and activate an overlay in the same tap, even when
   // the primary pointer is a mouse. The cover menu still offers Read now.
   if (touchInput) return null;
@@ -321,7 +321,9 @@ function BookCardInner({
           {info}
           {seriesLine}
         </button>
-        {shelfDraggable && <ShelfDragHandle book={book} disabled={selectionDisabled || shelfDrag?.busy} />}
+        {shelfDraggable && <div className={styles.coverCorner}>
+          <ShelfDragHandle book={book} disabled={selectionDisabled || shelfDrag?.busy} />
+        </div>}
       </div>
     );
   }
@@ -348,11 +350,13 @@ function BookCardInner({
       ) : (
         seriesLine
       ))}
-      {shelfDraggable && <ShelfDragHandle book={book} disabled={selectionDisabled} />}
       {coverActions && <div className={styles.coverActions}>
         <BookCardActions book={book} readTarget={readTarget} quickEdit={quickEdit}
           onRemove={onRemove} removeLabel={removeLabel} shelfNames={shelves.map(shelf => shelf.name)} />
         {readTarget && <CoverReadButton target={readTarget} />}
+      </div>}
+      {shelfDraggable && <div className={styles.coverCorner}>
+        <ShelfDragHandle book={book} disabled={selectionDisabled} />
       </div>}
       {onRemove && !coverActions && (
         <button

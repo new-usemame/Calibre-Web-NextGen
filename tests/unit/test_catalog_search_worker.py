@@ -429,30 +429,44 @@ def test_metadata_commit_during_worker_read(search, worker_counts, monkeypatch, 
     assert len(worker_counts) == (2 if restrict else 1)
 
 
-def test_an_edit_made_during_a_search_leaves_no_journal_to_overwrite_a_sync(search, worker_counts, monkeypatch,
-                                                                            tmp_path):
-    """A running search keeps the edit in metadata.db-wal, and SQLite replays that
-    file over any library a sync tool renames into place. The search empties it."""
+@pytest.mark.parametrize("search", [True], indirect=True)
+def test_an_edit_made_during_a_search_restarts_it(search, worker_counts, monkeypatch, tmp_path, capfd):
+    """The search would keep the edit in metadata.db-wal, which SQLite replays over
+    a library synced into place later. The edit stops it, and it finds the edit."""
     from cps.api import books
     wal = tmp_path / "metadata.db-wal"
     handle = books.calibre_db.session.connection().connection.dbapi_connection
+    books.calibre_db.session.rollback()
     handle.execute("PRAGMA calibre.journal_mode=WAL")
     monkeypatch.setattr(db.CalibreDB, "_catalog_handle", (handle, str(wal)))
-    read, during = worker._read, []
+    read, reading, edits = worker._read, [], []
 
-    def edit_while_reading(source, count, page, combined, visibility, hydrate):
-        def edit_then_hydrate(connection, ids):
-            with sqlite3.connect(tmp_path / "metadata.db") as writer:
-                writer.execute("UPDATE books SET has_cover = 1 - has_cover WHERE id = 1")
-            during.append((books.calibre_db._empty_catalog_wal(), wal.stat().st_size > 0))
+    def read_slowly(source, count, page, combined, visibility, hydrate):
+        def hydrate_slowly(connection, ids):
+            if not reading:
+                reading.append(True)
+                connection.exec_driver_sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n"
+                                           " WHERE i < 300000000) SELECT count(*) FROM n").scalar_one()
             return hydrate(connection, ids)
 
-        return read(source, count, page, combined, visibility, edit_then_hydrate)
+        return read(source, count, page, combined, visibility, hydrate_slowly)
 
-    monkeypatch.setattr(worker, "_read", edit_while_reading)
-    assert search().status_code == 200
-    assert during[0] == (False, True)
-    assert wal.stat().st_size == 0
+    def edit():
+        while not reading:
+            gevent.sleep(0.005)
+        handle.execute("UPDATE calibre.books SET title = 'Café Edited' WHERE id = 1")
+        handle.commit()
+        edits.append((books.calibre_db._empty_catalog_wal(), wal.stat().st_size))
+
+    monkeypatch.setattr(worker, "_read", read_slowly)
+    editing = gevent.spawn(edit)
+    response = search()
+    editing.join()
+    assert edits == [(True, 0)]
+    assert response.status_code == 200
+    assert "Café Edited" in [item["title"] for item in response.json["items"]]
+    assert not catalog_files.open_readers and not catalog_files.search_stops
+    assert "Traceback" not in capfd.readouterr().err
 
 
 def test_deleted_book_reselected_off_thread(search, worker_counts, commit_after_read):

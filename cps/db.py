@@ -49,7 +49,8 @@ from flask import flash, url_for, has_request_context, g
 
 from . import logger, ub, isoLanguages, hierarchy
 from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
-                            local_catalog_paths, open_readers, search_worker_enabled)
+                            local_catalog_paths, open_readers, search_worker_enabled,
+                            searches_stopped)
 from .pagination import Pagination
 from .string_helper import strip_whitespaces, title_sort_name
 from .sqlite_utils import network_share_mode_enabled
@@ -1107,6 +1108,7 @@ class CalibreDB:
     # data_version it saw (SQLite changes it when another connection commits).
     _catalog_handle = None
     _catalog_data_version = None
+    _checkpointed_changes = None
     _replacement_checked_at = None
     _replacement_candidate = None
     _replacement_check_gate = threading.Lock()
@@ -1477,6 +1479,7 @@ class CalibreDB:
             # Always call dispose to clean up old sessions/connections
             cls.dispose()
             cls._catalog_handle = None
+            cls._checkpointed_changes = None
             cls.book_metadata_edits_available = False
 
             if not config_calibre_dir:
@@ -1740,6 +1743,10 @@ class CalibreDB:
                 cls._metadata_db_content = content
                 cls._replacement_candidate = None
                 return False
+            if search_source and open_readers:
+                # These searches have the old file open and can only fail now.
+                with searches_stopped(closing=True):
+                    wal_empty = cls._empty_catalog_wal()
             if not search_source and content == cls._metadata_db_content:
                 # Same bytes under a new inode number: SMB mounts with
                 # noserverino renumber files the client re-looks-up.
@@ -1760,7 +1767,7 @@ class CalibreDB:
                 if open_readers:
                     # A search still has the old file open, and with it metadata.db-shm.
                     # Closing it after we switch would drop the new library's locks
-                    # there. No search can open the old file now, so this drains.
+                    # there. No search can open the old file now, so wait for this one.
                     return False
                 replacement = CatalogFile.at_path(path, identity)
                 # SQLite applies a journal found beside the file to it. When the same
@@ -2953,6 +2960,18 @@ class CalibreDB:
         if cls._catalog_handle is None:
             # Not in WAL mode: network share mode, desktop compatibility.
             return True
+        if cls._checkpoint_catalog(wait_ms):
+            return True
+        handle = cls._catalog_handle[0]
+        if (handle.in_transaction or handle.total_changes == cls._checkpointed_changes
+                or not any(reader.reads for reader in tuple(open_readers))):
+            return False
+        # A search may read for seconds, and until it ends our edit is in the WAL.
+        with searches_stopped():
+            return cls._catalog_handle is None or cls._checkpoint_catalog(wait_ms)
+
+    @classmethod
+    def _checkpoint_catalog(cls, wait_ms):
         handle, wal_path = cls._catalog_handle
         # The raw handle, not engine.connect(): returning a pooled connection
         # rolls it back, and every greenlet shares this one, so that would drop
@@ -2964,9 +2983,12 @@ class CalibreDB:
                 previous = handle.execute("PRAGMA busy_timeout").fetchone()[0]
                 handle.execute(f"PRAGMA busy_timeout = {int(wait_ms)}")
                 try:
-                    if cls._wal_is_for_the_new_file(handle, wal_path) or not os.path.getsize(wal_path):
+                    if cls._wal_is_for_the_new_file(handle, wal_path):
                         return True
-                    busy = handle.execute("PRAGMA calibre.wal_checkpoint(TRUNCATE)").fetchone()[0]
+                    busy = (os.path.getsize(wal_path)
+                            and handle.execute("PRAGMA calibre.wal_checkpoint(TRUNCATE)").fetchone()[0])
+                    if not busy:
+                        cls._checkpointed_changes = handle.total_changes
                 finally:
                     handle.execute(f"PRAGMA busy_timeout = {int(previous)}")
             return not busy
@@ -3005,7 +3027,7 @@ class CalibreDB:
     def dispose(cls):
         # global session
         # Use lock to prevent concurrent dispose/reconnect operations
-        with cls._reconnect_lock:
+        with searches_stopped(closing=True), cls._reconnect_lock:
             binds = []
             for inst in cls.instances:
                 # _peek_session, not `inst.session`: reading the property would
@@ -3051,7 +3073,7 @@ class CalibreDB:
     @classmethod
     def _reconnect(cls, config, app_db_path):
         # Use lock to ensure atomic reconnect operation
-        with cls._reconnect_lock:
+        with searches_stopped(closing=True), cls._reconnect_lock:
             # Be resilient if database wasn't initialized yet
             try:
                 cls.dispose()

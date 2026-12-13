@@ -8,8 +8,10 @@ import errno
 from functools import lru_cache
 import os
 from pathlib import Path
+import sqlite3
 import struct
 import sys
+import time
 
 from .sqlite_utils import environment_flag_enabled, network_share_mode_enabled
 from .support_pack_state import mount_for, read_mounts
@@ -34,8 +36,47 @@ def local_catalog_paths(*paths):
                for path in paths)
 
 
+@dataclass(eq=False)
+class SearchReader:
+    """One search connection, or a read about to open one."""
+    reads: bool  # holds a read transaction, which keeps the WAL from being emptied
+    handle: sqlite3.Connection | None = None
+
+
 # Search connections open in this process, whichever thread owns them.
 open_readers = set()
+# Who is holding searches back: False for an edit, True for a closing library.
+search_stops = []
+_STOP_SECONDS = 2
+
+
+@contextmanager
+def searches_stopped(*, closing=False):
+    """Stop the running searches, and hold new ones back until this exits.
+
+    SQLite can't empty the WAL while a search reads, and a WAL left behind is
+    replayed over a library synced after it. After an edit the searches read
+    again; when the library closes they end. Enter before taking a lock: other
+    requests run while this waits.
+    """
+    search_stops.append(closing)
+    try:
+        deadline = time.monotonic() + _STOP_SECONDS
+        while running := [r for r in tuple(open_readers) if closing or r.reads]:
+            if time.monotonic() >= deadline:
+                break
+            for reader in running:
+                if reader.reads and reader.handle is not None:
+                    try:
+                        # Reaches only the statement running now, so repeat it.
+                        reader.handle.interrupt()
+                    except sqlite3.ProgrammingError:
+                        pass  # closed a moment ago
+            from gevent import sleep  # searches run only under gevent
+            sleep(0.005)
+        yield
+    finally:
+        search_stops.remove(closing)
 
 
 class CatalogOpenChanged(Exception):
@@ -69,12 +110,14 @@ class CatalogFile:
     def has_journal(self, wal=False):
         """Whether SQLite would find changes beside this file that it has yet to apply.
 
-        An empty file holds none. One we cannot inspect might.
+        An empty file holds none, nor does a journal whose first byte is zero:
+        with journal_mode=PERSIST a commit ends that way. One we cannot read might.
         """
         for suffix in ("-journal", "-wal") if wal else ("-journal",):
             try:
-                if os.lstat(self.resolved + suffix).st_size:
-                    return True
+                with open(self.resolved + suffix, "rb") as journal:
+                    if journal.read(1) not in (b"", b"\0"):
+                        return True
             except FileNotFoundError:
                 continue
             except OSError:

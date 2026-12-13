@@ -13,13 +13,17 @@ from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.pool import NullPool, StaticPool
 
 from .. import ub
-from ..catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open, open_readers,
-                             search_worker_enabled)
+from ..catalog_files import (CatalogFile, CatalogOpenChanged, SearchReader, guard_catalog_open,
+                             open_readers, search_stops, search_worker_enabled)
 from ..db import _register_sqlite_udfs
 
 
 class SearchBusy(Exception):
     pass
+
+
+class _ReadStopped(SearchBusy):
+    """An edit or a closing library interrupted this read."""
 
 
 @dataclass(frozen=True)
@@ -63,10 +67,11 @@ def _reader(source, *, snapshot=True):
     # The production engine uses StaticPool. Borrowing it here would still
     # block unrelated reads on its serialized SQLite connection.
     engine = create_engine("sqlite:///file::memory:?uri=true", poolclass=NullPool)
-    reader = object()
+    reader = SearchReader(reads=snapshot)
     open_readers.add(reader)
     try:
         with engine.connect() as conn:
+            reader.handle = conn.connection.driver_connection
             _register_sqlite_udfs(conn.connection, None)
             if not snapshot:
                 conn.exec_driver_sql("PRAGMA busy_timeout = 0")
@@ -84,12 +89,16 @@ def _reader(source, *, snapshot=True):
         # A file can be unavailable just for ATTACH, even if its pathname
         # is back by the time the final identity check runs.
         code = getattr(exc.orig, "sqlite_errorcode", 0)
+        if code & 255 == sqlite3.SQLITE_INTERRUPT:
+            raise _ReadStopped from exc
         if code & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED, sqlite3.SQLITE_CANTOPEN):
             raise SearchBusy from exc
         raise
     finally:
-        engine.dispose()
-        open_readers.discard(reader)
+        try:
+            engine.dispose()
+        finally:
+            open_readers.discard(reader)
 
 
 def _visibility_digest(conn, visibility):
@@ -121,6 +130,38 @@ def _read(source, count, page, combined, visibility, hydrate):
 def _read_visibility(source, visibility):
     with _reader(source) as conn:
         return _visibility_digest(conn, visibility)
+
+
+def _wait_while_stopped():
+    from gevent import sleep
+    while search_stops:
+        if any(search_stops):
+            raise SearchBusy  # the library is closing
+        sleep(0.005)
+
+
+def _catch_busy(function, args):
+    # gevent logs a traceback for every exception that leaves its thread.
+    try:
+        return function(*args), None
+    except SearchBusy as exc:
+        return None, exc
+
+
+def _apply(function, *args):
+    """Run a read in the native thread, unless an edit is emptying the WAL."""
+    _wait_while_stopped()
+    # The thread registers its own connection a moment later. Until then an
+    # edit has to see that a read is coming.
+    coming = SearchReader(reads=True)
+    open_readers.add(coming)
+    try:
+        result, busy = _pool.apply(_catch_busy, (function, args))
+    finally:
+        open_readers.discard(coming)
+    if busy:
+        raise busy
+    return result
 
 
 def _data_version(connection, schema):
@@ -211,47 +252,54 @@ def select_page(session, count, page, environ, *, calibre_db, hydrate, resources
         with _running:
             check_source()
 
-            # An edit made while this search reads can't empty the WAL, and a WAL
-            # left behind overwrites a library synced over it. Empty it last: the
-            # checks below would take a checkpoint for another program's commit.
-            resources.callback(calibre_db._empty_catalog_wal)
             conn = resources.enter_context(_reader(source, snapshot=False))
 
             def metadata_version():
                 return _data_version(conn, "calibre")
 
-            observed = metadata_version() if visibility else None
-            try:
-                total, ids, snapshot, hydrated = _pool.apply(
-                    _read, (source, count, page, combined, visibility, hydrate)
-                )
-                if not visibility:
-                    # The snapshot stands on its own. Fence only the live
-                    # page-membership check and response construction.
-                    observed = metadata_version()
+            def select():
+                _wait_while_stopped()
+                observed = metadata_version() if visibility else None
+                try:
+                    total, ids, snapshot, hydrated = _apply(
+                        _read, source, count, page, combined, visibility, hydrate
+                    )
+                    if not visibility:
+                        # The snapshot stands on its own. Fence only the live
+                        # page-membership check and response construction.
+                        observed = metadata_version()
 
-                # Compare access in a fresh transaction only when a writer
-                # committed. Two short checks tolerate another write during
-                # verification without letting churn monopolize this slot.
-                for _ in range(2):
-                    latest = metadata_version()
-                    if observed == latest:
-                        break
-                    observed = latest
-                    if _pool.apply(_read_visibility, (source, visibility)) != snapshot:
-                        return SearchPage(total, ids, hydrated, lambda: False, check_source)
+                    # Compare access in a fresh transaction only when a writer
+                    # committed. Two short checks tolerate another write during
+                    # verification without letting churn monopolize this slot.
+                    for _ in range(2):
+                        latest = metadata_version()
+                        if observed == latest:
+                            break
+                        observed = latest
+                        if _apply(_read_visibility, source, visibility) != snapshot:
+                            return SearchPage(total, ids, hydrated, lambda: False, check_source)
 
-                # The handler refreshes the viewer and their materialized
-                # predicates after this point. Cover that read and serialization.
-                app_version = _data_version(conn, "app_settings")
+                    # The handler refreshes the viewer and their materialized
+                    # predicates after this point. Cover that read and serialization.
+                    app_version = _data_version(conn, "app_settings")
 
-                def visibility_current():
-                    return (observed == metadata_version()
-                            and app_version == _data_version(conn, "app_settings"))
+                    def visibility_current():
+                        return (observed == metadata_version()
+                                and app_version == _data_version(conn, "app_settings"))
 
-                return SearchPage(total, ids, hydrated, visibility_current, check_source)
-            finally:
-                # Also check when an ATTACH or query fails during a replacement.
-                check_source()
+                    return SearchPage(total, ids, hydrated, visibility_current, check_source)
+                finally:
+                    # Also check when an ATTACH or query fails during a replacement.
+                    check_source()
+
+            # An edit stops a running read to empty the WAL. Read again, which
+            # also finds the edit. Leave a run of edits to the client's retry.
+            for _ in range(2):
+                try:
+                    return select()
+                except _ReadStopped:
+                    continue
+            return select()
     finally:
         _admission.release()

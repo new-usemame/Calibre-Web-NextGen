@@ -569,6 +569,9 @@ class UserAppPassword(Base):
     # SHA-256 hex of the cleartext: how sign-in finds the row. NULL on rows
     # saved before it existed until their first sign-in fills it in.
     token_digest = Column(String(64), index=True)
+    # SHA-256 hex of the cleartext's MD5, for stock KOSync clients, which send
+    # that MD5. NULL on older rows until their next sign-in.
+    kosync_key_digest = Column(String(64))
     created_at = Column(DateTime, nullable=False,
                         default=lambda: datetime.now(timezone.utc))
     last_used_at = Column(DateTime)
@@ -4314,10 +4317,10 @@ def migrate_koreader_pairing_table(engine, _session):
 
 
 def migrate_user_app_password_digest(engine, _session):
-    """Give app passwords the digest sign-in looks them up by, on upgraded app.db files.
+    """Give app passwords the digests sign-in looks them up by, on upgraded app.db files.
 
-    Rows already there keep a NULL digest; the first sign-in with each fills
-    it in (``cps/services/app_passwords.py``). ``IF NOT EXISTS`` and the
+    Rows already there keep NULL digests; the first sign-in with each fills
+    them in (``cps/services/app_passwords.py``). ``IF NOT EXISTS`` and the
     duplicate-column tolerance make this safe on every boot.
     """
     with engine.connect() as connection:
@@ -4325,11 +4328,13 @@ def migrate_user_app_password_digest(engine, _session):
             text("PRAGMA table_info(user_app_password)"))}
     if not columns:
         return
-    if "token_digest" not in columns:
+    for column in ("token_digest", "kosync_key_digest"):
+        if column in columns:
+            continue
         try:
             _run_ddl_with_retry(
                 engine,
-                "ALTER TABLE user_app_password ADD COLUMN token_digest VARCHAR(64)",
+                "ALTER TABLE user_app_password ADD COLUMN %s VARCHAR(64)" % column,
             )
         except exc.OperationalError as error:
             if "duplicate column" not in str(error).lower():

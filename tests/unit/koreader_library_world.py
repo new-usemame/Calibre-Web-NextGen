@@ -305,10 +305,10 @@ class LibraryWorld:
         if row is None:
             row = KOSyncProgress(user_id=user.id, document=str(book_id),
                                  progress="/body/DocFragment[3]/body/p[1]/text().0",
-                                 percentage=percent / 100.0, device=device,
+                                 percentage=percent, device=device,
                                  device_id="kindle-1")
             self.session.add(row)
-        row.percentage = percent / 100.0
+        row.percentage = percent
         row.timestamp = at
         self.session.commit()
 

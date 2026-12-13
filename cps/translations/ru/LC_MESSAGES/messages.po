@@ -7108,6 +7108,11 @@ msgstr ""
 "сохраняет его только в области применения, выбранной выше."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Обложка обновлена из выбранного результата."
 

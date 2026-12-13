@@ -7143,6 +7143,11 @@ msgstr ""
 "választasz egyet, az csak a fent kiválasztott scope-ban kerül elmentésre."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "A borító a kiválasztott eredmény alapján frissítve."
 

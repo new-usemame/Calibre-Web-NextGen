@@ -7336,6 +7336,11 @@ msgstr ""
 "sélectionnée ci-dessus."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr "Couverture : {size}"
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Couverture mise à jour à partir du résultat sélectionné."
 
@@ -9140,10 +9145,6 @@ msgstr "Recherche de l'auteur de la demande…"
 #: cps/spa_strings.py
 msgid "Looks good"
 msgstr "Tout est bon"
-
-#: cps/spa_strings.py
-msgid "Cover: {size}"
-msgstr "Couverture : {size}"
 
 #: cps/spa_strings.py
 msgid "Low-res"

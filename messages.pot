@@ -6722,6 +6722,11 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr ""
 

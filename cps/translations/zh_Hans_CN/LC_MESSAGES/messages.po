@@ -6844,6 +6844,11 @@ msgstr ""
 "此选择图片后，只会将其保存到上方选定的范围。"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "封面已从选取的结果更新。"
 

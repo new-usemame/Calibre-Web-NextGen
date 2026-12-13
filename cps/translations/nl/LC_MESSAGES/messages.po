@@ -7142,6 +7142,11 @@ msgstr ""
 "gekozen bereik."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr "Omslag: {size}"
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Omslag bijgewerkt vanuit het geselecteerde resultaat."
 
@@ -8929,10 +8934,6 @@ msgstr "Opzoeken wie het heeft aangevraagd…"
 #: cps/spa_strings.py
 msgid "Looks good"
 msgstr "Ziet er goed uit"
-
-#: cps/spa_strings.py
-msgid "Cover: {size}"
-msgstr "Omslag: {size}"
 
 #: cps/spa_strings.py
 msgid "Low-res"

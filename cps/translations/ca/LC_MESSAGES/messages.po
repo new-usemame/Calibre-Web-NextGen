@@ -7158,6 +7158,11 @@ msgstr ""
 "trieu una aquí, només es desarà a l'àmbit seleccionat més amunt."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "S'ha actualitzat la coberta amb el resultat seleccionat."
 

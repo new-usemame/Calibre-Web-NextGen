@@ -7235,6 +7235,11 @@ msgstr ""
 "escolher uma aqui guarda-a apenas no âmbito selecionado acima."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Capa atualizada a partir do resultado selecionado."
 

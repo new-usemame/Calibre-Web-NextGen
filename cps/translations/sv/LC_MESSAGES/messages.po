@@ -6999,6 +6999,11 @@ msgstr ""
 "sparas endast inom den omfattning som valts ovan."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Omslaget har uppdaterats från det valda resultatet."
 

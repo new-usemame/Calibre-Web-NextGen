@@ -18,7 +18,7 @@
 .back:hover { color: var(--accent-hover); }
 .title {
   font-family: var(--font-display); font-size: var(--fs-xl); line-height: var(--lh-tight);
-  font-weight: var(--fw-bold); color: var(--text); margin: 0 0 var(--sp-2);
+  font-weight: var(--fw-semi); color: var(--text); margin: 0 0 var(--sp-2);
 }
 .subtitle { color: var(--text-muted); font-size: var(--fs-base); margin: 0; max-width: 60ch; }
 

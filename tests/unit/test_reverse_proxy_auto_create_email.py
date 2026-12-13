@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Proxy provisioning and account isolation with real validation and SQLite.
 
-Profile email is editable without ownership verification. It must never select
-an account for proxy authentication, even when automatic provisioning is on.
+Without outgoing mail, profile email is editable without ownership verification.
+It must never select an account for proxy authentication, even when automatic
+provisioning is on.
 """
 from types import SimpleNamespace
 
@@ -13,7 +14,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from cps import app, ub, usermanagement
+from cps import app, config, ub, usermanagement
 from cps.api import account
 from cps.helper import valid_email
 
@@ -54,6 +55,8 @@ def test_unverified_profile_email_does_not_become_someone_elses_proxy_identity(d
                        password=generate_password_hash('attacker-local-password'))
     database.add(attacker)
     database.commit()
+    # With outgoing mail the address would wait for its confirmation link (#3048).
+    monkeypatch.setattr(config, 'get_mail_server_configured', lambda: False, raising=False)
     monkeypatch.setattr(account, 'current_user', attacker)
     monkeypatch.setattr(account, '_serialize_account', lambda: {'email': attacker.email})
     with app.test_request_context('/api/v1/account/profile', method='POST',

@@ -55,7 +55,8 @@ local WIFI_RETRY_INTERVAL = 10 * 60
 
 -- One delivery run at a time, whichever plugin instance (library or reader)
 -- started it.
-local shared = { plugin = nil }
+-- started_at: file -> the saved place its new copy was given.
+local shared = { plugin = nil, started_at = {} }
 
 local function readerInstance()
     local ReaderUI = package.loaded["apps/reader/readerui"]
@@ -242,6 +243,7 @@ end
 function AutoSync:recordOpenedPosition()
     local ok, progress = pcall(self.getLastProgress, self)
     self.opened_progress = (ok and progress ~= nil) and tostring(progress) or nil
+    self.opened_at_start = self:onFirstPage()
     self.observed_progress = nil
     self.position_observed_at = nil
 end
@@ -258,7 +260,60 @@ function AutoSync:recordOpenBook(with_annotations, explicit)
     entry.owner = self:accountOwner()
     Pending.record(queue, entry)
     self:writePending(queue)
+    if entry.progress ~= nil then self.opened_at_start = false end
     return true, nil, entry.document
+end
+
+function AutoSync:onFirstPage()
+    local ok, page = pcall(function() return self.ui:getCurrentPage() end)
+    return ok and tonumber(page) ~= nil and tonumber(page) <= 1
+end
+
+-- Whether the open book holds reading that a place from the server could
+-- undo. A copy opened on its first page does not, and the pages turned
+-- before the server answers do not change that. Reading that was sent does.
+function AutoSync:openBookHasOwnPlace()
+    return not (self.opened_at_start or self:onFirstPage())
+end
+
+-- A copy that has just arrived opens at the place the account last read,
+-- as the copy it replaces did. Without this it opens on page 1, and the first
+-- pages turned in it, offline perhaps, become the newest place (#2501).
+-- A place kept here, a finished book and a place this engine can't resolve
+-- are left alone; opening the book online still offers what the server has.
+function AutoSync:startCopyAtSavedPlace(file)
+    if not self.settings.auto_sync or not self:isConfigured() then return end
+    if self.settings.sync_forward == self.SYNC_STRATEGY.DISABLE then return end
+    local placed, err = pcall(function()
+        if self:wasReadHere(file) then return end
+        local summary = DocSettings:open(file):readSetting("summary")
+        if summary and summary.status == "complete" then return end
+        local digest = self:getDocumentDigest(file)
+        if not digest then return end
+        local function place(progress, percentage)
+            percentage = tonumber(percentage)
+            if progress == nil or not percentage or percentage <= 0 or percentage >= 1 then return end
+            self:applyProgressToBook(file, progress, percentage)
+            shared.started_at[file] = tostring(progress)
+        end
+        -- Read here in another copy and not sent yet: newer than the server's.
+        local waiting = self:readPending()[digest]
+        if waiting and waiting.progress ~= nil and waiting.percentage ~= nil then
+            return place(waiting.progress, waiting.percentage)
+        end
+        self:newSyncClient():get_progress(self.settings.username, self.settings.password,
+            digest, Device.model, self.device_id, function(ok, body)
+                body = ok and decodeBody(body)
+                local remote = SyncLogic.resolveRemotePosition(body)
+                if remote.kind == "locator" then place(remote.progress, remote.percentage) end
+            end, true)
+    end)
+    if not placed then logger.warn("CWNGSync: could not place a new copy", file, err) end
+end
+
+-- Whether a new copy of `file` was started at this very place.
+function AutoSync:startedAt(file, progress)
+    return progress ~= nil and shared.started_at[file] == tostring(progress)
 end
 
 -- Capture and deliver during normal use or on an explicit push.

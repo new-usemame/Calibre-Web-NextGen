@@ -37,12 +37,12 @@ async function stub(page: Page) {
 }
 
 async function reviewTwoBooks(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('cwng_discover_hidden_v1', '1'));
   await page.goto('/app/');
   await page.getByTestId('catalog-page').getByRole('button', { name: 'Select', exact: true }).click();
   // A chosen card is renamed "Deselect …", so the first one left is the next.
   // Near the top: the bar that appears can cover a card's centre on a phone.
-  const unselected = page.getByRole('button', { name: /^Select (?!all|multiple)./ });
+  // Only the grid's own cards: Discover above it shows books in any order.
+  const unselected = page.getByTestId('catalog-grid').getByRole('button', { name: /^Select (?!all|multiple)./ });
   await unselected.first().click({ position: { x: 12, y: 12 } });
   await unselected.first().click({ position: { x: 12, y: 12 } });
   await page.getByRole('region', { name: '2 selected' }).getByRole('button', { name: 'Fetch metadata' }).click();

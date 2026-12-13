@@ -11,7 +11,7 @@
 # See notes/PYTHON-BUILD-MIRROR.md.
 ARG PYTHON_VERSION=3.13.14
 ARG PYTHON_BUILD_STANDALONE_RELEASE=20260623
-ARG CALIBRE_RELEASE=9.11.0
+ARG CALIBRE_RELEASE=9.20.0
 ARG KEPUBIFY_RELEASE=v4.0.4
 
 # Where the Python tarball and the kepubify binary come from. Two sources, same
@@ -237,7 +237,9 @@ RUN \
   /linux-installer.sh \
   https://download.calibre-ebook.com/linux-installer.sh && \
   sh /linux-installer.sh version=${CALIBRE_RELEASE} && \
-  rm /linux-installer.sh
+  rm /linux-installer.sh && \
+  # 245 MB of grammar-checking data that only the desktop book editor reads.
+  rm -rf /opt/calibre/resources/langtool
 
 # ============================================================================
 # STAGE 2: Final - Build the final runtime image

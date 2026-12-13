@@ -7269,6 +7269,26 @@ msgstr "Aangepaste randkleur"
 msgid "Custom colours"
 msgstr "Aangepaste kleuren"
 
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr "Hardcover-synchronisatie"
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr "Markeringen en notities uit dit boek niet versturen"
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr "Leesvoortgang van dit boek niet versturen"
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr "Dit geldt voor iedereen die het boek op deze server leest."
+
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr "De Hardcover-instellingen konden niet worden opgeslagen"
+
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Aangepaste kolommen"

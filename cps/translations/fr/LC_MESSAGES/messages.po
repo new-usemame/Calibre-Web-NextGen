@@ -7463,6 +7463,26 @@ msgstr "Couleur de bordure personnalisée"
 msgid "Custom colours"
 msgstr "Couleurs personnalisées"
 
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr "Synchronisation Hardcover"
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr "Ne pas envoyer les surlignages et les notes de ce livre"
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr "Ne pas envoyer la progression de lecture de ce livre"
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr "S'applique à toutes les personnes qui lisent ce livre sur ce serveur."
+
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr "Les réglages Hardcover n'ont pas pu être enregistrés"
+
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Colonnes personnalisées"

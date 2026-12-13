@@ -151,6 +151,10 @@ $(function () {
     if (updateItems.pubDate) {
       $("#pubdate").val(book.publishedDate).trigger("change");
     }
+    if (updateItems.pageCount) {
+      var pageCountField = document.querySelector(`[data-meta-index="${idx}"][data-meta-value="pageCount"]`).dataset.field;
+      $(document.getElementById(pageCountField)).val(book.page_count).trigger("change");
+    }
     if (updateItems.publisher) {
       $("#publisher").val(book.publisher);
     }

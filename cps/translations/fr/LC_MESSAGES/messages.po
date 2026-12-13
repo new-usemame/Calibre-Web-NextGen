@@ -3221,6 +3221,22 @@ msgstr "Classer les auteurs selon leur nom tel qu’il est écrit"
 msgid "Search log"
 msgstr "Journal de la recherche"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr "Enregistrer le nombre de pages récupéré dans"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Fetching metadata then fills this column. Only custom columns for whole numbers are listed."
+msgstr "La récupération des métadonnées remplit alors cette colonne. Seules les colonnes personnalisées à nombres entiers sont proposées."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr "Nombre de pages"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr "Colonne du nombre de pages non valide"
+
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
 msgstr "Étiquettes des livres téléversés"

@@ -480,6 +480,10 @@
         <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pubDate" checked>Published Date:</dt>
         <dd class="meta_publishedDate"><%- book.publishedDate %></dd>
       <% } %>
+      <% if (book.page_count) { %>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pageCount" data-field="{{ page_count_column or '' }}" checked>{{_('Page count')}}:</dt>
+        <dd class="meta_page_count"><%- book.page_count %></dd>
+      <% } %>
       <% if (book.series) { %>
         <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="series" checked>Series:</dt>
         <dd class="meta_publishedDate"><%- book.series %></dd>

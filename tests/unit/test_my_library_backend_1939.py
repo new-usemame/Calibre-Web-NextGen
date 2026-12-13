@@ -2297,6 +2297,7 @@ def test_schema_rollback_is_idempotent_and_leaves_user_data_tables_intact():
     assert {
         "has_own_library", "user_library_seeded",
         "my_library_intro_dismissed",
+        "library_auto_add_after",
     }.isdisjoint(rolled_back_user_columns)
     assert "config_new_users_personal_library" not in {
         column["name"] for column in schema.get_columns("settings")
@@ -2327,6 +2328,7 @@ def test_schema_rollback_is_idempotent_and_leaves_user_data_tables_intact():
     assert {
         "has_own_library", "user_library_seeded",
         "my_library_intro_dismissed",
+        "library_auto_add_after",
     } <= migrated_user_columns
     assert "config_new_users_personal_library" not in {
         column["name"] for column in migrated_schema.get_columns("settings")

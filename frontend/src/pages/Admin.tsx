@@ -132,6 +132,16 @@ export function Admin() {
     });
   };
 
+  const setAutoAdd = (user: AdminUser, enabled: boolean) => {
+    setBanner(null);
+    updateUser.mutate({ id: user.id, auto_add_new_books: enabled }, {
+      onSuccess: () => setBanner({ ok: true, text: enabled
+        ? t("New books will be added to {name}'s library.", { name: user.name })
+        : t("New books are no longer added to {name}'s library.", { name: user.name }) }),
+      onError: (err) => setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Update failed.') }),
+    });
+  };
+
   const setLibraryMode = (user: AdminUser, mode: 'monolibrary' | 'personal_library') => {
     if (mode === user.library_mode || updateUser.isPending) return;
     const emptyStart = mode === 'personal_library' && !user.my_library_seeded
@@ -314,6 +324,16 @@ export function Admin() {
                   )}
                   <p id={`library-mode-howto-${user.id}`} className={styles.settingsHint}
                     hidden={!modeHelpOpen[user.id]}>{t('Switching a user to My Library first fills it with everything they can see now, so nothing changes for them until they remove books themselves. Switching back keeps the selection intact but unused.')}</p>
+                  {user.library_mode === 'personal_library' && (
+                    <label className={styles.modeOption}>
+                      <input type="checkbox" checked={user.auto_add_new_books} disabled={updateUser.isPending}
+                        onChange={(e) => setAutoAdd(user, e.target.checked)} />
+                      <span className={styles.modeText}>
+                        <strong>{t('Add every new book automatically')}</strong>
+                        <small>{t('Each book added to the server from now on joins this library too. Books the user removes stay removed.')}</small>
+                      </span>
+                    </label>
+                  )}
                   {user.library_mode === 'personal_library' && !user.roles.browse_global &&
                     <p className={styles.modeWarning}>
                       <AlertTriangle size={13} aria-hidden="true" focusable={false} />

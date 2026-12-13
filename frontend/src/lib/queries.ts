@@ -514,8 +514,8 @@ export function useClearMyCover(bookId: string | number) {
 export function useUpdateLibraryMode() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (mode: LibraryModePayload['library_mode']) =>
-      apiPost<LibraryModePayload>('/api/v1/account/library-mode', { mode }),
+    mutationFn: (change: { mode: LibraryModePayload['library_mode'] } | { auto_add_new_books: boolean }) =>
+      apiPost<LibraryModePayload>('/api/v1/account/library-mode', change),
     onSuccess: async (payload) => {
       qc.setQueryData<Me | null>(['me'], (me) => me ? { ...me, ...payload } : me);
       qc.setQueryData<Account>(['account'], (account) => account ? { ...account, ...payload } : account);
@@ -1274,7 +1274,7 @@ export function useUpdateSecurityConfig() {
 export function useUpdateAdminUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: number; roles?: Record<string, boolean>; email?: string; library_mode?: LibraryModePayload['library_mode']; start_empty?: boolean }) => {
+    mutationFn: (v: { id: number; roles?: Record<string, boolean>; email?: string; library_mode?: LibraryModePayload['library_mode']; start_empty?: boolean; auto_add_new_books?: boolean }) => {
       const { id, ...body } = v;
       return apiPost<AdminUser>(`/api/v1/admin/users/${id}`, body);
     },

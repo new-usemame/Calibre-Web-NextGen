@@ -307,6 +307,8 @@
   background: var(--accent-soft);
 }
 .scopeOption input { margin-top: var(--sp-1); }
+/* A choice that only refines the option above it. */
+.scopeNested { margin-inline-start: var(--sp-6); }
 .scopeIcon { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
 .scopeText { display: flex; flex-direction: column; gap: 2px; }
 .scopeText strong { color: var(--text); font-size: var(--fs-sm); }

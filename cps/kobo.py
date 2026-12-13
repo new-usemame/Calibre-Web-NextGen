@@ -2300,6 +2300,7 @@ def HandleSyncRequest():
             response_mode="library_refresh_failed",
             capture_session=capture_session,
         )
+    user_library.add_new_books()
 
     # Capture pre-upgrade ownership before the bridge seals this device.
     # A marker-only legacy device keeps exactly the old departure predicate

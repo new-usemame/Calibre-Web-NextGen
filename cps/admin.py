@@ -4199,6 +4199,8 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
             commit=False,
             start_empty=library_start_empty,
         )
+        if "library_auto_add_present" in to_save:
+            user_library.set_auto_add(content, "library_auto_add" in to_save)
         ub.session.commit()
         flash(_("User '%(nick)s' updated", nick=content.name), category="success")
     except user_library.UserLibraryError as ex:

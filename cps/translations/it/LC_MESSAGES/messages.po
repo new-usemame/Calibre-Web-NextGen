@@ -315,6 +315,10 @@ msgid "Invalid Read Column"
 msgstr "Colonna di lettura non valida"
 
 #: cps/admin.py
+msgid "Invalid page count column"
+msgstr ""
+
+#: cps/admin.py
 msgid "Invalid Restricted Column"
 msgstr "Colonna con restrizioni non valida"
 
@@ -3070,6 +3074,20 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html

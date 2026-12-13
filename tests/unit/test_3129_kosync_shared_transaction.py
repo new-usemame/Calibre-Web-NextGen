@@ -36,10 +36,10 @@ def test_shared_push_survives_another_request_during_span_conversion(
     resume_read = Event()
     run_blocking = parallel.run_blocking
 
-    def slow_book_read(convert):
+    def slow_book_read(convert, **options):
         reading_book.set()
         assert resume_read.wait(timeout=5)
-        return run_blocking(convert)
+        return run_blocking(convert, **options)
 
     monkeypatch.setattr(parallel, "run_blocking", slow_book_read)
     shared_push = gevent.spawn(sw.push, row["xpointer"], 40)
@@ -70,9 +70,9 @@ def test_switching_off_sharing_during_conversion_keeps_the_new_place_private(
     row = span_rows()[300]
     run_blocking = parallel.run_blocking
 
-    def switch_off_sharing(convert):
+    def switch_off_sharing(convert, **options):
         sw.share(reader, False)
-        return run_blocking(convert)
+        return run_blocking(convert, **options)
 
     monkeypatch.setattr(parallel, "run_blocking", switch_off_sharing)
     sw.push(row["xpointer"], 40, client_at=after_now(4))
@@ -96,10 +96,10 @@ def test_delayed_shared_push_preserves_a_newer_kobo_location(sw, monkeypatch, pa
     resume_read = Event()
     run_blocking = parallel.run_blocking
 
-    def slow_book_read(convert):
+    def slow_book_read(convert, **options):
         reading_book.set()
         assert resume_read.wait(timeout=5)
-        return run_blocking(convert)
+        return run_blocking(convert, **options)
 
     monkeypatch.setattr(parallel, "run_blocking", slow_book_read)
     # Both reported clocks are beyond the accepted skew, so server receipt

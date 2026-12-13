@@ -534,7 +534,7 @@ def arm_download_place_nudge(device_id, book_id, *, session):
     return True
 
 
-def convert_waiting_koreader_place(device_id, book_id, *, session):
+def convert_waiting_koreader_place(device_id, book_id, *, session, wait=None):
     """Convert the shared KOReader place to the current library KEPUB.
 
     A KOReader XPointer becomes a Kobo span only when the report arrives, and
@@ -542,7 +542,7 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     the first Kobo download, left the shared place with a percentage and no
     span this Kobo can use, so the download sent no place. Convert the report
     that wrote the shared place if its original journal entry is still present.
-    Returns whether the shared place changed.
+    Returns whether the shared place changed. ``wait`` is ``koreader_span``'s.
     """
     from .. import calibre_db
     from ..progress_syncing.models import KOSyncProgress
@@ -616,7 +616,7 @@ def convert_waiting_koreader_place(device_id, book_id, *, session):
     document = session.execute(observation).scalar_one_or_none()
     if document is None:
         return False
-    location, identity = koreader_span(book_id, document, winner.progress)
+    location, identity = koreader_span(book_id, document, winner.progress, wait=wait)
     if location is None or identity != _readable_kepub_identity(kepub):
         return False
     values = {"location_value": location.get("Value"),
@@ -675,11 +675,16 @@ def opened_kepub_identity(file):
         return None
 
 
-def koreader_span(book_id, document, progress):
+def koreader_span(book_id, document, progress, *, wait=None):
     """Convert only an XPointer known to address the current library EPUB.
 
     Return the span and the KEPUB identity used in the conversion. Replacing
     either file during conversion invalidates the result.
+
+    The first conversion of a book reads both files, which can take seconds on
+    a small server or a network drive. With ``wait`` the caller gets
+    ``TimeoutError`` after that many seconds; the reading finishes in its
+    worker and stays cached, so asking again later is quick.
     """
     from .. import calibre_db
     from .koreader_position import file_digest, is_xpointer
@@ -690,10 +695,14 @@ def koreader_span(book_id, document, progress):
     book = calibre_db.get_book(int(book_id))
     if book is None:
         return None, None
-    epub, kepub = _book_paths(book)
-    if not epub or not kepub:
-        return None, None
+    # Looking for the files can wait on the drive too, so that also happens in
+    # the worker. It gets plain values: database rows belong to this thread.
+    files = SimpleNamespace(path=book.path, data=[
+        SimpleNamespace(format=row.format, name=row.name) for row in book.data])
     def convert():
+        epub, kepub = _book_paths(files)
+        if not epub or not kepub:
+            return None, None
         try:
             before = (_file_identity(epub), _file_identity(kepub))
             if file_digest(epub) != document.lower():
@@ -705,7 +714,7 @@ def koreader_span(book_id, document, progress):
             return {"Source": source, "Value": span, "Type": "KoboSpan"}, before[1]
         except (OSError, TypeError, ValueError):
             return None, None
-    return run_blocking(convert)
+    return run_blocking(convert, timeout=wait)
 
 
 def clear_echo_guard(device_id, book_id=None, *, session=None):

@@ -19,8 +19,10 @@ class TaskReconnectDatabase(CalibreTask):
     def run(self, worker_thread):
         self.calibre_db = db.CalibreDB(expire_on_commit=False, init=True)
         try:
-            self.calibre_db.reconnect_db(config, ub.app_DB_path)
-            self._handleSuccess()
+            if self.calibre_db.reconnect_db(config, ub.app_DB_path):
+                self._handleSuccess()
+            else:
+                self._handleError(N_('The library is still in use, so it was not reconnected. Try again in a moment.'))
         finally:
             self.calibre_db.session.close()
 

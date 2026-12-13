@@ -92,6 +92,87 @@ def test_login_route_starts_provider_and_forwards_relative_next():
             cps.web.oauth_auto_redirect.LOGIN_REDIRECT_COUNT_KEY
         ] == 1
 
+@pytest.mark.parametrize("standard_login_disabled", [False, True])
+@pytest.mark.parametrize("prefix", ["", "/books"])
+@pytest.mark.parametrize("guest_return", [False, True])
+def test_logout_does_not_start_the_provider_again(standard_login_disabled, prefix, guest_return):
+    """A user who signs out must reach the login screen before starting OAuth again."""
+    from flask_babel import Babel
+
+    from cps.cw_login import LoginManager, UserMixin
+
+    class User(UserMixin):
+        id = 42
+
+    app = _app()
+    Babel(app)
+    manager = LoginManager(app)
+    manager.session_protection = None
+    manager.login_view = "web.login"
+    manager.user_loader(lambda _user_id, _random, _session_key: User())
+    client = app.test_client()
+    with client.session_transaction() as session_store:
+        session_store.update(_user_id="42", _random="test", _id="test")
+
+    p1, p2, p3, p4, p5, p6 = _oauth_only_patches(
+        standard_login_disabled=standard_login_disabled,
+    )
+    with p1, p2, p3, p4, p5, p6, \
+            patch.object(cps.web.config, "config_anonbrowse", guest_return, create=True), \
+            patch.object(cps.web.config, "config_enable_oauth_auto_forward",
+                         not standard_login_disabled, create=True), \
+            patch.object(cps.web.config, "config_allow_reverse_proxy_header_login",
+                         False, create=True), \
+            patch("cps.logout.ub.delete_user_session"), \
+            patch.object(cps.web.config, "get_mail_server_configured", return_value=False), \
+            patch("cps.web.render_title_template", return_value="classic"):
+        mount = {"SCRIPT_NAME": prefix, "HTTP_X_SCRIPT_NAME": prefix}
+        requested = {"next": prefix + "/me"} if guest_return else {}
+        signed_out = client.get("/logout", query_string=requested, environ_overrides=mount)
+        assert signed_out.status_code == 302
+        with client.session_transaction() as session_store:
+            assert "_user_id" not in session_store
+
+        destination = urlparse(signed_out.location)
+        if guest_return:
+            assert destination.path == prefix + "/me"
+            challenge = client.get("/me", environ_overrides=mount)
+            assert challenge.status_code == 302
+            destination = urlparse(challenge.location)
+        assert destination.path == prefix + "/login"
+        login = client.get("/login", query_string=destination.query, environ_overrides=mount)
+        assert login.status_code == 200
+        assert login.get_data(as_text=True) == "classic"
+
+        if guest_return:
+            # The same protected page can arrive with a differently encoded
+            # query after the authentication challenge or a refresh.
+            for _ in range(3):
+                reload_login = client.get(
+                    "/login", query_string={"next": prefix + "/me?search=" + "café" * 200},
+                    environ_overrides=mount,
+                )
+                assert reload_login.status_code == 200
+
+        normal_login = client.get("/login", environ_overrides={"SCRIPT_NAME": prefix})
+        assert urlparse(normal_login.location).path == prefix + "/login/generic"
+
+
+def test_no_javascript_fallback_renders_classic_with_auto_forward():
+    app = _app()
+    p1, p2, p3, p4, p5, p6 = _oauth_only_patches(spa_preferred=True)
+
+    with p1, p2, p3, p4, p5, p6, \
+            patch("cps.web.render_login", return_value="classic"):
+        response = app.test_client().get(
+            "/login", query_string={"next": "/books/?cwng_feedback=newui"},
+            environ_overrides={"SCRIPT_NAME": "/books"},
+        )
+
+    assert response.status_code == 200
+    assert response.get_data(as_text=True) == "classic"
+
+
 def test_local_parameter_falls_through_to_spa_preference():
     app = _app()
     p1, p2, p3, p4, p5, p6 = _oauth_only_patches(spa_preferred=True)

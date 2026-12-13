@@ -54,7 +54,7 @@ from .services import SyncToken as SyncToken, hardcover
 from .services import cover_preview, ereader_scope, parallel, user_cover
 from .services import device_reading_position as device_positions
 from .services import kobo_removal, device_book_scope
-from .services import kobo_place_gate
+from .services import kobo_first_offer, kobo_place_gate
 from .services import hardcover_progress
 from .fs import FileSystem
 from .web import download_required
@@ -470,7 +470,8 @@ def _adapt_replayed_reading_states(body, device_id):
                     else:
                         payload.pop("ReadingState", None)
                 else:
-                    adapted = kobo_place_gate.delivery_bookmark(book, mark, current, device_id)
+                    adapted = kobo_place_gate.delivery_bookmark(
+                        book, mark, current, device_id, first_offer=key == "NewEntitlement")
                     if adapted != cached:
                         if adapted is None:
                             state.pop("CurrentBookmark", None)
@@ -660,16 +661,23 @@ def _acknowledge_pending_page(
             for book_id in removed_book_ids:
                 kobo_removal.record_removal_ack(requesting_device_id, book_id)
 
-        nudged_ids = [
-            int(position_id)
-            for position_id in confirmation.get("share_place_nudge_positions", [])
-        ]
+        nudges = ub.session.query(ub.KoboSharePlaceNudge).filter_by(
+            device_id=int(requesting_device_id),
+        )
+        nudged_ids = []
+        for emitted in confirmation.get("share_place_nudge_positions", []):
+            if isinstance(emitted, dict):
+                # Preview builds reused IDs and recorded the clock on the page.
+                nudges.filter(
+                    ub.KoboSharePlaceNudge.id == int(emitted["id"]),
+                    ub.KoboSharePlaceNudge.armed_at <= datetime.fromisoformat(emitted["armed_at"]),
+                ).delete(synchronize_session=False)
+            else:
+                nudged_ids.append(int(emitted))
         if nudged_ids:
-            # Emitted once; the acknowledged page delivered it. No echo.
-            ub.session.query(ub.KoboSharePlaceNudge).filter(
-                ub.KoboSharePlaceNudge.id.in_(nudged_ids),
-                ub.KoboSharePlaceNudge.device_id == int(requesting_device_id),
-            ).delete(synchronize_session=False)
+            nudges.filter(ub.KoboSharePlaceNudge.id.in_(nudged_ids)).delete(
+                synchronize_session=False,
+            )
 
         for emitted in confirmation.get("rehydrate_positions", []):
             position = ub.session.query(ub.DeviceReadingPosition).filter_by(
@@ -2099,6 +2107,12 @@ def HandleSyncRequest():
     pending_page = kobo_sync_status.get_pending_sync_page(
         requesting_device_id,
     )
+    if (pending_page is None
+            or pending_page.incoming_token_hash != _sync_token_hash(raw_sync_token)):
+        # Not a retry of a page that is already built. This takes seconds and
+        # saves in app.db, so it must come before the acknowledgment below
+        # locks app.db for the rest of this request.
+        kobo_first_offer.prepare_places(current_user.id, requesting_device_id)
     acknowledged_pending_page = False
     acknowledged_rehydrate_book_ids = []
     if (pending_page is not None
@@ -2855,6 +2869,12 @@ def HandleSyncRequest():
                 edit.book_id: edit for edit in calibre_db.session.query(db.BookMetadataEdit)
                 .filter(db.BookMetadataEdit.book_id.in_(prior_entitlement_fingerprints))
             }
+        first_offer_ids = {
+            book.Books.id for book in candidate_page
+            if requesting_device_id and sync_place_mode == kobo_place_gate.CHECKED
+            and not book.is_archived
+            and book.Books.id not in prior_entitlement_fingerprints
+        }
         for book in candidate_page:
             candidate_emitted_work = False
             kobo_reading_state = book.KoboReadingState  # None when no record exists yet
@@ -2913,7 +2933,8 @@ def HandleSyncRequest():
             elif (kobo_reading_state is not None
                     and kobo_reading_state.id in reading_state_page_ids):
                 reading_state = get_kobo_reading_state_response(
-                    book.Books, kobo_reading_state)
+                    book.Books, kobo_reading_state,
+                    first_offer=book.Books.id in first_offer_ids)
                 new_reading_state_last_modified = max(
                     new_reading_state_last_modified,
                     books_cursor_datetime(kobo_reading_state.last_modified),
@@ -2927,6 +2948,16 @@ def HandleSyncRequest():
                     candidate_emitted_work = True
                 else:
                     entitlement["ReadingState"] = reading_state
+            elif (book.Books.id in first_offer_ids and kobo_reading_state is not None
+                    and kobo_reading_state.current_bookmark is not None
+                    and kobo_reading_state.current_bookmark.location_value
+                    and not _withhold_shared_state(book.Books.id)):
+                # The place is older than this Kobo's state cursor (or past
+                # this page), but the book opens where its offer says. The
+                # cursor does not move: this row is outside the frontier.
+                entitlement["ReadingState"] = get_kobo_reading_state_response(
+                    book.Books, kobo_reading_state, first_offer=True)
+                reading_state_book_ids_emitted.append(book.Books.id)
 
             ts_created = get_kobo_created_ts(book)
 
@@ -5595,7 +5626,7 @@ def _create_reading_state_holding_nothing(book_id):
     return kobo_reading_state
 
 
-def get_kobo_reading_state_response(book, kobo_reading_state):
+def get_kobo_reading_state_response(book, kobo_reading_state, *, first_offer=False):
     try:
         from .services.kobo_position_reanchor import reanchor_missing_position
         reanchor_missing_position(
@@ -5608,7 +5639,8 @@ def get_kobo_reading_state_response(book, kobo_reading_state):
     device_id = getattr(g, "annotation_origin_device_id", None) if has_request_context() else None
     if device_id and kobo_place_gate.kobo_place_mode(current_user.id, device_id) == kobo_place_gate.CHECKED:
         bookmark_response = kobo_place_gate.delivery_bookmark(
-            book, kobo_reading_state.current_bookmark, bookmark_response, device_id)
+            book, kobo_reading_state.current_bookmark, bookmark_response, device_id,
+            first_offer=first_offer)
     elif has_request_context() and kobo_place_gate.gates_enforced(current_user.id):
         bookmark_response = kobo_place_gate.native_bookmark_response(
             kobo_reading_state.current_bookmark, bookmark_response)

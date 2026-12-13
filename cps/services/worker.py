@@ -141,6 +141,7 @@ class WorkerThread(threading.Thread):
             if item.task.stat is STAT_WAITING:
                 # CalibreTask.start() should wrap all exceptions in its own error handling
                 item.task.start(self)
+                self._empty_catalog_wal()
 
             # remove self_cleanup tasks and hidden "System Tasks" from list
             if item.task.self_cleanup or item.hidden:
@@ -150,6 +151,16 @@ class WorkerThread(threading.Thread):
                         self.dequeued.remove(item)
 
             self.queue.task_done()
+
+    @staticmethod
+    def _empty_catalog_wal():
+        """What a task saved to the library, such as a new format, would replay
+        over a metadata.db synced in later. Requests do the same when they end."""
+        from cps import calibre_db
+        try:
+            calibre_db._empty_catalog_wal()
+        except Exception as ex:
+            log.warning("Could not empty the metadata.db write-ahead log after a task: %s", ex)
 
     def end_task(self, task_id):
         ins = self.get_instance()

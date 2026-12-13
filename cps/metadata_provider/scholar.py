@@ -14,7 +14,8 @@ try:
 except (ImportError):
     FakeUserAgentError = BaseException
 try:
-    from scholarly import scholarly
+    from scholarly._navigator import Navigator
+    from scholarly._scholarly import _Scholarly
 except FakeUserAgentError:
     raise ImportError("No module named 'scholarly'")
 
@@ -22,6 +23,21 @@ from cps import logger
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
 
 log = logger.create()
+
+
+def _new_scholarly():
+    """Return a scholarly client that only this search uses.
+
+    scholarly's own ``Navigator`` is a singleton, so all searches share one
+    HTTP client, and a search that retries closes it. Another search still
+    waiting on that client then keeps reading and writing its old socket
+    number. If SQLite has opened a database there, TLS data overwrites it.
+    """
+    client = _Scholarly()
+    if not isinstance(getattr(client, "_Scholarly__nav", None), Navigator):
+        raise RuntimeError("this scholarly version can't run separate searches")
+    client._Scholarly__nav = type.__call__(Navigator)  # skips the singleton
+    return client
 
 
 class google_scholar(Metadata):
@@ -39,6 +55,7 @@ class google_scholar(Metadata):
                 tokens = [quote(t.encode("utf-8")) for t in title_tokens]
                 query = " ".join(tokens)
             try:
+                scholarly = _new_scholarly()
                 scholarly.set_timeout(20)
                 scholarly.set_retries(2)
                 scholar_gen = itertools.islice(scholarly.search_pubs(query), 10)

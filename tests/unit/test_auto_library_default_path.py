@@ -172,6 +172,20 @@ def test_fresh_install_full_flow_via_set_library_location(lib):
     assert value == al.lib_path == str(library)
 
 
+def test_new_library_in_share_mode_belongs_to_the_app(lib, monkeypatch):
+    """The service runs as root; a root-owned metadata.db refuses every import."""
+    mod, al, _cfg, library = lib
+    monkeypatch.setenv("NETWORK_SHARE_MODE", "true")
+    monkeypatch.setattr(mod.service_user, "service_ids", lambda: (4321, 4322))
+    commands = []
+    monkeypatch.setattr(mod.service_user.subprocess, "run", lambda command, **_kw: commands.append(command))
+
+    al.make_new_library()
+
+    # The new file only: what else is on the share keeps its owner.
+    assert commands == [["chown", "4321:4322", "--", str(library / "metadata.db")]]
+
+
 # --------------------------------------------------------------------------- #
 # app.db perf win: default present => no /config walk.
 # --------------------------------------------------------------------------- #

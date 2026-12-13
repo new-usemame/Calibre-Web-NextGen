@@ -114,6 +114,18 @@ class TestBreadcrumbTrail(unittest.TestCase):
         self.assertEqual(hierarchy.breadcrumb_trail('Fiction'),
                          [('Fiction', 'Fiction')])
 
+    def test_empty_segments_follow_split_path(self):
+        """`Computers..` is the established test value, not a typo.
+
+        split_path() drops empty and whitespace-only segments, so the trail is
+        the `Computers` node, not links to `Computers.` or `Computers..`.
+        The rendering layer must not re-split or "fix" the stored value.
+        """
+        self.assertEqual(hierarchy.breadcrumb_trail('Computers..'),
+                         [('Computers', 'Computers')])
+        self.assertEqual(hierarchy.breadcrumb_trail('Computers..DB'),
+                         [('Computers', 'Computers'), ('DB', 'Computers.DB')])
+
 
 class TestIsHierarchicalValueSet(unittest.TestCase):
 

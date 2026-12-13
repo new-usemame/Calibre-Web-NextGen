@@ -58,6 +58,10 @@ def get_valid_filename_shared(value: str,
 
     # utf-8 safe trimming
     value = strip_whitespaces(value.encode('utf-8')[:chars].decode('utf-8', errors='ignore'))
+    # Trimming or truncation can expose a trailing dot again. A name that ends
+    # in a dot could be "." or "..", which would point outside the book's folder.
+    if value[-1:] == '.':
+        value = value[:-1] + '_'
 
     if not value:
         raise ValueError("Filename cannot be empty")

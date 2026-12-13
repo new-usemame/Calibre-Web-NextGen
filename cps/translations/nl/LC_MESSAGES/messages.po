@@ -2944,6 +2944,14 @@ msgstr ""
 "Het pakket wordt voorbereid… dit kan even duren. Klik alstublieft niet "
 "nogmaals."
 
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
+msgstr ""
+"De auteur en het ISBN van dit boek worden ook gebruikt. Wijzig de tekst om "
+"alleen te zoeken op wat je typt."
+
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
 msgstr ""
@@ -11946,10 +11954,6 @@ msgstr "Titeltekst"
 #: cps/spa_strings.py
 msgid "Title, author, or ISBN"
 msgstr "Titel, auteur of ISBN"
-
-#: cps/spa_strings.py cps/templates/book_edit.html
-msgid "The author and ISBN of this book are used too. Change the text to search only for what you type."
-msgstr "De auteur en het ISBN van dit boek worden ook gebruikt. Wijzig de tekst om alleen te zoeken op wat je typt."
 
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 #: cps/templates/search_form.html

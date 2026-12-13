@@ -3083,6 +3083,12 @@ msgstr ""
 "A preparar o pacote… isto pode demorar um pouco. Por favor, não cliques "
 "novamente."
 
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
 msgstr ""

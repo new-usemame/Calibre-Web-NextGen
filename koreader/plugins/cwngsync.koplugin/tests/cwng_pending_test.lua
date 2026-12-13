@@ -18,10 +18,10 @@ local function testLatestCaptureWinsAndALateDeliveryCannotDropIt()
     local first = Pending.record(queue, { document = "d1", percentage = 0.2, captured_at = 100 })
     local second = Pending.record(queue, { document = "d1", percentage = 0.3, captured_at = 200 })
     assertEqual(queue.d1.percentage, 0.3, "the later position is the one queued")
-    assertEqual(Pending.settle(queue, "d1", first), false,
+    assertEqual(Pending.settle(queue, "d1", { seq = first }), false,
         "delivering the older capture does not clear the newer one")
     assertEqual(queue.d1 ~= nil, true, "still queued")
-    assertEqual(Pending.settle(queue, "d1", second), true, "delivering the queued capture clears it")
+    assertEqual(Pending.settle(queue, "d1", { seq = second }), true, "delivering the queued capture clears it")
     assertEqual(queue.d1, nil, "and it is gone")
 end
 
@@ -162,9 +162,27 @@ local function testReadingOnAfterAPushDatedAheadWins()
     assertEqual(sentWith("p41"), 1091, "the next page turned to")
     assertEqual(sentWith("p41", true), 1091, "and the next Push")
     assertEqual(sentWith("p40"), 1010, "the same page again is not newer reading")
+    assertEqual(sentWith("p40", true), 1091, "unless it is pushed again")
+end
+
+local function testARecaptureIsSettledOnlyWithTheReadingThatWentOut()
+    local sent = { seq = 1, progress = "p40", percentage = 0.4, captured_at = 100 }
+    local function stillQueued(change, reading)
+        local queue = { d1 = { seq = 2, progress = "p40", percentage = 0.4, captured_at = 100, status = "finished" } }
+        for key, value in pairs(change) do queue.d1[key] = value end
+        Pending.settle(queue, "d1", sent, reading)
+        assertEqual(queue.d1.status, "finished", "what the recapture added stays")
+        return queue.d1.progress ~= nil
+    end
+    assertEqual(stillQueued({}), false, "the same reading has gone out")
+    assertEqual(stillQueued({}, {}), true, "unless the delivery failed before the position")
+    assertEqual(stillQueued({ progress = "p41" }), true, "another page has not")
+    assertEqual(stillQueued({ captured_at = 101 }), true, "nor the same page read again later")
+    assertEqual(stillQueued({ explicit = true }), true, "nor a Push of it")
 end
 
 testMovedMeansAwayFromWhereTheBookOpened()
+testARecaptureIsSettledOnlyWithTheReadingThatWentOut()
 testReadingOnAfterAPushDatedAheadWins()
 testCapturesForAnotherAccountAreNeverSentToThisOne()
 testOpeningABookWithoutReadingSendsNoPosition()

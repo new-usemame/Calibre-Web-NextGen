@@ -2405,10 +2405,11 @@ function CWNGSync:pushNow()
     end
     NetworkMgr:runWhenConnected(function()
         self:queueOpenBook(false, function(ok, reason)
-            if ok or reason == "newer position" then
+            if ok then
                 UIManager:show(InfoMessage:new{
-                    text = ok and _("Progress has been pushed.")
-                        or _("Your place was not pushed: another device has just sent a newer one."),
+                    text = reason == "newer position"
+                        and _("Your place was not pushed: another device has just sent a newer one.")
+                        or _("Progress has been pushed."),
                     timeout = 3,
                 })
             else

@@ -255,10 +255,15 @@ local function flushingReader()
     }
     local client = {
         get_progress = function(_, _, _, _, _, _, reply)
-            if server.hold then server.held = function() reply(true, server.remote) end else reply(true, server.remote) end
+            if not server.hold then return reply(true, server.remote) end
+            server.held = function(on_put)
+                server.on_put = on_put or server.on_put
+                reply(true, server.remote)
+            end
         end,
         update_progress = function(_, _, _, _, progress, _, _, _, reply, read_at)
             server.puts[#server.puts + 1] = { progress = progress, read_at = read_at }
+            if server.on_put then server.on_put() end
             reply(true, server.put_answer)
         end,
         update_read_status = function(_, _, _, _, _, _, _, _, reply) reply(server.status_answer == nil, nil, server.status_answer) end,
@@ -317,21 +322,75 @@ local function testAPushDuringAnotherDeliveryIsSentBeforeItSaysSo()
     assertEqual(plugin:readPending().book, nil, "nothing is left waiting")
 end
 
-local function testAPushTheServerDidNotKeepIsNotReportedAsPushed()
+-- Press Push (or Sync now) on `progress`, and tell what the reader hears.
+local function press(plugin, progress, explicit, heard)
+    plugin.hasCurrentDocument = function() return true end
+    plugin.getLastProgress = function() return progress end
+    plugin.getLastPercent = function() return 0.4 end
+    plugin.getCurrentDocumentFile = function() return "/books/b.epub" end
+    plugin.ui = { doc_settings = { readSetting = function() end } }
+    plugin:queueOpenBook(false, function(ok, reason) heard[#heard + 1] = reason or ok end, explicit)
+end
+
+local function testAPushOvertakenByAnotherDeviceSaysSo()
     local plugin, server, queue = flushingReader()
-    local now = os.time()
+    local heard, now = {}, os.time()
     package.loaded["json"].decode = function() return { accepted = false } end
     server.put_answer = '{"accepted": false}'
-    queue({ progress = "p40", captured_at = now, queued_at = now, explicit = true })
-    local ok
-    plugin:flushPending(function(sent) ok = sent end)
-    assertEqual(ok, false, "another device reported in between")
-    assertEqual(plugin:readPending().book, nil, "and the refused place is let go")
+    local waiting = plugin:readPending()
+    waiting.other = { document = "other", owner = plugin:accountOwner(), seq = 1, status = "finished" }
+    plugin:writePending(waiting)
+    press(plugin, "p40", true, heard)
+    assertEqual(heard[1], "newer position", "the server kept another device's place")
+    assertEqual(next(plugin:readPending()), nil, "and the rest of the queue still went out")
+
+    -- Pressed while another delivery hangs for two minutes; the Kobo reads on.
+    local real_time, clock = os.time, now
+    os.time = function() return clock end
+    server.put_answer, server.puts, server.hold = nil, {}, true
+    queue({ progress = "p40", captured_at = now - 60, queued_at = now - 60 })
+    plugin:flushPending()
+    press(plugin, "p41", true, heard)
+    clock, server.hold = now + 121, false
+    server.remote = { device_id = "kobo", percentage = 0.6, progress = "p60", observed_timestamp = now + 100 }
+    server.held()
+    os.time = real_time
+    assertEqual(#server.puts, 0, "the Kobo read on after the Push")
+    assertEqual(heard[2], "newer position", "so it is not reported as pushed")
+end
+
+local function testAPushWaitingOnADeliveryThatFailsStillGoesOut()
+    local plugin, server, queue = flushingReader()
+    local heard, now = {}, os.time()
+    server.hold, server.status_answer = true, "HTTP 503"
+    queue({ progress = "p40", status = "finished", captured_at = now - 60, queued_at = now - 60 })
+    plugin:flushPending()
+    press(plugin, "p41", true, heard)
+    server.hold = false
+    server.held(function() if #server.puts > 1 then server.status_answer = nil end end)
+    assertEqual(server.puts[#server.puts].progress, "p41", "the page Push was pressed on went out")
+    assertEqual(heard[1], true, "and is reported by its own result")
+end
+
+local function testOnePushIsSentOnce()
+    local plugin, server = flushingReader()
+    local heard = {}
+    server.hold = true
+    press(plugin, "p40", true, heard)
+    press(plugin, "p40", false, heard) -- Sync now, while the Push is going out
+    server.hold = false
+    server.held(function()
+        server.remote = { device_id = "kobo", percentage = 0.6, progress = "p60", observed_timestamp = os.time() + 5 }
+    end)
+    assertEqual(#server.puts, 1, "the Kobo's later reading is not pushed over")
+    assertEqual(#heard, 2, "both get an answer")
 end
 
 testWhatWentOutBeforeAFailureIsNotSentAgain()
 testAPushDuringAnotherDeliveryIsSentBeforeItSaysSo()
-testAPushTheServerDidNotKeepIsNotReportedAsPushed()
+testAPushOvertakenByAnotherDeviceSaysSo()
+testAPushWaitingOnADeliveryThatFailsStillGoesOut()
+testOnePushIsSentOnce()
 testAPreviousConnectionCannotSettleTheNewAccountQueue()
 testAutomaticDeliveryCooldown()
 testAChangeTheServerWillNeverTakeIsLetGo()

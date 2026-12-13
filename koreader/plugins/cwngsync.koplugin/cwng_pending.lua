@@ -61,9 +61,18 @@ end
 
 -- Settle the whole entry, or only the position and status delivered inline.
 -- A newer capture of the same book must survive either kind of settlement.
-function Pending.settle(queue, document, seq, reading)
+function Pending.settle(queue, document, delivered, reading)
     local entry = queue[document]
-    if not entry or entry.seq ~= seq then return false end
+    if not entry then return false end
+    if entry.seq ~= delivered.seq then
+        -- Captured again meanwhile. The same reading, or the same Push, of the
+        -- same position has gone out; whatever else it carries has not.
+        local same_position = entry.progress ~= nil and entry.progress == delivered.progress
+            and entry.captured_at == delivered.captured_at
+            and not entry.explicit == not delivered.explicit
+        if not same_position or (reading and not reading.progress) then return false end
+        reading = { progress = true }
+    end
     if reading then
         if not reading.progress and not reading.status then return false end
         if reading.progress then entry.progress, entry.percentage = nil, nil end
@@ -122,9 +131,9 @@ function Pending.shouldSendProgress(entry, remote, device_id, now)
     local read_time = tonumber(read_at)
     local winning_time = read_time and math.max(read_time, observed or read_time)
     if remote.device_id ~= nil and remote.device_id == device_id then
-        -- The queue holds this device's latest reading, so a move wins over
-        -- its own last report, even a Push dated ahead of this clock.
-        if winning_time and remote.progress ~= entry.progress then return true, winning_time end
+        -- The queue holds this device's latest reading, so a move or a Push
+        -- wins over its own last report, even one dated ahead of this clock.
+        if winning_time and (entry.explicit or remote.progress ~= entry.progress) then return true, winning_time end
         return true, read_at
     end
     -- A Push going out as it is pressed is the reader's decision, whatever

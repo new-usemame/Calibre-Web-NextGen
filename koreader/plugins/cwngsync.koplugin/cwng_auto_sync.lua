@@ -262,11 +262,14 @@ end
 
 -- Capture and deliver during normal use or on an explicit push.
 function AutoSync:queueOpenBook(with_annotations, on_done, explicit)
-    local captured, reason = self:recordOpenBook(with_annotations, explicit)
+    local captured, reason, document = self:recordOpenBook(with_annotations, explicit)
     if reason then
         if on_done then on_done(false, reason) end
     elseif NetworkMgr:isConnected() then
-        self:flushPending(on_done)
+        self:flushPending(on_done and function(ok, why, superseded)
+            if ok and superseded and superseded[document] then why = "newer position" end
+            on_done(ok, why)
+        end)
     elseif on_done then
         if captured then on_done(false, "offline") else on_done(true) end
     end
@@ -343,17 +346,15 @@ function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
                 local send, read_at = Pending.shouldSendProgress(entry, remote, self.device_id, os.time())
                 if not send then
                     logger.info("CWNGSync: newer position from another device; not sending the queued one")
-                    settled.progress = true
+                    settled.progress, settled.superseded = true, entry.explicit
                     return continue()
                 end
                 client:update_progress(s.username, s.password, entry.document, entry.progress,
                     entry.percentage, Device.model, self.device_id, function(sent, answer, send_reason)
                         if isCurrent and not isCurrent() then return end
                         answer = decodeBody(answer)
-                        if sent and entry.explicit and type(answer) == "table" and answer.accepted == false then
-                            -- Another device reported in between: not pushed.
-                            settled.progress = true
-                            return finish(false, "newer position")
+                        if sent and type(answer) == "table" and answer.accepted == false then
+                            settled.superseded = entry.explicit -- another device reported in between
                         end
                         if sent or isFinalRefusal(send_reason) then
                             settled.progress = true
@@ -426,21 +427,22 @@ function AutoSync:sendOpenBookBeforeOffline()
     if not entry or (entry.owner ~= nil and entry.owner ~= self:accountOwner()) then return end
     if not entry.status and (entry.progress == nil or entry.percentage == nil) then return end
 
-    local seq = entry.seq
     local delivered, err = pcall(function()
         self:deliverPending(self:newSyncClient(), entry, function(ok, reason, settled)
             local current = self:readPending()
-            if Pending.settle(current, document, seq, settled) then self:writePending(current) end
+            if Pending.settle(current, document, entry, settled) then self:writePending(current) end
             if not ok then logger.info("CWNGSync: queued sync kept for later:", reason) end
         end, nil, true)
     end)
     if not delivered then logger.warn("CWNGSync: queued sync failed", err) end
 end
 
--- Deliver everything queued, one request at a time. on_done(ok, reason).
+-- Deliver everything queued, one request at a time. on_done(ok, reason,
+-- superseded): the last is the set of documents whose Push came too late,
+-- because another device had read on.
 function AutoSync:flushPending(on_done)
-    local function finish(ok, reason)
-        if on_done then on_done(ok, reason) end
+    local function finish(...)
+        if on_done then on_done(...) end
     end
     if not self:isConfigured() then return finish(false, "not connected") end
     -- A run whose callbacks never came back (a request lost in a suspend)
@@ -467,16 +469,16 @@ function AutoSync:flushPending(on_done)
     if #documents == 0 then return finish(true) end
     if not NetworkMgr:isConnected() then return finish(false, "offline") end
 
-    local run = { started_at = os.time(), owner = owner, password = password, waiting = {} }
+    local run = { started_at = os.time(), owner = owner, password = password,
+        waiting = {}, superseded = {} }
     shared.flushing = run
     local function finishRun(ok, reason)
         shared.flushing = nil
-        finish(ok, reason)
+        finish(ok, reason, run.superseded)
         if #run.waiting == 0 then return end
-        local function finishWaiting(...)
+        self:flushPending(function(...)
             for _, done in ipairs(run.waiting) do done(...) end
-        end
-        if ok then self:flushPending(finishWaiting) else finishWaiting(ok, reason) end
+        end)
     end
     local function isCurrent()
         if shared.flushing ~= run then return false end
@@ -494,14 +496,14 @@ function AutoSync:flushPending(on_done)
         local document = documents[index]
         if not document then return finishRun(true) end
         local entry = queue[document]
-        local seq = entry.seq
         local delivered, err = pcall(self.deliverPending, self, client, entry, function(ok, reason, settled)
             if not isCurrent() then return end
             local current = self:readPending()
             -- After a failure, what did go out must not go out again.
-            if Pending.settle(current, document, seq, not ok and settled or nil) then
+            if Pending.settle(current, document, entry, not ok and settled or nil) then
                 self:writePending(current)
             end
+            if settled.superseded then run.superseded[document] = true end
             if not ok then
                 logger.info("CWNGSync: queued sync kept for later:", reason)
                 return finishRun(false, reason)

@@ -43,11 +43,11 @@ msgstr ""
 msgid "Synchronizes your reading progress to Calibre-Web NextGen and across your KOReader devices."
 msgstr ""
 
-#: cwng_auto_sync.lua:634
+#: cwng_auto_sync.lua:636
 msgid "Could not send your reading to CWNG: %1"
 msgstr ""
 
-#: cwng_auto_sync.lua:650
+#: cwng_auto_sync.lua:652
 msgid "Synced with CWNG."
 msgstr ""
 
@@ -724,7 +724,7 @@ msgstr ""
 msgid "Unable to compute document checksum for this book."
 msgstr ""
 
-#: main.lua:2063 main.lua:2410
+#: main.lua:2063 main.lua:2412
 msgid "Progress has been pushed."
 msgstr ""
 
@@ -760,26 +760,26 @@ msgstr ""
 msgid "Your place was not pushed: another device has just sent a newer one."
 msgstr ""
 
-#: main.lua:2519
+#: main.lua:2520
 msgid "Highlight sync is off."
 msgstr ""
 
-#: main.lua:2541
+#: main.lua:2542
 msgid "Highlight sync is unavailable for this document."
 msgstr ""
 
-#: main.lua:2642
+#: main.lua:2643
 msgid "Highlights synced: %1 to device, %2 to server."
 msgstr ""
 
-#: main.lua:2654
+#: main.lua:2655
 msgid "Highlights synced: %1 to device. Server push failed: %2"
 msgstr ""
 
-#: main.lua:2655
+#: main.lua:2656
 msgid "Highlights synced: %1 to device. Server push failed."
 msgstr ""
 
-#: main.lua:2663
+#: main.lua:2664
 msgid "Highlights synced: %1 to device."
 msgstr ""

@@ -38,6 +38,12 @@ def command(argv):
     return result.stdout
 
 
+def create_library(path):
+    code='import sys; from calibre.library.database2 import LibraryDatabase2; LibraryDatabase2(sys.argv[-1]).close()'
+    command(['calibre-debug','-c',code,'--',path])
+    assert count_books(Path(path))==0
+
+
 def ebook(fixture, target, *, title, body, identifiers=None, language=None):
     dc = 'http://purl.org/dc/elements/1.1/'
     opf = 'http://www.idpf.org/2007/opf'
@@ -260,6 +266,9 @@ def receipt_scenario(root, fixture, setup_path):
     spec=importlib.util.spec_from_file_location('_existing_runtime_setup',setup_path)
     setup=importlib.util.module_from_spec(spec);spec.loader.exec_module(setup)
     processor=setup._processor(ingest_processor,root,published)
+    # An installed library always has its database; the receipt check refuses
+    # to import when it can't read one.
+    create_library(processor.library_dir)
     processor.ingest_folder=str(ingest_dir)
     processor._load_acquisition_intent(manifest)
     calls=[]

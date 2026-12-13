@@ -11,7 +11,8 @@ async function firstBookFormats(page: Page, formats: string[] | ((real: string[]
   await page.route(/\/api\/v1\/books\?.*/, async (route) => {
     const response = await route.fetch();
     const payload = await response.json() as { items?: Array<{ formats: string[] }> };
-    if (payload.items?.[0]) {
+    // The Discover rail lists books too; only the catalog grid's list counts.
+    if (payload.items?.[0] && !route.request().url().includes('filter=discover')) {
       applied = typeof formats === 'function' ? formats(payload.items[0].formats) : formats;
       payload.items[0].formats = applied;
     }
@@ -79,24 +80,36 @@ test.describe('desktop cover', () => {
     await expect(card.getByRole('link', { name: `Download ${title}`, exact: true })).toBeVisible();
   });
 
-  test('a dense cover too short for three buttons leaves Download to the menu', async ({ secondaryUser }) => {
+  test('a card too small for Download and the status badges leaves it to the menu', async ({ secondaryUser }) => {
     const { page } = secondaryUser;
-    await page.goto('/app');
-    for (const density of ['Comfortable', 'Compact', 'Dense']) {
+    const seen = new Set<string>();
+    // Dense at full width and in a narrow window gives cards on both sides of 126px.
+    for (const [density, width] of [['Comfortable', 1280], ['Compact', 1280], ['Dense', 1280], ['Dense', 700]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/app');
       await page.getByTestId('catalog-view-settings').click();
       await page.getByRole('radio', { name: density, exact: true }).check();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('catalog-grid')).toHaveClass(new RegExp(`density_${density.toLowerCase()}`));
-      const card = page.getByTestId('catalog-grid').locator(cards).first().locator('..');
+      const details = page.getByTestId('catalog-grid').locator(cards).first();
+      const card = details.locator('..');
+      await details.hover();
       const control = card.locator('[aria-label^="Download "]');
+      const wrap = (await card.boundingBox())!;
       const cover = (await card.locator('[class*="coverWrap"]').boundingBox())!;
-      if (await control.isVisible()) {
+      const label = `${density} at ${width}px, card ${Math.round(wrap.width)}px`;
+      if (wrap.width > 126) {
+        await expect(control, label).toBeVisible();
+        // Two rows of 24px badges and their gap sit at the bottom: stay above them.
         const box = (await control.boundingBox())!;
-        expect(box.y + box.height, density).toBeLessThanOrEqual(cover.y + cover.height);
+        expect(box.y + box.height, label).toBeLessThanOrEqual(cover.y + cover.height - 60);
+        seen.add('shown');
       } else {
-        expect(cover.height, `${density}: hidden only when three buttons cannot fit`).toBeLessThan(120);
+        await expect(control, label).toBeHidden();
+        seen.add('hidden');
       }
     }
+    expect([...seen].sort()).toEqual(['hidden', 'shown']);
   });
 });
 

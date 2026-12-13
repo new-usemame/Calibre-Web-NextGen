@@ -10,7 +10,8 @@
 Reading Services API for Kobo Annotations/Highlights
 Handles annotation sync from Kobo devices
 
-These routes are at the root level: /api/v3/..., /api/UserStorage/...
+These routes are at the root level: /api/v3/..., /api/UserStorage/...,
+/api/v1/overdrive/...
 """
 
 import json
@@ -21,7 +22,7 @@ import zipfile
 import re
 from functools import wraps
 from typing import TypedDict, NotRequired
-from flask import Blueprint, request, make_response, jsonify, g, after_this_request
+from flask import Blueprint, abort, request, make_response, jsonify, g, after_this_request
 from sqlalchemy import func
 from werkzeug.datastructures import Headers
 import requests
@@ -35,6 +36,7 @@ log = logger.create()
 # Create blueprints to handle the relevant reading services API routes
 readingservices_api_v3 = Blueprint("readingservices_api_v3", __name__, url_prefix="/api/v3")
 readingservices_userstorage = Blueprint("readingservices_userstorage", __name__, url_prefix="/api/UserStorage")
+readingservices_overdrive = Blueprint("readingservices_overdrive", __name__, url_prefix="/api/v1/overdrive")
 
 KOBO_READING_SERVICES_URL = "https://readingservices.kobo.com"
 
@@ -1770,6 +1772,17 @@ def handle_user_storage(subpath):
     """
     
     # Proxy to Kobo reading services
+    return proxy_to_kobo_reading_services()
+
+
+@csrf.exempt
+@readingservices_overdrive.route("/<path:subpath>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+def handle_overdrive_request(subpath):
+    """The Kobo's Libby pages. The Kobo asks for them at ``reading_services_host``,
+    which CWNG sets to itself to receive highlights (#2962)."""
+    if config.config_kobo_sync and not config.config_kobo_proxy:
+        # Kobo refuses the bearer token CWNG issues when the store proxy is off.
+        abort(404)
     return proxy_to_kobo_reading_services()
 
 

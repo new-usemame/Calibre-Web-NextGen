@@ -1278,6 +1278,8 @@ export interface MetaResult {
   publishedDate?: string | null;
   rating?: number | null;
   tags?: string[];
+  /** Those of `tags` the library already has, in the library's spelling. */
+  library_tags?: string[];
   identifiers?: Record<string, string | number>;
   format?: string | null;
   source?: { id?: string; description?: string };

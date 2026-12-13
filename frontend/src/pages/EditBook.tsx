@@ -20,7 +20,7 @@ import { RichTextEditor } from '../components/RichTextEditor';
 import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn, HardcoverExclusions } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { coverSizeLabel, isLowRes, useCoverSize } from '../lib/coverSize';
-import { mergeTags } from '../lib/mergeTags';
+import { groupTags, mergeTags } from '../lib/mergeTags';
 import {
   customValuesForForm, isMultilineCustomColumn,
 } from '../lib/customColumnMultiline';
@@ -758,6 +758,8 @@ function ResultRow({ r, onApply, onEditions }:
   const [expanded, setExpanded] = useState(false);
   const [sel, setSel] = useState<Set<ApplyKey>>(() => new Set(fields.map((f) => f.key)));
   const [replaceTags, setReplaceTags] = useState(false);
+  const tags = groupTags(r.tags || [], r.library_tags);
+  const [tagsLeftOut, setTagsLeftOut] = useState<Set<string>>(() => new Set());
   const tagModeName = useId();
 
   // Results are keyed by index, so a new search reuses this instance rather than
@@ -766,6 +768,7 @@ function ResultRow({ r, onApply, onEditions }:
   useEffect(() => {
     setSel(new Set(APPLY_FIELDS.filter((f) => f.has(r)).map((f) => f.key)));
     setReplaceTags(false);
+    setTagsLeftOut(new Set());
     setExpanded(false);
     setShowDetails(false);
   }, [r]);
@@ -815,9 +818,13 @@ function ResultRow({ r, onApply, onEditions }:
               <label className={styles.applyRow}>
                 <input type="checkbox" checked={sel.has(f.key)} onChange={() => toggle(f.key)} />
                 <span className={styles.applyLabel}>{t(f.label)}</span>
-                <span className={styles.applyPreview}>{f.key === 'cover' ? t('(replace cover)') : f.preview(r)}</span>
+                {!(f.key === 'tags' && sel.has('tags')) && (
+                  <span className={styles.applyPreview}>{f.key === 'cover' ? t('(replace cover)') : f.preview(r)}</span>
+                )}
               </label>
-              {f.key === 'tags' && sel.has('tags') && (
+              {f.key === 'tags' && sel.has('tags') && (<>
+                <TagGroup label={t('Tags in your library')} tags={tags.inLibrary} leftOut={tagsLeftOut} onChange={setTagsLeftOut} />
+                <TagGroup label={t('New tags')} tags={tags.fresh} leftOut={tagsLeftOut} onChange={setTagsLeftOut} />
                 <div className={styles.tagMode} role="radiogroup" aria-label={t('Tags')}>
                   <label>
                     <input type="radio" name={tagModeName} checked={!replaceTags} onChange={() => setReplaceTags(false)} />
@@ -828,18 +835,55 @@ function ResultRow({ r, onApply, onEditions }:
                     {t('Replace existing')}
                   </label>
                 </div>
-              )}
+              </>)}
             </Fragment>
           ))}
           <div className={styles.applyActions}>
             <Button type="button" disabled={sel.size === 0}
-              onClick={() => { onApply(r, sel, replaceTags); setExpanded(false); }}>
+              onClick={() => {
+                const chosen = [...tags.inLibrary, ...tags.fresh].filter((tag) => !tagsLeftOut.has(tag));
+                onApply({ ...r, tags: chosen }, sel, replaceTags);
+                setExpanded(false);
+              }}>
               {t('Apply selected')}
             </Button>
           </div>
         </div>
       )}
     </li>
+  );
+}
+
+/** One group of a result's tags. Its own box takes or leaves them all at once. */
+function TagGroup({ label, tags, leftOut, onChange }:
+  { label: string; tags: string[]; leftOut: Set<string>; onChange: (leftOut: Set<string>) => void }) {
+  const chosen = tags.filter((tag) => !leftOut.has(tag)).length;
+  const all = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (all.current) all.current.indeterminate = chosen > 0 && chosen < tags.length;
+  }, [chosen, tags.length]);
+  if (!tags.length) return null;
+
+  const take = (names: string[], on: boolean) => {
+    const next = new Set(leftOut);
+    for (const name of names) if (on) next.delete(name); else next.add(name);
+    onChange(next);
+  };
+  return (
+    <div className={styles.tagGroup} role="group" aria-label={label}>
+      <label className={styles.tagGroupHead}>
+        <input ref={all} type="checkbox" checked={chosen === tags.length} onChange={(e) => take(tags, e.target.checked)} />
+        {label}
+      </label>
+      <div className={styles.tagChoices}>
+        {tags.map((tag) => (
+          <label key={tag} className={styles.tagChoice}>
+            <input type="checkbox" checked={!leftOut.has(tag)} onChange={(e) => take([tag], e.target.checked)} />
+            <span>{tag}</span>
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 

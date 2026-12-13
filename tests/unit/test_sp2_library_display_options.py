@@ -64,7 +64,10 @@ def test_display_preferences_have_one_persistence_key_each():
     # lives once, in useCatalogRowsPerLoad().
     assert sum(text.count("cwng:catalog-rows-v1") for text in frontend) == 1
     assert "useCatalogRowsPerLoad()" in catalog
-    assert catalog.count("cwng:series-presentation-v1") == 1
+    # Covers or list is one hook for every kind of page (#1721). Series keeps the
+    # key it had before, so an earlier choice survives the update.
+    assert sum(text.count("cwng:series-presentation-v1") for text in frontend) == 1
+    assert "useBookListView(" in catalog
     assert "cwng:browse-list-compact" in source("frontend/src/pages/BrowseList.tsx")
 
 

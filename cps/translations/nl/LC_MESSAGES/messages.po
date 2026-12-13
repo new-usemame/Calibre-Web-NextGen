@@ -10962,8 +10962,12 @@ msgid "Series index"
 msgstr "Reeksindex"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Reeksweergave"
+msgid "Show books as"
+msgstr "Boeken tonen als"
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr "Gebruikt op elke pagina waar je zelf nog niets hebt gekozen."
 
 #: cps/spa_strings.py
 msgid "Series — include"

@@ -11192,8 +11192,12 @@ msgid "Series index"
 msgstr "Numéro dans la série"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Vue par séries"
+msgid "Show books as"
+msgstr "Afficher les livres en"
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr "Utilisé sur toutes les pages où vous n’avez pas fait votre propre choix."
 
 #: cps/spa_strings.py
 msgid "Series — include"

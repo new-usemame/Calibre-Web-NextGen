@@ -7597,6 +7597,9 @@ msgstr "Glisser vers une étagère ou choisir une étagère"
 msgid "Drawing the cover…"
 msgstr "Création de la couverture…"
 
+msgid "Drop books to upload"
+msgstr "Déposez les livres pour les envoyer"
+
 #: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
 msgstr "Déposez les fichiers ici, ou cliquez pour les choisir"

@@ -21,13 +21,13 @@ function Provider.available()
         and type(Provider.ui.annotation.annotations) == "table"
 end
 
-local function stableId(annotation)
+local function stableId(annotation, digest)
     -- A highlight this device received from the server keeps the server's id,
     -- so pushing it back updates that row rather than making a second one.
     if annotation.cwng_id then return annotation.cwng_id end
     if annotation.cwng_native_id then return annotation.cwng_native_id end
     local identity = {
-        Provider.document_digest or "",
+        digest or Provider.document_digest or "",
         annotation.datetime or "",
         annotation.page,
         annotation.pos0,
@@ -35,6 +35,9 @@ local function stableId(annotation)
     }
     return "koreader-" .. md5(Json.encode(identity))
 end
+
+-- The id a highlight of the book with this digest has.
+Provider.idFor = stableId
 
 -- Ownership reconciliation is local cleanup, never a user deletion. Only a
 -- cwng_id proves that this item was imported; a coinciding native id is kept.

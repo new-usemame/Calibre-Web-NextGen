@@ -451,6 +451,29 @@ local function testShelvesBecomeCollectionsWithoutTakingTheReadersOwn()
         "our old names are removed; the reader's 'To Read' is not")
 end
 
+local function testADownloadedBookFollowsTheServersFile()
+    local disk, state = newDisk(), Library.newState()
+    syncTwice(disk, state, { book(1) })
+    local path = ROOT .. "/Book 1 [1].epub"
+    disk.files[path] = { bytes = "real-1", mtime = 200 }
+    syncTwice(disk, state, { book(1) })
+    local changed = { book(1, { rev = "r2", checksum = "md5:real-1b" }) }
+    assertEqual(ops(Library.plan({ book(1, { rev = "r2" }) }, state, ROOT, disk.probe)), "",
+        "new details that are not in the file yet change nothing")
+    assertEqual(ops(Library.plan(changed, state, ROOT, disk.probe)), "update_download:1", "the new file is fetched")
+
+    disk.files[path].bytes = "real-1b"
+    local actions = Library.plan(changed, state, ROOT, disk.probe)
+    assertEqual(ops(actions), "note_update:1", "a file already replaced is only noted")
+    Library.record(state, actions[1], true, { size = 7, mtime = 200, checksum = "md5:real-1b" })
+    assertEqual(ops(Library.plan(changed, state, ROOT, disk.probe)), "", "once")
+
+    state.books["1"].checksum = nil
+    assertEqual(ops(Library.plan({ book(1, { checksum = "md5:real-1c" }) }, state, ROOT, disk.probe)), "",
+        "a file the reader put there is theirs")
+end
+
+testADownloadedBookFollowsTheServersFile()
 testStateOfAnotherVersionStartsOver()
 testShelvesBecomeCollectionsWithoutTakingTheReadersOwn()
 testABookSentOntoItsCoverIsTheBookAtOnce()

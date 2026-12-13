@@ -252,6 +252,10 @@ def select_page(session, count, page, environ, *, calibre_db, hydrate, resources
         with _running:
             check_source()
 
+            # Another program's edit, or one whose request was cancelled, doesn't
+            # stop this search, so the WAL is emptied when it ends. Do that last:
+            # a checkpoint looks like another commit to the checks below.
+            resources.callback(calibre_db._empty_catalog_wal)
             conn = resources.enter_context(_reader(source, snapshot=False))
 
             def metadata_version():

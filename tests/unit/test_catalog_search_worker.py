@@ -429,44 +429,84 @@ def test_metadata_commit_during_worker_read(search, worker_counts, monkeypatch, 
     assert len(worker_counts) == (2 if restrict else 1)
 
 
-@pytest.mark.parametrize("search", [True], indirect=True)
-def test_an_edit_made_during_a_search_restarts_it(search, worker_counts, monkeypatch, tmp_path, capfd):
-    """The search would keep the edit in metadata.db-wal, which SQLite replays over
-    a library synced into place later. The edit stops it, and it finds the edit."""
+@pytest.fixture
+def slow_search(search, worker_counts, monkeypatch, tmp_path):
+    """A library in WAL mode, and a search whose first read takes seconds."""
     from cps.api import books
-    wal = tmp_path / "metadata.db-wal"
     handle = books.calibre_db.session.connection().connection.dbapi_connection
     books.calibre_db.session.rollback()
     handle.execute("PRAGMA calibre.journal_mode=WAL")
+    wal = tmp_path / "metadata.db-wal"
     monkeypatch.setattr(db.CalibreDB, "_catalog_handle", (handle, str(wal)))
-    read, reading, edits = worker._read, [], []
+    monkeypatch.setattr(db.CalibreDB, "_checkpointed_changes", handle.total_changes)
+    read, reading = worker._read, []
 
     def read_slowly(source, count, page, combined, visibility, hydrate):
         def hydrate_slowly(connection, ids):
             if not reading:
                 reading.append(True)
                 connection.exec_driver_sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n"
-                                           " WHERE i < 300000000) SELECT count(*) FROM n").scalar_one()
+                                           " WHERE i < 10000000) SELECT count(*) FROM n").scalar_one()
             return hydrate(connection, ids)
 
         return read(source, count, page, combined, visibility, hydrate_slowly)
 
-    def edit():
-        while not reading:
-            gevent.sleep(0.005)
+    monkeypatch.setattr(worker, "_read", read_slowly)
+
+    def run(edit):
+        def edit_while_reading():
+            while not reading:
+                gevent.sleep(0.005)
+            edit(handle)
+
+        editing = gevent.spawn(edit_while_reading)
+        response = search()
+        editing.get(timeout=10)
+        assert not catalog_files.open_readers and not catalog_files.search_stops
+        return response
+
+    return SimpleNamespace(run=run, wal=wal, empty_wal=books.calibre_db._empty_catalog_wal)
+
+
+@pytest.mark.parametrize("search", [True], indirect=True)
+def test_an_edit_made_during_a_search_restarts_it(slow_search, capfd):
+    """The search would keep the edit in metadata.db-wal, which SQLite replays over
+    a library synced into place later. The edit stops it, and it finds the edit."""
+    edits = []
+
+    def edit(handle):
         handle.execute("UPDATE calibre.books SET title = 'Café Edited' WHERE id = 1")
         handle.commit()
-        edits.append((books.calibre_db._empty_catalog_wal(), wal.stat().st_size))
+        edits.append((slow_search.empty_wal(), slow_search.wal.stat().st_size))
 
-    monkeypatch.setattr(worker, "_read", read_slowly)
-    editing = gevent.spawn(edit)
-    response = search()
-    editing.join()
+    response = slow_search.run(edit)
     assert edits == [(True, 0)]
     assert response.status_code == 200
     assert "Café Edited" in [item["title"] for item in response.json["items"]]
-    assert not catalog_files.open_readers and not catalog_files.search_stops
     assert "Traceback" not in capfd.readouterr().err
+
+
+@pytest.mark.parametrize("editor", ["another program", "cancelled request"])
+def test_a_search_empties_the_wal_it_kept_from_being_emptied(slow_search, tmp_path, editor):
+    statement = "UPDATE {}books SET has_cover = 1 - has_cover WHERE id = 1"
+
+    def edit(handle):
+        if editor == "another program":
+            with closing(sqlite3.connect(tmp_path / "metadata.db")) as writer:
+                writer.execute(statement.format(""))
+                writer.commit()
+            assert slow_search.empty_wal() is False
+        else:
+            handle.execute(statement.format("calibre."))
+            handle.commit()
+            request = gevent.spawn(slow_search.empty_wal)
+            while not catalog_files.search_stops:
+                gevent.sleep(0)
+            request.kill()
+        assert slow_search.wal.stat().st_size > 0
+
+    assert slow_search.run(edit).status_code == 200
+    assert slow_search.wal.stat().st_size == 0
 
 
 def test_deleted_book_reselected_off_thread(search, worker_counts, commit_after_read):

@@ -171,6 +171,54 @@ function AutoSync:pullAfterPush()
     self:getProgress(false, false)
 end
 
+-- The place read elsewhere may be newer than the one this book just opened or
+-- woke at, and the server has not answered yet. Wi-Fi is often still coming
+-- back then, and the first request after it does can fail, so the question
+-- stays open until one is answered (#1114).
+function AutoSync:askForPlace()
+    if not self.settings.auto_sync or not self:hasCurrentDocument() then return end
+    local ok, progress = pcall(self.getLastProgress, self)
+    self.place_unanswered = { progress = ok and progress or nil }
+    self:askForPlaceSoon()
+end
+
+-- True when pages were turned while the answer was on its way: moving the
+-- reader without asking would then take the page from under them.
+function AutoSync:placeAnswered()
+    local asked = self.place_unanswered
+    self.place_unanswered = nil
+    shared.place_gave_up_at = nil
+    if not asked or asked.progress == nil then return false end
+    local ok, progress = pcall(self.getLastProgress, self)
+    return ok and Pending.movedSince(tostring(asked.progress), progress)
+end
+
+function AutoSync:askForPlaceSoon(attempt)
+    attempt = attempt or 1
+    -- A try can hold the screen for two seconds. On a Wi-Fi the server can't be
+    -- reached from, one round of them is enough for a while.
+    local gave_up_at, now = shared.place_gave_up_at, os.time()
+    if gave_up_at and now >= gave_up_at and now - gave_up_at < WIFI_RETRY_INTERVAL then return end
+    if self.place_retry_task then UIManager:unschedule(self.place_retry_task) end
+    self.place_retry_task = function()
+        self.place_retry_task = nil
+        if not self.place_unanswered then return end
+        local asked = NetworkMgr:isConnected()
+        self:askForPlaceNow()
+        if attempt < #ONLINE_RETRY_DELAYS then return self:askForPlaceSoon(attempt + 1) end
+        if asked and self.place_unanswered then shared.place_gave_up_at = os.time() end
+    end
+    UIManager:scheduleIn(ONLINE_RETRY_DELAYS[attempt], self.place_retry_task)
+end
+
+function AutoSync:askForPlaceNow()
+    if not self.place_unanswered or not self.settings.auto_sync or not self:isConfigured()
+            or not NetworkMgr:isConnected() then return end
+    self:flushPending(function()
+        if self.place_unanswered and self:hasCurrentDocument() then self:pullAfterPush() end
+    end)
+end
+
 -- What the open book owes the server, read while it is still open.
 -- explicit: the reader asked to send the position, moved or not.
 function AutoSync:captureOpenBook(with_annotations, explicit)
@@ -650,7 +698,7 @@ function AutoSync:pauseAutomaticSync()
     -- Callbacks from an interrupted flush must leave the queue for that run.
     shared.last_online = nil
     self:cancelPendingFlush()
-    for _, key in ipairs({ "online_retry_task", "online_event_task" }) do
+    for _, key in ipairs({ "online_retry_task", "online_event_task", "place_retry_task" }) do
         if self[key] then
             UIManager:unschedule(self[key])
             self[key] = nil
@@ -708,11 +756,14 @@ end
 function AutoSync:onDeviceOnline(force)
     if not self:isConfigured() or not NetworkMgr:isConnected() then return end
     local now = os.time()
-    if not force and shared.last_online and now - shared.last_online < ONLINE_DEBOUNCE then return end
+    if not force and shared.last_online and now - shared.last_online < ONLINE_DEBOUNCE then
+        return self:askForPlaceNow()
+    end
     shared.last_online = now
     local auto = self.settings.auto_sync
     local library = self:libraryEnabled()
     if not auto and not library then return end
+    if self.place_unanswered then self:askForPlaceSoon() end
     self:syncSleepScreen(true)
     self:flushPending(function()
         if auto and self:hasCurrentDocument() then self:pullAfterPush() end

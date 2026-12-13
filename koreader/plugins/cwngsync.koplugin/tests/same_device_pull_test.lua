@@ -137,6 +137,7 @@ local function pull(opts)
         getDocumentDigest = function() return "digest" end,
         getLastPercent = function() return opts.local_percent end,
         getLastProgress = function() return opts.local_progress end,
+        placeAnswered = function() end,
         openBookHasOwnPlace = function() return not opts.first_page end,
         startedAt = function(_, _, progress) return progress == opts.started_at end,
         syncToProgress = function(_, remote) seen.synced_to = remote end,

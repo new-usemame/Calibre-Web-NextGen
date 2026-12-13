@@ -321,8 +321,10 @@ function CWNGSync:onReaderReady()
     -- A cloud book opened some way the open hook did not see.
     if self:rescueOpenedPlaceholder() then return end
     self:markOpened(self:getCurrentDocumentFile())
+    if not self:isConfigured() then return end
+    self:askForPlace()
     -- Only when already online: opening a book never asks for Wi-Fi.
-    if self.settings.auto_sync and self:isConfigured() and NetworkMgr:isConnected() then
+    if self.settings.auto_sync and NetworkMgr:isConnected() then
         UIManager:nextTick(function()
             self:flushPending(function()
                 self:pullAfterPush()
@@ -2286,6 +2288,9 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         end
         return
     end
+    -- Set before asking: a request that fails clears it, so the next try is
+    -- not mistaken for a repeat.
+    self.pull_timestamp = now
     local ok, err = pcall(client.get_progress,
         client,
         self.settings.username,
@@ -2294,6 +2299,12 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         Device.model,
         self.device_id,
         function(ok, body)
+            local read_on = false
+            if ok and body then
+                read_on = self:placeAnswered()
+            else
+                self.pull_timestamp = 0
+            end
             logger.dbg("CWNGSync: [Pull] progress for", current_file)
             logger.dbg("CWNGSync: ok:", ok, "body:", body)
 
@@ -2415,11 +2426,11 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                 self_older = false
             end
             if self_older then
-                if self.settings.sync_forward == SYNC_STRATEGY.SILENT then
+                if self.settings.sync_forward == SYNC_STRATEGY.SILENT and not read_on then
                     self:syncToProgress(remote)
                     showSyncedMessage()
                     logger.dbg("CWNGSync: [Pull] end for", current_file, "auto-applied newer remote progress")
-                elseif self.settings.sync_forward == SYNC_STRATEGY.PROMPT then
+                elseif self.settings.sync_forward ~= SYNC_STRATEGY.DISABLE then
                     logger.dbg("CWNGSync: [Pull] awaiting prompt to apply newer remote progress for", current_file)
                     UIManager:show(ConfirmBox:new{
                         text = T(_("Sync to latest location %1% from device '%2'?"),
@@ -2452,9 +2463,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         if interactive then showSyncError() end
         if err then logger.dbg("err:", err) end
         logger.dbg("CWNGSync: [Pull] request setup failed for", current_file, err)
+        self.pull_timestamp = 0
     end
-
-    self.pull_timestamp = now
 end
 
 function CWNGSync:_onCloseDocument()
@@ -2498,6 +2508,7 @@ function CWNGSync:_onResume()
     logger.dbg("CWNGSync: onResume")
     -- The device rejoins Wi-Fi by itself after waking; catch it when it does.
     self:onlineSoon()
+    self:askForPlace()
 end
 
 function CWNGSync:_onSuspend()
@@ -2813,6 +2824,10 @@ function CWNGSync:onCloseWidget()
     if self.online_event_task then
         UIManager:unschedule(self.online_event_task)
         self.online_event_task = nil
+    end
+    if self.place_retry_task then
+        UIManager:unschedule(self.place_retry_task)
+        self.place_retry_task = nil
     end
 end
 

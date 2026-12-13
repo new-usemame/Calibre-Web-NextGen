@@ -45,6 +45,10 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
   const shelf = useShelfDrag();
   const busy = favorite.isPending || read.isPending || send.isPending;
   useFocusTrap(panel, { onClose });
+  useEffect(() => {
+    // The chooser opens on its first format, not on Close.
+    if (label) panel.current?.querySelector<HTMLElement>('a[download]')?.focus();
+  }, [label]);
   useEffect(() => () => {
     // A successful filtered-list mutation can remove its own card. Restore to
     // the stable catalog heading when the original trigger no longer exists;

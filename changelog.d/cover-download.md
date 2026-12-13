@@ -5,5 +5,5 @@
   book with one file downloads straight away; with several, you pick the
   format. Each book's ⋯ menu lists Download for every format right after Read
   now, on phones too. It shows only for accounts allowed to download, and the
-  "Show Read now and edit buttons" setting hides it with the others. Requested
-  in #757 and #1412.
+  "Show Read now and edit buttons" setting hides it with the others. Related
+  to #757 and #1412.

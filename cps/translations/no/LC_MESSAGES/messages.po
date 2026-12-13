@@ -1810,6 +1810,63 @@ msgstr ""
 msgid "On-disk metadata matches current — no fields updated"
 msgstr ""
 
+#: cps/email_change.py
+msgid "Too many confirmation emails. Try again in an hour."
+msgstr ""
+
+#: cps/email_change.py
+msgid "Enter a single email address."
+msgstr ""
+
+#: cps/email_change.py
+#, python-format
+msgid "Hi %(name)s!"
+msgstr ""
+
+#: cps/email_change.py
+msgid ""
+"Open this link to use this email address for your Calibre-Web NextGen "
+"account:"
+msgstr ""
+
+#: cps/email_change.py
+msgid "The link works for 24 hours, in a browser where you are signed in."
+msgstr ""
+
+#: cps/email_change.py
+msgid "If you didn't ask for this, you can ignore this email."
+msgstr ""
+
+#: cps/email_change.py
+msgid "Confirm your new email address"
+msgstr ""
+
+#: cps/email_change.py
+#, python-format
+msgid "Email address confirmation for user: %(name)s"
+msgstr ""
+
+#: cps/email_change.py cps/spa_strings.py
+msgid "Your new email address is confirmed."
+msgstr ""
+
+#: cps/email_change.py cps/spa_strings.py
+msgid ""
+"This confirmation link no longer works. Save the new address again to get "
+"another."
+msgstr ""
+
+#: cps/email_change.py cps/spa_strings.py
+msgid ""
+"This confirmation link belongs to another account. Sign in to that account "
+"and open it again."
+msgstr ""
+
+#: cps/email_change.py cps/helper.py
+#, fuzzy
+msgid "Found an existing account for this Email address"
+msgstr "Fant en eksisterende konto for denne e-postadressen"
+
 #: cps/gdrive.py
 msgid ""
 "Google Drive setup not completed, try to deactivate and activate Google "
@@ -1953,11 +2010,6 @@ msgstr ""
 #, python-format
 msgid "Book path %(path)s not found on Google Drive"
 msgstr "Finner ikke bokbane %(path)s på Google Disk"
-
-#: cps/helper.py
-#, fuzzy
-msgid "Found an existing account for this Email address"
-msgstr "Fant en eksisterende konto for denne e-postadressen"
 
 #: cps/helper.py
 msgid "This username is already taken"
@@ -4123,6 +4175,15 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Profile saved."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "We sent a link to {email}. Your email address changes when you open it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Another account already uses this email address."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13319,6 +13380,12 @@ msgstr "Vennligst skriv inn gyldig brukernavn for å tilbakestille passordet"
 #, fuzzy, python-format
 msgid "You are now logged in as: '%(nickname)s'"
 msgstr "du er nå logget på som: '%(nickname)s'"
+
+#: cps/web.py
+#, python-format
+msgid ""
+"We sent a link to %(email)s. Your email address changes when you open it."
+msgstr ""
 
 #: cps/web.py
 #, fuzzy

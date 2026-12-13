@@ -101,6 +101,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         category: 'Under the hood',
       },
       {
+        title: 'Safer book imports',
+        body: 'The bundled Calibre is now 9.20, which fixes bugs that a specially made book file could use to run code or write files outside your library.',
+        category: 'Under the hood',
+      },
+      {
         title: 'Google Scholar searches can no longer damage a database',
         body: 'Overlapping searches could overwrite a database file, which showed up as error 500 on book pages. Each search now uses its own connection.',
         category: 'Under the hood',

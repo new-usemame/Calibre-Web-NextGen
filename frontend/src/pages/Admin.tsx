@@ -438,6 +438,7 @@ function AdminConfigForm() {
       config_crosspoint_pictures: cfg.config_crosspoint_pictures,
       config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
       config_upload_user_tag: cfg.config_upload_user_tag === true,
+      config_upload_tags: cfg.config_upload_tags,
     });
   }, [cfg]);
 
@@ -590,6 +591,15 @@ function AdminConfigForm() {
         <input value={String(form.config_server_announcement ?? '')}
           onChange={(e) => set('config_server_announcement', e.target.value)} />
       </label>
+      <div className={styles.field}>
+        <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
+        <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}
+          aria-describedby="upload-tags-help"
+          onChange={(e) => set('config_upload_tags', e.target.value)} />
+        <p id="upload-tags-help" className={styles.fieldHint}>
+          {t('Added to new books uploaded in the browser. Separate several with commas.')}
+        </p>
+      </div>
       <div>
         <label className={styles.checkField}>
           <input type="checkbox" checked={form.config_upload_user_tag === true}

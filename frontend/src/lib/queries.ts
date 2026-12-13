@@ -1135,6 +1135,7 @@ export interface AdminConfig {
   config_crosspoint_pictures: boolean;
   config_kindle_usb_enabled: boolean;
   config_upload_user_tag: boolean;
+  config_upload_tags: string;
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
 }

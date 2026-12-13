@@ -3,6 +3,7 @@
 """EPUBs a CrossPoint reader downloads get pictures it can show (#3170)."""
 import io
 import random
+import time
 import zipfile
 
 import pytest
@@ -121,6 +122,34 @@ def test_transparency_becomes_white_and_a_camera_turn_is_applied():
     exif[0x0112] = 6
     data, _format = small_screen_epub.convert_picture(picture((1600, 800), "JPEG", exif=exif))
     assert opened(data).size == (480, 960)
+
+
+def test_stylesheet_links_follow_the_picture():
+    css = b"a{background:url(i/a(1).webp)} b{background:url( \"i/a(1).webp\" )} c{background:url(i/b.webp)}"
+    changed = small_screen_epub._with_new_links(
+        "OPS/main.css", css, {"OPS/i/a(1).webp": "OPS/i/a(1).jpg", "OPS/i/b.webp": "OPS/i/b.jpg"})
+    assert changed == (b"a{background:url(i/a(1).webp)} b{background:url( \"i/a%281%29.jpg\" )}"
+                       b" c{background:url(i/b.jpg)}")
+
+
+@pytest.mark.parametrize("text", ["<style>", "url(", "url('", "<a ", ' src="', "url(  "])
+def test_a_hostile_page_does_not_hold_up_the_server(text):
+    page = ("<a" + text * 400_000 + ">").encode()
+    started = time.process_time()
+    for name in ("p.xhtml", "p.css"):
+        small_screen_epub._with_new_links(name, page, {"a.webp": "a.jpg"})
+    assert time.process_time() - started < 10
+
+
+def test_a_picture_too_big_to_decode_is_left_alone():
+    out = io.BytesIO()
+    Image.new("1", (8000, 8000)).save(out, "PNG")
+    assert small_screen_epub.convert_picture(out.getvalue()) is None
+
+
+def test_a_page_too_big_to_relink_leaves_the_book_as_it_is(members, tmp_path, monkeypatch):
+    monkeypatch.setattr(small_screen_epub, "MAX_MARKUP_BYTES", 100)
+    assert not small_screen_epub.rewrite(write_epub(tmp_path / "in.epub", members), tmp_path / "out.epub")
 
 
 def test_old_copies_make_room_for_new_ones(tmp_path, monkeypatch):

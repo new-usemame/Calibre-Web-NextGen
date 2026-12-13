@@ -24,6 +24,7 @@ import io
 import os
 import posixpath
 import re
+import shutil
 import threading
 import time
 import zipfile
@@ -50,18 +51,26 @@ WAIT_SECONDS = 25
 # them in either orientation, because the reader can be turned.
 SCREEN = (540, 960)
 JPEG_QUALITY = 85
-# Larger members are left alone rather than held in memory.
+# Larger pictures are left alone rather than decoded in the server's memory.
 MAX_IMAGE_BYTES = 64 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
+# A book beyond these is sent as it is.
+MAX_MARKUP_BYTES = 8 * 1024 * 1024
+MAX_BOOK_BYTES = 2 * 1024 * 1024 * 1024
 WORKERS = max(1, min(4, os.cpu_count() or 1))
 
 _IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".avif")
 _MARKUP_EXTENSIONS = (".xhtml", ".html", ".htm", ".xml", ".svg", ".opf", ".ncx")
 _TAG_RE = re.compile(r"<[A-Za-z][^<>]*>")
 _LINK_RE = re.compile(r"""(\s(?:src|href|xlink:href|poster|data)\s*=\s*)(["'])(.*?)\2""", re.S)
-_STYLE_RE = re.compile(r"(<style\b[^>]*>)(.*?)(</style\s*>)", re.S | re.I)
-_CSS_URL_RE = re.compile(r"""(url\(\s*)(["']?)([^"')]+)\2(\s*\))""", re.I)
+_STYLE_OPEN_RE = re.compile(r"<style\b[^<>]*>", re.I)
+_STYLE_CLOSE_RE = re.compile(r"</style\b", re.I)
+_CSS_URL_RE = re.compile(
+    r"""(url\(\s{0,16})(?:(["'])([^"'\n]{1,2048})\2|([^"'()\s]{1,2048}))(\s{0,16}\))""", re.I)
 _MEDIA_TYPE_RE = re.compile(r"""(\smedia-type\s*=\s*)(["']).*?\2""", re.S)
 
+# One book at a time, so a few readers can't fill the server's memory.
+_one_book = threading.Semaphore(1)
 _running = set()
 _running_lock = threading.Lock()
 
@@ -113,8 +122,9 @@ def _make(source_path, target):
             return False
         _running.add(target)
     partial_path = "%s.%s.tmp" % (target, uuid4().hex)
+    my_turn = _one_book.acquire(timeout=WAIT_SECONDS)
     try:
-        if not rewrite(source_path, partial_path):
+        if not my_turn or not rewrite(source_path, partial_path):
             return False
         os.replace(partial_path, target)
         _trim_cache(os.path.dirname(target), keep=target)
@@ -122,6 +132,8 @@ def _make(source_path, target):
     finally:
         if os.path.exists(partial_path):
             os.remove(partial_path)
+        if my_turn:
+            _one_book.release()
         with _running_lock:
             _running.discard(target)
 
@@ -152,30 +164,37 @@ def rewrite(source_path, target_path) -> bool:
         for info in book.infolist():
             if not info.is_dir():
                 members.setdefault(info.filename, info)
+        if sum(info.file_size for info in members.values()) > MAX_BOOK_BYTES:
+            return False
         pictures = _converted_pictures(book, members)
         if not pictures:
             return False
         renamed = _new_names(members, pictures)
+        if renamed and any(_has_links(name) and info.file_size > MAX_MARKUP_BYTES
+                           for name, info in members.items()):
+            return False
 
         with zipfile.ZipFile(target_path, "w") as out:
             # The container format wants this member first and uncompressed.
             names = sorted(members, key=lambda name: name != "mimetype")
             for name in names:
                 info = members[name]
-                compression = zipfile.ZIP_DEFLATED
-                if name in pictures:
-                    data, _format = pictures[name]
-                    compression = zipfile.ZIP_STORED
-                else:
-                    data = book.read(info)
-                    if renamed:
-                        data = _with_new_links(name, data, renamed)
-                    if info.compress_type == zipfile.ZIP_STORED:
-                        compression = zipfile.ZIP_STORED
                 # The original date keeps the copy the same on every run.
                 entry = zipfile.ZipInfo(renamed.get(name, name), info.date_time)
                 entry.external_attr = info.external_attr
-                out.writestr(entry, data, compress_type=compression)
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                if name in pictures:
+                    entry.compress_type = zipfile.ZIP_STORED
+                    out.writestr(entry, pictures[name][0])
+                    continue
+                if info.compress_type == zipfile.ZIP_STORED:
+                    entry.compress_type = zipfile.ZIP_STORED
+                if renamed and _has_links(name):
+                    out.writestr(entry, _with_new_links(name, book.read(info), renamed))
+                    continue
+                entry.file_size = info.file_size
+                with book.open(info) as original, out.open(entry, "w") as copy:
+                    shutil.copyfileobj(original, copy, 1024 * 1024)
     return True
 
 
@@ -213,6 +232,8 @@ def convert_picture(data):
     from PIL import Image, ImageOps
 
     with Image.open(io.BytesIO(data)) as image:
+        if image.width * image.height > MAX_IMAGE_PIXELS:
+            return None
         source_format = image.format
         scale = _screen_scale(*image.size)
         # The firmware shows a progressive JPEG coarsely, and an interlaced PNG
@@ -226,9 +247,7 @@ def convert_picture(data):
         if source_format == "JPEG":
             # Decodes at a fraction of the size, several times faster.
             image.draft("L", tuple(edge * 2 for edge in size))
-        gray = _gray_on_white(image)
-        if gray.size != size:
-            gray = gray.resize(size, Image.Resampling.LANCZOS)
+        gray = _gray_on_white(image, size)
         # The firmware ignores the camera's "turn me" note, so turn it here.
         gray = ImageOps.exif_transpose(gray)
 
@@ -246,18 +265,22 @@ def convert_picture(data):
     return result
 
 
-def _gray_on_white(image):
+def _gray_on_white(image, size):
+    """``image`` as grayscale at ``size``, with white where it is transparent."""
     from PIL import Image
+
+    def resized(picture):
+        return picture if picture.size == size else picture.resize(size, Image.Resampling.LANCZOS)
 
     if image.mode.startswith("I"):
         # 16-bit grayscale: "L" would clip instead of scale.
-        return image.convert("I").point(lambda value: value * (1 / 256)).convert("L")
+        return resized(image.convert("I").point(lambda value: value * (1 / 256)).convert("L"))
     if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
-        layered = image.convert("RGBA")
+        layered = resized(image.convert("RGBA"))
         page = Image.new("RGBA", layered.size, "white")
         page.alpha_composite(layered)
         return page.convert("L")
-    return image.convert("L")
+    return resized(image.convert("L"))
 
 
 def _encoded(image, image_format, **options):
@@ -288,6 +311,21 @@ def _new_names(members, pictures):
     return renamed
 
 
+def _has_links(name):
+    return name.lower().endswith(_MARKUP_EXTENSIONS + (".css",))
+
+
+def _in_style_blocks(change, text):
+    parts, done = [], 0
+    while (start := _STYLE_OPEN_RE.search(text, done)) is not None:
+        end = _STYLE_CLOSE_RE.search(text, start.end())
+        if end is None:
+            break
+        parts += [text[done:start.end()], change(text[start.end():end.start()])]
+        done = end.start()
+    return "".join(parts) + text[done:]
+
+
 def _with_new_links(name, data, renamed):
     """``data`` with its links to ``renamed`` pictures following them.
 
@@ -295,9 +333,6 @@ def _with_new_links(name, data, renamed):
     resolves to a renamed member changes, so a file name in the text stays.
     """
     lowered = name.lower()
-    stylesheet = lowered.endswith(".css")
-    if not stylesheet and not lowered.endswith(_MARKUP_EXTENSIONS):
-        return data
     wide = data[:2] in (b"\xff\xfe", b"\xfe\xff")
     # surrogateescape returns the bytes of any other ASCII-based encoding intact.
     text = data.decode("utf-16") if wide else data.decode("utf-8", "surrogateescape")
@@ -314,8 +349,9 @@ def _with_new_links(name, data, renamed):
         return posixpath.join(posixpath.dirname(path), quote(posixpath.basename(new_member))) + mark + rest
 
     def in_css(match):
-        new = moved(match[3].strip())
-        return match[0] if new is None else match[1] + match[2] + new + match[2] + match[4]
+        quotes = match[2] or ""
+        new = moved((match[3] or match[4]).strip())
+        return match[0] if new is None else match[1] + quotes + new + quotes + match[5]
 
     def in_tag(match):
         tag, changed = match[0], []
@@ -333,12 +369,10 @@ def _with_new_links(name, data, renamed):
             tag = _MEDIA_TYPE_RE.sub(lambda m: m[1] + m[2] + kind + m[2], tag)
         return _CSS_URL_RE.sub(in_css, tag)
 
-    if stylesheet:
+    if lowered.endswith(".css"):
         new_text = _CSS_URL_RE.sub(in_css, text)
     else:
-        new_text = _STYLE_RE.sub(
-            lambda style: style[1] + _CSS_URL_RE.sub(in_css, style[2]) + style[3],
-            _TAG_RE.sub(in_tag, text))
+        new_text = _in_style_blocks(partial(_CSS_URL_RE.sub, in_css), _TAG_RE.sub(in_tag, text))
     if new_text == text:
         return data
     return new_text.encode("utf-16") if wide else new_text.encode("utf-8", "surrogateescape")

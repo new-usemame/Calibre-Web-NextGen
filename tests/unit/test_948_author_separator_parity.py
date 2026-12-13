@@ -47,7 +47,7 @@ EDIT_API = REPO_ROOT / "cps" / "api" / "edit.py"
 # Every SPA surface that renders a list of authors, and the symbol it must use.
 AUTHOR_DISPLAY_SITES = {
     "components/BookCard.tsx": "formatAuthors",   # library grid (#948 report)
-    "pages/Catalog.tsx": "formatAuthors",         # library list view (#948 report)
+    "components/BookListRow.tsx": "formatAuthors", # library list view (#948 report)
     "pages/BookDetail.tsx": "AUTHOR_SEPARATOR",   # book view (#948 report)
     "pages/Table.tsx": "formatAuthors",           # table view Authors column
     "pages/CoverPicker.tsx": "formatAuthors",     # cover picker header

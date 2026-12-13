@@ -6,7 +6,8 @@ import { Link, useSearch, useLocation } from 'wouter';
 import { ChevronLeft, SlidersHorizontal, ListChecks, Settings, RefreshCw, UploadCloud, LayoutGrid, List, Pencil, Check, X, Trash2, Merge } from 'lucide-react';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { BookCard } from '../components/BookCard';
-import { BookCover } from '../components/BookCover';
+import { BookListRow } from '../components/BookListRow';
+import { useBookListView } from '../lib/useBookListView';
 import { BookListExport, BookListExportMenu, type BookExportSource } from '../components/BookListExport';
 import { BulkBar } from '../components/BulkBar';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
@@ -18,11 +19,9 @@ import { useUpdateCatalogCustomFields, useDiscoverSource, useBooks, useAdvancedS
 import type { TagConflict } from '../lib/queries';
 import type { EntityKind, ReadFilter, DiscoveryView } from '../lib/queries';
 import { apiPost, apiGet, ApiError, type Book, type AdvancedSearchParams } from '../lib/api';
-import { formatAuthors } from '../lib/authors';
 import { saveCatalog, loadCatalog, useCatalogCoverSnapshot } from '../lib/scrollCache';
 import { useLibraryRevision } from '../lib/libraryRevision';
 import { useNamedPreference } from '../lib/useNamedPreference';
-import { usePersistentChoice } from '../lib/usePersistentChoice';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
@@ -422,6 +421,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     }
   }, [customFieldOwner, me?.catalog?.custom_field_ids, me?.catalog?.custom_field_labels,
       updateCatalogCustomFields.isPending]);
+  const { view: listView, setView: setListView, defaultView, setDefaultView } = useBookListView(
+    entityKind ?? (tagPath !== undefined ? 'tag' : view ?? 'library'));
+  const usesGrid = listView === 'grid';
   const [density, setDensity] = useCatalogDensity();
   const [rowsChoice, setRowsChoice] = useCatalogRowsPerLoad();
   const rowsPerLoad = Number(rowsChoice);
@@ -450,7 +452,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // Rows per load or density releases it. A view restored on Back keeps the size
   // its pages were loaded at, so its resetKey still matches and the list survives
   // even when the scrollbar now costs a column.
-  const livePerPage = rowsPerLoad * columnCount;
+  // A list row is short and shows one book, so a list loads a full page at least.
+  const livePerPage = usesGrid
+    ? rowsPerLoad * columnCount : Math.max(rowsPerLoad * columnCount, fallbackPerPage);
   const layoutChoice = `${density}|${rowsChoice}`;
   const restoredPerPage = snap?.perPage && snap.layoutChoice === layoutChoice && snap.page > 1
     ? snap.perPage : null;
@@ -473,8 +477,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   }
   if (gridMeasured) perPageSettledRef.current = true;
   const perPage = perPageRef.current;
-  const [seriesPresentation, setSeriesPresentation] = usePersistentChoice(
-    'cwng:series-presentation-v1', ['grid', 'list'] as const, 'grid');
   const settingsRef = useRef<HTMLDivElement>(null);
   const measureGridRef = useRef<() => void>(() => {});
 
@@ -486,6 +488,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     const measure = () => {
       const style = getComputedStyle(gridNode);
       const bounds = gridNode.getBoundingClientRect();
+      setGridTop(bounds.top + window.scrollY);
+      // A list has no columns to count, only a place on the page.
+      if (!usesGrid) return;
       const nextColumnCount = measureCatalogColumnCount({
         gridTemplateColumns: style.gridTemplateColumns,
         gridWidth: bounds.width,
@@ -499,7 +504,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         setColumnCount(nextColumnCount);
         setGridMeasured(true);
       }
-      setGridTop(bounds.top + window.scrollY);
     };
     measureGridRef.current = measure;
     const scheduleMeasure = () => {
@@ -539,7 +543,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       cancelAnimationFrame(frame);
       if (measureGridRef.current === measure) measureGridRef.current = () => {};
     };
-  }, [catalogNode, gridNode, density]);
+  }, [catalogNode, gridNode, density, usesGrid]);
 
   // Fail-open. The measurement needs the grid element to exist, and a first
   // attempt at this gate deadlocked: no data -> no grid -> no observer -> no
@@ -634,7 +638,16 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         menu.style.right = `${right - left - menu.offsetWidth}px`;
       }
       const available = window.innerHeight - menu.getBoundingClientRect().top - 12;
+      const heightBefore = menu.clientHeight;
       menu.style.maxHeight = `${Math.max(60, available)}px`;
+      // A list that reloads can move the page and leave the menu less room.
+      // Keep the option with keyboard focus in sight; scroll only the menu.
+      const focused = document.activeElement;
+      if (menu.clientHeight < heightBefore && focused && menu.contains(focused)) {
+        const hidden = focused.getBoundingClientRect().bottom
+          - (menu.getBoundingClientRect().top + menu.clientHeight);
+        if (hidden > 0) menu.scrollTop += hidden + 12;
+      }
     };
     constrainMenu();
     // An observer delivery must not resize what it observes. Clamping the
@@ -782,11 +795,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A series shown as a list renders no grid, so there is nothing to measure and
-  // nothing to wait for — it queries at the guessed size as before. Mirrors the
-  // presentation condition on the list branch below; multi-select turns the grid
-  // back on, which is why it belongs here too.
-  const usesGrid = !(isSeries && seriesPresentation === 'list' && !selecting);
+  // A list has no columns to measure, so it doesn't wait for them.
   const gridReady = gridMeasured || !usesGrid;
 
   // Both hooks are always called (hook order is fixed); exactly one is enabled.
@@ -1181,18 +1190,16 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         {/* role=status so the result count is announced when filters/search
             change it and when load-more grows it (SC 4.1.3). */}
         {countLabel && <span className={styles.count} role="status" data-testid="catalog-count">{countLabel}</span>}
-        {isSeries && (
-          <div className={styles.viewToggle} role="group" aria-label={t('Series view')}>
-            <button type="button" onClick={() => setSeriesPresentation('grid')}
-              aria-pressed={seriesPresentation === 'grid'} aria-label={t('Grid view')}>
-              <LayoutGrid size={17} aria-hidden="true" focusable={false} />
-            </button>
-            <button type="button" onClick={() => setSeriesPresentation('list')}
-              aria-pressed={seriesPresentation === 'list'} aria-label={t('List view')}>
-              <List size={17} aria-hidden="true" focusable={false} />
-            </button>
-          </div>
-        )}
+        <div className={styles.viewToggle} role="group" aria-label={t('Show books as')}>
+          <button type="button" onClick={() => setListView('grid')}
+            aria-pressed={listView === 'grid'} aria-label={t('Grid view')}>
+            <LayoutGrid size={17} aria-hidden="true" focusable={false} />
+          </button>
+          <button type="button" onClick={() => setListView('list')}
+            aria-pressed={listView === 'list'} aria-label={t('List view')}>
+            <List size={17} aria-hidden="true" focusable={false} />
+          </button>
+        </div>
       </div>
 
       {/* Toolbar: stays in reach while the list scrolls (#1486). */}
@@ -1418,6 +1425,20 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                   </fieldset>
                 )}
                 <fieldset className={styles.densityField}>
+                  <legend>{t('Show books as')}</legend>
+                  {([['grid', 'Grid view'], ['list', 'List view']] as const).map(([value, label]) => (
+                    <label key={value} className={styles.settingsItem}>
+                      <input type="radio" name="book-list-view-default" value={value}
+                        className={styles.settingsCheck}
+                        checked={defaultView === value} onChange={() => setDefaultView(value)} />
+                      <span>{t(label)}</span>
+                    </label>
+                  ))}
+                  <p className={styles.settingsNote}>
+                    {t('Used on every page where you have not picked one yourself.')}
+                  </p>
+                </fieldset>
+                <fieldset className={styles.densityField}>
                   <legend>{t('Book density')}</legend>
                   {DENSITY_OPTIONS.map((option) => (
                     <label key={option.value} className={styles.settingsItem}>
@@ -1489,13 +1510,13 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           ResizeObserver is therefore the only owner of column measurement and
           never has to follow a loading -> loaded ref replacement (#1813 item 8). */}
       <div ref={listStartRef} aria-hidden="true" />
-      {(usesGrid || isFirstLoad) && (
         <div
           ref={setGridNode}
           data-testid="catalog-grid"
-          data-catalog-column-count={columnCount}
+          data-catalog-column-count={usesGrid ? columnCount : undefined}
           data-virtualized-grid={usesGrid ? 'true' : undefined}
-          className={`${styles.grid} ${styles[`density_${density}`]}`}
+          role={!usesGrid && allBooks.length > 0 ? 'list' : undefined}
+          className={usesGrid ? `${styles.grid} ${styles[`density_${density}`]}` : undefined}
         >
           {isFirstLoad && (
             <div className={styles.gridLoading}>
@@ -1538,8 +1559,38 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               )}
             />
           )}
+          {!usesGrid && !isFirstLoad && !error && allBooks.length > 0 && (
+            <VirtualizedGridRows
+              items={allBooks}
+              columnCount={1}
+              gridNode={gridNode}
+              gridTop={gridTop}
+              itemKey={(book) => book.id}
+              rowClassName={styles.virtualListRow}
+              spacerClassName={styles.virtualSpacer}
+              layoutKey={['list', selecting].join('|')}
+              estimatedRowHeight={84}
+              renderItem={(book) => (
+                <BookListRow
+                  book={book}
+                  inSeries={isSeries}
+                  quickEdit={canEdit}
+                  canRead={!!me?.role?.viewer}
+                  hideActions={cardActionsHidden}
+                  hideReadingTags={readingTagsHidden}
+                  hideShelfTags={shelfBadgesHidden}
+                  customColumnDefinitions={visibleCustomColumns}
+                  selectable={selecting}
+                  selected={selected.has(book.id)}
+                  selectionDisabled={selectAllBusy || bulkBusy}
+                  onToggleSelect={toggleSelect}
+                  onRemove={personalLibrary && isPlainLibrary && !search && !filterActive ? removeBook : undefined}
+                  removeLabel={t('Remove {title} from my library', { title: book.title })}
+                />
+              )}
+            />
+          )}
         </div>
-      )}
 
       {!isFirstLoad && (error ? (
         <EmptyState message={error instanceof Error ? error.message : t('Failed to load books.')} />
@@ -1566,28 +1617,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           )}
         </EmptyState>
         }</>
-      ) : isSeries && seriesPresentation === 'list' && !selecting ? (
-            <ul className={styles.bookList} role="list">
-              {allBooks.map((book) => (
-                <li key={book.id}>
-                  <Link href={`/book/${book.id}`} className={styles.bookListItem}
-                    aria-label={t('Open details for {title}', { title: book.title })}>
-                    <span className={styles.bookListCover}>
-                      <BookCover coverUrl={book.cover_url} title={book.title} authors={book.authors} />
-                    </span>
-                    <span className={styles.bookListInfo}>
-                      <strong>{book.title}</strong>
-                      <span>{formatAuthors(book.authors)}</span>
-                    </span>
-                    {book.series_index != null && (
-                      <span className={styles.bookListIndex}>
-                        {t('Book {number}', { number: Number.isInteger(book.series_index) ? book.series_index : String(book.series_index) })}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
       ) : null)}
 
       {!isFirstLoad && !error && allBooks.length > 0 && hasMore && (

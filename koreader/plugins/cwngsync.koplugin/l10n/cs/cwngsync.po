@@ -867,6 +867,10 @@ msgstr "Kniha byla nainstalována, ale potvrzení selhalo: %1"
 msgid "Collected %1 queued books."
 msgstr "Převzaté zařazené knihy: %1."
 
+#: main.lua
+msgid "Collected %1 queued books so far."
+msgstr "Zatím převzaté zařazené knihy: %1."
+
 #: main.lua:1842
 msgid "No supported books were found under %1."
 msgstr "V %1 nebyly nalezeny žádné podporované knihy."

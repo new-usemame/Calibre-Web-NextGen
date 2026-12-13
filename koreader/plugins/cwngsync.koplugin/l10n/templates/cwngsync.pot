@@ -688,106 +688,110 @@ msgstr ""
 msgid "Device library report failed: %1"
 msgstr ""
 
-#: main.lua:1284 main.lua:1558 main.lua:1625 main.lua:1655
+#: main.lua:1284 main.lua:1563 main.lua:1630 main.lua:1687
 msgid "unknown error"
 msgstr ""
 
-#: main.lua:1527
+#: main.lua:1532
 msgid "Choose a device library folder before collecting queued books."
 msgstr ""
 
-#: main.lua:1558
+#: main.lua:1563
 msgid "Queued-book check failed: %1"
 msgstr ""
 
-#: main.lua:1571
-msgid "No books are queued for this device."
-msgstr ""
-
-#: main.lua:1624
-msgid "Queued book could not be installed: %1"
-msgstr ""
-
-#: main.lua:1654
-msgid "Book installed, but confirmation failed: %1"
-msgstr ""
-
-#: main.lua:1676
+#: main.lua:1590 main.lua:1708
 msgid "Collected %1 queued books."
 msgstr ""
 
-#: main.lua:1842
+#: main.lua:1591
+msgid "No books are queued for this device."
+msgstr ""
+
+#: main.lua:1629
+msgid "Queued book could not be installed: %1"
+msgstr ""
+
+#: main.lua:1686
+msgid "Book installed, but confirmation failed: %1"
+msgstr ""
+
+#: main.lua:1700
+msgid "Collected %1 queued books so far."
+msgstr ""
+
+#: main.lua:1875
 msgid "No supported books were found under %1."
 msgstr ""
 
-#: main.lua:1843
+#: main.lua:1876
 msgid "No books were found in the current library view."
 msgstr ""
 
-#: main.lua:1874
+#: main.lua:1907
 msgid "Library sync finished. Remote progress: %1, changed: %2, no remote progress: %3, failed: %4."
 msgstr ""
 
-#: main.lua:2041 main.lua:2160
+#: main.lua:2074 main.lua:2193
 msgid "Unable to compute document checksum for this book."
 msgstr ""
 
-#: main.lua:2072 main.lua:2421
+#: main.lua:2105 main.lua:2454
 msgid "Progress has been pushed."
 msgstr ""
 
-#: main.lua:2124
+#: main.lua:2157
 msgid "No book is currently open. Pull progress for all books under %1?"
 msgstr ""
 
-#: main.lua:2125
+#: main.lua:2158
 msgid "No book is currently open. Pull progress for all books in the current library view?"
 msgstr ""
 
-#: main.lua:2213
+#: main.lua:2246
 msgid "No progress found for this document."
 msgstr ""
 
-#: main.lua:2243
+#: main.lua:2276
 msgid "The progress has already been synchronized."
 msgstr ""
 
-#: main.lua:2258
+#: main.lua:2291
 msgid "The latest position on the server, %1%, was saved from this device. Go to it?"
 msgstr ""
 
-#: main.lua:2300
+#: main.lua:2333
 msgid "Sync to latest location %1% from device '%2'?"
 msgstr ""
 
-#: main.lua:2316
+#: main.lua:2349
 msgid "Sync to previous location %1% from device '%2'?"
 msgstr ""
 
-#: main.lua:2420
+#: main.lua:2453
 msgid "Your place was not pushed: another device has just sent a newer one."
 msgstr ""
 
-#: main.lua:2529
+#: main.lua:2562
 msgid "Highlight sync is off."
 msgstr ""
 
-#: main.lua:2551
+#: main.lua:2584
 msgid "Highlight sync is unavailable for this document."
 msgstr ""
 
-#: main.lua:2652
+#: main.lua:2685
 msgid "Highlights synced: %1 to device, %2 to server."
 msgstr ""
 
-#: main.lua:2664
+#: main.lua:2697
 msgid "Highlights synced: %1 to device. Server push failed: %2"
 msgstr ""
 
-#: main.lua:2665
+#: main.lua:2698
 msgid "Highlights synced: %1 to device. Server push failed."
 msgstr ""
 
-#: main.lua:2673
+#: main.lua:2706
 msgid "Highlights synced: %1 to device."
 msgstr ""

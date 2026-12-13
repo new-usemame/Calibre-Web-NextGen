@@ -1694,6 +1694,13 @@ function CWNGSync:collectDeliveries(
                     self:clearDeliveryReceipt(delivery.id)
                     logger.info("CWNGSync: queued book installed", installed.lpath)
                     if remaining > 1 then
+                        -- A whole library takes minutes.
+                        if interactive and (collected + 1) % 10 == 0 then
+                            UIManager:show(InfoMessage:new{
+                                text = T(_("Collected %1 queued books so far."), collected + 1),
+                                timeout = 2,
+                            })
+                        end
                         continueWith(collected + 1)
                     else
                         if interactive then

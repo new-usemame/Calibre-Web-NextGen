@@ -638,7 +638,16 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         menu.style.right = `${right - left - menu.offsetWidth}px`;
       }
       const available = window.innerHeight - menu.getBoundingClientRect().top - 12;
+      const heightBefore = menu.clientHeight;
       menu.style.maxHeight = `${Math.max(60, available)}px`;
+      // A list that reloads can move the page and leave the menu less room.
+      // Keep the option with keyboard focus in sight; scroll only the menu.
+      const focused = document.activeElement;
+      if (menu.clientHeight < heightBefore && focused && menu.contains(focused)) {
+        const hidden = focused.getBoundingClientRect().bottom
+          - (menu.getBoundingClientRect().top + menu.clientHeight);
+        if (hidden > 0) menu.scrollTop += hidden + 12;
+      }
     };
     constrainMenu();
     // An observer delivery must not resize what it observes. Clamping the

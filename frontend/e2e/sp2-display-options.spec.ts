@@ -275,3 +275,18 @@ test('shelf detail action toolbar never widens the body at 375px', async ({ page
     await page.request.post(`/api/v1/shelves/${shelfId}/delete`, { headers }).catch(() => {});
   }
 });
+
+test('View settings keep the focused option in sight when the menu loses height', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByTestId('catalog-view-settings').click();
+  const menu = page.getByTestId('catalog-view-settings-menu');
+  const last = page.getByRole('radio', { name: '6', exact: true });
+  await last.focus();
+  await expect(last).toBeInViewport();
+  const before = (await menu.boundingBox())!.height;
+
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: size.height - 120 });
+  await expect.poll(async () => (await menu.boundingBox())!.height).toBeLessThan(before);
+  await expect(last).toBeInViewport();
+});

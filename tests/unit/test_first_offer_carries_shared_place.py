@@ -35,6 +35,7 @@ def real_locks_and_gates(monkeypatch):
     monkeypatch.setattr(LibraryWorld, "on_disk", True)
     monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
     monkeypatch.setattr(kobo_first_offer, "_tried", {})
+    monkeypatch.setattr(kobo_first_offer, "_late", set())
 
 
 @pytest.fixture

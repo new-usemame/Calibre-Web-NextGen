@@ -149,7 +149,7 @@ def fan_out(
         yield from _fan_out_stdlib(jobs, workers, fanout_started)
 
 
-def run_blocking(fn: Callable[[], Any]) -> Any:
+def run_blocking(fn: Callable[[], Any], *, timeout: Optional[float] = None) -> Any:
     """Run ONE blocking callable without stalling the gevent hub.
 
     ``fan_out`` covers the many-jobs case. This is the single-job one, and it
@@ -178,6 +178,11 @@ def run_blocking(fn: Callable[[], Any]) -> Any:
     296ms worst-case hub gap against a 211ms idle baseline while six 1s jobs
     queued through two slots. The submitting request queues; everyone else is
     still served. That is backpressure, which is what we want under load.
+
+    With ``timeout`` the caller stops waiting after that many seconds and gets
+    ``TimeoutError``. A job that has started is not interrupted: it runs to its
+    end in the worker, so whatever it caches is there for the next caller.
+    Where there is no hub to protect, ``fn`` runs inline and is not timed.
     """
     if not _HAVE_GEVENT_POOL:
         # gevent is not installed at all, so there is no hub to protect and
@@ -191,7 +196,13 @@ def run_blocking(fn: Callable[[], Any]) -> Any:
         # nobody, and hopping again would only add a thread.
         return fn()
 
-    outcome = pool.spawn(_capture_outcome(fn)).get()
+    import gevent
+
+    outcome = None
+    with gevent.Timeout(timeout, False):
+        outcome = pool.spawn(_capture_outcome(fn)).get()
+    if outcome is None:
+        raise TimeoutError("still running after %s seconds" % timeout)
     if isinstance(outcome, _JobFailure):
         raise outcome.exception
     payload, _elapsed = outcome

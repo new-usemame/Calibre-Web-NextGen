@@ -10,17 +10,29 @@ fills it.
 """
 
 from sqlalchemy import and_
+from sqlalchemy.exc import SQLAlchemyError
 
-from .. import config, db
+from .. import config, db, logger
+
+log = logger.create()
 
 
 def whole_number_columns(cdb):
-    """The library's custom columns that can hold a page count; none without a library."""
+    """The library's custom columns that can hold a page count.
+
+    None without a library, or with one that can't be read: the settings page
+    asks for this list, and that is where an admin puts a broken library right.
+    """
     if cdb.session is None:
         return []
-    return (cdb.session.query(db.CustomColumns)
-            .filter(and_(db.CustomColumns.datatype == 'int', db.CustomColumns.mark_for_delete == 0))
-            .order_by(db.CustomColumns.name).all())
+    try:
+        return (cdb.session.query(db.CustomColumns)
+                .filter(and_(db.CustomColumns.datatype == 'int', db.CustomColumns.mark_for_delete == 0))
+                .order_by(db.CustomColumns.name).all())
+    except SQLAlchemyError as ex:
+        cdb.session.rollback()
+        log.warning("Custom columns could not be read for the page count setting: %s", ex)
+        return []
 
 
 def is_choice(cdb, column_id):

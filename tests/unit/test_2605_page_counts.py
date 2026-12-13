@@ -138,3 +138,11 @@ def test_a_column_deleted_in_calibre_does_not_block_the_admin_page(world, monkey
         "config_books_per_page": 30, "config_page_count_column": PAGES})
     assert config.config_books_per_page == 30
     assert answer.get_json()["page_count_columns"] == []
+
+
+def test_a_library_that_cannot_be_read_offers_no_columns_instead_of_failing():
+    """The admin settings page asks for this list; it must open all the same."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    session = sessionmaker(bind=create_engine("sqlite://"))()      # no Calibre tables in it
+    assert page_counts.whole_number_columns(SimpleNamespace(session=session)) == []

@@ -1482,6 +1482,26 @@ msgid "An Error has occurred"
 msgstr "Wystąpił błąd"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen - Konwertuj bibliotekę"
 
@@ -1512,6 +1532,10 @@ msgid "EPUB file not found on disk."
 msgstr "Nie znaleziono na dysku pliku EPUB."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "Rozpoczęto naprawę EPUB dla wybranej książki."
 
@@ -1521,14 +1545,6 @@ msgstr "Nie udało się uruchomić naprawy EPUB dla wybranej książki."
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
 msgstr ""
 
 #: cps/cwa_functions.py
@@ -16434,13 +16450,14 @@ msgstr "Zaplanuj co 5 min"
 msgid "Schedule 15m"
 msgstr "Zaplanuj co 15 min"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr ""
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Pomyślnie zaplanowano konwersję biblioteki"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Błąd podczas planowania konwersji biblioteki"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -16482,10 +16499,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr ""
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr ""
 
@@ -16508,10 +16521,6 @@ msgstr "Uruchom na wybranej książce"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "Pomyślnie zaplanowano naprawę EPUB"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "Błąd podczas planowania naprawy EPUB"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -20722,6 +20731,12 @@ msgstr "Udostępniaj wybrane półki przez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Pokaż sekcję przeczytane/nieprzeczytane"
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Błąd podczas planowania konwersji biblioteki"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Błąd podczas planowania naprawy EPUB"
 
 #, python-format
 #~ msgid ""

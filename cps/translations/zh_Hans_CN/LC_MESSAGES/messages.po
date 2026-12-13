@@ -1400,6 +1400,26 @@ msgid "An Error has occurred"
 msgstr "发生错误"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen - 转换书库"
 
@@ -1428,6 +1448,10 @@ msgid "EPUB file not found on disk."
 msgstr "磁盘上未找到 EPUB 文件。"
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "已启动 EPUB 修复程序，修复所选的书籍。"
 
@@ -1438,14 +1462,6 @@ msgstr "无法为所选书籍启动 EPUB 修复。"
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen - 封面与元数据写入"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "封面与元数据写入已在进行中。"
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "无法启动封面与元数据写入。"
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -16362,13 +16378,14 @@ msgstr "安排 5 分钟"
 msgid "Schedule 15m"
 msgstr "安排 15 分钟"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "请求失败。"
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "转换书库计划成功"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "安排转换书库时出错"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -16417,10 +16434,6 @@ msgid ""
 msgstr "没有可显示的当前或历史运行记录。请点击上方“开始”按钮启动运行。"
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "请求失败。"
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "正在启动..."
 
@@ -16443,10 +16456,6 @@ msgstr "对所选书籍运行"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "EPUB 修复任务已成功安排"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "安排 EPUB 修复任务时出错"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -20514,6 +20523,18 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "封面与元数据写入已在进行中。"
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "无法启动封面与元数据写入。"
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "安排转换书库时出错"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "安排 EPUB 修复任务时出错"
 
 #, python-format
 #~ msgid ""

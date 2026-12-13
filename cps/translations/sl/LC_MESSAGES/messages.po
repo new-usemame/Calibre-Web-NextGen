@@ -1472,6 +1472,26 @@ msgid "An Error has occurred"
 msgstr "Prišlo je do napake"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr ""
 
@@ -1504,6 +1524,10 @@ msgid "EPUB file not found on disk."
 msgstr "%(format)s vrsta ni najdena na disku"
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 #, fuzzy
 msgid "EPUB Fixer started for selected book."
 msgstr "Združevanje izbranih knjig"
@@ -1514,14 +1538,6 @@ msgstr "Napaka pri zagonu popravljalnika EPUB za izbrano knjigo."
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
 msgstr ""
 
 #: cps/cwa_functions.py
@@ -16299,13 +16315,14 @@ msgstr "Urnik 5 min"
 msgid "Schedule 15m"
 msgstr "Urnik 15 min"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr ""
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Pretvorba knjižnice je bila uspešno načrtovana"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Napaka pri načrtovanju pretvorbe knjižnice"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -16347,10 +16364,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr ""
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr ""
 
@@ -16375,11 +16388,6 @@ msgstr "Združevanje izbranih knjig"
 #, fuzzy
 msgid "EPUB Fixer scheduled successfully"
 msgstr "{} uporabnikov uspešno izbrisanih"
-
-#: cps/templates/cwa_epub_fixer.html
-#, fuzzy
-msgid "Error scheduling EPUB Fixer"
-msgstr "Napaka pri brisanju police"
 
 #: cps/templates/cwa_epub_fixer.html
 #, fuzzy
@@ -20548,6 +20556,13 @@ msgstr "Usklajevanje izbrane police s Kobo"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Prikaži razdelek Prebrano/neprebrano"
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Napaka pri načrtovanju pretvorbe knjižnice"
+
+#, fuzzy
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Napaka pri brisanju police"
 
 #, python-format
 #~ msgid ""

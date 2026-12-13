@@ -1527,6 +1527,26 @@ msgid "An Error has occurred"
 msgstr "S'ha produït un error"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen: converteix la biblioteca"
 
@@ -1557,6 +1577,10 @@ msgid "EPUB file not found on disk."
 msgstr "No s'ha trobat el fitxer EPUB al disc."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "S'ha iniciat la correcció de l'EPUB del llibre seleccionat."
 
@@ -1567,14 +1591,6 @@ msgstr "No s'ha pogut iniciar la correcció de l'EPUB del llibre seleccionat."
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen: aplicació de cobertes i metadades"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "Ja hi ha un procés d'aplicació en curs."
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "No s'ha pogut iniciar el procés d'aplicació."
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -17144,13 +17160,14 @@ msgstr "Programa al cap de 5 min"
 msgid "Schedule 15m"
 msgstr "Programa al cap de 15 min"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "La sol·licitud ha fallat."
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "S'ha programat correctament la conversió de la biblioteca"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Error en programar la conversió de la biblioteca"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -17206,10 +17223,6 @@ msgstr ""
 "«Inicia» de més amunt per començar-ne una."
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "La sol·licitud ha fallat."
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "S'està iniciant…"
 
@@ -17232,10 +17245,6 @@ msgstr "Executa-ho en el llibre seleccionat"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "S'ha programat correctament la correcció d'EPUB"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "Error en programar la correcció d'EPUB"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -21526,6 +21535,18 @@ msgstr "Mostra els prestatges seleccionats a OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra la secció de llibres llegits i no llegits"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "Ja hi ha un procés d'aplicació en curs."
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "No s'ha pogut iniciar el procés d'aplicació."
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Error en programar la conversió de la biblioteca"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Error en programar la correcció d'EPUB"
 
 #, python-format
 #~ msgid ""

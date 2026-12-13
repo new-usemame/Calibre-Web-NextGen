@@ -1466,6 +1466,26 @@ msgid "An Error has occurred"
 msgstr "Ett fel har inträffat"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen – konvertera bibliotek"
 
@@ -1495,6 +1515,10 @@ msgid "EPUB file not found on disk."
 msgstr "EPUB-filen hittades inte på disken."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "EPUB-reparation har startats för den valda boken."
 
@@ -1505,14 +1529,6 @@ msgstr "Det gick inte att starta EPUB-reparation för den valda boken."
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen – omslags- och metadatakontroll"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "En kontrollkörning pågår redan."
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "Det gick inte att starta kontrollkörningen."
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -16596,13 +16612,14 @@ msgstr "Schemalägg om 5 min"
 msgid "Schedule 15m"
 msgstr "Schemalägg om 15 min"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "Begäran misslyckades."
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Konvertering av bibliotek har schemalagts"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Fel vid schemaläggning av bibliotekskonvertering"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -16658,10 +16675,6 @@ msgstr ""
 "för att påbörja en körning."
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "Begäran misslyckades."
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "Startar …"
 
@@ -16684,10 +16697,6 @@ msgstr "Kör för vald bok"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "EPUB-reparation har schemalagts"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "Fel vid schemaläggning av EPUB-reparation"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -20911,6 +20920,18 @@ msgstr "Exponera valda hyllor via OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Visa avsnittet Läst/oläst"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "En kontrollkörning pågår redan."
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "Det gick inte att starta kontrollkörningen."
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Fel vid schemaläggning av bibliotekskonvertering"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Fel vid schemaläggning av EPUB-reparation"
 
 #, python-format
 #~ msgid ""

@@ -1408,6 +1408,26 @@ msgid "An Error has occurred"
 msgstr ""
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr ""
 
@@ -1439,6 +1459,10 @@ msgid "EPUB file not found on disk."
 msgstr "Định dạng %(format)s không được tìm thấy trên đĩa"
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 #, fuzzy
 msgid "EPUB Fixer started for selected book."
 msgstr "Gộp những sách đã chọn"
@@ -1449,14 +1473,6 @@ msgstr ""
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr ""
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
 msgstr ""
 
 #: cps/cwa_functions.py
@@ -16146,12 +16162,13 @@ msgstr ""
 msgid "Schedule 15m"
 msgstr ""
 
-#: cps/templates/cwa_convert_library.html
-msgid "Convert Library scheduled successfully"
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
 msgstr ""
 
 #: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
+msgid "Convert Library scheduled successfully"
 msgstr ""
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
@@ -16194,10 +16211,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr ""
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr ""
 
@@ -16222,11 +16235,6 @@ msgstr "Gộp những sách đã chọn"
 #, fuzzy
 msgid "EPUB Fixer scheduled successfully"
 msgstr "{} người dung đã đươc xoá thành công"
-
-#: cps/templates/cwa_epub_fixer.html
-#, fuzzy
-msgid "Error scheduling EPUB Fixer"
-msgstr "Lỗi tải xuống ảnh bìa"
 
 #: cps/templates/cwa_epub_fixer.html
 #, fuzzy
@@ -20269,6 +20277,10 @@ msgstr "Đồng bộ những giá sách đã chọn với Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Hiển thị đã đọc và chưa đọc"
+
+#, fuzzy
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Lỗi tải xuống ảnh bìa"
 
 #, fuzzy
 #~ msgid "title"

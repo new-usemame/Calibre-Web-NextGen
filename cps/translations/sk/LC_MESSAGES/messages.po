@@ -1497,6 +1497,26 @@ msgid "An Error has occurred"
 msgstr "Vyskytla sa chyba"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen – prevod knižnice"
 
@@ -1526,6 +1546,10 @@ msgid "EPUB file not found on disk."
 msgstr "Súbor EPUB sa na disku nenašiel."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "EPUB Fixer bol spustený pre vybranú knihu."
 
@@ -1536,14 +1560,6 @@ msgstr "Nepodarilo sa spustiť EPUB Fixer pre vybranú knihu."
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen – vynucovanie obálok a metadát"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "Vynucovanie už prebieha."
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "Vynucovanie sa nepodarilo spustiť."
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -17001,13 +17017,14 @@ msgstr "Naplánovať 5m"
 msgid "Schedule 15m"
 msgstr "Naplánovať 15m"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "Požiadavka zlyhala."
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Prevod knižnice bol úspešne naplánovaný"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Chyba pri plánovaní prevodu knižnice"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -17062,10 +17079,6 @@ msgstr ""
 "tlačidlom Spustiť vyššie."
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "Požiadavka zlyhala."
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "Spúšťa sa..."
 
@@ -17088,10 +17101,6 @@ msgstr "Spustiť na vybranej knihe"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "EPUB Fixer bol úspešne naplánovaný"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "Chyba pri plánovaní EPUB Fixera"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -21355,6 +21364,18 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "Vynucovanie už prebieha."
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "Vynucovanie sa nepodarilo spustiť."
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Chyba pri plánovaní prevodu knižnice"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Chyba pri plánovaní EPUB Fixera"
 
 #, python-format
 #~ msgid ""

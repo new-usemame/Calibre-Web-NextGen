@@ -90,8 +90,7 @@ def configured_columns(columns: Iterable[Any], config) -> list[Any]:
 
 def _query_columns(query):
     """Execute a definition query without flushing unrelated pending writes."""
-    session = calibre_db.session
-    with session.no_autoflush:
+    with query.session.no_autoflush:
         return query.all()
 
 
@@ -109,7 +108,7 @@ def load_eligible_columns(config=None) -> list[Any] | None:
         return None
 
 
-def load_configured_columns(config, *, include_hidden=False) -> list[Any] | None:
+def load_configured_columns(config, *, include_hidden=False, session=None) -> list[Any] | None:
     """Load live configured definitions; hidden fields stay private by default.
 
     Preference writes may include hidden definitions to retain existing choices
@@ -119,7 +118,8 @@ def load_configured_columns(config, *, include_hidden=False) -> list[Any] | None
     if not configured:
         return []
     try:
-        query = calibre_db.session.query(db.CustomColumns).filter(
+        session = calibre_db.session if session is None else session
+        query = session.query(db.CustomColumns).filter(
             db.CustomColumns.id.in_(configured)
         ).order_by(db.CustomColumns.name, db.CustomColumns.id)
         columns = _query_columns(query)

@@ -154,6 +154,7 @@ ensure_runtime_dirs \
   "$PROCESSED_BOOKS_DIR/imported" \
   "$PROCESSED_BOOKS_DIR/failed" \
   "$PROCESSED_BOOKS_DIR/fixed_originals" \
+  "$PROCESSED_BOOKS_DIR/not_added" \
   "$PROCESSED_BOOKS_DIR/duplicate_resolutions" \
   /config/log_archive \
   /config/.cwa_conversion_tmp

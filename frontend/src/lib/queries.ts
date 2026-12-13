@@ -25,7 +25,7 @@ import type {
   CcPickerValues,
   Me, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
-  BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, AuthConfig,
+  BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
   NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
   GlobalLibraryPage, LibraryModePayload, LibraryRemovalImpact, DeliveryDevice,
   DeviceDeliveryResult, MyLibraryIntroState,
@@ -2474,6 +2474,15 @@ export function useTasks() {
     queryKey: ['tasks'],
     queryFn: () => apiGet<{ items: TaskItem[] }>('/api/v1/tasks'),
     refetchInterval: 4000, // live queue
+  });
+}
+
+/** What became of the files this person uploaded; for an admin, every import. */
+export function useIngestResults() {
+  return useQuery<{ items: IngestResult[] }>({
+    queryKey: ['ingest-results'],
+    queryFn: () => apiGet<{ items: IngestResult[] }>('/api/v1/ingest-results'),
+    refetchInterval: 10000,
   });
 }
 

@@ -808,6 +808,21 @@ export interface TaskItem {
   error?: string | null;
 }
 
+/** What became of one uploaded or dropped file (#2802). */
+export interface IngestResult {
+  id: number;
+  time: string;
+  filename: string;
+  /** Whether the file is now in the library. */
+  added: boolean;
+  /** A translated sentence from the server. */
+  message: string;
+  book: { id: number; title: string } | null;
+  /** Admins only: where the copy is, and the importer's own words. */
+  saved_to: string | null;
+  detail: string | null;
+}
+
 /** TaskItem.stat values (cps/services/worker.py STAT_*). */
 export const TASK_FAILED = 1;
 export const TASK_FINISHED = 3;

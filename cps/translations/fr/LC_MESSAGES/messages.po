@@ -13684,6 +13684,66 @@ msgstr ""
 "importer."
 
 #: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr "Voir ce qu’est devenu chaque fichier"
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr "Importations récentes"
+
+#: cps/spa_strings.py
+msgid "Files that are uploaded or put in the ingest folder will be listed here."
+msgstr "Les fichiers téléversés ou déposés dans le dossier d’importation seront listés ici."
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
+msgstr "Copie :"
+
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr "Ajouté à la bibliothèque."
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr "Ajouté dans son format d’origine, car la conversion a échoué."
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr "Ajouté à un livre comme format supplémentaire."
+
+#: cps/services/ingest_results.py
+msgid "Not added: the library already has this book, and the duplicate setting keeps the existing copy."
+msgstr "Non ajouté : la bibliothèque contient déjà ce livre, et le réglage des doublons conserve l’exemplaire existant."
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr "Non ajouté : ce même fichier a déjà été importé."
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr "Une copie de votre fichier a été conservée."
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr "Aucune copie de votre fichier n’a été conservée."
+
+#: cps/services/ingest_results.py
+msgid "Not added yet. The file is still in the ingest folder and will be tried again."
+msgstr "Pas encore ajouté. Le fichier est toujours dans le dossier d’importation et une nouvelle tentative aura lieu."
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr "Non ajouté. Le fichier est toujours dans le dossier d’importation."
+
+#: cps/services/ingest_results.py
+msgid "Not added: it took longer than the ingest timeout. A copy of your file was kept."
+msgstr "Non ajouté : l’opération a dépassé le délai d’importation. Une copie de votre fichier a été conservée."
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr "Non ajouté. Une copie de votre fichier a été conservée."
+
+#: cps/spa_strings.py
 msgid "Already on device"
 msgstr "Déjà sur l’appareil"
 

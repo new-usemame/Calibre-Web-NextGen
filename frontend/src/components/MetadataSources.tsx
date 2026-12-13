@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { coverApi, useProviderKeys, type ProviderKey, type ProviderStatus } from '../lib/coverPicker';
+import type { SearchLogData } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { Button } from './Button';
 import { PasswordInput } from './PasswordInput';
@@ -55,6 +56,20 @@ function SourceRow({ p }: { p: ProviderStatus }) {
       <span className={styles.pill} data-status={p.status}>{label ?? p.status}</span>
       {!answered(p) && p.message && <span className={styles.message}>{p.message}</span>}
     </li>
+  );
+}
+
+/** The server's own log of this search, for when a source's one-line reason is
+ *  not enough. */
+export function SearchLog({ log }: { log?: SearchLogData }) {
+  const t = useT();
+  if (!log?.lines.length) return null;
+  return (
+    <details className={styles.details}>
+      <summary className={styles.summary}>{t('Search log')}</summary>
+      <p className={styles.muted}>{t('These lines are marked [search {id}] in the server log.', { id: log.id })}</p>
+      <pre className={styles.log} tabIndex={0} aria-label={t('Search log')}>{log.lines.join('\n')}</pre>
+    </details>
   );
 }
 

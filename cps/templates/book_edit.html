@@ -402,6 +402,10 @@
             <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
             {{_('API Keys')}}
           </button>
+          <button type="button" class="btn btn-default btn-xs" id="meta-log-toggle" aria-expanded="false" aria-controls="meta-log-panel" style="display:none;">
+            <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span>
+            {{_('Search log')}}
+          </button>
         </div>
         <div id="meta-keys-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-keys-toggle">
           <div class="panel-body">
@@ -409,6 +413,13 @@
               {{_('Some metadata sources need an API key. Adding a key here improves cover quality and unblocks rate-limited services. Keys are stored once for the whole instance — admins only.')}}
             </p>
             <div id="meta-keys-list">{{_("Loading...")}}</div>
+          </div>
+        </div>
+
+        <div id="meta-log-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-log-toggle">
+          <div class="panel-body">
+            <p class="text-muted" id="meta-log-hint" data-text="{{_('These lines are marked [search {id}] in the server log.')}}"></p>
+            <pre id="meta-log-lines" tabindex="0" aria-labelledby="meta-log-toggle" style="max-height:260px; overflow:auto; margin:0; font-size:85%; white-space:pre-wrap; overflow-wrap:anywhere;"></pre>
           </div>
         </div>
 

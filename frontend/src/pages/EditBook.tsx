@@ -14,7 +14,7 @@ import { CcValuePicker } from '../components/CcValuePicker';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { StarRating } from '../components/StarRating';
-import { ApiKeysPanel, SourceReport, SourceSummary } from '../components/MetadataSources';
+import { ApiKeysPanel, SearchLog, SourceReport, SourceSummary } from '../components/MetadataSources';
 import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
 import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn } from '../lib/api';
@@ -533,7 +533,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
   const [query, setQuery] = useState(defaultQuery);
   const [results, setResults] = useState<MetaResult[]>([]);
   // What each source did in the last search; null until one has finished.
-  const [sources, setSources] = useState<MetaSearchResponse['providers'] | null>(null);
+  const [sources, setSources] = useState<Omit<MetaSearchResponse, 'results'> | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const visibleProviders = (providers.data || []).filter((provider) => provider.globally_enabled);
   // Editions drill-down (Hardcover): when set we're showing the editions of one
@@ -574,7 +574,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
           setEditions(ed);
         } else {
           setResults(r.results);
-          setSources(r.providers);
+          setSources(r);
           setEditions(null);
         }
       },
@@ -591,7 +591,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
     if (!reviewed) return;
     const mine = ++seq.current;
     searchBook(reviewed).then(
-      (r) => { if (mine === seq.current) { setResults(r.results); setSources(r.providers); } },
+      (r) => { if (mine === seq.current) { setResults(r.results); setSources(r); } },
       (e) => { if (mine === seq.current) setErr(e instanceof ApiError ? e.message : t('Search failed.')); },
     ).finally(() => {
       setOpening(false);
@@ -689,9 +689,10 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
             <div className={styles.sources}>
               <p className={styles.hint} role="status">
                 {results.length === 0 && <>{t('No matches found.')} </>}
-                <SourceSummary providers={sources} />
+                <SourceSummary providers={sources.providers} />
               </p>
-              <SourceReport providers={sources} />
+              <SourceReport providers={sources.providers} />
+              <SearchLog log={sources.log} />
             </div>
           )}
           {results.length > 0 && (

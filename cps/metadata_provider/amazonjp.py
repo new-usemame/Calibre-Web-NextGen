@@ -6,6 +6,7 @@
 # See CONTRIBUTORS for full list of authors.
 
 import cps.logger as logger
+from cps import search_trace
 import concurrent.futures
 import re
 import requests
@@ -112,7 +113,7 @@ class AmazonJp(Metadata):
             links_list = [next(filter(lambda i: "digital-text" in i["href"], x.findAll("a")))["href"] for x in
                           soup.findAll("div", attrs={"data-component-type": "s-search-result"})]
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-                fut = {executor.submit(inner, link, index) for index, link in enumerate(links_list[:10])}
+                fut = {executor.submit(search_trace.carry(inner), link, index) for index, link in enumerate(links_list[:10])}
                 try:
                     val = list(map(lambda x : x.result(), concurrent.futures.as_completed(fut, timeout=15)))
                 except concurrent.futures.TimeoutError:

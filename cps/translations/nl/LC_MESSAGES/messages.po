@@ -11146,6 +11146,26 @@ msgid "Sort values"
 msgstr "Waarden sorteren"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr "Zoeken in"
+
+#: cps/spa_strings.py
+msgid "Tag uploaded books with the uploader's name"
+msgstr "Geüploade boeken labelen met de naam van de uploader"
+
+#: cps/spa_strings.py
+msgid "Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not."
+msgstr "Boeken die via de browser zijn geüpload krijgen het label user/NAAM. Boeken uit de importmap niet."
+
+#: cps/spa_strings.py
+msgid "{n} book(s) added to your library."
+msgstr "{n} boek(en) toegevoegd aan je bibliotheek."
+
+#: cps/spa_strings.py
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr "{succeeded} boek(en) toegevoegd aan je bibliotheek; {failed} mislukt."
+
+#: cps/spa_strings.py
 msgid "Source details"
 msgstr "Brondetails"
 

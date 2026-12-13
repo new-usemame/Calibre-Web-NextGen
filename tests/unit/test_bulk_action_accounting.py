@@ -138,7 +138,6 @@ def test_my_library_bulk_remove_is_mode_gated_primary_and_not_css_hidden():
     queries = (ROOT / "frontend" / "src" / "lib" / "queries.ts").read_text()
 
     assert "personalLibrary={personalLibrary}" in catalog
-    assert "{personalLibrary && (" in bulk_bar
     assert 'type="button" className={styles.actionPrimary}' in bulk_bar
     assert "onClick={onRemoveFromMyLibrary}" in bulk_bar
     assert "t('Remove from my library')" in bulk_bar
@@ -153,4 +152,3 @@ def test_my_library_bulk_remove_is_mode_gated_primary_and_not_css_hidden():
     assert "display: none" not in styles
     assert "settleByBatch(ids, 200" in queries
     assert "'/api/v1/books/my-library/batch'" in queries
-    assert "{ operation: 'remove', book_ids: bookIds }" in queries

@@ -1015,6 +1015,31 @@ def apply_library_sort_settings(connection, book_ids, *, as_written, ignore_file
             connection.execute("UPDATE books SET author_sort = ? WHERE id = ?", (' & '.join(sorts), book_id))
 
 
+def add_tag_to_books(connection, book_ids, tag):
+    """Link ``tag`` to every book, keeping the tags each already has.
+
+    Reuses an existing tag that differs only in case, as Calibre does, and
+    queues each changed book for Calibre's metadata backup.
+
+    :return: Number of books that did not have the tag yet.
+    """
+    ordered = _distinct_book_ids(book_ids)
+    if not ordered:
+        return 0
+    cur = connection.cursor()
+    cur.execute("INSERT OR IGNORE INTO tags(name) VALUES (?)", (tag,))
+    tag_id = cur.execute(
+        "SELECT id FROM tags WHERE name = ? COLLATE NOCASE", (tag,)
+    ).fetchone()[0]
+    added = 0
+    for book_id in ordered:
+        cur.execute("INSERT OR IGNORE INTO books_tags_link(book, tag) VALUES (?, ?)", (book_id, tag_id))
+        if cur.rowcount > 0:
+            added += 1
+            cur.execute("INSERT OR IGNORE INTO metadata_dirtied(book) VALUES (?)", (book_id,))
+    return added
+
+
 def _acsm_plugin_failure_reason(converter_output):
     """The line where an ACSM plugin reported its own failure, or None.
 
@@ -1317,6 +1342,7 @@ class NewBookProcessor:
         # remain global-only because they have no authenticated uploader.
         self.uploader_user_id = None
         self.uploader_was_personal_library = False
+        self.uploader_tag = None
         self.can_convert, self.input_format = self.can_convert_check()
         # Determine if the file is already in the desired target format using normalized extensions
         self.is_target_format = (self.input_format.lower() == str(self.target_format).lower())
@@ -1782,6 +1808,21 @@ class NewBookProcessor:
                         os.remove(manifest_path)
             except (OSError, ValueError, TypeError):
                 pass
+
+    def tag_with_uploader(self) -> None:
+        """Add the tag the upload's manifest asks for (#3028). Runs after the
+        metadata fetch, which may replace a book's tags. Best effort: a missing
+        tag must never cost anyone their book."""
+        tag = getattr(self, 'uploader_tag', None)
+        if not tag:
+            return
+        book_ids = self.last_added_book_ids or [self.last_added_book_id]
+        try:
+            with offline_library_access(), metadata_db_write_lock(), sqlite3.connect(self.metadata_db, timeout=30) as con:
+                add_tag_to_books(con, book_ids, tag)
+            print(f"[ingest-processor] INFO: Tagged {book_ids} with the uploader's tag.", flush=True)
+        except Exception as e:
+            print(f"[ingest-processor] WARN: Could not tag {book_ids} with the uploader's tag: {e}", flush=True)
 
     def backup(self, input_file, backup_type):
         output_path = None
@@ -2953,6 +2994,7 @@ class NewBookProcessor:
 
             # Fetch metadata if enabled, for the exact book Calibre reported
             self.fetch_metadata_if_enabled(book_id=self.last_added_book_id)
+            self.tag_with_uploader()
 
             # Fix paths garbled by calibredb add's ascii_filename() transliteration.
             # Runs after fetch_metadata so any author-name update is already in the DB.
@@ -3521,6 +3563,9 @@ def main(filepath=None):
                         nbp.uploader_was_personal_library = bool(
                             manifest.get("uploader_personal_library", False)
                         )
+                    uploader_tag = manifest.get("uploader_tag")
+                    if isinstance(uploader_tag, str) and uploader_tag.strip() and "," not in uploader_tag:
+                        nbp.uploader_tag = uploader_tag.strip()
                 if action == "add_format":
                     success = False
                     try:

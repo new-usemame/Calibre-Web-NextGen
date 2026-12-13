@@ -436,6 +436,66 @@ test.describe('My Library', () => {
     }
   });
 
+  test('books found across the whole archive are picked together, edited and added to the library', async ({
+    page: adminPage,
+    secondaryUser,
+  }: { page: Page; secondaryUser: SecondaryUserSession }, testInfo) => {
+    const page = secondaryUser.page;
+    await setManagedMode(adminPage, secondaryUser.id, 'personal_library', true, { edit: true });
+    const all = await firstGlobalBooks(page);
+    test.skip(all.length < 3, 'seed library needs three books');
+    await addMembership(page, all[0].id);
+    await keepOnlyMembership(page, all[0].id);
+
+    // Advanced search reaches the archive only once asked to.
+    await page.goto('/app/global');
+    await page.getByRole('link', { name: 'Advanced search', exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Global Library', exact: true }))
+      .toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Not in your library', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('button', { name: `Add ${all[1].title} to my library` }).first()).toBeVisible();
+    await expect(page.locator(`a[href$="/book/${all[0].id}"]`)).toHaveCount(0);
+
+    // Two books at once: tag them, with the new tag suggested the second time.
+    const tag = `pick-${testInfo.project.name}`;
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Select', exact: true }).click();
+    for (const book of all.slice(1, 3)) {
+      await main.getByRole('button', { name: `Select ${book.title}`, exact: true }).first().click();
+    }
+    await page.getByRole('button', { name: 'Add to my library', exact: true }).click();
+    await expect.poll(async () => (await currentLibraryBooks(page)).map((book) => book.id).sort())
+      .toEqual(all.slice(0, 3).map((book) => book.id).sort());
+    await expect(main.locator(`a[href$="/book/${all[1].id}"]`)).toHaveCount(0);
+
+    // The same choice on the Global Library page now offers the way back out.
+    await page.goto('/app/global');
+    await main.getByRole('button', { name: 'Select', exact: true }).click();
+    await main.getByRole('button', { name: `Select ${all[1].title}`, exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Remove from my library', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit metadata' }).click();
+    await page.getByRole('combobox', { name: 'Tags' }).fill(tag);
+    await page.getByRole('button', { name: /^Apply/ }).click();
+    await expect.poll(async () => {
+      const detail = await page.request.get(`/api/v1/books/${all[1].id}`).then((r) => r.json());
+      return JSON.stringify(detail.tags);
+    }).toContain(tag);
+    await main.getByRole('button', { name: `Select ${all[1].title}`, exact: true }).first().click();
+    await page.getByRole('button', { name: 'Edit metadata' }).click();
+    await page.getByRole('combobox', { name: 'Tags' }).fill(tag.slice(0, -1));
+    await expect(page.getByRole('option', { name: tag, exact: true })).toBeInViewport();
+
+    // The seed library is shared: take the tag off again, the same way.
+    await page.getByText('Remove these', { exact: true }).click();
+    await page.getByRole('combobox', { name: 'Tags' }).fill(tag);
+    await page.getByRole('button', { name: /^Apply/ }).click();
+    await expect.poll(async () => {
+      const detail = await page.request.get(`/api/v1/books/${all[1].id}`).then((r) => r.json());
+      return JSON.stringify(detail.tags);
+    }).not.toContain(tag);
+  });
+
   test('intro dismissal is server-side and survives a fresh browser page', async ({
     page: adminPage,
     secondaryUser,

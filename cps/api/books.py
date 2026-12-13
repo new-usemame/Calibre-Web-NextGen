@@ -1022,17 +1022,22 @@ def _catalog_export_query(params, *, classic_tag_view=False):
 
 
 def _advanced_export_query(params):
-    from ..search import build_adv_search_query
     from .search import (_CC_KEY, _CC_RANGE, _CC_SINGLE, _custom_value, _filter_shelf_count,
-                         _json_to_term, _parse_shelf_count)
+                         _json_to_term, _parse_shelf_count, scoped_adv_search_query, search_scope)
 
     params = _export_params_object(params, {
         "title", "authors", "publisher", "comments", "publishstart", "publishend",
         "rating_high", "rating_low", "read_status", "include_tag", "exclude_tag",
         "include_serie", "exclude_serie", "include_language", "exclude_language",
         "include_extension", "exclude_extension", "include_shelf", "exclude_shelf",
-        "custom", "sort", "shelf_count",
+        "custom", "sort", "shelf_count", "scope",
     }, "Advanced search")
+    try:
+        scope = search_scope(params.get("scope"))
+    except ValueError as error:
+        raise BookExportRequestError("invalid_scope", str(error), 400) from error
+    except PermissionError as error:
+        raise BookExportRequestError("forbidden", str(error), 403) from error
     try:
         shelf_count = _parse_shelf_count(params.get("shelf_count"))
     except ValueError as error:
@@ -1106,7 +1111,7 @@ def _advanced_export_query(params):
         if raw not in (None, "") and _custom_value(datatype, suffix, raw) is None:
             raise BookExportRequestError("invalid_request", "Invalid custom-column filter value", 400)
     term = _json_to_term(params, columns)
-    query, _criteria = build_adv_search_query(term)
+    query, _criteria = scoped_adv_search_query(term, scope)
     query = _filter_shelf_count(query, shelf_count)
     sort_context = _export_sort(params.get("sort"))
     return _join_sort(query, sort_context).options(
@@ -1663,6 +1668,20 @@ def _list_books():
     }, sort_context))
 
 
+def _mark_library_membership(items):
+    """Say on each whole-archive row whether it is in the user's own library.
+    An account without a personal library already has every book."""
+    member_ids = None
+    if user_library.mode_for_user(current_user) == constants.LIBRARY_MODE_PERSONAL:
+        member_ids = {int(row[0]) for row in (
+            ub.session.query(ub.UserLibraryBook.book_id)
+            .filter(ub.UserLibraryBook.user_id == int(current_user.id),
+                    ub.UserLibraryBook.book_id.in_([item["id"] for item in items])).all()
+        )}
+    for item in items:
+        item["in_my_library"] = member_ids is None or item["id"] in member_ids
+
+
 @api_v1.route("/library/global")
 @login_required_if_no_ano
 def list_global_library():
@@ -1680,6 +1699,10 @@ def list_global_library():
     per_page = max(1, min(200, request.args.get(
         "per_page", config.config_books_per_page, type=int
     )))
+    select_all = request.args.get("select_all", "").strip().lower() in (
+        "1", "true", "yes", "on")
+    if select_all:
+        page, per_page = 1, MAX_SELECT_ALL_BOOKS + 1
     sort_context = _sort_context(request.args.get("sort", "new"))
     order = sort_context["order"]
     custom_join = sort_context["join"]
@@ -1713,26 +1736,12 @@ def list_global_library():
     entries, _random, pagination = calibre_db.fill_indexpage(
         page, per_page, db.Books, global_filter, order,
         True, config.config_read_column, *series_join, *custom_join,
-        allow_show_global=True,
+        allow_show_global=True, ids_only=select_all,
     )
-    member_ids = set()
-    personal_library_mode = (
-        user_library.mode_for_user(current_user)
-        == constants.LIBRARY_MODE_PERSONAL
-    )
-    if personal_library_mode:
-        page_ids = [int(getattr(entry, "Books", entry).id) for entry in entries]
-        member_ids = {int(row[0]) for row in (
-            ub.session.query(ub.UserLibraryBook.book_id)
-            .filter(ub.UserLibraryBook.user_id == int(current_user.id),
-                    ub.UserLibraryBook.book_id.in_(page_ids)).all()
-        )}
+    if select_all:
+        return _selection_response(entries, pagination.total_count)
     items = _rows_to_items(entries)
-    for item in items:
-        item["in_my_library"] = (
-            not personal_library_mode
-            or item["id"] in member_ids
-        )
+    _mark_library_membership(items)
     return jsonify(_with_sort({
         "items": items,
         "page": pagination.page,

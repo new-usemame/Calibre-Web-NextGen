@@ -437,6 +437,7 @@ function AdminConfigForm() {
       config_opds_filename_template: cfg.config_opds_filename_template,
       config_crosspoint_pictures: cfg.config_crosspoint_pictures,
       config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
+      config_upload_user_tag: cfg.config_upload_user_tag === true,
     });
   }, [cfg]);
 
@@ -589,6 +590,17 @@ function AdminConfigForm() {
         <input value={String(form.config_server_announcement ?? '')}
           onChange={(e) => set('config_server_announcement', e.target.value)} />
       </label>
+      <div>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={form.config_upload_user_tag === true}
+            aria-describedby="upload-user-tag-help"
+            onChange={(e) => set('config_upload_user_tag', e.target.checked)} />
+          <span>{t("Tag uploaded books with the uploader's name")}</span>
+        </label>
+        <p id="upload-user-tag-help" className={styles.fieldHint}>
+          {t('Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not.')}
+        </p>
+      </div>
       <div>
         <label className={styles.checkField}>
           <input type="checkbox" checked={form.config_kindle_usb_enabled === true}

@@ -4,14 +4,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useSearch } from 'wouter';
 import { Search as SearchIcon, RotateCcw } from 'lucide-react';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
-import { useSearchOptions, useAdvancedSearch, useMe } from '../lib/queries';
+import { useSearchOptions, useAdvancedSearch, useAddToMyLibrary, useMe } from '../lib/queries';
+import { useAnnouncer } from '../lib/a11y/announcer';
 import { MultiSelect } from '../components/MultiSelect';
 import { BookCard } from '../components/BookCard';
+import { SelectControls, SelectionBar, useBookSelection } from '../components/BookSelection';
+import { useShelfDragSelection } from '../components/ShelfDrag';
 import { Button } from '../components/Button';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { apiPost, type Book, type AdvancedSearchParams, type Me, type SearchCustomColumn } from '../lib/api';
-import { advancedSearchFromQuery, advancedSearchToQuery, MAX_SHELF_COUNT } from '../lib/advancedSearchUrl';
+import { advancedSearchFromQuery, advancedSearchScope, advancedSearchToQuery, MAX_SHELF_COUNT } from '../lib/advancedSearchUrl';
 import { SPA_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
 import styles from './AdvancedSearch.module.css';
@@ -44,6 +47,7 @@ interface FormState {
   shelfCountOperator: ShelfCountOperator;
   shelfCount: string;
   custom: Record<string, string>;
+  scope: AdvancedSearchParams['scope'];
 }
 
 const EMPTY: FormState = {
@@ -52,7 +56,7 @@ const EMPTY: FormState = {
   include_tag: [], exclude_tag: [], include_serie: [], exclude_serie: [],
   include_language: [], exclude_language: [], include_extension: [], exclude_extension: [],
   shelfCountOperator: 'exactly', shelfCount: '',
-  custom: {},
+  custom: {}, scope: undefined,
 };
 
 const RATINGS = ['', '1', '2', '3', '4', '5'];
@@ -81,7 +85,7 @@ function currentQuery(): string {
 }
 
 function formFrom(params: AdvancedSearchParams | null): FormState {
-  if (!params) return EMPTY;
+  if (!params) return { ...EMPTY, scope: advancedSearchScope(currentQuery()) };
   const { shelf_count, ...criteria } = params;
   return {
     ...EMPTY, ...criteria, custom: { ...params.custom },
@@ -94,11 +98,12 @@ function formFrom(params: AdvancedSearchParams | null): FormState {
  *  the key is omitted entirely when none is set, so a search that never
  *  touched a custom column posts (and saves as a default view) as before. */
 function toParams(form: FormState): AdvancedSearchParams {
-  const { custom, shelfCount, shelfCountOperator, ...rest } = form;
+  const { custom, shelfCount, shelfCountOperator, scope, ...rest } = form;
   const set = Object.fromEntries(Object.entries(custom).filter(([, v]) => v.trim() !== ''));
   return {
     ...rest,
     ...(Object.keys(set).length ? { custom: set } : {}),
+    ...(scope ? { scope } : {}),
     ...(shelfCount !== '' ? { shelf_count: { operator: shelfCountOperator, count: Number(shelfCount) } } : {}),
   };
 }
@@ -144,6 +149,26 @@ export function AdvancedSearch() {
     setResults(mergePages(pagesRef.current));
   }, [data, isPlaceholderData, submitted, page]);
 
+  const selection = useBookSelection(results, async () =>
+    (await apiPost<{ ids: number[] }>('/api/v1/search/advanced', { ...submitted, select_all: true })).ids);
+  // Shelves take books from the user's own library only.
+  useShelfDragSelection({ ids: submitted?.scope ? [] : [...selection.selected], busy: selection.locked, onFailed: (ids) => {
+    selection.setMode(true); selection.setSelected(new Set(ids));
+  } });
+  const announce = useAnnouncer();
+  const add = useAddToMyLibrary();
+  const canBrowseArchive = me?.library_mode === 'personal_library' && !!me.role.browse_global;
+  const addBook = (book: Book) => add.mutate(book.id, {
+    onSuccess: () => {
+      // The refetch that follows covers only the last page loaded.
+      const owned = (item: Book) => item.id === book.id ? { ...item, in_my_library: true } : item;
+      pagesRef.current.forEach((items, n) => pagesRef.current.set(n, items.map(owned)));
+      setResults((current) => current.map(owned));
+      announce(t('Added to your library'));
+    },
+    onError: () => announce(t('Could not add the book. Please try again.'), { assertive: true }),
+  });
+
   const clearResults = () => {
     setPage(1);
     setResults([]);
@@ -164,6 +189,7 @@ export function AdvancedSearch() {
     writtenQueryRef.current = query;
     const params = advancedSearchFromQuery(query);
     setForm(formFrom(params));
+    selection.setMode(false);
     clearResults();
     setSubmitted(params);
   }, [urlSearch]);
@@ -179,6 +205,7 @@ export function AdvancedSearch() {
     // library may have been edited since (another tab, another user), and under
     // an unchanged key react-query would answer from its cached pages (#2211).
     qc.removeQueries({ queryKey: ['adv-search'] });
+    selection.clear();
     clearResults();
     const next = toParams(form);
     setSubmitted(next);
@@ -187,6 +214,7 @@ export function AdvancedSearch() {
 
   const onReset = () => {
     setForm(EMPTY);
+    selection.setMode(false);
     clearResults();
     setSubmitted(null);
     writeUrl('');
@@ -217,11 +245,24 @@ export function AdvancedSearch() {
   const formatOptions = (options?.formats ?? []).map((f) => ({ id: f, name: f }));
 
   return (
-    <main className={styles.container}>
+    <main className={`${styles.container} ${selection.active ? styles.containerBulkActive : ''}`}>
       <h1 className={styles.title}>{t('Advanced search')}</h1>
 
       <form className={styles.form} onSubmit={onSubmit} data-testid="advanced-search-form">
         <div className={styles.grid}>
+          {canBrowseArchive && (
+            <Field label={t('Search in')} wide>
+              <div className={styles.segmented} role="group" aria-label={t('Search in')}>
+                {([
+                  [undefined, t('My Library')], ['global', t('Global Library')], ['unowned', t('Not in your library')],
+                ] as const).map(([scope, label]) => (
+                  <button key={label} type="button" aria-pressed={form.scope === scope}
+                    className={form.scope === scope ? styles.segActive : styles.seg}
+                    onClick={() => set('scope', scope)}>{label}</button>
+                ))}
+              </div>
+            </Field>
+          )}
           <Field label={t('Title')}>
             <input className={styles.input} value={form.title} aria-label={t('Title')}
               onChange={(e) => set('title', e.target.value)} />
@@ -332,7 +373,7 @@ export function AdvancedSearch() {
           <Button type="button" variant="ghost" onClick={onReset}>
             <RotateCcw size={15} aria-hidden="true" focusable={false} /> {t('Reset')}
           </Button>
-          {submitted && (
+          {submitted && !submitted.scope && (
             <Button type="button" variant="ghost" disabled={defaultSaving}
               onClick={() => { void persistDefault(submitted); }}>
               {t('Make this my default library view')}
@@ -366,12 +407,21 @@ export function AdvancedSearch() {
                     : t('{count} results', { count: total })}
                   {data?.criteria ? ` · ${data.criteria}` : ''}
                 </p>
+                <SelectControls selection={selection} total={total} disabled={isFetching || isPlaceholderData} />
                 <BookListExportMenu disabled={isFetching || isPlaceholderData || !!error}
                   source={{ source: 'advanced', params: { ...submitted } }} />
               </div>
+              {selection.error && <p role="alert">{selection.error}</p>}
               <div className={styles.resultsGrid}>
                 {results.map((book, i) => (
-                  <BookCard key={book.id} book={book} quickEdit={canEdit} canRead={!!me?.role?.viewer}
+                  <BookCard key={book.id} book={book} quickEdit={canEdit && !selection.selecting}
+                    canRead={!!me?.role?.viewer && book.in_my_library !== false}
+                    membership={book.in_my_library === undefined ? undefined : book.in_my_library ? 'owned' : 'unowned'}
+                    detailsEnabled={book.in_my_library !== undefined || undefined}
+                    onAddToLibrary={book.in_my_library === false ? addBook : undefined}
+                    addPending={add.isPending && add.variables === book.id}
+                    selectable={selection.selecting} selected={selection.selected.has(book.id)}
+                    selectionDisabled={selection.locked} onToggleSelect={selection.toggle}
                     hideActions={cardActionsHidden} customColumnDefinitions={customColumns}
                     hideReadingTags={readingTagsHidden}
                 hideShelfTags={shelfBadgesHidden}
@@ -387,6 +437,10 @@ export function AdvancedSearch() {
           )}
         </section>
       )}
+      <SelectionBar selection={selection} books={results} onChanged={() => {
+        qc.removeQueries({ queryKey: ['adv-search'] });
+        clearResults();
+      }} />
     </main>
   );
 }
@@ -452,10 +506,10 @@ function CustomColumnInput({ column, values, onChange }: {
 // A labelled group. role=group + aria-labelledby is valid for one OR several
 // controls (a <label> may only wrap a single control — several date/rating/
 // MultiSelect fields wrap two+). Individual controls carry their own names.
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   const id = useId();
   return (
-    <div className={styles.field} role="group" aria-labelledby={id}>
+    <div className={`${styles.field} ${wide ? styles.fieldWide : ''}`} role="group" aria-labelledby={id}>
       <span className={styles.label} id={id}>{label}</span>
       {children}
     </div>

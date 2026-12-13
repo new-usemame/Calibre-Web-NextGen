@@ -527,6 +527,9 @@ export interface AdvancedSearchParams {
    *  custom_column_<id> (text/series/enumeration/rating/Yes-No) and
    *  custom_column_<id>_low|_high (numbers) or _start|_end (dates). */
   custom?: Record<string, string>;
+  /** Search the whole archive, or the part missing from the user's library,
+   *  instead of their own library. */
+  scope?: 'global' | 'unowned';
   sort?: string;
 }
 

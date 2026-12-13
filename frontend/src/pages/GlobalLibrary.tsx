@@ -1,11 +1,12 @@
 import { BookListExportMenu } from '../components/BookListExport';
-import { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { BookCard } from '../components/BookCard';
+import { SelectControls, SelectionBar, useBookSelection } from '../components/BookSelection';
 import { EmptyState } from '../components/EmptyState';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
-import { ApiError, type Book } from '../lib/api';
+import { apiGet, ApiError, type Book } from '../lib/api';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useAddToMyLibrary, useGlobalLibrary, useMe } from '../lib/queries';
 import { usePersistentBool } from '../lib/usePersistentBool';
@@ -45,10 +46,22 @@ export function GlobalLibrary() {
   const filter = onlyMissing ? 'not_in_my_library' : 'all';
   const listing = useGlobalLibrary({ page, search, sort, filter });
   const add = useAddToMyLibrary();
+  // Bumped after a bulk action: start again from the first page, even when that
+  // page comes back unchanged.
+  const [revision, setRevision] = useState(0);
+  const selection = useBookSelection(books, async () => {
+    const params = new URLSearchParams({ select_all: '1', sort, filter });
+    if (search) params.set('search', search);
+    return (await apiGet<{ ids: number[] }>(`/api/v1/library/global?${params.toString()}`)).ids;
+  });
 
   useEffect(() => {
     if (me?.library_mode === 'monolibrary') navigate('/', { replace: true });
   }, [me?.library_mode, navigate]);
+
+  const clearSelection = useRef(selection.clear);
+  clearSelection.current = selection.clear;
+  useEffect(() => { clearSelection.current(); }, [onlyMissing, search]);
 
   useEffect(() => {
     setPage(1);
@@ -63,7 +76,7 @@ export function GlobalLibrary() {
   useEffect(() => {
     if (!listing.data || listing.isPlaceholderData) return;
     setBooks((current) => page === 1 ? listing.data!.items : appendUnique(current, listing.data!.items));
-  }, [listing.data, listing.isPlaceholderData, page]);
+  }, [listing.data, listing.isPlaceholderData, page, revision]);
 
   useEffect(() => {
     if (!listing.data || listing.isPlaceholderData || listing.data.sort_persistable === false
@@ -89,12 +102,17 @@ export function GlobalLibrary() {
   ];
 
   const addBook = (book: Book) => add.mutate(book.id, {
-    onSuccess: () => announce(t('Added to your library')),
+    onSuccess: () => {
+      // The refetch that follows covers only the last page loaded.
+      setBooks((current) => current.map((item) => item.id === book.id ? { ...item, in_my_library: true } : item));
+      announce(t('Added to your library'));
+    },
     onError: () => announce(t('Could not add the book. Please try again.'), { assertive: true }),
   });
 
   return (
-    <main className={catalogStyles.container} data-testid="global-library-page">
+    <main className={`${catalogStyles.container} ${selection.active ? catalogStyles.containerBulkActive : ''}`}
+      data-testid="global-library-page">
       <div className={catalogStyles.header}>
         <h1 className={catalogStyles.title}>{t('Global Library')}</h1>
         {total > 0 && <span className={catalogStyles.count} role="status">{total === 1
@@ -119,9 +137,16 @@ export function GlobalLibrary() {
           aria-label={t('Sort order')}>
           {sortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
+        <Link href={`/search?scope=${onlyMissing ? 'unowned' : 'global'}`} className={catalogStyles.advancedLink}>
+          <SlidersHorizontal size={15} aria-hidden="true" focusable={false} /> {t('Advanced search')}
+        </Link>
+        {(total > 0 || selection.selecting) && <SelectControls selection={selection} total={total}
+          disabled={listing.isFetching} />}
         {total > 0 && <BookListExportMenu disabled={listing.isLoading || listing.isPlaceholderData || !!listing.error}
           source={{ source: 'global', params: { search, sort, filter } }} />}
       </div>
+
+      {selection.error && <p className={catalogStyles.refreshStatusError}>{selection.error}</p>}
 
       {listing.isLoading && books.length === 0 ? (
         <div className={`${catalogStyles.grid} ${catalogStyles[`density_${density}`]}`}><div className={catalogStyles.gridLoading}><SpinnerCentered size={36} /></div></div>
@@ -140,6 +165,8 @@ export function GlobalLibrary() {
               const owned = book.in_my_library !== false;
               return <BookCard key={book.id} book={book} membership={owned ? 'owned' : 'unowned'}
                 detailsEnabled
+                selectable={selection.selecting} selected={selection.selected.has(book.id)}
+                selectionDisabled={selection.locked} onToggleSelect={selection.toggle}
                 canRead={owned && !!me?.role?.viewer}
                 hideActions={cardActionsHidden}
                 hideReadingTags={readingTagsHidden}
@@ -156,6 +183,8 @@ export function GlobalLibrary() {
           </div>}
         </>
       )}
+      <SelectionBar selection={selection} books={books}
+        onChanged={() => { setPage(1); setRevision((value) => value + 1); }} />
       <Link href="/" className={styles.back}>{t('My Library')}</Link>
     </main>
   );

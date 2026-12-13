@@ -117,7 +117,7 @@ export function LibraryDropZone() {
       {(busy || result || error) && (
         <section className={styles.toast} aria-label={t('Upload books')} data-testid="library-drop-result">
           <div className={styles.body}>
-            {busy && <p><span className={styles.spin}><Loader2 size={16} aria-hidden="true" /></span> {t('Uploading…')}</p>}
+            {busy && <p><span className={styles.spin}><Loader2 size={16} aria-hidden="true" focusable={false} /></span> {t('Uploading…')}</p>}
             {error && <p className={styles.bad}><AlertCircle size={16} aria-hidden="true" /> {error}</p>}
             {result && result.queued.length > 0 && (
               <>

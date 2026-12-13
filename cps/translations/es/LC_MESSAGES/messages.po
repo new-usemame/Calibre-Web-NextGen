@@ -47,6 +47,12 @@ msgstr "El servidor se está apagando. Por favor, cierre la ventana."
 msgid "Success! Database Reconnected"
 msgstr "¡Éxito! Base de datos reconectada"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Comando desconocido"

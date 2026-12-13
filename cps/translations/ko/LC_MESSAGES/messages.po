@@ -39,6 +39,12 @@ msgstr "서버를 종료하고 있습니다. 창을 닫아주세요."
 msgid "Success! Database Reconnected"
 msgstr "성공적으로 데이터베이스를 다시 연결했습니다."
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "알 수 없는 명령입니다."

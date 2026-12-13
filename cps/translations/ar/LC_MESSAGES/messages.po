@@ -39,6 +39,12 @@ msgstr "جاري إيقاف تشغيل الخادم، الرجاء إغلاق ا
 msgid "Success! Database Reconnected"
 msgstr "تم بنجاح! تم إعادة ربط قاعدة البيانات"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "أمر غير معروف"

@@ -42,6 +42,12 @@ msgstr "Виконується зупинка серверу, будь-ласк�
 msgid "Success! Database Reconnected"
 msgstr "Успішно! З'єднання з базою даних відновлено"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Невідома команда"

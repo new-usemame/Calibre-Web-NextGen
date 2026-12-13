@@ -41,6 +41,12 @@ msgstr "Utfører avslutning av server, vennligst lukk vinduet"
 msgid "Success! Database Reconnected"
 msgstr ""
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Ukjent kommando"

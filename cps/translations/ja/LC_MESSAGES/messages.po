@@ -40,6 +40,12 @@ msgstr "サーバーをシャットダウンしています。ウィンドウを
 msgid "Success! Database Reconnected"
 msgstr "成功！データベースに再接続しました"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "不明なコマンド"

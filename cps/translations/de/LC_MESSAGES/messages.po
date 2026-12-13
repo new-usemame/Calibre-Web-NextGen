@@ -38,6 +38,12 @@ msgstr "Server wird heruntergefahren, bitte Fenster schließen."
 msgid "Success! Database Reconnected"
 msgstr "Erfolg! Datenbank wurde erneut verbunden"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Unbekannter Befehl"

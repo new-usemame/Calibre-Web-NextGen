@@ -39,6 +39,12 @@ msgstr "Esecuzione dell'arresto del server, chiudi la finestra."
 msgid "Success! Database Reconnected"
 msgstr "Tutto OK! Database riconnesso"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Comando sconosciuto"

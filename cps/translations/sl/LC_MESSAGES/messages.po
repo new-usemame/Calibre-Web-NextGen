@@ -44,6 +44,12 @@ msgstr "Izvajanje zaustavitve strežnika, prosim zaprite okno."
 msgid "Success! Database Reconnected"
 msgstr "Podatkovna baza je uspešno ponovno povezana"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Neznan ukaz"

@@ -3203,6 +3203,10 @@ msgid "Sort authors by name as written"
 msgstr "Classer les auteurs selon leur nom tel qu’il est écrit"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Search log"
+msgstr "Journal de la recherche"
+
+#: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "The author and ISBN of this book are used too. Change the text to search "
 "only for what you type."
@@ -3213,6 +3217,12 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
 msgstr "Le pack n’a pas pu être créé. Réessayez, ou consultez les journaux."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+#, python-brace-format
+msgid "These lines are marked [search {id}] in the server log."
+msgstr ""
+"Ces lignes portent la mention [search {id}] dans le journal du serveur."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
@@ -11369,14 +11379,6 @@ msgstr "Ordre de tri"
 #: cps/spa_strings.py
 msgid "Sort values"
 msgstr "Trier les valeurs"
-
-#: cps/spa_strings.py cps/templates/book_edit.html
-msgid "Search log"
-msgstr "Journal de la recherche"
-
-#: cps/spa_strings.py cps/templates/book_edit.html
-msgid "These lines are marked [search {id}] in the server log."
-msgstr "Ces lignes portent la mention [search {id}] dans le journal du serveur."
 
 #: cps/spa_strings.py
 msgid "Source details"

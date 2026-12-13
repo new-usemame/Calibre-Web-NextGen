@@ -2954,6 +2954,10 @@ msgid "Sort authors by name as written"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Search log"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "The author and ISBN of this book are used too. Change the text to search "
 "only for what you type."
@@ -2961,6 +2965,11 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+#, python-brace-format
+msgid "These lines are marked [search {id}] in the server log."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html

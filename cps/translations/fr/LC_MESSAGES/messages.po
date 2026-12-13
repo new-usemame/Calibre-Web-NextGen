@@ -12187,6 +12187,10 @@ msgstr "Texte du titre"
 msgid "Title, author, or ISBN"
 msgstr "Titre, auteur ou ISBN"
 
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "The author and ISBN of this book are used too. Change the text to search only for what you type."
+msgstr "L'auteur et l'ISBN de ce livre sont aussi utilisés. Modifiez le texte pour ne rechercher que ce que vous saisissez."
+
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 #: cps/templates/search_form.html
 msgid "To:"

@@ -41,6 +41,7 @@ def _scrub(text, api_key: str = "") -> str:
 class ComicVine(Metadata):
     __name__ = "ComicVine"
     __id__ = "comicvine"
+    AUTHOR_IN_QUERY = False  # an issue is not found by its writer
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
     DESCRIPTION = "ComicVine Books"
     META_URL = "https://comicvine.gamespot.com/"

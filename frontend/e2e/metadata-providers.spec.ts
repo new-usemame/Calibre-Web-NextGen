@@ -76,3 +76,24 @@ test('provider toggle persists to the server SSOT before the combined search', a
   await expect(page.getByText('Google-only result')).toHaveCount(0);
   expect(searchObservedAfterToggle, 'search reached the combined endpoint after the toggle persisted').toBe(true);
 });
+
+test('the author goes along with the book\'s own title, not with typed text', async ({ page }) => {
+  const asked: URLSearchParams[] = [];
+  await page.route('**/metadata/search', async (route) => {
+    asked.push(new URLSearchParams(route.request().postData() ?? ''));
+    await route.fulfill({ json: { results: [], providers: [] } });
+  });
+  await openMetadataPanel(page);
+  const box = page.getByPlaceholder('Title, author, or ISBN');
+  const hint = page.getByText(/author and ISBN of this book are used too/i);
+  await expect(hint).toBeVisible();
+  await box.press('Enter');
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0].get('authors')).toBeTruthy();
+
+  await box.fill('something else');
+  await expect(hint).toHaveCount(0);
+  await box.press('Enter');
+  await expect.poll(() => asked.length).toBe(2);
+  expect([...asked[1].keys()].filter((key) => key === 'authors' || key === 'isbn')).toEqual([]);
+});

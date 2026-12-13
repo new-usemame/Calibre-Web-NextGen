@@ -1596,7 +1596,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
       {selecting && selected.size > 0 && (
         <BulkBar
-          ids={[...selected]}
+          ids={[...selected]} books={allBooks}
           personalLibrary={personalLibrary}
           onClear={() => {
             selectAllRequest.current += 1;

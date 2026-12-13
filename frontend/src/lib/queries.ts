@@ -923,6 +923,34 @@ export function useQueueDeviceDelivery(id: string | number) {
   });
 }
 
+/** Queue a selection for one of this user's readers. Books that are already on
+ *  it, or already waiting for it, count as done and are tallied apart. */
+export function useSendBooksToDevice() {
+  return useMutation({
+    mutationFn: async ({ ids, device }: { ids: number[]; device: string }) => {
+      let alreadyThere = 0;
+      // 200 is cps.api.actions.BATCH_MEMBERSHIP_LIMIT.
+      const result = await settleByBatch(ids, 200, async (bookIds) => {
+        const { results } = await apiPost<{ results: Array<{
+          book_id: number; status: 'succeeded' | 'failed'; state?: string;
+          error?: { code: string; message: string };
+        }> }>('/api/v1/device-deliveries/batch', { device, book_ids: bookIds });
+        const done = results.filter((item) => item.status === 'succeeded');
+        const failed = results.filter((item) => item.status === 'failed');
+        alreadyThere += done.filter((item) => item.state === 'already_on_device').length;
+        return {
+          succeededIds: done.map((item) => item.book_id),
+          failedIds: failed.map((item) => item.book_id),
+          failureDetails: failed.map((item) => ({
+            id: item.book_id, code: item.error?.code, message: item.error?.message ?? '',
+          })),
+        };
+      });
+      return { ...result, alreadyThere };
+    },
+  });
+}
+
 // ── Shelves ──────────────────────────────────────────────────────────────────
 
 export function useShelves(options?: { enabled?: boolean }) {

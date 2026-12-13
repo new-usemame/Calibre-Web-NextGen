@@ -120,7 +120,7 @@ test('library select-all uses complete server result and bulk changes books beyo
     await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: `Deselect ${visible[1].title}`, exact: true })).toBeDisabled();
     releaseMutation();
-    await expect(page.getByText(/The failed books remain selected/)).toBeVisible();
+    await expect(page.getByTestId('notice')).toContainText('The failed books remain selected');
     const retrySelection = page.getByRole('region', { name: '1 selected', exact: true });
     await expect(retrySelection).toBeVisible();
     await expect(page.getByRole('button', {

@@ -3723,6 +3723,30 @@ msgid "Could not queue this book for the device."
 msgstr "Kan dit boek niet in de wachtrij voor het apparaat plaatsen."
 
 #: cps/spa_strings.py
+msgid "{n} book(s) will download to {device} at its next sync."
+msgstr "{n} boek(en) worden bij de volgende synchronisatie naar {device} gedownload."
+
+#: cps/spa_strings.py
+msgid "{n} already there."
+msgstr "{n} stonden er al op."
+
+#: cps/spa_strings.py
+msgid "{n} could not be sent."
+msgstr "{n} konden niet worden verstuurd."
+
+#: cps/spa_strings.py
+msgid "There is not enough free space on the device."
+msgstr "Er is niet genoeg vrije ruimte op het apparaat."
+
+#: cps/spa_strings.py
+msgid "It has no format the device can open."
+msgstr "Het heeft geen formaat dat het apparaat kan openen."
+
+#: cps/spa_strings.py
+msgid "This device is no longer connected to your account."
+msgstr "Dit apparaat is niet meer aan je account gekoppeld."
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "Merge {n} books into the first selected? The others are removed after their "

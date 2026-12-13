@@ -68,11 +68,15 @@
                 "free_space",
                 "total_space"
             ],
+            "optional_params" : [
+                "skip"
+            ],
             "payload" : [
                 "device",
                 "device_id",
                 "free_space",
-                "total_space"
+                "total_space",
+                "skip"
             ],
             "expected_status" : [200, 400, 401, 403, 409, 413, 503]
         },

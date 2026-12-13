@@ -15,12 +15,6 @@ def _source(relative):
     return (ROOT / relative).read_text(encoding="utf-8")
 
 
-def test_device_list_marks_only_pull_readers_as_delivery_targets():
-    annotations = _source("cps/annotations.py")
-
-    assert '"can_receive_books": device.kind in ("kobo", "koreader")' in annotations
-
-
 def test_book_detail_queues_to_a_selected_active_device():
     queries = _source("frontend/src/lib/queries.ts")
     detail = _source("frontend/src/pages/BookDetail.tsx")

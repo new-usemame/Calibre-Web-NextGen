@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Router, Route, Switch, useLocation, useSearch } from 'wouter';
+import { Notice } from './lib/a11y/announcer';
 import { RouteA11y } from './lib/a11y/useRouteA11y';
 import { BASE_PREFIX, type AdvancedSearchParams } from './lib/api';
 import { bodyFontStack, displayFontStack } from './lib/fonts';
@@ -175,6 +176,7 @@ export function App() {
     <I18nProvider locale={me.locale}>
     <Router base={ROUTER_BASE}>
       <RouteA11y instanceName={me.instance_name} />
+      <Notice />
       <OriginTracker />
       <RouteBoundary>
       <Switch>

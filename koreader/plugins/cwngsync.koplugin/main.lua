@@ -1458,9 +1458,11 @@ function CWNGSync:clearDeliveryReceipt(delivery_id)
 end
 
 
+-- `skipped` lists the queued books this run could not install. The server leaves
+-- them out of later offers, so one bad book doesn't hold back the rest.
 function CWNGSync:collectDeliveries(
         interactive, ensure_networking, remaining, collected, inventory_ready,
-        collection_token)
+        collection_token, skipped)
     local collection_owned
     if collection_token ~= nil then
         -- Only a continuation holding the live run's opaque token may recurse.
@@ -1486,8 +1488,11 @@ function CWNGSync:collectDeliveries(
         end
     end
 
-    remaining = remaining or 20
+    -- Each download holds the screen for a moment, so stay short while a book is
+    -- open. Otherwise go on until the queue is empty.
+    remaining = remaining or (self.ui and self.ui.document and 20 or 5000)
     collected = collected or 0
+    skipped = skipped or {}
     if not self.settings.username or not self.settings.password then
         if interactive then promptLogin() end
         releaseCollection()
@@ -1500,7 +1505,7 @@ function CWNGSync:collectDeliveries(
     if ensure_networking and NetworkMgr:willRerunWhenOnline(function()
             self:collectDeliveries(
                 interactive, ensure_networking, remaining, collected,
-                inventory_ready, collection_token)
+                inventory_ready, collection_token, skipped)
         end) then
         return
     end
@@ -1515,7 +1520,7 @@ function CWNGSync:collectDeliveries(
                 return
             end
             self:collectDeliveries(
-                interactive, false, remaining, collected, true, collection_token)
+                interactive, false, remaining, collected, true, collection_token, skipped)
         end)
         return
     end
@@ -1562,14 +1567,29 @@ function CWNGSync:collectDeliveries(
                 releaseCollection()
                 return
             end
+
+            -- Not nextTick: as with deletions, each claim and download blocks,
+            -- and a chain of tasks due at once holds the screen until the last
+            -- book (#2329).
+            local function continueWith(now_collected)
+                UIManager:scheduleIn(0.5, function()
+                    self:collectDeliveries(
+                        interactive, false, remaining - 1, now_collected,
+                        true, collection_token, skipped)
+                end)
+            end
+
             local delivery = body.delivery
             if type(delivery) ~= "table" then
                 if collected > 0 then
                     self:reportInventory(false, false)
-                elseif interactive then
+                end
+                if interactive and (collected > 0 or #skipped == 0) then
                     UIManager:show(InfoMessage:new{
-                        text = _("No books are queued for this device."),
-                        timeout = 3,
+                        text = collected > 0
+                            and T(_("Collected %1 queued books."), collected)
+                            or _("No books are queued for this device."),
+                        timeout = 4,
                     })
                 end
                 releaseCollection()
@@ -1604,21 +1624,6 @@ function CWNGSync:collectDeliveries(
             })
             if not installed then
                 logger.warn("CWNGSync: queued book was not installed", install_error)
-                if install_error == "insufficient storage" then
-                    local current_free, current_total = self:getStorageSpace(root_path)
-                    current_free = current_free or tonumber(refusal_space) or 0
-                    current_total = current_total or math.max(total_space, current_free)
-                    client:refuse_delivery(
-                        self.settings.username, self.settings.password, Device.model,
-                        self.device_id, delivery.id, delivery.claim_token,
-                        "insufficient_storage", current_free, current_total,
-                        function(refused, _refusal_body, refusal_reason)
-                            if not refused then
-                                logger.warn("CWNGSync: delivery refusal report failed",
-                                    refusal_reason or "unknown error")
-                            end
-                        end)
-                end
                 if interactive then
                     UIManager:show(InfoMessage:new{
                         text = T(_("Queued book could not be installed: %1"),
@@ -1626,7 +1631,34 @@ function CWNGSync:collectDeliveries(
                         timeout = 6,
                     })
                 end
-                releaseCollection()
+                table.insert(skipped, delivery.id)
+                local function tryNext()
+                    -- This many failures is a problem with the device or the
+                    -- connection, not with one book.
+                    if remaining > 1 and #skipped < 10 then
+                        continueWith(collected)
+                    else
+                        releaseCollection()
+                    end
+                end
+                if install_error ~= "insufficient storage" then
+                    tryNext()
+                    return
+                end
+                local current_free, current_total = self:getStorageSpace(root_path)
+                current_free = current_free or tonumber(refusal_space) or 0
+                current_total = current_total or math.max(total_space, current_free)
+                client:refuse_delivery(
+                    self.settings.username, self.settings.password, Device.model,
+                    self.device_id, delivery.id, delivery.claim_token,
+                    "insufficient_storage", current_free, current_total,
+                    function(refused, _refusal_body, refusal_reason)
+                        if not refused then
+                            logger.warn("CWNGSync: delivery refusal report failed",
+                                refusal_reason or "unknown error")
+                        end
+                        tryNext()
+                    end)
                 return
             end
 
@@ -1662,14 +1694,7 @@ function CWNGSync:collectDeliveries(
                     self:clearDeliveryReceipt(delivery.id)
                     logger.info("CWNGSync: queued book installed", installed.lpath)
                     if remaining > 1 then
-                        -- Not nextTick: as with deletions, each claim and
-                        -- download blocks, and a chain of tasks due at once
-                        -- holds the screen until the last book (#2329).
-                        UIManager:scheduleIn(0.5, function()
-                            self:collectDeliveries(
-                                interactive, false, remaining - 1, collected + 1,
-                                true, collection_token)
-                        end)
+                        continueWith(collected + 1)
                     else
                         if interactive then
                             UIManager:show(InfoMessage:new{
@@ -1680,7 +1705,8 @@ function CWNGSync:collectDeliveries(
                         releaseCollection()
                     end
                 end)
-        end)
+        end,
+        skipped)
 end
 
 function CWNGSync:refreshLibraryViews(changed_files)

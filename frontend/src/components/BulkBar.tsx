@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { Check, X, BookCopy, BookMinus, Trash2, CheckCheck, Pencil, Combine, Sparkles, Tag as TagIcon } from 'lucide-react';
-import { useBulkActions, useShelves, useMe, useMergeBooks } from '../lib/queries';
+import { Check, X, BookCopy, BookMinus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon } from 'lucide-react';
+import {
+  useActiveDeliveryDevices, useBulkActions, useShelves, useMe, useMergeBooks, useSendBooksToDevice,
+} from '../lib/queries';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { Spinner } from './Spinner';
 import { useShelfDrag } from './ShelfDrag';
-import { ApiError, type MetadataListMode, type MetadataUpdate } from '../lib/api';
+import { ApiError, type DeliveryDevice, type MetadataListMode, type MetadataUpdate } from '../lib/api';
 import { bulkRemovalFailureReason } from '../lib/bulkRemoval';
 import {
   joinBulkSentences,
@@ -16,11 +18,14 @@ import {
   type BulkFailureReasonFor,
 } from '../lib/bulkResults';
 import { canDeleteBooks, canEditShelf } from '../lib/permissions';
+import { devicesByLastUse, rememberDevice, sendFailureReason, sendSummary } from '../lib/deviceSend';
 import { startReview } from '../lib/reviewQueue';
 import styles from './BulkBar.module.css';
 
 interface BulkBarProps {
   ids: number[];
+  /** The books the page has loaded, so a failure can name the book. */
+  books: readonly { id: number; title: string }[];
   personalLibrary: boolean;
   onClear: () => void;
   /** Keep only failed ids selected so invoking the same action retries them. */
@@ -80,10 +85,54 @@ export function BulkSelectionBar({ count, onClear, children, sticky = false, bus
   );
 }
 
+/** A button that opens a short list to pick from. A disclosure, not an ARIA
+ *  menu: plain buttons, Tab-through and Escape. */
+function PickButton({ icon, label, disabled, items, onPick }: {
+  icon: React.ReactNode; label: string; disabled: boolean;
+  items: { key: string | number; label: string }[]; onPick: (index: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+  return (
+    <div className={styles.shelfWrap} ref={ref}>
+      <button type="button" className={styles.action} disabled={disabled}
+        aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {icon} {label}
+      </button>
+      {open && (
+        <div className={styles.shelfMenu}>
+          {items.map((item, index) => (
+            <button key={item.key} type="button" className={styles.shelfItem}
+              onClick={() => { setOpen(false); onPick(index); }}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Floating action bar for the catalog's multi-select mode. Uses per-book
  *  accounting whether the server receives individual requests or bounded
  *  membership batches. */
-export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged, onBusyChange,
+export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onChanged, onBusyChange,
   actionsDisabled = false, currentTag }: BulkBarProps) {
   const t = useT();
   const announce = useAnnouncer();
@@ -91,37 +140,21 @@ export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged,
   const [location, navigate] = useLocation();
   const { markRead, addToShelf, deleteBooks, removeFromMyLibrary, setMetadata } = useBulkActions();
   const mergeBooks = useMergeBooks();
+  const sendBooks = useSendBooksToDevice();
+  const canSend = !!me?.role?.download && !me.role.anonymous;
+  const devices = devicesByLastUse(useActiveDeliveryDevices(canSend).data?.devices ?? []);
   const { data: shelvesData } = useShelves();
-  const [shelfOpen, setShelfOpen] = useState(false);
-  const shelfRef = useRef<HTMLDivElement>(null);
   const [metaOpen, setMetaOpen] = useState(false);
   const [listMode, setListMode] = useState<MetadataListMode>('add');
   const [meta, setMeta] = useState({ tags: '', series: '', publishers: '', languages: '', authors: '' });
-
-  useEffect(() => {
-    if (!shelfOpen) return;
-    const onDoc = (e: MouseEvent) => {
-      if (shelfRef.current && !shelfRef.current.contains(e.target as Node)) setShelfOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShelfOpen(false); };
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [shelfOpen]);
 
   const canDelete = canDeleteBooks(me);
   const editableShelves = (shelvesData?.items ?? []).filter((s) => canEditShelf(me, s));
   const shelfDrag = useShelfDrag();
   const busy = !!shelfDrag?.busy || markRead.isPending || addToShelf.isPending || deleteBooks.isPending
     || removeFromMyLibrary.isPending
-    || setMetadata.isPending || mergeBooks.isPending;
+    || setMetadata.isPending || mergeBooks.isPending || sendBooks.isPending;
   const actionsBusy = busy || actionsDisabled;
-  useEffect(() => {
-    if (actionsDisabled) setShelfOpen(false);
-  }, [actionsDisabled]);
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
@@ -145,13 +178,15 @@ export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged,
         message = joinBulkSentences(message, presentation.sharedReason);
       }
       const shownFailures = presentation.items.slice(0, 20);
+      const titles = new Map(books.map((book) => [book.id, book.title]));
       const failures = shownFailures
-        .map((failure) => failure.reason
-          ? t('Book {id}: {message}', {
-            id: failure.id,
-            message: failure.reason,
-          })
-          : t('Book {id}', { id: failure.id }))
+        .map((failure) => {
+          const title = titles.get(failure.id);
+          if (title) return failure.reason ? `${title}: ${failure.reason}` : title;
+          return failure.reason
+            ? t('Book {id}: {message}', { id: failure.id, message: failure.reason })
+            : t('Book {id}', { id: failure.id });
+        })
         .join('; ');
       const omittedFailures = presentation.items.length - shownFailures.length;
       const failureList = omittedFailures > 0
@@ -163,7 +198,7 @@ export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged,
       ));
       onRetryable(result.failedIds);
     }
-    announce(message, { assertive: options.assertive || result.failedIds.length > 0 });
+    announce(message, { assertive: options.assertive || result.failedIds.length > 0, show: true });
   };
 
   const onMerge = () => {
@@ -251,7 +286,18 @@ export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged,
         if (succeeded) onChanged?.(result.succeededIds);
       },
     });
-    setShelfOpen(false);
+  };
+
+  const doSend = (device: DeliveryDevice) => {
+    rememberDevice(device.public_id);
+    sendBooks.mutate({ ids, device: device.public_id }, {
+      onSuccess: (result) => {
+        reportAccounting(result, sendSummary(result, device.label, t), {
+          failureReasonFor: (failure) => sendFailureReason(failure, t),
+        });
+        if (!result.failedIds.length) onClear();
+      },
+    });
   };
 
   const canEdit = !!me?.role?.edit;
@@ -374,25 +420,23 @@ export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged,
           <Check size={15} aria-hidden="true" focusable={false} /> {t('Mark unread')}
         </button>
 
-        <div className={styles.shelfWrap} ref={shelfRef}>
-          <button className={styles.action} disabled={actionsBusy || editableShelves.length === 0}
-            aria-haspopup="true" aria-expanded={shelfOpen}
-            onClick={() => setShelfOpen((o) => !o)}>
-            <BookCopy size={15} aria-hidden="true" focusable={false} /> {t('Add to shelf')}
+        <PickButton icon={<BookCopy size={15} aria-hidden="true" focusable={false} />}
+          label={t('Add to shelf')} disabled={actionsBusy || editableShelves.length === 0}
+          items={editableShelves.map((shelf) => ({ key: shelf.id, label: shelf.name }))}
+          onPick={(index) => doAddToShelf(editableShelves[index].id)} />
+
+        {devices.length === 1 ? (
+          <button type="button" className={styles.action} disabled={actionsBusy}
+            onClick={() => doSend(devices[0])}>
+            <TabletSmartphone size={15} aria-hidden="true" focusable={false} />
+            {' '}{t('Send to {name}', { name: devices[0].label })}
           </button>
-          {shelfOpen && (
-            // Disclosure (not an ARIA menu): plain buttons, Tab-through + Escape.
-            <div className={styles.shelfMenu}>
-              {editableShelves.map((s) => (
-                <button key={s.id} className={styles.shelfItem}
-                  disabled={actionsBusy}
-                  onClick={() => doAddToShelf(s.id)}>
-                  {s.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        ) : devices.length > 1 && (
+          <PickButton icon={<TabletSmartphone size={15} aria-hidden="true" focusable={false} />}
+            label={t('Send to device')} disabled={actionsBusy}
+            items={devices.map((device) => ({ key: device.public_id, label: device.label }))}
+            onPick={(index) => doSend(devices[index])} />
+        )}
 
         {canEdit && (
           <button className={styles.action} disabled={actionsBusy} aria-expanded={metaOpen}

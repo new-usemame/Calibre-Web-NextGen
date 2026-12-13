@@ -1860,7 +1860,7 @@ def claim_delivery():
     try:
         data = request.get_json()
         device_name, raw_device_id = _delivery_identity(
-            data, {"device", "device_id", "free_space", "total_space"},
+            data, {"device", "device_id", "free_space", "total_space", "skip"},
         )
         device_capabilities.validate_storage(
             data.get("free_space"), data.get("total_space"),
@@ -1875,6 +1875,7 @@ def claim_delivery():
             user_id=user.id,
             device_id=internal_id,
             available_bytes=data["free_space"],
+            skip=data.get("skip"),
         )
         refusal = None
         if row is None:

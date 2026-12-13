@@ -61,7 +61,7 @@ from .services.annotation_colors import (
     to_display_name,
     to_storage_color,
 )
-from .services import device_capabilities, device_registry
+from .services import device_capabilities, device_delivery, device_registry
 from .services.kobo_import import (
     KoboUploadError,
     MAX_KOBO_DATABASE_UPLOAD_BYTES,
@@ -266,7 +266,7 @@ def _device_json(device, annotation_count=0, inventory_report=None, storage_snap
         "books_with_position": int(books_with_position),
         "last_position_at": _device_timestamp_json(last_position_at),
         "authority": authority_rollup or _empty_authority_rollup(),
-        "can_receive_books": device.kind in ("kobo", "koreader"),
+        "can_receive_books": device_delivery.can_receive_books(device.kind),
         "active": bool(device.active),
         "share_place": bool(device.share_place),
         "align_percent": bool(device.align_percent),

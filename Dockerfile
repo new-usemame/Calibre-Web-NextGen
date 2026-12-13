@@ -15,11 +15,11 @@ ARG CALIBRE_RELEASE=9.20.0
 ARG KEPUBIFY_RELEASE=v4.0.4
 # kepubify is built from source: its last release was built with Go 1.17 and
 # libraries that have known vulnerabilities since (#3090). KEPUBIFY_COMMIT is
-# the commit KEPUBIFY_RELEASE points at. KEPUBIFY_BUILD names our build of it
-# and is part of the mirror's tag, so change it whenever the Go image below or
-# docker/kepubify/go.* changes (a second build on one Go version: go1.27.5-2).
+# the commit KEPUBIFY_RELEASE points at. KEPUBIFY_BUILD is part of the mirror's
+# tag and carries a hash of everything kepubify is built from; after a change,
+# test_dockerfile_contributor_build.py says what to set it to.
 ARG KEPUBIFY_COMMIT=8e959eda11d783041fc03c1a8109275a27f2f2dc
-ARG KEPUBIFY_BUILD=go1.27.5
+ARG KEPUBIFY_BUILD=go1.27.5-128a5b77
 
 # Where the Python tarball and the kepubify binary come from. Two sources, same
 # artifacts:

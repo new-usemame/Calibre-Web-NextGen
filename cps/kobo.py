@@ -54,7 +54,7 @@ from .services import SyncToken as SyncToken, hardcover
 from .services import cover_preview, ereader_scope, parallel, user_cover
 from .services import device_reading_position as device_positions
 from .services import kobo_removal, device_book_scope
-from .services import kobo_place_gate
+from .services import kobo_first_offer, kobo_place_gate
 from .services import hardcover_progress
 from .fs import FileSystem
 from .web import download_required
@@ -470,7 +470,8 @@ def _adapt_replayed_reading_states(body, device_id):
                     else:
                         payload.pop("ReadingState", None)
                 else:
-                    adapted = kobo_place_gate.delivery_bookmark(book, mark, current, device_id)
+                    adapted = kobo_place_gate.delivery_bookmark(
+                        book, mark, current, device_id, first_offer=key == "NewEntitlement")
                     if adapted != cached:
                         if adapted is None:
                             state.pop("CurrentBookmark", None)
@@ -2080,16 +2081,17 @@ def _run_sync_with_pending_page_reset_boundary(handler):
 
 @requires_kobo_auth
 # @download_required
-def HandleSyncRequest():
+def HandleSyncRequest(*, places_prepared=False, capture_session=None):
     raw_sync_token = request.headers.get(
         SyncToken.SyncToken.SYNC_TOKEN_HEADER, "",
     )
     sync_token = SyncToken.SyncToken.from_headers(request.headers)
     sync_cursor_in = _sync_cursor_summary(sync_token)
     requesting_device_id = getattr(g, "annotation_origin_device_id", None)
-    capture_session = _begin_sync_exchange_capture(
-        requesting_device_id, raw_sync_token,
-    )
+    if not places_prepared:
+        capture_session = _begin_sync_exchange_capture(
+            requesting_device_id, raw_sync_token,
+        )
     if not current_user.role_download():
         try:
             log.info("Users need download permissions for syncing library to Kobo reader")
@@ -2862,6 +2864,25 @@ def HandleSyncRequest():
                 edit.book_id: edit for edit in calibre_db.session.query(db.BookMetadataEdit)
                 .filter(db.BookMetadataEdit.book_id.in_(prior_entitlement_fingerprints))
             }
+        first_offers = [
+            book.Books for book in candidate_page
+            if requesting_device_id and sync_place_mode == kobo_place_gate.CHECKED
+            and not book.is_archived
+            and book.Books.id not in prior_entitlement_fingerprints
+        ]
+        first_offer_ids = {book.id for book in first_offers}
+        waiting_places = [] if places_prepared else (
+            kobo_first_offer.books_with_waiting_places(current_user.id, first_offers))
+        if waiting_places:
+            # Preparing them takes seconds and saves in app.db, which this
+            # request has locked since it acknowledged the previous page.
+            # Nothing is committed yet, so let go of everything, prepare, and
+            # build the page again from the same request.
+            ub.session.rollback()
+            _mark_pending_page_reset_staged(False)
+            kobo_first_offer.prepare_places(requesting_device_id, waiting_places)
+            return HandleSyncRequest.__wrapped__(
+                places_prepared=True, capture_session=capture_session)
         for book in candidate_page:
             candidate_emitted_work = False
             kobo_reading_state = book.KoboReadingState  # None when no record exists yet
@@ -2920,7 +2941,8 @@ def HandleSyncRequest():
             elif (kobo_reading_state is not None
                     and kobo_reading_state.id in reading_state_page_ids):
                 reading_state = get_kobo_reading_state_response(
-                    book.Books, kobo_reading_state)
+                    book.Books, kobo_reading_state,
+                    first_offer=book.Books.id in first_offer_ids)
                 new_reading_state_last_modified = max(
                     new_reading_state_last_modified,
                     books_cursor_datetime(kobo_reading_state.last_modified),
@@ -2934,6 +2956,16 @@ def HandleSyncRequest():
                     candidate_emitted_work = True
                 else:
                     entitlement["ReadingState"] = reading_state
+            elif (book.Books.id in first_offer_ids and kobo_reading_state is not None
+                    and kobo_reading_state.current_bookmark is not None
+                    and kobo_reading_state.current_bookmark.location_value
+                    and not _withhold_shared_state(book.Books.id)):
+                # The place is older than this Kobo's state cursor (or past
+                # this page), but the book opens where its offer says. The
+                # cursor does not move: this row is outside the frontier.
+                entitlement["ReadingState"] = get_kobo_reading_state_response(
+                    book.Books, kobo_reading_state, first_offer=True)
+                reading_state_book_ids_emitted.append(book.Books.id)
 
             ts_created = get_kobo_created_ts(book)
 
@@ -5602,7 +5634,7 @@ def _create_reading_state_holding_nothing(book_id):
     return kobo_reading_state
 
 
-def get_kobo_reading_state_response(book, kobo_reading_state):
+def get_kobo_reading_state_response(book, kobo_reading_state, *, first_offer=False):
     try:
         from .services.kobo_position_reanchor import reanchor_missing_position
         reanchor_missing_position(
@@ -5615,7 +5647,8 @@ def get_kobo_reading_state_response(book, kobo_reading_state):
     device_id = getattr(g, "annotation_origin_device_id", None) if has_request_context() else None
     if device_id and kobo_place_gate.kobo_place_mode(current_user.id, device_id) == kobo_place_gate.CHECKED:
         bookmark_response = kobo_place_gate.delivery_bookmark(
-            book, kobo_reading_state.current_bookmark, bookmark_response, device_id)
+            book, kobo_reading_state.current_bookmark, bookmark_response, device_id,
+            first_offer=first_offer)
     elif has_request_context() and kobo_place_gate.gates_enforced(current_user.id):
         bookmark_response = kobo_place_gate.native_bookmark_response(
             kobo_reading_state.current_bookmark, bookmark_response)

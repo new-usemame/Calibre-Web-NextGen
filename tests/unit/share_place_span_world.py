@@ -286,6 +286,8 @@ def sw(monkeypatch, tmp_path):
     world.kepub_written = kepub_written
     world.get, world.put, world.sync, world.settle = get, put, sync, settle
     world.synced_location, world.koreader, world.push = synced_location, koreader, push
+    world.token_header = header
+    world.forget_token = lambda device: tokens.pop(device.id, None)
     try:
         yield world
     finally:

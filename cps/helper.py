@@ -503,6 +503,26 @@ def convert_book_format(book_id, calibre_path, old_book_format, new_book_format,
     return None
 
 
+def make_kepub_on_demand(book_id, timeout):
+    """Make the library KEPUB from the EPUB now. False when there is none by ``timeout``."""
+    if not (config.config_kepubifypath and config.config_kobo_prefer_kepub):
+        return False
+    # The worker is single-threaded, so an on-demand conversion cannot start
+    # until the composite startup backfill has finished. Waiting would only
+    # time out and enqueue a duplicate conversion behind it.
+    from .tasks.kepub_backfill import is_kepub_backfill_pending
+    if is_kepub_backfill_pending():
+        log.info("KEPUB backfill is in flight for book %d; using EPUB for now", book_id)
+        return False
+    log.info("KEPUB not found for book %d; converting on demand", book_id)
+    err = convert_book_format(book_id, config.get_book_path(), 'EPUB', 'KEPUB', None,
+                              blocking=True, timeout=timeout)
+    if err:
+        log.error("On-demand KEPUB conversion failed for book %d: %s", book_id, err)
+        return False
+    return True
+
+
 # Texts are not lazy translated as they are supposed to get send out as is
 def send_test_mail(ereader_mail, user_name):
     for email in ereader_mail.split(','):
@@ -3831,24 +3851,10 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
             and config.config_kobo_prefer_kepub):
         data1 = calibre_db.get_book_format(book.id, "EPUB")
         if data1:
-            # The worker is single-threaded, so an on-demand conversion cannot
-            # start until the composite startup backfill has finished. Serve
-            # EPUB immediately instead of waiting 25 seconds and enqueuing a
-            # duplicate conversion behind it.
-            from .tasks.kepub_backfill import is_kepub_backfill_pending
-            if is_kepub_backfill_pending():
-                log.info("KEPUB backfill is in flight for book %d; serving EPUB", book.id)
-                book_format = "epub"
+            if make_kepub_on_demand(book.id, timeout=25):
+                data1 = calibre_db.get_book_format(book.id, "KEPUB")
             else:
-                log.info("KEPUB not found for book %d; converting on demand", book.id)
-                err = convert_book_format(
-                    book.id, config.get_book_path(), 'EPUB', 'KEPUB', None,
-                    blocking=True, timeout=25)
-                if not err:
-                    data1 = calibre_db.get_book_format(book.id, "KEPUB")
-                else:
-                    log.error("On-demand KEPUB conversion failed for book %d: %s", book.id, err)
-                    book_format = "epub"
+                book_format = "epub"
     if not data1:
         log.error("Requested format %s for book id %s not found in database", book_format.upper(), book_id)
         abort(404)

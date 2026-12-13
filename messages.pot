@@ -7,7 +7,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Calibre-Web Automated v4.0.8\n"
+"Project-Id-Version: Calibre-Web Automated dev\n"
 "Report-Msgid-Bugs-To: https://github.com/crocodilestick/Calibre-Web-"
 "Automated\n"
 "POT-Creation-Date: 2026-07-17 21:21-0400\n"
@@ -12585,6 +12585,57 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Refreshing…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Back to your books"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Book {position} of {total}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New cover"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Save and continue"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Saved, but the cover could not be changed: {reason}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Skip"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Stop"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "That was the last book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This cover is set when you save."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{saved} saved, {skipped} left as they were."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The fields below are filled in. Save to keep them."
 msgstr ""
 
 #: cps/tag_hierarchy.py

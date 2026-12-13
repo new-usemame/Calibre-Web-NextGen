@@ -321,7 +321,7 @@ def dockerfile_text() -> str:
 
 def _stage_bodies(text: str) -> dict[str, str]:
     """Map `AS <name>` stage name -> the text of that stage."""
-    froms = list(re.finditer(r"^FROM\s+(?P<image>\S+)(?:\s+AS\s+(?P<name>\S+))?", text, re.MULTILINE))
+    froms = list(re.finditer(r"^FROM\s+(?:--platform=\S+\s+)?(?P<image>\S+)(?:\s+AS\s+(?P<name>\S+))?", text, re.MULTILINE))
     bodies: dict[str, str] = {}
     for i, m in enumerate(froms):
         if not m.group("name"):

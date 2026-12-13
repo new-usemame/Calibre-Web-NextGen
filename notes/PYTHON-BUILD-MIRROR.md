@@ -10,10 +10,19 @@ GitHub's release CDN (both used to come from there, which is what kept 404ing).
 ARG PYTHON_VERSION=3.13.14
 ARG PYTHON_BUILD_STANDALONE_RELEASE=20260623
 ARG KEPUBIFY_RELEASE=v4.0.4
+ARG KEPUBIFY_COMMIT=8e959eda11d783041fc03c1a8109275a27f2f2dc
+ARG KEPUBIFY_BUILD=go1.27.5
 ```
 
+**kepubify is built from source** (the Dockerfile's `kepubify_upstream` stage),
+because its last release was built with Go 1.17 and libraries that have known
+vulnerabilities (#3090). Its library versions are in `docker/kepubify/go.mod` and
+`go.sum`. After changing those or the Go image, change `KEPUBIFY_BUILD` too, or
+CI keeps using the old mirror. Check a new build with
+`govulncheck -mode=binary` and compare its books with the previous one's.
+
 Everything else follows automatically. Don't touch the workflows or the script.
-(Two mirror tags: `cpython-<ver>-<rel>` and `kepubify-<rel>`. Calibre comes from
+(Two mirror tags: `cpython-<ver>-<rel>` and `kepubify-<rel>-<build>`. Calibre comes from
 calibre-ebook.com — a different host — and is left on curl-with-retries.)
 
 ## Why this exists

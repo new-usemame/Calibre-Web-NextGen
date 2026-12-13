@@ -3198,16 +3198,16 @@ msgid "SSL"
 msgstr "SSL"
 
 #: cps/spa_strings.py
-msgid "Series order"
-msgstr "Reeksvolgorde"
-
-#: cps/spa_strings.py
 msgid "Series A–Z"
 msgstr "Reeks A–Z"
 
 #: cps/spa_strings.py
 msgid "Series Z–A"
 msgstr "Reeks Z–A"
+
+#: cps/spa_strings.py
+msgid "Series order"
+msgstr "Reeksvolgorde"
 
 #: cps/spa_strings.py
 msgid "Series order (reverse)"

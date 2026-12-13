@@ -3030,6 +3030,14 @@ msgid "SSL"
 msgstr "SSL協議"
 
 #: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Series order"
 msgstr "叢書順序"
 
@@ -14206,6 +14214,14 @@ msgstr "作者 A → Z"
 #: cps/templates/_book_organizer.html
 msgid "Author Z → A"
 msgstr "作者 Z → A"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr ""
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr ""
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"

@@ -3059,6 +3059,14 @@ msgid "SSL"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Series order"
 msgstr ""
 
@@ -14229,6 +14237,14 @@ msgstr "អ្នកនិពន្ធ"
 #, fuzzy
 msgid "Author Z → A"
 msgstr "អ្នកនិពន្ធ"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr ""
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr ""
 
 #: cps/templates/_book_organizer.html
 #, fuzzy

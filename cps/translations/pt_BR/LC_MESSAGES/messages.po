@@ -3112,6 +3112,14 @@ msgid "SSL"
 msgstr "SSL"
 
 #: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Series order"
 msgstr "Ordem na série"
 
@@ -14321,6 +14329,14 @@ msgstr "Autor A → Z"
 #: cps/templates/_book_organizer.html
 msgid "Author Z → A"
 msgstr "Autor Z → A"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr ""
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr ""
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"

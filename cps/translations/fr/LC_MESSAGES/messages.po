@@ -3374,16 +3374,16 @@ msgid "SSL"
 msgstr "SSL"
 
 #: cps/spa_strings.py
-msgid "Series order"
-msgstr "Ordre dans la série"
-
-#: cps/spa_strings.py
 msgid "Series A–Z"
 msgstr "Série A–Z"
 
 #: cps/spa_strings.py
 msgid "Series Z–A"
 msgstr "Série Z–A"
+
+#: cps/spa_strings.py
+msgid "Series order"
+msgstr "Ordre dans la série"
 
 #: cps/spa_strings.py
 msgid "Series order (reverse)"

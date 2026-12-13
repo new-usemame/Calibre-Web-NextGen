@@ -4,10 +4,9 @@
 import threading
 
 import pytest
-from flask import Flask
 
 from cps import readingservices
-from cps.api import api_v1
+from .api_basic_auth_world import build_api_app
 from .kobo_pairing_world import HEADERS
 from .test_kobo_greenlet_offloads import _run_on_real_thread
 
@@ -16,11 +15,9 @@ HOME = "/api/v1/overdrive/thunder/libraries/lapl/pages/home"
 
 @pytest.fixture
 def client(monkeypatch):
-    app = Flask(__name__)
-    app.secret_key = "test"
+    app = build_api_app(None)  # the website's own API shares the prefix
     monkeypatch.setattr(readingservices.config, "config_kobo_sync", True, raising=False)
     monkeypatch.setattr(readingservices.config, "config_kobo_proxy", True, raising=False)
-    app.register_blueprint(api_v1)  # shares the prefix
     app.register_blueprint(readingservices.readingservices_overdrive)
     return app.test_client()
 

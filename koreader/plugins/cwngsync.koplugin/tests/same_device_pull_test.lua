@@ -47,6 +47,27 @@ end
 
 local THIS_MODEL, THIS_ID = "Kobo_spaBW", "kobo-device-id"
 
+-- The shipped "Sync now", with nothing queued and no library to sync.
+local function pressSyncNow(plugin)
+    local function quiet() end
+    for name, stub in pairs({
+        ["device"] = {}, ["docsettings"] = {}, ["json"] = {},
+        ["ui/network/manager"] = { runWhenConnected = function(_, f) f() end },
+        ["ui/uimanager"] = { show = quiet },
+        ["ui/widget/infomessage"] = { new = function(_, o) return o end },
+        ["ffi/util"] = { template = function(s) return s end },
+        ["cwng_l10n"] = function(s) return s end,
+        ["logger"] = { info = quiet, warn = quiet, dbg = quiet },
+    }) do package.loaded[name] = stub end
+    plugin.isConfigured = function() return true end
+    plugin.libraryEnabled = function() return false end
+    for _, name in ipairs({ "syncSleepScreen", "syncDeviceCapabilities", "collectDeliveries" }) do
+        plugin[name] = quiet
+    end
+    plugin.queueOpenBook = function(_, _, done) done(true) end
+    require("cwng_auto_sync").syncEverythingNow(plugin)
+end
+
 -- One pull of an open book. `remote` is the server's body; `local_percent`
 -- is where the open book currently is (0-1, KOReader's rounding).
 local function pull(opts)
@@ -102,7 +123,7 @@ local function pull(opts)
             sync_forward = env.SYNC_STRATEGY.PROMPT, sync_backward = env.SYNC_STRATEGY.DISABLE,
         },
         device_id = THIS_ID,
-        pull_timestamp = 0,
+        pull_timestamp = opts.pull_timestamp or 0,
         last_page_turn_timestamp = 0,
         path = ".",
         hasCurrentDocument = function() return true end,
@@ -112,7 +133,11 @@ local function pull(opts)
         getLastProgress = function() return opts.local_progress end,
         syncToProgress = function(_, remote) seen.synced_to = remote end,
     }, { __index = CWNGSync })
-    plugin:getProgress(false, opts.interactive)
+    if opts.sync_now then
+        pressSyncNow(plugin)
+    else
+        plugin:getProgress(false, opts.interactive)
+    end
     return seen
 end
 
@@ -203,6 +228,21 @@ local function testPolicy()
     assertEqual(ignore(own, "Other", THIS_ID, false, 0.6), false, "another device is never ignored")
 end
 
+-- #324: opening the book pulls too, so "Sync now" a few seconds later found
+-- the automatic pull's cooldown and left the old page on screen.
+local function testSyncNowPullsRightAfterAnAutomaticPull()
+    local elsewhere = { device = "Other", device_id = "other", percentage = 0.62,
+        progress = "/body/DocFragment[7].0", timestamp = 10 }
+    local opts = { local_percent = 0.3, local_progress = "/body/DocFragment[4].0",
+        remote = elsewhere, pull_timestamp = 990 }
+    assertEqual(pull(opts).synced_to, nil, "an automatic pull waits out the cooldown")
+    opts.sync_now = true
+    local moved = pull(opts).synced_to
+    assert(moved, "Sync now fetches the place read on the other device")
+    assertEqual(moved.progress, "/body/DocFragment[7].0", "and goes there")
+end
+
+testSyncNowPullsRightAfterAnAutomaticPull()
 testManualPullAfterWipeRestoresOwnPosition()
 testManualPullHonoursOwnDifferingPosition()
 testManualPullAtSamePositionIsAlreadySynced()

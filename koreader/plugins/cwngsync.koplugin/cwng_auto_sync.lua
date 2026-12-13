@@ -587,6 +587,9 @@ function AutoSync:syncEverythingNow()
                 })
             end
             if self:hasCurrentDocument() then
+                -- The reader asked for this pull, so a recent automatic one
+                -- (opening the book, a reconnect) must not swallow it.
+                self.pull_timestamp = 0
                 self:getProgress(false, false)
                 if self.settings.sync_annotations then self:syncAnnotations(false) end
             end

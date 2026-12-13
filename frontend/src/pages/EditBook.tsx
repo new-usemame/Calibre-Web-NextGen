@@ -14,9 +14,10 @@ import { CcValuePicker } from '../components/CcValuePicker';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { StarRating } from '../components/StarRating';
+import { ApiKeysPanel, SourceReport, SourceSummary } from '../components/MetadataSources';
 import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
-import type { MetadataUpdate, MetaResult, EditableCustomColumn } from '../lib/api';
+import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import {
   customValuesForForm, isMultilineCustomColumn,
@@ -531,6 +532,8 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
   const setProviderActive = useSetMetadataProviderActive();
   const [query, setQuery] = useState(defaultQuery);
   const [results, setResults] = useState<MetaResult[]>([]);
+  // What each source did in the last search; null until one has finished.
+  const [sources, setSources] = useState<MetaSearchResponse['providers'] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const visibleProviders = (providers.data || []).filter((provider) => provider.globally_enabled);
   // Editions drill-down (Hardcover): when set we're showing the editions of one
@@ -556,6 +559,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
     if (!term) return;
     const mine = ++seq.current;
     setErr(null);
+    setSources(null);
     setOpening(false);
     setQuery(term);
     search.mutate({
@@ -570,6 +574,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
           setEditions(ed);
         } else {
           setResults(r.results);
+          setSources(r.providers);
           setEditions(null);
         }
       },
@@ -586,7 +591,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
     if (!reviewed) return;
     const mine = ++seq.current;
     searchBook(reviewed).then(
-      (r) => { if (mine === seq.current) setResults(r.results); },
+      (r) => { if (mine === seq.current) { setResults(r.results); setSources(r.providers); } },
       (e) => { if (mine === seq.current) setErr(e instanceof ApiError ? e.message : t('Search failed.')); },
     ).finally(() => {
       setOpening(false);
@@ -649,6 +654,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
               </div>
             )}
           </div>
+          {!editions && <ApiKeysPanel hint={t('Some sources need a key')} />}
           {editions ? (
             <div className={styles.editionsHead}>
               <button type="button" className={styles.cancel} onClick={backToResults}>
@@ -678,6 +684,15 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
           <span className={err ? styles.msgErr : undefined} role="alert">{err}</span>
           {editions && !search.isPending && results.length === 0 && (
             <span className={styles.metaEmpty}>{t('No editions found for this book.')}</span>
+          )}
+          {!editions && !searching && sources && (
+            <div className={styles.sources}>
+              <p className={styles.hint} role="status">
+                {results.length === 0 && <>{t('No matches found.')} </>}
+                <SourceSummary providers={sources} />
+              </p>
+              <SourceReport providers={sources} />
+            </div>
           )}
           {results.length > 0 && (
             <ul className={styles.metaResults}>

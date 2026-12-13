@@ -241,25 +241,16 @@ class Hardcover(Metadata):
                     log.warning(remedy)
                     raise ProviderRefused("missing_key", remedy)
                 log.warning(f"HTTP request failed: {e}")
-                return []
-            except requests.exceptions.RequestException as e:
-                log.warning(f"HTTP request failed: {e}")
-                return []
-            except ValueError as e:
-                log.warning(f"JSON parsing failed: {e}")
-                return []
-            except Exception as e:
-                log.warning(f"Unexpected error: {e}")
-                return []
+                raise
 
         if response_data is None:
             return []
         if "errors" in response_data:
             log.error(f"GraphQL errors: {response_data['errors']}")
-            return []
+            raise ProviderRefused("error", "Hardcover could not run this search. Try again shortly.")
         if "data" not in response_data:
             log.warning("Invalid response structure: missing 'data' field")
-            return []
+            raise ProviderRefused("error", "Hardcover returned an invalid response.")
 
         try:
             if edition_search:

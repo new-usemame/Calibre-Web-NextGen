@@ -108,9 +108,6 @@ class AmazonJp(Metadata):
                     "%s refused the search (HTTP %s). It throttles automated lookups "
                     "from time to time; try again later." % ("Amazon.co.jp", code)
                 ))
-            except Exception as e:
-                log.warning(e)
-                return []
             soup = BS(results.text, 'html.parser')
             links_list = [next(filter(lambda i: "digital-text" in i["href"], x.findAll("a")))["href"] for x in
                           soup.findAll("div", attrs={"data-component-type": "s-search-result"})]

@@ -34,7 +34,7 @@ test('cover editor owns both scopes and the personal flow', () => {
   // "back to the library cover" reset and private-scope API state.
   assert.match(picker, /book\.using_my_cover[\s\S]*t\('Use the library cover'\)/);
   assert.match(picker, /useClearMyCover/);
-  assert.match(picker, /canEditLibrary && <ApiKeysPanel/);
+  assert.match(picker, /canEditLibrary && \([^)]*<ApiKeysPanel/);
 });
 
 test('personal picker writes only through the my-cover API', () => {

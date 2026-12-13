@@ -17,6 +17,7 @@ import httpx
 import pytest
 
 from cps.metadata_provider.scholar import google_scholar
+from cps.services.Metadata import ProviderRefused
 
 pytestmark = pytest.mark.unit
 
@@ -57,7 +58,8 @@ def test_a_retrying_search_leaves_the_other_searchs_connection_open(scholar, mon
     first.start()
     try:
         assert waiting.wait(10)
-        assert scholar.search("failing") == []
+        with pytest.raises(ProviderRefused):
+            scholar.search("failing")
     finally:
         answer.set()
         first.join(10)
@@ -74,8 +76,9 @@ def test_a_search_after_a_failed_one_starts_with_an_open_client(scholar, monkeyp
         return httpx.Response(500, text="")
 
     monkeypatch.setattr(httpx.Client, "get", get)
-    scholar.search("failing")
-    opened_closed.clear()
-    scholar.search("next")
+    for query in ("failing", "next"):
+        opened_closed.clear()
+        with pytest.raises(ProviderRefused):
+            scholar.search(query)
 
     assert opened_closed and not any(opened_closed)

@@ -184,6 +184,7 @@
 
 /* collapsible panels (ereader, keys) */
 .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); margin-bottom: var(--sp-3); }
+.keysPanel { margin-bottom: var(--sp-3); }
 .panelSummary {
   display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4);
   cursor: pointer; color: var(--text); font-weight: var(--fw-medium); font-size: var(--fs-sm); list-style: none;
@@ -245,39 +246,7 @@
 .cardDims { font-size: var(--fs-xs); color: var(--text-faint); min-height: 1em; }
 
 /* ---- provider detail ---- */
-.provPanel { margin-top: var(--sp-5); border-top: 1px solid var(--border); }
-.provPanelSummary { padding: var(--sp-3) 0; cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); list-style: none; }
-.provPanelSummary::-webkit-details-marker { display: none; }
-.provList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
-.provRow { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); padding: var(--sp-1) 0; }
-.provPill {
-  flex: 0 0 auto; font-size: 10px; font-weight: var(--fw-semi); text-transform: uppercase; letter-spacing: .04em;
-  padding: 2px 8px; border-radius: var(--r-full); background: var(--surface-3); color: var(--text-muted);
-  min-width: 84px; text-align: center;
-}
-.provPill[data-status="ok"] { background: var(--success-soft); color: var(--success); }
-.provPill[data-status="empty"] { background: var(--surface-3); color: var(--text-faint); }
-.provPill[data-status="error"], .provPill[data-status="blocked"] { background: var(--danger-soft); color: var(--danger); }
-.provPill[data-status="rate_limited"] { background: var(--accent-soft); color: var(--accent-text); }
-.provPill[data-status="missing_key"] { background: var(--accent-soft); color: var(--accent-text); }
-.provPill[data-status="disabled"] { opacity: .6; }
-.provName { color: var(--text); flex: 0 0 auto; }
-.provCount { color: var(--text-faint); margin-left: auto; font-size: var(--fs-xs); }
-
-/* ---- API keys ---- */
-.keysList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.keyRow { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
-.keyName { flex: 0 0 140px; color: var(--text); font-size: var(--fs-sm); }
-.keyOn { color: var(--success); font-size: var(--fs-xs); flex: 0 0 110px; }
-.keyOff { color: var(--text-faint); font-size: var(--fs-xs); flex: 0 0 110px; }
-.keyInput {
-  flex: 1 1 120px; min-width: 100px; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm);
-  background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text); font-size: var(--fs-sm);
-}
-
-/* Wrapper for the show/hide API-key field; takes over the flex sizing. */
-.keyWrap { flex: 1 1 120px; min-width: 100px; }
-.keyWrap .keyInput { width: 100%; box-sizing: border-box; }
+.provPanel { margin-top: var(--sp-5); padding-top: var(--sp-3); border-top: 1px solid var(--border); }
 
 /* ---- confirm modal ---- */
 .overlay {

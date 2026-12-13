@@ -20,6 +20,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import requests
 
 from cps.metadata_provider import databazeknih
 
@@ -410,5 +411,6 @@ def test_catalog_search_does_not_follow_off_site_redirect(dk):
         url: _FakeResponse(url, status=302, location="https://example.invalid/book"),
     })
 
-    assert provider.search("9788081820960") == []
+    with pytest.raises(requests.exceptions.InvalidURL):
+        provider.search("9788081820960")
     assert provider.session.calls == [url]

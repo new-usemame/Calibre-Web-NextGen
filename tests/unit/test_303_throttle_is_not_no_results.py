@@ -95,14 +95,6 @@ def test_partial_book_page_refusal_still_returns_what_was_read():
     assert [r.title for r in records] == ["The Great Gatsby"]
 
 
-@pytest.mark.parametrize("provider", [Goodreads(), BolCom()])
-@pytest.mark.parametrize("failure", [requests.ConnectionError("down"), requests.Timeout("slow")])
-def test_unreachable_still_degrades_quietly(provider, failure):
-    """Unchanged contract: we could not reach them, which is not a refusal."""
-    with patch("requests.Session.get", side_effect=failure):
-        assert provider.search("a real title") == []
-
-
 # --------------------------------------------------------------------------
 # The search layer must name the refusal, and not misadvise a keyless scraper.
 # --------------------------------------------------------------------------

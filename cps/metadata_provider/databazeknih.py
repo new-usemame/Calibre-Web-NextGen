@@ -418,7 +418,7 @@ class DatabazeKnih(Metadata):
             raise
         except Exception as e:
             log.warning("Databáze knih search failed: %s", e)
-            return []
+            raise
 
     def _search_text(self, tokens: List[str], generic_cover: str, locale: str) -> List[MetaRecord]:
         # The site's search is title-only and fuzzy: "title author" may miss,

@@ -14,7 +14,7 @@ from html2text import HTML2Text
 from lxml import etree
 
 from cps import logger
-from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo
+from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo, ProviderRefused
 
 log = logger.create()
 
@@ -70,7 +70,8 @@ class Douban(Metadata):
                 query = isbn
             elif title_tokens := list(
                     self.get_title_tokens(query, strip_joiners=False)):
-                query = "+".join(title_tokens)
+                # requests encodes it: a "+" here would be searched for as a plus.
+                query = " ".join(title_tokens)
 
             book_id_list = self._get_book_id_list_from_html(query)
 
@@ -90,22 +91,19 @@ class Douban(Metadata):
                     future.result() for future in futures.as_completed(fut)
                     if future.result()
                 ]
+            if not val:
+                raise ProviderRefused("error", "Douban found books but did not send their details. Try again later.")
 
         return val
 
     def _get_book_id_list_from_html(self, query: str) -> List[str]:
-        try:
-            r = self.session.get(self.SEARCH_URL,
-                                 params={
-                                     "cat": 1001,
-                                     "q": query
-                                 },
-                                 timeout=15)
-            r.raise_for_status()
-
-        except Exception as e:
-            log.warning(e)
-            return []
+        r = self.session.get(self.SEARCH_URL,
+                             params={
+                                 "cat": 1001,
+                                 "q": query
+                             },
+                             timeout=15)
+        r.raise_for_status()
 
         html = etree.HTML(r.content.decode("utf8"))
         result_list = html.xpath(self.COVER_XPATH)
@@ -117,18 +115,13 @@ class Douban(Metadata):
         ]
 
     def _get_book_id_list_from_json(self, query: str) -> List[str]:
-        try:
-            r = self.session.get(self.SEARCH_JSON_URL,
-                                 params={
-                                     "cat": 1001,
-                                     "q": query
-                                 },
-                                 timeout=15)
-            r.raise_for_status()
-
-        except Exception as e:
-            log.warning(e)
-            return []
+        r = self.session.get(self.SEARCH_JSON_URL,
+                             params={
+                                 "cat": 1001,
+                                 "q": query
+                             },
+                             timeout=15)
+        r.raise_for_status()
 
         results = r.json()
         if results["total"] == 0:

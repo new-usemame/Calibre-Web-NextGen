@@ -369,29 +369,7 @@ def _classify_empty_provider(provider) -> tuple:
         token = config.resolved_hardcover_token()
         if not token:
             return ("missing_key",
-                    "Set a Hardcover API key in Admin → Configuration → "
-                    "Feature Configuration to enable this source.")
-    if pid == "google":
-        # Google returns [] both for no-results and for 429. We can't tell
-        # from the wire, but if the user has no key configured then a 429 is
-        # the dominant cause on shared IPs.
-        if not getattr(config, "config_google_books_api_key", None):
-            return ("empty",
-                    "No matches. If this happens consistently, Google Books "
-                    "may be rate-limiting your IP — set a Google Books API key "
-                    "in Configuration to lift the quota.")
-    if pid == "comicvine":
-        # Same shape as Google: ComicVine works without a key, on one shared
-        # key that every install sends, so a consistently-empty ComicVine is
-        # usually that shared quota rather than a genuine no-match. Resolve
-        # like the provider does so an env/file key suppresses the hint —
-        # fork #1242.
-        if not config.resolved_comicvine_api_key():
-            return ("empty",
-                    "No matches. If this happens consistently, ComicVine may "
-                    "be rate-limiting the shared key every install uses — add "
-                    "your own free ComicVine key in the 🔑 Keys panel to get a "
-                    "separate quota.")
+                    "Add a free Hardcover key under API keys to use this source.")
     return ("empty", "No results for this query")
 
 
@@ -442,13 +420,17 @@ def _classify_provider_failure(exc: Exception, provider=None) -> tuple:
         return ("blocked", "This source is temporarily unavailable. Try again shortly.")
     if is_status(401, 403) or "forbidden" in lowered or "unauthorized" in lowered:
         if takes_key:
-            return ("missing_key", text)
+            return ("missing_key", text if code is None else
+                    "This source refused the request (HTTP %d). Check its API key." % code)
         return ("blocked",
                 "This source refused the request, usually short-lived "
                 "throttling. Wait a minute and search again.")
     if "token missing" in lowered or "api key" in lowered:
         return ("missing_key", text)
-    return ("error", text)
+    if code is not None:
+        return ("error", "This source returned HTTP %d. Try again shortly." % code)
+    # A bare Python error means nothing to a reader; the caller logs it.
+    return ("error", "This source sent an answer that could not be read. Try again later.")
 
 
 @meta.route("/metadata/search", methods=["POST"])

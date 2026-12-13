@@ -79,9 +79,9 @@ def test_negative_queries_do_not_touch_network(provider, query):
 
 @pytest.mark.parametrize("provider", [Goodreads(), BolCom()])
 @pytest.mark.parametrize("failure", [requests.ConnectionError("down"), requests.Timeout("slow")])
-def test_network_down_and_timeout_gracefully_return_empty(provider, failure):
-    with patch("requests.Session.get", side_effect=failure):
-        assert provider.search("a real title") == []
+def test_network_down_and_timeout_are_not_an_empty_result(provider, failure):
+    with patch("requests.Session.get", side_effect=failure), pytest.raises(type(failure)):
+        provider.search("a real title")
 
 
 @pytest.mark.parametrize("provider,search_fixture", [

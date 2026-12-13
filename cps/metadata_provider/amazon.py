@@ -214,9 +214,6 @@ class Amazon(Metadata):
                     "%s refused the search (HTTP %s). It throttles automated lookups "
                     "from time to time; try again later." % ("Amazon", code)
                 ))
-            except Exception as e:
-                log.warning(e)
-                return []
             soup = BS(results.text, 'html.parser')
             links_list = []
             for result in soup.find_all(attrs={"data-component-type": "s-search-results"}):

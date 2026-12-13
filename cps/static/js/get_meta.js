@@ -93,8 +93,16 @@ $(function () {
     if (presentArray.length === 1 && presentArray[0] === "") {
       presentArray = [];
     }
+    // Calibre treats "Music" and "music" as one value, so compare without case.
+    var seen = $.map(presentArray, function (el) {
+      return el.toLowerCase();
+    });
     $.each(book[attribute_name] || [], function (i, el) {
-      if ($.inArray(el, presentArray) === -1) presentArray.push(el);
+      var key = String(el).toLowerCase();
+      if ($.inArray(key, seen) === -1) {
+        seen.push(key);
+        presentArray.push(el);
+      }
     });
     return presentArray;
   }

@@ -62,6 +62,14 @@ class Amazon(Metadata):
         position = float(found.group(1))
         return found.group(2).strip(), int(position) if position.is_integer() else position
 
+    @staticmethod
+    def _categories(page):
+        """Tags from the category path above the title and the categories the book
+        is ranked in. Either can be missing from a listing."""
+        return Metadata.category_tags(
+            link.get_text(" ", strip=True) for link in page.select(
+                "#wayfinding-breadcrumbs_feature_div li a, .zg_hrsr li a"))
+
     def search(
         self, query: str, generic_cover: str = "", locale: str = "en"
     ) -> Optional[List[MetaRecord]]:
@@ -106,7 +114,7 @@ class Amazon(Metadata):
                     publisher= "",  # very unreliable
                     publishedDate= "",  # very unreliable
                     id = None,  # ?
-                    tags = []  # dont exist on amazon
+                    tags = Amazon._categories(soup2)
                 )
 
                 try:

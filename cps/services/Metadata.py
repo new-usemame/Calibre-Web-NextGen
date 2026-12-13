@@ -9,7 +9,7 @@ import abc
 import dataclasses
 import os
 import re
-from typing import Dict, Generator, List, Optional, Union
+from typing import Dict, Generator, Iterable, List, Optional, Union
 
 from cps import constants
 
@@ -86,6 +86,23 @@ class Metadata:
         """The ISBN in an "isbn:<isbn>" query, or None for an ordinary search."""
         prefix, colon, isbn = (query or "").partition(":")
         return isbn.strip() if colon and prefix.strip().lower() == "isbn" else None
+
+    @staticmethod
+    def category_tags(categories: Iterable[str]) -> List[str]:
+        """A store's category names as tags, each listed once.
+
+        A tag can't hold a comma, so "Comics, Graphic Novels, & Manga" becomes
+        three tags. The shop's own sections ("Books") say nothing about a book.
+        """
+        tags: Dict[str, str] = {}
+        for category in categories:
+            # Amazon marks the section on some names: "Music Techniques (Books)".
+            name = re.sub(r"\s*\((?:Books|Kindle Store)\)\s*$", "", category or "")
+            for part in name.split(","):
+                part = re.sub(r"^(?:&|and\b)\s*", "", " ".join(part.split()))
+                if part and part.lower() not in ("books", "ebooks", "kindle store", "kindle ebooks"):
+                    tags.setdefault(part.lower(), part)
+        return list(tags.values())
 
     @staticmethod
     def get_title_tokens(

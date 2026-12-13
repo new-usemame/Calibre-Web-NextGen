@@ -4257,42 +4257,6 @@ msgid "Profile"
 msgstr "Profiel"
 
 #: cps/spa_strings.py
-msgid "Blocked"
-msgstr "Geblokkeerd"
-
-#: cps/spa_strings.py
-msgid "Needs a key"
-msgstr "Sleutel nodig"
-
-#: cps/spa_strings.py
-msgid "Get a key"
-msgstr "Sleutel aanvragen"
-
-#: cps/spa_strings.py
-msgid "Key saved. Search again to use it."
-msgstr "Sleutel opgeslagen. Zoek opnieuw om hem te gebruiken."
-
-#: cps/spa_strings.py
-msgid "No match"
-msgstr "Geen resultaat"
-
-#: cps/spa_strings.py
-msgid "No matches found."
-msgstr "Geen resultaten gevonden."
-
-#: cps/spa_strings.py
-msgid "Some sources need a key"
-msgstr "Sommige bronnen hebben een sleutel nodig"
-
-#: cps/spa_strings.py
-msgid "The key could not be saved."
-msgstr "De sleutel kon niet worden opgeslagen."
-
-#: cps/spa_strings.py
-msgid "Too many requests"
-msgstr "Te veel verzoeken"
-
-#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profiel opgeslagen."
 
@@ -13530,6 +13494,42 @@ msgstr "{saved} opgeslagen, {skipped} ongewijzigd gelaten."
 #: cps/spa_strings.py
 msgid "The fields below are filled in. Save to keep them."
 msgstr "De velden hieronder zijn ingevuld. Sla op om ze te bewaren."
+
+#: cps/spa_strings.py
+msgid "Blocked"
+msgstr "Geblokkeerd"
+
+#: cps/spa_strings.py
+msgid "Needs a key"
+msgstr "Sleutel nodig"
+
+#: cps/spa_strings.py
+msgid "Get a key"
+msgstr "Sleutel aanvragen"
+
+#: cps/spa_strings.py
+msgid "Key saved. Search again to use it."
+msgstr "Sleutel opgeslagen. Zoek opnieuw om hem te gebruiken."
+
+#: cps/spa_strings.py
+msgid "No match"
+msgstr "Geen resultaat"
+
+#: cps/spa_strings.py
+msgid "No matches found."
+msgstr "Geen resultaten gevonden."
+
+#: cps/spa_strings.py
+msgid "Some sources need a key"
+msgstr "Sommige bronnen hebben een sleutel nodig"
+
+#: cps/spa_strings.py
+msgid "The key could not be saved."
+msgstr "De sleutel kon niet worden opgeslagen."
+
+#: cps/spa_strings.py
+msgid "Too many requests"
+msgstr "Te veel verzoeken"
 
 #: cps/spa_strings.py
 msgid "Could not save the Hardcover key."

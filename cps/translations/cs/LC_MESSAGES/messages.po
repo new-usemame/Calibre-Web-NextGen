@@ -12741,6 +12741,42 @@ msgid "The fields below are filled in. Save to keep them."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Blocked"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Needs a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Get a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Key saved. Search again to use it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No match"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No matches found."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Some sources need a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The key could not be saved."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Too many requests"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not save the Hardcover key."
 msgstr ""
 

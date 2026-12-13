@@ -48,12 +48,57 @@ it per request instead; the callers that iterate the map (the #1331 invariants,
 ``custom_column_sort``'s magic-shelf allowlist) therefore never see a sort whose
 meaning depends on who is asking. See ``recent_sort_order``.
 """
-from sqlalchemy import String, case, exists, select, type_coerce
+from sqlalchemy import Float, String, case, cast, exists, select, type_coerce
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.expression import func
 from sqlalchemy.sql.functions import coalesce
 
 from . import db, ub
+
+
+def _book_series(column):
+    """A column of the book's series, as a value the book's own row can sort by.
+
+    It looks the series up by itself instead of relying on the caller's join,
+    because several classic lists (one rating, one format, one language) don't
+    join Series. The aliases keep it apart from the Series of callers that do.
+    """
+    link = db.books_series_link.alias()
+    series = aliased(db.Series)
+    return (select(column(series))
+            .select_from(link.join(series, series.id == link.c.series))
+            .where(link.c.book == db.Books.id)
+            .order_by(series.id)
+            .limit(1)
+            .correlate(db.Books)
+            .scalar_subquery())
+
+
+def series_name_order(sort_key=func.ng_sort_key, *, descending=False):
+    """Books grouped by series name, in reading order inside each series.
+
+    Only the series names turn around for ``descending``: a series still reads
+    1, 2, 3. Books in no series follow all the others in both directions, by
+    title. Calibre stores a number for them too, which means nothing, so it is
+    left out of the order.
+
+    Names compare as the list of series does, so "The Expanse" is under E.
+
+    :param sort_key: Makes the comparison key of a name column.
+    """
+    name = _book_series(lambda series: series.name)
+    # Not every tool that writes to a library fills in the sort name.
+    sort_name = _book_series(
+        lambda series: coalesce(func.nullif(series.sort, ""), series.name))
+    by_name = [sort_key(sort_name), sort_name, name]
+    if descending:
+        by_name = [term.desc() for term in by_name]
+    return [
+        case((name.is_(None), 1), else_=0),
+        *by_name,
+        case((name.isnot(None), cast(db.Books.series_index, Float)), else_=None),
+        sort_key(db.Books.sort), db.Books.sort, db.Books.id,
+    ]
 
 
 BOOK_SORT_ORDERS = {
@@ -71,6 +116,8 @@ BOOK_SORT_ORDERS = {
     "authza": [func.ng_sort_key(db.Books.author_sort).desc(), db.Books.author_sort.desc(),
                func.ng_sort_key(db.Series.name).desc(), db.Series.name.desc(),
                db.Books.series_index.desc(), db.Books.id.desc()],
+    "seriesaz": series_name_order(),
+    "seriesza": series_name_order(descending=True),
     # Series reading order, so a series reads 1, 2, 3… rather than newest-first
     # (fork #573). Every list_books path already joins db.Series.
     "seriesasc": [db.Books.series_index.asc(), db.Books.id.asc()],
@@ -80,6 +127,9 @@ BOOK_SORT_ORDERS = {
     "hotdesc": [func.count(ub.Downloads.book_id).desc(), ub.Downloads.book_id.desc()],
     "hotasc": [func.count(ub.Downloads.book_id).asc(), ub.Downloads.book_id.asc()],
 }
+
+#: The orders that group the whole library by series name.
+SERIES_NAME_SORTS = ("seriesaz", "seriesza")
 
 #: Used when a request names a sort this build does not have.
 DEFAULT_SORT = "new"
@@ -325,6 +375,9 @@ def book_sort_order(sort_param, user_id=None):
         return read_date_order(user_id, descending=sort_param == "readnew")
     if sort_param == RECENT_SORT and user_id is not None:
         return recent_sort_order(user_id)
+    if sort_param in SERIES_NAME_SORTS:
+        from .unicode_collation import locale_sort_key
+        return series_name_order(locale_sort_key, descending=sort_param == 'seriesza')
     if sort_param in ('abc', 'zyx', 'authaz', 'authza'):
         from .unicode_collation import locale_sort_key
         descending = sort_param in ('zyx', 'authza')

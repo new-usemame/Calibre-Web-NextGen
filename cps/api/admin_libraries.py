@@ -17,7 +17,7 @@ from .admin import _err, _require_admin
 from .books import MAX_SELECT_ALL_BOOKS, _requested_order, _rows_to_items, _selection_response
 
 SCOPES = ("chosen", "available")
-SORTS = ("new", "old", "abc", "authaz")
+SORTS = ("new", "old", "abc", "authaz", "seriesaz")
 
 
 def _managed_account(user_id):

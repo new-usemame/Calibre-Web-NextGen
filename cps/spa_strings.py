@@ -96,6 +96,8 @@ _("SSL")
 
 # #573 — the new-UI series view's series-order sort options (Catalog.tsx). Only
 # shown when viewing a single series, so the reader can order by position.
+_("Series A–Z")
+_("Series Z–A")
 _("Series order")
 _("Series order (reverse)")
 

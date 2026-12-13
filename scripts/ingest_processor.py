@@ -25,6 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 import app_paths
+from ingest_owned_folders import owning_folder
 from library_copy import copy_file as _copy_file
 import service_user
 
@@ -3429,6 +3430,15 @@ def main(filepath=None):
     if _is_missing_ingest_target(filepath):
         print(f"[ingest-processor] Skipping missing ingest target: {filepath}", flush=True)
         return 0
+
+    # Also for a direct call, such as a manual library refresh, which does not
+    # pass the watcher's own check (#2482).
+    if not os.path.isdir(filepath):
+        owner = owning_folder(filepath)
+        if owner:
+            print(f"[ingest-processor] Leaving {filepath} alone: it belongs to {owner}, "
+                  f"which lies inside the ingest folder", flush=True)
+            return 0
 
     _acquire_process_lock_or_exit()
 

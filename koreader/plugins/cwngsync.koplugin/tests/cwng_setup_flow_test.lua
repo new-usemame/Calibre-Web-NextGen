@@ -306,6 +306,7 @@ local function testTurningTheLibraryOffGivesTheReaderTheirHomeBack()
     local root = "/sdcard/Books/CWNG Library"
     local plugin = setmetatable({ settings = {} }, { __index = SetupFlow })
     function plugin:getLibraryRoot() return root end
+    function plugin:getBooksFolder() return root end
     function plugin:showLibrary() end
 
     plugin:applyReaderDefaults()

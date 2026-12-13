@@ -40,7 +40,7 @@ end
 -- any of these settings are theirs to keep. What each setting was before is
 -- kept, so turning the library off gives it back.
 function SetupFlow:applyReaderDefaults()
-    local root = self:getLibraryRoot()
+    local root = self:getBooksFolder()
     if root and not util.directoryExists(root) then util.makePath(root) end
     if not G_reader_settings:isTrue("cwngsync_reader_defaults_applied") and root then
         local previous = {}
@@ -71,7 +71,7 @@ end
 function SetupFlow:restoreReaderDefaults()
     local previous = G_reader_settings:readSetting("cwngsync_reader_defaults_previous")
     if type(previous) ~= "table" then return end
-    local ours = Setup.readerDefaults(self:getLibraryRoot())
+    local ours = Setup.readerDefaults(self:getBooksFolder())
     for key, before in pairs(previous) do
         if ours[key] ~= nil and G_reader_settings:readSetting(key) == ours[key] then
             if type(before) == "table" and before.value ~= nil then
@@ -87,7 +87,7 @@ function SetupFlow:restoreReaderDefaults()
 end
 
 function SetupFlow:showLibrary()
-    local root = self:getLibraryRoot()
+    local root = self:getBooksFolder()
     local chooser = self.ui and self.ui.file_chooser
     if root and chooser and chooser.changeToPath and util.directoryExists(root) then
         chooser:changeToPath(root)

@@ -19,6 +19,7 @@ import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
 import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import { coverSizeLabel, isLowRes, useCoverSize } from '../lib/coverSize';
 import { mergeTags } from '../lib/mergeTags';
 import {
   customValuesForForm, isMultilineCustomColumn,
@@ -726,6 +727,7 @@ function ResultRow({ r, onApply, onEditions }:
   const canEditions = !!onEditions && hcId != null && hcId !== ''
     && !(r.identifiers && 'hardcover-edition' in r.identifiers);
   const editionMeta = [r.format, r.publisher, r.publishedDate].filter(Boolean).join(' · ');
+  const coverSize = useCoverSize(r.cover);
   const [expanded, setExpanded] = useState(false);
   const [sel, setSel] = useState<Set<ApplyKey>>(() => new Set(fields.map((f) => f.key)));
   const [replaceTags, setReplaceTags] = useState(false);
@@ -750,12 +752,18 @@ function ResultRow({ r, onApply, onEditions }:
   return (
     <li className={styles.metaResult}>
       <div className={styles.metaResultHead}>
-        {r.cover && <img src={r.cover} alt="" className={styles.metaCover} loading="lazy" />}
+        {r.cover && <img src={r.cover} alt="" className={styles.metaCover} loading="lazy" onLoad={coverSize.onLoad} />}
         <div className={styles.metaInfo}>
           <span className={styles.metaTitle}>{r.title}</span>
           <span className={styles.metaAuthors}>{formatAuthors(r.authors)}</span>
           {editionMeta && <span className={styles.metaEdition}>{editionMeta}</span>}
           {r.source?.id && <span className={styles.metaSource}>{r.source.id}</span>}
+          {coverSize.size && (
+            <span className={styles.metaCoverSize}>
+              {t('Cover: {size}', { size: coverSizeLabel(coverSize.size) })}
+              {isLowRes(coverSize.size) && <> · <span className={styles.metaLowRes}>{t('Low-res')}</span></>}
+            </span>
+          )}
         </div>
         <div className={styles.metaResultActions}>
           {canEditions && (

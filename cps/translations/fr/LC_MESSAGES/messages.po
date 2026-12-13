@@ -9142,6 +9142,10 @@ msgid "Looks good"
 msgstr "Tout est bon"
 
 #: cps/spa_strings.py
+msgid "Cover: {size}"
+msgstr "Couverture : {size}"
+
+#: cps/spa_strings.py
 msgid "Low-res"
 msgstr "Basse résolution"
 

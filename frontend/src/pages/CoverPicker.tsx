@@ -19,6 +19,7 @@ import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { ApiError, resourceUrl } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import { coverSizeLabel, isLowRes, useCoverSize, type CoverSize } from '../lib/coverSize';
 import { useT } from '../lib/i18n';
 import { reviewHref } from '../lib/reviewQueue';
 import { ApiKeysPanel, SourceReport, SourceSummary } from '../components/MetadataSources';
@@ -26,6 +27,9 @@ import styles from './CoverPicker.module.css';
 
 type Banner = { ok: boolean; text: string } | null;
 const candKey = (c: CoverCandidate) => c.candidate_id ?? `${c.source_id}:${c.cover_url}`;
+/** The size the source sent with a cover, which most sources don't. */
+const sentSize = (c: CoverCandidate): CoverSize | null =>
+  (c.width && c.height ? { width: c.width, height: c.height } : null);
 const isEmbedded = (c: CoverCandidate) => c.source_id === 'embedded' || c.candidate_id === 'embedded';
 
 export function CoverPicker({ id }: { id: string }) {
@@ -411,8 +415,9 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
   // A refresh can reuse this component instance (same key) with a new image URL;
   // clear a prior load error so the new image mounts instead of staying hidden.
   useEffect(() => { setFailed(false); }, [src]);
-  const dims = c.width && c.height ? `${c.width}×${c.height}` : null;
-  const lowRes = c.flags?.includes('low_res');
+  // The e-reader preview is a picture of its own; only the cover itself is measured.
+  const { size, onLoad } = useCoverSize(c.cover_url, sentSize(c));
+  const details = [coverSizeLabel(size), c.year].filter(Boolean).join(' · ');
   return (
     <button type="button" className={`${styles.card} ${locked ? styles.cardLocked : ''}`}
             onClick={onPick} disabled={locked} title={locked ? t('Unlock the cover to change it') : undefined}>
@@ -420,11 +425,11 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
         {failed
           ? <div className={styles.cardFailed}><ImageIcon size={22} /><span>{t('Cover not reachable')}</span></div>
           : <img src={src} alt={c.title || c.source_name} loading="lazy" className={styles.cardImg}
-                 onError={() => setFailed(true)} />}
+                 onLoad={showPreview ? undefined : onLoad} onError={() => setFailed(true)} />}
         {preview === 'loading' && <div className={styles.cardShimmer}><span className={styles.spin}><Loader2 size={18} /></span></div>}
         {isEmbedded(c) && <span className={styles.badgeEmbedded}>{t('In your book')}</span>}
         {showPreview && <span className={styles.badgeEreader}><Smartphone size={11} /> {t('e-reader')}</span>}
-        {lowRes && <span className={styles.badgeWarn}><AlertTriangle size={11} /> {t('Low-res')}</span>}
+        {!failed && isLowRes(size) && <span className={styles.badgeWarn}><AlertTriangle size={11} /> {t('Low-res')}</span>}
       </div>
       <div className={styles.cardInfo}>
         <span className={styles.cardSource}>{c.source_name}</span>
@@ -434,7 +439,7 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
         {c.image_origin && (
           <span className={styles.cardImageOrigin}>{t('Image from {source}', { source: c.image_origin })}</span>
         )}
-        <span className={styles.cardDims}>{dims || (c.year ? c.year : ' ')}</span>
+        <span className={styles.cardDims}>{details || '\u00a0'}</span>
       </div>
     </button>
   );
@@ -602,6 +607,11 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
 }) {
   const t = useT();
   const [applying, setApplying] = useState(false);
+  // The page shows a scaled-down copy of the library cover. Comparing sizes
+  // needs the stored file itself.
+  const currentOriginal = currentCover?.replace(/(\/cover\/\d+\/)(?:sm|md|lg)(?=\?|$)/, '$1og') ?? null;
+  const current = useCoverSize(currentOriginal);
+  const next = useCoverSize(c.cover_url, sentSize(c));
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Accessibility: focus the dialog on open, trap Tab within it, and restore
@@ -654,19 +664,20 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
           <figure>
             <figcaption>{t('Current')}</figcaption>
             <div className={styles.compareFrame}>
-              {currentCover ? <img src={currentCover} alt="" /> : <div className={styles.currentFallback}><ImageIcon size={26} /></div>}
+              {currentOriginal ? <img src={currentOriginal} alt="" onLoad={current.onLoad} /> : <div className={styles.currentFallback}><ImageIcon size={26} /></div>}
             </div>
+            <div className={styles.compareMeta}><CoverSizeLine size={current.size} /></div>
           </figure>
           <div className={styles.compareArrow}><Sparkles size={18} /></div>
           <figure>
             <figcaption>{t('New')}</figcaption>
             <div className={styles.compareFrame}>
-              <img src={c.cover_url} alt={c.title || c.source_name} />
+              <img src={c.cover_url} alt={c.title || c.source_name} onLoad={next.onLoad} />
             </div>
             <div className={styles.compareMeta}>
               <strong>{c.source_name}</strong>
               {c.title ? <span>{c.title}{c.year ? ` (${c.year})` : ''}</span> : null}
-              {c.width && c.height ? <span>{c.width}×{c.height}</span> : null}
+              <CoverSizeLine size={next.size} />
             </div>
           </figure>
         </div>
@@ -678,6 +689,18 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
         </div>
       </div>
     </div>
+  );
+}
+
+/** "1200×1800", with a warning beside it when that is small for a cover. */
+function CoverSizeLine({ size }: { size: CoverSize | null }) {
+  const t = useT();
+  if (!size) return null;
+  return (
+    <span>
+      {coverSizeLabel(size)}
+      {isLowRes(size) && <> · <span className={styles.lowRes}>{t('Low-res')}</span></>}
+    </span>
   );
 }
 

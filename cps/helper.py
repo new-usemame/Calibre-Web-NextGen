@@ -443,6 +443,18 @@ def get_convert_options(book):
     return valid_source_formats, allowed_conversion_formats
 
 
+def _unfinished_conversion(book_id, old_book_format, new_book_format):
+    for item in WorkerThread.get_instance().tasks:
+        task = item.task
+        if (isinstance(task, TaskConvert) and task.book_id == book_id
+                and not task.ereader_mail
+                and task.settings.get('old_book_format') == old_book_format
+                and task.settings.get('new_book_format') == new_book_format
+                and not task.done_event.is_set() and not task.dead):
+            return task
+    return None
+
+
 # Convert existing book entry to new format
 def convert_book_format(book_id, calibre_path, old_book_format, new_book_format, user_id,
                         ereader_mail=None, subject=None, blocking=False, timeout=120,
@@ -481,11 +493,17 @@ def convert_book_format(book_id, calibre_path, old_book_format, new_book_format,
            link)
     settings['old_book_format'] = old_book_format
     settings['new_book_format'] = new_book_format
-    task = TaskConvert(
-        file_path, book.id, txt, settings, ereader_mail,
-        user=user_id, cover_user_id=cover_user_id,
-    )
-    WorkerThread.add(user_id, task)
+    task = None
+    if blocking and not ereader_mail:
+        # Another request may already be waiting for this file; a second job
+        # would only write the same file again after the first one.
+        task = _unfinished_conversion(book.id, old_book_format, new_book_format)
+    if task is None:
+        task = TaskConvert(
+            file_path, book.id, txt, settings, ereader_mail,
+            user=user_id, cover_user_id=cover_user_id,
+        )
+        WorkerThread.add(user_id, task)
     if queued_tasks is not None:
         # The caller watches this task in the task list (#1110).
         queued_tasks.append(task)
@@ -501,6 +519,26 @@ def convert_book_format(book_id, calibre_path, old_book_format, new_book_format,
         if task.stat != STAT_FINISH_SUCCESS:
             return task.error or _("Conversion failed for book id: %(book)d", book=book_id)
     return None
+
+
+def make_kepub_on_demand(book_id, timeout):
+    """Make the library KEPUB from the EPUB now. False when there is none by ``timeout``."""
+    if not (config.config_kepubifypath and config.config_kobo_prefer_kepub):
+        return False
+    # The worker is single-threaded, so an on-demand conversion cannot start
+    # until the composite startup backfill has finished. Waiting would only
+    # time out and enqueue a duplicate conversion behind it.
+    from .tasks.kepub_backfill import is_kepub_backfill_pending
+    if is_kepub_backfill_pending():
+        log.info("KEPUB backfill is in flight for book %d; using EPUB for now", book_id)
+        return False
+    log.info("KEPUB not found for book %d; converting on demand", book_id)
+    err = convert_book_format(book_id, config.get_book_path(), 'EPUB', 'KEPUB', None,
+                              blocking=True, timeout=timeout)
+    if err:
+        log.error("On-demand KEPUB conversion failed for book %d: %s", book_id, err)
+        return False
+    return True
 
 
 # Texts are not lazy translated as they are supposed to get send out as is
@@ -3831,24 +3869,10 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
             and config.config_kobo_prefer_kepub):
         data1 = calibre_db.get_book_format(book.id, "EPUB")
         if data1:
-            # The worker is single-threaded, so an on-demand conversion cannot
-            # start until the composite startup backfill has finished. Serve
-            # EPUB immediately instead of waiting 25 seconds and enqueuing a
-            # duplicate conversion behind it.
-            from .tasks.kepub_backfill import is_kepub_backfill_pending
-            if is_kepub_backfill_pending():
-                log.info("KEPUB backfill is in flight for book %d; serving EPUB", book.id)
-                book_format = "epub"
+            if make_kepub_on_demand(book.id, timeout=25):
+                data1 = calibre_db.get_book_format(book.id, "KEPUB")
             else:
-                log.info("KEPUB not found for book %d; converting on demand", book.id)
-                err = convert_book_format(
-                    book.id, config.get_book_path(), 'EPUB', 'KEPUB', None,
-                    blocking=True, timeout=25)
-                if not err:
-                    data1 = calibre_db.get_book_format(book.id, "KEPUB")
-                else:
-                    log.error("On-demand KEPUB conversion failed for book %d: %s", book.id, err)
-                    book_format = "epub"
+                book_format = "epub"
     if not data1:
         log.error("Requested format %s for book id %s not found in database", book_format.upper(), book_id)
         abort(404)

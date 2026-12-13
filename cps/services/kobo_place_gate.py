@@ -793,13 +793,17 @@ def native_bookmark_response(bookmark, response):
     return response
 
 
-def delivery_bookmark(book, bookmark, response, device_id):
+def delivery_bookmark(book, bookmark, response, device_id, *, first_offer=False):
     """Prove exact delivery, otherwise arm and serve only a held native place.
 
     Conversion freezes the KEPUB identity at write time. Native Kobo writes
     freeze the sender's completed-download proof at that same seam. Receiver
     proof is rechecked here, including replay; a later sender download cannot
     validate an earlier report. No held Location means no shared bookmark.
+
+    ``first_offer``: this state travels in the offer of a book this Kobo has
+    never downloaded or reported on. It fetches the library's current KEPUB
+    next and opens it at the place in the offer, so that file is the proof.
     """
     own = ub.session.query(ub.DeviceReadingPosition).filter_by(
         device_id=int(device_id), book_id=int(book.id)).one_or_none()
@@ -814,6 +818,9 @@ def delivery_bookmark(book, bookmark, response, device_id):
             own.served_shared_at = _naive_utc(_now())
         own.served_shared_received_at = bookmark.server_modified_at
     receiver_identity = completed_kepub_identity(device_id, book)
+    if (first_offer and receiver_identity is None
+            and own is None and not _has_download_record(device_id, book.id)):
+        receiver_identity = _readable_kepub_identity(_book_paths(book)[1])
     if (receiver_identity is not None and bookmark.location_value
             and bookmark.location_source and bookmark.location_type == "KoboSpan"
             and bookmark.span_kepub_identity == receiver_identity):
@@ -861,6 +868,11 @@ def delivery_bookmark(book, bookmark, response, device_id):
     if held_reason is not None:
         _log_delivery(book, device_id, held_reason + "; sent this Kobo's own place", response)
     return response
+
+
+def _has_download_record(device_id, book_id):
+    return ub.session.query(ub.KoboDeviceBookDownload.id).filter_by(
+        device_id=int(device_id), book_id=int(book_id)).first() is not None
 
 
 def _with_kobo_percentage(book, bookmark, response):

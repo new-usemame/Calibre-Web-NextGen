@@ -8436,6 +8436,10 @@ msgid "Highlights"
 msgstr "Markeringen"
 
 #: cps/spa_strings.py
+msgid "Highlights and notes"
+msgstr "Markeringen en notities"
+
+#: cps/spa_strings.py
 msgid "Download your highlights and notes from all your books in one file."
 msgstr "Download de markeringen en notities uit al je boeken in één bestand."
 
@@ -8450,10 +8454,6 @@ msgstr "JSON downloaden"
 #: cps/spa_strings.py
 msgid "Fetch them from a script"
 msgstr "Ophalen met een script"
-
-#: cps/spa_strings.py
-msgid "Highlights and notes"
-msgstr "Markeringen en notities"
 
 #: cps/spa_strings.py
 msgid "History"

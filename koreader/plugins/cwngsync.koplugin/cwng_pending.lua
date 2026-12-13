@@ -29,11 +29,13 @@ function Pending.record(queue, entry)
             entry.explicit = previous.explicit
         elseif entry.progress ~= nil and entry.progress == previous.progress then
             -- A retry of an explicit Push can still be queued. A capture of
-            -- that same position must keep the user's later timestamp.
-            local previous_time = tonumber(previous.captured_at)
-            if previous_time and previous_time > (tonumber(entry.captured_at) or 0) then
+            -- that same position must stay that Push, with its later time,
+            -- unless the clock has been set back since.
+            local previous_time, now = tonumber(previous.captured_at), tonumber(entry.queued_at)
+            if previous_time and previous_time >= (tonumber(entry.captured_at) or 0)
+                    and not (now and previous_time > now) then
                 entry.captured_at = previous_time
-                entry.explicit = previous.explicit
+                entry.explicit = entry.explicit or previous.explicit
             end
         end
         if entry.status == nil then entry.status = previous.status end
@@ -116,13 +118,19 @@ end
 function Pending.shouldSendProgress(entry, remote, device_id, now)
     local read_at = entry.captured_at
     if type(remote) ~= "table" or remote.percentage == nil then return true, read_at end
-    if remote.device_id ~= nil and remote.device_id == device_id then return true, read_at end
     local observed = tonumber(remote.observed_timestamp)
+    local read_time = tonumber(read_at)
+    local winning_time = read_time and math.max(read_time, observed or read_time)
+    if remote.device_id ~= nil and remote.device_id == device_id then
+        -- The queue holds this device's latest reading, so a move wins over
+        -- its own last report, even a Push dated ahead of this clock.
+        if winning_time and remote.progress ~= entry.progress then return true, winning_time end
+        return true, read_at
+    end
     -- A Push going out as it is pressed is the reader's decision, whatever
     -- the other device's clock said. One that waited offline has to be newer.
-    local pressed = entry.explicit and now and tonumber(read_at)
-    if pressed and now >= pressed and now - pressed < 120 then
-        return true, math.max(pressed, observed and observed + 1 or pressed)
+    if entry.explicit and now and read_time and now >= read_time and now - read_time < 120 then
+        return true, winning_time
     end
     local remote_time = observed or tonumber(remote.timestamp)
     -- A server without an observation clock can only compare when it got

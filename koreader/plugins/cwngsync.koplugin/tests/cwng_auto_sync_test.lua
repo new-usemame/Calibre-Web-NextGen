@@ -145,7 +145,7 @@ local function testRecapturingAnOpenPageDoesNotMakeItNewerReading()
 
     plugin:observePosition("page43", now - 60)
     remote.observed_timestamp = now + 120
-    assertEqual(captureAndDeliver(true), now + 121, "a Push wins over a Kobo whose clock runs ahead")
+    assertEqual(captureAndDeliver(true), now + 120, "a Push wins over a Kobo whose clock runs ahead")
     remote.observed_timestamp = now - 30
     assertEqual(captureAndDeliver(false), nil, "the Kobo read on after the last local page turn")
     plugin.getLastProgress = function() return "page44" end
@@ -244,6 +244,94 @@ local function testAPreviousConnectionCannotSettleTheNewAccountQueue()
     assertEqual(plugin:readPending().book.status, "finished", "the previous account retains its queued change")
 end
 
+-- A reader whose queue goes through the real flush, against a server that
+-- answers positions when told to and statuses with `status_answer`.
+local function flushingReader()
+    local storage, server = {}, { puts = {} }
+    G_reader_settings = {
+        readSetting = function(_, key) return storage[key] end,
+        saveSetting = function(_, key, value) storage[key] = value end,
+        flush = function() end,
+    }
+    local client = {
+        get_progress = function(_, _, _, _, _, _, reply)
+            if server.hold then server.held = function() reply(true, server.remote) end else reply(true, server.remote) end
+        end,
+        update_progress = function(_, _, _, _, progress, _, _, _, reply, read_at)
+            server.puts[#server.puts + 1] = { progress = progress, read_at = read_at }
+            reply(true, server.put_answer)
+        end,
+        update_read_status = function(_, _, _, _, _, _, _, _, reply) reply(server.status_answer == nil, nil, server.status_answer) end,
+    }
+    local plugin = setmetatable({
+        settings = { server = "home", username = "reader", password = "app" },
+        device_id = "me",
+        isConfigured = function() return true end,
+        accountOwner = function() return "home|reader" end,
+        newSyncClient = function() return client end,
+        saveBookSetting = function() end,
+        bookIdFor = function() return 7 end,
+        getDocumentDigest = function() return "book" end,
+        getProgress = function() server.pulls = (server.pulls or 0) + 1 end,
+    }, { __index = AutoSync })
+    local function queue(entry)
+        local waiting = plugin:readPending()
+        entry.document, entry.owner, entry.percentage = "book", plugin:accountOwner(), 0.4
+        require("cwng_pending").record(waiting, entry)
+        plugin:writePending(waiting)
+    end
+    return plugin, server, queue
+end
+
+local function testWhatWentOutBeforeAFailureIsNotSentAgain()
+    local plugin, server, queue = flushingReader()
+    local now = os.time()
+    server.status_answer = "HTTP 503"
+    queue({ progress = "p40", status = "finished", captured_at = now, queued_at = now, explicit = true })
+    local ok
+    plugin:flushPending(function(sent) ok = sent end)
+    assertEqual(ok, false, "the status did not go out")
+    assertEqual(#server.puts, 1, "the position did")
+    server.remote = { device_id = "kobo", percentage = 0.6, progress = "p60", observed_timestamp = now + 5 }
+    plugin:flushPending()
+    assertEqual(#server.puts, 1, "a retry must not push it over the Kobo's later reading")
+    assertEqual(plugin:readPending().book.status, "finished", "the status still waits")
+    plugin:pullAfterPush()
+    assertEqual(server.pulls, 1, "and the Kobo's place can be fetched")
+end
+
+local function testAPushDuringAnotherDeliveryIsSentBeforeItSaysSo()
+    local plugin, server, queue = flushingReader()
+    local now = os.time()
+    server.hold = true
+    queue({ progress = "p40", captured_at = now - 60, queued_at = now - 60 })
+    plugin:flushPending()
+    queue({ progress = "p41", captured_at = now, queued_at = now, explicit = true })
+    local pushed
+    plugin:flushPending(function(ok) pushed = ok end)
+    assertEqual(pushed, nil, "not reported while an earlier delivery runs")
+    server.hold = false
+    server.held()
+    assertEqual(pushed, true, "reported once it went out")
+    assertEqual(server.puts[#server.puts].progress, "p41", "the page Push was pressed on")
+    assertEqual(plugin:readPending().book, nil, "nothing is left waiting")
+end
+
+local function testAPushTheServerDidNotKeepIsNotReportedAsPushed()
+    local plugin, server, queue = flushingReader()
+    local now = os.time()
+    package.loaded["json"].decode = function() return { accepted = false } end
+    server.put_answer = '{"accepted": false}'
+    queue({ progress = "p40", captured_at = now, queued_at = now, explicit = true })
+    local ok
+    plugin:flushPending(function(sent) ok = sent end)
+    assertEqual(ok, false, "another device reported in between")
+    assertEqual(plugin:readPending().book, nil, "and the refused place is let go")
+end
+
+testWhatWentOutBeforeAFailureIsNotSentAgain()
+testAPushDuringAnotherDeliveryIsSentBeforeItSaysSo()
+testAPushTheServerDidNotKeepIsNotReportedAsPushed()
 testAPreviousConnectionCannotSettleTheNewAccountQueue()
 testAutomaticDeliveryCooldown()
 testAChangeTheServerWillNeverTakeIsLetGo()

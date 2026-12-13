@@ -89,6 +89,21 @@ local function testRecaptureKeepsTheExplicitPushTimeForTheSamePosition()
 
     Pending.record(queue, { document = "d1", progress = "p41", percentage = 0.41, captured_at = 150 })
     assertEqual(queue.d1.captured_at, 150, "a different position keeps its own timestamp")
+
+    queue = {}
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200, queued_at = 200, explicit = true })
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200, queued_at = 260 })
+    assertEqual(queue.d1.explicit, true, "a Push in the second its page was turned to stays a Push")
+    queue = {}
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200, queued_at = 200 })
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 200, queued_at = 200, explicit = true })
+    assertEqual(queue.d1.explicit, true, "also when the automatic capture came first")
+
+    queue = {}
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 90000, queued_at = 90000 })
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 100, queued_at = 100, explicit = true })
+    assertEqual(queue.d1.captured_at, 100, "a time from before the clock was set back is dropped")
+    assertEqual(queue.d1.explicit, true, "and the Push is kept")
 end
 
 local function testMovedMeansAwayFromWhereTheBookOpened()
@@ -135,7 +150,22 @@ local function testCapturesForAnotherAccountAreNeverSentToThisOne()
     assertEqual(queue.d3 ~= nil, true, "an older capture without an owner is this account's")
 end
 
+-- A Push past another device's fast clock is dated ahead of this one. Reading
+-- on, or pressing Push again, must still count as later.
+local function testReadingOnAfterAPushDatedAheadWins()
+    local remote = { device_id = "me", progress = "p40", percentage = 0.4, observed_timestamp = 1091 }
+    local function sentWith(progress, explicit)
+        local _, read_at = Pending.shouldSendProgress({ progress = progress, percentage = 0.4,
+            captured_at = 1010, queued_at = 1010, explicit = explicit }, remote, "me", 1010)
+        return read_at
+    end
+    assertEqual(sentWith("p41"), 1091, "the next page turned to")
+    assertEqual(sentWith("p41", true), 1091, "and the next Push")
+    assertEqual(sentWith("p40"), 1010, "the same page again is not newer reading")
+end
+
 testMovedMeansAwayFromWhereTheBookOpened()
+testReadingOnAfterAPushDatedAheadWins()
 testCapturesForAnotherAccountAreNeverSentToThisOne()
 testOpeningABookWithoutReadingSendsNoPosition()
 testLatestCaptureWinsAndALateDeliveryCannotDropIt()

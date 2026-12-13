@@ -140,19 +140,25 @@ function AutoSync:observePosition(progress, now)
     return self.position_observed_at
 end
 
--- KOReader announces a move before it updates the position it reports, so
--- the new position is read on the next tick and keeps the time of the move.
+-- KOReader announces a move before it updates the position it reports: on the
+-- next tick for a page turn, when the scrolling stops for a scroll. The new
+-- position is read then and keeps the time of the last move.
 function AutoSync:observeMove()
     local document = self.ui and self.ui.document
-    if self.move_pending or not document then return end
+    if not document then return end
+    self.moved_at = os.time()
+    if self.move_pending then return end
     self.move_pending = true
-    local moved_at = os.time()
-    UIManager:nextTick(function()
+    local function readPosition()
+        if UIManager.currently_scrolling and self.ui.document == document then
+            return UIManager:scheduleIn(0.5, readPosition)
+        end
         self.move_pending = nil
         if self.ui.document ~= document or not self:hasCurrentDocument() then return end
         local ok, progress = pcall(self.getLastProgress, self)
-        if ok and progress ~= nil then self:observePosition(tostring(progress), moved_at) end
-    end)
+        if ok and progress ~= nil then self:observePosition(tostring(progress), self.moved_at) end
+    end
+    UIManager:nextTick(readPosition)
 end
 
 -- Fetch the place read elsewhere, unless this book's own has not gone out:
@@ -341,8 +347,14 @@ function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
                     return continue()
                 end
                 client:update_progress(s.username, s.password, entry.document, entry.progress,
-                    entry.percentage, Device.model, self.device_id, function(sent, _body, send_reason)
+                    entry.percentage, Device.model, self.device_id, function(sent, answer, send_reason)
                         if isCurrent and not isCurrent() then return end
+                        answer = decodeBody(answer)
+                        if sent and entry.explicit and type(answer) == "table" and answer.accepted == false then
+                            -- Another device reported in between: not pushed.
+                            settled.progress = true
+                            return finish(false, "newer position")
+                        end
                         if sent or isFinalRefusal(send_reason) then
                             settled.progress = true
                             return continue()
@@ -436,7 +448,11 @@ function AutoSync:flushPending(on_done)
     local owner, password = self:accountOwner(), self.settings.password
     local active = shared.flushing
     if active and active.owner == owner and active.password == password
-            and os.time() - active.started_at < 120 then return finish(true) end
+            and os.time() - active.started_at < 120 then
+        -- That run may be past what was just queued, so another follows it.
+        if on_done then active.waiting[#active.waiting + 1] = on_done end
+        return
+    end
     self:cancelPendingFlush()
     local queue = self:readPending()
     local dropped = Pending.dropOtherAccounts(queue, owner)
@@ -451,8 +467,17 @@ function AutoSync:flushPending(on_done)
     if #documents == 0 then return finish(true) end
     if not NetworkMgr:isConnected() then return finish(false, "offline") end
 
-    local run = { started_at = os.time(), owner = owner, password = password }
+    local run = { started_at = os.time(), owner = owner, password = password, waiting = {} }
     shared.flushing = run
+    local function finishRun(ok, reason)
+        shared.flushing = nil
+        finish(ok, reason)
+        if #run.waiting == 0 then return end
+        local function finishWaiting(...)
+            for _, done in ipairs(run.waiting) do done(...) end
+        end
+        if ok then self:flushPending(finishWaiting) else finishWaiting(ok, reason) end
+    end
     local function isCurrent()
         if shared.flushing ~= run then return false end
         if self:accountOwner() ~= owner or self.settings.password ~= password then
@@ -467,27 +492,25 @@ function AutoSync:flushPending(on_done)
         if not isCurrent() then return end
         index = index + 1
         local document = documents[index]
-        if not document then
-            shared.flushing = nil
-            return finish(true)
-        end
+        if not document then return finishRun(true) end
         local entry = queue[document]
         local seq = entry.seq
-        local delivered, err = pcall(self.deliverPending, self, client, entry, function(ok, reason)
+        local delivered, err = pcall(self.deliverPending, self, client, entry, function(ok, reason, settled)
             if not isCurrent() then return end
-            if not ok then
-                shared.flushing = nil
-                logger.info("CWNGSync: queued sync kept for later:", reason)
-                return finish(false, reason)
-            end
             local current = self:readPending()
-            if Pending.settle(current, document, seq) then self:writePending(current) end
+            -- After a failure, what did go out must not go out again.
+            if Pending.settle(current, document, seq, not ok and settled or nil) then
+                self:writePending(current)
+            end
+            if not ok then
+                logger.info("CWNGSync: queued sync kept for later:", reason)
+                return finishRun(false, reason)
+            end
             UIManager:nextTick(nextEntry)
         end, isCurrent)
         if not delivered and isCurrent() then
-            shared.flushing = nil
             logger.warn("CWNGSync: queued sync failed", err)
-            finish(false, tostring(err))
+            finishRun(false, tostring(err))
         end
     end
     run.next_entry = nextEntry

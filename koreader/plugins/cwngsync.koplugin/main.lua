@@ -311,7 +311,7 @@ function CWNGSync:onReaderReady()
     if self.settings.auto_sync and self:isConfigured() and NetworkMgr:isConnected() then
         UIManager:nextTick(function()
             self:flushPending(function()
-                self:getProgress(false, false)
+                self:pullAfterPush()
                 if self.settings.sync_annotations then self:syncAnnotations(false) end
                 -- Check for books sent from the website while reading.
                 self:syncDeviceCapabilities(false, false)
@@ -402,7 +402,7 @@ function CWNGSync:addToMainMenu(menu_items)
                     if self.settings.auto_sync then
                         -- Since we will update the progress when closing the document,
                         -- pull the current progress now so as not to silently overwrite it.
-                        if NetworkMgr:isConnected() then self:getProgress(false, false) end
+                        if NetworkMgr:isConnected() then self:pullAfterPush() end
                     else
                         -- Since we won't update the progress when closing the document,
                         -- send the current progress now so as not to lose it.
@@ -2404,10 +2404,11 @@ function CWNGSync:pushNow()
         return
     end
     NetworkMgr:runWhenConnected(function()
-        self:queueOpenBook(false, function(ok)
-            if ok then
+        self:queueOpenBook(false, function(ok, reason)
+            if ok or reason == "newer position" then
                 UIManager:show(InfoMessage:new{
-                    text = _("Progress has been pushed."),
+                    text = ok and _("Progress has been pushed.")
+                        or _("Your place was not pushed: another device has just sent a newer one."),
                     timeout = 3,
                 })
             else

@@ -25,6 +25,7 @@ from .usermanagement import requires_basic_auth_if_no_ano, auth
 from .helper import get_download_link, get_book_cover, hot_books_page, read_statuses_for_books, \
     SQLITE_IN_CHUNK_SIZE
 from .pagination import Pagination
+from .services import small_screen_epub
 from .sort_orders import BOOK_SORT_ORDERS
 from .web import render_read_books, render_personal_read_status_books
 
@@ -1239,6 +1240,8 @@ def opds_download_link(book_id, book_format):
         return abort(401)
     abort_unless_opds_book_exposed(book_id)
     client = "kobo" if "Kobo" in request.headers.get('User-Agent', "") else ""
+    if small_screen_epub.wanted_by(request.headers.get('User-Agent')) and config.config_crosspoint_pictures:
+        client = "crosspoint"
     return get_download_link(
         book_id, book_format.lower(), client, allow_public_shelf_books=True,
         filename_template=getattr(config, 'config_opds_filename_template', ''))

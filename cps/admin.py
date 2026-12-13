@@ -1485,6 +1485,9 @@ def update_view_configuration():
         setattr(config, key, value)
     _config_string(to_save, "config_opds_default_locale")
     _config_string(to_save, "config_opds_filename_template")
+    # An unticked box is not sent, so ask for the field beside it on the page.
+    if "config_opds_filename_template" in to_save:
+        _config_checkbox(to_save, "config_crosspoint_pictures")
 
     # Fork #463 (@Andrew-H2O): site-wide appearance settings live on the UI
     # Configuration page, not buried under Logfile Configuration on the Basic

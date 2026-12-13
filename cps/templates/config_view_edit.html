@@ -313,6 +313,11 @@
           <p>{{_('In KOReader, enable Use server filenames for the OPDS catalog.')}}</p>
         </details>
       </div>
+      <div class="form-group">
+        <input type="checkbox" name="config_crosspoint_pictures" id="config_crosspoint_pictures" {% if conf.config_crosspoint_pictures %}checked{% endif %} aria-describedby="crosspoint-pictures-help" style="accent-color: var(--color-secondary);">
+        <label for="config_crosspoint_pictures">{{_('Shrink pictures for CrossPoint readers')}}</label>
+        <p id="crosspoint-pictures-help" class="settings-explanation">{{_('EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are.')}}</p>
+      </div>
     </div>
 
     <!-- Default Visibilities for New Users Card -->

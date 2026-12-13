@@ -29,7 +29,7 @@ from uuid import uuid4
 
 from PIL import Image as PILImage
 
-from flask import send_from_directory, make_response, abort, url_for, Response, after_this_request, has_request_context
+from flask import send_from_directory, make_response, abort, url_for, Response, after_this_request, has_request_context, request
 from flask_babel import gettext as _
 from flask_babel import lazy_gettext as N_
 from flask_babel import get_locale
@@ -63,7 +63,7 @@ from .constants import (STATIC_DIR as _STATIC_DIR, CACHE_TYPE_THUMBNAILS, THUMBN
                         SUPPORTED_CALIBRE_BINARIES, EXTENSIONS_CONVERT_TO)
 from .subproc_wrapper import process_wait
 from .services.file_move import copy_with_metadata_fallback, move_path
-from .services import parallel
+from .services import parallel, small_screen_epub
 from .services.cover_url_validator import cover_fetch_headers
 from .services.conversion_capabilities import get_conversion_capabilities
 from .services.opds_filename import render_filename as render_opds_filename
@@ -3518,6 +3518,21 @@ def _stage_kobo_download(source_path, expected_identity, stage):
     return result, _readable_kepub_identity(os.path.join(directory, stem + ".kepub"))
 
 
+def _crosspoint_copy_identity(book, data, personal_override):
+    """Everything that changes the EPUB a CrossPoint reader is sent, or None
+    where the library file is not on this machine to look at."""
+    from .services import user_cover
+    if config.config_use_google_drive:
+        return None
+    try:
+        info = os.stat(os.path.join(config.get_book_path(), book.path, data.name + ".epub"))
+    except OSError:
+        return None
+    return (book.id, info.st_mtime_ns, info.st_size, str(book.last_modified),
+            bool(config.config_binariesdir and config.config_embed_metadata),
+            user_cover.version_token(personal_override) if personal_override is not None else None)
+
+
 def do_download_file(book, book_format, client, data, headers, cover_user_id=None, *,
                      kobo_delivery_identity=None):
     # Fork issue #103 / mirrors janeczku/calibre-web#3274. Validate inputs so a
@@ -3559,7 +3574,14 @@ def do_download_file(book, book_format, client, data, headers, cover_user_id=Non
         except Exception as ex:
             log.warning("Could not resolve personal cover for download: %s", ex)
 
-    if config.config_use_google_drive:
+    small_copy = small_identity = None
+    if client == "crosspoint" and book_format.lower() == "epub":
+        small_identity = _crosspoint_copy_identity(book, data, personal_override)
+        small_copy = small_screen_epub.cached_copy(small_identity) if small_identity else None
+
+    if small_copy is not None:
+        filename, download_name = small_copy
+    elif config.config_use_google_drive:
         # startTime = time.time()
         df = gd.getFileFromEbooksFolder(book.path, data.name + "." + book_format)
         # log.debug('%s', time.time() - startTime)
@@ -3637,7 +3659,7 @@ def do_download_file(book, book_format, client, data, headers, cover_user_id=Non
         else:
             download_name = book_name
 
-    if personal_override is not None and filename and download_name:
+    if personal_override is not None and small_copy is None and filename and download_name:
         source_path = os.path.join(filename, download_name + "." + book_format)
         try:
             from .services import user_cover
@@ -3656,6 +3678,20 @@ def do_download_file(book, book_format, client, data, headers, cover_user_id=Non
                 filename, download_name = personal_copy
         except Exception as ex:
             log.warning("Could not prepare personal-cover download: %s", ex)
+
+    # Without a finished copy, a request for the rest of a file continues a
+    # download that began with the original, so it gets the original's rest.
+    if (small_identity and small_copy is None and filename and download_name
+            and not (has_request_context() and request.headers.get("Range"))):
+        source_path = os.path.join(filename, download_name + "." + book_format)
+        small_copy = small_screen_epub.prepare_copy(source_path, small_identity)
+        if small_copy is not None:
+            if filename == get_temp_dir():
+                try:
+                    os.remove(source_path)
+                except OSError as ex:
+                    log.warning("Could not remove intermediate delivery copy %s: %s", source_path, ex)
+            filename, download_name = small_copy
 
     # Calculate and store the checksum of the file we actually serve, so
     # KOReader progress sync can map this device's file back to the book.
@@ -3928,7 +3964,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
         # The device is about to replace its local copy; remember that so the
         # annotation GET that follows is answered from CWNG's own rows.
         try:
-            from flask import g, request
+            from flask import g
             from .services.kobo_post_download_restore import (
                 DOWNLOAD_DEVICE_PARAM, record_download, completed_download_body,
                 tagged_download_device,
@@ -3972,8 +4008,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
         # CWA Stats Logging
         try:
             import json
-            from flask import request
-            
+
             # Detect source of download
             source = request.args.get('from', 'direct')
             referer = request.headers.get('Referer', '')
@@ -4014,7 +4049,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
             cover_user_id = int(current_user.id)
     except (AttributeError, TypeError, ValueError):
         pass
-    from flask import current_app, request
+    from flask import current_app
     eligible_transfer = (download_proof and request.method == "GET" and "Range" not in request.headers
                          # Only gevent writes each chunk before iterating the next one.
                          and request.environ.get("SERVER_SOFTWARE", "").startswith("gevent/"))

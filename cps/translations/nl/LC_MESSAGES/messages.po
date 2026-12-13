@@ -4342,6 +4342,12 @@ msgstr "Privéboekenplank"
 msgid "Profile"
 msgstr "Profiel"
 
+msgid "Shrink pictures for CrossPoint readers"
+msgstr "Afbeeldingen verkleinen voor CrossPoint-readers"
+
+msgid "EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are."
+msgstr "EPUB’s die een Xteink of andere CrossPoint-reader uit de OPDS-catalogus downloadt, krijgen afbeeldingen in grijstinten op het formaat van het scherm. De tekst en de bestanden in je bibliotheek blijven zoals ze zijn."
+
 #: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profiel opgeslagen."

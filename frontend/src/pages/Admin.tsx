@@ -435,6 +435,7 @@ function AdminConfigForm() {
       config_ignore_file_sort: cfg.config_ignore_file_sort,
       config_server_announcement: cfg.config_server_announcement,
       config_opds_filename_template: cfg.config_opds_filename_template,
+      config_crosspoint_pictures: cfg.config_crosspoint_pictures,
       config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
     });
   }, [cfg]);
@@ -556,6 +557,15 @@ function AdminConfigForm() {
         <p>{t('Example:')} <code>{'{series:|| - }{series_index:0>3s|| - }{title}'}</code></p>
         <p>{t('In KOReader, enable Use server filenames for the OPDS catalog.')}</p>
       </details>
+      <div>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={form.config_crosspoint_pictures === true}
+            aria-describedby="crosspoint-pictures-help"
+            onChange={(e) => set('config_crosspoint_pictures', e.target.checked)} />
+          <span>{t('Shrink pictures for CrossPoint readers')}</span>
+        </label>
+        <p id="crosspoint-pictures-help" className={styles.fieldHint}>{t('EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are.')}</p>
+      </div>
       <div>
         <label className={styles.checkField}>
           <input type="checkbox" checked={form.config_author_sort_as_written === true}

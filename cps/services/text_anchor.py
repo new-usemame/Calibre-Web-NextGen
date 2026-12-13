@@ -344,6 +344,17 @@ def place_near_solid_index(epub_path, member: str, index: int, text: str,
                     base + min(index + slack + 1, size)), text)
 
 
+def place_once_in_member(epub_path, member: str, text: str):
+    """``(start, end, passage)`` of ``text`` in one spine item, or None when
+    its words are not there exactly once."""
+    book = _book(epub_path)
+    if book is None or member not in book.members:
+        return None
+    m = book.members.index(member)
+    return place_in_text_range(
+        epub_path, (book.starts[m], book.starts[m] + len(book.solids[m])), text)
+
+
 def _range(epub_path, book: _Folded, at: int, exact: str):
     """``(start, end, passage)`` around folded ``exact`` found at ``at``, or None."""
     (m, i), (m_last, j) = book.source(at), book.source(at + len(exact) - 1)

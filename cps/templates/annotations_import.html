@@ -1,9 +1,46 @@
 {% extends "layout.html" %}
 {% block body %}
 <div class="discover">
-  <h2>{{ _('Import Kobo annotations') }}</h2>
+  <h2>{{ _('Import highlights and notes') }}</h2>
+
+  {% if calibre_readers is not none %}
+  <section style="margin-bottom: 2.5em;">
+    <h3>{{ _('From Calibre') }}</h3>
+    {% if calibre_readers %}
+    <p>
+      {{ _("This library holds highlights made in Calibre's own e-book viewer. Import them to see them here and on your devices. They go into your account only, and nothing in the library changes.") }}
+    </p>
+    <form id="calibre-import-form" method="POST" action="{{ url_for('annotations.annotations_import_calibre') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="calibre-import-reader">{{ _('Made by') }}</label>
+        <select id="calibre-import-reader" class="form-control" style="max-width: 32em;">
+          {% for reader in calibre_readers %}
+          <option data-user-type="{{ reader.user_type }}" data-user="{{ reader.user }}">
+            {%- if reader.user_type == 'local' %}{{ _("Calibre's viewer on a computer") }}
+            {%- else %}{{ _("%(name)s in Calibre's content server", name=reader.user) }}{% endif %}
+            ({{ _('%(highlights)s highlights in %(books)s books', highlights=reader.highlights, books=reader.books) }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button id="calibre-import-submit" class="btn btn-default" type="submit">{{ _('Import') }}</button>
+      <span id="calibre-import-status" class="text-muted" role="status" style="margin-left: 1em;"></span>
+    </form>
+    <div id="calibre-import-result" style="margin-top: 1.5em; display: none;">
+      <h4>{{ _('Import summary') }}</h4>
+      <ul></ul>
+    </div>
+    <div id="calibre-import-error" class="text-danger" style="margin-top: 1.5em; display: none;"></div>
+    {% else %}
+    <p class="text-muted">{{ _("This library holds no highlights made in Calibre's own e-book viewer.") }}</p>
+    {% endif %}
+  </section>
+
+  <h3>{{ _('From a Kobo') }}</h3>
+  {% endif %}
   <p>
-    {{ _('Upload your Kobo device\'s %(filename)s file to import every highlight and note you\'ve made. Highlights for books that exist in this library will be added to your account; sideloaded books not in the library are skipped.', filename='<code>KoboReader.sqlite</code>')|safe }}
+    {{ _('Upload your Kobo device\'s %(filename)s file to import every highlight and note you\'ve made. Highlights for books that exist in this library will be added to your account; sideloaded books not in the library are skipped.', filename='<code>KoboReader.sqlite</code>'|safe) }}
   </p>
   <p class="text-muted">
     {{ _('The file is parsed in-memory and deleted after the import completes. It is never stored on the server.') }}
@@ -90,4 +127,73 @@
   });
 })();
 </script>
+
+{% if calibre_readers %}
+<script>
+(function() {
+  var form = document.getElementById('calibre-import-form');
+  var reader = document.getElementById('calibre-import-reader');
+  var submitBtn = document.getElementById('calibre-import-submit');
+  var statusEl = document.getElementById('calibre-import-status');
+  var resultEl = document.getElementById('calibre-import-result');
+  var errorEl = document.getElementById('calibre-import-error');
+  var lines = [
+    ['imported', {{ _('new highlights imported')|tojson }}],
+    ['unplaced', {{ _("of these not found in the book's EPUB, so listed without a place in the text")|tojson }}],
+    ['updated', {{ _('updated from a newer Calibre copy')|tojson }}],
+    ['skipped_existing', {{ _('imported earlier (skipped)')|tojson }}],
+    ['skipped_newer_server', {{ _('changed here since the import (kept as they are)')|tojson }}],
+    ['skipped_hidden', {{ _('deleted here since the import (not brought back)')|tojson }}],
+    ['skipped_orphan', {{ _("for books you can't open (skipped)")|tojson }}],
+    ['skipped_empty', {{ _('without any text (skipped)')|tojson }}],
+    ['failed', {{ _('could not be saved. Importing again retries them')|tojson }}]
+  ];
+
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var who = reader.options[reader.selectedIndex].dataset;
+    var totals = {};
+    resultEl.style.display = errorEl.style.display = 'none';
+    submitBtn.disabled = reader.disabled = true;
+    statusEl.textContent = {{ _('Importing...')|tojson }};
+
+    function finish() {
+      submitBtn.disabled = reader.disabled = false;
+      statusEl.textContent = '';
+      var list = resultEl.querySelector('ul');
+      list.textContent = '';
+      lines.forEach(function(line) {
+        if (!totals[line[0]] && line[0] !== 'imported') { return; }
+        var item = list.appendChild(document.createElement('li'));
+        item.appendChild(document.createElement('strong')).textContent = totals[line[0]] || 0;
+        item.appendChild(document.createTextNode(' ' + line[1]));
+      });
+      if (totals.total_seen !== undefined) { resultEl.style.display = 'block'; }
+    }
+
+    // Each call does as many books as fit in a few seconds.
+    function next(after) {
+      var fd = new FormData(form);
+      fd.append('user_type', who.userType);
+      fd.append('user', who.user);
+      fd.append('after', after);
+      return fetch(form.action, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r) {
+        if (!r.ok) { throw new Error(r.status); }
+        return r.json();
+      }).then(function(body) {
+        Object.keys(body).forEach(function(key) { totals[key] = (totals[key] || 0) + body[key]; });
+        if (body.next_after === null) { return; }
+        statusEl.textContent = {{ _('Importing... %(count)s books left', count='{count}')|tojson }}.replace('{count}', body.books_left);
+        return next(body.next_after);
+      });
+    }
+
+    next(0).catch(function(err) {
+      errorEl.textContent = {{ _('The import stopped before it was done. Start it again to continue; nothing is imported twice.')|tojson }} + ' (' + err.message + ')';
+      errorEl.style.display = 'block';
+    }).then(finish);
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}

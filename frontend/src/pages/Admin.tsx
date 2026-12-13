@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
-import { Shield, Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle } from 'lucide-react';
+import { Shield, Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
+import { Link } from 'wouter';
 import { useEffect } from 'react';
 import {
   useAdminUsers, useUpdateAdminUser, useDeleteAdminUser, useCreateAdminUser, useMe,
   useResetAdminUserPassword,
   useAdminConfig, useUpdateAdminConfig, useMailConfig, useUpdateMailConfig, useSendTestMail,
   useSecurityConfig, useUpdateSecurityConfig,
-  useAdminAddBookToLibrary, useAccount,
+  useAccount,
 } from '../lib/queries';
 import type { SecurityConfig, SecurityUpdate } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
@@ -59,18 +60,11 @@ export function Admin() {
   const deleteUser = useDeleteAdminUser();
   const createUser = useCreateAdminUser();
   const resetPassword = useResetAdminUserPassword();
-  const addBookToLibrary = useAdminAddBookToLibrary();
   const me = useMe().data;
   const passwordPolicy = useAccount().data?.password_policy;
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [form, setForm] = useState({ name: '', password: '', email: '', upload: false });
-  const [libraryBookIds, setLibraryBookIds] = useState<Record<number, string>>({});
-  const [libraryBookErrors, setLibraryBookErrors] = useState<Record<number, string>>({});
-  // The add-book confirmation belongs to the card whose form caused it. The
-  // page banner sits above every card, so by the time an administrator has
-  // scrolled to a user's form it is off-screen and the add looked silent (#1939).
-  const [libraryBookAdded, setLibraryBookAdded] = useState<Record<number, string>>({});
   const [modeHelpOpen, setModeHelpOpen] = useState<Record<number, boolean>>({});
   const [startEmpty, setStartEmpty] = useState<Record<number, boolean>>({});
 
@@ -156,35 +150,6 @@ export function Admin() {
         ? t('{name} sees the global library again.', { name: user.name })
         : t('{name} now uses My Library.', { name: user.name }) }),
       onError: (err) => setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Update failed.') }),
-    });
-  };
-
-  const addBookForUser = (e: React.FormEvent, user: AdminUser) => {
-    e.preventDefault();
-    const bookId = Number(libraryBookIds[user.id]);
-    setLibraryBookAdded((added) => ({ ...added, [user.id]: '' }));
-    if (!Number.isInteger(bookId) || bookId < 1) {
-      setBanner(null);
-      setLibraryBookErrors((errors) => ({
-        ...errors, [user.id]: t('Enter a valid book ID.'),
-      }));
-      return;
-    }
-    setLibraryBookErrors((errors) => ({ ...errors, [user.id]: '' }));
-    setBanner(null);
-    addBookToLibrary.mutate({ userId: user.id, bookId }, {
-      onSuccess: (result) => {
-        setLibraryBookIds((values) => ({ ...values, [user.id]: '' }));
-        setLibraryBookAdded((added) => ({ ...added, [user.id]: t('Added book {book} to {name}.', {
-          book: result.book_title, name: user.name,
-        }) }));
-      },
-      onError: (err) => {
-        setLibraryBookErrors((errors) => ({
-          ...errors,
-          [user.id]: err instanceof ApiError ? err.message : t('Could not add the book.'),
-        }));
-      },
     });
   };
 
@@ -350,46 +315,15 @@ export function Admin() {
                   <p id={`library-mode-howto-${user.id}`} className={styles.settingsHint}
                     hidden={!modeHelpOpen[user.id]}>{t('Switching a user to My Library first fills it with everything they can see now, so nothing changes for them until they remove books themselves. Switching back keeps the selection intact but unused.')}</p>
                   {user.library_mode === 'personal_library' && !user.roles.browse_global &&
-                    <>
-                      <p className={styles.modeWarning}>
-                        <AlertTriangle size={13} aria-hidden="true" focusable={false} />
-                        {t("Without the global-browse role, only an administrator can add books to this user's library.")}
-                      </p>
-                      <form className={styles.libraryAddForm} onSubmit={(e) => addBookForUser(e, user)}>
-                        <label className={styles.field}>
-                          <span>{t('Book ID')}</span>
-                          <input type="number" min="1" inputMode="numeric"
-                            value={libraryBookIds[user.id] ?? ''}
-                            aria-invalid={libraryBookErrors[user.id] ? true : undefined}
-                            aria-describedby={libraryBookErrors[user.id]
-                              ? `library-book-error-${user.id}` : undefined}
-                            onChange={(e) => {
-                              setLibraryBookIds((values) => ({
-                                ...values, [user.id]: e.target.value,
-                              }));
-                              if (libraryBookErrors[user.id]) {
-                                setLibraryBookErrors((errors) => ({
-                                  ...errors, [user.id]: '',
-                                }));
-                              }
-                              if (libraryBookAdded[user.id]) {
-                                setLibraryBookAdded((added) => ({
-                                  ...added, [user.id]: '',
-                                }));
-                              }
-                            }} />
-                        </label>
-                        <button type="submit" className={styles.submitBtn}
-                          disabled={addBookToLibrary.isPending}>
-                          {t('Add book to this library')}
-                        </button>
-                        {libraryBookErrors[user.id] &&
-                          <span id={`library-book-error-${user.id}`} className={styles.fieldError}
-                            role="alert">{libraryBookErrors[user.id]}</span>}
-                        <span className={libraryBookAdded[user.id] ? styles.fieldOk : undefined}
-                          role="status">{libraryBookAdded[user.id]}</span>
-                      </form>
-                    </>}
+                    <p className={styles.modeWarning}>
+                      <AlertTriangle size={13} aria-hidden="true" focusable={false} />
+                      {t("Without the global-browse role, only an administrator can add books to this user's library.")}
+                    </p>}
+                  {user.library_mode === 'personal_library' &&
+                    <Link href={`/admin/users/${user.id}/library`} className={styles.libraryLink}
+                      aria-label={t("View and change {name}'s library", { name: user.name })}>
+                      <LibraryBig size={15} aria-hidden="true" focusable={false} /> {t('View and change this library')}
+                    </Link>}
                 </fieldset>
               )}
             </section>

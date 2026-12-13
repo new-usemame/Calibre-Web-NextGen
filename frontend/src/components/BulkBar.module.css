@@ -146,6 +146,9 @@
      accessibility tree while collapsing it visually so a wrapped toolbar can
      fit inside short landscape/split-screen viewports. */
   .action, .actionPrimary, .actionDanger { gap: 0; font-size: 0; }
+  /* The list spans the bar: beside a button at the edge it would leave the screen. */
+  .shelfWrap { position: static; }
+  .shelfWrap .shelfMenu { inset-inline: var(--sp-3); transform: none; max-width: none; }
 }
 
 .metaPanel {

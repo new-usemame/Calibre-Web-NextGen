@@ -584,22 +584,20 @@ test.describe('My Library', () => {
 
     try {
       await adminPage.goto('/app/admin');
-      const card = adminPage.locator('section').filter({
-        has: adminPage.getByText(secondaryUser.username, { exact: true }),
-      }).first();
-      await expect(card.getByText(
-        "Without the global-browse role, only an administrator can add books to this user's library.",
-      )).toBeVisible();
-      await card.getByRole('spinbutton', { name: 'Book ID' }).fill(String(book.id));
-      await card.getByRole('button', { name: 'Add book to this library' }).click();
-      // The confirmation has to be where the administrator is looking: in this
-      // user's card, on screen. A page-top banner passed toBeVisible() while
-      // sitting off-screen above the card, so the add looked silent (#1939).
-      const added = card.getByRole('status').filter({
-        hasText: `Added book ${book.title} to ${secondaryUser.username}.`,
-      });
-      await expect(added).toBeVisible();
-      await expect(added).toBeInViewport();
+      await adminPage.getByRole('link', {
+        name: `View and change ${secondaryUser.username}'s library`,
+      }).click();
+      await expect(adminPage.getByRole('heading', {
+        level: 1, name: `${secondaryUser.username}'s library`,
+      })).toBeVisible();
+      await adminPage.getByRole('button', { name: 'Not in this library' }).click();
+      await adminPage.getByRole('searchbox', { name: 'Search', exact: true }).fill(String(book.id));
+      await adminPage.getByRole('searchbox', { name: 'Search', exact: true }).press('Enter');
+      await adminPage.getByRole('button', { name: book.title }).first().click();
+      await adminPage.getByRole('button', { name: 'Add to this library' }).click();
+      await expect(adminPage.getByText(
+        `1 book(s) added to ${secondaryUser.username}'s library.`,
+      ).first()).toBeVisible();
 
       const library = (await secondaryUser.page.request.get(
         '/api/v1/books?per_page=200',

@@ -428,6 +428,14 @@ def batch_my_library_membership():
     guard = _require_real_user()
     if guard:
         return guard
+    return membership_batch(
+        lambda book_id: user_library.add_book(current_user, book_id, return_result=True),
+        lambda book_id: user_library.remove_book(current_user, book_id, return_result=True),
+    )
+
+
+def membership_batch(add_one, remove_one):
+    """Answer a batch request by calling ``add_one`` or ``remove_one`` per book."""
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return _err(
@@ -465,14 +473,7 @@ def batch_my_library_membership():
 
     for book_id in book_ids:
         try:
-            if operation == "add":
-                mutation = user_library.add_book(
-                    current_user, book_id, return_result=True
-                )
-            else:
-                mutation = user_library.remove_book(
-                    current_user, book_id, return_result=True
-                )
+            mutation = (add_one if operation == "add" else remove_one)(book_id)
         except user_library.UserLibraryError as ex:
             failed_ids.append(book_id)
             results.append({

@@ -114,9 +114,12 @@ def test_bulk_remove_query_and_announcement_keep_structured_refusal_reason():
     assert "results: Array<{" in queries
     assert "failureDetails: BulkFailureDetail[]" in queries
     assert "message: item.error.message" in queries
-    assert "presentBulkFailures(" in bulk_bar
     assert "bulkRemovalFailureReason(failure, t)" in bulk_bar
-    assert "joinBulkSentences(message, presentation.sharedReason)" in bulk_bar
+    # The announcement is shared with the admin's page for a user's library.
+    report = (ROOT / "frontend" / "src" / "lib" / "useBulkReport.ts").read_text()
+    assert "useBulkReport(" in bulk_bar
+    assert "presentBulkFailures(" in report
+    assert "joinBulkSentences(message, presentation.sharedReason)" in report
 
 
 @pytest.mark.unit

@@ -1,25 +1,19 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { Check, X, BookCopy, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon } from 'lucide-react';
+import { Check, X, BookCopy, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
 import {
-  useActiveDeliveryDevices, useBulkActions, useShelves, useMe, useMergeBooks, useSendBooksToDevice,
+  useActiveDeliveryDevices, useAdminUsers, useBulkActions, useChangeManagedLibrary, useShelves, useMe, useMergeBooks, useSendBooksToDevice,
 } from '../lib/queries';
 import { useT } from '../lib/i18n';
-import { useAnnouncer } from '../lib/a11y/announcer';
 import { MetadataTypeahead } from './MetadataTypeahead';
 import { Spinner } from './Spinner';
 import { useShelfDrag } from './ShelfDrag';
 import { ApiError, type DeliveryDevice, type MetadataListMode, type MetadataUpdate } from '../lib/api';
-import { bulkRemovalFailureReason } from '../lib/bulkRemoval';
-import {
-  joinBulkSentences,
-  presentBulkFailures,
-  type BulkActionResult,
-  type BulkFailureDetail,
-  type BulkFailureReasonFor,
-} from '../lib/bulkResults';
+import { bulkRemovalFailureReason, managedLibraryFailureReason, managedLibrarySummary } from '../lib/bulkRemoval';
+import type { BulkFailureDetail } from '../lib/bulkResults';
 import { canDeleteBooks, canEditShelf } from '../lib/permissions';
 import { devicesByLastUse, rememberDevice, sendFailureReason, sendSummary } from '../lib/deviceSend';
+import { useBulkReport } from '../lib/useBulkReport';
 import { startReview } from '../lib/reviewQueue';
 import styles from './BulkBar.module.css';
 
@@ -136,7 +130,6 @@ function PickButton({ icon, label, disabled, items, onPick }: {
 export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onChanged, onBusyChange,
   actionsDisabled = false, currentTag }: BulkBarProps) {
   const t = useT();
-  const announce = useAnnouncer();
   const me = useMe().data;
   const [location, navigate] = useLocation();
   const { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata } = useBulkActions();
@@ -145,6 +138,10 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const canSend = !!me?.role?.download && !me.role.anonymous;
   const devices = devicesByLastUse(useActiveDeliveryDevices(canSend).data?.devices ?? []);
   const { data: shelvesData } = useShelves();
+  const isAdmin = !!me?.role?.admin;
+  const managedUsers = (useAdminUsers(isAdmin).data?.items ?? [])
+    .filter((user) => isAdmin && user.library_mode === 'personal_library' && user.id !== me?.id);
+  const changeManaged = useChangeManagedLibrary();
   const [metaOpen, setMetaOpen] = useState(false);
   const [listMode, setListMode] = useState<MetadataListMode>('add');
   const [meta, setMeta] = useState({ tags: '', series: '', publishers: '', languages: '', authors: '' });
@@ -153,7 +150,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const editableShelves = (shelvesData?.items ?? []).filter((s) => canEditShelf(me, s));
   const shelfDrag = useShelfDrag();
   const busy = !!shelfDrag?.busy || markRead.isPending || addToShelf.isPending || deleteBooks.isPending
-    || removeFromMyLibrary.isPending || addToMyLibrary.isPending
+    || removeFromMyLibrary.isPending || changeManaged.isPending || addToMyLibrary.isPending
     || setMetadata.isPending || mergeBooks.isPending || sendBooks.isPending;
   const actionsBusy = busy || actionsDisabled;
   useEffect(() => {
@@ -168,45 +165,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const wholeArchive = books.some((book) => book.in_my_library !== undefined);
   const canAdd = personalLibrary && wholeArchive && ids.some((id) => ownership.get(id) !== true);
 
-  const reportAccounting = (
-    result: BulkActionResult,
-    message: string,
-    options: {
-      assertive?: boolean;
-      failureReasonFor?: BulkFailureReasonFor;
-    } = {},
-  ) => {
-    if (result.failedIds.length) {
-      const presentation = presentBulkFailures(
-        result.failureDetails,
-        options.failureReasonFor,
-      );
-      if (presentation.sharedReason) {
-        message = joinBulkSentences(message, presentation.sharedReason);
-      }
-      const shownFailures = presentation.items.slice(0, 20);
-      const titles = new Map(books.map((book) => [book.id, book.title]));
-      const failures = shownFailures
-        .map((failure) => {
-          const title = titles.get(failure.id);
-          if (title) return failure.reason ? `${title}: ${failure.reason}` : title;
-          return failure.reason
-            ? t('Book {id}: {message}', { id: failure.id, message: failure.reason })
-            : t('Book {id}', { id: failure.id });
-        })
-        .join('; ');
-      const omittedFailures = presentation.items.length - shownFailures.length;
-      const failureList = omittedFailures > 0
-        ? `${failures}; ${t('and {count} more', { count: omittedFailures })}`
-        : failures;
-      message = joinBulkSentences(message, t(
-        'Failed: {failures}. The failed books remain selected; choose the action again to retry.',
-        { failures: failureList },
-      ));
-      onRetryable(result.failedIds);
-    }
-    announce(message, { assertive: options.assertive || result.failedIds.length > 0, show: true });
-  };
+  const reportAccounting = useBulkReport(books, onRetryable);
 
   const onMerge = () => {
     if (count < 2) return;
@@ -281,6 +240,16 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
       if (!failed) onClear();
     },
   });
+
+  // The selection stays, so that the same books can go to another user as well.
+  const addToUser = (user: { id: number; name: string }) =>
+    changeManaged.mutate({ userId: user.id, operation: 'add', ids }, {
+      onSuccess: (result) => reportAccounting(
+        result,
+        managedLibrarySummary(t, 'add', user.name, result.succeededIds.length, result.failedIds.length),
+        { failureReasonFor: (failure) => managedLibraryFailureReason(failure, t) },
+      ),
+    });
 
   const doMarkRead = (read: boolean) =>
     markRead.mutate({ ids, read }, {
@@ -464,6 +433,13 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
             onPick={(index) => doSend(devices[index])} />
         )}
         </>}
+
+        {managedUsers.length > 0 && (
+          <PickButton icon={<UserPlus size={15} aria-hidden="true" focusable={false} />}
+            label={t("Add to a user's library")} disabled={actionsBusy}
+            items={managedUsers.map((user) => ({ key: user.id, label: user.name }))}
+            onPick={(index) => addToUser(managedUsers[index])} />
+        )}
 
         {canEdit && (
           <button className={styles.action} disabled={actionsBusy} aria-expanded={metaOpen}

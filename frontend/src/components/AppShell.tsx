@@ -8,6 +8,7 @@ import { AnnouncementBanner } from './AnnouncementBanner';
 import { SkipLink } from './SkipLink';
 import { UserNoticeBanner } from './UserNotices';
 import { UploadImportWatcher } from './UploadImportWatcher';
+import { LibraryDropZone } from './LibraryDropZone';
 import { contextSidebarForLocation } from '../lib/contextSidebars';
 import { useIsDrawerMode } from '../lib/a11y/useIsDrawerMode';
 import { useMe } from '../lib/queries';
@@ -57,6 +58,7 @@ function ShellContents({ userName, instanceName, onLogout, children }: AppShellP
       <TopBar userName={userName} instanceName={instanceName} onLogout={onLogout} onMenu={() => setDrawerOpen(true)} />
       <UserNoticeBanner />
       <UploadImportWatcher />
+      <LibraryDropZone />
       <AnnouncementBanner />
       <div className={`${styles.body} cwng-app-body`}>
         {contextSidebar ? (

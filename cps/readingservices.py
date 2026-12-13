@@ -30,6 +30,7 @@ from lxml import etree
 
 from . import logger, calibre_db, db, config, ub, csrf
 from .cw_login import current_user
+from .services import parallel
 
 log = logger.create()
 
@@ -130,14 +131,17 @@ def proxy_to_kobo_reading_services(data=None, capture_session=None,
         # Only an owned annotation GET initializes this trace flag.
         if "annotation_get_proxied" in g:
             g.annotation_get_proxied = True
-        readingservices_response = requests.request(
-            method=request.method,
+        # A real thread: gevent runs unpatched, so waiting on Kobo here would
+        # freeze every other user's request. The request context stays behind.
+        method = request.method
+        readingservices_response = parallel.run_blocking(lambda: requests.request(
+            method=method,
             url=kobo_url,
             headers=outgoing_headers,
             data=outgoing_body,
             allow_redirects=False,
             timeout=REQUEST_TIMEOUT
-        )
+        ))
         
         if capture_session is not None:
             capture_session.record_upstream_response(

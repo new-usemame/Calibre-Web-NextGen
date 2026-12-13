@@ -1393,6 +1393,26 @@ msgid "An Error has occurred"
 msgstr "發生錯誤"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen - 轉換庫"
 
@@ -1421,6 +1441,10 @@ msgid "EPUB file not found on disk."
 msgstr "磁碟上未找到 EPUB 檔案"
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "已啟動 EPUB 修復程式，修復所選的書籍"
 
@@ -1431,14 +1455,6 @@ msgstr " EPUB 修復程式無法修復所選的書籍"
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen - 封面和元資料執行"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "執行已經在進行中"
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "無法啟動執行"
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -2782,6 +2798,12 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
@@ -16078,13 +16100,14 @@ msgstr "排程 5 分鐘"
 msgid "Schedule 15m"
 msgstr "排程 15 分鐘"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "請求失敗。"
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "轉換書庫已成功排程"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "排程轉換書庫時發生錯誤"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -16126,10 +16149,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "請求失敗。"
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "正在啟動..."
 
@@ -16154,11 +16173,6 @@ msgstr "合併選中的書籍"
 #, fuzzy
 msgid "EPUB Fixer scheduled successfully"
 msgstr "EPUB 修復工具已成功排程"
-
-#: cps/templates/cwa_epub_fixer.html
-#, fuzzy
-msgid "Error scheduling EPUB Fixer"
-msgstr "下載封面時出錯"
 
 #: cps/templates/cwa_epub_fixer.html
 #, fuzzy
@@ -20125,6 +20139,19 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "執行已經在進行中"
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "無法啟動執行"
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "排程轉換書庫時發生錯誤"
+
+#, fuzzy
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "下載封面時出錯"
 
 #, python-format
 #~ msgid ""

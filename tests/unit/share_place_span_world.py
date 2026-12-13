@@ -101,6 +101,10 @@ def sw(monkeypatch, tmp_path):
 
     monkeypatch.setattr(annotations, "current_user", SimpleNamespace(id=reader.id))
     monkeypatch.setattr(world.kosync, "push_reading_state_to_hardcover", lambda *_a: None)
+    # A push answers after a second and finishes the exact place later (#3139).
+    # These tests are about the place, so a busy machine must not decide which
+    # of the two they see.
+    monkeypatch.setattr(world.kosync, "SPAN_WAIT_SECONDS", 60)
 
     # -- the Kobo half: the real handlers, past requires_kobo_auth ------------
     session = world.session

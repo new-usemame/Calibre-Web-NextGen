@@ -64,6 +64,11 @@ class Metadata:
     __name__ = "Generic"
     __id__ = "generic"
 
+    #: search() answers "isbn:<isbn>" with that edition, or with nothing.
+    SUPPORTS_ISBN_QUERY = False
+    #: search() finds a book by "title author" as well as by its title.
+    AUTHOR_IN_QUERY = True
+
     def __init__(self):
         self.active = True
 
@@ -75,6 +80,12 @@ class Metadata:
         self, query: str, generic_cover: str = "", locale: str = "en"
     ) -> Optional[List[MetaRecord]]:
         pass
+
+    @staticmethod
+    def isbn_lookup(query: str) -> Optional[str]:
+        """The ISBN in an "isbn:<isbn>" query, or None for an ordinary search."""
+        prefix, colon, isbn = (query or "").partition(":")
+        return isbn.strip() if colon and prefix.strip().lower() == "isbn" else None
 
     @staticmethod
     def get_title_tokens(

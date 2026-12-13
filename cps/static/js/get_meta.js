@@ -269,16 +269,36 @@ $(function () {
     return html;
   }
 
+  // The author and ISBN in the form belong to the book's own title. Once the
+  // user types something else, they are looking for what they typed.
+  function knownBook(keyword) {
+    if (keyword.trim() !== ($("#title").val() || "").trim()) {
+      return {};
+    }
+    var isbns = $("#identifier-table tr").filter(function () {
+      return /^isbn(_?1[03])?$/i.test(($(this).find(".identifier-type").val() || "").trim());
+    }).map(function () {
+      return $(this).find(".identifier-val").val();
+    }).get();
+    return { authors: $("#authors").val() || "", isbn: isbns.join(",") };
+  }
+
+  function showKnownBookHint() {
+    var known = knownBook($("#keyword").val() || "");
+    $("#known-book-hint").toggle(Boolean(known.authors || known.isbn));
+  }
+  $("#keyword").on("input", showKnownBookHint);
+
   function doSearch(keyword) {
     if (keyword) {
       $("#meta-info").text(msg.loading);
       $.ajax({
         url: getPath() + "/metadata/search",
         type: "POST",
-        data: {
+        data: $.extend({
           query: keyword,
           csrf_token: $("input[name='csrf_token']").first().val(),
-        },
+        }, knownBook(keyword)),
         dataType: "json",
         success: function success(data) {
           // Tolerate both the new {results, providers} shape and the older
@@ -509,6 +529,7 @@ $(function () {
     populate_provider();
     var bookTitle = $("#title").val();
     $("#keyword").val(bookTitle);
+    showKnownBookHint();
     keyword = bookTitle;
     doSearch(bookTitle);
   });

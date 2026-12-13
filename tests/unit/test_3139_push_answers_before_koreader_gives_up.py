@@ -21,14 +21,18 @@ from tests.unit.share_place_span_world import (  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.unit
 
+# The package re-exports its blueprint under the module's name.
+kosync = import_module("cps.progress_syncing.protocols.kosync")
 PLUGIN_GIVES_UP_AFTER = 2
+SERVER_WAITS = kosync.SPAN_WAIT_SECONDS
 PLACE = span_rows()[300]
 EXACT = span_location(PLACE["source"], PLACE["span"])
 
 
 @pytest.fixture
-def slow_files(monkeypatch):
+def slow_files(sw, monkeypatch):
     """Reading a book's files takes until ``finish`` is called."""
+    monkeypatch.setattr(kosync, "SPAN_WAIT_SECONDS", SERVER_WAITS)
     monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
     monkeypatch.setattr(kobo_first_offer, "_tried", {})
     monkeypatch.setattr(kobo_first_offer, "_late", set())

@@ -1552,6 +1552,26 @@ msgid "An Error has occurred"
 msgstr "Ocorreu um erro"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen - Converter Biblioteca"
 
@@ -1584,6 +1604,10 @@ msgid "EPUB file not found on disk."
 msgstr "Arquivo EPUB não encontrado no disco."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 #, fuzzy
 msgid "EPUB Fixer started for selected book."
 msgstr "O EPUB Fixer foi iniciado para o livro selecionado."
@@ -1595,14 +1619,6 @@ msgstr "Não foi possível iniciar o EPUB Fixer para o livro selecionado."
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen – Imposição de Capas e Metadados"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "Uma execução de medidas coercitivas já está em andamento."
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "Não foi possível iniciar a execução da aplicação de normas."
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -3066,6 +3082,12 @@ msgid ""
 msgstr ""
 "A preparar o pacote… isto pode demorar um pouco. Por favor, não cliques "
 "novamente."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
@@ -17364,13 +17386,14 @@ msgstr "Agendar 5 min"
 msgid "Schedule 15m"
 msgstr "Agendar 15 min"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "O pedido falhou."
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Conversão da biblioteca agendada com sucesso"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Erro ao agendar a conversão da biblioteca"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -17427,10 +17450,6 @@ msgstr ""
 "Iniciar acima para iniciares uma execução."
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "O pedido falhou."
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "A iniciar..."
 
@@ -17455,11 +17474,6 @@ msgstr "Executar no livro selecionado"
 #, fuzzy
 msgid "EPUB Fixer scheduled successfully"
 msgstr "Correção de EPUB agendada com sucesso"
-
-#: cps/templates/cwa_epub_fixer.html
-#, fuzzy
-msgid "Error scheduling EPUB Fixer"
-msgstr "Erro ao agendar a correção de EPUB"
 
 #: cps/templates/cwa_epub_fixer.html
 #, fuzzy
@@ -21882,6 +21896,19 @@ msgstr "Sincronizar com Kobo as estantes selecionadas"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção de lidos/não lidos"
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "Uma execução de medidas coercitivas já está em andamento."
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "Não foi possível iniciar a execução da aplicação de normas."
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Erro ao agendar a conversão da biblioteca"
+
+#, fuzzy
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Erro ao agendar a correção de EPUB"
 
 #, python-format
 #~ msgid ""

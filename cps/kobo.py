@@ -2106,8 +2106,19 @@ def HandleSyncRequest():
     )
     acknowledged_pending_page = False
     acknowledged_rehydrate_book_ids = []
+    # A first sync can span several sessions, each with the cursor the last one
+    # advanced. Books on its later pages look "created after the cursor" yet
+    # may already be on the Kobo, so the chain stays marked until a response
+    # exhausts the candidates (#3035).
+    inherited_reset_chain = False
     if (pending_page is not None
             and raw_sync_token == pending_page.outgoing_token):
+        try:
+            inherited_reset_chain = bool(json.loads(
+                pending_page.confirmation_json or "{}",
+            ).get("reset_chain_open"))
+        except (TypeError, ValueError, AttributeError):
+            inherited_reset_chain = True  # unreadable: assume it was open
         # TTL is a garbage-collection bound, not a validity window for direct
         # token evidence. A Kobo may accept its final page and then stay idle
         # beyond the TTL, so promote that returned-token acknowledgment before
@@ -2270,6 +2281,9 @@ def HandleSyncRequest():
     # after it, from a Kobo whose cursor was not reset, cannot have reached the
     # Kobo before (#3035).
     request_books_last_created = sync_token.book_creation_cursor
+    sync_chain_from_reset = (
+        inherited_reset_chain or request_books_last_created is None
+    )
     new_after_cursor_book_ids = set()
     new_reading_state_last_modified = sync_token.reading_state_last_modified
 
@@ -2968,6 +2982,7 @@ def HandleSyncRequest():
                     sync_results.append({"NewEntitlement": entitlement})
                     if (requesting_device_id and ts_created is not None
                             and request_books_last_created is not None
+                            and not sync_chain_from_reset
                             and ts_created > request_books_last_created):
                         new_after_cursor_book_ids.add(book.Books.id)
                 elif metadata_only:
@@ -3689,6 +3704,9 @@ def HandleSyncRequest():
                 for book_id, fingerprint
                 in entitlement_fingerprint_updates.items()
             },
+            "reset_chain_open": bool(
+                sync_chain_from_reset and not book_selection_exhausted
+            ),
             "synced_books": delivered_book_identities,
             "rehydrate_book_ids": sorted(rehydrate_book_ids),
             "deleted_entitlements": {

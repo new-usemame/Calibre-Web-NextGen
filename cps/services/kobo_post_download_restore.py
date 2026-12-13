@@ -20,6 +20,8 @@ Two halves:
 
 from __future__ import annotations
 
+import json
+
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select, update
@@ -294,45 +296,55 @@ def annotation_set_is_proven(device_id, book_id):
     )
 
 
+def _naive_utc(value):
+    if value is not None and value.tzinfo is not None:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
+
+
 def _book_was_new_to_this_kobo(device_id, book_id):
     """True when CWNG's own delivery record shows this Kobo could not have held
     the book before its first recorded download (#3035).
 
     Without a validator the Kobo says nothing about its set, so the record of
-    how the book reached it has to. ``new_after_cursor_at`` records when CWNG
-    made its first durable offer for a book created after the device's current
-    sync cursor. We only promote that offer after the device echoes the
-    response token. The offer itself must precede the first recorded download.
-    A reset cursor or a seeded or pre-existing entitlement cannot create this
-    evidence.
+    how the book reached it has to. CWNG flags an offer of a book created after
+    the Kobo's sync cursor, outside a first sync still being drained: that Kobo
+    cannot have been offered it before. The offer time is kept on the ledger row
+    once the device echoes the response token (``new_after_cursor_at``). Before
+    the echo, the same flag and time are on the device's retained pending page.
+    The Kobo may fetch the file in the very sync that offered it, and the fetch
+    shows the offer arrived. Either way the offer must precede the first
+    recorded download. Nothing flagged, or an offer after the download, keeps
+    today's behaviour.
     """
+    device_id, book_id = int(device_id), int(book_id)
     try:
-        row = (
-            ub.session.query(
-                ub.KoboDeviceBookEntitlement.new_after_cursor_at,
-                ub.KoboDeviceBookDownload.annotation_empty_start_at,
-            )
-            .select_from(ub.KoboDeviceBookEntitlement)
-            .join(
-                ub.KoboDeviceBookDownload,
-                (ub.KoboDeviceBookDownload.device_id
-                 == ub.KoboDeviceBookEntitlement.device_id)
-                & (ub.KoboDeviceBookDownload.book_id
-                   == ub.KoboDeviceBookEntitlement.book_id),
-            )
-            .filter(
-                ub.KoboDeviceBookEntitlement.device_id == int(device_id),
-                ub.KoboDeviceBookEntitlement.book_id == int(book_id),
-            )
-            .one_or_none()
-        )
-    except SQLAlchemyError:
+        marker = ub.session.query(
+            ub.KoboDeviceBookDownload.annotation_empty_start_at,
+        ).filter(
+            ub.KoboDeviceBookDownload.device_id == device_id,
+            ub.KoboDeviceBookDownload.book_id == book_id,
+        ).scalar()
+        offered_at = ub.session.query(
+            ub.KoboDeviceBookEntitlement.new_after_cursor_at,
+        ).filter(
+            ub.KoboDeviceBookEntitlement.device_id == device_id,
+            ub.KoboDeviceBookEntitlement.book_id == book_id,
+        ).scalar()
+        if offered_at is None:
+            page = ub.session.get(ub.KoboDevicePendingSyncPage, device_id)
+            if page is not None:
+                flagged = json.loads(page.confirmation_json or "{}").get(
+                    "live_entitlements", {},
+                ).get(str(book_id), {})
+                if flagged.get("new_after_cursor") is True:
+                    offered_at = page.created_at
+    except (SQLAlchemyError, TypeError, ValueError, AttributeError):
         ub.session.rollback()
         return False
-    return (
-        row is not None and row[0] is not None and row[1] is not None
-        and row[0] <= row[1]
-    )
+    if marker is None or offered_at is None:
+        return False
+    return _naive_utc(offered_at) <= _naive_utc(marker)
 
 
 def annotation_baseline_evidence(*, user_id, device_id, book_id, device_etag):

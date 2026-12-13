@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from cps import ub
+from cps import duplicates, ub
 from cps.services import app_passwords
 from tests.unit.koreader_library_world import LibraryWorld
 
@@ -25,6 +25,7 @@ AT = datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc)
 @pytest.fixture
 def world(monkeypatch, tmp_path):
     w = LibraryWorld(monkeypatch, tmp_path)
+    monkeypatch.setattr(duplicates, "calibre_db", w.cdb)
     w.alice = w.add_user("alice", password="alice-password")
     yield w
     w.close()

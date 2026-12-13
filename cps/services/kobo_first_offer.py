@@ -37,8 +37,10 @@ def prepare_places(user_id, device_id):
     Call before the sync stages anything in ``ub.session``.
     """
     from . import kobo_place_gate
-    if not device_id:
+    from ..tasks.kepub_backfill import is_kepub_backfill_pending
+    if not device_id or _app_db_is_locked_here():
         return
+    deadline = time.monotonic() + PREPARE_SECONDS
     try:
         if kobo_place_gate.kobo_place_mode(user_id, device_id) != kobo_place_gate.CHECKED:
             return
@@ -46,22 +48,22 @@ def prepare_places(user_id, device_id):
     except Exception:
         log.warning("Could not look for KOReader places before a Kobo sync", exc_info=True)
         return
-    deadline = time.monotonic() + PREPARE_SECONDS
     for book, attempt in waiting:
-        if time.monotonic() >= deadline:
-            break
-        if len(_tried) > 1000:
-            _tried.clear()
-        _tried[book.id] = attempt
         try:
-            if not _have_kepub(book, deadline) or time.monotonic() >= deadline:
-                continue
-            if _app_db_is_locked_here():
+            made = _have_kepub(book, deadline)
+            # Being late or locked out says nothing about the next sync.
+            if time.monotonic() >= deadline or _app_db_is_locked_here():
                 break
-            with sessionmaker(bind=ub.session.get_bind())() as owned:
-                kobo_place_gate.convert_waiting_koreader_place(
-                    device_id, book.id, session=owned)
-                owned.commit()
+            converted = False
+            if made:
+                with sessionmaker(bind=ub.session.get_bind())() as owned:
+                    converted = kobo_place_gate.convert_waiting_koreader_place(
+                        device_id, book.id, session=owned)
+                    owned.commit()
+            if not converted and not is_kepub_backfill_pending():
+                if len(_tried) > 1000:
+                    _tried.clear()
+                _tried[int(user_id), book.id] = attempt
         except Exception:
             # The offer itself matters more than the place it could have carried.
             log.warning("Could not prepare the KOReader place of book %s for a Kobo sync",
@@ -71,7 +73,7 @@ def prepare_places(user_id, device_id):
 def _waiting_books(user_id, device_id):
     """``(book, attempt)`` for books whose shared place came from KOReader and
     is not yet one in the current library KEPUB, most recently read first."""
-    from .. import calibre_db
+    from .. import calibre_db, db
     from ..progress_syncing.models import KOSyncProgress
     from . import ereader_scope
     from .device_registry import find_koreader_device
@@ -101,21 +103,21 @@ def _waiting_books(user_id, device_id):
         return []
     user = ub.session.get(ub.User, int(user_id))
     device = ub.session.get(ub.Device, int(device_id))
-    held = ereader_scope.held_book_ids(
-        user, cdb=calibre_db, session=ub.session,
-        scope=ereader_scope.membership(user, device=device, session=ub.session))
-    waiting = []
+    scope = ereader_scope.membership(user, device=device, session=ub.session)
+    books = {book.id: book for book in calibre_db.session.query(db.Books).filter(
+        db.Books.id.in_({row.book_id for row in rows}), calibre_db.common_filters(user=user))}
+    waiting, seen = [], set()
     for book_id, identity, received, shared, reader in rows:
-        if book_id not in held or any(book.id == book_id for book, _ in waiting):
+        if (book_id in seen or book_id not in books
+                or (scope.book_ids is not None and book_id not in scope.book_ids)):
             continue
         if not shared and find_koreader_device(user_id=user_id, device_id=reader) is None:
             continue
-        book = calibre_db.get_book(book_id)
-        if book is None:
-            continue
+        seen.add(book_id)
+        book = books[book_id]
         kepub = _readable_kepub_identity(_book_paths(book)[1])
         attempt = (kepub, received)
-        if (identity is None or identity != kepub) and _tried.get(book_id) != attempt:
+        if (identity is None or identity != kepub) and _tried.get((int(user_id), book_id)) != attempt:
             waiting.append((book, attempt))
     return waiting
 

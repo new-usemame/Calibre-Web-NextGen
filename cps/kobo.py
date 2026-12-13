@@ -2104,13 +2104,15 @@ def HandleSyncRequest():
             capture_session=capture_session,
         )
 
-    # Takes seconds and saves in app.db, so it must come before the
-    # acknowledgment below locks app.db for the rest of this request.
-    kobo_first_offer.prepare_places(current_user.id, requesting_device_id)
-
     pending_page = kobo_sync_status.get_pending_sync_page(
         requesting_device_id,
     )
+    if (pending_page is None
+            or pending_page.incoming_token_hash != _sync_token_hash(raw_sync_token)):
+        # Not a retry of a page that is already built. This takes seconds and
+        # saves in app.db, so it must come before the acknowledgment below
+        # locks app.db for the rest of this request.
+        kobo_first_offer.prepare_places(current_user.id, requesting_device_id)
     acknowledged_pending_page = False
     acknowledged_rehydrate_book_ids = []
     if (pending_page is not None

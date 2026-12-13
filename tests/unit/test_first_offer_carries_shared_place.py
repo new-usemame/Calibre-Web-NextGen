@@ -115,6 +115,21 @@ def test_a_failed_conversion_still_offers_the_book(monkeypatch, world, tmp_path)
     assert len(calls) == 1
 
 
+def test_a_sync_that_runs_out_of_time_does_not_give_up_on_the_book(
+        monkeypatch, world, tmp_path):
+    calls = _convert_with(monkeypatch, world, tmp_path)
+    world.push(PLACE["xpointer"], 40)
+    with monkeypatch.context() as late:
+        late.setattr(kobo_first_offer, "PREPARE_SECONDS", 0)
+        # The first makes the KEPUB; the second finds it, but has no time either.
+        assert _offered_location(world.sync(world.kobo)) is None
+        assert _offered_location(
+            world.sync(world.kobo_device("Second", checked=True))) is None
+
+    assert _offered_location(world.sync(world.kobo_device("Third", checked=True))) == EXACT
+    assert calls
+
+
 def test_only_books_this_kobo_will_hold_get_a_kepub(monkeypatch, world, tmp_path):
     calls = _convert_with(monkeypatch, world, tmp_path)
     world.push(PLACE["xpointer"], 40)

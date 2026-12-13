@@ -56,6 +56,57 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.84',
+    date: '2026-12-13',
+    items: [
+      {
+        title: 'Let KOReader turn Wi-Fi on to send your place',
+        body: 'Some e-readers, like PocketBook, switch Wi-Fi off while you read. Choose “Turn on Wi-Fi to send my place” in the CWNG plugin menu, and your place is sent when you close a book or turn the e-reader off. It is off by default.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOReader no longer reports a sync error for a saved place',
+        body: 'On a small server or a network drive, the first sync after a restart could show “Something went wrong when syncing progress” even though your place was saved. The server now answers in time.',
+        category: 'Sync',
+      },
+      {
+        title: 'Fetch metadata finds the right book more often',
+        body: 'It now looks up the book’s ISBN first, then the title with the author. A result for your exact edition is listed first.',
+        category: 'Library',
+      },
+      {
+        title: 'Book lists start with your books',
+        body: 'Export is now one button at the end of the toolbar. On a phone, table view shows several books at once instead of one very tall row.',
+        category: 'Library',
+      },
+      {
+        title: 'The Kindle EPUB Fixer keeps older books readable',
+        body: 'In some EPUB 2 books it could leave chapters that no longer opened. Run the fixer again to repair them.',
+        category: 'Library',
+      },
+      {
+        title: 'Series arrows move by one',
+        body: 'In both book editors, the arrows beside the series number now go from 1 to 2. You can still type 2.5.',
+        category: 'Library',
+      },
+      {
+        title: 'Library jobs keep their place',
+        body: 'A second Start no longer disturbs a running Convert Library or EPUB Fixer job, scheduled runs start again, and a job survives a restart from the Admin page.',
+        category: 'Admin',
+      },
+      {
+        title: 'Uploads work on Windows servers',
+        body: 'The upload check refused every file there. Finding an ISBN in your files now works on Windows too, including older 10-digit ISBNs.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Stricter display of metadata search results',
+        body: 'Both book editors are stricter about what they show from outside book sources. We recommend updating.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.83',
     date: '2026-12-13',
     items: [

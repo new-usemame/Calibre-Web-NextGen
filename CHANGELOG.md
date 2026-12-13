@@ -16,6 +16,62 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.84] - 2026-12-13
+
+### Added
+
+- **Let KOReader turn Wi-Fi on to send your place.** Some e-readers, PocketBook among them, switch Wi-Fi off while you read, so your last pages waited on the device until the next start. Choose "Turn on Wi-Fi to send my place" in the CWNG plugin menu and your place is sent when you close a book or turn the e-reader off with a book open, and after the number of pages you set under Advanced. It is off by default. Reported by @uschi1. (#2972)
+
+### Changed
+
+- **Fetch metadata finds the right book more often.** It used to search for the title alone, so "The Crusades" could bring up everyone's book but yours. It now looks up the book's ISBN first on Open Library, Google Books, Apple Books, Amazon, Hardcover, Douban, Databáze knih and the German National Library, then searches for the title with the author, and falls back to the title alone. A result for your exact edition is listed first. Change the search text and only what you type is searched, as before. Requested by @Rol3333. (#3024)
+
+- **Open Library results describe one edition.** The publisher, ISBN and language could come from any edition or translation of the book; they now come from the one that matches your search. (#3024)
+
+- **Book lists start with your books, not with export buttons.** On author, series, publisher, tag, favorites, archived and shelf pages, Export is now one button at the end of the toolbar. Empty lists don't show it.
+
+- **The closed side menu shows each shelf by its initials**, such as "TR" for "To read this winter". It used to show a cut-off name.
+
+- **Create shelf, Shelf settings and the smart shelf form now share one layout**, with the same back link. The shelf lists line up with the rest of the library.
+
+### Fixed
+
+- **Turning the e-reader off with a book open no longer loses that book's last pages when other books are waiting to be sent.** The KOReader plugin sent one book before KOReader quit, and it could be any of them. The open book now goes first. (#2972)
+
+- **The Kindle EPUB Fixer no longer breaks chapters in older EPUBs.** In EPUB 2 books whose chapters are `.html` or `.htm` files, it could add a tag that EPUB 2 doesn't allow, or put one in front of the whole chapter so that it no longer opened. Running the fixer again repairs the chapters it broke that way. Thanks to @kthistlewood for the report, @nfvelten for proposing a fix and @ivanpuhachov for showing the effect on an Xteink X4. (#3018)
+
+- **ISBN-10 values are now detected alongside ISBN-13 when scanning a book's stored files.** The scan requires an explicit `ISBN` / `ISBN-10` label for the 10-digit form (an unlabelled 10-digit number passes the checksum about one time in eleven), validates both checksums, and reports the form as `isbn10` or `isbn13` so the editor can show which one was found. Both forms of the same book are kept as separate suggestions (#3092).
+
+- **ISBN extraction now works on Windows servers.** The parser runs in a suspended child assigned to a Job Object that bounds committed memory, user-mode CPU time and child processes and kills the tree when the job closes. macOS and other platforms still fail closed with the existing "platform" message (#3092).
+
+- **Uploading books works on Windows servers.** The upload check couldn't find the file-type library it ships with, so it refused every file. With Git for Windows on the PATH, the app could hang at startup instead (#3111).
+
+- **Series index arrows now move by one in both book editors.** You can still type and save a fractional index such as 2.5.
+
+- **KOReader no longer shows "Something went wrong when syncing progress" for a place that was saved.** The first sync of a book after a restart read its files before answering, and on a small server or a network drive that took longer than KOReader waits. The answer now comes within about a second, and a Kobo still gets the exact page at its next sync. Reported by @daBigR--. (#3139)
+
+- **A second Start no longer breaks the run in progress.** Convert Library, EPUB Fixer and Cover & Metadata Enforcement each run once at a time. A second Start, or a scheduled run that fires during one, is refused with a message, and the running job keeps its log and can still be cancelled.
+
+- **Scheduled Convert Library and EPUB Fixer runs start again.** They now start, follow and cancel the job directly instead of calling an admin page over HTTP, and cancelling a scheduled task stops only the run that task started.
+
+- **Schedule buttons work from any browser.** They posted to an endpoint that only accepts calls from the server itself.
+
+- **Restarting from the Admin page no longer loses track of a running Convert Library, EPUB Fixer or Cover & Metadata Enforcement.** The job kept running, but its page could not cancel it, and Start wiped its log. It is now picked up again after the restart. If the job did stop, its log says so.
+
+- **Table view on a phone shows several books at once.** A long tag list, off to the side where you couldn't see it, made each row up to a third of a screen tall.
+
+- **Hot and Discover no longer show a sort box that did nothing.**
+
+- **A book, shelf or column that no longer exists says so right away.** The page used to show a spinner for about seven seconds first.
+
+- **Small fixes across the app:** "1 book" instead of "1 books", long titles on text covers are no longer cut off at the edge, checkboxes follow your theme's color, and a page your account can't open gives one clear message.
+
+### Security
+
+- **Convert Library and EPUB Fixer start, stop and schedule only from their own pages.** An old bookmarked link opens the tool's page instead.
+
+- **Metadata search results are displayed more strictly in the book editors.** We recommend updating.
+
 ## [v4.1.83] - 2026-12-13
 
 ### Added

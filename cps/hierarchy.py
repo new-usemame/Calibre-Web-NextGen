@@ -148,6 +148,15 @@ def get_node_by_path(tree, path):
     return node
 
 
+def classic_route_path(path):
+    """Return a URL path for a Classic hierarchy node when it can be routed."""
+    if "\n" in path or "\r" in path:
+        return None
+    # The Classic path converter rejects an empty first segment. The hierarchy
+    # parser discards this empty dotted level after Flask matches the route.
+    return '. ' + path if path.startswith('/') else path
+
+
 def breadcrumb_trail(path):
     """Return ``[(name, full_path), ...]`` ancestors including the node itself.
 

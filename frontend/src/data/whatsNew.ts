@@ -56,6 +56,70 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.82',
+    date: '2026-12-12',
+    items: [
+      {
+        title: 'Keep syncing while CWNG finds your place',
+        body: 'When a connected KOReader shares its place, CWNG can handle another sync while it finds the matching spot. If your Kobo saves a newer spot during that work, CWNG keeps it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Clearer European Portuguese messages',
+        body: 'Shelf errors describe the action that failed. Catalog links and duplicate cleanup also use clearer wording.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.81',
+    date: '2026-12-11',
+    items: [
+      {
+        title: 'Sign out without being sent back to the library',
+        body: 'Signing out no longer starts a new OAuth sign-in immediately when automatic forwarding is on and you have one provider.',
+        category: 'Account',
+      },
+      {
+        title: 'Edit custom columns with room to read',
+        body: 'The new editor puts each custom field on its own row. Fields for multiple values and hierarchies wrap in both editors. A flat field with one value uses a single line.',
+        category: 'Library',
+      },
+      {
+        title: 'Browse hierarchies from book details',
+        body: 'Each custom hierarchy value gets its own row. When the column supports browsing, you can follow any level to see the books there.',
+        category: 'Library',
+      },
+      {
+        title: 'Reuse custom categories in Classic',
+        body: 'Picking an existing category reuses it even when the list was saved with Windows line endings.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.80',
+    date: '2026-12-09',
+    items: [
+      {
+        title: 'Open Classic from the Help menu',
+        body: 'Choose Switch to Classic in the Help menu to open your Classic library. In Classic, choose Back to New UI to return.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'More text is available in Hungarian, including Kobo setup, shelf filters, and download pack messages.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Updated European Portuguese translations',
+        body: 'More text is available in Portuguese, from the shelf filters to the KEPUB repair messages.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.79',
     date: '2026-12-08',
     items: [

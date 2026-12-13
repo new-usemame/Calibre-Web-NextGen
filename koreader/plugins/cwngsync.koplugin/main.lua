@@ -46,7 +46,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.78",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.82",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -311,7 +311,7 @@ function CWNGSync:onReaderReady()
     if self.settings.auto_sync and self:isConfigured() and NetworkMgr:isConnected() then
         UIManager:nextTick(function()
             self:flushPending(function()
-                self:getProgress(false, false)
+                self:pullAfterPush()
                 if self.settings.sync_annotations then self:syncAnnotations(false) end
                 -- Check for books sent from the website while reading.
                 self:syncDeviceCapabilities(false, false)
@@ -402,7 +402,7 @@ function CWNGSync:addToMainMenu(menu_items)
                     if self.settings.auto_sync then
                         -- Since we will update the progress when closing the document,
                         -- pull the current progress now so as not to silently overwrite it.
-                        if NetworkMgr:isConnected() then self:getProgress(false, false) end
+                        if NetworkMgr:isConnected() then self:pullAfterPush() end
                     else
                         -- Since we won't update the progress when closing the document,
                         -- send the current progress now so as not to lose it.
@@ -2342,15 +2342,22 @@ function CWNGSync:_onPageUpdate(page)
         return
     end
 
+    self:observeMove()
     if self.last_page ~= page then
         self.last_page = page
         self.last_page_turn_timestamp = os.time()
+        if not self.settings.auto_sync then return end
         self.page_update_counter = self.page_update_counter + 1
         -- If we've already scheduled a push, regardless of the counter's state, delay it until we're *actually* idle
         if self.periodic_push_scheduled or self.settings.pages_before_update and self.page_update_counter >= self.settings.pages_before_update then
             self:schedulePeriodicPush()
         end
     end
+end
+
+-- Scroll mode moves without turning a page.
+function CWNGSync:_onPosUpdate()
+    self:observeMove()
 end
 
 function CWNGSync:_onResume()
@@ -2397,10 +2404,12 @@ function CWNGSync:pushNow()
         return
     end
     NetworkMgr:runWhenConnected(function()
-        self:queueOpenBook(false, function(ok)
+        self:queueOpenBook(false, function(ok, reason)
             if ok then
                 UIManager:show(InfoMessage:new{
-                    text = _("Progress has been pushed."),
+                    text = reason == "newer position"
+                        and _("Your place was not pushed: another device has just sent a newer one.")
+                        or _("Progress has been pushed."),
                     timeout = 3,
                 })
             else
@@ -2423,7 +2432,8 @@ function CWNGSync:registerEvents()
     local auto = configured and self.settings.auto_sync
     local online = configured and (auto or self:libraryEnabled())
     self.onCloseDocument = auto and self._onCloseDocument or nil
-    self.onPageUpdate = auto and self._onPageUpdate or nil
+    self.onPageUpdate = configured and self._onPageUpdate or nil
+    self.onPosUpdate = configured and self._onPosUpdate or nil
     self.onSuspend = online and self._onSuspend or nil
     self.onNetworkDisconnecting = online and self._onNetworkDisconnecting or nil
     self.onResume = online and self._onResume or nil

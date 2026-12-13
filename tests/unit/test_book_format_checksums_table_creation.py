@@ -44,6 +44,9 @@ from pathlib import Path
 
 import pytest
 
+from cps import db
+from tests.unit.test_2291_replaced_metadata_db_reconnects import library  # noqa: F401
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -53,37 +56,24 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # ---------------------------------------------------------------------------
 
 
-class TestCpsDbAlwaysEnsuresCalibreTables:
-    """``cps/db.py`` must call ``ensure_calibre_db_tables`` unconditionally on
-    startup (modulo the safety checks for db_writable + NETWORK_SHARE_MODE)."""
+@pytest.mark.parametrize("mode", [None, "NETWORK_SHARE_MODE", "DESKTOP_COMPAT_MODE"])
+@pytest.mark.parametrize("koreader_sync", [True, False])
+def test_library_setup_creates_the_checksum_table(library, monkeypatch, mode, koreader_sync):
+    """Always in a library of our own (#219). In one shared with other programs
+    only when KOReader sync needs it (#3125)."""
+    lib, app_db, cdb = library
+    cdb.session.execute(db.text("DROP TABLE calibre.book_format_checksums"))
+    cdb.session.commit()
+    monkeypatch.setattr("cps.progress_syncing.settings.is_koreader_sync_enabled", lambda: koreader_sync)
+    if mode:
+        monkeypatch.setenv(mode, "true")
 
-    DB_FILE = REPO_ROOT / "cps" / "db.py"
-
-    def _read(self) -> str:
-        return self.DB_FILE.read_text(encoding="utf-8")
-
-    def test_ensure_calibre_db_tables_call_is_present(self):
-        src = self._read()
-        assert "ensure_calibre_db_tables(" in src
-
-    def test_ensure_calibre_db_tables_is_not_gated_on_koreader_setting(self):
-        # The gate is the bug. Removing it is the fix.
-        src = self._read()
-        call_idx = src.find("ensure_calibre_db_tables(conn)")
-        assert call_idx != -1, (
-            "Expected 'ensure_calibre_db_tables(conn)' call in cps/db.py"
-        )
-
-        # Look at the ~400-char window before the call. The original gate had
-        # 'is_koreader_sync_enabled()' immediately preceding the call inside
-        # the if-condition. The fix removes that.
-        window_start = max(0, call_idx - 400)
-        window = src[window_start:call_idx]
-        assert "is_koreader_sync_enabled" not in window, (
-            "cps/db.py must not gate ensure_calibre_db_tables on "
-            "is_koreader_sync_enabled() — the table is a schema invariant. "
-            "See fork issue #219."
-        )
+    for _ in range(2):
+        db.CalibreDB.setup_db(lib, app_db)
+        with sqlite3.connect(lib + "/metadata.db", timeout=1) as connection:
+            table = connection.execute(
+                "SELECT name FROM sqlite_master WHERE name='book_format_checksums'").fetchone()
+        assert bool(table) == (koreader_sync or mode is None)
 
 
 class TestCpsUbAlwaysEnsuresAppTables:

@@ -25,6 +25,18 @@ function Pending.record(queue, entry)
             entry.progress = previous.progress
             entry.percentage = previous.percentage
             entry.captured_at = previous.captured_at
+            entry.queued_at = previous.queued_at
+            entry.explicit = previous.explicit
+        elseif entry.progress ~= nil and entry.progress == previous.progress then
+            -- A retry of an explicit Push can still be queued. A capture of
+            -- that same position must stay that Push, with its later time,
+            -- unless the clock has been set back since.
+            local previous_time, now = tonumber(previous.captured_at), tonumber(entry.queued_at)
+            if previous_time and previous_time >= (tonumber(entry.captured_at) or 0)
+                    and not (now and previous_time > now) then
+                entry.captured_at = previous_time
+                entry.explicit = entry.explicit or previous.explicit
+            end
         end
         if entry.status == nil then entry.status = previous.status end
         if entry.annotations == nil then entry.annotations = previous.annotations end
@@ -49,9 +61,18 @@ end
 
 -- Settle the whole entry, or only the position and status delivered inline.
 -- A newer capture of the same book must survive either kind of settlement.
-function Pending.settle(queue, document, seq, reading)
+function Pending.settle(queue, document, delivered, reading)
     local entry = queue[document]
-    if not entry or entry.seq ~= seq then return false end
+    if not entry then return false end
+    if entry.seq ~= delivered.seq then
+        -- Captured again meanwhile. The same reading, or the same Push, of the
+        -- same position has gone out; whatever else it carries has not.
+        local same_position = entry.progress ~= nil and entry.progress == delivered.progress
+            and entry.captured_at == delivered.captured_at
+            and not entry.explicit == not delivered.explicit
+        if not same_position or (reading and not reading.progress) then return false end
+        reading = { progress = true }
+    end
     if reading then
         if not reading.progress and not reading.status then return false end
         if reading.progress then entry.progress, entry.percentage = nil, nil end
@@ -101,14 +122,33 @@ end
 
 -- Whether a queued position should still be sent, given what the server holds
 -- now. A position another device recorded after this one was captured is
--- newer reading, and sending the old one late would overwrite it.
-function Pending.shouldSendProgress(entry, remote, device_id)
-    if type(remote) ~= "table" or remote.percentage == nil then return true end
-    if remote.device_id ~= nil and remote.device_id == device_id then return true end
-    local remote_time = tonumber(remote.timestamp)
-    local captured = tonumber(entry.captured_at)
+-- newer reading, and sending the old one late would overwrite it. Also
+-- returns the reading time to send it with.
+function Pending.shouldSendProgress(entry, remote, device_id, now)
+    local read_at = entry.captured_at
+    if type(remote) ~= "table" or remote.percentage == nil then return true, read_at end
+    local observed = tonumber(remote.observed_timestamp)
+    local read_time = tonumber(read_at)
+    local winning_time = read_time and math.max(read_time, observed or read_time)
+    if remote.device_id ~= nil and remote.device_id == device_id then
+        -- The queue holds this device's latest reading, so a move or a Push
+        -- wins over its own last report, even one dated ahead of this clock.
+        if winning_time and (entry.explicit or remote.progress ~= entry.progress) then return true, winning_time end
+        return true, read_at
+    end
+    -- A Push going out as it is pressed is the reader's decision, whatever
+    -- the other device's clock said. One that waited offline has to be newer.
+    if entry.explicit and now and read_time and now >= read_time and now - read_time < 120 then
+        return true, winning_time
+    end
+    local remote_time = observed or tonumber(remote.timestamp)
+    -- A server without an observation clock can only compare when it got
+    -- the remote place with when this device queued its own.
+    local local_time = entry.captured_at
+    if observed == nil then local_time = entry.queued_at or local_time end
+    local captured = tonumber(local_time)
     if remote_time and captured and remote_time > captured then return false end
-    return true
+    return true, read_at
 end
 
 -- The CWNG read status to send for a KOReader status, or nil when there is

@@ -492,6 +492,13 @@ class AutoLibrary:
         self.metadb_path = os.path.join(self.library_dir, "metadata.db")
         create_metadb(self.metadb_path)
         service_user.chown_to_service_user(self.library_dir, "[cwa-auto-library]")
+        if service_user.network_share_mode():
+            # That leaves a shared library's ownership alone, but this file is
+            # ours and root's, and no book can be added until the app owns it.
+            service_user.chown_to_service_user(
+                self.metadb_path, "[cwa-auto-library]",
+                recursive=False, respect_network_share_mode=False,
+            )
         print(f"[cwa-auto-library] metadata.db successfully created in {self.metadb_path}")
         return
 

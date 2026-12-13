@@ -16,6 +16,42 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.82] - 2026-12-12
+
+### Fixed
+
+- **A newer Kobo bookmark survives a KOReader sync that is still processing.** CWNG converts shared KOReader positions before saving and preserves a newer Kobo bookmark that arrives during conversion.
+
+- **European Portuguese shelf messages now identify the action that failed.** Catalog links and duplicate cleanup also use clearer wording.
+
+## [v4.1.81] - 2026-12-11
+
+### Changed
+
+- **Flat custom text columns with one value use a one-line field in the Classic editor, matching the New UI.** Multi-value and hierarchical columns keep the multiline editor, and flat values such as a Dewey or LCC number stay atomic.
+
+### Fixed
+
+- **Signing out no longer starts a new OAuth sign-in immediately.** This fixes the sign-out loop when automatic forwarding is on and there is one provider.
+
+- **Classic now reuses the category you pick.** Selecting an existing Genre or other custom category with Windows line endings no longer creates a duplicate.
+
+- **Hierarchical custom-column values are readable in book details.** Each assigned value gets its own row in book details in both interfaces. Classic puts the rows in a full-width section. For browsable columns, each level links to its path. Flat columns keep their atomic values, so a Dewey number such as `778.3` is not split into invented levels.
+
+- **Custom-column fields are easier to edit.** Fields for multiple values and hierarchies wrap in both editors. The New UI gives each custom column its own row and displays comma-separated choices on separate lines. Flat values such as a Dewey number stay atomic, and the existing value picker now works with the multiline display.
+
+## [v4.1.80] - 2026-12-09
+
+### Added
+
+- **Open Classic from the new interface.** Choose **Switch to Classic** in the Help menu to open the Classic library. Use **Back to New UI** in Classic to switch back. (#3112)
+
+### Changed
+
+- **Updated Hungarian translations.** More Kobo setup, shelf filter, and download pack messages are available in Hungarian. Thanks to @droM4X. (#3118)
+
+- **Updated European Portuguese translations.** More messages for shelf filters, KEPUB repair and library maintenance are available in Portuguese. Thanks to @SLLIM20. (#3119)
+
 ## [v4.1.79] - 2026-12-08
 
 ### Added

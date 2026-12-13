@@ -13448,6 +13448,12 @@ msgstr ""
 "لم يتم العثور على الملف المحول أو أكثر من ملف واحد في المجلد %(folder)s"
 
 #: cps/tasks/convert.py
+msgid ""
+"This PDF is a scan without text, and its page images are too large to "
+"convert."
+msgstr ""
+
+#: cps/tasks/convert.py
 #, python-format
 msgid "Calibre failed with error: %(error)s"
 msgstr "فشل Calibre مع الخطأ: %(error)s"

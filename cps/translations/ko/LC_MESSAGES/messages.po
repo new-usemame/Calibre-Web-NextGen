@@ -13477,6 +13477,12 @@ msgstr ""
 "변환된 파일을 찾을 수 없거나 %(folder)s 폴더에 하나 이상의 파일이 존재합니다."
 
 #: cps/tasks/convert.py
+msgid ""
+"This PDF is a scan without text, and its page images are too large to "
+"convert."
+msgstr ""
+
+#: cps/tasks/convert.py
 #, python-format
 msgid "Calibre failed with error: %(error)s"
 msgstr "Calibre가 다음 오류로 실패했습니다: %(error)s"

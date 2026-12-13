@@ -14399,6 +14399,12 @@ msgstr ""
 "Ficheiro convertido não encontrado ou mais de um ficheiro na pasta %(folder)s"
 
 #: cps/tasks/convert.py
+msgid ""
+"This PDF is a scan without text, and its page images are too large to "
+"convert."
+msgstr ""
+
+#: cps/tasks/convert.py
 #, python-format
 msgid "Calibre failed with error: %(error)s"
 msgstr "Calibre falhou com erro: %(error)s"

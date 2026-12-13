@@ -83,8 +83,8 @@ class ComicVine(Metadata):
             message = (
                 "ComicVine search refused (%s). This install is using the "
                 "shared ComicVine key, which every install sends and which "
-                "can hit the rate limit. Add your own free key in the "
-                "metadata-search Keys panel to get a separate quota." % detail
+                "can hit the rate limit. Add your own free key under "
+                "API keys to get a separate quota." % detail
             )
             status = "rate_limited"
         else:
@@ -127,7 +127,7 @@ class ComicVine(Metadata):
                 # an ordinary transport failure and stays a bare warning.
                 code = getattr(e.response, "status_code", None)
                 if code in (401, 403, 420, 429):
-                    self._log_refusal(_scrub(e, api_key), api_key, key_rejected=code in (401, 403))
+                    self._log_refusal(f"HTTP {code}", api_key, key_rejected=code in (401, 403))
                 log.warning(_scrub(e, api_key))
                 # `from None`: the original error carries the key in its URL.
                 raise ProviderRefused("error", f"ComicVine returned HTTP {code}. Try again shortly.") from None

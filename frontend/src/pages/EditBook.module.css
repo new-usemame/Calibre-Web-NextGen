@@ -196,6 +196,7 @@
 .providerPill:disabled { cursor: wait; opacity: .7; }
 .providerIndicator { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; }
 .providerPill[aria-checked='true'] .providerIndicator { opacity: 1; }
+.sources { display: flex; flex-direction: column; gap: var(--sp-2); }
 .metaResults { list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 420px; overflow-y: auto; }
 .metaResult {
   display: flex; flex-direction: column; gap: var(--sp-2);

@@ -1,0 +1,38 @@
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.row { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); font-size: var(--fs-sm); }
+.name { color: var(--text); }
+.pill {
+  padding: 1px var(--sp-2); border-radius: var(--r-full); font-size: var(--fs-xs);
+  background: var(--surface-3); color: var(--text-muted);
+}
+.pill[data-status="ok"] { background: var(--success-soft); color: var(--text); }
+.pill[data-status="error"], .pill[data-status="blocked"] { background: var(--danger-soft); color: var(--text); }
+.pill[data-status="rate_limited"], .pill[data-status="missing_key"] { background: var(--accent-soft); color: var(--text); }
+.message { flex: 1 1 100%; color: var(--text-muted); overflow-wrap: anywhere; }
+
+.summary { padding: var(--sp-1) 0; cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); }
+.details[open] .summary { margin-bottom: var(--sp-1); }
+
+.panel { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-1); }
+.panelSummary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4);
+  cursor: pointer; color: var(--text); font-weight: var(--fw-medium); font-size: var(--fs-sm); list-style: none;
+}
+.panelSummary::-webkit-details-marker { display: none; }
+.panelHint { color: var(--text-muted); font-weight: var(--fw-normal); font-size: var(--fs-xs); margin-left: auto; }
+.panelBody { padding: 0 var(--sp-4) var(--sp-4); }
+.muted { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+.problem { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
+
+.keys { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+.key { display: flex; flex-direction: column; gap: var(--sp-1); }
+.keyHead { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
+.keyLink { display: inline-flex; align-items: center; min-height: 24px; color: var(--accent-text); text-decoration: underline; }
+.keyOn { color: var(--success); font-size: var(--fs-xs); }
+.keyOff { color: var(--text-muted); font-size: var(--fs-xs); }
+.keyForm { display: flex; align-items: center; gap: var(--sp-2); }
+.keyWrap { flex: 1 1 120px; min-width: 100px; }
+.keyInput {
+  width: 100%; box-sizing: border-box; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm);
+  background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text); font-size: var(--fs-sm);
+}

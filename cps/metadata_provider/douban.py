@@ -14,7 +14,7 @@ from html2text import HTML2Text
 from lxml import etree
 
 from cps import logger
-from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo
+from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo, ProviderRefused
 
 log = logger.create()
 
@@ -70,7 +70,8 @@ class Douban(Metadata):
                 query = isbn
             elif title_tokens := list(
                     self.get_title_tokens(query, strip_joiners=False)):
-                query = "+".join(title_tokens)
+                # requests encodes it: a "+" here would be searched for as a plus.
+                query = " ".join(title_tokens)
 
             book_id_list = self._get_book_id_list_from_html(query)
 
@@ -90,6 +91,8 @@ class Douban(Metadata):
                     future.result() for future in futures.as_completed(fut)
                     if future.result()
                 ]
+            if not val:
+                raise ProviderRefused("error", "Douban found books but did not send their details. Try again later.")
 
         return val
 

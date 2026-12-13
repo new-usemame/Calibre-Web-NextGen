@@ -4437,6 +4437,42 @@ msgid "Profile"
 msgstr "Profil"
 
 #: cps/spa_strings.py
+msgid "Blocked"
+msgstr "Bloqué"
+
+#: cps/spa_strings.py
+msgid "Needs a key"
+msgstr "Clé requise"
+
+#: cps/spa_strings.py
+msgid "Get a key"
+msgstr "Obtenir une clé"
+
+#: cps/spa_strings.py
+msgid "Key saved. Search again to use it."
+msgstr "Clé enregistrée. Relancez la recherche pour l'utiliser."
+
+#: cps/spa_strings.py
+msgid "No match"
+msgstr "Aucun résultat"
+
+#: cps/spa_strings.py
+msgid "No matches found."
+msgstr "Aucun résultat trouvé."
+
+#: cps/spa_strings.py
+msgid "Some sources need a key"
+msgstr "Certaines sources nécessitent une clé"
+
+#: cps/spa_strings.py
+msgid "The key could not be saved."
+msgstr "La clé n'a pas pu être enregistrée."
+
+#: cps/spa_strings.py
+msgid "Too many requests"
+msgstr "Trop de requêtes"
+
+#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profil enregistré."
 

@@ -71,7 +71,7 @@ class Google(Metadata):
         if status == 429:
             remedy = "Google Books quota exceeded (HTTP 429)."
             if not has_key:
-                remedy += " Set a Google Books API key in Configuration to get a separate quota."
+                remedy += " Add your own Google Books key under API keys to get a separate quota."
             return ProviderRefused("rate_limited", remedy)
         if status in (401, 403) or (has_key and status == 400 and Google._reports_invalid_key(response)):
             if has_key:

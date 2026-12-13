@@ -223,7 +223,7 @@ def test_comicvine_refusals_carry_their_status(monkeypatch, key, status, expecte
     with pytest.raises(ProviderRefused) as refused:
         provider.search("Batman")
     assert refused.value.status == expected
-    assert "Keys panel" in str(refused.value) if not key else "Check the ComicVine API key" in str(refused.value)
+    assert "API keys" in str(refused.value) if not key else "Check the ComicVine API key" in str(refused.value)
 
 
 def test_amazon_503_is_reported_as_blocked(monkeypatch):
@@ -427,3 +427,62 @@ def test_a_later_refusal_keeps_the_books_already_found():
 
     provider = types.SimpleNamespace(search=search, SUPPORTS_ISBN_QUERY=False, AUTHOR_IN_QUERY=True)
     assert [r.id for r in book_lookup.search(provider, "Dune", author="Frank Herbert")] == ["1"]
+
+
+def test_a_verification_page_from_google_scholar_is_a_refusal(monkeypatch):
+    """It arrives as a 200 without results, which read as "No match"."""
+    import httpx
+
+    from cps.metadata_provider import scholar
+    from cps.services.Metadata import ProviderRefused
+
+    page = "<title>Verifying...</title><p>Please wait while we verify your session.</p>"
+    monkeypatch.setattr(httpx.Client, "get", lambda *_a, **_k: httpx.Response(200, text=page))
+    monkeypatch.setattr("scholarly._navigator.time.sleep", lambda _seconds: None)
+    provider = scholar.google_scholar()
+    provider.active = True
+    with pytest.raises(ProviderRefused) as refused:
+        provider.search("dune")
+    assert refused.value.status == "blocked"
+
+    page = '<div id="gs_res_ccl"><div id="gs_res_ccl_mid"></div></div>did not match any articles'
+    assert provider.search("dune") == []
+
+
+def _douban(monkeypatch, book_status):
+    import requests
+
+    from cps.metadata_provider import douban
+
+    asked = []
+
+    def get(url, params=None, **_kwargs):
+        response = requests.Response()
+        response.url, response.status_code = url, 200
+        if params:
+            asked.append(params["q"])
+            response._content = b'<a class="nbg" onclick="moreurl(this,{sid: 42, })">x</a>'
+        else:
+            response.status_code = book_status
+            response._content = b'<span property="v:itemreviewed">Dune</span>'
+        return response
+
+    provider = douban.Douban()
+    provider.active = True
+    monkeypatch.setattr(provider, "session", types.SimpleNamespace(get=get))
+    return provider, asked
+
+
+def test_douban_is_asked_for_the_words_of_a_title(monkeypatch):
+    """Joined by "+", which requests encodes, no title of two words ever matched."""
+    provider, asked = _douban(monkeypatch, 200)
+    assert [book.title for book in provider.search("Dune Messiah")] == ["Dune"]
+    assert asked == ["Dune Messiah"]
+
+
+def test_douban_withholding_every_book_page_is_not_no_results(monkeypatch):
+    from cps.services.Metadata import ProviderRefused
+
+    provider, _asked = _douban(monkeypatch, 403)
+    with pytest.raises(ProviderRefused):
+        provider.search("Dune Messiah")

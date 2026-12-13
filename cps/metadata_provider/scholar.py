@@ -6,6 +6,7 @@
 # See CONTRIBUTORS for full list of authors.
 
 import itertools
+import re
 from typing import Dict, List, Optional
 from urllib.parse import quote, unquote
 
@@ -24,6 +25,8 @@ from cps import logger
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 
 log = logger.create()
+
+RESULT_LIST = re.compile(r"^gs_res_")
 
 
 def _new_scholarly():
@@ -58,8 +61,12 @@ class google_scholar(Metadata):
             scholarly = _new_scholarly()
             scholarly.set_timeout(20)
             scholarly.set_retries(2)
+            refused = ProviderRefused(
+                "blocked", "Google Scholar refused the search, as it often does for "
+                "automated lookups. Try again later, or turn this source off.")
             try:
-                for result in itertools.islice(scholarly.search_pubs(query), 10):
+                found = scholarly.search_pubs(query)
+                for result in itertools.islice(found, 10):
                     match = self._parse_search_result(
                         result=result, generic_cover="", locale=locale
                     )
@@ -69,9 +76,13 @@ class google_scholar(Metadata):
                 # What scholarly ends in after a captcha or repeated refusals.
                 log.warning(e)
                 if not val:
-                    raise ProviderRefused(
-                        "blocked", "Google Scholar refused the search, as it often does for "
-                        "automated lookups. Try again later, or turn this source off.") from None
+                    raise refused from None
+                return val
+            # "Verifying your request" arrives as an ordinary page. A search that
+            # really found nothing still has the (empty) list of results in it.
+            page = getattr(found, "_soup", None)
+            if not val and page is not None and not page.find(id=RESULT_LIST):
+                raise refused
         return val
 
     def _parse_search_result(

@@ -2,26 +2,26 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'wouter';
 import {
   ChevronLeft, Lock, Unlock, Upload as UploadIcon, Link2, RefreshCw, Check, X,
-  Image as ImageIcon, AlertTriangle, KeyRound, Smartphone, Loader2, Sparkles, Search as SearchIcon,
+  Image as ImageIcon, AlertTriangle, Smartphone, Loader2, Sparkles, Search as SearchIcon,
 } from 'lucide-react';
 import { useBook, useClearMyCover, useMe } from '../lib/queries';
 import { refreshBookCoverViews } from '../lib/bookCoverCache';
 import {
-  useCoverState, useCandidates, useProviderKeys, coverApi,
+  useCoverState, useCandidates, coverApi,
   EREADER_ASPECTS, EREADER_FILL_MODES,
-  type CoverCandidate, type ProviderStatus, type UrlValidation,
-  type EreaderOptions, type ProviderKey,
+  type CoverCandidate, type UrlValidation,
+  type EreaderOptions,
 } from '../lib/coverPicker';
 import { CoverDesignerPanel } from '../features/coverDesigner/DesignerPanel';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../components/Button';
-import { PasswordInput } from '../components/PasswordInput';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { ApiError, resourceUrl } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { useT } from '../lib/i18n';
 import { reviewHref } from '../lib/reviewQueue';
+import { ApiKeysPanel, SourceReport, SourceSummary } from '../components/MetadataSources';
 import styles from './CoverPicker.module.css';
 
 type Banner = { ok: boolean; text: string } | null;
@@ -211,7 +211,9 @@ export function CoverPicker({ id }: { id: string }) {
             <CoverDesignerPanel id={id} designer={state.designer} locked={locked} personal={personal}
                                 onApplied={onApplied} onError={onError} />
           )}
-          {canEditLibrary && <ApiKeysPanel />}
+          {canEditLibrary && (
+            <div className={styles.keysPanel}><ApiKeysPanel hint={t('Some sources need a key for better covers')} /></div>
+          )}
 
           <div className={styles.gridToolbar}>
             <h2 className={styles.gridTitle}>{t('Choose a cover')}</h2>
@@ -224,7 +226,10 @@ export function CoverPicker({ id }: { id: string }) {
                 <SearchIcon size={14} /> {t('Search')}
               </Button>
             </form>
-            <ProviderSummary providers={candidatesQ.data?.providers} loading={candidatesQ.isFetching} />
+            <span className={styles.provSummary}>
+              {candidatesQ.isFetching && !candidatesQ.data?.providers?.length ? t('Searching…')
+                : <SourceSummary providers={candidatesQ.data?.providers} />}
+            </span>
             <Button variant="ghost" size="sm" onClick={() => candidatesQ.refetch()} disabled={candidatesQ.isFetching}>
               <span className={candidatesQ.isFetching ? styles.spin : ''}><RefreshCw size={14} /></span> {t('Refresh')}
             </Button>
@@ -245,7 +250,9 @@ export function CoverPicker({ id }: { id: string }) {
             />
           )}
 
-          <ProviderDetail providers={candidatesQ.data?.providers} />
+          {!!candidatesQ.data?.providers?.length && (
+            <div className={styles.provPanel}><SourceReport providers={candidatesQ.data.providers} /></div>
+          )}
         </section>
       </div>
 
@@ -434,38 +441,6 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
 }
 
 // ============================================================================
-// Provider status
-// ============================================================================
-
-function ProviderSummary({ providers, loading }: { providers?: ProviderStatus[]; loading: boolean }) {
-  const t = useT();
-  if (loading && !providers?.length) return <span className={styles.provSummary}>{t('Searching…')}</span>;
-  if (!providers?.length) return <span className={styles.provSummary} />;
-  const ok = providers.filter((p) => p.status === 'ok').length;
-  const total = providers.length;
-  return <span className={styles.provSummary}>{t('{ok} of {total} sources answered', { ok, total })}</span>;
-}
-
-function ProviderDetail({ providers }: { providers?: ProviderStatus[] }) {
-  const t = useT();
-  if (!providers?.length) return null;
-  return (
-    <details className={styles.provPanel}>
-      <summary className={styles.provPanelSummary}>{t('Source details')}</summary>
-      <ul className={styles.provList}>
-        {providers.map((p) => (
-          <li key={p.id} className={styles.provRow}>
-            <span className={styles.provPill} data-status={p.status}>{p.status}</span>
-            <span className={styles.provName}>{p.name}</span>
-            <span className={styles.provCount}>{p.count ? t('{n} found', { n: p.count }) : (p.message || '—')}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
-// ============================================================================
 // "Add your own" — URL + upload tabs
 // ============================================================================
 
@@ -613,58 +588,6 @@ function UploadTab({ id, locked, personal, onApplied, onError }: {
       </Button>
       {locked && <p className={styles.lockedHint}>{t('Unlock the cover above to apply a new one.')}</p>}
     </div>
-  );
-}
-
-// ============================================================================
-// API keys (admin)
-// ============================================================================
-
-function ApiKeysPanel() {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const keysQ = useProviderKeys(open);
-  return (
-    <details className={styles.panel} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className={styles.panelSummary}>
-        <KeyRound size={15} /> {t('API keys')}
-        <span className={styles.panelHint}>{t('Some sources need a key for better covers')}</span>
-      </summary>
-      <div className={styles.panelBody}>
-        {keysQ.isLoading ? <div className={styles.feedbackMuted}>{t('Loading…')}</div>
-          : !keysQ.data?.length ? <div className={styles.feedbackMuted}>{t('No sources need a key.')}</div>
-          : <ul className={styles.keysList}>{keysQ.data.map((k) => <KeyRow key={k.id} k={k} />)}</ul>}
-      </div>
-    </details>
-  );
-}
-
-function KeyRow({ k }: { k: ProviderKey }) {
-  const t = useT();
-  const [val, setVal] = useState('');
-  const [configured, setConfigured] = useState(k.configured);
-  const [saving, setSaving] = useState(false);
-  const save = async () => {
-    setSaving(true);
-    try { const r = await coverApi.saveKey(k.id, val); setConfigured(r.configured); setVal(''); }
-    catch { /* surfaced inline below via title */ }
-    finally { setSaving(false); }
-  };
-  return (
-    <li className={styles.keyRow}>
-      <span className={styles.keyName}>{k.name}</span>
-      <span className={configured ? styles.keyOn : styles.keyOff}>
-        {configured ? t('Configured') : t('Not configured')}
-      </span>
-      {k.can_edit && (
-        <>
-          <PasswordInput wrapClassName={styles.keyWrap} className={styles.keyInput} value={val} placeholder="••••••"
-                 aria-label={t('{name} API key', { name: k.name })}
-                 onChange={(e) => setVal(e.target.value)} />
-          <Button size="sm" variant="ghost" onClick={save} disabled={saving || !val}>{t('Save')}</Button>
-        </>
-      )}
-    </li>
   );
 }
 

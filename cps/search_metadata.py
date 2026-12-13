@@ -369,29 +369,7 @@ def _classify_empty_provider(provider) -> tuple:
         token = config.resolved_hardcover_token()
         if not token:
             return ("missing_key",
-                    "Set a Hardcover API key in Admin → Configuration → "
-                    "Feature Configuration to enable this source.")
-    if pid == "google":
-        # Google returns [] both for no-results and for 429. We can't tell
-        # from the wire, but if the user has no key configured then a 429 is
-        # the dominant cause on shared IPs.
-        if not getattr(config, "config_google_books_api_key", None):
-            return ("empty",
-                    "No matches. If this happens consistently, Google Books "
-                    "may be rate-limiting your IP — set a Google Books API key "
-                    "in Configuration to lift the quota.")
-    if pid == "comicvine":
-        # Same shape as Google: ComicVine works without a key, on one shared
-        # key that every install sends, so a consistently-empty ComicVine is
-        # usually that shared quota rather than a genuine no-match. Resolve
-        # like the provider does so an env/file key suppresses the hint —
-        # fork #1242.
-        if not config.resolved_comicvine_api_key():
-            return ("empty",
-                    "No matches. If this happens consistently, ComicVine may "
-                    "be rate-limiting the shared key every install uses — add "
-                    "your own free ComicVine key in the 🔑 Keys panel to get a "
-                    "separate quota.")
+                    "Add a free Hardcover key under API keys to use this source.")
     return ("empty", "No results for this query")
 
 

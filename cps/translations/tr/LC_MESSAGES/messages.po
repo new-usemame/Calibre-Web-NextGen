@@ -2842,9 +2842,29 @@ msgid ""
 "a separate format opt-in."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Files Jane Austen under J instead of A. Applies when a book is added or "
+"edited, and moves that author's other books too."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Ignore sort names in imported files"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"New books always use this library's sorting, even if the file has its own "
+"sort title or author."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sort authors by name as written"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -15882,6 +15902,10 @@ msgstr ""
 msgid ""
 "Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
 "\"A\", \"An\")."
+msgstr ""
+
+#: cps/templates/config_view_edit.html
+msgid "Leave empty to sort titles as written."
 msgstr ""
 
 #: cps/templates/config_view_edit.html

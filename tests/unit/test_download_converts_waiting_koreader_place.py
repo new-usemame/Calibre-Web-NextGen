@@ -370,3 +370,149 @@ def test_a_later_kobo_report_with_the_same_clock_cannot_borrow_the_koreader_span
     _download(monkeypatch, sw)
 
     assert _shared_bookmark(sw).location_value is None
+
+
+# KOReader's built-in sync and other KOSync apps send no CWNG device header.
+APP = dict(identified=False, raw_id="stock-koreader", name="KOReader")
+
+
+def test_a_headerless_place_shared_before_the_kepub_existed_reaches_the_kobo_exactly(
+        monkeypatch, no_kepub):
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40, **APP)
+    before = _shared_bookmark(sw)
+    assert before.location_value is None
+    clocks = before.last_modified, before.server_modified_at
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.last_modified, after.server_modified_at) == clocks
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_a_headerless_place_follows_a_remade_kepub(monkeypatch, no_kepub):
+    """The span was exact for the old KEPUB; the Kobo then downloads a new one."""
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.convert_on_download()
+    sw.push(late["xpointer"], 40, **APP)
+    old = _shared_bookmark(sw).span_kepub_identity
+    assert old is not None
+
+    stamp = after_now(-10).replace(tzinfo=timezone.utc).timestamp()
+    os.utime(sw.kepub, (stamp, stamp))
+    sw.settle(sw.checked)
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).span_kepub_identity != old
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_a_headerless_report_behind_the_kobo_is_not_converted(monkeypatch, no_kepub):
+    """Forward-only: the Kobo is at 60%, so an app at 40% is not the shared place."""
+    sw = no_kepub
+    rows = span_rows()
+    sw.put(sw.checked, rows[100]["source"], rows[100]["span"], 60, after_now())
+    own = _shared_bookmark(sw).location_value
+    sw.push(rows[300]["xpointer"], 40, **APP)
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.progress_percent, after.location_value) == (60, own)
+
+
+def test_a_kobo_span_at_the_headerless_percentage_is_not_replaced(monkeypatch, no_kepub):
+    sw = no_kepub
+    rows = span_rows()
+    sw.push(rows[300]["xpointer"], 40, **APP)
+    sw.put(sw.checked, rows[100]["source"], rows[100]["span"], 40, after_now())
+    own = _shared_bookmark(sw).location_value
+    assert own == rows[100]["span"]
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).location_value == own
+
+
+@pytest.mark.parametrize("first", ["headerless", "plugin", "kobo"])
+def test_another_report_at_the_same_percentage_does_not_lend_its_paragraph(
+        monkeypatch, no_kepub, first):
+    """A bookmark keeps its first report at a percentage; the KOSync row takes
+    the last one. Only the report that wrote the bookmark may be converted."""
+    sw = no_kepub
+    rows = span_rows()
+    if first == "kobo":
+        sw.put(sw.checked, None, None, 40, after_now(-60))
+    else:
+        sw.push(rows[5]["xpointer"], 40, **(APP if first == "headerless" else {}))
+    before = _shared_bookmark(sw)
+    clocks = before.last_modified, before.server_modified_at
+    sw.push(rows[300]["xpointer"], 40, **dict(APP, raw_id="another-app"))
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    after = _shared_bookmark(sw)
+    assert (after.progress_percent, after.location_value) == (40, None)
+    assert (after.last_modified, after.server_modified_at) == clocks
+
+
+def test_a_plugin_report_made_while_sharing_was_off_is_not_taken_for_an_app(
+        monkeypatch, no_kepub):
+    sw = no_kepub
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "0")
+    sw.push(span_rows()[300]["xpointer"], 40)
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "1")
+    sw.share(sw.koreader_device, False)
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert _shared_bookmark(sw).location_value is None
+
+
+def test_a_plugin_report_with_a_wrong_clock_is_still_converted(monkeypatch, no_kepub):
+    """A clock far ahead is ignored, so the report has only its receipt."""
+    sw = no_kepub
+    late = span_rows()[300]
+    sw.push(late["xpointer"], 40, client_at=after_now(600))
+    sw.settle(sw.checked)
+
+    sw.convert_on_download()
+    _download(monkeypatch, sw)
+
+    assert sw.synced_location(sw.checked) == span_location(late["source"], late["span"])
+
+
+def test_a_kobo_report_during_a_headerless_save_cannot_undo_it(monkeypatch, no_kepub):
+    """The app's report and its mirror onto the bookmark are two commits. A
+    Kobo that reports between them, then repeats that place before it has seen
+    the app's, has not moved (#2783)."""
+    import importlib
+    kosync = importlib.import_module("cps.progress_syncing.protocols.kosync")
+    sw = no_kepub
+    rows = span_rows()
+    journal = kosync._journal_koreader_report
+
+    def journal_then_kobo(*args, **kwargs):
+        journal(*args, **kwargs)
+        sw.put(sw.checked, rows[5]["source"], rows[5]["span"], 10, after_now(-60))
+    monkeypatch.setattr(kosync, "_journal_koreader_report", journal_then_kobo)
+    sw.push(rows[300]["xpointer"], 40, **APP)
+    assert _shared_bookmark(sw).progress_percent == 40
+
+    sw.put(sw.checked, rows[5]["source"], rows[5]["span"], 10, after_now(5))
+
+    assert _shared_bookmark(sw).progress_percent == 40
+    assert sw.pull(**{k: v for k, v in APP.items() if k != "identified"})[0] == 40

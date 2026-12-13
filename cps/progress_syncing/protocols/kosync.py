@@ -926,6 +926,7 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
             location_value=(location or {}).get("Value"),
             location_supplied=location is not None,
             converted_span_identity=identity if location is not None else None,
+            received_at=report_received_at if unidentified_place else None,
             clock_accepts=False,
             session=ub.session,
         )
@@ -2880,6 +2881,7 @@ def update_progress():
                         user, book_id, percentage_float,
                         source_document=journal_document if unidentified_place else None,
                         source_progress=journal_progress if unidentified_place else None,
+                        report_received_at=received_at,
                         unidentified_place=unidentified_place)
                     if bookmark_outcome is not None and bookmark_outcome.percentage is not None:
                         resolved_percentage = bookmark_outcome.percentage

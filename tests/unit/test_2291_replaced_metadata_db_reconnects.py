@@ -21,12 +21,14 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from types import SimpleNamespace
 
 import pytest
 
-from cps import db
+from cps import catalog_files, db
+from cps.services import catalog_search_worker
+from cps.sqlite_utils import copy_sqlite_database
 
 SCHEMA = """
 CREATE TABLE books (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT 'Unknown',
@@ -41,9 +43,9 @@ CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, data
 
 _CLASS_STATE = ("_init", "engine", "config", "session_factory", "_desktop_compat",
                 "book_metadata_edits_available",
-                "_metadata_db_path", "_metadata_db_identity", "_metadata_db_content",
+                "_metadata_db_path", "_guarded_catalog_file", "_metadata_db_identity", "_metadata_db_content",
                 "_replacement_checked_at", "_replacement_candidate", "_catalog_handle",
-                "_catalog_data_version")
+                "_catalog_data_version", "_checkpointed_changes")
 
 
 def _write_library(path, titles):
@@ -95,9 +97,15 @@ def _custom_columns_kept():
 
 
 @pytest.fixture
-def library(tmp_path, monkeypatch):
+def library(tmp_path, monkeypatch, request):
     monkeypatch.delenv("DESKTOP_COMPAT_MODE", raising=False)
     monkeypatch.delenv("NETWORK_SHARE_MODE", raising=False)
+    if getattr(request, "param", False):
+        if not catalog_files.catalog_open_watch_supported():
+            pytest.skip("catalog attachment verification needs local Linux file watches")
+        monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+    else:
+        monkeypatch.delenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", raising=False)
     saved = {name: getattr(db.CalibreDB, name) for name in _CLASS_STATE}
     lib = tmp_path / "library"
     lib.mkdir()
@@ -115,6 +123,42 @@ def library(tmp_path, monkeypatch):
         db.CalibreDB.engine.dispose()
     for name, value in saved.items():
         setattr(db.CalibreDB, name, value)
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_edits_follow_a_catalog_republished_on_a_network_mount(library, monkeypatch, tmp_path):
+    """With the search worker enabled, edits must reach the published catalog."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    staging = os.path.join(folder, ".metadata.db.partial")
+    original = tmp_path / "original.db"
+    share = tmp_path / "share"
+    share.mkdir()
+    published = share / "metadata.db"
+    monkeypatch.setattr(catalog_files, "read_mounts",
+                        lambda: [("/", "ext4", "rw"), (str(share), "nfs4", "rw")])
+
+    edits = (
+        (original, "Original title"),
+        (share / "first.db", "First network title"),
+        (published, "Published title"),
+    )
+    for destination, title in edits:
+        _write_library(destination, [title])
+        past = time.time() - 60
+        os.utime(destination, (past, past))
+        os.symlink(destination, staging)
+        os.replace(staging, live)
+
+        assert _next_request(cdb, app_db) is True
+        assert _titles(cdb) == [title]
+
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Edited title'"))
+    cdb.session.commit()
+
+    with sqlite3.connect(original) as old, sqlite3.connect(published) as current:
+        assert old.execute("SELECT title FROM books").fetchone() == ("Original title",)
+        assert current.execute("SELECT title FROM books").fetchone() == ("Edited title",)
 
 
 def test_a_synced_library_is_visible_on_the_next_request(library):
@@ -189,6 +233,214 @@ def test_the_same_file_under_a_new_inode_number_does_not_reconnect(library):
 
     assert _next_request(cdb, app_db) is False
     assert db.CalibreDB.engine is engine
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_worker_follows_each_published_catalog_and_keeps_saved_edits(library):
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Saved title'"))
+    cdb.session.commit()
+    source = cdb.session.connection().info["catalog_attachments"]["calibre"]
+    assert os.path.getsize(live + "-wal") > 0
+
+    # The saved edit is still in the WAL when another library takes the name.
+    parked = os.path.join(folder, "original.db")
+    os.rename(live, parked)
+    _sync_over(folder, ["Unrelated replacement"])
+    with pytest.raises(catalog_files.CatalogOpenChanged):
+        source.check()
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Unrelated replacement"]
+
+    os.replace(parked, live)
+    past = time.time() - 60
+    os.utime(live, (past, past))
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Saved title"]
+    source.check()
+    staged = os.path.join(folder, "ready.db")
+    copy_sqlite_database(live, staged)
+    os.utime(staged, (past, past))
+    link = os.path.join(folder, "ready.link")
+    os.symlink(staged, link)
+    os.replace(link, live)
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Saved title"]
+    adopted = cdb.session.connection().info["catalog_attachments"]["calibre"]
+    assert adopted.identity != source.identity
+    adopted.check()
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_worker_keeps_the_current_library_until_the_new_one_opens(library):
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    original_engine = cdb.engine
+    with open(live + ".partial", "wb") as half_copied:
+        half_copied.write(b"SQLite format 3\0" + b"\0" * 4096)
+    past = time.time() - 60
+    os.utime(live + ".partial", (past, past))
+    os.replace(live + ".partial", live)
+
+    assert _next_request(cdb, app_db) is False
+    assert cdb.engine is original_engine
+    assert _titles(cdb) == ["Existing Book"]
+
+    _sync_over(folder, ["Synced Book"])
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Synced Book"]
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_worker_retries_a_catalog_whose_path_moved_while_opening(library, monkeypatch):
+    folder, app_db, cdb = library
+    _sync_over(folder, ["Saved title"])
+
+    def fail_open(*args, **kwargs):
+        raise catalog_files.CatalogOpenChanged("path changed before SQLite opened")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db, "_attach_search_catalog", fail_open)
+        db.CalibreDB._replacement_checked_at = None
+        db.CalibreDB.reconnect_if_metadata_db_replaced(app_db)
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Saved title"]
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+@pytest.mark.parametrize("searching", [False, True])
+def test_worker_switch_leaves_the_new_library_locked_against_other_programs(library, searching, monkeypatch):
+    """Two open libraries share metadata.db-shm; closing the old one second drops
+    the new one's locks, and the next program to close deletes the live WAL."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old edit'"))
+    cdb.session.commit()
+    assert _next_request(cdb, app_db) is False  # empties the WAL
+    attachments = cdb.session.connection().info["catalog_attachments"]
+    cdb.session.rollback()
+    # This search never ends by itself, so the switch has to wait for it.
+    monkeypatch.setattr(catalog_files, "_STOP_SECONDS", 0.1)
+    search = catalog_search_worker._reader(catalog_search_worker._CatalogSource(attachments))
+    with search if searching else nullcontext():
+        _sync_over(folder, ["Synced Book"])
+        assert _next_request(cdb, app_db) is not searching
+    assert _next_request(cdb, app_db) is searching
+    cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Server edit'"))
+    cdb.session.commit()
+
+    shm = os.stat(live + "-shm").st_ino
+    with open("/proc/locks") as locks:
+        assert any(f":{shm} " in line for line in locks)
+    add_book = "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); " \
+               "c.execute(\"INSERT INTO books(title) VALUES ('Other program')\"); c.commit(); c.close()"
+    subprocess.run([sys.executable, "-c", add_book, live], check=True)
+    cdb.session.rollback()
+    assert _titles(cdb) == ["Other program", "Server edit"]
+
+
+@contextmanager
+def _broad_search(cdb):
+    """A search busy in its native thread, for far longer than the test runs."""
+    import gevent
+    from gevent.threadpool import ThreadPool
+    source = catalog_search_worker._CatalogSource(cdb.session.connection().info["catalog_attachments"])
+    cdb.session.rollback()
+
+    def read():
+        with catalog_search_worker._reader(source) as conn:
+            conn.exec_driver_sql("SELECT title FROM calibre.books").all()
+            conn.exec_driver_sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n"
+                                 " WHERE i < 300000000) SELECT count(*) FROM n").scalar_one()
+
+    pool = ThreadPool(1)
+    job = pool.spawn(read)
+    while not any(reader.handle and reader.handle.in_transaction for reader in catalog_files.open_readers):
+        gevent.sleep(0.005)
+    gevent.sleep(0.05)
+    try:
+        yield
+        with pytest.raises(catalog_search_worker.SearchBusy):
+            job.get(timeout=5)
+    finally:
+        pool.kill()
+
+
+def _in_another_program(live, statement):
+    code = "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); " \
+           "print([r[0] for r in c.execute(sys.argv[2])]); c.commit(); c.close()"
+    return subprocess.run([sys.executable, "-c", code, live, statement],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_an_edit_during_a_search_does_not_reach_a_library_synced_after_it(library):
+    """A search keeps the edit in metadata.db-wal. Another program that opens the
+    synced library then reads the old pages, and its own edit makes them permanent."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    with _broad_search(cdb):
+        cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old edit'"))
+        cdb.session.commit()
+        assert cdb._empty_catalog_wal() is True  # when the edit's request ends
+        _sync_over(folder, ["Synced Book"])
+        _in_another_program(live, "INSERT INTO books(title) VALUES ('Imported Book')")
+    past = time.time() - 60
+    os.utime(live, (past, past))
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Imported Book", "Synced Book"]
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+@pytest.mark.parametrize("close", ["next request", "manual reconnect", "shutdown"])
+@pytest.mark.parametrize("editor", ["background task", "another program"])
+def test_a_search_does_not_keep_an_old_edit_past_a_closed_library(library, editor, close):
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    assert _next_request(cdb, app_db) is False  # empties what opening the library wrote
+    with _broad_search(cdb):
+        # Neither editor has a request of ours to empty the WAL after it.
+        if editor == "background task":
+            cdb.session.execute(db.text("UPDATE calibre.books SET title = 'Old edit'"))
+            cdb.session.commit()
+        else:
+            _in_another_program(live, "UPDATE books SET title = 'Old edit' RETURNING title")
+        assert os.path.getsize(live + "-wal") > 0
+        _sync_over(folder, ["Synced Book"])
+        if close == "next request":
+            assert _next_request(cdb, app_db) is True
+        elif close == "manual reconnect":
+            cdb.reconnect_db(cdb.config, app_db)
+        else:
+            db.CalibreDB.dispose()
+    assert _in_another_program(live, "SELECT title FROM books") == "['Synced Book']"
+
+
+@pytest.mark.parametrize("library", [True], indirect=True)
+def test_worker_opens_a_library_with_a_finished_journal_beside_it(library):
+    """journal_mode=PERSIST keeps metadata.db-journal and only zeroes its header."""
+    folder, app_db, cdb = library
+    live = os.path.join(folder, "metadata.db")
+    _sync_over(folder, ["Synced Book"])
+    with closing(sqlite3.connect(live)) as other:
+        other.execute("PRAGMA journal_mode=PERSIST")
+        other.execute("UPDATE books SET title = 'Saved Book'")
+        other.commit()
+    past = time.time() - 60
+    os.utime(live, (past, past))
+    assert os.path.getsize(live + "-journal") > 0
+    assert _next_request(cdb, app_db) is True
+    assert _titles(cdb) == ["Saved Book"]
+
+
+def test_worker_declines_network_mounts_with_network_share_mode_off(library, monkeypatch):
+    folder, app_db, cdb = library
+    monkeypatch.setenv("CWNG_EXPERIMENTAL_SEARCH_WORKER", "1")
+    monkeypatch.setattr(catalog_files, "read_mounts", lambda: [("/", "ext4", "rw"), (folder, "nfs4", "rw")])
+    cdb.setup_db(folder, app_db)
+    assert _titles(cdb) == ["Existing Book"]
+    assert "catalog_attachments" not in cdb.session.connection().info
 
 
 def test_a_sync_behind_a_linked_metadata_db_is_not_overwritten_either(library, tmp_path):

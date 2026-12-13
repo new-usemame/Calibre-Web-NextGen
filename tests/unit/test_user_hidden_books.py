@@ -156,29 +156,8 @@ class TestCommonFiltersHiddenBranch:
         mock_user.allowed_column_value = ''
         mock_user.denied_column_value = ''
 
-        with patch("cps.db.current_user", mock_user), \
-                patch("cps.db.ub", MagicMock(
-                    session=in_memory_session,
-                    UserHiddenBook=UserHiddenBook,
-                    ArchivedBook=MagicMock(),
-                )):
-            # ub.session.query returns SQLAlchemy results for
-            # UserHiddenBook (real session) and a stub for ArchivedBook
-            # (no rows, returns []).
-            real_session = in_memory_session
-            mock_session = MagicMock()
-            archived_query = MagicMock()
-            archived_query.filter.return_value.filter.return_value.all.return_value = []
-
-            def _query(model):
-                if model is UserHiddenBook:
-                    return real_session.query(model)
-                return archived_query
-            mock_session.query.side_effect = _query
-
-            with patch("cps.db.ub.session", mock_session):
-                # Bypass full CalibreDB init; call as bound method.
-                filter_expr = cps_db.CalibreDB.common_filters(cdb)
+        with patch("cps.db.current_user", mock_user), patch("cps.db.ub.session", in_memory_session):
+            filter_expr = cps_db.CalibreDB.common_filters(cdb)
 
         # The filter expression is a SQLAlchemy AND clause. The presence
         # of the hidden book ids in the .compile()d SQL is what we pin.

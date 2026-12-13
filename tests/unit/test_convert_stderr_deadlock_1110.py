@@ -175,10 +175,10 @@ class TestOpfProbeErrorReporting(unittest.TestCase):
 
         target = None
         for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef) and node.name == '_convert_calibre':
+            if isinstance(node, ast.FunctionDef) and node.name == '_run_calibre':
                 target = node
                 break
-        self.assertIsNotNone(target, '_convert_calibre not found')
+        self.assertIsNotNone(target, '_run_calibre not found')
 
         for node in ast.walk(target):
             if not isinstance(node, ast.Call):

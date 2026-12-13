@@ -14287,6 +14287,10 @@ msgid "Calibre failed with error: %(error)s"
 msgstr "Calibre mislukt met foutmelding: %(error)s"
 
 #: cps/tasks/convert.py
+msgid "This PDF is a scan without text, and its page images are too large to convert."
+msgstr "Deze pdf is een scan zonder tekst en de paginabeelden zijn te groot om te converteren."
+
+#: cps/tasks/convert.py
 #, python-format
 msgid "Ebook-converter failed: %(error)s"
 msgstr "E-boek-conversie mislukt: %(error)s"

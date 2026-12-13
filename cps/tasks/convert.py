@@ -35,6 +35,7 @@ from cps.services.kepub_package_normalizer import (
 from cps.tasks.mail import TaskEmail
 from cps import gdriveutils, helper
 from cps.constants import SUPPORTED_CALIBRE_BINARIES
+from cps.services import pdf_scan
 from cps.string_helper import strip_whitespaces
 
 log = logger.create()
@@ -404,6 +405,23 @@ class TaskConvert(CalibreTask):
         return check, None
 
     def _convert_calibre(self, file_path, format_old_ext, format_new_ext, has_cover):
+        source = file_path + format_old_ext
+        if format_old_ext.lower() != '.pdf':
+            return self._run_calibre(source, file_path, format_new_ext, has_cover)
+        text_copy = os.path.join(get_temp_dir(), "text_" + str(uuid4()) + ".pdf")
+        try:
+            verdict = pdf_scan.check(source, text_copy)
+            if verdict == pdf_scan.NO_TEXT:
+                return 1, N_("This PDF is a scan without text, and its page images are too large to convert.")
+            if verdict == pdf_scan.TEXT_ONLY:
+                log.info("Book %s is a scan with very large page images, converting only its text", self.book_id)
+                source = text_copy
+            return self._run_calibre(source, file_path, format_new_ext, has_cover)
+        finally:
+            if os.path.exists(text_copy):
+                os.remove(text_copy)
+
+    def _run_calibre(self, source, file_path, format_new_ext, has_cover):
         path_tmp_opf = None
         try:
             # path_tmp_opf = self._embed_metadata()
@@ -443,7 +461,7 @@ class TaskConvert(CalibreTask):
                     return check, error_message
             quotes = [1, 2]
             quotes_index = 3
-            command = [config.config_converterpath, (file_path + format_old_ext),
+            command = [config.config_converterpath, source,
                        (file_path + format_new_ext)]
             if config.config_embed_metadata:
                 quotes.append(4)

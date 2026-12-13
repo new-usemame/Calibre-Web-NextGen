@@ -3964,7 +3964,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
         # The device is about to replace its local copy; remember that so the
         # annotation GET that follows is answered from CWNG's own rows.
         try:
-            from flask import g, request
+            from flask import g
             from .services.kobo_post_download_restore import (
                 DOWNLOAD_DEVICE_PARAM, record_download, completed_download_body,
                 tagged_download_device,
@@ -4008,8 +4008,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
         # CWA Stats Logging
         try:
             import json
-            from flask import request
-            
+
             # Detect source of download
             source = request.args.get('from', 'direct')
             referer = request.headers.get('Referer', '')
@@ -4050,7 +4049,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
             cover_user_id = int(current_user.id)
     except (AttributeError, TypeError, ValueError):
         pass
-    from flask import current_app, request
+    from flask import current_app
     eligible_transfer = (download_proof and request.method == "GET" and "Range" not in request.headers
                          # Only gevent writes each chunk before iterating the next one.
                          and request.environ.get("SERVER_SOFTWARE", "").startswith("gevent/"))

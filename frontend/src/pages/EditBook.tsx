@@ -117,7 +117,11 @@ const APPLY_FIELDS: { key: ApplyKey; label: string; has: (r: MetaResult) => bool
   { key: 'cover', label: 'Cover', has: (r) => !!r.cover, preview: () => '' },
 ];
 
-function stripTags(s: string) { return s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
+function stripTags(s: string) {
+  // Parsing the tagless text decodes entities ("&amp;"); nothing in it can run.
+  const text = new DOMParser().parseFromString(s.replace(/<[^>]*>/g, ' '), 'text/html').documentElement.textContent || '';
+  return text.replace(/\s+/g, ' ').trim();
+}
 
 export function EditBook({ id }: { id: string }) {
   const t = useT();

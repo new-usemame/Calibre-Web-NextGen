@@ -10,6 +10,7 @@ import importlib
 import inspect
 import json
 import os
+import re
 import sys
 
 import requests
@@ -24,6 +25,7 @@ from cps.services.isbn import normalize as normalize_isbn
 from cps.services.Metadata import Metadata, ProviderRefused
 from cps.services.cover_picker import format_provider_summary
 from cps.services.cover_booster import boost_covers
+from .clean_html import clean_string
 from . import config, constants, logger, ub, web_server
 from .usermanagement import user_login_required
 from .metadata_constants import metadata_provider_enabled, ORDER_OPT_IN_METADATA_PROVIDERS
@@ -333,8 +335,23 @@ def metadata_change_active_provider(prov_name):
                 data = []
         if not data:
             return make_response(jsonify([]))
-        return make_response(jsonify([asdict(x) for x in data if x]))
+        return make_response(jsonify([_result_for_browser(x) for x in data if x]))
     return ""
+
+
+def _result_for_browser(record) -> dict:
+    """A provider's record as JSON, safe to show in either editor.
+
+    Sources such as Open Library can be edited by anyone. A description may hold
+    HTML, so it goes through the filter a saved description does, and a link
+    that isn't a web address is dropped.
+    """
+    result = asdict(record)
+    if result.get("description"):
+        result["description"] = clean_string(str(result["description"]))
+    if not re.match(r"https?://", str(result.get("url") or ""), re.IGNORECASE):
+        result["url"] = ""
+    return result
 
 
 def _classify_empty_provider(provider) -> tuple:
@@ -544,7 +561,7 @@ def metadata_search():
         provider_results = result.value or []
         for record in provider_results:
             if record:
-                results.append(asdict(record))
+                results.append(_result_for_browser(record))
                 if isbn and book_lookup.closeness(record, title, author, isbn) == book_lookup.EXACT_EDITION:
                     exact_editions.add(id(results[-1]))
         count = len(provider_results)

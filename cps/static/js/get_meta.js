@@ -216,7 +216,7 @@ $(function () {
       '" required="required" placeholder="' +
       _("Identifier Type") +
       '" value="' +
-      name +
+      _.escape(name) +
       '"></td>';
     line +=
       '<td><input type="text" class="form-control identifier-val" name="identifier-val-' +
@@ -224,7 +224,7 @@ $(function () {
       '" required="required" placeholder="' +
       _("Identifier Value") +
       '" value="' +
-      value +
+      _.escape(value) +
       '"></td>';
     line +=
       '<td><button type="button" class="btn btn-default identifier-remove">' +

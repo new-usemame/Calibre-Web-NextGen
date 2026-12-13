@@ -4546,6 +4546,85 @@ msgid "Profile"
 msgstr "Profil"
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr "Ajouter à la bibliothèque d’un utilisateur"
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr "Ajouter à cette bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr "Livres que ce compte peut avoir mais n’a pas. Sélectionnez ceux à ajouter."
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr "Dans cette bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr "Retirer de cette bibliothèque"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove {n} selected book(s) from {name}'s library? They also leave {name}'s regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the next sync. Highlights, notes, bookmarks, and reading progress are kept, and nothing is deleted from the global library."
+msgstr "Retirer {n} livre(s) sélectionné(s) de la bibliothèque de {name} ? Ils quittent aussi les étagères ordinaires de {name} et, avec la synchronisation intégrée de Kobo, les appareils Kobo de {name} à la prochaine synchronisation. Les surlignages, notes, signets et la progression de lecture sont conservés, et rien n’est supprimé de la bibliothèque globale."
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr "Les livres choisis pour ce compte. Sélectionnez ceux à retirer."
+
+#: cps/spa_strings.py
+msgid "The last book cannot be removed unless this user can browse the global library."
+msgstr "Le dernier livre ne peut être retiré que si cet utilisateur peut parcourir la bibliothèque globale."
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr "Cette bibliothèque contient déjà tous les livres que ce compte peut avoir."
+
+#: cps/spa_strings.py
+msgid "This user's restrictions hide this book, or they hid or archived it themselves."
+msgstr "Les restrictions de cet utilisateur masquent ce livre, ou il l’a lui-même masqué ou archivé."
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr "Titre, auteur, série, étiquette ou identifiant"
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr "Voir et modifier cette bibliothèque"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr "Voir et modifier la bibliothèque de {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr "Bibliothèque de {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr "{n} livre(s) ajouté(s) à la bibliothèque de {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr "{n} livre(s) retiré(s) de la bibliothèque de {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr "{succeeded} livre(s) ajouté(s) à la bibliothèque de {name} ; {failed} échec(s)."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr "{succeeded} livre(s) retiré(s) de la bibliothèque de {name} ; {failed} échec(s)."
+
+#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profil enregistré."
 

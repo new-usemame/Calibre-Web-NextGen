@@ -10,10 +10,16 @@ import styles from '../pages/Catalog.module.css';
 
 /** Multi-select for a page of book cards: the mode, the chosen ids, and
  *  "select all", which asks the server for every id behind the current view. */
-export function useBookSelection(books: readonly Book[], loadAllIds: () => Promise<number[]>) {
+export function useBookSelection(
+  books: readonly Book[],
+  loadAllIds: () => Promise<number[]>,
+  /** For a page that is only there to choose books: there is no mode to leave. */
+  always = false,
+) {
   const t = useT();
   const announce = useAnnouncer();
-  const [selecting, setSelecting] = useState(false);
+  const [mode, setSelecting] = useState(false);
+  const selecting = always || mode;
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [loadingAll, setLoadingAll] = useState(false);
@@ -56,7 +62,7 @@ export function useBookSelection(books: readonly Book[], loadAllIds: () => Promi
   };
 
   return {
-    selecting, selected, setSelected, busy, setBusy, loadingAll, error, toggle, clear, setMode, selectAll,
+    always, selecting, selected, setSelected, busy, setBusy, loadingAll, error, toggle, clear, setMode, selectAll,
     active: selecting && selected.size > 0,
     locked: busy || loadingAll,
   };
@@ -72,11 +78,11 @@ export function SelectControls({ selection, total, disabled = false }: {
   const { selecting, busy, loadingAll, locked } = selection;
   return (
     <>
-      <button type="button" className={selecting ? styles.selectBtnActive : styles.selectBtn}
+      {!selection.always && <button type="button" className={selecting ? styles.selectBtnActive : styles.selectBtn}
         aria-pressed={selecting} disabled={busy} title={t('Select multiple')}
         onClick={() => selection.setMode(!selecting)}>
         <ListChecks size={16} aria-hidden="true" focusable={false} /> {selecting ? t('Done') : t('Select')}
-      </button>
+      </button>}
       {selecting && (
         <button type="button" className={styles.selectAllBtn} aria-busy={loadingAll}
           disabled={disabled || locked || total === 0} onClick={() => { void selection.selectAll(); }}>

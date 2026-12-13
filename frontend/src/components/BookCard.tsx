@@ -43,6 +43,8 @@ interface BookCardProps {
    *  off would keep tabbing through two invisible controls per card. Both
    *  actions remain on the book's own page, which the cover already links to. */
   hideActions?: boolean;
+  /** Leave out dragging to a shelf, where the page is about someone else's books. */
+  hideShelfDrag?: boolean;
   /** Hide the compact Reading / Read status badges while leaving book state,
    * filters, progress and ordinary metadata tags untouched. */
   hideReadingTags?: boolean;
@@ -101,6 +103,7 @@ function BookCardInner({
   showSeriesIndex = false,
   quickEdit = false,
   hideActions = false,
+  hideShelfDrag = false,
   hideReadingTags = false,
   hideShelfTags = false,
   excludeShelfId,
@@ -115,7 +118,7 @@ function BookCardInner({
   const { locale } = useI18n();
   const shelfDrag = useShelfDrag();
   // A shelf only takes books from the user's own library.
-  const shelfDraggable = !!shelfDrag?.available && membership !== 'unowned';
+  const shelfDraggable = !hideShelfDrag && !!shelfDrag?.available && membership !== 'unowned';
   const authorStr = formatAuthors(book.authors);
   const seriesIndexLabel = showSeriesIndex ? formatSeriesIndex(book.series_index) : null;
   const readTarget = getPrimaryReadTarget(book.id, book.formats, canRead);

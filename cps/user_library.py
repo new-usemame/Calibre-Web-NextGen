@@ -654,7 +654,7 @@ def add_book(user, book_id, *, app_session=None, cdb=None,
     return bool(book)
 
 
-def admin_add_book(user, book_id, *, app_session=None, cdb=None):
+def admin_add_book(user, book_id, *, app_session=None, cdb=None, return_result=False):
     """Admin-managed addition for a target that cannot browse the archive.
 
     The administrator supplies the book, but the target user's ordinary
@@ -662,11 +662,11 @@ def admin_add_book(user, book_id, *, app_session=None, cdb=None):
     global book for that account. The browse-global role is intentionally not
     required: this is the recovery path promised to managed users.
     """
-    book, _changed = _add_visible_book(
+    book, changed = _add_visible_book(
         user, book_id, require_global_browse=False,
         app_session=app_session, cdb=cdb,
     )
-    return book
+    return MembershipMutationResult(changed=changed) if return_result else book
 
 
 def remove_book(user, book_id, *, app_session=None, return_result=False):

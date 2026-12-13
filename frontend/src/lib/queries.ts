@@ -1085,9 +1085,10 @@ export function useAddSeriesToShelf() {
 
 // ── Admin (user management) ──────────────────────────────────────────────────
 
-export function useAdminUsers() {
+export function useAdminUsers(enabled = true) {
   return useQuery<{ items: AdminUser[] }>({
     queryKey: ['admin-users'],
+    enabled,
     queryFn: () => apiGet<{ items: AdminUser[] }>('/api/v1/admin/users'),
   });
 }
@@ -1355,14 +1356,38 @@ export function useDismissMyLibraryAdminIntro() {
   );
 }
 
-export function useAdminAddBookToLibrary() {
+export interface ManagedLibraryQuery {
+  scope: 'chosen' | 'available';
+  search: string;
+  sort: string;
+}
+
+const managedLibraryUrl = (userId: number, q: ManagedLibraryQuery, extra: Record<string, string>) =>
+  `/api/v1/admin/users/${userId}/my-library?${new URLSearchParams({ ...q, ...extra }).toString()}`;
+
+/** Another account's My Library, for an administrator (#2352). */
+export function useManagedLibrary(userId: number, q: ManagedLibraryQuery) {
+  return useInfiniteQuery({
+    queryKey: ['managed-library', userId, q.scope, q.search, q.sort],
+    queryFn: ({ pageParam }) =>
+      apiGet<BooksPage & { user: { id: number; name: string } }>(
+        managedLibraryUrl(userId, q, { page: String(pageParam), per_page: '48' })),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.page * last.per_page < last.total ? last.page + 1 : undefined,
+    retry: false,
+  });
+}
+
+export async function managedLibraryIds(userId: number, q: ManagedLibraryQuery) {
+  return (await apiGet<{ ids: number[] }>(managedLibraryUrl(userId, q, { select_all: '1' }))).ids;
+}
+
+export function useChangeManagedLibrary() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, bookId }: { userId: number; bookId: number }) =>
-      apiPut<{ in_my_library: true; user_id: number; book_id: number; book_title: string; membership_count: number }>(
-        `/api/v1/admin/users/${userId}/my-library/${bookId}`,
-      ),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-users'] }),
+    mutationFn: (v: { userId: number; operation: 'add' | 'remove'; ids: number[] }) =>
+      changeLibrary(`/api/v1/admin/users/${v.userId}/my-library/batch`, v.operation, v.ids),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['managed-library'] }),
   });
 }
 
@@ -1376,11 +1401,13 @@ export function useDeleteAdminUser() {
 
 // ── Bulk operations ──────────────────────────────────────────────────────────
 
-/** Add books to, or remove them from, the user's own library in bounded batches.
+const MY_LIBRARY_BATCH = '/api/v1/books/my-library/batch';
+
+/** Add books to, or remove them from, a personal library in bounded batches.
  *  Keep the size synchronized with cps.api.actions.BATCH_MEMBERSHIP_LIMIT; the
  *  server still validates it and answers batch_too_large, which settleByBatch
  *  preserves for the UI. */
-function changeMyLibrary(operation: 'add' | 'remove', ids: number[]) {
+function changeLibrary(url: string, operation: 'add' | 'remove', ids: number[]) {
   return settleByBatch(ids, 200, async (bookIds) => {
     const result = await apiPost<{
       succeeded_ids: number[];
@@ -1390,7 +1417,7 @@ function changeMyLibrary(operation: 'add' | 'remove', ids: number[]) {
         status: 'succeeded' | 'failed';
         error?: { code?: unknown; message?: unknown };
       }>;
-    }>('/api/v1/books/my-library/batch', { operation, book_ids: bookIds });
+    }>(url, { operation, book_ids: bookIds });
     const failureDetails: BulkFailureDetail[] = result.results.flatMap((item) => {
       if (item.status !== 'failed' || typeof item.error?.message !== 'string') return [];
       return [{
@@ -1445,11 +1472,11 @@ export function useBulkActions() {
   // change, so refresh even when every outcome is unknown; the result still
   // preserves the failed selection ids.
   const removeFromMyLibrary = useMutation({
-    mutationFn: (ids: number[]) => changeMyLibrary('remove', ids),
+    mutationFn: (ids: number[]) => changeLibrary(MY_LIBRARY_BATCH, 'remove', ids),
     onSuccess: () => refreshLibraryViews(qc),
   });
   const addToMyLibrary = useMutation({
-    mutationFn: (ids: number[]) => changeMyLibrary('add', ids),
+    mutationFn: (ids: number[]) => changeLibrary(MY_LIBRARY_BATCH, 'add', ids),
     onSuccess: () => refreshLibraryViews(qc),
   });
   // Bulk metadata: apply the same partial field set and explicit relationship

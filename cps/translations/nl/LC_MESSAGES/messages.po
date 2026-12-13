@@ -4364,6 +4364,85 @@ msgid "Profile"
 msgstr "Profiel"
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr "Toevoegen aan de bibliotheek van een gebruiker"
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr "Toevoegen aan deze bibliotheek"
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr "Boeken die dit account mag hebben maar niet heeft. Selecteer welke je wilt toevoegen."
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr "In deze bibliotheek"
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr "Verwijderen uit deze bibliotheek"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove {n} selected book(s) from {name}'s library? They also leave {name}'s regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the next sync. Highlights, notes, bookmarks, and reading progress are kept, and nothing is deleted from the global library."
+msgstr "{n} geselecteerde boek(en) uit de bibliotheek van {name} verwijderen? Ze verdwijnen ook van de gewone planken van {name} en, met de ingebouwde synchronisatie van Kobo, bij de volgende synchronisatie van de Kobo-apparaten van {name}. Markeringen, notities, bladwijzers en leesvoortgang blijven bewaard, en er wordt niets uit de globale bibliotheek verwijderd."
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr "De boeken die voor dit account zijn gekozen. Selecteer welke je eruit wilt halen."
+
+#: cps/spa_strings.py
+msgid "The last book cannot be removed unless this user can browse the global library."
+msgstr "Het laatste boek kan alleen worden verwijderd als deze gebruiker door de globale bibliotheek kan bladeren."
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr "Deze bibliotheek bevat al elk boek dat dit account mag hebben."
+
+#: cps/spa_strings.py
+msgid "This user's restrictions hide this book, or they hid or archived it themselves."
+msgstr "De beperkingen van deze gebruiker verbergen dit boek, of de gebruiker heeft het zelf verborgen of gearchiveerd."
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr "Titel, auteur, serie, tag of boek-ID"
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr "Deze bibliotheek bekijken en wijzigen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr "Bibliotheek van {name} bekijken en wijzigen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr "Bibliotheek van {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr "{n} boek(en) toegevoegd aan de bibliotheek van {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr "{n} boek(en) verwijderd uit de bibliotheek van {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr "{succeeded} boek(en) toegevoegd aan de bibliotheek van {name}; {failed} mislukt."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr "{succeeded} boek(en) verwijderd uit de bibliotheek van {name}; {failed} mislukt."
+
+#: cps/spa_strings.py
 msgid "Profile saved."
 msgstr "Profiel opgeslagen."
 

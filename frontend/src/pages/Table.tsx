@@ -335,8 +335,7 @@ function TableContents() {
                             row.id === b.id ? { ...row, title } : row))} />}
                         {c.key === 'authors' && formatAuthors(b.authors)}
                         {c.key === 'series' && (b.series ? `${b.series}${b.series_index ? ` #${b.series_index}` : ''}` : '—')}
-                        {c.key === 'tags' && (b.tags?.length
-                          ? <span className={styles.tags} title={b.tags.join(', ')}>{b.tags.join(', ')}</span> : '—')}
+                        {c.key === 'tags' && (b.tags?.length ? <span className={styles.tags} title={b.tags.join(', ')}>{b.tags.join(', ')}</span> : '—')}
                         {c.key === 'formats' && (b.formats || []).join(', ')}
                         {c.key === 'date_added' && <time dateTime={b.date_added ?? undefined}>{formatLibraryDate(b.date_added)}</time>}
                         {c.key === 'last_modified' && <time dateTime={b.last_modified ?? undefined}>{formatLibraryDate(b.last_modified)}</time>}

@@ -1100,6 +1100,8 @@ export interface AdminConfig {
   config_default_locale: string;
   config_default_ui_font_body: string;
   config_default_ui_font_display: string;
+  config_author_sort_as_written: boolean;
+  config_ignore_file_sort: boolean;
   config_server_announcement: string;
   config_opds_filename_template: string;
   config_kindle_usb_enabled: boolean;

@@ -255,7 +255,9 @@ def _load_editbooks_module(delete_key_calls):
         "cps.usermanagement",
         {"user_login_required": _decorator, "login_required_if_no_ano": _decorator},
     )
-    _install_stub("cps.string_helper", {"strip_whitespaces": lambda value: value.strip()})
+    _install_stub("cps.string_helper", {"strip_whitespaces": lambda value: value.strip(),
+                                        "has_same_words": lambda sort, name: False,
+                                        "replace_author_sort": lambda text, old, new: text})
     _install_stub("cps.cw_login", {"current_user": current_user, "login_required": _decorator})
     _install_stub(
         "cps.duplicate_index",

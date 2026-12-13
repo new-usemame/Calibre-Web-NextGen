@@ -520,3 +520,21 @@ def test_admin_can_enable_and_disable_experimental_kindle_usb():
         with _ctx("/api/v1/admin/config", body={"config_kindle_usb_enabled": "false"}):
             assert inspect.unwrap(mod.admin_update_config)()[1] == 400
         assert cfg.config_kindle_usb_enabled is False
+
+
+@pytest.mark.unit
+def test_admin_can_choose_how_the_library_sorts_names():
+    from cps.api import admin as mod
+
+    cfg = _ui_config()
+    with patch.object(mod, "current_user", _admin()), \
+         patch.object(mod, "config", cfg), \
+         patch.object(mod, "locale_options", return_value=[]), \
+         patch.object(mod, "book_language_options", return_value=[]):
+        with _ctx("/api/v1/admin/config", body={
+                "config_author_sort_as_written": True, "config_ignore_file_sort": True}):
+            result = inspect.unwrap(mod.admin_update_config)().get_json()
+        assert result["config_author_sort_as_written"] is True
+        assert cfg.config_ignore_file_sort is True
+        with _ctx("/api/v1/admin/config", body={"config_author_sort_as_written": "false"}):
+            assert inspect.unwrap(mod.admin_update_config)()[1] == 400

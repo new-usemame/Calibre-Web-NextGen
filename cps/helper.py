@@ -799,6 +799,12 @@ def split_authors(values):
 
 
 def get_sorted_author(value):
+    if getattr(config, 'config_author_sort_as_written', False) is True:
+        return value
+    return invert_author_name(value)
+
+
+def invert_author_name(value):
     value2 = None
     try:
         if ',' not in value:

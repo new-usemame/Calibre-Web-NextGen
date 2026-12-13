@@ -41,6 +41,8 @@ _UI_CONFIG_STR = ("config_calibre_web_title", "config_default_language",
                   "config_default_locale", "config_server_announcement",
                   "config_opds_filename_template")
 
+_UI_CONFIG_BOOL = ("config_author_sort_as_written", "config_ignore_file_sort")
+
 # SPA role key -> the User.role bitmask bit. ROLE_ANONYMOUS is intentionally
 # excluded — it's not an admin-assignable permission.
 ROLE_BITS = {
@@ -297,6 +299,8 @@ def _ui_config_payload():
         "config_default_locale": config.config_default_locale,
         "config_default_ui_font_body": getattr(config, "config_default_ui_font_body", ""),
         "config_default_ui_font_display": getattr(config, "config_default_ui_font_display", ""),
+        "config_author_sort_as_written": bool(getattr(config, "config_author_sort_as_written", False)),
+        "config_ignore_file_sort": bool(getattr(config, "config_ignore_file_sort", False)),
         "config_server_announcement": config.config_server_announcement or "",
         "config_kindle_usb_enabled": bool(getattr(config, "config_kindle_usb_enabled", False)),
         "config_opds_filename_template": getattr(config, "config_opds_filename_template", "") or "",
@@ -464,6 +468,11 @@ def admin_update_config():
         if not isinstance(enabled, bool):
             return _err("invalid_request", "Kindle USB setting must be a boolean", 400)
         config.config_kindle_usb_enabled = enabled
+    for key in _UI_CONFIG_BOOL:
+        if key in data:
+            if not isinstance(data[key], bool):
+                return _err("invalid_request", "%s must be a boolean" % key, 400)
+            setattr(config, key, data[key])
     for key, value in integer_updates.items():
         setattr(config, key, value)
     for key in _UI_CONFIG_STR:

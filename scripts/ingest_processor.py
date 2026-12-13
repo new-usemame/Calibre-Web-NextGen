@@ -960,6 +960,52 @@ def derive_title_sort_for_unsorted_imports(connection, book_ids):
     return cur.rowcount
 
 
+def apply_library_sort_settings(connection, book_ids, *, as_written, ignore_file_sort, titles_as_written=False):
+    """File newly added books the way this library asks for (#3062).
+
+    :param connection: Open sqlite3 connection to ``metadata.db`` with the
+        ``title_sort`` function registered.
+    :param as_written: Authors file under their name as written. Their other
+        books follow, since an author has one sort name.
+    :param ignore_file_sort: A sort title or author carried in the file is
+        replaced by the library's own.
+    :param titles_as_written: The library has no title rule, so calibre's own
+        "Hobbit, The" is undone.
+    """
+    from cps.string_helper import has_same_words, replace_author_sort
+    for book_id in _distinct_book_ids(book_ids):
+        if ignore_file_sort:
+            connection.execute("UPDATE books SET sort = title_sort(title) WHERE id = ?", (book_id,))
+        elif titles_as_written:
+            title = connection.execute("SELECT title, sort FROM books WHERE id = ?", (book_id,)).fetchone()
+            if title and has_same_words(title[1], title[0]):
+                connection.execute("UPDATE books SET sort = title WHERE id = ?", (book_id,))
+        authors = [(author_id, name.replace('|', ','), sort) for author_id, name, sort in connection.execute(
+            "SELECT a.id, a.name, a.sort FROM authors a JOIN books_authors_link l ON l.author = a.id"
+            " WHERE l.book = ? ORDER BY l.id", (book_id,)).fetchall()]
+        row = connection.execute("SELECT author_sort FROM books WHERE id = ?", (book_id,)).fetchone()
+        if not authors or not row:
+            continue
+        sorts = []
+        for author_id, name, sort in authors:
+            if as_written and sort != name and has_same_words(sort, name):
+                others = connection.execute(
+                    "SELECT b.id, b.author_sort FROM books b JOIN books_authors_link l ON l.book = b.id"
+                    " WHERE l.author = ?", (author_id,)).fetchall()
+                connection.executemany("UPDATE books SET author_sort = ? WHERE id = ?", [
+                    (replace_author_sort(author_sort, sort, name), other_id) for other_id, author_sort in others])
+                connection.execute("UPDATE authors SET sort = ? WHERE id = ?", (name, author_id))
+                sort = name
+            sorts.append(sort or name)
+        parts = [part.strip() for part in (row[0] or '').split('&')]
+        # Calibre's own ordering of the names counts as no decision; a
+        # different sort name in the file is kept unless told to ignore it.
+        unchosen = len(parts) == len(authors) and all(
+            has_same_words(part, name) for part, (_id, name, _sort) in zip(parts, authors))
+        if ignore_file_sort or (as_written and unchosen):
+            connection.execute("UPDATE books SET author_sort = ? WHERE id = ?", (' & '.join(sorts), book_id))
+
+
 def _acsm_plugin_failure_reason(converter_output):
     """The line where an ACSM plugin reported its own failure, or None.
 
@@ -1300,11 +1346,23 @@ class NewBookProcessor:
                 row = cur.execute(
                     "SELECT config_title_regex FROM settings LIMIT 1"
                 ).fetchone()
-                if row and row[0]:
+                # Empty is a choice: titles sort as written (#3062).
+                if row and row[0] is not None:
                     return row[0]
         except Exception as e:
             print(f"[ingest-processor] WARN: Could not read config_title_regex from app.db ({app_db_path}): {e}", flush=True)
         return default_regex
+
+    @staticmethod
+    def _get_sort_settings() -> tuple[bool, bool]:
+        try:
+            with sqlite3.connect(get_app_db_path(), timeout=30) as con:
+                row = con.execute(
+                    "SELECT config_author_sort_as_written, config_ignore_file_sort FROM settings LIMIT 1").fetchone()
+            return (bool(row[0]), bool(row[1])) if row else (False, False)
+        except sqlite3.Error as e:
+            print(f"[ingest-processor] WARN: Could not read the sort settings: {e}", flush=True)
+            return False, False
 
     @staticmethod
     def _parse_added_book_ids(output: str) -> list[int]:
@@ -1332,7 +1390,7 @@ class NewBookProcessor:
             def _title_sort(title):
                 if title is None:
                     title = ""
-                match = title_pat.search(title)
+                match = title_pat.search(title) if title_pat.groups else None
                 if match:
                     prep = match.group(1)
                     title = title[len(prep):] + ', ' + prep
@@ -2892,6 +2950,19 @@ class NewBookProcessor:
                                     print(f"[ingest-processor] INFO: Derived title sort for {resorted} imported book(s) whose embedded sort was the bare title (fork #2219).", flush=True)
                             except sqlite3.Error as e:
                                 print(f"[ingest-processor] WARN: Could not derive title sort for imported book(s) {imported_ids}: {e}", flush=True)
+                            as_written, ignore_file_sort = self._get_sort_settings()
+                            titles_as_written = self._title_sort_regex == ''
+                            if as_written or ignore_file_sort or titles_as_written:
+                                con.execute("SAVEPOINT library_sort")
+                                try:
+                                    apply_library_sort_settings(
+                                        con, transaction_result.get("added_ids"),
+                                        as_written=as_written, ignore_file_sort=ignore_file_sort,
+                                        titles_as_written=titles_as_written)
+                                except Exception as e:
+                                    con.execute("ROLLBACK TO library_sort")
+                                    print(f"[ingest-processor] WARN: Could not apply the sort settings to {imported_ids}: {e}", flush=True)
+                                con.execute("RELEASE library_sort")
                 except Exception as e:
                     print(f"[ingest-processor] WARN: Failed to set timestamp for new book: {e}", flush=True)
 

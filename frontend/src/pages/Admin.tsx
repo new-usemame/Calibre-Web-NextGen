@@ -431,6 +431,8 @@ function AdminConfigForm() {
       config_default_locale: cfg.config_default_locale,
       config_default_ui_font_body: cfg.config_default_ui_font_body,
       config_default_ui_font_display: cfg.config_default_ui_font_display,
+      config_author_sort_as_written: cfg.config_author_sort_as_written,
+      config_ignore_file_sort: cfg.config_ignore_file_sort,
       config_server_announcement: cfg.config_server_announcement,
       config_opds_filename_template: cfg.config_opds_filename_template,
       config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
@@ -554,6 +556,24 @@ function AdminConfigForm() {
         <p>{t('Example:')} <code>{'{series:|| - }{series_index:0>3s|| - }{title}'}</code></p>
         <p>{t('In KOReader, enable Use server filenames for the OPDS catalog.')}</p>
       </details>
+      <div>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={form.config_author_sort_as_written === true}
+            aria-describedby="author-sort-help"
+            onChange={(e) => set('config_author_sort_as_written', e.target.checked)} />
+          <span>{t('Sort authors by name as written')}</span>
+        </label>
+        <p id="author-sort-help" className={styles.fieldHint}>{t("Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author's other books too.")}</p>
+      </div>
+      <div>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={form.config_ignore_file_sort === true}
+            aria-describedby="file-sort-help"
+            onChange={(e) => set('config_ignore_file_sort', e.target.checked)} />
+          <span>{t('Ignore sort names in imported files')}</span>
+        </label>
+        <p id="file-sort-help" className={styles.fieldHint}>{t("New books always use this library's sorting, even if the file has its own sort title or author.")}</p>
+      </div>
       <label className={styles.field}>
         <span>{t('Server announcement (shown to all users)')}</span>
         <input value={String(form.config_server_announcement ?? '')}

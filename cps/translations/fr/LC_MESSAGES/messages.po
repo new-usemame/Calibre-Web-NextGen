@@ -7597,6 +7597,21 @@ msgstr "Glisser vers une étagère ou choisir une étagère"
 msgid "Drawing the cover…"
 msgstr "Création de la couverture…"
 
+msgid "Leave empty to sort titles as written."
+msgstr "Laissez vide pour trier les titres tels qu’ils sont écrits."
+
+msgid "Sort authors by name as written"
+msgstr "Classer les auteurs selon leur nom tel qu’il est écrit"
+
+msgid "Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author's other books too."
+msgstr "Classe Jane Austen à J au lieu de A. S’applique à l’ajout ou à la modification d’un livre, et déplace aussi les autres livres de cet auteur."
+
+msgid "Ignore sort names in imported files"
+msgstr "Ignorer les noms de tri des fichiers importés"
+
+msgid "New books always use this library's sorting, even if the file has its own sort title or author."
+msgstr "Les nouveaux livres suivent toujours le tri de cette bibliothèque, même si le fichier contient son propre titre ou auteur de tri."
+
 #: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
 msgstr "Déposez les fichiers ici, ou cliquez pour les choisir"

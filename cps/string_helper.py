@@ -27,3 +27,19 @@ def title_sort_name(title, regex):
         # Preserve the library UDF fallback even for regex size/depth errors.
         pass
     return strip_whitespaces(title)
+
+
+def has_same_words(sort, name):
+    """Whether a sort name is only the name's own words in some order.
+
+    "Austen, Jane" is; a pen name's real name, or "Tolkien 01", is not.
+    """
+    def words(text):
+        return sorted(re.findall(r"[^\s,]+", (text or "").casefold()))
+    return words(sort) == words(name)
+
+
+def replace_author_sort(book_author_sort, old, new):
+    """A book's author sort with one author's sort name exchanged."""
+    return ' & '.join(new if part.strip() == old else part.strip()
+                      for part in (book_author_sort or '').split('&'))

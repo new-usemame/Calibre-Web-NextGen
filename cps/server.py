@@ -66,7 +66,7 @@ class WebServer(object):
             log_name = "gevent.access" if _GEVENT else "tornado.access"
             formatter = logger.ACCESS_FORMATTER_GEVENT if _GEVENT else logger.ACCESS_FORMATTER_TORNADO
             self.access_logger, logfile = logger.create_access_log(config.config_access_logfile, log_name, formatter)
-            if logfile != config.config_access_logfile:
+            if logfile != logger.get_accesslogfile(config.config_access_logfile):
                 log.warning("Accesslog path %s not valid, falling back to default", config.config_access_logfile)
                 config.config_access_logfile = logfile
                 config.save()

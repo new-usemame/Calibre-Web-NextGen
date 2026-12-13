@@ -210,6 +210,37 @@ def processed_books_dir():
         return _validated_runtime_dir(override, 'CWA_PROCESSED_BOOKS_DIR')
     return config_path("processed_books")
 
+
+def log_dir(_makedirs=os.makedirs, _usable=lambda path, _os=os: _os.access(path, _os.W_OK | _os.X_OK)):
+    """Folder for the log files: the config dir unless ``CWA_LOG_DIR`` moves them (#3121).
+
+    An unusable value falls back to the config dir instead of raising, because
+    a bad log setting must not stop the app. Mirrors scripts/app_paths.py: the
+    library scripts write the logs this app shows.
+    """
+    override = (_dirs_environ.get('CWA_LOG_DIR') or '').strip()
+    if override:
+        try:
+            folder = _validated_runtime_dir(override, 'CWA_LOG_DIR')
+            _makedirs(folder, exist_ok=True)
+            if _usable(folder):
+                return folder
+        except (RuntimePathError, OSError):
+            pass
+    return CONFIG_DIR
+
+
+def log_path(*parts, _join=os.path.join):
+    """Return a path beneath the folder that holds the log files."""
+    return _join(log_dir(), *parts)
+
+
+if (_dirs_environ.get('CWA_LOG_DIR') or '').strip() and log_dir() == CONFIG_DIR != \
+        posixpath.normpath(_dirs_environ['CWA_LOG_DIR'].strip()):
+    _dirs_logger.warning(
+        "CWA_LOG_DIR=%s is not a folder this app can write to; logs stay in %s",
+        _dirs_environ['CWA_LOG_DIR'], CONFIG_DIR)
+
 # Where the metadata/cover enforcer (scripts/cover_enforcer.py, driven by the
 # metadata-change-detector s6 service) watches for change logs. Env-overridable
 # for tests.
@@ -222,7 +253,7 @@ CWA_METADATA_TEMP_DIR = os.environ.get(
     os.path.join(CONFIG_DIR, "metadata_temp"))
 
 # Folder where the log files are stored
-LOG_ARCHIVE = os.path.join(CONFIG_DIR, "log_archive")
+LOG_ARCHIVE = log_path("log_archive")
 
 # Where the "update available" banner remembers the date it last fired, so it
 # can hold itself to once per calendar day.

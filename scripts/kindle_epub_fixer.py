@@ -103,7 +103,7 @@ dirs_json = str(app_paths.dirs_json())
 # Flask web stack into a script that convert_library.py imports at module scope, so both
 # the globals and the import are gone rather than relocated (#995).
 # Log file path
-epub_fixer_log_file = str(app_paths.config_dir() / "epub-fixer.log")
+epub_fixer_log_file = str(app_paths.log_path("epub-fixer.log"))
 
 ### LOGGING
 # Define the logger

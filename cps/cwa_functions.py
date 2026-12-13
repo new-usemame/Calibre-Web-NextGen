@@ -2042,8 +2042,8 @@ def get_log_dates(logs) -> dict[str,str]:
 
 
 def _service_log_path(filename: str) -> str:
-    """Resolve a service log beneath the active config directory."""
-    return constants.config_path(filename)
+    """Resolve a service log beneath the log folder."""
+    return constants.log_path(filename)
 
 def _service_status(log_filename: str):
     """The JSON a service page polls: the log's tail and the progress parsed from it."""
@@ -2126,7 +2126,7 @@ def show_convert_library_logs():
 @admin_required
 def download_current_log(log_filename):
     log_filename = "convert-library.log"
-    LOG_DIR = constants.CONFIG_DIR
+    LOG_DIR = constants.log_dir()
     try:
         # Secure the filename to prevent directory traversal (e.g., '..')
         safe_filename = secure_filename(log_filename)
@@ -2200,7 +2200,7 @@ def show_epub_fixer_logs():
 @admin_required
 def download_current_log(log_filename):
     log_filename = "epub-fixer.log"
-    LOG_DIR = constants.CONFIG_DIR
+    LOG_DIR = constants.log_dir()
     try:
         # Secure the filename to prevent directory traversal (e.g., '..')
         safe_filename = secure_filename(log_filename)
@@ -2308,7 +2308,7 @@ def show_cover_enforcer_logs():
 @admin_required
 def download_current_log(log_filename):
     log_filename = "cover-enforcer.log"
-    LOG_DIR = constants.CONFIG_DIR
+    LOG_DIR = constants.log_dir()
     try:
         # Secure the filename to prevent directory traversal (e.g., '..')
         safe_filename = secure_filename(log_filename)

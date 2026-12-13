@@ -45,6 +45,12 @@ msgstr "Bezig met het afsluiten van de server, sluit het venster"
 msgid "Success! Database Reconnected"
 msgstr "Gelukt! Database opnieuw verbonden"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr "De bibliotheek is nog in gebruik en is daarom niet opnieuw verbonden. Probeer het zo nog eens."
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Onbekende opdracht"

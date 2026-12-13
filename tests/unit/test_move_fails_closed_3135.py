@@ -160,3 +160,30 @@ def test_restore_keeps_going_after_one_format_fails(tmp_path):
 
     assert error and "epub" in error
     assert (library / "Alice" / "Book (7)" / "Book - Alice.pdf").read_bytes() == b"pdf"
+
+
+def test_a_move_keeps_a_different_file_already_in_the_new_folder(tmp_path):
+    library = tmp_path / "library"
+    old_book = library / "Alice" / "Book (7)"
+    old_book.mkdir(parents=True)
+    (old_book / "Book - Alice.epub").write_bytes(b"current")
+    (old_book / "cover.jpg").write_bytes(b"cover")
+    left = library / "Bob" / "Book (7)"
+    left.mkdir(parents=True)
+    (left / "Book - Alice.epub").write_bytes(b"same name")
+    (left / "Book - Bob.epub").write_bytes(b"same target")
+    (left / "cover.jpg").write_bytes(b"cover")
+    book = SimpleNamespace(id=7, path="Alice/Book (7)",
+                           data=[SimpleNamespace(id=1, name="Book - Alice", format="EPUB")])
+
+    assert not helper.move_files_on_change(
+        str(library), "Bob", "Book (7)", book, None, None, str(old_book))
+    helper.rename_all_files_on_change(book, str(left), str(left), "Book - Bob")
+
+    assert book.data[0].name == "Book - Bob"
+    assert {f.name: f.read_bytes() for f in left.iterdir()} == {
+        "Book - Bob.epub": b"current",
+        "Book - Alice (kept).epub": b"same name",
+        "Book - Bob (kept).epub": b"same target",
+        "cover.jpg": b"cover",
+    }

@@ -59,6 +59,12 @@ msgstr "Arrêt du serveur en cours, veuillez fermer la fenêtre."
 msgid "Success! Database Reconnected"
 msgstr "Succès ! Base de données reconnectée"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr "La bibliothèque est encore en cours d’utilisation, elle n’a donc pas été reconnectée. Réessayez dans un instant."
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Commande inconnue"

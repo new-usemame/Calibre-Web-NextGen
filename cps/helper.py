@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
+import filecmp
 import os
 from contextlib import contextmanager
 from types import SimpleNamespace
@@ -1595,6 +1596,25 @@ def _same_filesystem_entry(first, second):
         return False
 
 
+def _keep_file_in_the_way(path):
+    """Rename a different file that a move is about to overwrite.
+
+    A folder left by an interrupted move can hold another version of the book.
+    It stays beside the book instead of being replaced by it.
+    """
+    stem, extension = os.path.splitext(path)
+    kept, number = f"{stem} (kept){extension}", 2
+    while os.path.exists(kept):
+        kept, number = f"{stem} (kept {number}){extension}", number + 1
+    os.rename(path, kept)
+    log.warning("%s was in the way of a move; kept it as %s", path, kept)
+
+
+def _is_another_file(existing, incoming):
+    return (os.path.isfile(existing) and not _same_filesystem_entry(existing, incoming)
+            and not filecmp.cmp(existing, incoming, shallow=False))
+
+
 def rename_all_files_on_change(one_book, new_path, old_path, all_new_name, gdrive=False):
     for file_format in one_book.data:
         if not gdrive:
@@ -1626,11 +1646,15 @@ def rename_all_files_on_change(one_book, new_path, old_path, all_new_name, gdriv
             # delete the only copy of the book (#2559).
             same_entry = _same_filesystem_entry(old_file, new_file)
             if os.path.exists(new_file) and not same_entry:
-                log.warning("Destination file already exists, will overwrite: %s", new_file)
                 try:
-                    os.remove(new_file)
+                    if _is_another_file(new_file, old_file):
+                        _keep_file_in_the_way(new_file)
+                    else:
+                        os.remove(new_file)
                 except OSError as ex:
-                    log.error("Could not remove existing destination file %s: %s", new_file, ex)
+                    # Keep both files and the name the catalog has.
+                    log.error("Could not clear the way for %s: %s", new_file, ex)
+                    continue
             
             # Attempt to rename the file
             try:
@@ -1830,27 +1854,40 @@ def files_follow_rollback(book):
     in the catalog, and the files are moved back to match. The exception is
     re-raised with ``files_restored`` set to whether that worked.
     """
-    book_id = book.id
-    moved_path = book.path
-    moved_names = {data.id: data.name for data in book.data}
+    files = book_files_place(book)
     try:
         yield
     except Exception as ex:
-        try:
-            calibre_db.session.rollback()
-            restored = calibre_db.get_book(book_id)
-            error = False
-            if restored is not None and (
-                    restored.path != moved_path
-                    or any(moved_names.get(data.id, data.name) != data.name for data in restored.data)):
-                error = restore_book_files(config.get_book_path(), restored, moved_path, moved_names)
-            if error:
-                log.error("Could not move book %s back after a failed save: %s", book_id, error)
-            ex.files_restored = not error
-        except Exception as restore_ex:
-            log.error_or_exception("Could not move book %s back after a failed save: %s", book_id, restore_ex)
-            ex.files_restored = False
+        ex.files_restored = return_files_to_catalog_place(files)
         raise
+
+
+def book_files_place(book):
+    """Where a book's files are now, for return_files_to_catalog_place."""
+    return book.id, book.path, {data.id: data.name for data in book.data}
+
+
+def return_files_to_catalog_place(files):
+    """Roll the session back and move a book's files to where the catalog then has them.
+
+    ``files`` is the book_files_place taken after the move. Does nothing when
+    the move was already saved. Returns whether files and catalog agree.
+    """
+    book_id, moved_path, moved_names = files
+    try:
+        calibre_db.session.rollback()
+        restored = calibre_db.get_book(book_id)
+        error = False
+        if restored is not None and (
+                restored.path != moved_path
+                or any(moved_names.get(data.id, data.name) != data.name for data in restored.data)):
+            error = restore_book_files(config.get_book_path(), restored, moved_path, moved_names)
+        if error:
+            log.error("Could not move book %s back after a failed save: %s", book_id, error)
+        return not error
+    except Exception as restore_ex:
+        log.error_or_exception("Could not move book %s back after a failed save: %s", book_id, restore_ex)
+        return False
 
 
 def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, db_filename, original_filepath, path):
@@ -1910,6 +1947,8 @@ def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, 
                         
                         try:
                             os.makedirs(dest_dir, exist_ok=True)
+                            if _is_another_file(dest_file, src_file):
+                                _keep_file_in_the_way(dest_file)
                         except OSError:
                             _move_back(moved)
                             raise

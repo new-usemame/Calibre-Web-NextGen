@@ -794,9 +794,10 @@ def edit_book_param(param, vals):
                     log_key = 'title'
                     log_value = vals.get('value', '')
                 else:
-                    ret = Response(json.dumps({'success': False,
-                                               'msg': rename_error}),
-                                   mimetype='application/json')
+                    calibre_db.session.rollback()
+                    return Response(json.dumps({'success': False,
+                                                'msg': rename_error}),
+                                    mimetype='application/json')
         elif param == 'sort':
             book.sort = vals['value']
             ret = Response(json.dumps({'success': True, 'newValue':  book.sort}),
@@ -823,9 +824,10 @@ def edit_book_param(param, vals):
                 log_key = 'authors'
                 log_value = vals.get('value', '')
             else:
-                ret = Response(json.dumps({'success': False,
-                                           'msg': rename_error}),
-                               mimetype='application/json')
+                calibre_db.session.rollback()
+                return Response(json.dumps({'success': False,
+                                            'msg': rename_error}),
+                                mimetype='application/json')
         elif param == 'rating':
             rating_changed = edit_book_ratings({'rating': vals.get('value', '')}, book)
             ret = Response(json.dumps({'success': True, 'newValue': vals.get('value', '')}),
@@ -1211,6 +1213,7 @@ def do_edit_book(book_id, upload_formats=None):
     edit_error = False
     refresh_cover_thumbnail_after_commit = False
     cover_stage = None
+    moved_files = None
 
     # allow_show_hidden=True: the metadata-save POST must succeed against
     # a user's own hidden book — droM4X reported the metadata icon on
@@ -1248,6 +1251,8 @@ def do_edit_book(book_id, upload_formats=None):
                     flash(title_author_error, category="error")
                     calibre_db.session.rollback()
                     return render_edit_book(book_id)
+                # Anything below can still fail; the files then go back.
+                moved_files = helper.book_files_place(book)
                 modify_date = True
             modify_date |= edit_book_ratings(to_save, book)
         else:
@@ -1357,8 +1362,7 @@ def do_edit_book(book_id, upload_formats=None):
         # subprocess so concurrent imports cannot poison the commit
         # with apsw.BusyError on filesystems with unreliable POSIX
         # locks (mergerfs, SMB, NFS). See fork issue #192.
-        with helper.files_follow_rollback(book):
-            _commit_edited_book(book, request_start)
+        _commit_edited_book(book, request_start)
 
         if cover_stage is not None:
             published, publish_error = cover_stage.publish()
@@ -1478,6 +1482,8 @@ def do_edit_book(book_id, upload_formats=None):
     except (ValueError, OperationalError, IntegrityError, StaleDataError, InterfaceError, InvalidRequestError) as e:
         log.error_or_exception("Database or Value error: {}".format(e))
         calibre_db.session.rollback()
+        if moved_files:
+            helper.return_files_to_catalog_place(moved_files)
         if cover_stage is not None:
             cover_stage.discard()
             book.has_cover, book.last_modified = previous_cover_metadata
@@ -1486,6 +1492,8 @@ def do_edit_book(book_id, upload_formats=None):
     except Exception as ex:
         log.error_or_exception(ex)
         calibre_db.session.rollback()
+        if moved_files:
+            helper.return_files_to_catalog_place(moved_files)
         if cover_stage is not None:
             cover_stage.discard()
             book.has_cover, book.last_modified = previous_cover_metadata

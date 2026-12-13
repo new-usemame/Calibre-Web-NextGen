@@ -603,6 +603,89 @@ def test_bulk_title_edit_whose_save_fails_leaves_the_book_readable(real_app, mon
     assert download.status_code == 200 and download.data == original
 
 
+def _readable_book(real_app, monkeypatch, title, author_name):
+    """A saved book with a real file, and a signed-in client."""
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from cps import calibre_db, constants, db
+
+    library = Path(real_app.config['CWA_TEST_ROOT']) / 'library'
+    fixtures = Path(__file__).resolve().parents[2] / 'fixtures' / 'sample_books'
+    monkeypatch.setattr(constants, 'CWA_METADATA_CHANGE_LOGS_DIR', str(library.parent / 'edits'))
+    original = (fixtures / 'test_minimal_valid.epub').read_bytes()
+    with real_app.app_context():
+        calibre_db.ensure_session()
+        session = calibre_db.session
+        now = datetime.now(timezone.utc)
+        book = db.Books(title, title, author_name, now, now, '1.0', now, '', None, [], [])
+        book.authors = [db.Authors(author_name, author_name, '')]
+        session.add(book)
+        session.flush()
+        book_id = book.id
+        book.path = f'{author_name}/{title} ({book_id})'
+        book.data.append(db.Data(book_id, 'EPUB', len(original), f'{title} - {author_name}'))
+        file = library / book.path / f'{title} - {author_name}.epub'
+        file.parent.mkdir(parents=True)
+        file.write_bytes(original)
+        session.commit()
+
+    client = real_app.test_client()
+    token = client.get('/api/v1/auth/csrf').get_json()['csrf_token']
+    assert client.post('/api/v1/auth/login', json={
+        'username': 'admin', 'password': 'admin123',
+    }, headers={'X-CSRFToken': token}).status_code == 200
+    headers = {'X-CSRFToken': client.get('/api/v1/auth/csrf').get_json()['csrf_token']}
+
+    def check_unchanged():
+        with real_app.app_context():
+            calibre_db.ensure_session()
+            calibre_db.session.expire_all()
+            saved = calibre_db.get_book(book_id)
+            assert (saved.title, saved.path) == (title, f'{author_name}/{title} ({book_id})')
+        download = client.get(f'/show/{book_id}/epub?lookup=1')
+        assert download.status_code == 200 and download.data == original
+
+    check_unchanged()
+    return book_id, client, headers, check_unchanged
+
+
+def test_classic_edit_that_fails_after_the_move_leaves_the_book_readable(real_app, monkeypatch):
+    # The files move before the rest of the form is read. A field that can't be
+    # used rolled the catalog back and left the files in the new folder.
+    book_id, client, headers, check_unchanged = _readable_book(
+        real_app, monkeypatch, 'Half Edited', 'Erin Cole')
+    from cps import editbooks
+    moves = []
+    real_move = editbooks.helper.update_dir_structure
+
+    def update_dir_structure(*args, **kwargs):
+        error = real_move(*args, **kwargs)
+        moves.append(error)
+        return error
+
+    monkeypatch.setattr(editbooks.helper, 'update_dir_structure', update_dir_structure)
+    client.post(f'/admin/book/{book_id}', data={
+        'title': 'Fully Edited', 'authors': 'Erin Cole', 'author_sort': 'Erin Cole',
+        'rating': 'not a number',
+    }, headers=headers)
+    assert moves == [False], 'the files never moved, so the test did not exercise the failure'
+    check_unchanged()
+
+
+def test_inline_title_and_author_edits_are_not_saved_when_the_move_fails(real_app, monkeypatch):
+    # The edit answered "failed" and still saved the new title or author.
+    book_id, client, headers, check_unchanged = _readable_book(
+        real_app, monkeypatch, 'Stuck Folder', 'Finn Dale')
+    from cps import editbooks
+    monkeypatch.setattr(editbooks.helper, 'update_dir_structure',
+                        lambda *args, **kwargs: 'permission denied')
+    for field, value in (('title', 'Loose Folder'), ('authors', 'Gail Eames')):
+        response = client.post(f'/api/v1/books/{book_id}/metadata',
+                               json={field: value}, headers=headers)
+        assert response.get_json()['errors'] == {field: 'permission denied'}
+        check_unchanged()
+
+
 def test_classic_sidebar_library_opens_the_classic_listing(real_app, monkeypatch):
     from bs4 import BeautifulSoup
 

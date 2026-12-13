@@ -1752,8 +1752,11 @@ class CalibreDB:
                     wal_empty = cls._empty_catalog_wal()
             if not search_source and content == cls._metadata_db_content:
                 # Same bytes under a new inode number: SMB mounts with
-                # noserverino renumber files the client re-looks-up.
-                cls._metadata_db_identity = (st.st_dev, st.st_ino)
+                # noserverino renumber files the client re-looks-up. A copy that
+                # kept the size and time looks the same, so while the old WAL is
+                # in use the file stays unknown and a reconnect is still refused.
+                if wal_empty:
+                    cls._metadata_db_identity = (st.st_dev, st.st_ino)
                 return False
             observation = (*identity, *content, resolved)
             settled = (observation == cls._replacement_candidate
@@ -1780,7 +1783,8 @@ class CalibreDB:
                     return False
             log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
                      "reconnecting to the new file", path)
-            cls._reconnect(cls.config, app_db_path)
+            if not cls._reconnect(cls.config, app_db_path):
+                return False
             if cls._metadata_db_identity != observation[:2] and not search_source:
                 # setup_db could not open the new file and logged why. Stop
                 # retrying this file every interval; a later swap is new work.
@@ -3071,12 +3075,29 @@ class CalibreDB:
                     Base.metadata.remove(table)
 
     def reconnect_db(self, config, app_db_path):
-        self._reconnect(config, app_db_path)
+        """Reopen the library. False means it stayed open, see _reconnect."""
+        return self._reconnect(config, app_db_path)
+
+    @classmethod
+    def _metadata_db_replaced(cls):
+        """Whether metadata.db on disk is another file than the one we have open."""
+        if not cls._metadata_db_path or cls._metadata_db_identity is None:
+            return False
+        try:
+            st = os.stat(cls._metadata_db_path)
+        except OSError:
+            return True  # mid-swap: deleted, not yet recreated
+        return (st.st_dev, st.st_ino) != cls._metadata_db_identity
 
     @classmethod
     def _reconnect(cls, config, app_db_path):
         # Use lock to ensure atomic reconnect operation
         with searches_stopped(closing=True), cls._reconnect_lock:
+            if cls._metadata_db_replaced() and not cls._empty_catalog_wal(wait_ms=1000):
+                # Opening the new file now would replay the old WAL over it.
+                log.warning("metadata.db at %s was replaced on disk, but the previous file is still "
+                            "in use; not reconnecting until it is free", cls._metadata_db_path)
+                return False
             # Be resilient if database wasn't initialized yet
             try:
                 cls.dispose()
@@ -3095,6 +3116,7 @@ class CalibreDB:
             # Rebuild engine/session factory and update config
             cls.setup_db(config.config_calibre_dir, app_db_path)
             cls.update_config(config)
+            return True
 
     @classmethod
     def refresh_for_new_data(cls):

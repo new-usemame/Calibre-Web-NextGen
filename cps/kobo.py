@@ -660,16 +660,23 @@ def _acknowledge_pending_page(
             for book_id in removed_book_ids:
                 kobo_removal.record_removal_ack(requesting_device_id, book_id)
 
-        nudged_ids = [
-            int(position_id)
-            for position_id in confirmation.get("share_place_nudge_positions", [])
-        ]
+        nudges = ub.session.query(ub.KoboSharePlaceNudge).filter_by(
+            device_id=int(requesting_device_id),
+        )
+        nudged_ids = []
+        for emitted in confirmation.get("share_place_nudge_positions", []):
+            if isinstance(emitted, dict):
+                # Preview builds reused IDs and recorded the clock on the page.
+                nudges.filter(
+                    ub.KoboSharePlaceNudge.id == int(emitted["id"]),
+                    ub.KoboSharePlaceNudge.armed_at <= datetime.fromisoformat(emitted["armed_at"]),
+                ).delete(synchronize_session=False)
+            else:
+                nudged_ids.append(int(emitted))
         if nudged_ids:
-            # Emitted once; the acknowledged page delivered it. No echo.
-            ub.session.query(ub.KoboSharePlaceNudge).filter(
-                ub.KoboSharePlaceNudge.id.in_(nudged_ids),
-                ub.KoboSharePlaceNudge.device_id == int(requesting_device_id),
-            ).delete(synchronize_session=False)
+            nudges.filter(ub.KoboSharePlaceNudge.id.in_(nudged_ids)).delete(
+                synchronize_session=False,
+            )
 
         for emitted in confirmation.get("rehydrate_positions", []):
             position = ub.session.query(ub.DeviceReadingPosition).filter_by(

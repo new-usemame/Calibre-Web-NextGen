@@ -1,0 +1,97 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/* #2382 — fetch metadata for a selection, one book at a time. The books are the
+ * seed library's own; searches and saves are stubbed so nothing is changed. */
+
+const COVER = 'https://covers.invalid/picked.jpg';
+
+async function stub(page: Page) {
+  const searches: string[] = [];
+  const saves: { id: string; title: unknown }[] = [];
+  const covers: string[] = [];
+  await page.route(COVER, (route) => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"/>',
+  }));
+  await page.route('**/metadata/search', async (route) => {
+    const query = new URLSearchParams(route.request().postData() ?? '').get('query') ?? '';
+    searches.push(query);
+    await route.fulfill({ json: {
+      results: [{ title: `Found: ${query}`, authors: ['Somebody'], cover: COVER, source: { id: 'google' } }],
+      providers: [{ id: 'google', name: 'Google Books', status: 'ok', count: 1, message: '' }],
+    } });
+  });
+  await page.route('**/api/v1/books/*/metadata', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const id = /books\/(\d+)\//.exec(route.request().url())![1];
+    const sent = route.request().postDataJSON() as Record<string, unknown>;
+    saves.push({ id, title: sent.title });
+    const before = await (await page.request.get(route.request().url())).json() as Record<string, unknown>;
+    await route.fulfill({ json: { ...before, title: sent.title } });
+  });
+  await page.route('**/api/v1/books/*/cover*', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    covers.push(route.request().postData() ?? '');
+    await route.fulfill({ json: { ok: true } });
+  });
+  return { searches, saves, covers };
+}
+
+async function reviewTwoBooks(page: Page) {
+  await page.goto('/app/');
+  await page.getByTestId('catalog-page').getByRole('button', { name: 'Select', exact: true }).click();
+  // A chosen card is renamed "Deselect …", so the first one left is the next.
+  // Near the top: the bar that appears can cover a card's centre on a phone.
+  // Only the grid's own cards: Discover above it shows books in any order.
+  const unselected = page.getByTestId('catalog-grid').getByRole('button', { name: /^Select (?!all|multiple)./ });
+  await unselected.first().click({ position: { x: 12, y: 12 } });
+  await unselected.first().click({ position: { x: 12, y: 12 } });
+  await page.getByRole('region', { name: '2 selected' }).getByRole('button', { name: 'Fetch metadata' }).click();
+  const bar = page.getByRole('region', { name: 'Fetch metadata' });
+  await expect(bar).toContainText('Book 1 of 2');
+  return bar;
+}
+
+test('each selected book opens with its search run, and Save and Skip lead to the next', async ({ page }) => {
+  const { searches, saves, covers } = await stub(page);
+  const bar = await reviewTwoBooks(page);
+  const first = await bar.locator('strong').innerText();
+
+  // This book's search has run, and the next book's behind it.
+  await expect(page.getByText(`Found: ${first}`)).toBeVisible();
+  await expect.poll(() => searches.length).toBe(2);
+
+  await page.getByRole('button', { name: 'Choose fields' }).click();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  // The cover waits for the save: Skip must be able to leave the book untouched.
+  await expect(page.getByText('This cover is set when you save.')).toBeVisible();
+  expect(covers).toEqual([]);
+  await expect(bar).toContainText('The fields below are filled in.');
+
+  await bar.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(bar).toContainText('Book 2 of 2');
+  expect(saves.map((save) => save.title)).toEqual([`Found: ${first}`]);
+  expect(covers).toHaveLength(1);
+  const second = await bar.locator('strong').innerText();
+  await expect(page.getByText(`Found: ${second}`)).toBeVisible();
+  expect(searches).toEqual([first, second]);
+
+  await bar.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByText('1 saved, 1 left as they were.')).toBeVisible();
+  expect(saves).toHaveLength(1);
+  await page.getByRole('button', { name: 'Back to your books' }).click();
+  await expect(page.getByTestId('catalog-page')).toBeVisible();
+});
+
+test('Back returns to the book before, a reload keeps the place, and Stop leaves', async ({ page }) => {
+  const { saves } = await stub(page);
+  const bar = await reviewTwoBooks(page);
+  await bar.getByRole('button', { name: 'Skip' }).click();
+  await expect(bar).toContainText('Book 2 of 2');
+  await page.reload();
+  await expect(bar).toContainText('Book 2 of 2');
+  await bar.getByRole('link', { name: 'Back' }).click();
+  await expect(bar).toContainText('Book 1 of 2');
+  await bar.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByTestId('catalog-page')).toBeVisible();
+  expect(saves).toEqual([]);
+});

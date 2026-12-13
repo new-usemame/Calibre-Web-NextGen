@@ -49,7 +49,7 @@ test('edit metadata offers no cover-change surface of its own', () => {
   const edit = source('../src/pages/EditBook.tsx');
 
   assert.match(edit, /t\('Open cover editor'\)/);
-  assert.match(edit, /\/cover\?origin=edit/);
+  assert.match(edit, /\/cover\?origin=\$\{reviewing \? 'review' : 'edit'\}/);
   assert.doesNotMatch(edit, /Upload image|paste an image URL|More cover options/);
   assert.doesNotMatch(edit, /type="file"/);
 });

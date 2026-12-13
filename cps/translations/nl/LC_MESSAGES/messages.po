@@ -21131,6 +21131,54 @@ msgstr "Toon gelezen/niet gelezen selectie"
 #~ msgid "Error scheduling EPUB Fixer"
 #~ msgstr "Fout bij verwijderen boekenplank!"
 
+#: cps/spa_strings.py
+msgid "Back to your books"
+msgstr "Terug naar je boeken"
+
+#: cps/spa_strings.py
+msgid "Book {position} of {total}"
+msgstr "Boek {position} van {total}"
+
+#: cps/spa_strings.py
+msgid "Fetch metadata"
+msgstr "Metagegevens ophalen"
+
+#: cps/spa_strings.py
+msgid "New cover"
+msgstr "Nieuwe omslag"
+
+#: cps/spa_strings.py
+msgid "Save and continue"
+msgstr "Opslaan en doorgaan"
+
+#: cps/spa_strings.py
+msgid "Saved, but the cover could not be changed: {reason}"
+msgstr "Opgeslagen, maar de omslag kon niet worden gewijzigd: {reason}"
+
+#: cps/spa_strings.py
+msgid "Skip"
+msgstr "Overslaan"
+
+#: cps/spa_strings.py
+msgid "Stop"
+msgstr "Stoppen"
+
+#: cps/spa_strings.py
+msgid "That was the last book"
+msgstr "Dat was het laatste boek"
+
+#: cps/spa_strings.py
+msgid "The fields below are filled in. Save to keep them."
+msgstr "De velden hieronder zijn ingevuld. Sla op om ze te bewaren."
+
+#: cps/spa_strings.py
+msgid "This cover is set when you save."
+msgstr "Deze omslag wordt ingesteld zodra je opslaat."
+
+#: cps/spa_strings.py
+msgid "{saved} saved, {skipped} left as they were."
+msgstr "{saved} opgeslagen, {skipped} ongewijzigd gelaten."
+
 #, fuzzy, python-format
 #~ msgid ""
 #~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"

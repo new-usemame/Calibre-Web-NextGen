@@ -21941,8 +21941,6 @@ msgstr "Afficher la section Lu / Non lu"
 #~ msgid "Error scheduling EPUB Fixer"
 #~ msgstr "Erreur de planification EPUB Fixer"
 
-#, python-format
-
 #: cps/spa_strings.py
 msgid "Back to your books"
 msgstr "Retour à vos livres"
@@ -21991,6 +21989,7 @@ msgstr "Cette couverture sera appliquée à l'enregistrement."
 msgid "{saved} saved, {skipped} left as they were."
 msgstr "{saved} enregistré(s), {skipped} laissé(s) tels quels."
 
+#, python-format
 #~ msgid ""
 #~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
 #~ msgstr ""

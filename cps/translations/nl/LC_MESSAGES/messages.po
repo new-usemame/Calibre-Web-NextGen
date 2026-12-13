@@ -21131,8 +21131,6 @@ msgstr "Toon gelezen/niet gelezen selectie"
 #~ msgid "Error scheduling EPUB Fixer"
 #~ msgstr "Fout bij verwijderen boekenplank!"
 
-#, fuzzy, python-format
-
 #: cps/spa_strings.py
 msgid "Back to your books"
 msgstr "Terug naar je boeken"
@@ -21181,6 +21179,7 @@ msgstr "Deze omslag wordt ingesteld zodra je opslaat."
 msgid "{saved} saved, {skipped} left as they were."
 msgstr "{saved} opgeslagen, {skipped} ongewijzigd gelaten."
 
+#, fuzzy, python-format
 #~ msgid ""
 #~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
 #~ msgstr "Kan de titel '%(src)s' niet wijzigen in '%(dest)s': %(error)s"

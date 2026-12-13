@@ -386,6 +386,119 @@ local function testOnePushIsSentOnce()
     assertEqual(#heard, 2, "both get an answer")
 end
 
+-- A reader on a device that switched Wi-Fi off while the page was being read.
+-- connects: whether its network is in reach.
+local function readerWithoutWifi(connects)
+    local plugin, server = flushingReader()
+    local network = package.loaded["ui/network/manager"]
+    local device = package.loaded["device"]
+    local wifi = { on = false, tries = 0 }
+    local is_connected = network.isConnected
+    network.isConnected = function() return wifi.on end
+    network.goOnlineToRun = function(_, callback)
+        if G_reader_settings:readSetting("wifi_enable_action") ~= "turn_on" then return false end
+        wifi.tries, wifi.on = wifi.tries + 1, connects
+        if connects then callback() end
+        return connects
+    end
+    network.enableWifi = function(_, callback)
+        wifi.tries, wifi.on = wifi.tries + 1, connects
+        if connects then callback() end
+    end
+    G_reader_settings.delSetting = function(_, key) G_reader_settings:saveSetting(key, nil) end
+    device.hasWifiToggle = function() return true end
+    device.hasSeamlessWifiToggle = function() return not wifi.android end
+    plugin.settings.wifi_to_send = true
+    plugin.hasCurrentDocument = function() return true end
+    plugin.getLastPercent = function() return 0.4 end
+    plugin.getCurrentDocumentFile = function() return "/books/b.epub" end
+    plugin.ui = { doc_settings = { readSetting = function() end } }
+    local function turnTo(progress) plugin.getLastProgress = function() return progress end end
+    turnTo("p40")
+    plugin:recordOpenedPosition()
+    return plugin, server, wifi, turnTo, function() network.isConnected = is_connected end
+end
+
+local function testTurningTheDeviceOffSendsThePlaceWhenWifiHadGone()
+    local plugin, server, wifi, turnTo, restore = readerWithoutWifi(true)
+    G_reader_settings:saveSetting("wifi_enable_action", "prompt")
+    plugin:sendOpenBookOnClose()
+    assertEqual(wifi.tries, 0, "a book only glanced at does not turn Wi-Fi on")
+    turnTo("p41")
+    plugin:sendOpenBookOnClose()
+    assertEqual(server.puts[1] and server.puts[1].progress, "p41", "the last page is sent")
+    assertEqual(G_reader_settings:readSetting("wifi_enable_action"), "prompt", "KOReader's own choice is kept")
+    restore()
+end
+
+local function testWifiStaysOffUnlessTheReaderChoseIt()
+    for _, why in ipairs({ "not chosen", "android" }) do
+        local plugin, server, wifi, turnTo, restore = readerWithoutWifi(true)
+        if why == "android" then wifi.android = true else plugin.settings.wifi_to_send = nil end
+        turnTo("p41")
+        plugin:sendOpenBookWhileReading()
+        plugin:sendOpenBookOnClose()
+        assertEqual(wifi.tries, 0, why)
+        assertEqual(#server.puts, 0, why .. ": nothing is sent")
+        assertEqual(plugin:readPending().book.progress, "p41", why .. ": the page waits")
+        restore()
+    end
+end
+
+local function testReadingOnReconnectsAndSends()
+    local plugin, server, wifi, turnTo, restore = readerWithoutWifi(true)
+    turnTo("p41")
+    plugin:sendOpenBookWhileReading()
+    wifi.on = false
+    turnTo("p42")
+    plugin:sendOpenBookWhileReading()
+    assertEqual(#server.puts, 2, "both pages went out")
+    assertEqual(server.puts[2].progress, "p42", "the newest last")
+    restore()
+end
+
+local function testAwayFromTheNetworkItDoesNotTryOnEveryPage()
+    local plugin, server, wifi, turnTo, restore = readerWithoutWifi(false)
+    local real_time, clock = os.time, os.time()
+    os.time = function() return clock end
+    for page = 41, 45 do
+        turnTo("p" .. page)
+        plugin:sendOpenBookWhileReading()
+    end
+    plugin:sendOpenBookOnClose()
+    assertEqual(wifi.tries, 1, "one try")
+    clock = clock + 601
+    plugin:sendOpenBookOnClose()
+    assertEqual(wifi.tries, 2, "and another ten minutes later")
+    assertEqual(#server.puts, 0, "nothing went out")
+    os.time = real_time
+    restore()
+end
+
+local function testKOReaderQuittingStillSendsTheOpenBook()
+    local ui_manager = package.loaded["ui/uimanager"]
+    local next_tick = ui_manager.nextTick
+    for _, other in ipairs({ "a", "c", "other", "z" }) do
+        local plugin, server, wifi, turnTo, restore = readerWithoutWifi(true)
+        wifi.on = true
+        local waiting = plugin:readPending()
+        waiting[other] = { document = other, owner = plugin:accountOwner(), seq = 1, status = "finished" }
+        plugin:writePending(waiting)
+        turnTo("p41")
+        ui_manager.nextTick = function() end -- quitting drops what is scheduled
+        plugin:sendOpenBookOnClose()
+        ui_manager.nextTick = next_tick
+        assertEqual(server.puts[1] and server.puts[1].progress, "p41", "sent before the other book " .. other)
+        package.loaded["cwng_auto_sync"].cancelPendingFlush(plugin)
+        restore()
+    end
+end
+
+testTurningTheDeviceOffSendsThePlaceWhenWifiHadGone()
+testWifiStaysOffUnlessTheReaderChoseIt()
+testReadingOnReconnectsAndSends()
+testAwayFromTheNetworkItDoesNotTryOnEveryPage()
+testKOReaderQuittingStillSendsTheOpenBook()
 testWhatWentOutBeforeAFailureIsNotSentAgain()
 testAPushDuringAnotherDeliveryIsSentBeforeItSaysSo()
 testAPushOvertakenByAnotherDeviceSaysSo()

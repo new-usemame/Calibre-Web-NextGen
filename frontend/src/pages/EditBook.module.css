@@ -323,3 +323,42 @@
 .metaTitle { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
 .metaAuthors { color: var(--text-muted); font-size: var(--fs-xs); }
 .metaSource { color: var(--text-muted); font-size: var(--fs-xs); text-transform: uppercase; opacity: 0.7; }
+
+/* A metadata review walks a selection of books (#2382). */
+.reviewBar {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--sp-2));
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  margin-bottom: var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+}
+.reviewPlace { display: grid; flex: 1 1 12rem; min-width: 0; margin: 0; outline: none; }
+.reviewPlace span { color: var(--text-muted); font-size: var(--fs-sm); }
+.reviewPlace strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reviewActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.reviewActions .cancel { display: inline-flex; align-items: center; min-height: 40px; }
+.reviewNote { flex-basis: 100%; margin: 0; }
+.reviewNote:empty { display: none; }
+/* Two lines on a phone, edge to edge: it stays on screen over the results. */
+@media (max-width: 640px) {
+  .reviewBar {
+    top: var(--topbar-h);
+    margin-inline: calc(-1 * var(--sp-5));
+    padding: var(--sp-2) var(--sp-4);
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .reviewPlace { display: flex; flex-basis: 100%; align-items: baseline; gap: var(--sp-2); }
+  .reviewPlace span { flex-shrink: 0; }
+  .reviewActions { flex: 1; }
+  .reviewActions button[type='submit'] { margin-left: auto; }
+}

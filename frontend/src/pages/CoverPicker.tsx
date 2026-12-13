@@ -21,6 +21,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ApiError, resourceUrl } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { useT } from '../lib/i18n';
+import { reviewHref } from '../lib/reviewQueue';
 import styles from './CoverPicker.module.css';
 
 type Banner = { ok: boolean; text: string } | null;
@@ -762,11 +763,12 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
 // ============================================================================
 
 /** The picker returns the user to where they came from: the edit page on
- *  ?origin=edit, otherwise the book detail page (fork #26). */
+ *  ?origin=edit (or ?origin=review, the same page inside a metadata review),
+ *  otherwise the book detail page (fork #26). */
 function useBackTarget(id: string) {
   const t = useT();
   const origin = new URLSearchParams(window.location.search).get('origin');
-  return origin === 'edit'
-    ? { href: `/book/${id}/edit`, label: t('Back to edit metadata') }
+  return origin === 'edit' || origin === 'review'
+    ? { href: origin === 'review' ? reviewHref(Number(id)) : `/book/${id}/edit`, label: t('Back to edit metadata') }
     : { href: `/book/${id}`, label: t('Back to book') };
 }

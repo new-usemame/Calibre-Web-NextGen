@@ -21942,6 +21942,55 @@ msgstr "Afficher la section Lu / Non lu"
 #~ msgstr "Erreur de planification EPUB Fixer"
 
 #, python-format
+
+#: cps/spa_strings.py
+msgid "Back to your books"
+msgstr "Retour à vos livres"
+
+#: cps/spa_strings.py
+msgid "Book {position} of {total}"
+msgstr "Livre {position} sur {total}"
+
+#: cps/spa_strings.py
+msgid "Fetch metadata"
+msgstr "Récupérer les métadonnées"
+
+#: cps/spa_strings.py
+msgid "New cover"
+msgstr "Nouvelle couverture"
+
+#: cps/spa_strings.py
+msgid "Save and continue"
+msgstr "Enregistrer et continuer"
+
+#: cps/spa_strings.py
+msgid "Saved, but the cover could not be changed: {reason}"
+msgstr "Enregistré, mais la couverture n'a pas pu être changée : {reason}"
+
+#: cps/spa_strings.py
+msgid "Skip"
+msgstr "Passer"
+
+#: cps/spa_strings.py
+msgid "Stop"
+msgstr "Arrêter"
+
+#: cps/spa_strings.py
+msgid "That was the last book"
+msgstr "C'était le dernier livre"
+
+#: cps/spa_strings.py
+msgid "The fields below are filled in. Save to keep them."
+msgstr "Les champs ci-dessous sont remplis. Enregistrez pour les conserver."
+
+#: cps/spa_strings.py
+msgid "This cover is set when you save."
+msgstr "Cette couverture sera appliquée à l'enregistrement."
+
+#: cps/spa_strings.py
+msgid "{saved} saved, {skipped} left as they were."
+msgstr "{saved} enregistré(s), {skipped} laissé(s) tels quels."
+
 #~ msgid ""
 #~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
 #~ msgstr ""

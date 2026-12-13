@@ -1,8 +1,8 @@
 import type { ReaderBookmark } from "./readerResume";
 import type { ReaderFontCatalog } from './readerFonts';
-import { keepPreviousData, useQuery, useInfiniteQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery, useInfiniteQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { refreshBookCoverViews } from './bookCoverCache';
 import {
   apiGet, apiPost, apiPut, apiDelete, apiUpload, apiPostForm, apiPostDownload, ApiError,
@@ -1480,11 +1480,13 @@ export function useUploadBooks() {
 
 // ── Edit metadata ────────────────────────────────────────────────────────────
 
+const bookMetadataQuery = (id: string | number) => queryOptions({
+  queryKey: ['metadata', String(id)],
+  queryFn: () => apiGet<BookMetadata>(`/api/v1/books/${id}/metadata`),
+});
+
 export function useBookMetadata(id: string | number) {
-  return useQuery<BookMetadata>({
-    queryKey: ['metadata', String(id)],
-    queryFn: () => apiGet<BookMetadata>(`/api/v1/books/${id}/metadata`),
-  });
+  return useQuery(bookMetadataQuery(id));
 }
 
 /** The list-item fields a metadata edit can change, in the shape the catalog
@@ -1653,15 +1655,42 @@ export interface KnownBook { authors: string; isbn: string }
  *  editions drill-down, whose query is one provider's own identifier syntax
  *  and means nothing to the rest (#303). Omit it for a normal search. */
 export function useMetadataSearch() {
-  return useMutation({
-    mutationFn: ({ query, providers, known }:
-      { query: string; providers?: string[]; known?: KnownBook }) =>
-      apiPostForm<MetaSearchResponse>('/metadata/search', {
-        query,
-        ...(providers?.length ? { providers: providers.join(',') } : {}),
-        ...known,
-      }),
+  return useMutation({ mutationFn: searchMetadata });
+}
+
+function searchMetadata({ query, providers, known }:
+  { query: string; providers?: string[]; known?: KnownBook }) {
+  return apiPostForm<MetaSearchResponse>('/metadata/search', {
+    query,
+    ...(providers?.length ? { providers: providers.join(',') } : {}),
+    ...known,
   });
+}
+
+const bookSearchQueryKey = ['metadata-book-search'] as const;
+
+export function knownBook(authors: string, identifiers: { type: string; val: string }[]): KnownBook {
+  return { authors, isbn: identifiers
+    .filter((i) => /^isbn(_?1[03])?$/i.test(i.type.trim())).map((i) => i.val).join(',') };
+}
+
+/** The search for a book by what the library knows of it. A metadata review asks
+ *  for the next book's while the current one is on screen, then finds it here. */
+export function useBookSearch() {
+  const qc = useQueryClient();
+  return useCallback(async (id: string | number) => {
+    const book = await qc.ensureQueryData(bookMetadataQuery(id));
+    if (!book.title.trim()) return { results: [], providers: [] } as MetaSearchResponse;
+    return qc.fetchQuery({
+      queryKey: [...bookSearchQueryKey, String(id)],
+      queryFn: () => searchMetadata({
+        query: book.title.trim(), known: knownBook(book.authors, book.identifiers || []),
+      }),
+      staleTime: 30 * 60_000,
+      gcTime: 30 * 60_000,
+      retry: false,
+    });
+  }, [qc]);
 }
 
 const metadataProviderQueryKey = ['metadata-providers'] as const;
@@ -1691,7 +1720,11 @@ export function useSetMetadataProviderActive() {
     onError: (_error, _vars, context) => {
       if (context?.previous) qc.setQueryData(metadataProviderQueryKey, context.previous);
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: metadataProviderQueryKey }),
+    onSettled: () => {
+      // A search already made for a book was made with the old choice of sources.
+      qc.removeQueries({ queryKey: bookSearchQueryKey });
+      void qc.invalidateQueries({ queryKey: metadataProviderQueryKey });
+    },
   });
 }
 

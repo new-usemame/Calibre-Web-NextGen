@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { Check, X, BookCopy, BookMinus, Trash2, CheckCheck, Pencil, Combine, Tag as TagIcon } from 'lucide-react';
+import { useLocation } from 'wouter';
+import { Check, X, BookCopy, BookMinus, Trash2, CheckCheck, Pencil, Combine, Sparkles, Tag as TagIcon } from 'lucide-react';
 import { useBulkActions, useShelves, useMe, useMergeBooks } from '../lib/queries';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -15,6 +16,7 @@ import {
   type BulkFailureReasonFor,
 } from '../lib/bulkResults';
 import { canDeleteBooks, canEditShelf } from '../lib/permissions';
+import { startReview } from '../lib/reviewQueue';
 import styles from './BulkBar.module.css';
 
 interface BulkBarProps {
@@ -86,6 +88,7 @@ export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged,
   const t = useT();
   const announce = useAnnouncer();
   const me = useMe().data;
+  const [location, navigate] = useLocation();
   const { markRead, addToShelf, deleteBooks, removeFromMyLibrary, setMetadata } = useBulkActions();
   const mergeBooks = useMergeBooks();
   const { data: shelvesData } = useShelves();
@@ -398,6 +401,13 @@ export function BulkBar({ ids, personalLibrary, onClear, onRetryable, onChanged,
               setMetaOpen((open) => !open);
             }}>
             <Pencil size={15} aria-hidden="true" focusable={false} /> {t('Edit metadata')}
+          </button>
+        )}
+
+        {canEdit && (
+          <button type="button" className={styles.action} disabled={actionsBusy}
+            onClick={() => navigate(startReview(ids, location + window.location.search))}>
+            <Sparkles size={15} aria-hidden="true" focusable={false} /> {t('Fetch metadata')}
           </button>
         )}
 

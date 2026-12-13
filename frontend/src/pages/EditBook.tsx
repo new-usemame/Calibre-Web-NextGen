@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useId, cloneElement, isValidElement, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { ChevronLeft, Save, Trash2, Image as ImageIcon, Sparkles, Search, Plus, X, MoreHorizontal } from 'lucide-react';
 import {
   useBookMetadata, useUpdateMetadata, useBook, useMe,
   useSetCover, useMetadataSearch, useMetadataProviders, useSetMetadataProviderActive,
-  useDeleteBook, type KnownBook,
+  useDeleteBook, useBookSearch, knownBook, type KnownBook,
 } from '../lib/queries';
+import { endReview, neighbours, readReview, recordOutcome, reviewHref, tally, type ReviewOutcome, type ReviewQueue } from '../lib/reviewQueue';
 import { Button } from '../components/Button';
 import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { CcValuePicker } from '../components/CcValuePicker';
@@ -134,6 +135,33 @@ export function EditBook({ id }: { id: string }) {
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // Opened from a selection of books: the same page, book after book (#2382).
+  const reviewing = new URLSearchParams(useSearch()).has('review');
+  const [queue] = useState(() => (reviewing ? readReview(Number(id)) : null));
+  const [finished, setFinished] = useState<ReviewQueue | null>(null);
+  // "Skip" promises an untouched book, so a cover picked in a review waits for the save.
+  const [pendingCover, setPendingCover] = useState<string | null>(null);
+  const [applied, setApplied] = useState(false);
+
+  const advance = (outcome: ReviewOutcome) => {
+    const done = queue && recordOutcome(Number(id), outcome);
+    if (!done) { navigate('/'); return; }
+    const { next } = neighbours(done, Number(id));
+    if (next !== undefined) navigate(reviewHref(next));
+    else { endReview(); setFinished(done); }
+  };
+  const leaveReview = () => {
+    if (!queue) return;
+    endReview();
+    navigate(queue.returnTo);
+  };
+  const reviewBar = queue && (
+    <ReviewBar queue={queue} id={Number(id)} title={meta?.title} canSave={!!form}
+      busy={update.isPending || setCover.isPending}
+      applied={applied} problem={banner && !banner.ok ? banner.text : null}
+      onSkip={() => advance('skipped')} onStop={leaveReview} />
+  );
+
   useEffect(() => {
     if (!meta) return;
     setForm({
@@ -152,10 +180,23 @@ export function EditBook({ id }: { id: string }) {
     });
   }, [meta]);
 
+  if (finished) {
+    const { saved, skipped } = tally(finished);
+    return (
+      <main className={styles.container}>
+        <EmptyState icon={Sparkles} title={t('That was the last book')}
+          message={t('{saved} saved, {skipped} left as they were.', { saved, skipped })}>
+          <Button type="button" autoFocus onClick={() => navigate(finished.returnTo)}>{t('Back to your books')}</Button>
+        </EmptyState>
+      </main>
+    );
+  }
+
   if (isLoading || !form) {
     if (error) {
       return (
         <main className={styles.container}>
+          {reviewBar}
           <EmptyState message={error instanceof Error ? error.message : t('Could not load metadata.')} />
         </main>
       );
@@ -174,6 +215,7 @@ export function EditBook({ id }: { id: string }) {
   // is applied as a side effect (it isn't a form field). Identifiers merge by
   // type (result overrides same-type rows, keeps the rest).
   const applySelected = (r: MetaResult, sel: Set<ApplyKey>) => {
+    setApplied(true);
     setForm((f) => {
       if (!f) return f;
       const next = { ...f };
@@ -202,7 +244,9 @@ export function EditBook({ id }: { id: string }) {
       }
       return next;
     });
-    if (sel.has('cover') && r.cover) {
+    if (sel.has('cover') && r.cover && queue) {
+      setPendingCover(r.cover);
+    } else if (sel.has('cover') && r.cover) {
       setCover.mutate({ url: r.cover }, {
         onSuccess: () => setBanner({ ok: true, text: t('Cover updated from the selected result.') }),
         onError: (err) => setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Cover update failed.') }),
@@ -246,6 +290,18 @@ export function EditBook({ id }: { id: string }) {
         if (data.errors && Object.keys(data.errors).length > 0) {
           setFieldErrors(data.errors);
           setBanner({ ok: false, text: t('Some fields could not be saved.') });
+        } else if (pendingCover) {
+          setCover.mutate({ url: pendingCover }, {
+            onSuccess: () => advance('saved'),
+            onError: (err) => {
+              setPendingCover(null);
+              setBanner({ ok: false, text: t('Saved, but the cover could not be changed: {reason}', {
+                reason: err instanceof ApiError ? err.message : t('Cover update failed.'),
+              }) });
+            },
+          });
+        } else if (queue) {
+          advance('saved');
         } else {
           setBanner({ ok: true, text: t('Saved.') });
           navigate(`/book/${id}`);
@@ -263,7 +319,7 @@ export function EditBook({ id }: { id: string }) {
     )) return;
     setDeleteError(null);
     deleteBook.mutate(undefined, {
-      onSuccess: () => navigate('/'),
+      onSuccess: () => (queue ? advance('skipped') : navigate('/')),
       onError: (err) =>
         setDeleteError(err instanceof ApiError ? err.message : t('Could not delete this book.')),
     });
@@ -271,9 +327,11 @@ export function EditBook({ id }: { id: string }) {
 
   return (
     <main className={styles.container}>
-      <Link href={`/book/${id}`} className={styles.back}>
-        <ChevronLeft size={16} /> {t('Back to book')}
-      </Link>
+      {reviewBar || (
+        <Link href={`/book/${id}`} className={styles.back}>
+          <ChevronLeft size={16} /> {t('Back to book')}
+        </Link>
+      )}
       <div className={styles.pageHeader}>
         <h1 className={styles.title}>{t('Edit metadata')}</h1>
         {canDeleteBooks(me) && (
@@ -289,13 +347,13 @@ export function EditBook({ id }: { id: string }) {
       )}
       {deleteError && <p className={styles.deleteErr} role="alert">{deleteError}</p>}
 
-      <CoverManager id={id} />
+      <CoverManager id={id} pending={pendingCover} reviewing={!!queue} />
 
       <MetadataFetch defaultQuery={form.title} onApply={applySelected}
-        known={{ authors: form.authors, isbn: form.identifiers
-          .filter((i) => /^isbn(_?1[03])?$/i.test(i.type.trim())).map((i) => i.val).join(',') }} />
+        known={knownBook(form.authors, form.identifiers)}
+        review={queue ? { id, next: neighbours(queue, Number(id)).next } : undefined} />
 
-      <form className={styles.form} onSubmit={onSubmit}>
+      <form id={EDIT_FORM} className={styles.form} onSubmit={onSubmit}>
         <Field label={t('Title')} error={fieldErrors.title}>
           <input className={styles.input} value={form.title} onChange={(e) => set('title', e.target.value)} />
         </Field>
@@ -404,9 +462,9 @@ export function EditBook({ id }: { id: string }) {
 
         <div className={styles.actions}>
           <Button type="submit" disabled={update.isPending}>
-            <Save size={16} /> {t('Save changes')}
+            <Save size={16} /> {queue ? t('Save and continue') : t('Save changes')}
           </Button>
-          <Link href={`/book/${id}`} className={styles.cancel}>{t('Cancel')}</Link>
+          {!queue && <Link href={`/book/${id}`} className={styles.cancel}>{t('Cancel')}</Link>}
           <span className={banner ? (banner.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">{banner?.text}</span>
         </div>
       </form>
@@ -414,15 +472,57 @@ export function EditBook({ id }: { id: string }) {
   );
 }
 
+const EDIT_FORM = 'edit-book-form';
+
+/** Where a metadata review stands, and the ways on from here. It stays in reach
+ *  while scrolling: the search results and the form are both long. */
+function ReviewBar({ queue, id, title, canSave, busy, applied, problem, onSkip, onStop }: {
+  queue: ReviewQueue; id: number; title?: string; canSave: boolean; busy: boolean; applied: boolean;
+  problem: string | null; onSkip: () => void; onStop: () => void;
+}) {
+  const t = useT();
+  const { position, previous } = neighbours(queue, id);
+  const heading = useRef<HTMLParagraphElement>(null);
+  // The next book replaces the page under the button that was just pressed.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className={styles.reviewBar} role="region" aria-label={t('Fetch metadata')}>
+      <p ref={heading} tabIndex={-1} className={styles.reviewPlace}>
+        <span>{t('Book {position} of {total}', { position, total: queue.ids.length })}</span>
+        {title && <strong>{title}</strong>}
+      </p>
+      <div className={styles.reviewActions}>
+        {previous !== undefined && <Link href={reviewHref(previous)} className={styles.cancel}>{t('Back')}</Link>}
+        <button type="button" className={styles.cancel} onClick={onStop} disabled={busy}>{t('Stop')}</button>
+        <Button type="button" variant="ghost" onClick={onSkip} disabled={busy}>{t('Skip')}</Button>
+        <Button type="submit" form={EDIT_FORM} disabled={busy || !canSave}>
+          {busy ? <Spinner size={15} /> : <Save size={15} aria-hidden="true" focusable={false} />} {t('Save and continue')}
+        </Button>
+      </div>
+      {/* The fields a result fills in are further down the page, out of sight. */}
+      <p className={`${problem ? styles.msgErr : styles.msgOk} ${styles.reviewNote}`} role="status">
+        {problem || (applied && t('The fields below are filled in. Save to keep them.'))}
+      </p>
+    </div>
+  );
+}
+
 /** Fetch metadata from online providers (Google Books, OpenLibrary, Amazon,
  *  ComicVine, …). Each result expands a per-field checklist so you apply only the
  *  values you want (fork #580) instead of overwriting the whole form. Reuses the
  *  legacy /metadata/search endpoint (per-user provider toggles live there). */
-function MetadataFetch({ defaultQuery, known, onApply }:
-  { defaultQuery: string; known: KnownBook; onApply: (r: MetaResult, sel: Set<ApplyKey>) => void }) {
+function MetadataFetch({ defaultQuery, known, review, onApply }:
+  { defaultQuery: string; known: KnownBook; review?: { id: string; next?: number };
+    onApply: (r: MetaResult, sel: Set<ApplyKey>) => void }) {
   const t = useT();
   const search = useMetadataSearch();
-  const [open, setOpen] = useState(false);
+  const searchBook = useBookSearch();
+  const [open, setOpen] = useState(!!review);
+  const [opening, setOpening] = useState(!!review);
+  const searching = search.isPending || opening;
   const providers = useMetadataProviders(open);
   const setProviderActive = useSetMetadataProviderActive();
   const [query, setQuery] = useState(defaultQuery);
@@ -452,6 +552,7 @@ function MetadataFetch({ defaultQuery, known, onApply }:
     if (!term) return;
     const mine = ++seq.current;
     setErr(null);
+    setOpening(false);
     setQuery(term);
     search.mutate({
       query: term,
@@ -471,6 +572,24 @@ function MetadataFetch({ defaultQuery, known, onApply }:
       onError: (e2) => { if (mine === seq.current) setErr(e2 instanceof ApiError ? e2.message : t('Search failed.')); },
     });
   };
+
+  // A review opens with the book's search already run, and has the next book's
+  // run behind it. One book ahead and only once this one is answered: the
+  // sources throttle whoever asks them for too much at once.
+  const reviewed = review?.id;
+  const next = review?.next;
+  useEffect(() => {
+    if (!reviewed) return;
+    const mine = ++seq.current;
+    searchBook(reviewed).then(
+      (r) => { if (mine === seq.current) setResults(r.results); },
+      (e) => { if (mine === seq.current) setErr(e instanceof ApiError ? e.message : t('Search failed.')); },
+    ).finally(() => {
+      setOpening(false);
+      if (next !== undefined) searchBook(next).catch(() => { /* that book's page reports it */ });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per book; `t` changes identity
+  }, [reviewed, next, searchBook]);
 
   const run = (e: React.FormEvent) => { e.preventDefault(); doSearch(query); };
   const openEditions = (hardcoverId: string) =>
@@ -539,9 +658,9 @@ function MetadataFetch({ defaultQuery, known, onApply }:
             <form className={styles.metaSearchRow} onSubmit={run}>
               <input className={styles.input} value={query} onChange={(e) => setQuery(e.target.value)}
                 aria-label={t('Search for metadata')}
-                placeholder={t('Title, author, or ISBN')} autoFocus />
-              <Button type="submit" disabled={search.isPending || setProviderActive.isPending || !query.trim()}>
-                {search.isPending ? <Spinner size={15} /> : <Search size={15} />} {t('Search')}
+                placeholder={t('Title, author, or ISBN')} autoFocus={!review} />
+              <Button type="submit" disabled={searching || setProviderActive.isPending || !query.trim()}>
+                {searching ? <Spinner size={15} /> : <Search size={15} />} {t('Search')}
               </Button>
               <button type="button" className={styles.cancel} onClick={closePanel}>{t('Close')}</button>
             </form>
@@ -758,7 +877,7 @@ function ResultDetails({ r, onClose }: { r: MetaResult; onClose: () => void }) {
 /** The book's cover. All cover changes happen in the cover editor (provider
  *  search, URL/upload, embedded art, e-reader preview, personal cover) — this
  *  section is just the current cover plus the way in. */
-function CoverManager({ id }: { id: string }) {
+function CoverManager({ id, pending, reviewing }: { id: string; pending: string | null; reviewing: boolean }) {
   const t = useT();
   const { data: book } = useBook(id);
 
@@ -767,15 +886,18 @@ function CoverManager({ id }: { id: string }) {
       <div className={styles.coverPreview}>
         {/* Cover URLs carry ?c=<version> and a replacement bumps it, so a plain
             refetch always hands back the fresh image (#989). */}
-        {book?.cover_url
+        {pending
+          ? <img src={pending} alt={t('New cover')} className={styles.coverImg} />
+          : book?.cover_url
           ? <img src={resourceUrl(book.cover_url)} alt={t('Current cover')} className={styles.coverImg} />
           : <div className={styles.coverPlaceholder}><ImageIcon size={28} /></div>}
       </div>
       <div className={styles.coverControls}>
-        <Link className={styles.coverEditorLink} href={`/book/${id}/cover?origin=edit`}
+        <Link className={styles.coverEditorLink} href={`/book/${id}/cover?origin=${reviewing ? 'review' : 'edit'}`}
           data-testid="open-cover-editor">
           <ImageIcon size={15} aria-hidden="true" focusable={false} /> {t('Open cover editor')}
         </Link>
+        {pending && <span className={styles.hint}>{t('This cover is set when you save.')}</span>}
       </div>
     </section>
   );

@@ -214,7 +214,7 @@ export function App() {
               with no way to sign in through the SPA at all. */}
           <Route path={AUTH_ROUTES.login}>{() => isGuest ? <Login /> : <AuthenticatedAuthLanding />}</Route>
           <Route path={AUTH_ROUTES.magicLink}>{() => isGuest ? <MagicLink /> : <AuthenticatedAuthLanding />}</Route>
-          <Route path={SPA_ROUTES.editBook}>{(p) => <EditBook id={p.id} />}</Route>
+          <Route path={SPA_ROUTES.editBook}>{(p) => <EditBook key={p.id} id={p.id} />}</Route>
           <Route path={SPA_ROUTES.coverPicker}>{(p) => <CoverPicker id={p.id} />}</Route>
           <Route path={SPA_ROUTES.annotations}>{(p) => <Annotations id={p.id} />}</Route>
           <Route path={SPA_ROUTES.book} component={BookDetail} />

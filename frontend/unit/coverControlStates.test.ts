@@ -88,6 +88,24 @@ test('the shelf drag handle (reading list selector on the card) gets the cover b
     }
   }
   assert.equal(decl(find(shelf, '.handle:active')[0], 'cursor'), 'grabbing');
+  // .trigger sets cursor: pointer and comes later in the bundle, so the grab
+  // cursor needs the doubled class to win.
+  assert.equal(decl(find(shelf, '.handle.handle')[0], 'cursor'), 'grab', 'grab cursor beats the shared pointer cursor');
+  const grabbing = shelf.filter(r => r.selectors.some(x => /^\.handle(\.handle)?:active$/.test(x)) && decl(r, 'cursor') === 'grabbing');
+  assert.ok(grabbing.length, 'grabbing cursor while pressed or dragging');
+});
+
+test('shelf picker dialog rows show hover and pressed feedback with the menu row tokens', () => {
+  const shelf = rules(css('ShelfDrag.module.css'));
+  const actions = rules(css('BookCardActions.module.css'));
+  const rowHover = decl(find(actions, '.action:hover')[0], 'background');
+  const rowPressed = decl(find(actions, '.action:active')[0], 'background');
+  const hover = shelf.filter(r => r.selectors.some(x => /^\.dialog li button:hover$/.test(x)));
+  assert.equal(hover.length, 1, 'one hover rule for the shelf rows');
+  assert.deepEqual(hover[0].media, ['@media (hover: hover)'], 'hover only applies on devices that hover');
+  assert.equal(decl(hover[0], 'background'), rowHover);
+  const pressed = shelf.filter(r => r.selectors.some(x => /^\.dialog li button:active$/.test(x)));
+  assert.equal(decl(pressed[0], 'background'), rowPressed);
 });
 
 test('format chooser options show hover, pressed and focus-visible states', () => {

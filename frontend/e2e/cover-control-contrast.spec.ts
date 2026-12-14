@@ -180,4 +180,78 @@ test.describe('cover control contrast', () => {
     }
     console.log(report.join('\n'));
   });
+
+  test('the shelf drag handle shows the grab cursor at rest and grabbing while dragging', async ({ page, secondaryUser }) => {
+    const csrf = await page.request.get('/api/v1/auth/csrf');
+    const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
+    const created = await page.request.post('/api/v1/shelves', { headers, data: { name: 'Cursor ' + secondaryUser.username } });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const shelf = await created.json() as { id: number };
+    try {
+      await page.goto('/app');
+      const handle = page.getByTestId('catalog-grid').locator('button[aria-label^="Add "][aria-label$=" to a shelf"]').first();
+      await handle.locator('xpath=ancestor::*[@data-book-id][1]').hover();
+      await expect(handle).toBeVisible();
+      const cursor = () => handle.evaluate((el) => getComputedStyle(el).cursor);
+      await handle.hover();
+      expect(await cursor(), 'cursor at rest').toBe('grab');
+      const box = (await handle.boundingBox())!;
+      await page.mouse.down();
+      await page.mouse.move(box.x + 160, box.y + 60, { steps: 8 });
+      await expect(page.locator('[class*="ghost"]').first(), 'a drag is under way').toBeVisible();
+      expect(await cursor(), 'cursor while dragging').toBe('grabbing');
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+    } finally {
+      await page.request.post('/api/v1/shelves/' + shelf.id + '/delete', { headers });
+    }
+  });
+
+  test('shelf picker dialog rows show hover and press and keep their text at 4.5:1 or better in every theme', async ({ page, secondaryUser }) => {
+    test.setTimeout(120_000);
+    const csrf = await page.request.get('/api/v1/auth/csrf');
+    const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
+    const created = await page.request.post('/api/v1/shelves', { headers, data: { name: 'Rows ' + secondaryUser.username } });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const shelf = await created.json() as { id: number; name?: string };
+    const report: string[] = [];
+    try {
+      for (const theme of THEMES) {
+        await page.goto('/app');
+        await setTheme(page, theme);
+        const handle = page.getByTestId('catalog-grid').locator('button[aria-label^="Add "][aria-label$=" to a shelf"]').first();
+        await handle.locator('xpath=ancestor::*[@data-book-id][1]').hover();
+        await handle.focus();
+        await page.keyboard.press('Enter');
+        const dialog = page.getByRole('dialog', { name: 'Add to shelf', exact: true });
+        await expect(dialog).toBeVisible();
+        const row = dialog.locator('li button').first();
+        await expect(row).toBeVisible();
+        await page.mouse.move(0, 0);
+        const bg = () => row.evaluate((el) => getComputedStyle(el).backgroundColor);
+        const restBg = await bg();
+        const rest = await ratios(row);
+        await row.hover();
+        const hoverBg = await bg();
+        const hover = await ratios(row);
+        await page.mouse.down();
+        const pressedBg = await bg();
+        const pressed = await ratios(row);
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+        report.push(theme + ' rows rest ' + rest.text.toFixed(2) + ' hover ' + hover.text.toFixed(2) + ' pressed ' + pressed.text.toFixed(2)
+          + ' [' + restBg + ' | ' + hoverBg + ' | ' + pressedBg + ']');
+        expect.soft(hoverBg, theme + ' row hover background differs from rest').not.toBe(restBg);
+        expect.soft(pressedBg, theme + ' row pressed background differs from hover').not.toBe(hoverBg);
+        expect.soft(pressedBg, theme + ' row pressed background differs from rest').not.toBe(restBg);
+        expect.soft(rest.text, theme + ' row rest text contrast').toBeGreaterThanOrEqual(TEXT_MIN);
+        expect.soft(hover.text, theme + ' row hover text contrast').toBeGreaterThanOrEqual(TEXT_MIN);
+        expect.soft(pressed.text, theme + ' row pressed text contrast').toBeGreaterThanOrEqual(TEXT_MIN);
+        await page.keyboard.press('Escape');
+      }
+    } finally {
+      await page.request.post('/api/v1/shelves/' + shelf.id + '/delete', { headers });
+    }
+    console.log(report.join('\n'));
+  });
 });

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -315,6 +315,43 @@ def test_post_download_restore_serves_only_the_devices_own_rows(downloaded_world
     session.expire_all()
     download = session.query(ub.KoboDeviceBookDownload).one()
     assert (download.restore_state, download.restored_count) == ("served", len(A_OWN))
+
+
+def test_post_download_restore_waits_until_the_same_download_has_finished(
+        downloaded_world, monkeypatch):
+    """#3035: the restore replaces the Kobo's set, so it must not be sent while
+    the file is still arriving. The restore stays pending for the next GET."""
+    app, session = downloaded_world
+    _upstream_must_not_be_called(monkeypatch)
+    ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="kepub",
+                           log=logging.getLogger("test"), completed=False)
+
+    response = _get(app, KOBO_A)
+
+    assert response.status_code == 503
+    assert "annotations" not in response.get_json()
+    assert "ETag" not in response.headers
+    session.expire_all()
+    download = session.query(ub.KoboDeviceBookDownload).one()
+    assert (download.restore_state, download.restored_count) == ("pending", None)
+
+    download.completed_at = download.downloaded_at  # the file finished
+    session.commit()
+    assert set(_ids(_get(app, KOBO_A))) == A_OWN
+
+
+def test_a_download_that_never_confirmed_is_not_waited_for_forever(
+        downloaded_world):
+    app, session = downloaded_world
+    ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="kepub",
+                           log=logging.getLogger("test"), completed=False)
+    download = session.query(ub.KoboDeviceBookDownload).one()
+    download.downloaded_at = (
+        datetime.now(timezone.utc) - timedelta(seconds=ledger.DOWNLOAD_IN_FLIGHT_SECONDS + 60)
+    ).replace(tzinfo=None)
+    session.commit()
+
+    assert set(_ids(_get(app, KOBO_A))) == A_OWN  # served as it was before
 
 
 # == 17a.3 An identified Kobo never gets another device's rows ==============

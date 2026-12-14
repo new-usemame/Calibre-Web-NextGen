@@ -717,6 +717,35 @@ def _store_proxy_off_get_candidate(book_id):
     )
 
 
+def _proxy_off_get_waits_for_download(book_id):
+    """Proxy off, this Kobo's download is still arriving, and CWNG would answer
+    from its rows once it finished: send no replacement set yet (#3035).
+
+    Without the evidence nothing would be sent anyway, so that case keeps the
+    existing behaviour.
+    """
+    if getattr(config, "config_kobo_proxy", True):
+        return False
+    from .services.kobo_post_download_restore import (
+        annotation_baseline_evidence, download_in_flight,
+    )
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    if not download_in_flight(device_id, book_id):
+        return False
+    ok, reason = annotation_baseline_evidence(
+        user_id=current_user.id, device_id=device_id, book_id=book_id,
+        device_etag=request.headers.get("If-None-Match"),
+    )
+    if not ok:
+        return False
+    log.info(
+        "Kobo store proxy is off; the annotation GET waits for the download "
+        "to finish (503, no replacement set) evidence=%s user_id=%s book_id=%s "
+        "device_id=%s", reason, current_user.id, book_id, device_id,
+    )
+    return True
+
+
 def _proxy_off_local_get_gate(book_id):
     """Decide whether this GET may be answered from CWNG's rows (#3035).
 
@@ -1034,7 +1063,7 @@ def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
             # answer regardless of the seeding gates (see
             # services/kobo_post_download_restore.py).
             from cps.services.kobo_annotation_authority import (
-                render_post_download_restore,
+                DOWNLOAD_IN_FLIGHT, render_post_download_restore,
             )
             from cps.services.kobo_annotation_reanchor import reanchor_for_book
             restored = render_post_download_restore(
@@ -1046,7 +1075,10 @@ def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
                 reanchor=lambda rows: reanchor_for_book(
                     ownership, entitlement_id, rows, log=log,
                 ),
+                defer_while_downloading=True,
             )
+            if restored == DOWNLOAD_IN_FLIGHT:
+                return _annotation_get_temporarily_unavailable()
             if restored is not None:
                 body, etag = restored
                 # Same evidence trace as the proxy-off local answer (#3035):
@@ -1069,6 +1101,8 @@ def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
                 response.headers["Content-Length"] = str(len(body))
                 response.headers["ETag"] = etag
                 return response
+        if not sticky and _proxy_off_get_waits_for_download(ownership.id):
+            return _annotation_get_temporarily_unavailable()
         download_identity = (
             None if sticky else _store_proxy_off_get_candidate(ownership.id)
         )

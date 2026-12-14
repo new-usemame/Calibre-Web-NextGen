@@ -1369,8 +1369,14 @@ def reanchor_after_download(*, user_id, book_id, device_id, log, reanchor):
     return len(annotations)
 
 
+# Returned instead of a set while the download that triggered the restore is
+# still arriving; the caller answers 503 and the restore stays pending (#3035).
+DOWNLOAD_IN_FLIGHT = "download_in_flight"
+
+
 def render_post_download_restore(*, user_id, book_id, entitlement_id, device_id,
-                                 log, reanchor=None):
+                                 log, reanchor=None,
+                                 defer_while_downloading=False):
     """Answer the first annotation GET after a device download from CWNG rows.
 
     Returns ``(body, etag)`` or ``None`` (nothing pending, or the account
@@ -1421,6 +1427,15 @@ def render_post_download_restore(*, user_id, book_id, entitlement_id, device_id,
     # answer. With none of its own, that answer is a valid empty set; the
     # upstream body would carry another Kobo's highlights.
     rows = _device_pull_rows(rows, device_id)
+
+    if defer_while_downloading and ledger.download_in_flight(device_id, book_id):
+        # The answer replaces the Kobo's set. Wait for proof that this same
+        # download finished, and leave the restore pending for the next GET.
+        log.info(
+            "Kobo post-download restore waits for the download to finish "
+            "user_id=%s book_id=%s device_id=%s", user_id, book_id, device_id,
+        )
+        return DOWNLOAD_IN_FLIGHT
 
     if reanchor is not None and rows:
         try:

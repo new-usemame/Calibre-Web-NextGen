@@ -236,6 +236,45 @@ def annotation_set_is_tracked(device_id, book_id):
     return row is not None and row[0] is not None and row[1] is not None
 
 
+# How long a staged, unconfirmed download can still be a transfer in progress.
+# After this a download that never confirmed (the file was handed to a front-end
+# server, a guessed attribution, an aborted transfer) is treated as it always was.
+DOWNLOAD_IN_FLIGHT_SECONDS = 15 * 60
+
+
+def download_in_flight(device_id, book_id):
+    """True while this Kobo's latest download of the book is staged but its file
+    has not been confirmed delivered, and is recent enough to still be arriving.
+
+    A replacement set sent now could be replaced again, or lost, when the file
+    finishes: Nickel replaces its set for the book at every download (#3035). An
+    ``armed`` row is a restore announcement, not a transfer.
+    """
+    if device_id is None or book_id is None:
+        return False
+    try:
+        row = (
+            ub.session.query(
+                ub.KoboDeviceBookDownload.downloaded_at,
+                ub.KoboDeviceBookDownload.completed_at,
+                ub.KoboDeviceBookDownload.restore_state,
+            )
+            .filter(
+                ub.KoboDeviceBookDownload.device_id == int(device_id),
+                ub.KoboDeviceBookDownload.book_id == int(book_id),
+            )
+            .one_or_none()
+        )
+    except SQLAlchemyError:
+        ub.session.rollback()
+        return False
+    if (row is None or row[0] is None or row[1] is not None
+            or row[2] == RESTORE_ARMED):
+        return False
+    age = _naive_utc(_now()) - _naive_utc(row[0])
+    return timedelta(0) <= age <= timedelta(seconds=DOWNLOAD_IN_FLIGHT_SECONDS)
+
+
 def annotation_download_identity(device_id, book_id):
     """The ``downloaded_at`` of the completed first-recorded download, or None.
 

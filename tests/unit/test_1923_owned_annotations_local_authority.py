@@ -19,6 +19,7 @@ from sqlalchemy.orm import sessionmaker
 from cps import ub
 import cps.readingservices as rs
 from cps.services import kobo_annotation_authority as authority
+from cps.services import kobo_post_download_restore as ledger_module
 from cps.services.kobo_annotation_capture import extract_object_member_value
 
 
@@ -744,6 +745,61 @@ def test_overlapping_download_keeps_its_own_annotation_proof_and_response(
     assert _download_row(session).annotation_set_proven_at is None
     _patch(app)
     assert proxied == [True]
+
+
+def _download_still_arriving(session, age=timedelta(seconds=5)):
+    row = _download_row(session)
+    row.completed_at = None
+    row.downloaded_at = (datetime.now(timezone.utc) - age).replace(tzinfo=None)
+    session.commit()
+
+
+def test_get_waits_while_the_download_is_still_arriving_then_answers(
+        app, session, monkeypatch):
+    """#3035: a GET during the transfer must not send a replacement set; once the
+    same download is confirmed the evidence is the same and it answers."""
+    proxied = _proxy_off_world(monkeypatch, session)
+    _download_still_arriving(session)
+
+    response = _get(app)
+
+    assert response.status_code == 503
+    assert "ETag" not in response.headers
+    assert "annotations" not in response.get_json()
+    assert not proxied
+    assert _download_row(session).annotation_set_proven_at is None
+
+    row = _download_row(session)
+    row.completed_at = row.downloaded_at + timedelta(seconds=1)
+    session.commit()
+    assert _get(app).status_code == 200
+    assert _download_row(session).annotation_set_proven_at is not None
+
+
+def test_get_without_evidence_during_a_download_keeps_the_existing_behaviour(
+        app, session, monkeypatch):
+    """Nothing would be sent, so there is nothing to wait for: forwarded as before."""
+    proxied = _proxy_off_world(monkeypatch, session)
+    _download_still_arriving(session)
+    session.query(ub.KoboDeviceBookEntitlement).delete()  # the delivery record
+    session.commit()
+
+    _get(app)
+
+    assert proxied == [True]
+
+
+def test_an_unconfirmed_download_is_not_waited_for_once_it_is_old(
+        app, session, monkeypatch):
+    proxied = _proxy_off_world(monkeypatch, session)
+    _download_still_arriving(
+        session, age=timedelta(seconds=ledger_module.DOWNLOAD_IN_FLIGHT_SECONDS + 60),
+    )
+
+    response = _get(app)
+
+    assert response.status_code != 503
+    assert proxied == [True]  # no completed download: unchanged, forwarded
 
 
 def _proxy_counter(monkeypatch):

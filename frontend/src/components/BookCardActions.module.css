@@ -13,6 +13,12 @@
   pointer-events: auto;
 }
 .trigger:focus-visible { outline: 3px solid var(--accent-ring); outline-offset: 2px; }
+/* The cover buttons sit on the art, so hover and press use the accent, the
+   same pair the book page's Read now uses. */
+@media (hover: hover) {
+  .trigger:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+}
+.trigger:active { background: var(--accent-press); border-color: var(--accent-press); }
 .backdrop { position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--overlay-backdrop); }
 .panel {
   position: fixed;
@@ -47,6 +53,7 @@
 }
 .action svg { flex: none; }
 .action:hover { background: var(--surface-3); }
+.action:active { background: var(--border-strong); }
 .action:focus-visible, .close:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; }
 .action:disabled { cursor: wait; opacity: .7; }
 .status { padding-inline: var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }

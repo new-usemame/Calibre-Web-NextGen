@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const css = (name: string) => readFileSync(new URL(`../src/components/${name}`, import.meta.url), 'utf8');
+const css = (name: string) => readFileSync(new URL('../src/components/' + name, import.meta.url), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '');
 
+/** Declarations of the first rule that starts with this selector. */
 function rule(source: string, selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = source.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
-  return match ? match[1] : '';
+  const at = source.search(new RegExp('(^|[}\\n])\\s*' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[,{]'));
+  if (at < 0) return '';
+  const open = source.indexOf('{', at);
+  return source.slice(open + 1, source.indexOf('}', open));
 }
 
 test('cover buttons (menu, Read now, Download) share one style with hover and pressed feedback', () => {
@@ -26,5 +29,5 @@ test('format chooser options show hover, pressed and focus-visible states', () =
   const actions = css('BookCardActions.module.css');
   assert.match(rule(actions, '.action:hover'), /background:/);
   assert.match(rule(actions, '.action:active'), /background:/);
-  assert.match(rule(actions, '.action:focus-visible, .close:focus-visible'), /outline:/);
+  assert.match(rule(actions, '.action:focus-visible'), /outline:/);
 });

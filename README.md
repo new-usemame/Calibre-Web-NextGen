@@ -137,6 +137,7 @@ CWNG is built on CWA and adds the changes listed in [`CHANGES-vs-upstream.md`](C
 - [Reading status](docs/reading-status.md), [ratings](docs/personal-book-ratings.md) and [private reviews](docs/private-book-reviews.md) kept per account.
 - All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed.
 - Sharper covers for high-DPI e-readers, a [cover designer](docs/cover-designer.md) for books that have none, and [ISBN lookup inside book files](docs/file-isbn.md).
+- [Service tokens](docs/service-tokens.md) so an invitation service such as Wizarr can create and manage reader accounts, without access to anything else.
 - [Book sources (Beta)](docs/book-sources.md): request books from OPDS catalogs and Newznab/Torznab indexers and have them imported through the normal ingest. New UI only, off by default.
 - A Docker healthcheck that also fails when the library database, the ingest service or the metadata-change service is down.
 - An update helper in the app that gives the exact update command for your setup.

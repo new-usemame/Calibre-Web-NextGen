@@ -10,6 +10,11 @@ const TEXT_MIN = 4.5;
 type Rgba = [number, number, number, number];
 
 function parse(color: string): Rgba {
+  const srgb = color.match(/color\(srgb ([^)]+)\)/);
+  if (srgb) {
+    const parts = srgb[1].split(/[\s/]+/).filter(Boolean).map(Number);
+    return [parts[0] * 255, parts[1] * 255, parts[2] * 255, parts.length > 3 ? parts[3] : 1];
+  }
   const m = color.match(/rgba?\(([^)]+)\)/);
   if (!m) throw new Error('unparsed colour ' + color);
   const parts = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);

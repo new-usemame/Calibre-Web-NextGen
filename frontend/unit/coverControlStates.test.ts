@@ -97,12 +97,15 @@ test('the shelf drag handle (reading list selector on the card) gets the cover b
 
 test('shelf picker dialog rows show an accent tint on hover and a stronger one when pressed', () => {
   const shelf = rules(css('ShelfDrag.module.css'));
-  const hover = shelf.filter(r => r.selectors.some(x => /^\.dialog li button:hover$/.test(x)));
-  assert.equal(hover.length, 1, 'one hover rule for the shelf rows');
-  assert.deepEqual(hover[0].media, ['@media (hover: hover)'], 'hover only applies on devices that hover');
+  const hoverRules = shelf.filter(r => r.selectors.includes('.dialog li button:hover'));
+  const hover = hoverRules.filter(r => decl(r, 'background'));
+  assert.equal(hover.length, 1, 'one hover background for the shelf rows');
+  for (const r of hoverRules) assert.deepEqual(r.media, ['@media (hover: hover)'], 'hover only applies on devices that hover');
   assert.equal(decl(hover[0], 'background'), 'var(--shelf-row-hover)');
-  assert.match(decl(hover[0], 'box-shadow'), /^inset 3px 0 0 var\(--accent\)$/, 'left accent bar drawn inside the row');
-  const pressed = shelf.filter(r => r.selectors.some(x => /^\.dialog li button:active$/.test(x)));
+  const bar = hoverRules.filter(r => decl(r, 'box-shadow'));
+  assert.equal(bar.length, 1, 'one left accent bar rule');
+  assert.match(decl(bar[0], 'box-shadow'), /^inset 3px 0 0 var\(--accent\)$/, 'left accent bar drawn inside the row');
+  const pressed = shelf.filter(r => r.selectors.includes('.dialog li button:active') && decl(r, 'background'));
   assert.equal(decl(pressed[0], 'background'), 'var(--shelf-row-press)');
   const tokens = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
   for (const name of ['shelf-row-hover', 'shelf-row-press']) {

@@ -9,6 +9,7 @@
 .dialog li button { width: 100%; text-align: start; overflow-wrap: anywhere; }
 .dialog ul { display: grid; gap: 8px; margin-top: 16px; }
 @media (hover: hover) {
-  .dialog li button:hover { background: var(--surface-3); }
+  .dialog li button:hover { background: var(--shelf-row-hover); }
+  .dialog li button:hover, .dialog li button:active { box-shadow: inset 3px 0 0 var(--accent); }
 }
-.dialog li button:active { background: var(--accent-soft); }
+.dialog li button:active { background: var(--shelf-row-press); }

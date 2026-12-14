@@ -5,29 +5,95 @@ import test from 'node:test';
 const css = (name: string) => readFileSync(new URL('../src/components/' + name, import.meta.url), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** Declarations of the first rule that starts with this selector. */
-function rule(source: string, selector: string): string {
-  const at = source.search(new RegExp('(^|[}\\n])\\s*' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[,{]'));
-  if (at < 0) return '';
-  const open = source.indexOf('{', at);
-  return source.slice(open + 1, source.indexOf('}', open));
+type Rule = { selectors: string[]; body: string; media: string[] };
+
+/** Every style rule, with the at-rule preludes it sits in. */
+function rules(source: string): Rule[] {
+  const out: Rule[] = [];
+  const stack: { prelude: string; body: string[] }[] = [{ prelude: '', body: [] }];
+  let buf = '';
+  for (const ch of source) {
+    if (ch === '{') {
+      const prelude = buf.trim();
+      buf = '';
+      if (prelude.startsWith('@')) stack.push({ prelude, body: [] });
+      else stack.push({ prelude: 'rule ' + prelude, body: [] });
+    } else if (ch === '}') {
+      const done = stack.pop()!;
+      if (done.prelude.startsWith('rule ')) {
+        out.push({
+          selectors: done.prelude.slice(5).split(',').map(s => s.trim()),
+          body: buf,
+          media: stack.filter(s => s.prelude.startsWith('@')).map(s => s.prelude.replace(/\s+/g, ' ')),
+        });
+      }
+      buf = '';
+    } else buf += ch;
+  }
+  return out;
 }
 
+function decl(rule: Rule | undefined, prop: string): string {
+  if (!rule) return '';
+  const m = rule.body.match(new RegExp('(?:^|;)\\s*' + prop + '\\s*:\\s*([^;]+)'));
+  return m ? m[1].trim() : '';
+}
+
+const find = (list: Rule[], selector: string) => list.filter(r => r.selectors.includes(selector));
+
 test('cover buttons (menu, Read now, Download) share one style with hover and pressed feedback', () => {
-  const card = css('BookCard.module.css');
+  const card = rules(css('BookCard.module.css'));
   for (const name of ['coverRead', 'coverDownload']) {
-    assert.match(rule(card, '.' + name), /composes:\s*trigger from '\.\/BookCardActions\.module\.css'/, name);
+    assert.match(find(card, '.' + name)[0]?.body ?? '', /composes:\s*trigger from '\.\/BookCardActions\.module\.css'/, name);
   }
-  const actions = css('BookCardActions.module.css');
-  assert.match(rule(actions, '.trigger:hover'), /background:/);
-  assert.match(rule(actions, '.trigger:active'), /background:/);
-  assert.notEqual(rule(actions, '.trigger:hover').trim(), rule(actions, '.trigger:active').trim());
-  assert.match(rule(actions, '.trigger:focus-visible'), /outline:/);
+  const actions = rules(css('BookCardActions.module.css'));
+  const base = decl(find(actions, '.trigger')[0], 'background');
+  assert.ok(base, 'trigger has a default background');
+
+  const hover = find(actions, '.trigger:hover');
+  assert.equal(hover.length, 1, 'one .trigger:hover rule');
+  assert.deepEqual(hover[0].media, ['@media (hover: hover)'], 'hover only applies on devices that hover');
+  const hoverBg = decl(hover[0], 'background');
+  assert.ok(hoverBg && hoverBg !== base, 'hover background differs from the default');
+
+  const active = find(actions, '.trigger:active');
+  assert.equal(active.length, 1, 'one .trigger:active rule');
+  const activeBg = decl(active[0], 'background');
+  assert.ok(activeBg && activeBg !== base && activeBg !== hoverBg, 'pressed background differs from default and hover');
+  assert.match(decl(find(actions, '.trigger:focus-visible')[0], 'outline'), /\S/);
+});
+
+test('dark themes switch the cover icon to the dark on-accent label on hover and press', () => {
+  const actions = rules(css('BookCardActions.module.css'));
+  const dark = ':root:not([data-theme="light"]):not([data-theme="sepia"])';
+  const hover = find(actions, dark + ' .trigger:hover');
+  const active = find(actions, dark + ' .trigger:active');
+  assert.equal(decl(hover[0], 'color'), 'var(--on-accent)');
+  assert.deepEqual(hover[0].media, ['@media (hover: hover)']);
+  assert.equal(decl(active[0], 'color'), 'var(--on-accent)');
+  for (const r of actions) {
+    if (r.selectors.some(s => /^\.trigger:(hover|active)$/.test(s))) {
+      assert.equal(decl(r, 'color'), '', 'light and sepia keep the white icon');
+    }
+  }
+});
+
+test('the shelf drag handle keeps its own look on hover and press', () => {
+  const shelf = rules(css('ShelfDrag.module.css'));
+  assert.match(find(shelf, '.handle')[0]?.body ?? '', /composes:\s*trigger from/);
+  for (const state of ['hover', 'active']) {
+    const own = find(shelf, '.handle.handle:' + state);
+    assert.equal(decl(own[0], 'background'), 'var(--cover-control-bg)', state);
+    assert.equal(decl(own[0], 'color'), 'var(--cover-control-fg)', state);
+  }
 });
 
 test('format chooser options show hover, pressed and focus-visible states', () => {
-  const actions = css('BookCardActions.module.css');
-  assert.match(rule(actions, '.action:hover'), /background:/);
-  assert.match(rule(actions, '.action:active'), /background:/);
-  assert.match(rule(actions, '.action:focus-visible'), /outline:/);
+  const actions = rules(css('BookCardActions.module.css'));
+  assert.match(decl(find(actions, '.action:hover')[0], 'background'), /\S/);
+  const pressed = decl(find(actions, '.action:active')[0], 'background');
+  assert.ok(pressed, 'pressed option has a background');
+  assert.notEqual(pressed, 'var(--border-strong)', 'border-strong is white in high-contrast, like the text');
+  assert.notEqual(pressed, decl(find(actions, '.action:hover')[0], 'background'));
+  assert.match(decl(find(actions, '.action:focus-visible')[0], 'outline'), /\S/);
 });

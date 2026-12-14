@@ -133,31 +133,51 @@ test.describe('cover control contrast', () => {
     }
   });
 
-  test('the shelf drag handle keeps its own background on hover and press', async ({ page, secondaryUser }) => {
+  test('the shelf drag handle on the card matches the cover buttons and keeps its icon at 3:1 or better in every theme', async ({ page, secondaryUser }) => {
+    test.setTimeout(120_000);
     const csrf = await page.request.get('/api/v1/auth/csrf');
     const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
     const created = await page.request.post('/api/v1/shelves', { headers, data: { name: 'Contrast ' + secondaryUser.username } });
     expect(created.ok(), await created.text()).toBeTruthy();
     const shelf = await created.json() as { id: number };
+    const report: string[] = [];
     try {
-      const books = await page.request.get('/api/v1/books?per_page=3');
-      for (const book of (await books.json()).items as Array<{ id: number }>) {
-        await page.request.post('/api/v1/shelves/' + shelf.id + '/books/' + book.id, { headers });
+      for (const theme of THEMES) {
+        await page.goto('/app');
+        await setTheme(page, theme);
+        const handle = page.getByTestId('catalog-grid').locator('button[aria-label^="Add "][aria-label$=" to a shelf"]').first();
+        const card = handle.locator('xpath=ancestor::*[@data-book-id][1]');
+        await card.hover();
+        await expect(handle).toBeVisible();
+        const download = card.locator('[class*="coverDownload"]').first();
+        const style = (l: Locator) => l.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return [s.backgroundColor, s.borderTopColor, s.color].join(' ');
+        });
+        await handle.hover();
+        const hover = await ratios(handle);
+        const handleHover = await style(handle);
+        await page.mouse.down();
+        const pressed = await ratios(handle);
+        const handlePressed = await style(handle);
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+        await card.hover();
+        await download.hover();
+        const downloadHover = await style(download);
+        await page.mouse.down();
+        const downloadPressed = await style(download);
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+        report.push(theme + ' handle hover ' + hover.icon.toFixed(2) + ' pressed ' + pressed.icon.toFixed(2) + ' [' + handleHover + ' | ' + handlePressed + ']');
+        expect.soft(handleHover, theme + ' handle hover matches Download hover').toBe(downloadHover);
+        expect.soft(handlePressed, theme + ' handle pressed matches Download pressed').toBe(downloadPressed);
+        expect.soft(hover.icon, theme + ' handle hover icon contrast').toBeGreaterThanOrEqual(ICON_MIN);
+        expect.soft(pressed.icon, theme + ' handle pressed icon contrast').toBeGreaterThanOrEqual(ICON_MIN);
       }
-      await page.goto('/app/shelf/' + shelf.id);
-      const handle = page.locator('button[aria-label^="Add "][aria-label$=" to a shelf"]').first();
-      await handle.locator('xpath=ancestor::*[@data-book-id][1]').hover();
-      await expect(handle).toBeVisible();
-      const bg = () => handle.evaluate((el) => getComputedStyle(el).backgroundColor + ' ' + getComputedStyle(el).color);
-      const rest = await bg();
-      await handle.hover();
-      expect(await bg(), 'hover').toBe(rest);
-      await page.mouse.down();
-      expect(await bg(), 'pressed').toBe(rest);
-      await page.mouse.move(0, 0);
-      await page.mouse.up();
     } finally {
       await page.request.post('/api/v1/shelves/' + shelf.id + '/delete', { headers });
     }
+    console.log(report.join('\n'));
   });
 });

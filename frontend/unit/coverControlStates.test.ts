@@ -78,14 +78,16 @@ test('dark themes switch the cover icon to the dark on-accent label on hover and
   }
 });
 
-test('the shelf drag handle keeps its own look on hover and press', () => {
+test('the shelf drag handle (reading list selector on the card) gets the cover buttons hover and press', () => {
   const shelf = rules(css('ShelfDrag.module.css'));
-  assert.match(find(shelf, '.handle')[0]?.body ?? '', /composes:\s*trigger from/);
-  for (const state of ['hover', 'active']) {
-    const own = find(shelf, '.handle.handle:' + state);
-    assert.equal(decl(own[0], 'background'), 'var(--cover-control-bg)', state);
-    assert.equal(decl(own[0], 'color'), 'var(--cover-control-fg)', state);
+  assert.match(find(shelf, '.handle')[0]?.body ?? '', /composes:\s*trigger from '\.\/BookCardActions\.module\.css'/);
+  for (const r of shelf) {
+    if (!r.selectors.some(s => s.includes('.handle') && /:(hover|active)\b/.test(s))) continue;
+    for (const prop of ['background', 'border-color', 'color']) {
+      assert.equal(decl(r, prop), '', 'the handle does not override the shared ' + prop + ' on ' + r.selectors.join(', '));
+    }
   }
+  assert.equal(decl(find(shelf, '.handle:active')[0], 'cursor'), 'grabbing');
 });
 
 test('format chooser options show hover, pressed and focus-visible states', () => {

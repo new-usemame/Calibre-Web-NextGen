@@ -65,7 +65,7 @@ test('cover buttons (menu, Read now, Download) share one style with hover and pr
 
 test('dark themes switch the cover icon to the dark on-accent label on hover and press', () => {
   const actions = rules(css('BookCardActions.module.css'));
-  const dark = ':root:not([data-theme="light"]):not([data-theme="sepia"])';
+  const dark = ':where(:root:not([data-theme="light"]):not([data-theme="sepia"]))';
   const hover = find(actions, dark + ' .trigger:hover');
   const active = find(actions, dark + ' .trigger:active');
   assert.equal(decl(hover[0], 'color'), 'var(--on-accent)');

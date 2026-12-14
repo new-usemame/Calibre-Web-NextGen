@@ -19,6 +19,12 @@
   .trigger:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 }
 .trigger:active { background: var(--accent-press); border-color: var(--accent-press); }
+/* On the amber fills, dark themes use the dark label the book page's Read now
+   puts on the accent. Light and sepia keep the white icon. */
+:where(:root:not([data-theme="light"]):not([data-theme="sepia"])) .trigger:active { color: var(--on-accent); }
+@media (hover: hover) {
+  :where(:root:not([data-theme="light"]):not([data-theme="sepia"])) .trigger:hover { color: var(--on-accent); }
+}
 .backdrop { position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--overlay-backdrop); }
 .panel {
   position: fixed;
@@ -53,7 +59,7 @@
 }
 .action svg { flex: none; }
 .action:hover { background: var(--surface-3); }
-.action:active { background: var(--border-strong); }
+.action:active { background: var(--accent-soft); }
 .action:focus-visible, .close:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; }
 .action:disabled { cursor: wait; opacity: .7; }
 .status { padding-inline: var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }

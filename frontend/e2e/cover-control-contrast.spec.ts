@@ -68,6 +68,74 @@ async function ratios(target: Locator) {
   return { icon: contrast(parse(p.icon), bg), text: contrast(parse(p.color), bg) };
 }
 
+const DE_MIN = 10;
+const BG_CONTRAST_MIN = 1.3;
+
+type Lab = [number, number, number];
+
+function lab([r, g, b]: Rgba): Lab {
+  const lin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const [rl, gl, bl] = [lin(r), lin(g), lin(b)];
+  const f = (t: number) => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
+  const fx = f((0.4124564 * rl + 0.3575761 * gl + 0.1804375 * bl) / 0.95047);
+  const fy = f(0.2126729 * rl + 0.7151522 * gl + 0.0721750 * bl);
+  const fz = f((0.0193339 * rl + 0.1191920 * gl + 0.9503041 * bl) / 1.08883);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/** CIEDE2000 colour difference. */
+function deltaE2000(c1: Rgba, c2: Rgba) {
+  const [L1, a1, b1] = lab(c1);
+  const [L2, a2, b2] = lab(c2);
+  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), Cb = (C1 + C2) / 2;
+  const G = 0.5 * (1 - Math.sqrt(Cb ** 7 / (Cb ** 7 + 25 ** 7)));
+  const a1p = (1 + G) * a1, a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2);
+  const h1 = (Math.atan2(b1, a1p) * 180 / Math.PI + 360) % 360, h2 = (Math.atan2(b2, a2p) * 180 / Math.PI + 360) % 360;
+  const dLp = L2 - L1, dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h2 - h1) <= 180) dhp = h2 - h1;
+    else if (h2 - h1 > 180) dhp = h2 - h1 - 360;
+    else dhp = h2 - h1 + 360;
+  }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin(dhp * Math.PI / 360);
+  const Lbp = (L1 + L2) / 2, Cbp = (C1p + C2p) / 2;
+  let hbp = h1 + h2;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h1 - h2) <= 180) hbp = (h1 + h2) / 2;
+    else if (h1 + h2 < 360) hbp = (h1 + h2 + 360) / 2;
+    else hbp = (h1 + h2 - 360) / 2;
+  }
+  const rad = (d: number) => d * Math.PI / 180;
+  const T = 1 - 0.17 * Math.cos(rad(hbp - 30)) + 0.24 * Math.cos(rad(2 * hbp)) + 0.32 * Math.cos(rad(3 * hbp + 6)) - 0.2 * Math.cos(rad(4 * hbp - 63));
+  const dth = 30 * Math.exp(-(((hbp - 275) / 25) ** 2));
+  const RC = 2 * Math.sqrt(Cbp ** 7 / (Cbp ** 7 + 25 ** 7));
+  const SL = 1 + 0.015 * (Lbp - 50) ** 2 / Math.sqrt(20 + (Lbp - 50) ** 2);
+  const SC = 1 + 0.045 * Cbp, SH = 1 + 0.015 * Cbp * T;
+  const RT = -Math.sin(rad(2 * dth)) * RC;
+  return Math.sqrt((dLp / SL) ** 2 + (dCp / SC) ** 2 + (dHp / SH) ** 2 + RT * (dCp / SC) * (dHp / SH));
+}
+
+async function rowPaint(row: Locator) {
+  const p = await painted(row);
+  const bg = flatten(p.layers);
+  return {
+    bg,
+    text: contrast(parse(p.color), bg),
+    bar: await row.evaluate((el) => getComputedStyle(el).boxShadow),
+    textX: await row.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    }),
+  };
+}
+
+function visibleEnough(a: Rgba, b: Rgba) {
+  return deltaE2000(a, b) >= DE_MIN || contrast(a, b) >= BG_CONTRAST_MIN;
+}
+
 test.describe('cover control contrast', () => {
   test.skip(({ hasTouch }) => hasTouch === true, 'hover and press feedback is for pointer devices');
 
@@ -207,7 +275,7 @@ test.describe('cover control contrast', () => {
     }
   });
 
-  test('shelf picker dialog rows show hover and press and keep their text at 4.5:1 or better in every theme', async ({ page, secondaryUser }) => {
+  test('shelf picker dialog rows show a clearly visible hover and press and keep their text at 4.5:1 or better in every theme', async ({ page, secondaryUser }) => {
     test.setTimeout(120_000);
     const csrf = await page.request.get('/api/v1/auth/csrf');
     const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
@@ -228,22 +296,24 @@ test.describe('cover control contrast', () => {
         const row = dialog.locator('li button').first();
         await expect(row).toBeVisible();
         await page.mouse.move(0, 0);
-        const bg = () => row.evaluate((el) => getComputedStyle(el).backgroundColor);
-        const restBg = await bg();
-        const rest = await ratios(row);
+        const rest = await rowPaint(row);
         await row.hover();
-        const hoverBg = await bg();
-        const hover = await ratios(row);
+        const hover = await rowPaint(row);
         await page.mouse.down();
-        const pressedBg = await bg();
-        const pressed = await ratios(row);
+        const pressed = await rowPaint(row);
         await page.mouse.move(0, 0);
         await page.mouse.up();
-        report.push(theme + ' rows rest ' + rest.text.toFixed(2) + ' hover ' + hover.text.toFixed(2) + ' pressed ' + pressed.text.toFixed(2)
-          + ' [' + restBg + ' | ' + hoverBg + ' | ' + pressedBg + ']');
-        expect.soft(hoverBg, theme + ' row hover background differs from rest').not.toBe(restBg);
-        expect.soft(pressedBg, theme + ' row pressed background differs from hover').not.toBe(hoverBg);
-        expect.soft(pressedBg, theme + ' row pressed background differs from rest').not.toBe(restBg);
+        const deHover = deltaE2000(rest.bg, hover.bg), dePressed = deltaE2000(hover.bg, pressed.bg);
+        const crHover = contrast(rest.bg, hover.bg), crPressed = contrast(hover.bg, pressed.bg);
+        const fmt = (c: Rgba) => 'rgb(' + c.slice(0, 3).map(Math.round).join(', ') + ')';
+        report.push(theme + ' rows hover vs rest dE ' + deHover.toFixed(1) + ' cr ' + crHover.toFixed(2)
+          + ' | pressed vs hover dE ' + dePressed.toFixed(1) + ' cr ' + crPressed.toFixed(2)
+          + ' | text rest ' + rest.text.toFixed(2) + ' hover ' + hover.text.toFixed(2) + ' pressed ' + pressed.text.toFixed(2)
+          + ' [' + fmt(rest.bg) + ' | ' + fmt(hover.bg) + ' | ' + fmt(pressed.bg) + ']');
+        expect.soft(visibleEnough(rest.bg, hover.bg), theme + ' row hover background visibly differs from rest (dE ' + deHover.toFixed(1) + ', ratio ' + crHover.toFixed(2) + ')').toBe(true);
+        expect.soft(visibleEnough(hover.bg, pressed.bg), theme + ' row pressed background visibly differs from hover (dE ' + dePressed.toFixed(1) + ', ratio ' + crPressed.toFixed(2) + ')').toBe(true);
+        expect.soft(hover.bar, theme + ' row hover shows a left accent bar').toMatch(/inset/);
+        expect.soft(hover.textX, theme + ' row text does not move on hover').toBeCloseTo(rest.textX, 1);
         expect.soft(rest.text, theme + ' row rest text contrast').toBeGreaterThanOrEqual(TEXT_MIN);
         expect.soft(hover.text, theme + ' row hover text contrast').toBeGreaterThanOrEqual(TEXT_MIN);
         expect.soft(pressed.text, theme + ' row pressed text contrast').toBeGreaterThanOrEqual(TEXT_MIN);

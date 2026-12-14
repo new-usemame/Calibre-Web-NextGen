@@ -56,6 +56,15 @@ ENDPOINT_SCOPES = {
 }
 
 
+def note(g, text):
+    """Add ``text`` to what the request log line says about this token request.
+
+    ``g`` is Flask's request globals; the API's after-request hook writes one
+    line per token request with every note attached (cps/api/__init__.py).
+    """
+    g.service_token_notes = (g.get("service_token_notes") or []) + [text]
+
+
 def utcnow():
     return datetime.now(timezone.utc)
 

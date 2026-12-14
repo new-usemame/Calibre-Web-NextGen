@@ -9,6 +9,7 @@ and SQLite rows for users and tokens. Nothing on the auth path is substituted,
 so a request that slipped past the gate, ran as the wrong caller, or touched an
 account it must not reach shows up in the database.
 """
+import logging
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -387,3 +388,66 @@ def test_token_creation_rejects_unknown_scopes(api):
                                headers={"X-CSRFToken": csrf},
                                json={"label": "x", "scopes": ["config:write"]})
     assert response.status_code == 400
+
+
+# ── every token request is logged ───────────────────────────────────────────
+
+def _token_lines(caplog):
+    # CWNG's logger renames WARNING to WARN, so compare numeric levels.
+    names = {logging.INFO: "INFO", logging.WARNING: "WARNING"}
+    return [(names.get(r.levelno, r.levelname), r.getMessage()) for r in caplog.records
+            if r.getMessage().startswith("service token")]
+
+
+def test_a_successful_read_is_logged(api, caplog):
+    caplog.set_level("INFO")
+    api.client.get("/api/v1/admin/users", headers=_bearer(api.token))
+    assert _token_lines(caplog) == [
+        ("INFO", "service token 'Wizarr': GET /api/v1/admin/users -> 200")]
+
+
+def test_a_write_is_logged_with_what_it_did(api, caplog):
+    caplog.set_level("INFO")
+    api.client.post(f"/api/v1/admin/users/{api.alice.id}", headers=_bearer(api.token),
+                    json={"password": NEW_PW})
+    assert _token_lines(caplog) == [
+        ("INFO", f"service token 'Wizarr': POST /api/v1/admin/users/{api.alice.id} -> 200 "
+                 "(updated user 'alice', password set)")]
+
+
+@pytest.mark.parametrize("path,body,reason", [
+    ("/api/v1/admin/users/{root}", {"password": NEW_PW}, "tried to reach a hidden account (id {root})"),
+    ("/api/v1/admin/users/{root}/delete", None, "tried to reach a hidden account (id {root})"),
+    ("/api/v1/admin/users/{alice}", {"roles": {"admin": True}},
+     "tried to grant the admin role to user 'alice'"),
+    ("/api/v1/admin/users", {"name": "evil", "password": NEW_PW, "roles": {"admin": True}},
+     "tried to create administrator 'evil'"),
+    ("/api/v1/admin/users/{alice}", {"password": "weak"}, "invalid_request"),
+    ("/api/v1/admin/service-tokens", {"label": "x"}, "outside its scopes"),
+])
+def test_refusals_are_logged_as_warnings_with_the_reason(api, caplog, path, body, reason):
+    caplog.set_level("INFO")
+    ids = {"root": api.root.id, "alice": api.alice.id}
+    api.client.post(path.format(**ids), headers=_bearer(api.token), json=body)
+    lines = _token_lines(caplog)
+    assert len(lines) == 1, lines
+    level, message = lines[0]
+    assert level == "WARNING"
+    assert message.startswith("service token 'Wizarr': POST " + path.format(**ids) + " -> ")
+    assert reason.format(**ids) in message
+
+
+def test_unknown_tokens_are_logged(api, caplog):
+    caplog.set_level("INFO")
+    api.client.get("/api/v1/admin/users",
+                   headers=_bearer(service_tokens.PREFIX + "not-a-real-token"))
+    assert _token_lines(caplog) == [
+        ("WARNING", "service token (unknown or revoked): GET /api/v1/admin/users -> 401 "
+                    "(unknown or revoked token; unauthorized)")]
+
+
+def test_session_requests_are_not_logged_as_token_requests(api, caplog):
+    caplog.set_level("INFO")
+    api.sign_in("root", ADMIN_PW)
+    api.client.get("/api/v1/admin/users")
+    assert _token_lines(caplog) == []

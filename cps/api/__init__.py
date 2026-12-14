@@ -139,16 +139,15 @@ def _authenticate_service_token(cleartext):
     an app password's Basic write needs none: a cross-site page cannot set an
     Authorization header without a CORS preflight this app never answers."""
     row = service_tokens.find(cleartext)
+    g.service_token_row = row
     if row is None:
-        log.warning("Refused an unknown or revoked service token on %s %.128s",
-                    request.method, request.path)
+        service_tokens.note(g, "unknown or revoked token")
         response = jsonify({"error": {"code": "unauthorized",
                                       "message": "Invalid or revoked service token"}})
         response.headers["WWW-Authenticate"] = 'Bearer realm="Calibre-Web NextGen API"'
         return response, 401
     if not service_tokens.allows(row, request.endpoint):
-        log.warning("Refused service token '%s' on %s %.128s: outside its scopes",
-                    row.label, request.method, request.path)
+        service_tokens.note(g, "outside its scopes")
         return jsonify({"error": {"code": "forbidden",
                                   "message": "This token can't be used for this request"}}), 403
     service_tokens.note_use(row)
@@ -373,6 +372,35 @@ def handle_generic_exception(exc):
 @api_v1.route("/health")
 def health():
     return jsonify({"status": "ok", "api": "v1"})
+
+
+@api_v1.after_request
+def _log_service_token_request(response):
+    """Log every /api/v1 request that sent a service token (#548), one line each.
+
+    Runs for refusals too, including a write the global CSRF hook stopped
+    before the API gate ever saw the token. Successes are INFO, everything
+    else WARN, so an admin can spot a leaked or misbehaving token."""
+    cleartext = _bearer_service_token()
+    if cleartext is None:
+        return response
+    if "service_token_row" in g:
+        row = g.service_token_row
+    else:   # refused before _require_api_auth ran
+        row = service_tokens.find(cleartext)
+        if row is not None and not service_tokens.allows(row, request.endpoint):
+            service_tokens.note(g, "outside its scopes")
+    who = ("service token '%s'" % row.label) if row is not None else "service token (unknown or revoked)"
+    notes = list(g.get("service_token_notes") or [])
+    if response.status_code >= 400 and response.is_json:
+        error = (response.get_json(silent=True) or {}).get("error") or {}
+        if isinstance(error, dict) and error.get("code"):
+            notes.append(str(error["code"]))
+    detail = (" (%s)" % "; ".join(notes)) if notes else ""
+    emit = log.info if response.status_code < 400 else log.warning
+    emit("%s: %s %.128s -> %d%s", who, request.method, request.path,
+         response.status_code, detail)
+    return response
 
 
 # Route modules attach their views to api_v1 on import; import LAST so api_v1 exists.

@@ -12,7 +12,7 @@ from flask import g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from . import api_v1
-from .. import calibre_db, ub, constants, config, user_library, logger
+from .. import calibre_db, ub, constants, config, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write
 from .options import locale_options, book_language_options
@@ -29,8 +29,6 @@ from ..services import page_counts
 from ..services.opds_filename import validate_template as validate_opds_filename_template
 from ..services.mail_filename import validate_mail_filename_template
 from ..services.sidebar_links import parse_links, validate_links
-
-log = logger.create()
 
 # UI-configuration fields the SPA admin form can read/write natively. Scoped to
 # the safe, high-traffic display settings — the deep security config (LDAP,
@@ -130,9 +128,15 @@ def _hidden_from_token(u):
         bool(u.role & constants.ROLE_ADMIN) or _is_guest(u))
 
 
-def _token_actor():
-    token = _service_token()
-    return "service token '%s'" % token.label if token is not None else None
+def _note(text):
+    """Attach ``text`` to this token request's log line (no-op for a session)."""
+    if _service_token() is not None:
+        service_tokens.note(g, text)
+
+
+def _hidden(user_id):
+    _note("tried to reach a hidden account (id %d)" % user_id)
+    return _err("not_found", "User not found", 404)
 
 
 def _other_admin_count(exclude_id):
@@ -307,7 +311,9 @@ def admin_reset_user_password(user_id):
     if _service_token() is None and current_user.id == user_id:
         return _err("conflict", "Use Account settings to change your own password", 409)
     target = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
-    if target is None or _hidden_from_token(target):
+    if target is not None and _hidden_from_token(target):
+        return _hidden(user_id)
+    if target is None:
         return _err("not_found", "User not found", 404)
     if target.name == "Guest" or target.role & constants.ROLE_ANONYMOUS:
         return _err("invalid_target", "The Guest password cannot be reset", 409)
@@ -322,8 +328,7 @@ def admin_reset_user_password(user_id):
     result, _ = reset_password(user_id)
     if result != 1:
         return _err("reset_failed", "The password was not changed; the reset email could not be queued", 500)
-    if _token_actor():
-        log.info("%s reset the password of user '%s'", _token_actor(), target.name)
+    _note("reset the password of user '%s'" % target.name)
     return jsonify({"ok": True, "message": "A password reset email has been queued."}), 202
 
 
@@ -578,6 +583,7 @@ def admin_create_user():
     roles = data.get("roles")
     if isinstance(roles, dict):
         if _service_token() is not None and roles.get("admin"):
+            _note("tried to create administrator '%s'" % name)
             return _err("forbidden", "A service token can't create an administrator", 403)
         role = 0
         for key, bit in ROLE_BITS.items():
@@ -620,8 +626,7 @@ def admin_create_user():
         ub.session.rollback()
         return _err("db_error", "Could not create user: %s" % ex, 500)
 
-    if _token_actor():
-        log.info("%s created user '%s'", _token_actor(), new_user.name)
+    _note("created user '%s'" % new_user.name)
     return jsonify(_serialize_user(new_user)), 201
 
 
@@ -632,12 +637,15 @@ def admin_update_user(user_id):
     if guard:
         return guard
     user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
-    if not user or _hidden_from_token(user):
+    if user and _hidden_from_token(user):
+        return _hidden(user_id)
+    if not user:
         return _err("not_found", "User not found", 404)
 
     data = request.get_json(silent=True) or {}
     if (_service_token() is not None and isinstance(data.get("roles"), dict)
             and data["roles"].get("admin")):
+        _note("tried to grant the admin role to user '%s'" % user.name)
         return _err("forbidden", "A service token can't grant the admin role", 403)
 
     new_password_hash = None
@@ -740,9 +748,7 @@ def admin_update_user(user_id):
         ub.session.rollback()
         return _err("db_error", "Could not save user: %s" % ex, 500)
 
-    if _token_actor():
-        log.info("%s updated user '%s'%s", _token_actor(), user.name,
-                 " (password set)" if new_password_hash is not None else "")
+    _note("updated user '%s'%s" % (user.name, ", password set" if new_password_hash is not None else ""))
     return jsonify(_serialize_user(user))
 
 
@@ -755,7 +761,9 @@ def admin_delete_user(user_id):
     if _service_token() is None and user_id == int(current_user.id):
         return _err("conflict", "You can't delete your own account here", 400)
     user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
-    if not user or _hidden_from_token(user):
+    if user and _hidden_from_token(user):
+        return _hidden(user_id)
+    if not user:
         return _err("not_found", "User not found", 404)
     name = user.name
     try:
@@ -765,6 +773,5 @@ def admin_delete_user(user_id):
     except Exception as ex:
         ub.session.rollback()
         return _err("conflict", str(ex), 400)
-    if _token_actor():
-        log.info("%s deleted user '%s'", _token_actor(), name)
+    _note("deleted user '%s'" % name)
     return "", 204

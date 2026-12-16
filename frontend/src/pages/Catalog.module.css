@@ -386,6 +386,21 @@
   white-space: nowrap;
 }
 
+@media (max-width: 600px) {
+  .segmented {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .seg,
+  .segActive {
+    flex: none;
+    /* Keep the focus ring inside the scrollport at either end. */
+    outline-offset: -2px;
+  }
+}
+
 .seg:hover:not(:disabled) {
   color: var(--text);
 }

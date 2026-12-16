@@ -2819,7 +2819,7 @@ _("With your own API key, your reading progress goes to your Hardcover account, 
 
 # Service tokens admin panel (#548).
 _("Service tokens")
-_("Let an invitation service such as Wizarr create and manage reader accounts for you. A token can only list, create, update, delete and reset passwords of ordinary accounts. It can’t see or change administrators or the Guest account, can’t make anyone an administrator, and can’t use any other part of the app.")
+_("Let an invitation service such as Wizarr create and manage reader accounts for you. A token can only list, create, update, delete and reset passwords of reader accounts. It can’t see or change the Guest account or anyone who can administer the server or upload, edit or delete books, can’t grant those rights, and can’t use any other part of the app.")
 _("New token for “{label}”. Copy it now: it won’t be shown again.")
 _("Token created. Copy it now: it won’t be shown again.")
 _("The service sends it as: Authorization: Bearer <token>")
@@ -2833,6 +2833,7 @@ _("No service tokens yet.")
 _("Revoke")
 _("Revoke the token “{label}”? The service using it loses access immediately, and the token can’t be recovered.")
 _("Token revoked.")
+_("Could not copy. Select the token and copy it manually.")
 _("Could not create the token.")
 _("Could not load service tokens.")
 _("Could not revoke the token.")

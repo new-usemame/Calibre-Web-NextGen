@@ -3,6 +3,7 @@ import { KeyRound, Copy, Trash2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiDelete, apiGet, apiPost } from '../lib/api';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { copyText } from '../lib/clipboard';
 import { useT } from '../lib/i18n';
 import { Button } from './Button';
 import styles from './ServiceTokensAdmin.module.css';
@@ -42,7 +43,7 @@ export function ServiceTokensAdmin() {
     queryFn: () => apiGet<ServiceTokenList>('/api/v1/admin/service-tokens'),
   });
   const [label, setLabel] = useState('');
-  const [created, setCreated] = useState<{ label: string; token: string } | null>(null);
+  const [created, setCreated] = useState<{ id: number; label: string; token: string } | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   const report = (text: string, isError: boolean) => {
@@ -55,7 +56,7 @@ export function ServiceTokensAdmin() {
     mutationFn: (newLabel: string) =>
       apiPost<ServiceToken & { token: string }>('/api/v1/admin/service-tokens', { label: newLabel }),
     onSuccess: (row) => {
-      setCreated({ label: row.label, token: row.token });
+      setCreated({ id: row.id, label: row.label, token: row.token });
       setLabel('');
       report(t('Token created. Copy it now: it won’t be shown again.'), false);
       void refresh();
@@ -65,13 +66,24 @@ export function ServiceTokensAdmin() {
 
   const revoke = useMutation({
     mutationFn: (id: number) => apiDelete(`/api/v1/admin/service-tokens/${id}`),
-    onSuccess: () => {
-      setCreated(null);
+    onSuccess: (_result, id) => {
+      // Keep a new token on screen when a different one is revoked: replacing a
+      // token means making the new one first, and its secret is shown only here.
+      setCreated((current) => (current?.id === id ? null : current));
       report(t('Token revoked.'), false);
       void refresh();
     },
     onError: (err) => report(err instanceof ApiError ? err.message : t('Could not revoke the token.'), true),
   });
+
+  const onCopy = async (token: string) => {
+    try {
+      await copyText(token);
+      report(t('Copied to clipboard.'), false);
+    } catch {
+      report(t('Could not copy. Select the token and copy it manually.'), true);
+    }
+  };
 
   const onCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,7 +102,7 @@ export function ServiceTokensAdmin() {
         <KeyRound size={16} aria-hidden="true" focusable={false} /> {t('Service tokens')}
       </h2>
       <p className={styles.hint}>
-        {t('Let an invitation service such as Wizarr create and manage reader accounts for you. A token can only list, create, update, delete and reset passwords of ordinary accounts. It can’t see or change administrators or the Guest account, can’t make anyone an administrator, and can’t use any other part of the app.')}
+        {t('Let an invitation service such as Wizarr create and manage reader accounts for you. A token can only list, create, update, delete and reset passwords of reader accounts. It can’t see or change the Guest account or anyone who can administer the server or upload, edit or delete books, can’t grant those rights, and can’t use any other part of the app.')}
       </p>
 
       {created && (
@@ -99,10 +111,7 @@ export function ServiceTokensAdmin() {
           <div className={styles.tokenRow}>
             <code className={styles.token}>{created.token}</code>
             <Button type="button" variant="ghost"
-              onClick={() => {
-                void navigator.clipboard?.writeText(created.token);
-                announce(t('Copied'));
-              }}>
+              onClick={() => void onCopy(created.token)}>
               <Copy size={14} aria-hidden="true" focusable={false} /> {t('Copy')}
             </Button>
           </div>

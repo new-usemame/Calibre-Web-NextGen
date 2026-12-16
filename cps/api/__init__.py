@@ -398,8 +398,9 @@ def _log_service_token_request(response):
             notes.append(str(error["code"]))
     detail = (" (%s)" % "; ".join(notes)) if notes else ""
     emit = log.info if response.status_code < 400 else log.warning
-    emit("%s: %s %.128s -> %d%s", who, request.method, request.path,
-         response.status_code, detail)
+    emit("%s: %s %.128s -> %d%s", service_tokens.one_line(who), request.method,
+         service_tokens.one_line(request.path), response.status_code,
+         service_tokens.one_line(detail))
     return response
 
 

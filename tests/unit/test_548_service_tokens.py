@@ -238,6 +238,70 @@ def test_admins_and_guest_do_not_exist_for_a_token(api, monkeypatch, who, action
     assert (after.password, after.role, after.email) == before
 
 
+TRUSTED_ROLES = [
+    ("upload", constants.ROLE_UPLOAD),
+    ("edit", constants.ROLE_EDIT),
+    ("delete_books", constants.ROLE_DELETE_BOOKS),
+]
+
+
+@pytest.mark.parametrize("role,bit", TRUSTED_ROLES)
+def test_token_cannot_grant_a_trusted_role(api, role, bit):
+    # A token knows the password of every account it makes, so a role it could
+    # grant is a right it would hold.
+    created = api.client.post("/api/v1/admin/users", headers=_bearer(api.token),
+                              json={"name": "mallory", "password": NEW_PW,
+                                    "roles": {role: True, "viewer": True}})
+    assert created.status_code == 403, created.data
+    assert api.user("mallory") is None
+    updated = api.client.post(f"/api/v1/admin/users/{api.alice.id}",
+                              headers=_bearer(api.token),
+                              json={"password": NEW_PW, "roles": {role: True}})
+    assert updated.status_code == 403, updated.data
+    alice = api.user("alice")
+    assert not alice.role & bit
+    assert check_password_hash(alice.password, ALICE_PW)
+
+
+def test_token_user_never_inherits_a_trusted_default_role(api, monkeypatch):
+    trusted = constants.ROLE_UPLOAD | constants.ROLE_EDIT | constants.ROLE_DELETE_BOOKS
+    monkeypatch.setattr(config, "config_default_role", trusted | constants.ROLE_DOWNLOAD)
+    response = api.client.post("/api/v1/admin/users", headers=_bearer(api.token),
+                               json={"name": "bob", "password": NEW_PW})
+    assert response.status_code == 201, response.data
+    assert api.user("bob").role == constants.ROLE_DOWNLOAD
+
+
+@pytest.mark.parametrize("role,bit", TRUSTED_ROLES)
+def test_trusted_accounts_do_not_exist_for_a_token(api, monkeypatch, role, bit):
+    from cps.api import admin as admin_api
+    monkeypatch.setattr(admin_api.config, "get_mail_server_configured", lambda: True)
+    monkeypatch.setattr(admin_api, "reset_password",
+                        lambda uid: pytest.fail("reset reached a hidden account"))
+    api.alice.role |= bit
+    api.session.commit()
+    url = f"/api/v1/admin/users/{api.alice.id}"
+    listed = api.client.get("/api/v1/admin/users", headers=_bearer(api.token))
+    assert listed.status_code == 200 and listed.json["items"] == []
+    for path, body in ((url, {"password": NEW_PW}), (url, {"roles": {role: False}}),
+                       (url + "/reset-password", None), (url + "/delete", None)):
+        response = api.client.post(path, headers=_bearer(api.token), json=body)
+        assert response.status_code == 404, (path, response.data)
+    alice = api.user("alice")
+    assert alice.role & bit
+    assert check_password_hash(alice.password, ALICE_PW)
+
+
+def test_admin_session_can_still_grant_trusted_roles(api):
+    csrf = api.sign_in("root", ADMIN_PW)
+    response = api.client.post(f"/api/v1/admin/users/{api.alice.id}",
+                               headers={"X-CSRFToken": csrf},
+                               json={"roles": {"upload": True, "edit": True}})
+    assert response.status_code == 200, response.data
+    assert api.user("alice").role & constants.ROLE_UPLOAD
+    assert api.user("alice").role & constants.ROLE_EDIT
+
+
 def test_token_use_is_stamped(api):
     api.client.get("/api/v1/admin/users", headers=_bearer(api.token))
     api.session.expire_all()
@@ -419,9 +483,9 @@ def test_a_write_is_logged_with_what_it_did(api, caplog):
     ("/api/v1/admin/users/{root}", {"password": NEW_PW}, "tried to reach a hidden account (id {root})"),
     ("/api/v1/admin/users/{root}/delete", None, "tried to reach a hidden account (id {root})"),
     ("/api/v1/admin/users/{alice}", {"roles": {"admin": True}},
-     "tried to grant the admin role to user 'alice'"),
+     "tried to grant admin to 'alice'"),
     ("/api/v1/admin/users", {"name": "evil", "password": NEW_PW, "roles": {"admin": True}},
-     "tried to create administrator 'evil'"),
+     "tried to grant admin to 'evil'"),
     ("/api/v1/admin/users/{alice}", {"password": "weak"}, "invalid_request"),
     ("/api/v1/admin/service-tokens", {"label": "x"}, "outside its scopes"),
 ])
@@ -435,6 +499,27 @@ def test_refusals_are_logged_as_warnings_with_the_reason(api, caplog, path, body
     assert level == "WARNING"
     assert message.startswith("service token 'Wizarr': POST " + path.format(**ids) + " -> ")
     assert reason.format(**ids) in message
+
+
+def test_a_line_break_in_the_path_cannot_forge_a_log_line(api, caplog):
+    # Needs no real token, so anyone who can reach the server could try it.
+    caplog.set_level("INFO")
+    response = api.client.get("/api/v1/metadata/typeahead/x%0d%0aFORGED%E2%80%A8LINE%1b[31m",
+                              headers=_bearer(service_tokens.PREFIX + "not-a-real-token"))
+    assert response.status_code == 401
+    [(level, message)] = _token_lines(caplog)
+    assert level == "WARNING"
+    assert message.isprintable()
+    assert r"/typeahead/x\r\nFORGED\u2028LINE\x1b[31m -> 401" in message
+
+
+def test_a_line_break_in_a_username_cannot_forge_a_log_line(api, caplog):
+    caplog.set_level("INFO")
+    api.client.post("/api/v1/admin/users", headers=_bearer(api.token),
+                    json={"name": "x\nFORGED", "password": NEW_PW, "roles": {"admin": True}})
+    [(_level, message)] = _token_lines(caplog)
+    assert message.isprintable()
+    assert r"to 'x\nFORGED'" in message
 
 
 def test_unknown_tokens_are_logged(api, caplog):

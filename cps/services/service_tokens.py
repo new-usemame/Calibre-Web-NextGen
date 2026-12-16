@@ -11,7 +11,8 @@ What a token can reach is decided here, in one table: :data:`ENDPOINT_SCOPES`
 maps each /api/v1 endpoint a token may call to the scope it needs. Every other
 endpoint refuses a token outright, and the endpoints it can reach add their
 own limits (see ``cps/api/admin.py``): a token never sees, changes or deletes
-an admin account or the Guest account, and never grants the admin role.
+the Guest account or an account that can administer the server or upload, edit
+or delete books, and never grants those rights.
 
 The cleartext exists only in the response that creates it. app.db
 (``ub.ServiceToken``) keeps its SHA-256 in ``token_digest``. A fast digest is
@@ -42,7 +43,7 @@ SCOPE_USERS_PROVISION = "users:provision"
 # Scope name -> what an admin is told it allows when making a token.
 SCOPES = {
     SCOPE_USERS_PROVISION: "List, create, update, delete and reset passwords "
-                           "of non-admin accounts",
+                           "of reader accounts",
 }
 
 # /api/v1 endpoint -> the scope a token needs to call it. Nothing else under
@@ -63,6 +64,17 @@ def note(g, text):
     line per token request with every note attached (cps/api/__init__.py).
     """
     g.service_token_notes = (g.get("service_token_notes") or []) + [text]
+
+
+def one_line(text):
+    """``text`` with line breaks and other control characters escaped.
+
+    A request's path and the names in it come from the caller, and the path is
+    logged even for a made-up token. Written as they are, a line break in one
+    would let the caller add log lines of their own.
+    """
+    return "".join(c if c.isprintable() else c.encode("unicode_escape").decode("ascii")
+                   for c in str(text))
 
 
 def utcnow():

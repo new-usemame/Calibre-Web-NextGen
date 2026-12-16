@@ -61,6 +61,13 @@ ROLE_BITS = {
     "browse_global": constants.ROLE_BROWSE_GLOBAL,
 }
 
+# Roles a service token (#548) can neither grant nor reach. A token picks the
+# password of every account it makes or updates, so whoever holds it can sign in
+# as any of them: these rights must stay out of its hands.
+TOKEN_BLOCKED_ROLES = ("admin", "upload", "edit", "delete_books")
+TOKEN_BLOCKED_MASK = (constants.ROLE_ADMIN | constants.ROLE_UPLOAD
+                      | constants.ROLE_EDIT | constants.ROLE_DELETE_BOOKS)
+
 
 def _err(code, message, status):
     return jsonify({"error": {"code": code, "message": message}}), status
@@ -121,11 +128,23 @@ def _is_guest(u):
 def _hidden_from_token(u):
     """True when a service token must act as if ``u`` does not exist (#548).
 
-    A token manages ordinary accounts only: admins and the Guest account are
-    out of its reach entirely, so it cannot read, change, reset or delete them,
-    and cannot learn their names to try."""
+    A token manages reader accounts only. The Guest account and any account
+    holding one of TOKEN_BLOCKED_ROLES are out of its reach entirely: it cannot
+    list, change, reset or delete them."""
     return _service_token() is not None and (
-        bool(u.role & constants.ROLE_ADMIN) or _is_guest(u))
+        bool(u.role & TOKEN_BLOCKED_MASK) or _is_guest(u))
+
+
+def _refuse_blocked_roles(roles, name):
+    """A 403 when a service token asks for a role it can't grant, else None."""
+    if _service_token() is None or not isinstance(roles, dict):
+        return None
+    asked = [key for key in TOKEN_BLOCKED_ROLES if roles.get(key)]
+    if not asked:
+        return None
+    _note("tried to grant %s to '%s'" % (", ".join(asked), name))
+    return _err("forbidden", "A service token can't grant these roles: %s"
+                % ", ".join(asked), 403)
 
 
 def _note(text):
@@ -581,10 +600,10 @@ def admin_create_user():
 
     # Roles: explicit set from the request, else the configured default role.
     roles = data.get("roles")
+    denied = _refuse_blocked_roles(roles, name)
+    if denied:
+        return denied
     if isinstance(roles, dict):
-        if _service_token() is not None and roles.get("admin"):
-            _note("tried to create administrator '%s'" % name)
-            return _err("forbidden", "A service token can't create an administrator", 403)
         role = 0
         for key, bit in ROLE_BITS.items():
             if roles.get(key):
@@ -594,8 +613,8 @@ def admin_create_user():
     else:
         new_user.role = config.config_default_role
     if _service_token() is not None:
-        # Even a default role that includes admin never reaches a token's user.
-        new_user.role &= ~constants.ROLE_ADMIN
+        # The default role may include rights a token can't grant: drop them.
+        new_user.role &= ~TOKEN_BLOCKED_MASK
 
     # Hygiene: refuse a request locale we do not ship, and do not let an
     # unvalidated config_default_locale seed a new account either. Read-time
@@ -643,10 +662,9 @@ def admin_update_user(user_id):
         return _err("not_found", "User not found", 404)
 
     data = request.get_json(silent=True) or {}
-    if (_service_token() is not None and isinstance(data.get("roles"), dict)
-            and data["roles"].get("admin")):
-        _note("tried to grant the admin role to user '%s'" % user.name)
-        return _err("forbidden", "A service token can't grant the admin role", 403)
+    denied = _refuse_blocked_roles(data.get("roles"), user.name)
+    if denied:
+        return denied
 
     new_password_hash = None
     if "password" in data:

@@ -33,10 +33,12 @@ Passwords set through a token go through the same password rules as everywhere e
 
 ## What a token can't do
 
-- **Reach administrators or the Guest account.** To a token they don't exist: they are left out of the list, and changing, resetting or deleting one answers `404`.
-- **Make anyone an administrator.** Asking for the `admin` role answers `403`. A new account never gets admin from a token, even if your default role for new users includes it.
+- **Reach the Guest account or a trusted account.** A trusted account is one with the `admin`, `upload`, `edit` or `delete_books` role. These are left out of the list, and changing, resetting or deleting one answers `404`. Their usernames and email addresses are still taken, so trying to create an account with one answers `400`.
+- **Grant those roles.** Asking for any of the four answers `403`. If your default role for new users includes one, an account made with a token is created without it. To let someone upload, edit or delete books, give them the role yourself; from then on a token can't manage that account.
 - **Use anything else.** Books, shelves, settings, other admin pages, and making or revoking tokens all refuse a token.
 - **Fall back to something else.** A wrong or revoked token answers `401`. It is never treated as a guest visit or as a session the same client might also have.
+
+Because a service sets the passwords of the accounts it manages, whoever holds the token can sign in as any of them and read what they can read. Keep it as safe as a password.
 
 ## Log
 
@@ -47,7 +49,7 @@ INFO  service token 'Wizarr': POST /api/v1/admin/users -> 201 (created user 'sam
 WARN  service token 'Wizarr': POST /api/v1/admin/users/1 -> 404 (tried to reach a hidden account (id 1); not_found)
 ```
 
-Refusals are logged as warnings. A stolen token, or a service trying more than it should, shows up there.
+Line breaks and other control characters in a request are written as escapes such as `\n`, so a request always takes one line. Refusals are logged as warnings. A stolen token, or a service trying more than it should, shows up there.
 
 ## Before you connect a service: roles for new users
 

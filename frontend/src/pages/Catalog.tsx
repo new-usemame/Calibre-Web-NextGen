@@ -907,22 +907,23 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // path, leaving stale cards behind a corrected count.
   useEffect(() => {
     if (!data || isPlaceholderData) return;
-    // A restored page can see an import before the upload watcher does (#2353).
-    // Growth can shift every page boundary, even when the last page contains
-    // only IDs we already have. Fetch a fresh first page under a new revision
-    // so cached later pages cannot reintroduce the old boundaries.
-    if (isPlainLibrary && requestPage > 1 && resetKey === accKeyRef.current
-        && accTotalRef.current !== undefined && data.total > accTotalRef.current) {
-      advanceLibraryRevision();
-      return;
-    }
-    accTotalRef.current = data.total;
-    if (resetKey !== accKeyRef.current || (isPlainLibrary && requestPage === 1)) {
+    const previousTotal = accTotalRef.current;
+    if (resetKey !== accKeyRef.current) {
       setAllBooks(data.items);
       accKeyRef.current = resetKey;
+    } else if (isPlainLibrary && requestPage === 1) {
+      // A revalidated first page already contains the complete sorted prefix.
+      setAllBooks(data.items);
+    } else if (isPlainLibrary && previousTotal !== undefined && data.total > previousTotal) {
+      // A restored page can see an import before the upload watcher (#2353).
+      // Even if every ID on this page is familiar, earlier boundaries can
+      // have shifted. Restart without reusing cached pages from the old list.
+      advanceLibraryRevision();
+      return;
     } else {
       setAllBooks((prev) => dedupAppend(prev, data.items));
     }
+    accTotalRef.current = data.total;
   // A successful idempotent bulk action can refetch byte-identical data.
   // React Query keeps that object identity, but the cleared accumulator still
   // needs to consume the newly confirmed result.

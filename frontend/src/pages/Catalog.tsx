@@ -55,10 +55,10 @@ const VIEW_OPTIONS: Record<DiscoveryView, { label: string }> = {
 function revealFilter(button: HTMLButtonElement) {
   const bar = button.parentElement;
   if (!bar || bar.scrollWidth <= bar.clientWidth) return;
-  const bounds = bar.getBoundingClientRect();
+  const start = bar.getBoundingClientRect().left + bar.clientLeft;
   const { left, right } = button.getBoundingClientRect();
-  if (left < bounds.left || right > bounds.right) {
-    bar.scrollLeft += (left + right - bounds.left - bounds.right) / 2;
+  if (left < start || right > start + bar.clientWidth) {
+    bar.scrollLeft += (left + right - bar.clientWidth) / 2 - start;
   }
 }
 
@@ -339,8 +339,13 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     const button = activeFilterRef.current;
     const bar = button?.parentElement;
     if (!button || !bar) return;
-    const reveal = () => revealFilter(button);
+    // A keyboard user can be exploring a different choice during a resize.
+    const reveal = () => revealFilter(bar.querySelector<HTMLButtonElement>('button:focus-visible') ?? button);
     reveal();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', reveal);
+      return () => window.removeEventListener('resize', reveal);
+    }
     const observer = new ResizeObserver(reveal);
     observer.observe(bar);
     return () => observer.disconnect();

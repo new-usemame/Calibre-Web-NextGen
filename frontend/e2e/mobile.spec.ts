@@ -98,8 +98,19 @@ test('Dutch reading status filters fit one phone row and reveal the saved choice
     await expect(buttons.nth(i)).toBeInViewport({ ratio: 1 });
   }
   const paused = group.getByRole('button', { name: 'Gepauzeerd' });
+  // Focus and selection differ until Enter. Resizing must keep focus visible.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(paused).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Enter');
   await expect(paused).toHaveAttribute('aria-pressed', 'true');
+  await expect(paused).toBeFocused();
+  // Read both colors in the same frame while the selected label transitions.
+  const ring = await paused.evaluate(el => {
+    const style = getComputedStyle(el);
+    return { outline: style.outlineColor, label: style.color, width: parseFloat(style.outlineWidth) };
+  });
+  expect(ring.outline).toBe(ring.label);
+  expect(ring.width).toBeGreaterThan(0);
   await page.reload();
   await expect(paused).toHaveAttribute('aria-pressed', 'true');
   await expect(paused).toBeInViewport({ ratio: 1 });

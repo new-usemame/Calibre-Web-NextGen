@@ -14,7 +14,7 @@ import { EmptyState } from '../components/EmptyState';
 import { DiscoverSource } from '../components/DiscoverSource';
 import { DiscoverSection } from '../components/DiscoverSection';
 import { VirtualizedGridRows } from '../components/VirtualizedGridRows';
-import { useUpdateCatalogCustomFields, useDiscoverSource, useBooks, useAdvancedSearch, useEntityList, ENTITY_PLURAL, useMe, useRenameTag, useDeleteTag, tagConflictOf, useMyLibraryRemovalImpact, useRemoveFromMyLibrary } from '../lib/queries';
+import { refreshLibraryViews, useUpdateCatalogCustomFields, useDiscoverSource, useBooks, useAdvancedSearch, useEntityList, ENTITY_PLURAL, useMe, useRenameTag, useDeleteTag, tagConflictOf, useMyLibraryRemovalImpact, useRemoveFromMyLibrary } from '../lib/queries';
 import type { TagConflict } from '../lib/queries';
 import type { EntityKind, ReadFilter, DiscoveryView } from '../lib/queries';
 import { apiPost, apiGet, ApiError, type Book, type AdvancedSearchParams } from '../lib/api';
@@ -217,10 +217,9 @@ function useLibraryRefresh() {
             stop();
             setMessage(res.messages.join('  '));
             setRefreshing(false);
-            // Newly scanned books / metadata should now appear in the catalog.
-            void qc.invalidateQueries({ queryKey: ['books'] });
-            void qc.invalidateQueries({ queryKey: ['discover-strip'] });
-            void qc.invalidateQueries({ queryKey: ['about'] });
+            // A new arrival can shift every page. Start again in server order
+            // as the upload watcher does, instead of appending to the old grid.
+            void refreshLibraryViews(qc);
           }
         } catch {
           // A transient poll failure is rare (the endpoint is an in-memory read);

@@ -20,6 +20,7 @@ import type { EntityKind, ReadFilter, DiscoveryView } from '../lib/queries';
 import { apiPost, apiGet, ApiError, type Book, type AdvancedSearchParams } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { saveCatalog, loadCatalog, useCatalogCoverSnapshot } from '../lib/scrollCache';
+import { completeImportFromCatalog } from '../lib/uploadImportStore';
 import { advanceLibraryRevision, useLibraryRevision } from '../lib/libraryRevision';
 import { useNamedPreference } from '../lib/useNamedPreference';
 import { usePersistentChoice } from '../lib/usePersistentChoice';
@@ -251,6 +252,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const t = useT();
   const announce = useAnnouncer();
   const libraryRefresh = useLibraryRefresh();
+  const qc = useQueryClient();
   const filtered = !!entityKind;
   const isView = !!view;
   // "Show all books" — a per-visit escape from the saved default view. A standing
@@ -908,6 +910,15 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   useEffect(() => {
     if (!data || isPlaceholderData) return;
     const previousTotal = accTotalRef.current;
+    // Only a fresh, unfiltered library count is equivalent to the upload
+    // probe. Finish the watch here if Back saw the whole batch first (#2353),
+    // or its next poll would discard the newly loaded pages a second time.
+    if (resetKey === accKeyRef.current && previousTotal !== undefined && data.total > previousTotal
+        && !membershipFiltered && readFilter === 'all' && !showHidden
+        && booksQuery.isFetchedAfterMount && completeImportFromCatalog(data.total)) {
+      void refreshLibraryViews(qc);
+      return;
+    }
     if (resetKey !== accKeyRef.current) {
       setAllBooks(data.items);
       accKeyRef.current = resetKey;
@@ -927,7 +938,8 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // A successful idempotent bulk action can refetch byte-identical data.
   // React Query keeps that object identity, but the cleared accumulator still
   // needs to consume the newly confirmed result.
-  }, [data, dataUpdatedAt, isPlaceholderData, resetKey, coverResetRevision, isPlainLibrary, requestPage]);
+  }, [data, dataUpdatedAt, isPlaceholderData, resetKey, coverResetRevision, isPlainLibrary, requestPage,
+    membershipFiltered, readFilter, showHidden, booksQuery.isFetchedAfterMount, qc]);
 
   const total = data?.total ?? 0;
 

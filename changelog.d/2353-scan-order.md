@@ -1,3 +1,3 @@
 ### Fixed
 
-- **Refresh library puts newly scanned books in their sorted positions.** The library reloads from the first page so new arrivals no longer appear at the end of the books already on screen.
+- **Newly imported books appear in their sorted positions.** Returning from Upload now reloads from the first page if the library grew while you were away. Refresh library also rebuilds the list after a scan.

@@ -8,6 +8,7 @@ test('Refresh library keeps a new arrival in server order', async ({ page }) => 
     return route.fulfill({ json: { messages: ['Scan complete'] } });
   });
   await page.route('**/api/v1/books?**', route => {
+    if (new URL(route.request().url()).searchParams.has('filter')) return route.continue();
     const ids = scanned ? [1, 3, 2] : [1, 2];
     const items = ids.map(id => ({
       id, title: 'Scan book ' + id, authors: ['Author'], formats: ['EPUB'],

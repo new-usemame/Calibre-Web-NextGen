@@ -20,7 +20,7 @@ import type { EntityKind, ReadFilter, DiscoveryView } from '../lib/queries';
 import { apiPost, apiGet, ApiError, type Book, type AdvancedSearchParams } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { saveCatalog, loadCatalog, useCatalogCoverSnapshot } from '../lib/scrollCache';
-import { useLibraryRevision } from '../lib/libraryRevision';
+import { advanceLibraryRevision, useLibraryRevision } from '../lib/libraryRevision';
 import { useNamedPreference } from '../lib/useNamedPreference';
 import { usePersistentChoice } from '../lib/usePersistentChoice';
 import { useCatalogDensity } from '../lib/catalogDensity';
@@ -588,6 +588,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     return () => clearTimeout(timer);
   }, [gridMeasured]);
 
+  const accTotalRef = useRef(snap?.total);
   const accKeyRef = useRef<string>(snap?.resetKey ?? '');
 
   // Resolve the entity's display name (for the heading) from its browse list —
@@ -795,7 +796,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   useEffect(() => {
     return () => {
       const s = persistRef.current;
-      saveCatalog(restoreKey, { ...s, scrollY: lastScrollYRef.current });
+      saveCatalog(restoreKey, { ...s, total: accTotalRef.current, scrollY: lastScrollYRef.current });
     };
   }, [restoreKey]);
 
@@ -906,7 +907,17 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // path, leaving stale cards behind a corrected count.
   useEffect(() => {
     if (!data || isPlaceholderData) return;
-    if (resetKey !== accKeyRef.current) {
+    // A restored page can see an import before the upload watcher does (#2353).
+    // Growth can shift every page boundary, even when the last page contains
+    // only IDs we already have. Fetch a fresh first page under a new revision
+    // so cached later pages cannot reintroduce the old boundaries.
+    if (isPlainLibrary && requestPage > 1 && resetKey === accKeyRef.current
+        && accTotalRef.current !== undefined && data.total > accTotalRef.current) {
+      advanceLibraryRevision();
+      return;
+    }
+    accTotalRef.current = data.total;
+    if (resetKey !== accKeyRef.current || (isPlainLibrary && requestPage === 1)) {
       setAllBooks(data.items);
       accKeyRef.current = resetKey;
     } else {
@@ -915,7 +926,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // A successful idempotent bulk action can refetch byte-identical data.
   // React Query keeps that object identity, but the cleared accumulator still
   // needs to consume the newly confirmed result.
-  }, [data, dataUpdatedAt, isPlaceholderData, resetKey, coverResetRevision]);
+  }, [data, dataUpdatedAt, isPlaceholderData, resetKey, coverResetRevision, isPlainLibrary, requestPage]);
 
   const total = data?.total ?? 0;
 

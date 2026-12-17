@@ -9,6 +9,7 @@ one line here, then a client hook call where the control lives.
 
 NAMED_BOOLEAN_PREFERENCE_PATHS = {
     "show_library_rating": ("preferences", "show_library_rating"),
+    "show_personal_rating_and_review": ("preferences", "show_personal_rating_and_review"),
     "share_book_ratings": ("preferences", "share_book_ratings"),
     "discover_hidden": ("preferences", "discover_hidden"),
     "show_hidden_books": ("preferences", "show_hidden_books"),

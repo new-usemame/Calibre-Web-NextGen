@@ -8650,6 +8650,12 @@ msgstr "Masquer {name}"
 msgid "Hide {name}?"
 msgstr "Masquer {name} ?"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Hiding these sections keeps your saved ratings, reviews and sharing settings intact."
+msgstr ""
+"Si vous masquez ces sections, vos notes, vos avis et vos paramètres de "
+"partage restent inchangés."
+
 #: cps/spa_strings.py
 msgid "Highlight"
 msgstr "Surligner"
@@ -11483,6 +11489,10 @@ msgstr "Afficher la note de la bibliothèque"
 msgid "Show more"
 msgstr "Afficher plus"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Afficher ma note et mon avis sur la page de chaque livre"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Show only {name} and its sub-values"
@@ -11512,8 +11522,8 @@ msgstr ""
 "bibliothèque globale."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "Afficher la note Calibre, clairement identifiée, à côté de votre note."
+msgid "Show the score stored in Calibre."
+msgstr "Afficher la note enregistrée dans Calibre."
 
 #: cps/spa_strings.py
 msgid "Show the whole image"

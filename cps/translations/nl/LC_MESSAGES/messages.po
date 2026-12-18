@@ -8443,6 +8443,12 @@ msgstr "{name} verbergen"
 msgid "Hide {name}?"
 msgstr "{name} verbergen?"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Hiding these sections keeps your saved ratings, reviews and sharing settings intact."
+msgstr ""
+"Als je deze onderdelen verbergt, blijven je opgeslagen beoordelingen, "
+"recensies en instellingen voor delen ongewijzigd."
+
 #: cps/spa_strings.py
 msgid "Highlight"
 msgstr "Markeren"
@@ -11248,6 +11254,10 @@ msgstr "Bibliotheekbeoordeling tonen"
 msgid "Show more"
 msgstr "Meer tonen"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Mijn beoordeling en recensie op boekpagina’s tonen"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Show only {name} and its sub-values"
@@ -11276,8 +11286,8 @@ msgstr ""
 "update synchroniseert je e-reader de globale bibliotheek."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "De herkenbare Calibre-beoordeling naast je eigen beoordeling tonen."
+msgid "Show the score stored in Calibre."
+msgstr "De in Calibre opgeslagen beoordeling tonen."
 
 #: cps/spa_strings.py
 msgid "Show the whole image"

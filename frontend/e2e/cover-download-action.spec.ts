@@ -9,7 +9,9 @@ const cards = 'a[aria-label^="Open details for"]';
 async function firstBookFormats(page: Page, formats: string[] | ((real: string[]) => string[])) {
   let applied: string[] = [];
   await page.route(/\/api\/v1\/books\?.*/, async (route) => {
-    const response = await route.fetch();
+    // A request still in flight when the test ends (its page closing) must not fail the test.
+    const response = await route.fetch().catch(() => null);
+    if (!response) return;
     const payload = await response.json() as { items?: Array<{ formats: string[] }> };
     // The Discover rail lists books too; only the catalog grid's list counts.
     if (payload.items?.[0] && !route.request().url().includes('filter=discover')) {
@@ -19,7 +21,8 @@ async function firstBookFormats(page: Page, formats: string[] | ((real: string[]
     await route.fulfill({ response, json: payload });
   });
   await page.goto('/app');
-  const details = page.getByTestId('catalog-grid').locator(cards).first();
+  // On phones the Discover row sits inside catalog-grid; the library's own cards are in its rows.
+  const details = page.getByTestId('catalog-grid').locator(`[data-virtual-grid-row] ${cards}`).first();
   await expect(details).toBeVisible();
   const id = (await details.getAttribute('href'))!.match(/\/book\/(\d+)/)![1];
   const title = (await details.getAttribute('aria-label'))!.replace(/^Open details for /, '');
@@ -92,7 +95,7 @@ test.describe('desktop cover', () => {
       await page.getByRole('radio', { name: density, exact: true }).check();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('catalog-grid')).toHaveClass(new RegExp(`density_${density.toLowerCase()}`));
-      const details = page.getByTestId('catalog-grid').locator(cards).first();
+      const details = page.getByTestId('catalog-grid').locator(`[data-virtual-grid-row] ${cards}`).first();
       const card = details.locator('..');
       await details.hover();
       const control = card.locator('[aria-label^="Download "]');

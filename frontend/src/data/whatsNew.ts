@@ -79,7 +79,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Send many books to KOReader at once',
         body: 'Select books in the library and choose “Send to device”. They download at the reader’s next sync, and one book that fails no longer stops the rest. A book you deleted from KOReader can be sent again.',
         category: 'Sync',
-        link: { to: '/', label: 'Select books' },
+        link: { to: '/', label: 'Open your library' },
       },
       {
         title: 'Choose where KOReader keeps your books',
@@ -95,7 +95,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Finished books arrive on your Kobo as finished',
         body: 'A book you marked as read and sent to your Kobo later showed up as unread. It now arrives finished when “Share my place” is on for that Kobo.',
         category: 'Sync',
-        link: { to: '/account/devices', label: 'Open Devices' },
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
       },
       {
         title: 'Use reading apps made for KOReader’s sync server',
@@ -123,7 +123,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Fetch metadata for many books in a row',
         body: 'Select books and choose “Fetch metadata”. Each one opens with its search already done, so you pick a result, save and go on to the next, or skip it.',
         category: 'Library',
-        link: { to: '/', label: 'Select books' },
+        link: { to: '/', label: 'Open your library' },
       },
       {
         title: 'Metadata search tells you more',
@@ -158,7 +158,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Search and select across the Global Library',
         body: 'Advanced search can cover your own library, the Global Library, or only the books you don’t have yet. You can select several results to add or edit together.',
         category: 'Library',
-        link: { to: '/search', label: 'Open advanced search' },
+        link: { to: '/search', label: 'Advanced search' },
       },
       {
         title: 'Book pages put the description first',
@@ -198,7 +198,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Tag clean-up rules run on new books too',
         body: 'Your metadata clean-up rules now also tidy the tags of new books and fetched metadata. You can turn that off, or go further and leave out tags your library doesn’t use.',
         category: 'Admin',
-        link: { to: '/admin/metadata-cleanup', label: 'Open Metadata clean-up' },
+        link: { to: '/admin/metadata-cleanup', label: 'Metadata clean-up' },
       },
       {
         title: 'More choices for how books are filed',

@@ -23,9 +23,9 @@ import { dismissNoticeIdsInBatches } from './noticeDismissal';
 import type { MetadataProvider, MetaSearchResponse, OtherEreader } from './api';
 import type {
   CcPickerValues,
-  Me, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
+  Me, SidebarLink, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
-  BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, AuthConfig,
+  BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
   NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
   GlobalLibraryPage, LibraryModePayload, LibraryRemovalImpact, DeliveryDevice,
   DeviceDeliveryResult, MyLibraryIntroState,
@@ -514,8 +514,8 @@ export function useClearMyCover(bookId: string | number) {
 export function useUpdateLibraryMode() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (mode: LibraryModePayload['library_mode']) =>
-      apiPost<LibraryModePayload>('/api/v1/account/library-mode', { mode }),
+    mutationFn: (change: { mode: LibraryModePayload['library_mode'] } | { auto_add_new_books: boolean }) =>
+      apiPost<LibraryModePayload>('/api/v1/account/library-mode', change),
     onSuccess: async (payload) => {
       qc.setQueryData<Me | null>(['me'], (me) => me ? { ...me, ...payload } : me);
       qc.setQueryData<Account>(['account'], (account) => account ? { ...account, ...payload } : account);
@@ -1085,9 +1085,10 @@ export function useAddSeriesToShelf() {
 
 // ── Admin (user management) ──────────────────────────────────────────────────
 
-export function useAdminUsers() {
+export function useAdminUsers(enabled = true) {
   return useQuery<{ items: AdminUser[] }>({
     queryKey: ['admin-users'],
+    enabled,
     queryFn: () => apiGet<{ items: AdminUser[] }>('/api/v1/admin/users'),
   });
 }
@@ -1134,6 +1135,13 @@ export interface AdminConfig {
   config_opds_filename_template: string;
   config_crosspoint_pictures: boolean;
   config_kindle_usb_enabled: boolean;
+  config_upload_user_tag: boolean;
+  config_upload_tags: string;
+  /** Absent on older servers. */
+  sidebar_links?: SidebarLink[];
+  /** Custom column that fetched page counts are saved in; 0 is none. */
+  config_page_count_column: number;
+  page_count_columns: { id: number; name: string }[];
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
 }
@@ -1271,7 +1279,7 @@ export function useUpdateSecurityConfig() {
 export function useUpdateAdminUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: number; roles?: Record<string, boolean>; email?: string; library_mode?: LibraryModePayload['library_mode']; start_empty?: boolean }) => {
+    mutationFn: (v: { id: number; roles?: Record<string, boolean>; email?: string; library_mode?: LibraryModePayload['library_mode']; start_empty?: boolean; auto_add_new_books?: boolean }) => {
       const { id, ...body } = v;
       return apiPost<AdminUser>(`/api/v1/admin/users/${id}`, body);
     },
@@ -1353,14 +1361,38 @@ export function useDismissMyLibraryAdminIntro() {
   );
 }
 
-export function useAdminAddBookToLibrary() {
+export interface ManagedLibraryQuery {
+  scope: 'chosen' | 'available';
+  search: string;
+  sort: string;
+}
+
+const managedLibraryUrl = (userId: number, q: ManagedLibraryQuery, extra: Record<string, string>) =>
+  `/api/v1/admin/users/${userId}/my-library?${new URLSearchParams({ ...q, ...extra }).toString()}`;
+
+/** Another account's My Library, for an administrator (#2352). */
+export function useManagedLibrary(userId: number, q: ManagedLibraryQuery) {
+  return useInfiniteQuery({
+    queryKey: ['managed-library', userId, q.scope, q.search, q.sort],
+    queryFn: ({ pageParam }) =>
+      apiGet<BooksPage & { user: { id: number; name: string } }>(
+        managedLibraryUrl(userId, q, { page: String(pageParam), per_page: '48' })),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.page * last.per_page < last.total ? last.page + 1 : undefined,
+    retry: false,
+  });
+}
+
+export async function managedLibraryIds(userId: number, q: ManagedLibraryQuery) {
+  return (await apiGet<{ ids: number[] }>(managedLibraryUrl(userId, q, { select_all: '1' }))).ids;
+}
+
+export function useChangeManagedLibrary() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, bookId }: { userId: number; bookId: number }) =>
-      apiPut<{ in_my_library: true; user_id: number; book_id: number; book_title: string; membership_count: number }>(
-        `/api/v1/admin/users/${userId}/my-library/${bookId}`,
-      ),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-users'] }),
+    mutationFn: (v: { userId: number; operation: 'add' | 'remove'; ids: number[] }) =>
+      changeLibrary(`/api/v1/admin/users/${v.userId}/my-library/batch`, v.operation, v.ids),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['managed-library'] }),
   });
 }
 
@@ -1374,12 +1406,44 @@ export function useDeleteAdminUser() {
 
 // ── Bulk operations ──────────────────────────────────────────────────────────
 
+const MY_LIBRARY_BATCH = '/api/v1/books/my-library/batch';
+
+/** Add books to, or remove them from, a personal library in bounded batches.
+ *  Keep the size synchronized with cps.api.actions.BATCH_MEMBERSHIP_LIMIT; the
+ *  server still validates it and answers batch_too_large, which settleByBatch
+ *  preserves for the UI. */
+function changeLibrary(url: string, operation: 'add' | 'remove', ids: number[]) {
+  return settleByBatch(ids, 200, async (bookIds) => {
+    const result = await apiPost<{
+      succeeded_ids: number[];
+      failed_ids: number[];
+      results: Array<{
+        book_id: number;
+        status: 'succeeded' | 'failed';
+        error?: { code?: unknown; message?: unknown };
+      }>;
+    }>(url, { operation, book_ids: bookIds });
+    const failureDetails: BulkFailureDetail[] = result.results.flatMap((item) => {
+      if (item.status !== 'failed' || typeof item.error?.message !== 'string') return [];
+      return [{
+        id: item.book_id,
+        ...(typeof item.error.code === 'string' ? { code: item.error.code } : {}),
+        message: item.error.message,
+      }];
+    });
+    return { succeededIds: result.succeeded_ids, failedIds: result.failed_ids, failureDetails };
+  });
+}
+
 /** Bulk actions over a set of book ids, each implemented as a fan-out over the
  *  existing per-book endpoints (settle-all so one failure doesn't abort the
  *  batch). Suitable for the moderate selections the catalog allows. */
 export function useBulkActions() {
   const qc = useQueryClient();
-  const refresh = () => invalidateBookVisibilityViews(qc);
+  const refresh = () => {
+    invalidateBookVisibilityViews(qc);
+    void qc.invalidateQueries({ queryKey: ['adv-search'] });
+  };
   const markRead = useMutation({
     mutationFn: (v: { ids: number[]; read: boolean }) =>
       settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/read`, { read: v.read })),
@@ -1409,39 +1473,15 @@ export function useBulkActions() {
       refresh();
     },
   });
+  // Both ways share one bounded request. A lost response can hide a committed
+  // change, so refresh even when every outcome is unknown; the result still
+  // preserves the failed selection ids.
   const removeFromMyLibrary = useMutation({
-    // Keep this synchronized with cps.api.actions.BATCH_MEMBERSHIP_LIMIT. The
-    // server still validates the request and returns a structured
-    // batch_too_large error, which settleByBatch preserves for the UI.
-    mutationFn: (ids: number[]) => settleByBatch(ids, 200, async (bookIds) => {
-      const result = await apiPost<{
-        succeeded_ids: number[];
-        failed_ids: number[];
-        results: Array<{
-          book_id: number;
-          status: 'succeeded' | 'failed';
-          error?: { code?: unknown; message?: unknown };
-        }>;
-      }>(
-        '/api/v1/books/my-library/batch',
-        { operation: 'remove', book_ids: bookIds },
-      );
-      const failureDetails: BulkFailureDetail[] = result.results.flatMap((item) => {
-        if (item.status !== 'failed' || typeof item.error?.message !== 'string') return [];
-        return [{
-          id: item.book_id,
-          ...(typeof item.error.code === 'string' ? { code: item.error.code } : {}),
-          message: item.error.message,
-        }];
-      });
-      return {
-        succeededIds: result.succeeded_ids,
-        failedIds: result.failed_ids,
-        failureDetails,
-      };
-    }),
-    // A lost response can hide a committed removal. Refresh even when all
-    // outcomes are unknown; the result still preserves failed selection IDs.
+    mutationFn: (ids: number[]) => changeLibrary(MY_LIBRARY_BATCH, 'remove', ids),
+    onSuccess: () => refreshLibraryViews(qc),
+  });
+  const addToMyLibrary = useMutation({
+    mutationFn: (ids: number[]) => changeLibrary(MY_LIBRARY_BATCH, 'add', ids),
     onSuccess: () => refreshLibraryViews(qc),
   });
   // Bulk metadata: apply the same partial field set and explicit relationship
@@ -1458,7 +1498,7 @@ export function useBulkActions() {
       }),
     onSuccess: refresh,
   });
-  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, setMetadata };
+  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
 }
 
 /** Merge books: the first id is the target (kept); the rest are merged into it
@@ -1912,6 +1952,17 @@ export function useAccount(options?: { enabled?: boolean }) {
     queryKey: ['account'],
     queryFn: () => apiGet<Account>('/api/v1/account'),
     enabled: options?.enabled ?? true,
+  });
+}
+
+/** The code sent to a new email address; the answer holds the new address. */
+export function useConfirmNewEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => apiPost<Account>('/api/v1/account/email-code', { code }),
+    onSuccess: (data) => { qc.setQueryData(['account'], data); },
+    // After too many wrong codes the address no longer waits for one.
+    onError: () => { void qc.invalidateQueries({ queryKey: ['account'] }); },
   });
 }
 
@@ -2455,6 +2506,15 @@ export function useTasks() {
     queryKey: ['tasks'],
     queryFn: () => apiGet<{ items: TaskItem[] }>('/api/v1/tasks'),
     refetchInterval: 4000, // live queue
+  });
+}
+
+/** What became of the files this person uploaded; for an admin, every import. */
+export function useIngestResults() {
+  return useQuery<{ items: IngestResult[] }>({
+    queryKey: ['ingest-results'],
+    queryFn: () => apiGet<{ items: IngestResult[] }>('/api/v1/ingest-results'),
+    refetchInterval: 10000,
   });
 }
 

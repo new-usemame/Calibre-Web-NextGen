@@ -2300,6 +2300,7 @@ def HandleSyncRequest():
             response_mode="library_refresh_failed",
             capture_session=capture_session,
         )
+    user_library.add_new_books()
 
     # Capture pre-upgrade ownership before the bridge seals this device.
     # A marker-only legacy device keeps exactly the old departure predicate
@@ -2949,12 +2950,12 @@ def HandleSyncRequest():
                 else:
                     entitlement["ReadingState"] = reading_state
             elif (book.Books.id in first_offer_ids and kobo_reading_state is not None
-                    and kobo_reading_state.current_bookmark is not None
-                    and kobo_reading_state.current_bookmark.location_value
+                    and _first_offer_needs_state(kobo_reading_state)
                     and not _withhold_shared_state(book.Books.id)):
-                # The place is older than this Kobo's state cursor (or past
-                # this page), but the book opens where its offer says. The
-                # cursor does not move: this row is outside the frontier.
+                # The state is older than this Kobo's state cursor (or past
+                # this page), so no later sync need bring it, and the book
+                # opens where its offer says. The cursor does not move: this
+                # row is outside the frontier.
                 entitlement["ReadingState"] = get_kobo_reading_state_response(
                     book.Books, kobo_reading_state, first_offer=True)
                 reading_state_book_ids_emitted.append(book.Books.id)
@@ -5624,6 +5625,16 @@ def _create_reading_state_holding_nothing(book_id):
     ub.session.refresh(kobo_reading_state)
 
     return kobo_reading_state
+
+
+def _first_offer_needs_state(kobo_reading_state):
+    """Whether a Kobo meeting the book for the first time must be told its
+    state: it has a place to open at, or was already read (#2144)."""
+    bookmark = kobo_reading_state.current_bookmark
+    read = kobo_reading_state.book_read_link
+    return bookmark is not None and bool(
+        bookmark.location_value
+        or (read is not None and read.read_status == ub.ReadBook.STATUS_FINISHED))
 
 
 def get_kobo_reading_state_response(book, kobo_reading_state, *, first_offer=False):

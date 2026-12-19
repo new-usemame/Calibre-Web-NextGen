@@ -31,7 +31,7 @@ from .clean_html import clean_string
 from . import config, ub, db, calibre_db
 from .config_sql import uploads_enabled
 from .services.worker import WorkerThread
-from .services import parallel
+from .services import hardcover_exclusions, page_counts, parallel
 from .tasks.upload import TaskUpload
 from .render_template import render_title_template
 from .kobo_sync_status import change_archived_books
@@ -41,6 +41,7 @@ from .cwa_functions import get_ingest_dir
 from .services.calibre_db_lock import metadata_db_write_lock
 from .services.kepub_package_normalizer import normalize_kepub_package
 from .services.pubdate_parse import parse_partial_pubdate
+from .services.value_map import map_incoming
 from .sqlite_utils import network_share_mode_enabled
 from .usermanagement import user_login_required, login_required_if_no_ano
 from .string_helper import has_same_words, replace_author_sort, strip_whitespaces
@@ -218,13 +219,7 @@ def upload():
                 final_path = _get_ingest_path(requested_file, prefix_parts=["new", current_user.id])
                 tmp_path, final_path = _save_to_ingest_atomic_rename(requested_file, final_path)
                 with open(final_path + ".cwa.json", 'w', encoding='utf-8') as mf:
-                    json.dump({"action": "import",
-                               "original_filename": requested_file.filename,
-                               "uploader_user_id": int(current_user.id),
-                               "uploader_personal_library": bool(
-                                   current_user.has_own_library
-                               )},
-                              mf, ensure_ascii=False)
+                    json.dump(_import_manifest(requested_file.filename), mf, ensure_ascii=False)
                 os.replace(tmp_path, final_path)
                 upload_text = N_("Upload done, processing, please wait...")
                 WorkerThread.add(current_user.name, TaskUpload(upload_text, escape(requested_file.filename)))
@@ -594,6 +589,31 @@ def _safe_upload_basename(filename):
     safe_stem = secure_filename(stem) or "book"
     safe_extension = secure_filename(extension)
     return f"{safe_stem}.{safe_extension}" if safe_extension else safe_stem
+
+
+def _import_manifest(original_filename):
+    """The sidecar that tells ingest who sent a browser upload and under what
+    file name. Shared by the classic and the API upload routes."""
+    manifest = {
+        "action": "import",
+        "original_filename": original_filename,
+        "uploader_user_id": int(current_user.id),
+        "uploader_personal_library": bool(current_user.has_own_library),
+    }
+    tags = {}
+    setting = getattr(config, "config_upload_tags", None)
+    for tag in (setting.split(",") if isinstance(setting, str) else []):
+        tag = " ".join(tag.split())
+        if tag:
+            tags.setdefault(tag.casefold(), tag)
+    if getattr(config, "config_upload_user_tag", False) is True:
+        # A comma separates tags everywhere Calibre reads them.
+        name = " ".join(str(current_user.name or "").replace(",", " ").split())
+        if name:
+            tags.setdefault(f"user/{name}".casefold(), "user/" + name)
+    if tags:
+        manifest["tags"] = list(tags.values())
+    return manifest
 
 
 def _get_ingest_path(uploaded_file, prefix_parts=None):
@@ -1344,9 +1364,12 @@ def do_edit_book(book_id, upload_formats=None):
 
         modify_date |= edit_all_cc_data(book_id, book, to_save)
 
-        # Handle hardcover sync blacklist settings
-        if config.config_kobo_sync and config.hardcover_sync_enabled():
-            modify_date |= edit_hardcover_blacklist(book_id, to_save)
+        # Stored in app.db, so the book itself is not marked as modified.
+        if not hardcover_exclusions.save(book_id, {
+            "annotations": "blacklist_annotations" in to_save,
+            "reading_progress": "blacklist_reading_progress" in to_save,
+        }):
+            flash(_("The Hardcover settings could not be saved"), category="error")
 
         previous_pubdate = book.pubdate
         if to_save.get("pubdate"):
@@ -2168,19 +2191,16 @@ def render_edit_book(book_id):
 
     # Option for showing convert_book button
     valid_source_formats, allowed_conversion_formats = helper.get_convert_options(book)
-    # Check for existing hardcover blacklist settings
-    hardcover_blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-        ub.HardcoverBookBlacklist.book_id == book.id
-    ).first()
     original_filename_row = ub.session.query(ub.BookOriginalFilename).filter(
         ub.BookOriginalFilename.book_id == book.id).first()
     return render_title_template('book_edit.html', book=book, authors=author_names, cc=cc,
+                                 page_count_column=page_counts.editor_key(calibre_db),
                                  original_filename=(original_filename_row.filename
                                                     if original_filename_row else None),
                                  title=_("edit metadata"), page="editbook",
                                  conversion_formats=allowed_conversion_formats,
                                  config=config,
-                                 hardcover_blacklist=hardcover_blacklist,
+                                 hardcover_exclusions=hardcover_exclusions.for_book(book.id),
                                  source_formats=valid_source_formats)
 
 
@@ -2505,45 +2525,6 @@ def edit_cc_data(book_id, book, to_save, cc):
                                                   calibre_db.session,
                                                   'custom')
     # CWA: Export of changed metadata moved to do_edit_book after commit to avoid race conditions
-    return changed
-
-
-def edit_hardcover_blacklist(book_id, to_save):
-    """Handle hardcover sync blacklist settings for a book."""
-    changed = False
-    new_blacklist_annotations = 'blacklist_annotations' in to_save
-    new_blacklist_progress = 'blacklist_reading_progress' in to_save
-    
-    # Only create/update record if at least one blacklist is active
-    if not new_blacklist_annotations and not new_blacklist_progress:
-        # Check if record exists and delete it
-        blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-            ub.HardcoverBookBlacklist.book_id == book_id
-        ).first()
-        if blacklist:
-            ub.session.delete(blacklist)
-            changed = True
-        return changed
-    
-    # Get or create blacklist record
-    blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-        ub.HardcoverBookBlacklist.book_id == book_id
-    ).first()
-    
-    if blacklist is None:
-        blacklist = ub.HardcoverBookBlacklist(book_id=book_id)
-        ub.session.add(blacklist)
-        changed = True
-    
-    # Update settings
-    if blacklist.blacklist_annotations != new_blacklist_annotations:
-        blacklist.blacklist_annotations = new_blacklist_annotations
-        changed = True
-    
-    if blacklist.blacklist_reading_progress != new_blacklist_progress:
-        blacklist.blacklist_reading_progress = new_blacklist_progress
-        changed = True
-    
     return changed
 
 
@@ -3141,7 +3122,10 @@ def reload_metadata_from_disk(book_id):
         # has none, which is ambiguous (the editing tool may simply
         # not write subjects) and must not wipe curated tags.
         if meta.tags and strip_whitespaces(meta.tags):
-            if edit_book_tags(meta.tags, book):
+            # They arrive from a file, so the clean-up rules apply (#2438).
+            # An empty result leaves the book's tags alone, like an empty file.
+            file_tags = map_incoming("tags", meta.tags.split(","), calibre_db.session)
+            if file_tags and edit_book_tags(",".join(file_tags), book):
                 updated.append('tags')
 
         # Series + index — create-on-demand via the standard helper.

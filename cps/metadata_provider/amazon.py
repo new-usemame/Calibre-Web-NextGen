@@ -18,6 +18,7 @@ except ImportError:
 
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 import cps.logger as logger
+from cps import search_trace
 
 #from time import time
 from operator import itemgetter
@@ -60,6 +61,14 @@ class Amazon(Metadata):
             return None, None
         position = float(found.group(1))
         return found.group(2).strip(), int(position) if position.is_integer() else position
+
+    @staticmethod
+    def _categories(page):
+        """Tags from the category path above the title and the categories the book
+        is ranked in. Either can be missing from a listing."""
+        return Metadata.category_tags(
+            link.get_text(" ", strip=True) for link in page.select(
+                "#wayfinding-breadcrumbs_feature_div li a, .zg_hrsr li a"))
 
     def search(
         self, query: str, generic_cover: str = "", locale: str = "en"
@@ -105,7 +114,7 @@ class Amazon(Metadata):
                     publisher= "",  # very unreliable
                     publishedDate= "",  # very unreliable
                     id = None,  # ?
-                    tags = []  # dont exist on amazon
+                    tags = Amazon._categories(soup2)
                 )
 
                 try:
@@ -227,7 +236,7 @@ class Amazon(Metadata):
                 log.info(f"No Amazon search results found for query: {query}")
                 return []
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-                fut = {executor.submit(inner, link, index) for index, link in enumerate(links_list[:3])}
+                fut = {executor.submit(search_trace.carry(inner), link, index) for index, link in enumerate(links_list[:3])}
                 try:
                     val = list(map(lambda x : x.result(), concurrent.futures.as_completed(fut, timeout=15)))
                 except concurrent.futures.TimeoutError:

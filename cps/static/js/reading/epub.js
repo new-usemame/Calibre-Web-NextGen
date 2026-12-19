@@ -58,6 +58,28 @@ var reader;
         });
     }
 
+    /*
+     * Land where a jump was aimed. epub.js finds the place inside a chapter it
+     * has just loaded before the reader's own text size is applied, so a note,
+     * contents entry, highlight or saved position came out pages too early at
+     * any size but 100%. By the time display() resolves the size is in place,
+     * and the same call again finds the right page.
+     */
+    if (reader && reader.rendition && typeof reader.rendition.display === 'function') {
+        var displayOnce = reader.rendition.display;
+        var displayCalls = 0;
+        reader.rendition.display = function (target) {
+            var rendition = this;
+            var call = ++displayCalls;
+            var shown = displayOnce.apply(rendition, arguments);
+            if (typeof target !== 'string' || !/#|^epubcfi\(/.test(target) ||
+                !shown || typeof shown.then !== 'function') { return shown; }
+            return shown.then(function (section) {
+                return call === displayCalls ? displayOnce.call(rendition, target) : section;
+            });
+        };
+    }
+
     Object.keys(themes).forEach(function (theme) {
         reader.rendition.themes.register(theme, themes[theme].css_path);
     });
@@ -232,6 +254,8 @@ var reader;
      *   2. A capture-phase click listener (addEventListener, never onclick) for
      *      the engines that do deliver a click — it routes the link through the
      *      rendition instead, which is what a reader expects a footnote to do.
+     *
+     * Neither makes a link work in Safari; syncLinkHits below does that.
      */
     function readerAnchorFrom(node) {
         while (node && node.nodeType === 1) {
@@ -256,30 +280,109 @@ var reader;
             if (!anchor) { return; }
             ev.preventDefault();
             ev.stopPropagation();
-            var raw = (anchor.getAttribute('href') || '').trim();
-            var scheme = /^([a-z][a-z0-9+.-]*):/i.exec(raw);
-            if (scheme) {
-                // Only web and contact schemes leave; javascript:/data: never do.
-                if (/^(https?|mailto|tel|sms)$/i.test(scheme[1])) {
-                    window.open(raw, '_blank', 'noopener,noreferrer');
-                }
-                return;
-            }
-            try {
-                var resolved = new URL(anchor.href);
-                var target = reader.book.path.relative(resolved.pathname) +
-                    (resolved.hash || '');
-                reader.rendition.display(target)["catch"](function () {
-                    reader.rendition.display(reader.book.path.relative(resolved.pathname));
-                });
-            } catch (e) { /* an unresolvable link simply does nothing */ }
+            followReaderLink(anchor);
         }, true);
+    }
+    function followReaderLink(anchor) {
+        var raw = (anchor.getAttribute('href') || '').trim();
+        var scheme = /^([a-z][a-z0-9+.-]*):/i.exec(raw);
+        if (scheme) {
+            // Only web and contact schemes leave; javascript:/data: never do.
+            if (/^(https?|mailto|tel|sms)$/i.test(scheme[1])) {
+                window.open(raw, '_blank', 'noopener,noreferrer');
+            }
+            return;
+        }
+        try {
+            var resolved = new URL(anchor.href);
+            var documentOnly = reader.book.path.relative(resolved.pathname);
+            reader.rendition.display(documentOnly + (resolved.hash || ''))["catch"](function () {
+                reader.rendition.display(documentOnly);
+            });
+        } catch (e) { /* an unresolvable link simply does nothing */ }
+    }
+
+    /*
+     * Safari never delivers the click above, so on its own that listener leaves
+     * every footnote dead there. Activation is therefore also taken in THIS
+     * document: an invisible button sits over each link on the visible page.
+     * The new reader does the same (syncLinkHits in frontend/src/pages/Reader.tsx).
+     */
+    var LINK_HIT_MIN_PX = 24;
+    var linkLayer = null;
+    var linkTimers = [];
+    function syncLinkHits() {
+        var viewer = document.getElementById('viewer');
+        if (!viewer) { return; }
+        if (!linkLayer || linkLayer.parentNode !== viewer) {
+            linkLayer = document.createElement('div');
+            linkLayer.id = 'reader-link-hits';
+            viewer.appendChild(linkLayer);
+        }
+        var page = viewer.getBoundingClientRect();
+        var hits = document.createDocumentFragment();
+        var list = [];
+        try { list = reader.rendition.getContents() || []; } catch (e) { list = []; }
+        list.forEach(function (contents) {
+            var doc = contents && contents.document;
+            var frame = doc && doc.defaultView && doc.defaultView.frameElement;
+            if (!frame) { return; }
+            var origin = frame.getBoundingClientRect();
+            Array.prototype.forEach.call(doc.querySelectorAll('a[href]'), function (anchor) {
+                Array.prototype.forEach.call(anchor.getClientRects(), function (rect) {
+                    var left = origin.left + rect.left - page.left;
+                    var top = origin.top + rect.top - page.top;
+                    // The frame holds the whole chapter in columns, so most
+                    // links are on another page. Those get no button.
+                    if (rect.width <= 0 || rect.height <= 0 ||
+                        left + rect.width <= 0 || left >= page.width ||
+                        top + rect.height <= 0 || top >= page.height) { return; }
+                    var padX = Math.max(0, (LINK_HIT_MIN_PX - rect.width) / 2);
+                    var padY = Math.max(0, (LINK_HIT_MIN_PX - rect.height) / 2);
+                    var hit = document.createElement('button');
+                    hit.type = 'button';
+                    hit.className = 'reader-link-hit';
+                    hit.setAttribute('aria-label',
+                        (anchor.textContent || '').replace(/\s+/g, ' ').trim() ||
+                        anchor.getAttribute('title') || anchor.getAttribute('href'));
+                    hit.style.left = (left - padX) + 'px';
+                    hit.style.top = (top - padY) + 'px';
+                    hit.style.width = (rect.width + padX * 2) + 'px';
+                    hit.style.height = (rect.height + padY * 2) + 'px';
+                    hit.addEventListener('click', function () { followReaderLink(anchor); });
+                    hits.appendChild(hit);
+                });
+            });
+        });
+        linkLayer.textContent = '';
+        linkLayer.appendChild(hits);
+    }
+    // The page settles over a few frames after a turn or a type change (late
+    // fonts and images move it again), so measure a few times, not once. The
+    // old buttons go first: they would sit over the wrong words.
+    function scheduleLinkSync() {
+        linkTimers.forEach(clearTimeout);
+        if (linkLayer) { linkLayer.textContent = ''; }
+        linkTimers = [30, 200, 600, 1500].map(function (delay) {
+            return setTimeout(syncLinkHits, delay);
+        });
     }
     if (reader && reader.rendition && typeof reader.rendition.on === 'function') {
         reader.rendition.on('rendered', function () {
             var list = [];
             try { list = reader.rendition.getContents() || []; } catch (e) { list = []; }
             list.forEach(interceptReaderLinks);
+        });
+        ['rendered', 'relocated', 'resized'].forEach(function (name) {
+            reader.rendition.on(name, scheduleLinkSync);
+        });
+        window.addEventListener('resize', scheduleLinkSync);
+        // Turning a page scrolls epub.js's container; scroll events don't bubble.
+        document.getElementById('viewer').addEventListener('scroll', scheduleLinkSync, true);
+        // Font, size, margin, line height and spread all move the words.
+        var settingsModal = document.getElementById('settings-modal');
+        ['input', 'change', 'click'].forEach(function (name) {
+            if (settingsModal) { settingsModal.addEventListener(name, scheduleLinkSync); }
         });
     }
 

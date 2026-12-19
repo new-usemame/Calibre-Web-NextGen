@@ -45,7 +45,7 @@ except ImportError:
 # Try importing from full app; if unavailable (CLI), use light fallbacks
 try:  # pragma: no cover - normal app path
     from cps import logger, config, constants  # type: ignore
-    from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata  # type: ignore
+    from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, parse_page_count  # type: ignore
     from cps.services.Metadata import ProviderRefused  # type: ignore
     from cps.isoLanguages import get_language_name  # type: ignore
     from cps.services.isbn import isbn13  # type: ignore
@@ -170,7 +170,7 @@ class Hardcover(Metadata):
         "  book_series { position series { name } } "
         "  cached_tags(path: \"Genre\") "
         "  editions { "
-        "    id title release_date isbn_13 isbn_10 reading_format_id "
+        "    id title release_date pages isbn_13 isbn_10 reading_format_id "
         "    image { url } "
         "    language { code3 } "
         "    publisher { name } "
@@ -309,6 +309,7 @@ class Hardcover(Metadata):
 
             match.description = self._safe_get(document, "description", default="")
             match.publishedDate = self._safe_get(document, "release_date", default="")
+            match.page_count = parse_page_count(self._safe_get(document, "pages", default=None))
             match.series_index = series_index
             match.tags = self._safe_get(document, "genres", default=[])
             match.identifiers = {
@@ -357,6 +358,7 @@ class Hardcover(Metadata):
             match.description = result.get("description", "")
             match.publisher = (edition.get("publisher") or {}).get("name", "")
             match.publishedDate = edition.get("release_date", "")
+            match.page_count = parse_page_count(edition.get("pages"))
             match.series_index = (result.get("book_series") or [{}])[0].get("position", "")
             match.tags = self._parse_tags(result, [])
             match.languages = self._parse_languages(edition, locale)

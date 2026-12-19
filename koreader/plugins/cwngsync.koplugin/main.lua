@@ -29,6 +29,7 @@ local _ = require("cwng_l10n")
 local bit = require("bit")
 local AutoSync = require("cwng_auto_sync")
 local Home = require("cwng_home")
+local Library = require("cwng_library")
 local LibraryRuntime = require("cwng_library_runtime")
 local Setup = require("cwng_setup")
 local SetupFlow = require("cwng_setup_flow")
@@ -64,6 +65,8 @@ local SYNC_STRATEGY = {
     SILENT  = 2,
     DISABLE = 3,
 }
+
+CWNGSync.SYNC_STRATEGY = SYNC_STRATEGY
 
 local DELIVERY_RECEIPTS_KEY = "cwngsync_delivery_receipts"
 
@@ -295,10 +298,19 @@ local function validateUser(user, pass)
     end
 end
 
+-- Titles start with "CWNG: " so the actions stay together in KOReader's lists,
+-- which mix every plugin's. The names are kept in people's gestures: don't
+-- rename them.
 function CWNGSync:onDispatcherRegisterActions()
-    Dispatcher:registerAction("cwngsync_sync_now", { category="none", event="CWNGSyncSyncNow", title=_("Sync with CWNG now"), general=true,})
-    Dispatcher:registerAction("cwngsync_push_progress", { category="none", event="CWNGSyncPushProgress", title=_("Push progress from this device"), reader=true,})
-    Dispatcher:registerAction("cwngsync_pull_progress", { category="none", event="CWNGSyncPullProgress", title=_("Pull progress from other devices"), reader=true, separator=true,})
+    local function register(name, event, title, where)
+        where.category, where.event, where.title = "none", event, "CWNG: " .. title
+        Dispatcher:registerAction(name, where)
+    end
+    register("cwngsync_show_library", "CWNGSyncShowLibrary", _("Show my library"), { general = true })
+    register("cwngsync_sync_now", "CWNGSyncSyncNow", _("Sync now"), { general = true })
+    register("cwngsync_push_progress", "CWNGSyncPushProgress", _("Push progress from this device"), { reader = true })
+    register("cwngsync_pull_progress", "CWNGSyncPullProgress", _("Pull progress from other devices"),
+        { reader = true, separator = true })
 end
 
 function CWNGSync:onReaderReady()
@@ -309,8 +321,10 @@ function CWNGSync:onReaderReady()
     -- A cloud book opened some way the open hook did not see.
     if self:rescueOpenedPlaceholder() then return end
     self:markOpened(self:getCurrentDocumentFile())
+    if not self:isConfigured() then return end
+    self:askForPlace()
     -- Only when already online: opening a book never asks for Wi-Fi.
-    if self.settings.auto_sync and self:isConfigured() and NetworkMgr:isConnected() then
+    if self.settings.auto_sync and NetworkMgr:isConnected() then
         UIManager:nextTick(function()
             self:flushPending(function()
                 self:pullAfterPush()
@@ -323,9 +337,58 @@ function CWNGSync:onReaderReady()
     end
 end
 
+-- From a gesture or another plugin's button, with a book open or not. An open
+-- book is closed the way KOReader's own home action does it, which starts a
+-- new file browser with its own copy of this plugin.
+function CWNGSync:onCWNGSyncShowLibrary()
+    if not self:libraryEnabled() then
+        UIManager:show(InfoMessage:new{
+            text = _("Your CWNG library is not shown on this device. Connect it, or turn the library on, in the CWNG menu."),
+        })
+        return true
+    end
+    if not self:hasActiveDocument() then
+        self:showLibrary()
+        return true
+    end
+    self.ui:onHome()
+    local FileManager = require("apps/filemanager/filemanager")
+    local plugin = FileManager.instance and FileManager.instance[CWNGSync.name]
+    if plugin then plugin:showLibrary() end
+    return true
+end
+
 function CWNGSync:onCWNGSyncSyncNow()
     self:syncEverythingNow()
     return true
+end
+
+function CWNGSync:chooseBooksFolder(touchmenu_instance)
+    local library_folder = self:getLibraryRoot()
+    local function moveTo(folder)
+        local started, reason = self:setBooksFolder(folder, function(moved, left)
+            if touchmenu_instance then touchmenu_instance:updateItems() end
+            local text = T(_("Books you download are now kept in this folder:\n\n%1"), folder)
+            if moved > 0 then
+                text = text .. "\n\n" .. T(_("Books moved there: %1"), moved)
+            end
+            if left > 0 then
+                text = text .. "\n\n" .. T(_("Books that could not be moved: %1. They stay where they were and can still be read."), left)
+            end
+            UIManager:show(InfoMessage:new{ text = text })
+        end)
+        if not started then
+            UIManager:show(InfoMessage:new{ text = T(_("The folder was not changed: %1."), reason) })
+        end
+    end
+    require("apps/filemanager/filemanagerutil").showChooseDialog(_("Folder for downloaded books:"), function(folder)
+        if folder == self:getBooksFolder() then return end
+        UIManager:show(ConfirmBox:new{
+            text = T(_("Keep downloaded books in this folder?\n\n%1\n\nBooks already on this device move there, together with your highlights and your place in them."), folder),
+            ok_text = _("Move"),
+            ok_callback = function() moveTo(folder) end,
+        })
+    end, self:getBooksFolder(), library_folder)
 end
 
 local function hostOf(server)
@@ -390,6 +453,19 @@ function CWNGSync:addToMainMenu(menu_items)
                         self:restoreReaderDefaults()
                     end
                 end,
+            },
+            {
+                text_func = function()
+                    local folder = self:libraryEnabled() and self:getBooksFolder()
+                    if folder and folder ~= self:getLibraryRoot() then
+                        return T(_("Folder for downloaded books: %1"), folder:match("[^/]+$") or folder)
+                    end
+                    return _("Folder for downloaded books")
+                end,
+                help_text = _([[Where the books you download, and those sent from the website, are kept. Normally they share a folder with the covers of books you have not downloaded. With a folder of your own choice, only real books are in it, each with the folder KOReader keeps your highlights in, so a sync tool or another app can use them. On a Kobo, books in an ordinary folder also appear on the Kobo's own home screen.]]),
+                enabled_func = function() return self:libraryEnabled() and not self:hasActiveDocument() end,
+                keep_menu_open = true,
+                callback = function(touchmenu_instance) self:chooseBooksFolder(touchmenu_instance) end,
             },
             {
                 text = _("Sync reading automatically"),
@@ -1188,8 +1264,18 @@ function CWNGSync:getInventoryBooks()
     local document_registry_ok, DocumentRegistry = pcall(require, "document/documentregistry")
     local paths = {}
     local seen = {}
+    -- A folder the reader chose for downloaded books can hold books of their
+    -- own. Those have nothing to do with the library and are not reported.
+    local only_ours = self:libraryEnabled() and root_path ~= self:getLibraryRoot()
+    -- Nor are books another account left there, until a sync sets them aside.
+    local left = only_ours and self:leftBooksIn(root_path)
+    if left and left.owner then return {}, root_path end
     util.findFiles(root_path, function(path)
         if seen[path] then
+            return
+        end
+        local name = path:match("[^/]+$")
+        if only_ours and (not Library.isOurName(name) or (left and left.names[name])) then
             return
         end
         -- A cover waiting to be downloaded is not a book on this device.
@@ -1203,7 +1289,7 @@ function CWNGSync:getInventoryBooks()
                 paths[#paths + 1] = path
             end
         end
-    end, true)
+    end, not only_ours)
     return paths, root_path
 end
 
@@ -1297,6 +1383,9 @@ function CWNGSync:getDeliveryRootPath()
     -- With the library on, sent books land in it: that is where the reader
     -- looks, and a sent book replaces its own cover there.
     if self:libraryEnabled() then
+        if not self:booksFolderAway() and usableRoot(self:getBooksFolder()) then
+            return self:getBooksFolder()
+        end
         local root = self:getLibraryRoot()
         if root and not util.directoryExists(root) then util.makePath(root) end
         if usableRoot(root) then return root end
@@ -1664,6 +1753,7 @@ function CWNGSync:collectDeliveries(
 
             local noted, note_error = pcall(self.noteDelivered, self, installed)
             if not noted then logger.warn("CWNGSync: could not note the sent book", note_error) end
+            self:startCopyAtSavedPlace(installed.path)
             self:refreshLibraryViews({ installed.path })
             Home.bookArrived(installed.path)
             client:complete_delivery(
@@ -1757,12 +1847,14 @@ function CWNGSync:refreshLibraryViews(changed_files)
     end
 end
 
--- Where a closed book's sidecar says it was, or nil when it has none. Bulk
--- pull treats every book as unattended: a same-device position is restored
--- only onto a book with no position of its own (#2380).
-function CWNGSync:readLocalPercentFinished(file_path)
+-- Whether a book that is not open was read in this copy. A cloud book's cover
+-- has the percentage from the website, but no place to open at. Bulk pull
+-- restores a same-device position only onto a book that wasn't (#2380).
+function CWNGSync:wasReadHere(file_path)
     local DocSettings = require("docsettings")
-    return DocSettings:open(file_path):readSetting("percent_finished")
+    local doc_settings = DocSettings:open(file_path)
+    return doc_settings:readSetting("last_xpointer") ~= nil
+        or (tonumber(doc_settings:readSetting("last_page")) or 0) > 1
 end
 
 function CWNGSync:applyProgressToBook(file_path, progress, percentage)
@@ -1968,7 +2060,7 @@ function CWNGSync:pullLibraryProgress(ensure_networking)
                 -- The sidecar is only read for this device's own pushes.
                 if SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id)
                         and SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, false,
-                            self:readLocalPercentFinished(file_path)) then
+                            self:wasReadHere(file_path)) then
                     logger.dbg("CWNGSync: [Bulk Pull] skipping same-device progress for", file_path)
                     pullNextBook()
                     return
@@ -2196,6 +2288,9 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         end
         return
     end
+    -- Set before asking: a request that fails clears it, so the next try is
+    -- not mistaken for a repeat.
+    self.pull_timestamp = now
     local ok, err = pcall(client.get_progress,
         client,
         self.settings.username,
@@ -2204,6 +2299,12 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         Device.model,
         self.device_id,
         function(ok, body)
+            local read_on = false
+            if ok and body then
+                read_on = self:placeAnswered()
+            else
+                self.pull_timestamp = 0
+            end
             logger.dbg("CWNGSync: [Pull] progress for", current_file)
             logger.dbg("CWNGSync: ok:", ok, "body:", body)
 
@@ -2260,7 +2361,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
 
             local progress = self:getLastProgress()
             local percentage = self:getLastPercent()
-            if SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, interactive, percentage) then
+            local has_own_place = self:openBookHasOwnPlace()
+            if SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, interactive, has_own_place) then
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "latest progress already belongs to this device")
                 return
             end
@@ -2269,7 +2371,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
             logger.dbg("CWNGSync: Current progress:", percentage * 100, "% =>", progress)
 
             if percentage == body.percentage
-            or body.progress == progress then
+            or body.progress == progress
+            or (not interactive and self:startedAt(current_file, body.progress)) then
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "progress already synchronized")
                 if interactive then
                     UIManager:show(InfoMessage:new{
@@ -2286,7 +2389,7 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                 -- own: usually the reader has moved on since, so ask rather
                 -- than jump back (#2380). With no local position it applies
                 -- straight away, like any other device's.
-                if percentage > 0 and SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id) then
+                if has_own_place and SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id) then
                     UIManager:show(ConfirmBox:new{
                         text = T(_("The latest position on the server, %1%, was saved from this device. Go to it?"),
                                  Math.round(body.percentage * 100)),
@@ -2323,11 +2426,11 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                 self_older = false
             end
             if self_older then
-                if self.settings.sync_forward == SYNC_STRATEGY.SILENT then
+                if self.settings.sync_forward == SYNC_STRATEGY.SILENT and not read_on then
                     self:syncToProgress(remote)
                     showSyncedMessage()
                     logger.dbg("CWNGSync: [Pull] end for", current_file, "auto-applied newer remote progress")
-                elseif self.settings.sync_forward == SYNC_STRATEGY.PROMPT then
+                elseif self.settings.sync_forward ~= SYNC_STRATEGY.DISABLE then
                     logger.dbg("CWNGSync: [Pull] awaiting prompt to apply newer remote progress for", current_file)
                     UIManager:show(ConfirmBox:new{
                         text = T(_("Sync to latest location %1% from device '%2'?"),
@@ -2360,9 +2463,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         if interactive then showSyncError() end
         if err then logger.dbg("err:", err) end
         logger.dbg("CWNGSync: [Pull] request setup failed for", current_file, err)
+        self.pull_timestamp = 0
     end
-
-    self.pull_timestamp = now
 end
 
 function CWNGSync:_onCloseDocument()
@@ -2406,6 +2508,7 @@ function CWNGSync:_onResume()
     logger.dbg("CWNGSync: onResume")
     -- The device rejoins Wi-Fi by itself after waking; catch it when it does.
     self:onlineSoon()
+    self:askForPlace()
 end
 
 function CWNGSync:_onSuspend()
@@ -2721,6 +2824,10 @@ function CWNGSync:onCloseWidget()
     if self.online_event_task then
         UIManager:unschedule(self.online_event_task)
         self.online_event_task = nil
+    end
+    if self.place_retry_task then
+        UIManager:unschedule(self.place_retry_task)
+        self.place_retry_task = nil
     end
 end
 

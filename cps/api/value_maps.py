@@ -4,6 +4,7 @@
 
 GET    /api/v1/admin/value-maps/<field>          rules, library values, live preview, history
 PUT    /api/v1/admin/value-maps/<field>          replace the rules (also the import)
+PUT    /api/v1/admin/value-maps/<field>/new-values  what the rules do to new books and fetched metadata
 POST   /api/v1/admin/value-maps/<field>/preview  store the live preview as a change set
 GET    /api/v1/admin/change-sets/<id>            one change set with its rows
 POST   /api/v1/admin/change-sets/<id>/apply      apply it, per-book results
@@ -42,12 +43,16 @@ def _guard(field=None):
     return None
 
 
+def _settings():
+    try:
+        return load_cwa_db().CWA_DB().get_cwa_settings()
+    except Exception:
+        return {}
+
+
 def _files_rewritten():
     """Whether queued changes reach the book files (#1374): enforcement on."""
-    try:
-        return bool(load_cwa_db().CWA_DB().get_cwa_settings().get("auto_metadata_enforcement", False))
-    except Exception:
-        return False
+    return bool(_settings().get("auto_metadata_enforcement", False))
 
 
 def _rules(field):
@@ -104,6 +109,7 @@ def _state(field):
         "changes": changes,
         "history": _history(field),
         "files_rewritten": _files_rewritten(),
+        "new_values": vm.new_values_mode(_settings()),
     }
 
 
@@ -146,6 +152,23 @@ def value_map_replace(field):
         ub.session.rollback()
         raise
     return jsonify(_state(field))
+
+
+@api_v1.route("/admin/value-maps/<field>/new-values", methods=["PUT"])
+@login_required_if_no_ano
+def value_map_new_values(field):
+    guard = _guard(field)
+    if guard is not None:
+        return guard
+    payload = request.get_json(silent=True)
+    mode = payload.get("mode") if isinstance(payload, dict) else None
+    if mode not in vm.NEW_VALUES_MODES:
+        return _err("invalid_request", "mode must be one of: " + ", ".join(vm.NEW_VALUES_MODES), 400)
+    load_cwa_db().CWA_DB().update_cwa_settings({vm.NEW_VALUES_SETTING: mode})
+    # update_cwa_settings only logs a write that failed, so read it back.
+    if _settings().get(vm.NEW_VALUES_SETTING) != mode:
+        return _err("not_saved", "The setting could not be saved", 500)
+    return jsonify({"new_values": mode})
 
 
 @api_v1.route("/admin/value-maps/<field>/preview", methods=["POST"])

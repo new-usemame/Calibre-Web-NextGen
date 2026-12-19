@@ -11,17 +11,24 @@ test('the cover disclosure and action dialog remain usable in the narrowest grid
   await expect(details).toBeVisible();
   const card = details.locator('..');
   const trigger = card.getByRole('button', { name: /^Actions for / });
-  const cover = card.locator('[class*="coverWrap"]');
-  const coverBox = await cover.boundingBox();
-  const triggerBox = await trigger.boundingBox();
-  expect(coverBox).not.toBeNull();
-  expect(triggerBox).not.toBeNull();
-  expect(triggerBox!.width).toBeGreaterThanOrEqual(32);
-  expect(triggerBox!.height).toBeGreaterThanOrEqual(32);
-  expect(triggerBox!.x).toBeGreaterThanOrEqual(coverBox!.x);
-  expect(triggerBox!.y).toBeGreaterThanOrEqual(coverBox!.y);
-  expect(triggerBox!.x + triggerBox!.width).toBeLessThanOrEqual(coverBox!.x + coverBox!.width);
-  expect(triggerBox!.y + triggerBox!.height).toBeLessThanOrEqual(coverBox!.y + coverBox!.height);
+  // Both boxes in one read, after the entrance animation: the page can move
+  // between two separate measurements.
+  const boxes = () => card.evaluate(async element => {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      await Promise.all(node.getAnimations().filter(a => a.playState === 'running'
+        && Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished));
+    }
+    const box = (selector: string) => element.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;
+    return { cover: box('[class*="coverWrap"]'), trigger: box('button[aria-label^="Actions for"]') };
+  });
+  await expect(trigger).toBeVisible();
+  const { cover: coverBox, trigger: triggerBox } = await boxes();
+  expect(triggerBox.width).toBeGreaterThanOrEqual(32);
+  expect(triggerBox.height).toBeGreaterThanOrEqual(32);
+  expect(triggerBox.x).toBeGreaterThanOrEqual(coverBox.x);
+  expect(triggerBox.y).toBeGreaterThanOrEqual(coverBox.y);
+  expect(triggerBox.x + triggerBox.width).toBeLessThanOrEqual(coverBox.x + coverBox.width);
+  expect(triggerBox.y + triggerBox.height).toBeLessThanOrEqual(coverBox.y + coverBox.height);
 
   await trigger.focus();
   await trigger.press('Enter');

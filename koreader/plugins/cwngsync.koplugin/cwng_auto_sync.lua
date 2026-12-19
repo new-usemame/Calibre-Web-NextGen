@@ -55,7 +55,8 @@ local WIFI_RETRY_INTERVAL = 10 * 60
 
 -- One delivery run at a time, whichever plugin instance (library or reader)
 -- started it.
-local shared = { plugin = nil }
+-- started_at: file -> the saved place its new copy was given.
+local shared = { plugin = nil, started_at = {} }
 
 local function readerInstance()
     local ReaderUI = package.loaded["apps/reader/readerui"]
@@ -170,6 +171,54 @@ function AutoSync:pullAfterPush()
     self:getProgress(false, false)
 end
 
+-- The place read elsewhere may be newer than the one this book just opened or
+-- woke at, and the server has not answered yet. Wi-Fi is often still coming
+-- back then, and the first request after it does can fail, so the question
+-- stays open until one is answered (#1114).
+function AutoSync:askForPlace()
+    if not self.settings.auto_sync or not self:hasCurrentDocument() then return end
+    local ok, progress = pcall(self.getLastProgress, self)
+    self.place_unanswered = { progress = ok and progress or nil }
+    self:askForPlaceSoon()
+end
+
+-- True when pages were turned while the answer was on its way: moving the
+-- reader without asking would then take the page from under them.
+function AutoSync:placeAnswered()
+    local asked = self.place_unanswered
+    self.place_unanswered = nil
+    shared.place_gave_up_at = nil
+    if not asked or asked.progress == nil then return false end
+    local ok, progress = pcall(self.getLastProgress, self)
+    return ok and Pending.movedSince(tostring(asked.progress), progress)
+end
+
+function AutoSync:askForPlaceSoon(attempt)
+    attempt = attempt or 1
+    -- A try can hold the screen for two seconds. On a Wi-Fi the server can't be
+    -- reached from, one round of them is enough for a while.
+    local gave_up_at, now = shared.place_gave_up_at, os.time()
+    if gave_up_at and now >= gave_up_at and now - gave_up_at < WIFI_RETRY_INTERVAL then return end
+    if self.place_retry_task then UIManager:unschedule(self.place_retry_task) end
+    self.place_retry_task = function()
+        self.place_retry_task = nil
+        if not self.place_unanswered then return end
+        local asked = NetworkMgr:isConnected()
+        self:askForPlaceNow()
+        if attempt < #ONLINE_RETRY_DELAYS then return self:askForPlaceSoon(attempt + 1) end
+        if asked and self.place_unanswered then shared.place_gave_up_at = os.time() end
+    end
+    UIManager:scheduleIn(ONLINE_RETRY_DELAYS[attempt], self.place_retry_task)
+end
+
+function AutoSync:askForPlaceNow()
+    if not self.place_unanswered or not self.settings.auto_sync or not self:isConfigured()
+            or not NetworkMgr:isConnected() then return end
+    self:flushPending(function()
+        if self.place_unanswered and self:hasCurrentDocument() then self:pullAfterPush() end
+    end)
+end
+
 -- What the open book owes the server, read while it is still open.
 -- explicit: the reader asked to send the position, moved or not.
 function AutoSync:captureOpenBook(with_annotations, explicit)
@@ -242,6 +291,7 @@ end
 function AutoSync:recordOpenedPosition()
     local ok, progress = pcall(self.getLastProgress, self)
     self.opened_progress = (ok and progress ~= nil) and tostring(progress) or nil
+    self.opened_at_start = self:onFirstPage()
     self.observed_progress = nil
     self.position_observed_at = nil
 end
@@ -258,7 +308,60 @@ function AutoSync:recordOpenBook(with_annotations, explicit)
     entry.owner = self:accountOwner()
     Pending.record(queue, entry)
     self:writePending(queue)
+    if entry.progress ~= nil then self.opened_at_start = false end
     return true, nil, entry.document
+end
+
+function AutoSync:onFirstPage()
+    local ok, page = pcall(function() return self.ui:getCurrentPage() end)
+    return ok and tonumber(page) ~= nil and tonumber(page) <= 1
+end
+
+-- Whether the open book holds reading that a place from the server could
+-- undo. A copy opened on its first page does not, and the pages turned
+-- before the server answers do not change that. Reading that was sent does.
+function AutoSync:openBookHasOwnPlace()
+    return not (self.opened_at_start or self:onFirstPage())
+end
+
+-- A copy that has just arrived opens at the place the account last read,
+-- as the copy it replaces did. Without this it opens on page 1, and the first
+-- pages turned in it, offline perhaps, become the newest place (#2501).
+-- A place kept here, a finished book and a place this engine can't resolve
+-- are left alone; opening the book online still offers what the server has.
+function AutoSync:startCopyAtSavedPlace(file)
+    if not self.settings.auto_sync or not self:isConfigured() then return end
+    if self.settings.sync_forward == self.SYNC_STRATEGY.DISABLE then return end
+    local placed, err = pcall(function()
+        if self:wasReadHere(file) then return end
+        local summary = DocSettings:open(file):readSetting("summary")
+        if summary and summary.status == "complete" then return end
+        local digest = self:getDocumentDigest(file)
+        if not digest then return end
+        local function place(progress, percentage)
+            percentage = tonumber(percentage)
+            if progress == nil or not percentage or percentage <= 0 or percentage >= 1 then return end
+            self:applyProgressToBook(file, progress, percentage)
+            shared.started_at[file] = tostring(progress)
+        end
+        -- Read here in another copy and not sent yet: newer than the server's.
+        local waiting = self:readPending()[digest]
+        if waiting and waiting.progress ~= nil and waiting.percentage ~= nil then
+            return place(waiting.progress, waiting.percentage)
+        end
+        self:newSyncClient():get_progress(self.settings.username, self.settings.password,
+            digest, Device.model, self.device_id, function(ok, body)
+                body = ok and decodeBody(body)
+                local remote = SyncLogic.resolveRemotePosition(body)
+                if remote.kind == "locator" then place(remote.progress, remote.percentage) end
+            end, true)
+    end)
+    if not placed then logger.warn("CWNGSync: could not place a new copy", file, err) end
+end
+
+-- Whether a new copy of `file` was started at this very place.
+function AutoSync:startedAt(file, progress)
+    return progress ~= nil and shared.started_at[file] == tostring(progress)
 end
 
 -- Capture and deliver during normal use or on an explicit push.
@@ -595,7 +698,7 @@ function AutoSync:pauseAutomaticSync()
     -- Callbacks from an interrupted flush must leave the queue for that run.
     shared.last_online = nil
     self:cancelPendingFlush()
-    for _, key in ipairs({ "online_retry_task", "online_event_task" }) do
+    for _, key in ipairs({ "online_retry_task", "online_event_task", "place_retry_task" }) do
         if self[key] then
             UIManager:unschedule(self[key])
             self[key] = nil
@@ -653,11 +756,14 @@ end
 function AutoSync:onDeviceOnline(force)
     if not self:isConfigured() or not NetworkMgr:isConnected() then return end
     local now = os.time()
-    if not force and shared.last_online and now - shared.last_online < ONLINE_DEBOUNCE then return end
+    if not force and shared.last_online and now - shared.last_online < ONLINE_DEBOUNCE then
+        return self:askForPlaceNow()
+    end
     shared.last_online = now
     local auto = self.settings.auto_sync
     local library = self:libraryEnabled()
     if not auto and not library then return end
+    if self.place_unanswered then self:askForPlaceSoon() end
     self:syncSleepScreen(true)
     self:flushPending(function()
         if auto and self:hasCurrentDocument() then self:pullAfterPush() end

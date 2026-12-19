@@ -13,6 +13,18 @@ CREATE TABLE IF NOT EXISTS cwa_import(
     filename TEXT NOT NULL,
     original_backed_up TEXT NOT NULL
 );
+-- What became of each file that went through the ingest folder (#2802)
+CREATE TABLE IF NOT EXISTS cwa_ingest_results(
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    timestamp TEXT NOT NULL,
+    ingest_path TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    result TEXT NOT NULL,
+    book_id INTEGER,
+    saved_to TEXT,
+    detail TEXT,
+    uploader_user_id INTEGER
+);
 CREATE TABLE IF NOT EXISTS cwa_conversions(
     id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     timestamp TEXT NOT NULL,
@@ -68,6 +80,7 @@ CREATE TABLE IF NOT EXISTS cwa_settings(
     auto_metadata_update_description SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_publisher SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_tags SMALLINT DEFAULT 1 NOT NULL,
+    value_rules_on_new_values TEXT DEFAULT 'rules' NOT NULL,
     auto_metadata_update_series SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_rating SMALLINT DEFAULT 1 NOT NULL,
     auto_metadata_update_published_date SMALLINT DEFAULT 1 NOT NULL,

@@ -306,6 +306,12 @@ msgstr ""
 "znakov."
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr "Neplatná voľba predvoleného písma textu"
 
@@ -316,6 +322,10 @@ msgstr "Neplatná voľba predvoleného písma nadpisov"
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "Neplatný stĺpec na čítanie"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr ""
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1755,6 +1765,10 @@ msgstr ""
 msgid "'%(langname)s' is not a valid language"
 msgstr "'%(langname)s' nie je platný jazyk"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr ""
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr "Súbor obálky knihy nie je platný súbor s obrázkom alebo nie je uložený"
@@ -1897,12 +1911,12 @@ msgstr ""
 
 #: cps/email_change.py
 msgid ""
-"Open this link to use this email address for your Calibre-Web NextGen "
-"account:"
+"To use this email address for your Calibre-Web NextGen account, enter this "
+"code on your account page:"
 msgstr ""
 
 #: cps/email_change.py
-msgid "The link works for 24 hours, in a browser where you are signed in."
+msgid "The code works for one hour."
 msgstr ""
 
 #: cps/email_change.py
@@ -1918,25 +1932,17 @@ msgstr ""
 msgid "Email address confirmation for user: %(name)s"
 msgstr ""
 
-#: cps/email_change.py cps/spa_strings.py
-msgid "Your new email address is confirmed."
+#: cps/email_change.py
+msgid "This code no longer works. Save the new address again to get another."
 msgstr ""
 
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link no longer works. Save the new address again to get "
-"another."
+#: cps/email_change.py
+msgid "Too many wrong codes. Save the new address again to get another."
 msgstr ""
 
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link belongs to another account. Sign in to that account "
-"and open it again."
+#: cps/email_change.py
+msgid "That code isn't right. Check the email and try again."
 msgstr ""
-
-#: cps/email_change.py cps/helper.py
-msgid "Found an existing account for this Email address"
-msgstr "Pre túto poštovú adresu sa našiel existujúci účet"
 
 #: cps/gdrive.py
 msgid ""
@@ -2077,6 +2083,10 @@ msgstr ""
 #, python-format
 msgid "Book path %(path)s not found on Google Drive"
 msgstr "Cesta ku knihe %(path)s sa nenašla na Google Drive"
+
+#: cps/helper.py
+msgid "Found an existing account for this Email address"
+msgstr "Pre túto poštovú adresu sa našiel existujúci účet"
 
 #: cps/helper.py
 msgid "This username is already taken"
@@ -3012,6 +3022,11 @@ msgstr ""
 "takže dokončenie môže trvať mnoho synchronizácií. Vynútenie ďalšej úplnej "
 "synchronizácie počas toho začne znova od začiatku."
 
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Povoliť priame knihy MOBI 6 bez DRM"
@@ -3054,6 +3069,28 @@ msgid "Sort authors by name as written"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Search log"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "The author and ISBN of this book are used too. Change the text to search "
 "only for what you type."
@@ -3061,6 +3098,11 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+#, python-brace-format
+msgid "These lines are marked [search {id}] in the server log."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
@@ -3091,6 +3133,11 @@ msgid ""
 msgstr ""
 "Natrvalo zmazané knihy z globálnej knižnice pre všetkých používateľov: "
 "{succeeded}; zlyhalo: {failed}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3196,6 +3243,14 @@ msgstr "TLS"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "SSL"
 msgstr "SSL"
+
+#: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series order"
@@ -3316,15 +3371,6 @@ msgstr "Pridaním tejto knihy na policu ju pridáte aj do svojej knižnice."
 msgid "Adding…"
 msgstr "Pridáva sa…"
 
-#: cps/spa_strings.py
-msgid "Add book to this library"
-msgstr "Pridať knihu do tejto knižnice"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Added book {book} to {name}."
-msgstr "Kniha {book} bola pridaná do {name}."
-
 #: cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -3387,6 +3433,93 @@ msgstr ""
 "knižnicu."
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Remove {n} selected book(s) from {name}'s library? They also leave {name}'s "
+"regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
+"next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
+"nothing is deleted from the global library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The last book cannot be removed unless this user can browse the global "
+"library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This user's restrictions hide this book, or they hid or archived it "
+"themselves."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The server rejected a batch as too large (maximum {max} books)."
 msgstr "Server odmietol dávku ako príliš veľkú (maximum je {max} kníh)."
@@ -3415,10 +3548,6 @@ msgstr "Všetky knihy tu už sú vo vašej knižnici."
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Everything on the server, including every new book added to it."
 msgstr "Všetko na serveri vrátane každej novo pridanej knihy."
-
-#: cps/spa_strings.py
-msgid "Enter a valid book ID."
-msgstr "Zadajte platné ID knihy."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4354,11 +4483,19 @@ msgstr "Profil bol uložený."
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "We sent a link to {email}. Your email address changes when you open it."
+msgid "We sent a code to {email}. Enter it here to change your email address."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Another account already uses this email address."
+msgid "Confirmation code"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Confirm address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your new email address is confirmed."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -4582,6 +4719,11 @@ msgstr "Čítačka {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "API kľúč {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5692,6 +5834,14 @@ msgstr "Pridať vybrané"
 msgid "Add to existing"
 msgstr "Pridať k existujúcim"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "Pridať medzi obľúbené"
@@ -6138,6 +6288,12 @@ msgstr "Kníh na stránku"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Umiestnenie kníh"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -6983,6 +7139,11 @@ msgstr ""
 "zvolenom vyššie."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Obálka bola aktualizovaná z vybraného výsledku."
 
@@ -7100,6 +7261,22 @@ msgstr "Vlastné farby"
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Vlastné stĺpce"
+
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -8221,6 +8398,22 @@ msgid "Highlights and notes"
 msgstr "Zvýraznenia a poznámky"
 
 #: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "History"
 msgstr "História"
 
@@ -8911,6 +9104,38 @@ msgid "Metadata clean-up"
 msgstr "Čistenie metadát"
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 "Vynucovanie metadát je vypnuté, takže súbory kníh si ponechajú pôvodné "
@@ -8980,6 +9205,10 @@ msgstr "Viac"
 #, python-brace-format
 msgid "More actions for {name}"
 msgstr "Ďalšie akcie pre {name}"
+
+#: cps/spa_strings.py
+msgid "More settings"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Most books first"
@@ -9547,14 +9776,9 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
 msgstr ""
-"Jedna mapa na pole. Pravidlo zmení hodnotu na inú (premenovanie), na "
-"niekoľko (rozdelenie) alebo na žiadnu (vypustenie), pričom sa nerozlišujú "
-"veľké písmená ani diakritika. Hodnoty, ktoré nepokrýva žiadne pravidlo, "
-"zostanú, ako sú. V knižnici sa nič nezmení, kým nepoužijete náhľad."
 
 #: cps/spa_strings.py
 msgid "Only values without a rule"
@@ -9601,6 +9825,10 @@ msgid "Open the classic interface"
 msgstr "Otvoriť klasické rozhranie"
 
 #: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
 msgstr "Otvorte odkaz nižšie na svojom prihlásenom zariadení."
 
@@ -9632,6 +9860,13 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "Otvorí sa v klasickom zobrazení"
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Opt in to Kobo two-way annotation sync"
@@ -10528,6 +10763,10 @@ msgid "Search all catalogs"
 msgstr "Hľadať vo všetkých katalógoch"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Hľadať v knihe"
 
@@ -10725,6 +10964,29 @@ msgstr "SSL / HTTPS servera"
 #: cps/spa_strings.py
 msgid "Server announcement (shown to all users)"
 msgstr "Oznámenie servera (zobrazí sa všetkým používateľom)"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -11212,6 +11474,10 @@ msgstr "Značka"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Značka bola odstránená z kníh: {n}."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13196,6 +13462,40 @@ msgstr ""
 msgid "Start My Library empty"
 msgstr "Začať s prázdnou Mojou knižnicou"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Add every new book automatically"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins your library too. Books you "
+"remove stay removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins this library too. Books the "
+"user removes stay removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books will be added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books are no longer added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books will be added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books are no longer added to {name}'s library."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Apply selection"
 msgstr "Použiť výber"
@@ -13255,6 +13555,23 @@ msgstr "Importované: {done} z {total}"
 msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr ""
 "Už dlhšie sa neobjavili žiadne nové knihy; zatiaľ neimportované: {count}."
+
+#: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Already on device"
@@ -14007,7 +14324,7 @@ msgstr "Teraz ste prihlásený ako: '%(nickname)s'"
 #: cps/web.py
 #, python-format
 msgid ""
-"We sent a link to %(email)s. Your email address changes when you open it."
+"We sent a code to %(email)s. Enter it here to change your email address."
 msgstr ""
 
 #: cps/web.py
@@ -14261,6 +14578,56 @@ msgstr ""
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"
 msgstr "Nenašiel sa súbor gmail.json s OAuth informáciou"
+
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: the library already has this book, and the duplicate setting "
+"keeps the existing copy."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added yet. The file is still in the ingest folder and will be tried "
+"again."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: it took longer than the ingest timeout. A copy of your file was "
+"kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr ""
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -14649,6 +15016,14 @@ msgstr "Autor A → Z"
 #: cps/templates/_book_organizer.html
 msgid "Author Z → A"
 msgstr "Autor Z → A"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr ""
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr ""
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"
@@ -16978,6 +17353,12 @@ msgid ""
 msgstr ""
 "Najviac 500 znakov. HTML sa escapuje. Každý používateľ zatvára banner "
 "samostatne; úprava textu ho znova zobrazí všetkým."
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid "Custom CSS"
@@ -20979,6 +21360,14 @@ msgid "Run Time"
 msgstr "Čas spustenia"
 
 #: cps/templates/tasks.html
+msgid "File"
+msgstr ""
+
+#: cps/templates/tasks.html
+msgid "Time"
+msgstr ""
+
+#: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
 msgstr "Nadchádzajúce naplánované odoslania"
 
@@ -21168,6 +21557,15 @@ msgstr ""
 "tu."
 
 #: cps/templates/user_edit.html
+#, python-format
+msgid "Code sent to %(email)s"
+msgstr ""
+
+#: cps/templates/user_edit.html
+msgid "Enter the code and save to change your email address."
+msgstr ""
+
+#: cps/templates/user_edit.html
 msgid "Reset user Password"
 msgstr "Resetovať heslo používateľa"
 
@@ -21349,6 +21747,12 @@ msgstr ""
 "globálnej knižnice si pridá, čo chce, preto potrebuje rolu prehliadania "
 "globálnej knižnice. Nie je dostupné pre účet, ktorý už synchronizuje knihy "
 "do Kobo."
+
+#: cps/templates/user_edit.html
+msgid ""
+"With My Library on, each book added to the server from now on joins it too. "
+"Books removed from My Library stay removed."
+msgstr ""
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
@@ -21654,6 +22058,27 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid "Add book to this library"
+#~ msgstr "Pridať knihu do tejto knižnice"
+
+#, python-brace-format
+#~ msgid "Added book {book} to {name}."
+#~ msgstr "Kniha {book} bola pridaná do {name}."
+
+#~ msgid "Enter a valid book ID."
+#~ msgstr "Zadajte platné ID knihy."
+
+#~ msgid ""
+#~ "One map per field. A rule turns a value into another (rename), several "
+#~ "(split) or none (drop), matching regardless of case and accents. Values "
+#~ "no rule covers stay as they are. Nothing changes in the library until you "
+#~ "apply the preview."
+#~ msgstr ""
+#~ "Jedna mapa na pole. Pravidlo zmení hodnotu na inú (premenovanie), na "
+#~ "niekoľko (rozdelenie) alebo na žiadnu (vypustenie), pričom sa nerozlišujú "
+#~ "veľké písmená ani diakritika. Hodnoty, ktoré nepokrýva žiadne pravidlo, "
+#~ "zostanú, ako sú. V knižnici sa nič nezmení, kým nepoužijete náhľad."
 
 #~ msgid "An enforcement run is already in progress."
 #~ msgstr "Vynucovanie už prebieha."

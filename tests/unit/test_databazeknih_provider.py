@@ -341,7 +341,7 @@ def test_manual_search_contacts_catalog_only_after_user_picks_it(monkeypatch, ca
     """A fresh manual search sends zero catalog requests until the user turns it on."""
     from cps import app, cover_picker, search_metadata as search
 
-    user = SimpleNamespace(view_settings={})
+    user = SimpleNamespace(role_edit=lambda: False, view_settings={})
     monkeypatch.setattr(search, "current_user", user)
     monkeypatch.setattr(cover_picker, "current_user", user)
     monkeypatch.setattr(search, "cl", [catalog])

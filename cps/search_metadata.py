@@ -20,13 +20,15 @@ from flask_babel import get_locale
 from sqlalchemy.exc import InvalidRequestError, OperationalError
 from sqlalchemy.orm.attributes import flag_modified
 
-from cps.services import book_lookup, parallel
+from cps.services import book_lookup, page_counts, parallel
+from cps.services import value_map
 from cps.services.isbn import normalize as normalize_isbn
 from cps.services.Metadata import Metadata, ProviderRefused
 from cps.services.cover_picker import format_provider_summary
 from cps.services.cover_booster import boost_covers
 from .clean_html import clean_string
-from . import config, constants, logger, ub, web_server
+from . import calibre_db, config, constants, db, logger, search_trace, ub, web_server
+from .helper import tags_filters
 from .usermanagement import user_login_required
 from .metadata_constants import metadata_provider_enabled, ORDER_OPT_IN_METADATA_PROVIDERS
 
@@ -335,12 +337,47 @@ def metadata_change_active_provider(prov_name):
                 data = []
         if not data:
             return make_response(jsonify([]))
-        return make_response(jsonify([_result_for_browser(x) for x in data if x]))
+        rules = _tag_rules()
+        return make_response(jsonify([_result_for_browser(x, rules) for x in data if x]))
     return ""
 
 
-def _result_for_browser(record) -> dict:
+def _tag_rules():
+    """The clean-up rules for fetched tags (#2438), read once per search. None when off."""
+    try:
+        return value_map.incoming_rules("tags", calibre_db.session)
+    except Exception:
+        log.exception("Could not load the tag clean-up rules; showing tags as the sources sent them")
+        return None
+
+
+def _mark_library_tags(results) -> None:
+    """Give each result the tags of its own that the library already has (#1403).
+
+    They are spelled the library's way, so choosing one reuses that tag. A tag
+    this user may not see isn't given away: it counts as new, like in the
+    editor's suggestions.
+    """
+    if not any(result.get("tags") for result in results) or not current_user.role_edit():
+        return
+    try:
+        names = [name for (name,) in calibre_db.session.query(db.Tags.name).filter(tags_filters())]
+    except Exception:
+        log.exception("Could not look up which fetched tags the library has")
+        return
+    by_key = {name.casefold(): name for name in names}
+    for result in results:
+        # Saving splits a tag at its commas, so each part is looked up.
+        parts = (part.strip() for part in ",".join(result.get("tags") or []).split(","))
+        result["library_tags"] = list(dict.fromkeys(
+            by_key[part.casefold()] for part in parts if part.casefold() in by_key))
+
+
+def _result_for_browser(record, tag_rules=None) -> dict:
     """A provider's record as JSON, safe to show in either editor.
+
+    Its tags are already what the admin's clean-up rules make of them, so the
+    editor offers what an automatic fetch would have written.
 
     Sources such as Open Library can be edited by anyone. A description may hold
     HTML, so it goes through the filter a saved description does, and a link
@@ -349,6 +386,8 @@ def _result_for_browser(record) -> dict:
     result = asdict(record)
     if result.get("description"):
         result["description"] = clean_string(str(result["description"]))
+    if tag_rules is not None and result.get("tags"):
+        result["tags"] = tag_rules.apply(result["tags"])[0]
     if not re.match(r"https?://", str(result.get("url") or ""), re.IGNORECASE):
         result["url"] = ""
     return result
@@ -435,6 +474,7 @@ def _classify_provider_failure(exc: Exception, provider=None) -> tuple:
 
 @meta.route("/metadata/search", methods=["POST"])
 @user_login_required
+@search_trace.traced
 def metadata_search():
     """Run all enabled providers in parallel and return a structured response.
 
@@ -448,7 +488,8 @@ def metadata_search():
               "message": "<short, user-facing reason>",
               "duration_ms": <int> },
             ...
-          ]
+          ],
+          "log": { "id": "<search ID>", "lines": ["<log line>", ...] }   # admins only
         }
     """
     form = request.form.to_dict()
@@ -516,10 +557,11 @@ def metadata_search():
     # cover picker's fork #954, reached through the "Search metadata" button.
     jobs = [
         (provider, functools.partial(
-            copy_current_request_context(book_lookup.search),
+            search_trace.carry(copy_current_request_context(book_lookup.search)),
             provider, query, static_cover, locale, author, isbn))
         for provider in runnable.values()
     ]
+    tag_rules = _tag_rules()
     for provider, result in parallel.fan_out(jobs, max_workers=5):
         # Stamped in the worker when this provider returned, not read here:
         # a consumer-side clock collapses a whole completion wave onto one
@@ -543,7 +585,7 @@ def metadata_search():
         provider_results = result.value or []
         for record in provider_results:
             if record:
-                results.append(_result_for_browser(record))
+                results.append(_result_for_browser(record, tag_rules))
                 if isbn and book_lookup.closeness(record, title, author, isbn) == book_lookup.EXACT_EDITION:
                     exact_editions.add(id(results[-1]))
         count = len(provider_results)
@@ -579,4 +621,14 @@ def metadata_search():
     except Exception as exc:  # pragma: no cover - defensive: never break search
         log.warning("cover boost pass failed: %s", exc)
 
-    return make_response(jsonify({"results": results, "providers": provider_status}))
+    _mark_library_tags(results)
+    if not page_counts.editor_key(calibre_db):
+        # Nowhere to save one, so the editors don't offer it (#2605).
+        for result in results:
+            result.pop("page_count", None)
+    answer = {"results": results, "providers": provider_status}
+    trace = search_trace.current()
+    if trace and _is_admin_user():
+        # The log itself is admin-only, so its lines are too.
+        answer["log"] = {"id": trace.id, "lines": trace.lines()}
+    return make_response(jsonify(answer))

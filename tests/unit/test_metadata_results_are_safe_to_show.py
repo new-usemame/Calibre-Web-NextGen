@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A metadata source's text can't run as code in the editor that shows it."""
+from types import SimpleNamespace
+
 import pytest
 
 from cps.services.Metadata import MetaRecord, MetaSourceInfo
@@ -32,3 +34,41 @@ def test_description_keeps_formatting_and_loses_code():
 ])
 def test_only_web_links_reach_the_page(url, kept):
     assert _shown(url=url)["url"] == (url if kept else "")
+
+
+def test_tags_are_shown_as_the_clean_up_rules_want_them(monkeypatch):
+    # #2438: the editors offer what an automatic fetch would have written.
+    from cps import search_metadata
+    from cps.services import value_map as vm
+
+    rules = vm.IncomingRules(vm.ValueMap.from_rules(
+        vm.clean_rules("tags", {"General": [], "Sci-Fi": ["Science Fiction"]})[0]))
+    monkeypatch.setattr(vm, "incoming_rules", lambda *_args, **_kw: rules)
+    record = MetaRecord(
+        id="1", title="Title", authors=["A"], url="https://openlibrary.org/works/OL1W",
+        source=MetaSourceInfo(id="openlibrary", description="Open Library", link="https://openlibrary.org/"),
+        tags=["general", "sci-fi", "Dragons"])
+    assert search_metadata._result_for_browser(record, search_metadata._tag_rules())["tags"] == [
+        "Science Fiction", "Dragons"]
+
+
+def test_results_say_which_tags_the_library_has(monkeypatch, tmp_path):
+    # #1403: in the library's spelling, and without giving away a hidden tag.
+    from cps import db, helper, search_metadata
+    from tests.unit.koreader_library_world import LibraryWorld
+
+    with_world = LibraryWorld(monkeypatch, tmp_path)
+    try:
+        with_world.session.add_all([db.Tags(name=name) for name in ("Science Fiction", "Éducation", "Secret")])
+        with_world.session.commit()
+        monkeypatch.setattr(search_metadata, "calibre_db", with_world.cdb)
+        user = SimpleNamespace(role_edit=lambda: True, list_denied_tags=lambda: ["Secret"],
+                               list_allowed_tags=lambda: [""])
+        monkeypatch.setattr(search_metadata, "current_user", user)
+        monkeypatch.setattr(helper, "current_user", user)
+        results = [{"tags": ["science fiction", "Dragons, éducation", "Secret"]}, {"tags": None}]
+        search_metadata._mark_library_tags(results)
+    finally:
+        with_world.close()
+    assert results[0]["library_tags"] == ["Science Fiction", "Éducation"]
+    assert results[1]["library_tags"] == []

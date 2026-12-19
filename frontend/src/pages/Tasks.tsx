@@ -2,6 +2,7 @@ import { ListChecks, X } from 'lucide-react';
 import { useTasks, useCancelTask } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
+import { RecentImports } from '../components/RecentImports';
 import { useT } from '../lib/i18n';
 import { taskText } from '../lib/taskText';
 import styles from './Tasks.module.css';
@@ -31,6 +32,7 @@ export function Tasks() {
       {data.items.length === 0 ? (
         <EmptyState message={t('No tasks running.')} />
       ) : (
+        <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
             <tr>
@@ -64,7 +66,9 @@ export function Tasks() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
+      <RecentImports />
     </main>
   );
 }

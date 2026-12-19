@@ -352,6 +352,7 @@ from . import cover_flags  # noqa: E402,F401
 from . import book_reviews  # noqa: E402,F401
 from . import book_ratings  # noqa: E402,F401
 from . import ingest_folder_labels  # noqa: E402,F401
+from . import ingest_results  # noqa: E402,F401
 from . import edit     # noqa: E402,F401
 from . import upload   # noqa: E402,F401
 from . import admin    # noqa: E402,F401
@@ -371,6 +372,8 @@ from . import discover_source  # noqa: E402,F401
 
 from . import device_sleep_screen  # noqa: E402,F401
 from . import value_maps  # noqa: E402,F401
+from . import admin_libraries  # noqa: E402,F401
+from . import annotations  # noqa: E402,F401
 
 # #2842 part 2: convert_format lets a reader app ask for a format the book lacks
 # (an EPUB of an AZW3-only book); it keeps its own edit-role check, so an app
@@ -386,7 +389,8 @@ _BASIC_AUTH_READ_VIEWS = (auth.auth_me, books.list_books, books.book_detail,
                           browse.list_publishers, browse.list_languages,
                           browse.list_ratings, browse.list_formats,
                           shelves.list_shelves, shelves.shelf_detail,
-                          shelves.book_shelf_membership, info.tasks_list)
+                          shelves.book_shelf_membership, info.tasks_list,
+                          annotations.export_annotations)
 _BASIC_AUTH_READ_ENDPOINTS = frozenset(api_v1.name + "." + view.__name__
                                        for view in _BASIC_AUTH_READ_VIEWS)
 if csrf is not None:

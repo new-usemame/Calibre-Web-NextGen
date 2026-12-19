@@ -111,6 +111,7 @@ test('a search says which sources refused, and an admin can fix a key there', as
       source('amazon', 'Amazon', 'blocked', 0, 'Wait a minute and search again.'),
       source('douban', 'Douban', 'disabled', 0, 'Disabled.'),
     ],
+    log: { id: '3f9a1c20', lines: ['09:12:44 WARN amazon: 503 Service Unavailable'] },
   } }));
   await page.route('**/metadata/keys', (route) => route.fulfill({ json: [
     { id: 'hardcover', name: 'Hardcover', configured: false, can_edit: true, signup: 'https://example.org/key', help: 'Free account.' },
@@ -131,6 +132,10 @@ test('a search says which sources refused, and an admin can fix a key there', as
   await expect(page.getByText('No match', { exact: true })).toBeHidden();
   await page.getByText('Source details').click();
   await expect(page.getByText('No match', { exact: true })).toBeVisible();
+
+  await page.getByText('Search log').click();
+  await expect(page.getByText('These lines are marked [search 3f9a1c20] in the server log.')).toBeVisible();
+  await expect(page.getByText('503 Service Unavailable')).toBeVisible();
 
   await page.getByText('API keys').click();
   const key = page.getByLabel('Hardcover API key');

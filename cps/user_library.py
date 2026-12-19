@@ -7,13 +7,15 @@ from dataclasses import dataclass
 import os
 import threading
 from weakref import WeakKeyDictionary
-from datetime import datetime
+from datetime import datetime, timezone
 import json as _json
 
-from sqlalchemy import delete, exists, false
+from sqlalchemy import delete, exists, false, func
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from . import calibre_db, constants, db, ub
+from . import calibre_db, constants, db, logger, ub
+
+log = logger.create()
 
 SEED_CHUNK_SIZE = 500
 
@@ -96,6 +98,7 @@ def mode_payload(user):
         "my_library_seeded": bool(
             getattr(user, "user_library_seeded", False)
         ),
+        "auto_add_new_books": auto_adds_new_books(user),
         "show_my_library_intro": (
             not bool(getattr(user, "is_anonymous", False))
             and not bool(getattr(user, "my_library_intro_dismissed", False))
@@ -125,6 +128,72 @@ def contains_book(user, book_id, session=None):
             .filter(ub.UserLibraryBook.user_id == int(user.id),
                     ub.UserLibraryBook.book_id == int(book_id))
             .first() is not None)
+
+
+def auto_adds_new_books(user):
+    """Whether every new book joins this account's My Library (#2791)."""
+    return getattr(user, "library_auto_add_after", None) is not None
+
+
+def _highest_book_id(cdb=None):
+    return int((cdb or calibre_db).session.query(func.max(db.Books.id)).scalar() or 0)
+
+
+def set_auto_add(user, enabled, *, cdb=None):
+    """Turn the option on from now, or off. The caller commits."""
+    if bool(enabled) != auto_adds_new_books(user):
+        user.library_auto_add_after = _highest_book_id(cdb) if enabled else None
+
+
+def add_new_books(*, app_session=None, cdb=None):
+    """Add books that arrived since the last call for everyone who asked for it.
+
+    Called after an import and where a person or an e-reader asks for their
+    library, so a book added directly in Calibre is picked up too. Books an
+    account's restrictions hide are added as well: the restrictions still hide
+    them, and a tag or language set after the import then shows the book
+    without another step. Never raises, because the page matters more.
+    """
+    app_session = _session(app_session)
+    try:
+        waiting = (app_session.query(ub.User.id, ub.User.library_auto_add_after)
+                   .filter(ub.User.has_own_library.is_(True),
+                           ub.User.library_auto_add_after.isnot(None)).all())
+        if not waiting:
+            return 0
+        cdb = cdb or calibre_db
+        highest = _highest_book_id(cdb)
+        added = 0
+        for user_id, after in waiting:
+            if after >= highest:
+                continue
+            book_ids = [book_id for (book_id,) in cdb.session.query(db.Books.id).filter(
+                db.Books.id > after, db.Books.id <= highest).order_by(db.Books.id)]
+            # Claiming the range first keeps a second caller that read the same
+            # state from adding a book its owner has removed in the meantime.
+            claimed = (app_session.query(ub.User)
+                       .filter(ub.User.id == user_id, ub.User.library_auto_add_after == after)
+                       .update({"library_auto_add_after": highest}, synchronize_session=False))
+            if claimed:
+                now = datetime.now(timezone.utc)
+                for start in range(0, len(book_ids), SEED_CHUNK_SIZE):
+                    result = app_session.execute(
+                        sqlite_insert(ub.UserLibraryBook)
+                        .values([{"user_id": user_id, "book_id": book_id, "added_at": now}
+                                 for book_id in book_ids[start:start + SEED_CHUNK_SIZE]])
+                        .on_conflict_do_nothing(index_elements=["user_id", "book_id"]))
+                    added += max(0, result.rowcount or 0)
+            app_session.commit()
+            invalidate_request_cache(user_id)
+        return added
+    except Exception:
+        log.warning("Could not add new books to My Library; trying again later", exc_info=True)
+        try:
+            app_session.rollback()
+        except Exception:
+            # With the settings database itself out of reach, undoing fails too.
+            log.warning("Could not undo the unfinished My Library change", exc_info=True)
+        return 0
 
 
 def prepare_user_library_seed(user, *, chunk_size=SEED_CHUNK_SIZE,
@@ -270,6 +339,10 @@ def set_library_mode(user, mode, *, app_session=None, cdb=None,
         # committed in bounded, idempotent chunks, but a rejected switch must
         # leave this false so the next attempt cannot skip the seed.
         user.user_library_seeded = True
+        if auto_adds_new_books(user) and not bool(user.has_own_library):
+            # Switching back restores the selection as it was left; only books
+            # that arrive from here on are added.
+            user.library_auto_add_after = _highest_book_id(cdb)
     user.has_own_library = desired
     if commit:
         app_session.commit()
@@ -654,7 +727,7 @@ def add_book(user, book_id, *, app_session=None, cdb=None,
     return bool(book)
 
 
-def admin_add_book(user, book_id, *, app_session=None, cdb=None):
+def admin_add_book(user, book_id, *, app_session=None, cdb=None, return_result=False):
     """Admin-managed addition for a target that cannot browse the archive.
 
     The administrator supplies the book, but the target user's ordinary
@@ -662,11 +735,11 @@ def admin_add_book(user, book_id, *, app_session=None, cdb=None):
     global book for that account. The browse-global role is intentionally not
     required: this is the recovery path promised to managed users.
     """
-    book, _changed = _add_visible_book(
+    book, changed = _add_visible_book(
         user, book_id, require_global_browse=False,
         app_session=app_session, cdb=cdb,
     )
-    return book
+    return MembershipMutationResult(changed=changed) if return_result else book
 
 
 def remove_book(user, book_id, *, app_session=None, return_result=False):

@@ -60,7 +60,6 @@ def register_blueprints(app):
     from .duplicates import duplicates
     from .api import api_v1
     from .spa import spa
-    from .email_change import email_change
     try:
         from .kobo import kobo, get_kobo_activated
         from .kobo_auth import kobo_auth
@@ -118,7 +117,6 @@ def register_blueprints(app):
     app.register_blueprint(duplicates)
     app.register_blueprint(api_v1)
     app.register_blueprint(spa)
-    app.register_blueprint(email_change)
     if kobo_available:
         app.register_blueprint(kobo)
         app.register_blueprint(kobo_auth)

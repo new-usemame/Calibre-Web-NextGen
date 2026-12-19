@@ -30,6 +30,7 @@ import { Admin } from './pages/Admin';
 import { AdminDevices } from './pages/AdminDevices';
 import { AdminAcquisition } from './pages/AdminAcquisition';
 import { AdminValueMaps } from './pages/AdminValueMaps';
+import { ManagedLibrary } from './pages/ManagedLibrary';
 import { FindBooks } from './pages/FindBooks';
 import { About } from './pages/About';
 import { Tasks } from './pages/Tasks';
@@ -301,6 +302,9 @@ export function App() {
           </Route>
           <Route path={SPA_ROUTES.adminValueMaps}>
             {() => me.role?.admin ? <AdminValueMaps /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminUserLibrary}>
+            {({ id }) => me.role?.admin ? <ManagedLibrary key={id} userId={Number(id)} /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.admin}>{() => <Admin />}</Route>
 

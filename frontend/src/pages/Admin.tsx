@@ -1,24 +1,26 @@
 import { useRef, useState } from 'react';
-import { Shield, Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle } from 'lucide-react';
+import { Shield, Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
+import { Link } from 'wouter';
 import { useEffect } from 'react';
 import {
   useAdminUsers, useUpdateAdminUser, useDeleteAdminUser, useCreateAdminUser, useMe,
   useResetAdminUserPassword,
   useAdminConfig, useUpdateAdminConfig, useMailConfig, useUpdateMailConfig, useSendTestMail,
   useSecurityConfig, useUpdateSecurityConfig,
-  useAdminAddBookToLibrary, useAccount,
+  useAccount,
 } from '../lib/queries';
 import type { SecurityConfig, SecurityUpdate } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { IngestFolderLabels } from '../components/IngestFolderLabels';
+import { SidebarLinksField } from '../components/SidebarLinksField';
 import { MyLibraryIntro } from '../components/MyLibraryIntro';
 import { PasswordInput } from '../components/PasswordInput';
 import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
-import type { AdminUser } from '../lib/api';
+import type { AdminUser, SidebarLink } from '../lib/api';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { THEMES, DEFAULT_THEME } from '../lib/themes';
@@ -59,18 +61,11 @@ export function Admin() {
   const deleteUser = useDeleteAdminUser();
   const createUser = useCreateAdminUser();
   const resetPassword = useResetAdminUserPassword();
-  const addBookToLibrary = useAdminAddBookToLibrary();
   const me = useMe().data;
   const passwordPolicy = useAccount().data?.password_policy;
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [form, setForm] = useState({ name: '', password: '', email: '', upload: false });
-  const [libraryBookIds, setLibraryBookIds] = useState<Record<number, string>>({});
-  const [libraryBookErrors, setLibraryBookErrors] = useState<Record<number, string>>({});
-  // The add-book confirmation belongs to the card whose form caused it. The
-  // page banner sits above every card, so by the time an administrator has
-  // scrolled to a user's form it is off-screen and the add looked silent (#1939).
-  const [libraryBookAdded, setLibraryBookAdded] = useState<Record<number, string>>({});
   const [modeHelpOpen, setModeHelpOpen] = useState<Record<number, boolean>>({});
   const [startEmpty, setStartEmpty] = useState<Record<number, boolean>>({});
 
@@ -138,6 +133,16 @@ export function Admin() {
     });
   };
 
+  const setAutoAdd = (user: AdminUser, enabled: boolean) => {
+    setBanner(null);
+    updateUser.mutate({ id: user.id, auto_add_new_books: enabled }, {
+      onSuccess: () => setBanner({ ok: true, text: enabled
+        ? t("New books will be added to {name}'s library.", { name: user.name })
+        : t("New books are no longer added to {name}'s library.", { name: user.name }) }),
+      onError: (err) => setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Update failed.') }),
+    });
+  };
+
   const setLibraryMode = (user: AdminUser, mode: 'monolibrary' | 'personal_library') => {
     if (mode === user.library_mode || updateUser.isPending) return;
     const emptyStart = mode === 'personal_library' && !user.my_library_seeded
@@ -156,35 +161,6 @@ export function Admin() {
         ? t('{name} sees the global library again.', { name: user.name })
         : t('{name} now uses My Library.', { name: user.name }) }),
       onError: (err) => setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Update failed.') }),
-    });
-  };
-
-  const addBookForUser = (e: React.FormEvent, user: AdminUser) => {
-    e.preventDefault();
-    const bookId = Number(libraryBookIds[user.id]);
-    setLibraryBookAdded((added) => ({ ...added, [user.id]: '' }));
-    if (!Number.isInteger(bookId) || bookId < 1) {
-      setBanner(null);
-      setLibraryBookErrors((errors) => ({
-        ...errors, [user.id]: t('Enter a valid book ID.'),
-      }));
-      return;
-    }
-    setLibraryBookErrors((errors) => ({ ...errors, [user.id]: '' }));
-    setBanner(null);
-    addBookToLibrary.mutate({ userId: user.id, bookId }, {
-      onSuccess: (result) => {
-        setLibraryBookIds((values) => ({ ...values, [user.id]: '' }));
-        setLibraryBookAdded((added) => ({ ...added, [user.id]: t('Added book {book} to {name}.', {
-          book: result.book_title, name: user.name,
-        }) }));
-      },
-      onError: (err) => {
-        setLibraryBookErrors((errors) => ({
-          ...errors,
-          [user.id]: err instanceof ApiError ? err.message : t('Could not add the book.'),
-        }));
-      },
     });
   };
 
@@ -349,47 +325,26 @@ export function Admin() {
                   )}
                   <p id={`library-mode-howto-${user.id}`} className={styles.settingsHint}
                     hidden={!modeHelpOpen[user.id]}>{t('Switching a user to My Library first fills it with everything they can see now, so nothing changes for them until they remove books themselves. Switching back keeps the selection intact but unused.')}</p>
+                  {user.library_mode === 'personal_library' && (
+                    <label className={styles.modeOption}>
+                      <input type="checkbox" checked={user.auto_add_new_books} disabled={updateUser.isPending}
+                        onChange={(e) => setAutoAdd(user, e.target.checked)} />
+                      <span className={styles.modeText}>
+                        <strong>{t('Add every new book automatically')}</strong>
+                        <small>{t('Each book added to the server from now on joins this library too. Books the user removes stay removed.')}</small>
+                      </span>
+                    </label>
+                  )}
                   {user.library_mode === 'personal_library' && !user.roles.browse_global &&
-                    <>
-                      <p className={styles.modeWarning}>
-                        <AlertTriangle size={13} aria-hidden="true" focusable={false} />
-                        {t("Without the global-browse role, only an administrator can add books to this user's library.")}
-                      </p>
-                      <form className={styles.libraryAddForm} onSubmit={(e) => addBookForUser(e, user)}>
-                        <label className={styles.field}>
-                          <span>{t('Book ID')}</span>
-                          <input type="number" min="1" inputMode="numeric"
-                            value={libraryBookIds[user.id] ?? ''}
-                            aria-invalid={libraryBookErrors[user.id] ? true : undefined}
-                            aria-describedby={libraryBookErrors[user.id]
-                              ? `library-book-error-${user.id}` : undefined}
-                            onChange={(e) => {
-                              setLibraryBookIds((values) => ({
-                                ...values, [user.id]: e.target.value,
-                              }));
-                              if (libraryBookErrors[user.id]) {
-                                setLibraryBookErrors((errors) => ({
-                                  ...errors, [user.id]: '',
-                                }));
-                              }
-                              if (libraryBookAdded[user.id]) {
-                                setLibraryBookAdded((added) => ({
-                                  ...added, [user.id]: '',
-                                }));
-                              }
-                            }} />
-                        </label>
-                        <button type="submit" className={styles.submitBtn}
-                          disabled={addBookToLibrary.isPending}>
-                          {t('Add book to this library')}
-                        </button>
-                        {libraryBookErrors[user.id] &&
-                          <span id={`library-book-error-${user.id}`} className={styles.fieldError}
-                            role="alert">{libraryBookErrors[user.id]}</span>}
-                        <span className={libraryBookAdded[user.id] ? styles.fieldOk : undefined}
-                          role="status">{libraryBookAdded[user.id]}</span>
-                      </form>
-                    </>}
+                    <p className={styles.modeWarning}>
+                      <AlertTriangle size={13} aria-hidden="true" focusable={false} />
+                      {t("Without the global-browse role, only an administrator can add books to this user's library.")}
+                    </p>}
+                  {user.library_mode === 'personal_library' &&
+                    <Link href={`/admin/users/${user.id}/library`} className={styles.libraryLink}
+                      aria-label={t("View and change {name}'s library", { name: user.name })}>
+                      <LibraryBig size={15} aria-hidden="true" focusable={false} /> {t('View and change this library')}
+                    </Link>}
                 </fieldset>
               )}
             </section>
@@ -417,6 +372,8 @@ function AdminConfigForm() {
   const [form, setForm] = useState<Record<string, string | number | boolean>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [filenameError, setFilenameError] = useState<string | null>(null);
+  const [links, setLinks] = useState<SidebarLink[]>([]);
+  const [linksError, setLinksError] = useState(false);
   const filenameInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -437,7 +394,11 @@ function AdminConfigForm() {
       config_opds_filename_template: cfg.config_opds_filename_template,
       config_crosspoint_pictures: cfg.config_crosspoint_pictures,
       config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
+      config_upload_user_tag: cfg.config_upload_user_tag === true,
+      config_upload_tags: cfg.config_upload_tags,
+      config_page_count_column: cfg.config_page_count_column,
     });
+    setLinks(cfg.sidebar_links ?? []);
   }, [cfg]);
 
   if (!cfg) return null;
@@ -447,7 +408,9 @@ function AdminConfigForm() {
     e.preventDefault();
     setMsg(null);
     setFilenameError(null);
-    update.mutate(form, {
+    setLinksError(false);
+    const sidebar_links = links.filter((link) => link.name.trim() || link.url.trim());
+    update.mutate({ ...form, sidebar_links }, {
       onSuccess: () => setMsg({ ok: true, text: t('Settings saved.') }),
       onError: (err) => {
         if (err instanceof ApiError && err.detail?.code === 'invalid_opds_filename_template') {
@@ -456,6 +419,8 @@ function AdminConfigForm() {
             filenameInput.current?.focus({ preventScroll: true });
             filenameInput.current?.scrollIntoView({ block: 'center' });
           });
+        } else if (err instanceof ApiError && err.detail?.code === 'invalid_sidebar_links') {
+          setLinksError(true);
         } else {
           setMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') });
         }
@@ -589,6 +554,42 @@ function AdminConfigForm() {
         <input value={String(form.config_server_announcement ?? '')}
           onChange={(e) => set('config_server_announcement', e.target.value)} />
       </label>
+      <SidebarLinksField links={links} error={linksError}
+        onChange={(next) => { setLinks(next); setLinksError(false); }} />
+      <div className={styles.field}>
+        <label htmlFor="page-count-column">{t('Save fetched page counts in')}</label>
+        <select id="page-count-column" value={Number(form.config_page_count_column ?? 0)}
+          aria-describedby="page-count-help"
+          onChange={(e) => set('config_page_count_column', Number(e.target.value))}>
+          <option value={0}>{t('None')}</option>
+          {(cfg.page_count_columns ?? []).map((column) => (
+            <option key={column.id} value={column.id}>{column.name}</option>
+          ))}
+        </select>
+        <p id="page-count-help" className={styles.fieldHint}>
+          {t('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}
+        </p>
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
+        <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}
+          aria-describedby="upload-tags-help"
+          onChange={(e) => set('config_upload_tags', e.target.value)} />
+        <p id="upload-tags-help" className={styles.fieldHint}>
+          {t('Added to new books uploaded in the browser. Separate several with commas.')}
+        </p>
+      </div>
+      <div>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={form.config_upload_user_tag === true}
+            aria-describedby="upload-user-tag-help"
+            onChange={(e) => set('config_upload_user_tag', e.target.checked)} />
+          <span>{t("Tag uploaded books with the uploader's name")}</span>
+        </label>
+        <p id="upload-user-tag-help" className={styles.fieldHint}>
+          {t('Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not.')}
+        </p>
+      </div>
       <div>
         <label className={styles.checkField}>
           <input type="checkbox" checked={form.config_kindle_usb_enabled === true}

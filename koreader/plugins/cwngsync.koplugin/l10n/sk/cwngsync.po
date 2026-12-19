@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 
-#: CWNGSyncClient.lua:68 cwng_library_runtime.lua:1002
+#: CWNGSyncClient.lua:68 cwng_library_runtime.lua:1232
 msgid "no response from server"
 msgstr "server neodpovedá"
 
@@ -56,177 +56,169 @@ msgstr "Postup čítania sa nepodarilo odoslať do CWNG: %1"
 msgid "Synced with CWNG."
 msgstr "Synchronizované s CWNG."
 
-#: cwng_home.lua:43
+#: cwng_home.lua:44
 msgid "Reading"
 msgstr "Čítam"
 
-#: cwng_home.lua:44
+#: cwng_home.lua:45
 msgid "Recent"
 msgstr "Nedávne"
 
-#: cwng_home.lua:45
+#: cwng_home.lua:46
 msgid "Shelves"
 msgstr "Police"
 
-#: cwng_home.lua:46
+#: cwng_home.lua:47
 msgid "Authors"
 msgstr "Autori"
 
-#: cwng_home.lua:47
+#: cwng_home.lua:48
 msgid "Series"
 msgstr "Série"
 
-#: cwng_home.lua:149 cwng_home.lua:388 cwng_home.lua:390 cwng_home.lua:392
+#: cwng_home.lua:150 cwng_home.lua:401 cwng_home.lua:403 cwng_home.lua:405
 msgid "Library"
 msgstr "Knižnica"
 
-#: cwng_home.lua:353
+#: cwng_home.lua:366
 msgid "1 downloaded book"
 msgid_plural "%1 downloaded books"
 msgstr[0] "%1 stiahnutá kniha"
 msgstr[1] "%1 stiahnuté knihy"
 msgstr[2] "%1 stiahnutých kníh"
 
-#: cwng_home.lua:355
+#: cwng_home.lua:368
 msgid "1 book"
 msgid_plural "%1 books"
 msgstr[0] "%1 kniha"
 msgstr[1] "%1 knihy"
 msgstr[2] "%1 kníh"
 
-#: cwng_home.lua:359
+#: cwng_home.lua:372
 msgid "1 shelf"
 msgid_plural "%1 shelves"
 msgstr[0] "%1 polica"
 msgstr[1] "%1 police"
 msgstr[2] "%1 políc"
 
-#: cwng_home.lua:360
+#: cwng_home.lua:373
 msgid "1 author"
 msgid_plural "%1 authors"
 msgstr[0] "%1 autor"
 msgstr[1] "%1 autori"
 msgstr[2] "%1 autorov"
 
-#: cwng_home.lua:361
+#: cwng_home.lua:374
 msgid "1 series"
 msgid_plural "%1 series"
 msgstr[0] "%1 séria"
 msgstr[1] "%1 série"
 msgstr[2] "%1 sérií"
 
-#: cwng_home.lua:366
+#: cwng_home.lua:379
 msgid "No books match “%1”."
 msgstr "Hľadaniu „%1“ nezodpovedajú žiadne knihy."
 
-#: cwng_home.lua:368
+#: cwng_home.lua:381
 msgid "No downloaded books here. Choose Show all books in the menu."
 msgstr ""
 "Nie sú tu žiadne stiahnuté knihy. V ponuke zvoľte Zobraziť všetky knihy."
 
-#: cwng_home.lua:370
+#: cwng_home.lua:383
 msgid "Your books appear here after the first sync."
 msgstr "Vaše knihy sa tu zobrazia po prvej synchronizácii."
 
-#: cwng_home.lua:372
+#: cwng_home.lua:385
 msgid "Books you start reading appear here."
 msgstr "Tu sa zobrazia knihy, ktoré začnete čítať."
 
-#: cwng_home.lua:374
+#: cwng_home.lua:387
 msgid "Shelves you make in CWNG appear here."
 msgstr "Tu sa zobrazia police, ktoré vytvoríte v CWNG."
 
-#: cwng_home.lua:376
+#: cwng_home.lua:389
 msgid "No books in a series."
 msgstr "Žiadne knihy v sérii."
 
-#: cwng_home.lua:378
+#: cwng_home.lua:391
 msgid "Nothing here yet."
 msgstr "Zatiaľ tu nič nie je."
 
-#: cwng_home.lua:384
+#: cwng_home.lua:397
 msgid "“%1”"
 msgstr "„%1“"
 
-#: cwng_home.lua:514
+#: cwng_home.lua:528
+msgid "This book cannot be opened: %1."
+msgstr "Túto knihu nemožno otvoriť: %1."
+
+#: cwng_home.lua:534
 msgid "This book is still being added to this device. Try again in a moment."
 msgstr "Táto kniha sa ešte pridáva do zariadenia. Skúste to o chvíľu znova."
 
-#: cwng_home.lua:556
+#: cwng_home.lua:576
 msgid "Open"
 msgstr "Otvoriť"
 
-#: cwng_home.lua:556
+#: cwng_home.lua:576
 msgid "Download and open"
 msgstr "Stiahnuť a otvoriť"
 
-#: cwng_home.lua:572
+#: cwng_home.lua:592
 msgid "Search your library"
 msgstr "Hľadať v knižnici"
 
-#: cwng_home.lua:574
+#: cwng_home.lua:594
 msgid "Title, author or series"
 msgstr "Názov, autor alebo séria"
 
-#: cwng_home.lua:578 cwng_pairing_screen.lua:71 cwng_setup_flow.lua:271
-#: main.lua:775
+#: cwng_home.lua:598 cwng_pairing_screen.lua:71 cwng_setup_flow.lua:271
+#: main.lua:817
 msgid "Cancel"
 msgstr "Zrušiť"
 
-#: cwng_home.lua:583
+#: cwng_home.lua:603
 msgid "Search"
 msgstr "Hľadať"
 
-#: cwng_home.lua:616
+#: cwng_home.lua:636
 msgid "CWNG library of %1"
 msgstr "Knižnica CWNG používateľa %1"
 
-#: cwng_home.lua:619 main.lua:363
+#: cwng_home.lua:639 main.lua:392
 msgid "Sync now"
 msgstr "Synchronizovať teraz"
 
-#: cwng_home.lua:623
+#: cwng_home.lua:643
 msgid "Show all books"
 msgstr "Zobraziť všetky knihy"
 
-#: cwng_home.lua:623
+#: cwng_home.lua:643
 msgid "Show only downloaded books"
 msgstr "Zobraziť len stiahnuté knihy"
 
-#: cwng_home.lua:628
+#: cwng_home.lua:648
 msgid "Browse files"
 msgstr "Prechádzať súbory"
 
-#: cwng_home.lua:632
+#: cwng_home.lua:652
 msgid "KOReader menu"
 msgstr "Ponuka KOReadera"
 
-#: cwng_home.lua:694
+#: cwng_home.lua:714
 msgid "New on this device: %1"
 msgstr "Nové v tomto zariadení: %1"
 
-#: cwng_library_runtime.lua:820
-msgid "Adding %1 books to your library…"
-msgstr "Pridávam knihy do knižnice (%1)…"
+#: cwng_library_runtime.lua:321
+msgid ""
+"the folder for downloaded books, %1, is not there. Put its memory card back, "
+"or choose another folder under CWNG library ▸ Folder for downloaded books"
+msgstr ""
+"priečinok pre stiahnuté knihy, %1, nie je dostupný. Vložte späť jeho "
+"pamäťovú kartu alebo vyberte iný priečinok v ponuke Knižnica CWNG ▸ "
+"Priečinok pre stiahnuté knihy"
 
-#: cwng_library_runtime.lua:853
-msgid "the network went away; the rest comes on the next sync"
-msgstr "sieť vypadla; zvyšok príde pri ďalšej synchronizácii"
-
-#: cwng_library_runtime.lua:876
-msgid "the server stopped answering; the rest comes on the next sync"
-msgstr "server prestal odpovedať; zvyšok príde pri ďalšej synchronizácii"
-
-#: cwng_library_runtime.lua:893
-msgid "Adding books to your library: %1 of %2"
-msgstr "Pridávam knihy do knižnice: %1 z %2"
-
-#: cwng_library_runtime.lua:909 cwng_library_runtime.lua:1018
-#: cwng_library_runtime.lua:1087
-msgid "something went wrong while updating the library"
-msgstr "pri aktualizácii knižnice sa niečo pokazilo"
-
-#: cwng_library_runtime.lua:966
+#: cwng_library_runtime.lua:326
 msgid ""
 "Books from the account this device used before are now in the folder “%1”. "
 "Menu ▸ Browse files shows them."
@@ -234,12 +226,45 @@ msgstr ""
 "Knihy z účtu, ktorý toto zariadenie používalo predtým, sú teraz v priečinku "
 "„%1“. Nájdete ich cez Ponuka ▸ Prechádzať súbory."
 
-#: cwng_library_runtime.lua:970
+#: cwng_library_runtime.lua:985
+msgid "the library is being updated. Try again in a moment"
+msgstr "knižnica sa práve aktualizuje. Skúste to o chvíľu znova"
+
+#: cwng_library_runtime.lua:991
+msgid "KOReader cannot write to that folder"
+msgstr "KOReader nemôže do tohto priečinka zapisovať"
+
+#: cwng_library_runtime.lua:1043
+msgid "Adding %1 books to your library…"
+msgstr "Pridávam knihy do knižnice (%1)…"
+
+#: cwng_library_runtime.lua:1076
+msgid "the network went away; the rest comes on the next sync"
+msgstr "sieť vypadla; zvyšok príde pri ďalšej synchronizácii"
+
+#: cwng_library_runtime.lua:1099
+msgid "the server stopped answering; the rest comes on the next sync"
+msgstr "server prestal odpovedať; zvyšok príde pri ďalšej synchronizácii"
+
+#: cwng_library_runtime.lua:1116
+msgid "Adding books to your library: %1 of %2"
+msgstr "Pridávam knihy do knižnice: %1 z %2"
+
+#: cwng_library_runtime.lua:1119
+msgid "Moving your books: %1 of %2"
+msgstr "Presúvanie kníh: %1 z %2"
+
+#: cwng_library_runtime.lua:1135 cwng_library_runtime.lua:1248
+#: cwng_library_runtime.lua:1317
+msgid "something went wrong while updating the library"
+msgstr "pri aktualizácii knižnice sa niečo pokazilo"
+
+#: cwng_library_runtime.lua:1200
 msgid ""
 "The books this account had on the device before are back in the library."
 msgstr "Knihy, ktoré mal tento účet predtým v zariadení, sú späť v knižnici."
 
-#: cwng_library_runtime.lua:994
+#: cwng_library_runtime.lua:1224
 msgid ""
 "Your library is updated, except %1 books. They are tried again on the next "
 "sync."
@@ -247,39 +272,39 @@ msgstr ""
 "Knižnica je aktualizovaná, okrem kníh: %1. Skúsia sa znova pri ďalšej "
 "synchronizácii."
 
-#: cwng_library_runtime.lua:999
+#: cwng_library_runtime.lua:1229
 msgid "Your library is up to date."
 msgstr "Vaša knižnica je aktuálna."
 
-#: cwng_library_runtime.lua:1002
+#: cwng_library_runtime.lua:1232
 msgid "Could not update your library: %1"
 msgstr "Knižnicu sa nepodarilo aktualizovať: %1"
 
-#: cwng_library_runtime.lua:1041
+#: cwng_library_runtime.lua:1271
 msgid "the server's list of books did not arrive"
 msgstr "zoznam kníh zo servera neprišiel"
 
-#: cwng_library_runtime.lua:1058
+#: cwng_library_runtime.lua:1288
 msgid "the server's list of books did not finish"
 msgstr "zoznam kníh zo servera sa nedokončil"
 
-#: cwng_library_runtime.lua:1064
+#: cwng_library_runtime.lua:1294
 msgid "Getting your library list: %1 of %2 books"
 msgstr "Načítavam zoznam knižnice: %1 z %2 kníh"
 
-#: cwng_library_runtime.lua:1106
+#: cwng_library_runtime.lua:1344
 msgid "the download was incomplete"
 msgstr "sťahovanie bolo neúplné"
 
-#: cwng_library_runtime.lua:1111
+#: cwng_library_runtime.lua:1349
 msgid "the downloaded file was damaged"
 msgstr "stiahnutý súbor bol poškodený"
 
-#: cwng_library_runtime.lua:1167 cwng_library_runtime.lua:1246
+#: cwng_library_runtime.lua:1415 cwng_library_runtime.lua:1494
 msgid "Downloading %1…"
 msgstr "Sťahujem %1…"
 
-#: cwng_library_runtime.lua:1180
+#: cwng_library_runtime.lua:1428
 msgid ""
 "Could not download %1.\n"
 "\n"
@@ -293,7 +318,7 @@ msgstr ""
 "\n"
 "Skontrolujte, či je zapnutá Wi-Fi, a skúste to znova."
 
-#: cwng_library_runtime.lua:1257
+#: cwng_library_runtime.lua:1505
 msgid ""
 "Could not download %1.\n"
 "\n"
@@ -325,25 +350,26 @@ msgstr "Po schválení bude táto obrazovka pokračovať sama."
 msgid ""
 "Connected to %1.\n"
 "\n"
-"Your library is being added now. Covers appear as they arrive; tap any book to read it."
+"Your library is being added now. Covers appear as they arrive; tap any book "
+"to read it."
 msgstr ""
 "Pripojené k %1.\n"
 "\n"
-"Vaša knižnica sa práve pridáva. Obálky sa zobrazia postupne; ťuknutím na ľubovoľnú knihu ju začnete čítať."
+"Vaša knižnica sa práve pridáva. Obálky sa zobrazia postupne; ťuknutím na "
+"ľubovoľnú knihu ju začnete čítať."
 
 #: cwng_setup_flow.lua:171
 msgid ""
-"The setup file inside the CWNG plugin could not be used. Connect with a code"
-" instead: Tools ▸ CWNG library ▸ Connect this device."
+"The setup file inside the CWNG plugin could not be used. Connect with a code "
+"instead: Tools ▸ CWNG library ▸ Connect this device."
 msgstr ""
-"Konfiguračný súbor v plugine CWNG sa nedal použiť. Namiesto toho sa pripojte"
-" pomocou kódu: Nástroje ▸ Knižnica CWNG ▸ Pripojiť toto zariadenie."
+"Konfiguračný súbor v plugine CWNG sa nedal použiť. Namiesto toho sa pripojte "
+"pomocou kódu: Nástroje ▸ Knižnica CWNG ▸ Pripojiť toto zariadenie."
 
 #: cwng_setup_flow.lua:192
 msgid ""
-"This ready-made plugin's sign-in was switched off on the website. Download a"
-" new one, or connect with a code: Tools ▸ CWNG library ▸ Connect this "
-"device."
+"This ready-made plugin's sign-in was switched off on the website. Download a "
+"new one, or connect with a code: Tools ▸ CWNG library ▸ Connect this device."
 msgstr ""
 "Prihlásenie tohto predpripraveného pluginu bolo na webe vypnuté. Stiahnite "
 "si nový alebo sa pripojte pomocou kódu: Nástroje ▸ Knižnica CWNG ▸ Pripojiť "
@@ -376,11 +402,10 @@ msgstr ""
 "Nástroje ▸ Knižnica CWNG ▸ Pripojiť toto zariadenie."
 
 #: cwng_setup_flow.lua:238
-msgid ""
-"Could not reach %1. Check the address and that this device is on Wi-Fi."
+msgid "Could not reach %1. Check the address and that this device is on Wi-Fi."
 msgstr ""
-"%1 je nedostupný. Skontrolujte adresu a či je toto zariadenie pripojené k "
-"Wi-Fi."
+"%1 je nedostupný. Skontrolujte adresu a či je toto zariadenie pripojené k Wi-"
+"Fi."
 
 #: cwng_setup_flow.lua:246
 msgid "Not now"
@@ -406,8 +431,7 @@ msgstr "Pokračovať"
 
 #: cwng_setup_flow.lua:283
 msgid ""
-"That doesn't look like a web address. Type it the way you would in a "
-"browser."
+"That doesn't look like a web address. Type it the way you would in a browser."
 msgstr ""
 "Toto nevyzerá ako webová adresa. Zadajte ju tak, ako by ste ju zadali v "
 "prehliadači."
@@ -422,11 +446,11 @@ msgstr ""
 
 #: cwng_setup_flow.lua:330
 msgid ""
-"%1 did not accept a pairing request. If that is your CWNG address, it may be"
-" too old to pair by code: choose Sign in with username and password instead."
+"%1 did not accept a pairing request. If that is your CWNG address, it may be "
+"too old to pair by code: choose Sign in with username and password instead."
 msgstr ""
-"%1 neprijal žiadosť o spárovanie. Ak je to vaša adresa CWNG, môže byť príliš"
-" stará na párovanie kódom: zvoľte radšej Prihlásiť sa menom a heslom."
+"%1 neprijal žiadosť o spárovanie. Ak je to vaša adresa CWNG, môže byť príliš "
+"stará na párovanie kódom: zvoľte radšej Prihlásiť sa menom a heslom."
 
 #: cwng_setup_flow.lua:333
 msgid ""
@@ -436,7 +460,8 @@ msgid ""
 msgstr ""
 "Párovanie s %1 sa nepodarilo spustiť: %2\n"
 "\n"
-"Skontrolujte adresu a či je v nastaveniach CWNG zapnutá synchronizácia KOReader."
+"Skontrolujte adresu a či je v nastaveniach CWNG zapnutá synchronizácia "
+"KOReader."
 
 #: cwng_setup_flow.lua:364
 msgid ""
@@ -468,49 +493,49 @@ msgid ""
 "This device is disconnected from CWNG. Your downloaded books stay on it."
 msgstr "Toto zariadenie je odpojené od CWNG. Stiahnuté knihy v ňom zostávajú."
 
-#: main.lua:48
+#: main.lua:49
 msgid "Login to NextGen Server"
 msgstr "Prihlásenie na server NextGen"
 
-#: main.lua:142
+#: main.lua:143
 msgid ""
 "KOReader's settings on this e-reader were copied from another device, "
-"including its sync ID. This e-reader now has its own ID, so the server lists"
-" it as a separate device."
+"including its sync ID. This e-reader now has its own ID, so the server lists "
+"it as a separate device."
 msgstr ""
 "Nastavenia KOReadera v tejto čítačke boli skopírované z iného zariadenia "
 "vrátane synchronizačného ID. Táto čítačka má teraz vlastné ID, takže ju "
 "server vedie ako samostatné zariadenie."
 
-#: main.lua:201
+#: main.lua:202
 msgid "Not available"
 msgstr "Nedostupné"
 
-#: main.lua:208 main.lua:587 main.lua:621
+#: main.lua:209 main.lua:629 main.lua:663
 msgid "Never"
 msgstr "Nikdy"
 
-#: main.lua:214 main.lua:578 main.lua:612
+#: main.lua:215 main.lua:620 main.lua:654
 msgid "Prompt"
 msgstr "Opýtať sa"
 
-#: main.lua:216
+#: main.lua:217
 msgid "Auto"
 msgstr "Automaticky"
 
-#: main.lua:218
+#: main.lua:219
 msgid "Disable"
 msgstr "Vypnúť"
 
-#: main.lua:224
+#: main.lua:225
 msgid "Progress has been synchronized."
 msgstr "Postup bol synchronizovaný."
 
-#: main.lua:231
+#: main.lua:232
 msgid "Please login before using the progress synchronization feature."
 msgstr "Pred použitím synchronizácie postupu sa prihláste."
 
-#: main.lua:238
+#: main.lua:239
 msgid ""
 "Something went wrong when syncing progress, please check your network "
 "connection and try again later."
@@ -518,51 +543,101 @@ msgstr ""
 "Pri synchronizácii postupu sa niečo pokazilo. Skontrolujte sieťové "
 "pripojenie a skúste to neskôr."
 
-#: main.lua:255
+#: main.lua:256
 msgid "No book is currently open to push progress for."
 msgstr "Nie je otvorená žiadna kniha, ktorej postup by sa dal odoslať."
 
-#: main.lua:265
+#: main.lua:266
 msgid "Please set the NextGen Server address first."
 msgstr "Najprv nastavte adresu servera NextGen."
 
-#: main.lua:284
+#: main.lua:285
 msgid "invalid username and password"
 msgstr "neplatné používateľské meno a heslo"
 
-#: main.lua:286
+#: main.lua:287
 msgid "invalid username"
 msgstr "neplatné používateľské meno"
 
-#: main.lua:288
+#: main.lua:289
 msgid "invalid password"
 msgstr "neplatné heslo"
 
-#: main.lua:299
-msgid "Sync with CWNG now"
-msgstr "Synchronizovať s CWNG teraz"
+#: main.lua:347
+msgid "Your CWNG library is not shown on this device. Connect it, or turn the library on, in the CWNG menu."
+msgstr "Vaša knižnica CWNG sa v tomto zariadení nezobrazuje. Pripojte ju alebo ju zapnite v ponuke CWNG."
 
-#: main.lua:300
+#: main.lua:301
 msgid "Push progress from this device"
 msgstr "Odoslať postup z tohto zariadenia"
 
-#: main.lua:301
+#: main.lua:302
 msgid "Pull progress from other devices"
 msgstr "Načítať postup z iných zariadení"
 
 #: main.lua:337
+msgid ""
+"Books you download are now kept in this folder:\n"
+"\n"
+"%1"
+msgstr ""
+"Stiahnuté knihy sa teraz ukladajú do tohto priečinka:\n"
+"\n"
+"%1"
+
+#: main.lua:339
+msgid "Books moved there: %1"
+msgstr "Presunuté knihy: %1"
+
+#: main.lua:342
+msgid ""
+"Books that could not be moved: %1. They stay where they were and can still "
+"be read."
+msgstr ""
+"Knihy, ktoré sa nepodarilo presunúť: %1. Zostávajú na pôvodnom mieste a "
+"možno ich ďalej čítať."
+
+#: main.lua:347
+msgid "The folder was not changed: %1."
+msgstr "Priečinok sa nezmenil: %1."
+
+#: main.lua:350
+msgid "Folder for downloaded books:"
+msgstr "Priečinok pre stiahnuté knihy:"
+
+#: main.lua:353
+msgid ""
+"Keep downloaded books in this folder?\n"
+"\n"
+"%1\n"
+"\n"
+"Books already on this device move there, together with your highlights and "
+"your place in them."
+msgstr ""
+"Ukladať stiahnuté knihy do tohto priečinka?\n"
+"\n"
+"%1\n"
+"\n"
+"Knihy, ktoré už v zariadení sú, sa tam presunú aj s vašimi zvýrazneniami a "
+"pozíciou čítania."
+
+#: main.lua:354
+msgid "Move"
+msgstr "Presunúť"
+
+#: main.lua:366
 msgid "CWNG library"
 msgstr "Knižnica CWNG"
 
-#: main.lua:343
+#: main.lua:372
 msgid "Connected: %1 at %2"
 msgstr "Pripojené: %1 na %2"
 
-#: main.lua:345
+#: main.lua:374
 msgid "Connect this device"
 msgstr "Pripojiť toto zariadenie"
 
-#: main.lua:351
+#: main.lua:380
 msgid ""
 "This device reads the CWNG library of %1 at %2.\n"
 "\n"
@@ -572,29 +647,53 @@ msgstr ""
 "\n"
 "Ak chcete použiť iný účet, najprv zvoľte Odpojiť toto zariadenie."
 
-#: main.lua:368
+#: main.lua:397
 msgid "Show my library"
 msgstr "Zobraziť moju knižnicu"
 
-#: main.lua:376
+#: main.lua:405
 msgid "Show my CWNG library on this device"
 msgstr "Zobraziť moju knižnicu CWNG v tomto zariadení"
 
-#: main.lua:377
+#: main.lua:406
 msgid ""
 "Every book in your CWNG library appears here with its cover, or only the "
-"books on the shelves you chose for e-readers on the website (the same choice"
-" your Kobo uses). Tap a book to download and open it."
+"books on the shelves you chose for e-readers on the website (the same choice "
+"your Kobo uses). Tap a book to download and open it."
 msgstr ""
-"Zobrazí sa tu každá kniha z vašej knižnice CWNG s obálkou, alebo len knihy z"
-" políc, ktoré ste na webe vybrali pre čítačky (rovnaký výber, aký používa "
-"váš Kobo). Ťuknutím na knihu ju stiahnete a otvoríte."
+"Zobrazí sa tu každá kniha z vašej knižnice CWNG s obálkou, alebo len knihy z "
+"políc, ktoré ste na webe vybrali pre čítačky (rovnaký výber, aký používa váš "
+"Kobo). Ťuknutím na knihu ju stiahnete a otvoríte."
 
-#: main.lua:395
+#: main.lua:427
+msgid "Folder for downloaded books: %1"
+msgstr "Priečinok pre stiahnuté knihy: %1"
+
+#: main.lua:429
+msgid "Folder for downloaded books"
+msgstr "Priečinok pre stiahnuté knihy"
+
+#: main.lua:431
+msgid ""
+"Where the books you download, and those sent from the website, are kept. "
+"Normally they share a folder with the covers of books you have not "
+"downloaded. With a folder of your own choice, only real books are in it, "
+"each with the folder KOReader keeps your highlights in, so a sync tool or "
+"another app can use them. On a Kobo, books in an ordinary folder also appear "
+"on the Kobo's own home screen."
+msgstr ""
+"Kam sa ukladajú knihy, ktoré si stiahnete, a knihy odoslané z webu. Bežne "
+"zdieľajú priečinok s obálkami kníh, ktoré ste nestiahli. V priečinku, ktorý "
+"si zvolíte sami, sú len skutočné knihy, každá s priečinkom, do ktorého "
+"KOReader ukladá vaše zvýraznenia, takže ich môže používať synchronizačný "
+"nástroj alebo iná aplikácia. V zariadení Kobo sa knihy v bežnom priečinku "
+"zobrazujú aj na jeho vlastnej domovskej obrazovke."
+
+#: main.lua:437
 msgid "Sync reading automatically"
 msgstr "Synchronizovať čítanie automaticky"
 
-#: main.lua:396
+#: main.lua:438
 msgid ""
 "Your position, read status and highlights are sent when you close a book or "
 "the device sleeps, and brought in whenever the device is online. Wi-Fi is "
@@ -606,11 +705,11 @@ msgstr ""
 "online. Wi-Fi sa kvôli tomu nezapína, ak to nižšie nepovolíte; čo čaká, sa "
 "odošle pri najbližšom pripojení."
 
-#: main.lua:416
+#: main.lua:458
 msgid "Turn on Wi-Fi to send my place"
 msgstr "Zapnúť Wi-Fi na odoslanie mojej pozície"
 
-#: main.lua:417
+#: main.lua:459
 msgid ""
 "For devices that switch Wi-Fi off while you read, such as PocketBook. Wi-Fi "
 "is turned on when you close a book or turn the device off with a book open, "
@@ -619,26 +718,26 @@ msgid ""
 "network, closing a book can wait up to 30 seconds (tap to skip); after that "
 "Wi-Fi is left alone for ten minutes."
 msgstr ""
-"Pre zariadenia, ktoré počas čítania vypínajú Wi-Fi, napríklad PocketBook. "
-"Wi-Fi sa zapne, keď zatvoríte knihu alebo vypnete zariadenie s otvorenou "
+"Pre zariadenia, ktoré počas čítania vypínajú Wi-Fi, napríklad PocketBook. Wi-"
+"Fi sa zapne, keď zatvoríte knihu alebo vypnete zariadenie s otvorenou "
 "knihou, a po počte strán nastavenom v časti Rozšírené, takže vaša pozícia "
 "bude pripravená, keď vezmete do ruky iné zariadenie. Spotrebuje sa viac "
-"batérie. Mimo vašej siete môže zatvorenie knihy trvať až 30 sekúnd (ťuknutím"
-" čakanie preskočíte); potom zostane Wi-Fi desať minút vypnutá."
+"batérie. Mimo vašej siete môže zatvorenie knihy trvať až 30 sekúnd (ťuknutím "
+"čakanie preskočíte); potom zostane Wi-Fi desať minút vypnutá."
 
-#: main.lua:423
+#: main.lua:465
 msgid "Include highlights and notes"
 msgstr "Vrátane zvýraznení a poznámok"
 
-#: main.lua:431
+#: main.lua:473
 msgid "Advanced"
 msgstr "Rozšírené"
 
-#: main.lua:435
+#: main.lua:477
 msgid "Disconnect this device"
 msgstr "Odpojiť toto zariadenie"
 
-#: main.lua:440
+#: main.lua:482
 msgid ""
 "Disconnect this device from CWNG? Downloaded books stay on it; covers of "
 "books you have not downloaded stay until you connect again."
@@ -646,31 +745,33 @@ msgstr ""
 "Odpojiť toto zariadenie od CWNG? Stiahnuté knihy v ňom zostanú; obálky "
 "nestiahnutých kníh zostanú, kým sa znova nepripojíte."
 
-#: main.lua:441
+#: main.lua:483
 msgid "Disconnect"
 msgstr "Odpojiť"
 
-#: main.lua:450
+#: main.lua:492
 msgid "Plugin version: %1"
 msgstr "Verzia pluginu: %1"
 
-#: main.lua:454
+#: main.lua:496
 msgid ""
 "CWNG library plugin\n"
 "Version: %1\n"
 "\n"
-"Keeps this device's library, reading position, read status and highlights in step with Calibre-Web NextGen."
+"Keeps this device's library, reading position, read status and highlights in "
+"step with Calibre-Web NextGen."
 msgstr ""
 "Plugin knižnice CWNG\n"
 "Verzia: %1\n"
 "\n"
-"Udržiava knižnicu tohto zariadenia, pozíciu čítania, stav prečítania a zvýraznenia v súlade s Calibre-Web NextGen."
+"Udržiava knižnicu tohto zariadenia, pozíciu čítania, stav prečítania a "
+"zvýraznenia v súlade s Calibre-Web NextGen."
 
-#: main.lua:466
+#: main.lua:508
 msgid "Start on the library home"
 msgstr "Spúšťať na domovskej obrazovke knižnice"
 
-#: main.lua:467
+#: main.lua:509
 msgid ""
 "Show your books by Reading, Recent, Shelves, Authors and Series instead of "
 "KOReader's file browser. The file browser is always one tap away (menu, "
@@ -680,226 +781,227 @@ msgstr ""
 "namiesto prehliadača súborov KOReadera. Prehliadač súborov je vždy na jedno "
 "ťuknutie (ponuka, Prechádzať súbory)."
 
-#: main.lua:480
+#: main.lua:522
 msgid "Set NextGen Server"
 msgstr "Nastaviť server NextGen"
 
-#: main.lua:485
+#: main.lua:527
 msgid "NextGen Server Address"
 msgstr "Adresa servera NextGen"
 
-#: main.lua:496
+#: main.lua:538
 msgid "Logout"
 msgstr "Odhlásiť sa"
 
-#: main.lua:497 main.lua:782
+#: main.lua:539 main.lua:824
 msgid "Login"
 msgstr "Prihlásiť sa"
 
-#: main.lua:514
+#: main.lua:556
 msgid "Document matching method"
 msgstr "Spôsob párovania dokumentov"
 
-#: main.lua:515
+#: main.lua:557
 msgid ""
-"Binary matches file contents. Filename matches the exact name, including its"
-" extension, without reading file contents. Use Filename for sideloaded "
-"copies whose bytes changed during conversion or metadata editing, keeping "
-"the same library or download name. Renamed files will not match; different "
-"books with identical names can match each other. Already queued updates keep"
-" the identity they were captured with."
+"Binary matches file contents. Filename matches the exact name, including its "
+"extension, without reading file contents. Use Filename for sideloaded copies "
+"whose bytes changed during conversion or metadata editing, keeping the same "
+"library or download name. Renamed files will not match; different books with "
+"identical names can match each other. Already queued updates keep the "
+"identity they were captured with."
 msgstr ""
 "Binárne porovnáva obsah súboru. Podľa názvu porovnáva presný názov vrátane "
 "prípony bez čítania obsahu súboru. Podľa názvu použite pre ručne nahraté "
-"kópie, ktorých bajty sa zmenili pri konverzii alebo úprave metadát, ale majú"
-" rovnaký názov v knižnici alebo pri stiahnutí. Premenované súbory sa "
+"kópie, ktorých bajty sa zmenili pri konverzii alebo úprave metadát, ale majú "
+"rovnaký názov v knižnici alebo pri stiahnutí. Premenované súbory sa "
 "nespárujú; rôzne knihy s rovnakým názvom sa môžu spárovať navzájom. Už "
 "zaradené aktualizácie si ponechajú identitu, s ktorou boli zachytené."
 
-#: main.lua:518
+#: main.lua:560
 msgid "Binary: match file contents"
 msgstr "Binárne: porovnať obsah súborov"
 
-#: main.lua:524
+#: main.lua:566
 msgid "Filename: match exact names"
 msgstr "Podľa názvu: porovnať presné názvy"
 
-#: main.lua:533
+#: main.lua:575
 msgid "Periodically sync every # pages (%1)"
 msgstr "Pravidelne synchronizovať každých # strán (%1)"
 
-#: main.lua:540
+#: main.lua:582
 msgid ""
 "This value determines how many page turns it takes to update book progress.\n"
 "If set to 0, updating progress based on page turns will be disabled."
 msgstr ""
-"Táto hodnota určuje, po koľkých otočeniach strany sa aktualizuje postup v knihe.\n"
+"Táto hodnota určuje, po koľkých otočeniach strany sa aktualizuje postup v "
+"knihe.\n"
 "Ak je nastavená na 0, aktualizácia postupu podľa otočených strán je vypnutá."
 
-#: main.lua:547
+#: main.lua:589
 msgid "Set"
 msgstr "Nastaviť"
 
-#: main.lua:548
+#: main.lua:590
 msgid "Number of pages before update"
 msgstr "Počet strán pred aktualizáciou"
 
-#: main.lua:560
+#: main.lua:602
 msgid "Sync behavior"
 msgstr "Správanie synchronizácie"
 
-#: main.lua:565
+#: main.lua:607
 msgid "Sync to a newer state (%1)"
 msgstr "Synchronizovať na novší stav (%1)"
 
-#: main.lua:569 main.lua:603
+#: main.lua:611 main.lua:645
 msgid "Silently"
 msgstr "Potichu"
 
-#: main.lua:599
+#: main.lua:641
 msgid "Sync to an older state (%1)"
 msgstr "Synchronizovať na starší stav (%1)"
 
-#: main.lua:635
+#: main.lua:677
 msgid "Push progress from this device now"
 msgstr "Odoslať postup z tohto zariadenia teraz"
 
-#: main.lua:644
+#: main.lua:686
 msgid "Pull progress from other devices now"
 msgstr "Načítať postup z iných zariadení teraz"
 
-#: main.lua:654
+#: main.lua:696
 msgid "Report books on this device now"
 msgstr "Nahlásiť knihy v tomto zariadení teraz"
 
-#: main.lua:664
+#: main.lua:706
 msgid "Collect books queued for this device now"
 msgstr "Prevziať knihy zaradené pre toto zariadenie teraz"
 
-#: main.lua:675
+#: main.lua:717
 msgid "Sync highlights now"
 msgstr "Synchronizovať zvýraznenia teraz"
 
-#: main.lua:691
+#: main.lua:733
 msgid " (Password Not Set)"
 msgstr " (heslo nie je nastavené)"
 
-#: main.lua:692
+#: main.lua:734
 msgid " (No Active Document)"
 msgstr " (žiadny otvorený dokument)"
 
-#: main.lua:705
+#: main.lua:747
 msgid ""
-"%1 is not a server address. Type it like books.example.com or "
-"http://192.168.1.20:8083."
+"%1 is not a server address. Type it like books.example.com or http://"
+"192.168.1.20:8083."
 msgstr ""
 "%1 nie je adresa servera. Zadajte ju napríklad ako books.example.com alebo "
 "http://192.168.1.20:8083."
 
-#: main.lua:736
+#: main.lua:778
 msgid ""
 "Automatic Progress sync was turned off for this server. CWNG sync handles "
 "your place and respects Share my place; Progress sync cannot identify this "
 "device when pulling. Manual Progress sync still pulls the shared place."
 msgstr ""
 
-#: main.lua:789
+#: main.lua:831
 msgid "Cannot login: %1"
 msgstr "Nedá sa prihlásiť: %1"
 
-#: main.lua:802
+#: main.lua:844
 msgid "Logging in. Please wait…"
 msgstr "Prihlasujem. Čakajte, prosím…"
 
-#: main.lua:834
+#: main.lua:876
 msgid "An error occurred while logging in:"
 msgstr "Pri prihlasovaní nastala chyba:"
 
-#: main.lua:839
+#: main.lua:881
 msgid "An unknown error occurred while logging in."
 msgstr "Pri prihlasovaní nastala neznáma chyba."
 
-#: main.lua:864
+#: main.lua:906
 msgid "Logged in to NextGen server."
 msgstr "Prihlásené na server NextGen."
 
-#: main.lua:868
+#: main.lua:910
 msgid "Unknown server error"
 msgstr "Neznáma chyba servera"
 
-#: main.lua:1235
+#: main.lua:1287
 msgid "Please login before reporting this device's library."
 msgstr "Pred nahlásením knižnice tohto zariadenia sa prihláste."
 
-#: main.lua:1274
+#: main.lua:1326
 msgid "Device library reported: %1 books, %2 matched."
 msgstr "Knižnica zariadenia nahlásená: kníh %1, spárovaných %2."
 
-#: main.lua:1284
+#: main.lua:1336
 msgid "Device library report failed: %1"
 msgstr "Nahlásenie knižnice zariadenia zlyhalo: %1"
 
-#: main.lua:1284 main.lua:1558 main.lua:1625 main.lua:1655
+#: main.lua:1336 main.lua:1618 main.lua:1685 main.lua:1742
 msgid "unknown error"
 msgstr "neznáma chyba"
 
-#: main.lua:1527
+#: main.lua:1587
 msgid "Choose a device library folder before collecting queued books."
 msgstr "Pred prevzatím zaradených kníh zvoľte priečinok knižnice zariadenia."
 
-#: main.lua:1558
+#: main.lua:1618
 msgid "Queued-book check failed: %1"
 msgstr "Kontrola zaradených kníh zlyhala: %1"
 
-#: main.lua:1571
-msgid "No books are queued for this device."
-msgstr "Pre toto zariadenie nie sú zaradené žiadne knihy."
-
-#: main.lua:1624
-msgid "Queued book could not be installed: %1"
-msgstr "Zaradenú knihu sa nepodarilo nainštalovať: %1"
-
-#: main.lua:1654
-msgid "Book installed, but confirmation failed: %1"
-msgstr "Kniha bola nainštalovaná, ale potvrdenie zlyhalo: %1"
-
-#: main.lua:1676
+#: main.lua:1645 main.lua:1763
 msgid "Collected %1 queued books."
 msgstr "Prevzaté zaradené knihy: %1."
 
-#: main.lua
+#: main.lua:1646
+msgid "No books are queued for this device."
+msgstr "Pre toto zariadenie nie sú zaradené žiadne knihy."
+
+#: main.lua:1684
+msgid "Queued book could not be installed: %1"
+msgstr "Zaradenú knihu sa nepodarilo nainštalovať: %1"
+
+#: main.lua:1741
+msgid "Book installed, but confirmation failed: %1"
+msgstr "Kniha bola nainštalovaná, ale potvrdenie zlyhalo: %1"
+
+#: main.lua:1755
 msgid "Collected %1 queued books so far."
 msgstr "Zatiaľ prevzaté zaradené knihy: %1."
 
-#: main.lua:1842
+#: main.lua:1930
 msgid "No supported books were found under %1."
 msgstr "V %1 sa nenašli žiadne podporované knihy."
 
-#: main.lua:1843
+#: main.lua:1931
 msgid "No books were found in the current library view."
 msgstr "V aktuálnom zobrazení knižnice sa nenašli žiadne knihy."
 
-#: main.lua:1874
+#: main.lua:1962
 msgid ""
-"Library sync finished. Remote progress: %1, changed: %2, no remote progress:"
-" %3, failed: %4."
+"Library sync finished. Remote progress: %1, changed: %2, no remote progress: "
+"%3, failed: %4."
 msgstr ""
 "Synchronizácia knižnice dokončená. Vzdialený postup: %1, zmenené: %2, bez "
 "vzdialeného postupu: %3, zlyhané: %4."
 
-#: main.lua:2041 main.lua:2160
+#: main.lua:2129 main.lua:2248
 msgid "Unable to compute document checksum for this book."
 msgstr "Pre túto knihu sa nepodarilo vypočítať kontrolný súčet dokumentu."
 
-#: main.lua:2072 main.lua:2421
+#: main.lua:2160 main.lua:2509
 msgid "Progress has been pushed."
 msgstr "Postup bol odoslaný."
 
-#: main.lua:2124
+#: main.lua:2212
 msgid "No book is currently open. Pull progress for all books under %1?"
 msgstr "Nie je otvorená žiadna kniha. Načítať postup pre všetky knihy v %1?"
 
-#: main.lua:2125
+#: main.lua:2213
 msgid ""
 "No book is currently open. Pull progress for all books in the current "
 "library view?"
@@ -907,74 +1009,73 @@ msgstr ""
 "Nie je otvorená žiadna kniha. Načítať postup pre všetky knihy v aktuálnom "
 "zobrazení knižnice?"
 
-#: main.lua:2213
+#: main.lua:2301
 msgid "No progress found for this document."
 msgstr "Pre tento dokument sa nenašiel žiadny postup."
 
-#: main.lua:2243
+#: main.lua:2331
 msgid "The progress has already been synchronized."
 msgstr "Postup už bol synchronizovaný."
 
-#: main.lua:2258
+#: main.lua:2346
 msgid ""
-"The latest position on the server, %1%, was saved from this device. Go to "
-"it?"
+"The latest position on the server, %1%, was saved from this device. Go to it?"
 msgstr ""
 "Najnovšia pozícia na serveri, %1 %, bola uložená z tohto zariadenia. Prejsť "
 "na ňu?"
 
-#: main.lua:2300
+#: main.lua:2388
 msgid "Sync to latest location %1% from device '%2'?"
 msgstr "Synchronizovať na najnovšiu pozíciu %1 % zo zariadenia „%2“?"
 
-#: main.lua:2316
+#: main.lua:2404
 msgid "Sync to previous location %1% from device '%2'?"
 msgstr "Synchronizovať na predchádzajúcu pozíciu %1 % zo zariadenia „%2“?"
 
-#: main.lua:2420
+#: main.lua:2508
 msgid "Your place was not pushed: another device has just sent a newer one."
 msgstr ""
 
-#: main.lua:2529
+#: main.lua:2617
 msgid "Highlight sync is off."
 msgstr "Synchronizácia zvýraznení je vypnutá."
 
-#: main.lua:2551
+#: main.lua:2639
 msgid "Highlight sync is unavailable for this document."
 msgstr "Synchronizácia zvýraznení nie je pre tento dokument dostupná."
 
-#: main.lua:2652
+#: main.lua:2740
 msgid "Highlights synced: %1 to device, %2 to server."
 msgstr "Zvýraznenia synchronizované: %1 do zariadenia, %2 na server."
 
-#: main.lua:2664
+#: main.lua:2752
 msgid "Highlights synced: %1 to device. Server push failed: %2"
 msgstr ""
 "Zvýraznenia synchronizované: %1 do zariadenia. Odoslanie na server zlyhalo: "
 "%2"
 
-#: main.lua:2665
+#: main.lua:2753
 msgid "Highlights synced: %1 to device. Server push failed."
 msgstr ""
 "Zvýraznenia synchronizované: %1 do zariadenia. Odoslanie na server zlyhalo."
 
-#: main.lua:2673
+#: main.lua:2761
 msgid "Highlights synced: %1 to device."
 msgstr "Zvýraznenia synchronizované: %1 do zariadenia."
 
 #~ msgid ""
-#~ "The address you open CWNG at in a browser, for example books.example.com or "
-#~ "192.168.1.20:8083."
+#~ "The address you open CWNG at in a browser, for example books.example.com "
+#~ "or 192.168.1.20:8083."
 #~ msgstr ""
-#~ "Adresa, na ktorej otvárate CWNG v prehliadači, napríklad books.example.com "
-#~ "alebo 192.168.1.20:8083."
+#~ "Adresa, na ktorej otvárate CWNG v prehliadači, napríklad "
+#~ "books.example.com alebo 192.168.1.20:8083."
 
 #~ msgid ""
-#~ "Your position, read status and highlights are sent when you close a book or "
-#~ "the device sleeps, and brought in whenever the device is online. Wi-Fi is "
-#~ "never turned on for this; anything waiting goes the next time it is."
+#~ "Your position, read status and highlights are sent when you close a book "
+#~ "or the device sleeps, and brought in whenever the device is online. Wi-Fi "
+#~ "is never turned on for this; anything waiting goes the next time it is."
 #~ msgstr ""
-#~ "Vaša pozícia, stav prečítania a zvýraznenia sa odošlú, keď zatvoríte knihu "
-#~ "alebo zariadenie prejde do spánku, a načítajú sa vždy, keď je zariadenie "
-#~ "online. Wi-Fi sa kvôli tomu nikdy nezapína; čo čaká, sa odošle pri "
-#~ "najbližšom pripojení."
+#~ "Vaša pozícia, stav prečítania a zvýraznenia sa odošlú, keď zatvoríte "
+#~ "knihu alebo zariadenie prejde do spánku, a načítajú sa vždy, keď je "
+#~ "zariadenie online. Wi-Fi sa kvôli tomu nikdy nezapína; čo čaká, sa odošle "
+#~ "pri najbližšom pripojení."

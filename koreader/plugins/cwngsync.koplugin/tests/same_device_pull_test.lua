@@ -137,6 +137,9 @@ local function pull(opts)
         getDocumentDigest = function() return "digest" end,
         getLastPercent = function() return opts.local_percent end,
         getLastProgress = function() return opts.local_progress end,
+        placeAnswered = function() end,
+        openBookHasOwnPlace = function() return not opts.first_page end,
+        startedAt = function(_, _, progress) return progress == opts.started_at end,
         syncToProgress = function(_, remote) seen.synced_to = remote end,
     }, { __index = CWNGSync })
     if opts.sync_now then
@@ -157,7 +160,7 @@ end
 -- The report, exactly: history wiped, manual pull.
 local function testManualPullAfterWipeRestoresOwnPosition()
     local seen = pull({
-        interactive = true, local_percent = 0, local_progress = "/body/DocFragment[1].0",
+        interactive = true, local_percent = 0.0033, first_page = true, local_progress = "/body/DocFragment[1].0",
         remote = ownPush(0.4, "/body/DocFragment[9].0"),
     })
     assert(seen.synced_to, "a manual pull after a wipe must move to the server's position; got: "
@@ -193,7 +196,7 @@ end
 -- normal forward-sync strategy (a prompt here) instead of being dropped.
 local function testAutomaticPullAfterWipeOffersOwnPosition()
     local seen = pull({
-        interactive = false, local_percent = 0, local_progress = "/body/DocFragment[1].0",
+        interactive = false, local_percent = 0.0033, first_page = true, local_progress = "/body/DocFragment[1].0",
         remote = ownPush(0.4, "/body/DocFragment[9].0"),
     })
     assertEqual(seen.confirms, 1, "asks before moving, per the forward-sync setting")
@@ -224,14 +227,25 @@ local function testOtherDeviceStillApplies()
     assert(seen.synced_to, "another device's position applies on a manual pull")
 end
 
+-- The place a new copy was just started at (#2501) is not offered again,
+-- though other fonts can make its percentage differ a little.
+local function testNoQuestionAboutThePlaceANewCopyWasGiven()
+    local body = ownPush(0.4, "/body/DocFragment[9].0")
+    body.device_id = "phone-id"
+    local opts = { interactive = false, local_percent = 0.39, local_progress = "/body/DocFragment[9].1",
+        remote = body, started_at = "/body/DocFragment[9].0" }
+    assertEqual(pull(opts).confirms, 0, "already there")
+    opts.started_at = nil
+    assertEqual(pull(opts).confirms, 1, "any other place is offered")
+end
+
 local function testPolicy()
     local own = ownPush(0.4, "x")
     local ignore = SyncLogic.shouldIgnoreOwnRemoteProgress
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, 0.6), true, "own push, local reading: ignore")
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, 0), false, "own push, no local position: use it")
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, nil), false, "own push, no sidecar at all: use it")
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, true, 0.6), false, "explicit pull: never ignored")
-    assertEqual(ignore(own, "Other", THIS_ID, false, 0.6), false, "another device is never ignored")
+    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, true), true, "own push, local reading: ignore")
+    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, false), false, "own push, not read here: use it")
+    assertEqual(ignore(own, THIS_MODEL, THIS_ID, true, true), false, "explicit pull: never ignored")
+    assertEqual(ignore(own, "Other", THIS_ID, false, true), false, "another device is never ignored")
 end
 
 -- #324: opening the book pulls too, so "Sync now" a few seconds later found
@@ -270,6 +284,7 @@ testManualPullAtSamePositionIsAlreadySynced()
 testAutomaticPullAfterWipeOffersOwnPosition()
 testAutomaticPullKeepsUnpushedLocalReading()
 testOtherDeviceStillApplies()
+testNoQuestionAboutThePlaceANewCopyWasGiven()
 testPolicy()
 
 print("same_device_pull tests passed")

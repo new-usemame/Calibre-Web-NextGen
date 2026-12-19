@@ -240,8 +240,11 @@ def _load_editbooks_module(delete_key_calls):
 
     _install_stub("cps.services.calibre_db_lock", {"metadata_db_write_lock": _noop_lock})
     _install_stub("cps.services.parallel")
+    _install_stub("cps.services.hardcover_exclusions")
+    _install_stub("cps.services.page_counts")
     _install_stub("cps.services.kepub_package_normalizer", {"normalize_kepub_package": lambda *a, **k: None})
     _install_stub("cps.services.pubdate_parse", {"parse_partial_pubdate": lambda value: value})
+    _install_stub("cps.services.value_map", {"map_incoming": lambda field, values, *_: list(values)})
     _install_stub("cps.config_sql", {"uploads_enabled": lambda: True})
     _install_stub("cps.sqlite_utils", {"network_share_mode_enabled": lambda: False})
     _install_stub("cps.tasks")

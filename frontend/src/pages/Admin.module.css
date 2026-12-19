@@ -198,6 +198,7 @@
   user-select: none;
   transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
+.modeOptions ~ .modeOption { margin-top: var(--sp-2); }
 .modeOption:hover { border-color: var(--border-strong); }
 .modeOption:has(input:checked) {
   border-color: var(--accent);
@@ -226,18 +227,16 @@
   margin: var(--sp-2) 0 0;
 }
 .modeWarning svg { flex: none; margin-top: 2px; }
-.libraryAddForm {
-  display: flex;
-  align-items: end;
-  gap: var(--sp-2);
-  margin-top: var(--sp-3);
-}
-.libraryAddForm .field { max-width: 10rem; }
 .fieldError { color: var(--danger); font-size: var(--fs-sm); }
-.fieldOk { color: var(--success); font-size: var(--fs-sm); }
-
-@media (max-width: 520px) {
-  .libraryAddForm { align-items: stretch; flex-direction: column; }
+.libraryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  margin-top: var(--sp-2);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 
 .cardHead {

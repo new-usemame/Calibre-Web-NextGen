@@ -40,7 +40,7 @@ from .services.ereader_send import (
     ereader_addresses, other_users_with_ereader, record_email_activity,
     send_includes_own_address,
 )
-from .email_change import change_own_email, send_confirmation
+from .email_change import address_to_confirm, apply_code, change_own_email, send_code
 from .services import app_passwords, ereader_scope, reading_position, discover_source as discover_source_service
 from .services.read_status import stop_reading as stop_reading_status
 from .search import render_search_results, render_adv_search_results
@@ -50,7 +50,7 @@ from .helper import check_valid_domain, check_email, check_username, \
     send_registration_mail, check_send_to_ereader, check_read_formats, tags_filters, reset_password, valid_email, \
     edit_book_read_status, valid_password, get_kosync_progress_display, get_sendable_book, set_inline_filename
 from .pagination import Pagination
-from .sort_orders import BOOK_SORT_ORDERS, DEFAULT_SORT, book_sort_order, viewer_id
+from .sort_orders import BOOK_SORT_ORDERS, DEFAULT_SORT, SERIES_NAME_SORTS, book_sort_order, viewer_id
 from .unicode_collation import locale_sort_key, locale_initial, unicode_sort_key
 from .cw_babel import get_collation_locale
 from .custom_column_sort import (
@@ -750,9 +750,14 @@ def _sort_join(order):
     return order[2] if order and len(order) > 2 else ()
 
 
+def _is_whole_order(order):
+    """True for a sort that only works with all of its terms, in its own order."""
+    return bool(_sort_join(order)) or order[1] in ('ratingdesc', 'ratingasc', *SERIES_NAME_SORTS)
+
+
 def _category_order(order, *secondary):
     """Keep category grouping for built-ins, but never truncate custom order."""
-    return list(order[0]) if _sort_join(order) or order[1] in ('ratingdesc', 'ratingasc') else [order[0][0], *secondary]
+    return list(order[0]) if _is_whole_order(order) else [order[0][0], *secondary]
 
 
 def _sortable_custom_columns():
@@ -1119,7 +1124,7 @@ def render_publisher_books(page, book_id, order):
         entries, random, pagination = calibre_db.fill_indexpage(page, 0,
                                                                 db.Books,
                                                                 db.Publishers.name == None,
-                                                                list(order[0]) if _sort_join(order) else [db.Series.name, order[0][0], db.Books.series_index],
+                                                                list(order[0]) if _is_whole_order(order) else [db.Series.name, order[0][0], db.Books.series_index],
                                                                 True, config.config_read_column,
                                                                 db.books_publishers_link,
                                                                 db.Books.id == db.books_publishers_link.c.book,
@@ -1136,7 +1141,7 @@ def render_publisher_books(page, book_id, order):
                                                                     db.Books,
                                                                     db.Books.publishers.any(
                                                                         db.Publishers.id == book_id),
-                                                                    list(order[0]) if _sort_join(order) else [db.Series.name, order[0][0],
+                                                                    list(order[0]) if _is_whole_order(order) else [db.Series.name, order[0][0],
                                                                                                                db.Books.series_index],
                                                                     True, config.config_read_column,
                                                                     db.books_series_link,
@@ -1867,6 +1872,7 @@ def index(page):
     if spa.classic_index_redirects_to_spa():
         return redirect(spa.spa_shell_url())
 
+    user_library.add_new_books()
     if current_user.is_authenticated and current_user.role_admin():
         arch_warning = helper.check_architecture()
         if arch_warning:
@@ -3793,7 +3799,11 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
         new_email = valid_email(to_save.get("email", current_user.email))
         if not new_email:
             raise Exception(_("Email can't be empty and has to be a valid Email"))
-        email_to_confirm = change_own_email(current_user, new_email)
+        if to_save.get("email_code", "").strip():
+            apply_code(current_user, to_save["email_code"])
+            email_to_confirm = None
+        else:
+            email_to_confirm = change_own_email(current_user, new_email)
         if current_user.role_admin():
             if to_save.get("name", current_user.name) != current_user.name:
                 # Query username, if not existing, change
@@ -4058,6 +4068,7 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
                                      kobo_support=kobo_support,
                                      hardcover_support=hardcover_support,
                                      registered_oauth=local_oauth_check,
+                                     email_to_confirm=address_to_confirm(current_user),
                                      oauth_status=oauth_status)
 
     val = 0
@@ -4079,11 +4090,13 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
             seed_rows_prepared=library_seed_prepared,
             commit=False,
         )
+        if "library_auto_add_present" in to_save and current_user.role_browse_global():
+            user_library.set_auto_add(current_user, "library_auto_add" in to_save)
         ub.session.commit()
         # One message only: the theme draws several on top of each other.
         if email_to_confirm:
-            send_confirmation(current_user, email_to_confirm)
-            flash(_("We sent a link to %(email)s. Your email address changes when you open it.",
+            send_code(current_user, email_to_confirm)
+            flash(_("We sent a code to %(email)s. Enter it here to change your email address.",
                     email=email_to_confirm), category="success")
         else:
             flash(_("Success! Profile Updated"), category="success")
@@ -4209,6 +4222,7 @@ def profile():
                                  title=_(f"{current_user.name.capitalize()}'s Profile", name=current_user.name),
                                  page="me",
                                  registered_oauth=local_oauth_check,
+                                 email_to_confirm=address_to_confirm(current_user),
                                  oauth_status=oauth_status,
                                  pending_app_password=flask_session.get("pending_app_password"),
                                  app_passwords=ub.session.query(ub.UserAppPassword).filter(

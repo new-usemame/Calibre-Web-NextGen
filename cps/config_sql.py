@@ -83,6 +83,7 @@ class _Settings(_Base):
     config_random_books = Column(Integer, default=4)
     config_authors_max = Column(Integer, default=0)
     config_read_column = Column(Integer, default=0)
+    config_page_count_column = Column(Integer, default=0)
     config_title_regex = Column(String,
                                 default=r'^(A|The|An|Der|Die|Das|Den|Ein|Eine'
                                         r'|Einen|Dem|Des|Einem|Eines|Le|La|Les|L\'|Un|Une)\s+')
@@ -142,6 +143,12 @@ class _Settings(_Base):
         Boolean, nullable=False, default=False, server_default=text("0"),
     )
     config_kindle_usb_enabled = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # Tag each web upload "user/<name>" so a shared library shows who added it (#3028).
+    config_upload_user_tag = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # Tags every new web upload gets, separated by commas, e.g. "To review" (#3104).
+    config_upload_tags = Column(String(1024), default="")
+    # Links in everyone's sidebar, one "Name | address" per line (#1785).
+    config_sidebar_links = Column(String, default="")
     config_default_role = Column(SmallInteger, default=0)
     config_default_show = Column(SmallInteger, default=constants.ADMIN_USER_SIDEBAR)
     config_default_language = Column(String(3), default="all")

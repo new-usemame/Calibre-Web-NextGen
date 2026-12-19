@@ -19,7 +19,7 @@ from flask_babel import lazy_gettext as N_
 from sqlalchemy.sql.expression import func, text, or_, and_, true, false
 from sqlalchemy.exc import InvalidRequestError, OperationalError, SQLAlchemyError
 
-from . import logger, config, db, calibre_db, ub, isoLanguages, constants, magic_shelf, hierarchy, tag_hierarchy
+from . import logger, config, db, calibre_db, ub, isoLanguages, constants, magic_shelf, hierarchy, tag_hierarchy, user_library
 from .custom_column_visibility import retryable_column_reads, browsable_columns, is_cc_visible
 from .usermanagement import requires_basic_auth_if_no_ano, auth
 from .helper import get_download_link, get_book_cover, hot_books_page, read_statuses_for_books, \
@@ -583,6 +583,7 @@ def track_opds_access():
 @opds.route("/opds")
 @requires_basic_auth_if_no_ano
 def feed_index():
+    user_library.add_new_books()
     entries = get_opds_root_entries(auth.current_user(), g.allow_anonymous)
     entries.extend(get_opds_hierarchy_root_entries(auth.current_user()))
     return render_xml_template('index.xml', entries=entries)

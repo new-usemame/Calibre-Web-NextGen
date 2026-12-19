@@ -415,6 +415,63 @@ def create_epub_with_metadata(output_path: Path) -> None:
     print(f"  ✓ Created ({size:,} bytes)")
 
 
+def create_footnotes_epub(output_path: Path) -> None:
+    """
+    Build an EPUB 3 shaped like a converted novel: files in a subfolder (one
+    with a space in its name), chapters several pages long, and notes that are
+    pages away from their markers, in the same file and in another one.
+    """
+    print(f"Creating long-chapter footnotes EPUB: {output_path.name}")
+    filler = '<p>' + 'Filler words that push the rest of this chapter onto later pages. ' * 12 + '</p>'
+
+    def page(body):
+        return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n'
+                '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">'
+                f'<head><title>Footnotes</title></head><body>{body}</body></html>')
+
+    with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED) as epub:
+        epub.writestr('mimetype', 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
+        epub.writestr('META-INF/container.xml', '''<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>''')
+        epub.writestr('OEBPS/content.opf', '''<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">test-footnotes-long-001</dc:identifier>
+    <dc:title>Long Footnotes Sample</dc:title>
+    <dc:language>en</dc:language>
+    <meta property="dcterms:modified">2025-01-01T00:00:00Z</meta>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="ch1" href="text/ch%201.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch2" href="text/ch2.xhtml" media-type="application/xhtml+xml"/>
+    <item id="notes" href="text/notes.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine><itemref idref="ch1"/><itemref idref="ch2"/><itemref idref="notes"/></spine>
+</package>''')
+        epub.writestr('OEBPS/nav.xhtml', page(
+            '<nav epub:type="toc"><ol><li><a href="text/ch%201.xhtml">One</a></li>'
+            '<li><a href="text/ch2.xhtml">Two</a></li><li><a href="text/notes.xhtml">Notes</a></li></ol></nav>'))
+        epub.writestr('OEBPS/text/ch 1.xhtml', page('<h1 id="top-1">FOOTNOTES-ONE</h1>' + filler * 8))
+        epub.writestr('OEBPS/text/ch2.xhtml', page(
+            '<h1>FOOTNOTES-TWO</h1>'
+            '<p>Same file<a id="r-same" epub:type="noteref" href="#fn-same">1</a></p>'
+            '<p>Other file<a id="r-other" epub:type="noteref" href="notes.xhtml#fn-other">2</a></p>'
+            '<p><a id="l-space" href="ch%201.xhtml">Chapter one</a></p>'
+            '<p><a id="l-web" href="https://example.org/cwng-external">Web page</a></p>'
+            '<p><a id="l-script" href="javascript:window.parent.LINK_SCRIPT_RAN=true">Script</a></p>'
+            + filler * 8 +
+            '<aside epub:type="footnote" id="fn-same"><p><a id="b-same" href="#r-same">Back</a> NOTE-SAME</p></aside>'
+            + filler * 3))
+        epub.writestr('OEBPS/text/notes.xhtml', page(
+            '<h1>FOOTNOTES-NOTES</h1>' + filler * 8 +
+            '<p id="fn-other"><a id="b-other" href="ch2.xhtml#r-other">Back</a> NOTE-OTHER</p>' + filler * 3))
+
+
 def create_noteref_epub(output_path: Path) -> None:
     """
     Build an EPUB 3 whose links exercise every in-book link class a reader has
@@ -724,6 +781,11 @@ def main():
         # 11. In-book links: noteref markers, cross-document and external links
         path = output_dir / "test_noteref_links.epub"
         create_noteref_epub(path)
+        files_created.append(path)
+
+        # 11b. Notes pages away from their markers, files in a subfolder (#2607)
+        path = output_dir / "test_long_footnotes.epub"
+        create_footnotes_epub(path)
         files_created.append(path)
 
         # 12. Multi-level table of contents, EPUB 3 nav and EPUB 2 NCX (#2253)

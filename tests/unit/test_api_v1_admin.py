@@ -538,3 +538,30 @@ def test_admin_can_choose_how_the_library_sorts_names():
         assert cfg.config_ignore_file_sort is True
         with _ctx("/api/v1/admin/config", body={"config_author_sort_as_written": "false"}):
             assert inspect.unwrap(mod.admin_update_config)()[1] == 400
+
+
+@pytest.mark.unit
+def test_a_bad_sidebar_link_leaves_every_setting_alone():
+    from cps.api import admin as mod
+
+    cfg = _ui_config()
+    cfg.config_sidebar_links = ""
+    with patch.object(mod, "current_user", _admin()), \
+         patch.object(mod, "config", cfg), \
+         patch.object(mod, "locale_options", return_value=[]), \
+         patch.object(mod, "book_language_options", return_value=[]):
+        good = [{"name": "Shelfmark", "url": "https://shelfmark.example.com"}]
+        with _ctx("/api/v1/admin/config", body={"sidebar_links": good}):
+            assert inspect.unwrap(mod.admin_update_config)().get_json()["sidebar_links"] == good
+        title = cfg.config_calibre_web_title
+        with _ctx("/api/v1/admin/config", body={
+                "config_calibre_web_title": "Changed", "config_kindle_usb_enabled": True,
+                "sidebar_links": [{"name": "x", "url": "javascript:alert(1)"}]}):
+            response, status = inspect.unwrap(mod.admin_update_config)()
+        assert status == 400
+        assert response.get_json()["error"]["code"] == "invalid_sidebar_links"
+        assert cfg.config_calibre_web_title == title
+        assert getattr(cfg, "config_kindle_usb_enabled", False) is not True
+        # A save that doesn't mention the links keeps them.
+        with _ctx("/api/v1/admin/config", body={"config_calibre_web_title": "Changed"}):
+            assert inspect.unwrap(mod.admin_update_config)().get_json()["sidebar_links"] == good

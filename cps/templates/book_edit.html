@@ -331,20 +331,20 @@
         {% endfor %}
       {% endif %}
 
-      {% if config.config_kobo_sync and (config.hardcover_sync_enabled() or config.config_hardcover_annotations_sync) %}
+      {% if hardcover_exclusions %}
       <div class="form-group">
         <label>{{_('Hardcover Sync Blacklist')}}</label>
-        {% if config.config_hardcover_annotations_sync %}
+        {% if 'annotations' in hardcover_exclusions %}
         <div class="checkbox">
           <label>
-            <input name="blacklist_annotations" type="checkbox" {% if hardcover_blacklist and hardcover_blacklist.blacklist_annotations %}checked{% endif %}> {{_('Blacklist annotations from syncing to Hardcover')}}
+            <input name="blacklist_annotations" type="checkbox" {% if hardcover_exclusions['annotations'] %}checked{% endif %}> {{_('Blacklist annotations from syncing to Hardcover')}}
           </label>
         </div>
         {% endif %}
-        {% if config.hardcover_sync_enabled() %}
+        {% if 'reading_progress' in hardcover_exclusions %}
         <div class="checkbox">
           <label>
-            <input name="blacklist_reading_progress" type="checkbox" {% if hardcover_blacklist and hardcover_blacklist.blacklist_reading_progress %}checked{% endif %}> {{_('Blacklist reading progress from syncing to Hardcover')}}
+            <input name="blacklist_reading_progress" type="checkbox" {% if hardcover_exclusions['reading_progress'] %}checked{% endif %}> {{_('Blacklist reading progress from syncing to Hardcover')}}
           </label>
         </div>
         {% endif %}
@@ -402,6 +402,10 @@
             <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
             {{_('API Keys')}}
           </button>
+          <button type="button" class="btn btn-default btn-xs" id="meta-log-toggle" aria-expanded="false" aria-controls="meta-log-panel" style="display:none;">
+            <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span>
+            {{_('Search log')}}
+          </button>
         </div>
         <div id="meta-keys-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-keys-toggle">
           <div class="panel-body">
@@ -409,6 +413,13 @@
               {{_('Some metadata sources need an API key. Adding a key here improves cover quality and unblocks rate-limited services. Keys are stored once for the whole instance — admins only.')}}
             </p>
             <div id="meta-keys-list">{{_("Loading...")}}</div>
+          </div>
+        </div>
+
+        <div id="meta-log-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-log-toggle">
+          <div class="panel-body">
+            <p class="text-muted" id="meta-log-hint" data-text="{{_('These lines are marked [search {id}] in the server log.')}}"></p>
+            <pre id="meta-log-lines" tabindex="0" aria-labelledby="meta-log-toggle" style="max-height:260px; overflow:auto; margin:0; font-size:85%; white-space:pre-wrap; overflow-wrap:anywhere;"></pre>
           </div>
         </div>
 
@@ -468,6 +479,10 @@
       <% if (book.publishedDate) { %>
         <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pubDate" checked>Published Date:</dt>
         <dd class="meta_publishedDate"><%- book.publishedDate %></dd>
+      <% } %>
+      <% if (book.page_count) { %>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pageCount" data-field="{{ page_count_column or '' }}" checked>{{_('Page count')}}:</dt>
+        <dd class="meta_page_count"><%- book.page_count %></dd>
       <% } %>
       <% if (book.series) { %>
         <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="series" checked>Series:</dt>

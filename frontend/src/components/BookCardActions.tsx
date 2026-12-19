@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'wouter';
-import { BookOpen, Check, MoreHorizontal, Pencil, Star, TabletSmartphone, X } from 'lucide-react';
+import { BookCopy, BookOpen, Check, MoreHorizontal, Pencil, Star, TabletSmartphone, X } from 'lucide-react';
 import type { Book, DeliveryDevice } from '../lib/api';
 import {
   useActiveDeliveryDevices, useMe, useSendBooksToDevice, useToggleFavorite, useToggleRead,
@@ -9,6 +9,7 @@ import {
 import { devicesByLastUse, rememberDevice, sendFailureReason, sendSummary } from '../lib/deviceSend';
 import { useT } from '../lib/i18n';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
+import { useShelfDrag } from './ShelfDrag';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import styles from './BookCardActions.module.css';
 
@@ -38,6 +39,7 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
   // The reader used last, and at most two others: this is the quick way. The
   // book page lists them all.
   const devices = devicesByLastUse(useActiveDeliveryDevices(canSend).data?.devices ?? []).slice(0, 3);
+  const shelf = useShelfDrag();
   const busy = favorite.isPending || read.isPending || send.isPending;
   useFocusTrap(panel, { onClose });
   useEffect(() => () => {
@@ -125,6 +127,10 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
             <Check size={18} aria-hidden="true" focusable={false} />
             {book.read ? t('Mark as unread') : t('Mark as read')}
           </button>
+          {shelf?.available && <button type="button" className={styles.action} disabled={busy || shelf.busy}
+            onClick={() => { onClose(); shelf.pick(book, true); }}>
+            <BookCopy size={18} aria-hidden="true" focusable={false} /> {t('Add to shelf')}
+          </button>}
           {devices.map((device) => (
             <button key={device.public_id} type="button" className={styles.action} disabled={busy}
               onClick={() => void sendTo(device)}>

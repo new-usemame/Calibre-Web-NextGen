@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import {
   Library, Globe, BookCopy, BookPlus, Tag,
   Info, ListChecks, Table2, Wand2, Files, SlidersHorizontal, Check, RotateCcw, X, Pin, PinOff, ChevronDown, Plus,
-  Unplug,
+  Unplug, ExternalLink,
 } from 'lucide-react';
 import { useShelves, useMe, useMagicShelves, useUpdateSidebar } from '../lib/queries';
 import { useT } from '../lib/i18n';
@@ -496,6 +496,21 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                 </li>
               )}
             </ul>
+
+            {/* Links the administrator added, e.g. to Shelfmark (#1785). */}
+            {!!me?.sidebar_links?.length && (
+              <ul className={styles.list} role="list" data-testid="sidebar-links">
+                {me.sidebar_links.map(({ name, url }, index) => (
+                  <li key={`${index}-${url}`}>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className={styles.item}
+                      title={name} aria-label={t('{name} (opens in a new tab)', { name })} onClick={onNavigate}>
+                      <ExternalLink size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                      <span>{name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {/* Low-frequency info pages, last. */}
             <ul className={styles.list} role="list">

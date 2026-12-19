@@ -331,6 +331,15 @@ msgstr ""
 "caractères maximum."
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+"Les liens de la barre latérale n’ont pas été enregistrés. Écrivez chacun "
+"sous la forme d’un nom, d’un | et d’une adresse qui commence par http://, "
+"https:// ou /."
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr "Option de police de corps par défaut invalide"
 
@@ -341,6 +350,10 @@ msgstr "Option de police d’affichage par défaut invalide"
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "Colonne « Lu » non valide"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr "Colonne du nombre de pages non valide"
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1860,6 +1873,10 @@ msgstr ""
 msgid "'%(langname)s' is not a valid language"
 msgstr "'%(langname)s' n’est pas une langue valide"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr "Les réglages Hardcover n'ont pas pu être enregistrés"
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr ""
@@ -2008,16 +2025,15 @@ msgstr "Bonjour %(name)s !"
 
 #: cps/email_change.py
 msgid ""
-"Open this link to use this email address for your Calibre-Web NextGen "
-"account:"
+"To use this email address for your Calibre-Web NextGen account, enter this "
+"code on your account page:"
 msgstr ""
-"Ouvrez ce lien pour utiliser cette adresse e-mail avec votre compte Calibre-"
-"Web NextGen :"
+"Pour utiliser cette adresse e-mail avec votre compte Calibre-Web NextGen, "
+"saisissez ce code sur la page de votre compte :"
 
 #: cps/email_change.py
-msgid "The link works for 24 hours, in a browser where you are signed in."
-msgstr ""
-"Le lien est valable 24 heures, dans un navigateur où vous êtes connecté."
+msgid "The code works for one hour."
+msgstr "Le code est valable une heure."
 
 #: cps/email_change.py
 msgid "If you didn't ask for this, you can ignore this email."
@@ -2032,29 +2048,21 @@ msgstr "Confirmez votre nouvelle adresse e-mail"
 msgid "Email address confirmation for user: %(name)s"
 msgstr "Confirmation de l'adresse e-mail de l'utilisateur : %(name)s"
 
-#: cps/email_change.py cps/spa_strings.py
-msgid "Your new email address is confirmed."
-msgstr "Votre nouvelle adresse e-mail est confirmée."
-
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link no longer works. Save the new address again to get "
-"another."
+#: cps/email_change.py
+msgid "This code no longer works. Save the new address again to get another."
 msgstr ""
-"Ce lien de confirmation ne fonctionne plus. Enregistrez à nouveau la "
-"nouvelle adresse pour en recevoir un autre."
+"Ce code ne fonctionne plus. Enregistrez à nouveau la nouvelle adresse pour "
+"en recevoir un autre."
 
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link belongs to another account. Sign in to that account "
-"and open it again."
+#: cps/email_change.py
+msgid "Too many wrong codes. Save the new address again to get another."
 msgstr ""
-"Ce lien de confirmation appartient à un autre compte. Connectez-vous à ce "
-"compte et ouvrez-le à nouveau."
+"Trop de codes erronés. Enregistrez à nouveau la nouvelle adresse pour en "
+"recevoir un autre."
 
-#: cps/email_change.py cps/helper.py
-msgid "Found an existing account for this Email address"
-msgstr "Un compte existe déjà pour cette adresse e-mail"
+#: cps/email_change.py
+msgid "That code isn't right. Check the email and try again."
+msgstr "Ce code n'est pas correct. Vérifiez l'e-mail et réessayez."
 
 #: cps/gdrive.py
 msgid ""
@@ -2198,6 +2206,10 @@ msgstr ""
 #, python-format
 msgid "Book path %(path)s not found on Google Drive"
 msgstr "Le chemin du livre %(path)s n'a pas été trouvé dans Google Drive"
+
+#: cps/helper.py
+msgid "Found an existing account for this Email address"
+msgstr "Un compte existe déjà pour cette adresse e-mail"
 
 #: cps/helper.py
 msgid "This username is already taken"
@@ -3154,6 +3166,13 @@ msgstr ""
 "terminer. Forcer une nouvelle synchronisation complète en cours de route "
 "repart du début."
 
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+"Ajoutées aux nouveaux livres téléversés depuis le navigateur. Séparez-les "
+"par des virgules."
+
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Autoriser les livres MOBI 6 sans DRM en téléchargement direct"
@@ -3203,6 +3222,30 @@ msgid "Sort authors by name as written"
 msgstr "Classer les auteurs selon leur nom tel qu’il est écrit"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Search log"
+msgstr "Journal de la recherche"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr "Étiquettes des livres téléversés"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr "Enregistrer le nombre de pages récupéré dans"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+"La récupération des métadonnées remplit alors cette colonne. Seules les "
+"colonnes personnalisées à nombres entiers sont proposées."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr "Nombre de pages"
+
+#: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "The author and ISBN of this book are used too. Change the text to search "
 "only for what you type."
@@ -3213,6 +3256,12 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
 msgstr "Le pack n’a pas pu être créé. Réessayez, ou consultez les journaux."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+#, python-brace-format
+msgid "These lines are marked [search {id}] in the server log."
+msgstr ""
+"Ces lignes portent la mention [search {id}] dans le journal du serveur."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
@@ -3244,6 +3293,12 @@ msgid ""
 msgstr ""
 "{succeeded} livre(s) supprimé(s) définitivement de la bibliothèque globale "
 "pour tous les utilisateurs ; {failed} échec(s)."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
+"{succeeded} livre(s) ajouté(s) à votre bibliothèque ; {failed} échec(s)."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3350,6 +3405,14 @@ msgstr "TLS"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "SSL"
 msgstr "SSL"
+
+#: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr "Série A–Z"
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr "Série Z–A"
 
 #: cps/spa_strings.py
 msgid "Series order"
@@ -3471,15 +3534,6 @@ msgstr ""
 msgid "Adding…"
 msgstr "Ajout…"
 
-#: cps/spa_strings.py
-msgid "Add book to this library"
-msgstr "Ajouter un livre à cette bibliothèque"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Added book {book} to {name}."
-msgstr "Livre {book} ajouté à la bibliothèque de {name}."
-
 #: cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -3544,6 +3598,108 @@ msgstr ""
 "bibliothèque globale."
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr "Ajouter à la bibliothèque d’un utilisateur"
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr "Ajouter à cette bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr ""
+"Livres que ce compte peut avoir mais n’a pas. Sélectionnez ceux à ajouter."
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr "Dans cette bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr "Retirer de cette bibliothèque"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Remove {n} selected book(s) from {name}'s library? They also leave {name}'s "
+"regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
+"next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
+"nothing is deleted from the global library."
+msgstr ""
+"Retirer {n} livre(s) sélectionné(s) de la bibliothèque de {name} ? Ils "
+"quittent aussi les étagères ordinaires de {name} et, avec la synchronisation "
+"intégrée de Kobo, les appareils Kobo de {name} à la prochaine "
+"synchronisation. Les surlignages, notes, signets et la progression de "
+"lecture sont conservés, et rien n’est supprimé de la bibliothèque globale."
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr "Les livres choisis pour ce compte. Sélectionnez ceux à retirer."
+
+#: cps/spa_strings.py
+msgid ""
+"The last book cannot be removed unless this user can browse the global "
+"library."
+msgstr ""
+"Le dernier livre ne peut être retiré que si cet utilisateur peut parcourir "
+"la bibliothèque globale."
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr ""
+"Cette bibliothèque contient déjà tous les livres que ce compte peut avoir."
+
+#: cps/spa_strings.py
+msgid ""
+"This user's restrictions hide this book, or they hid or archived it "
+"themselves."
+msgstr ""
+"Les restrictions de cet utilisateur masquent ce livre, ou il l’a lui-même "
+"masqué ou archivé."
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr "Titre, auteur, série, étiquette ou identifiant"
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr "Voir et modifier cette bibliothèque"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr "Voir et modifier la bibliothèque de {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr "Bibliothèque de {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr "{n} livre(s) ajouté(s) à la bibliothèque de {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr "{n} livre(s) retiré(s) de la bibliothèque de {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr ""
+"{succeeded} livre(s) ajouté(s) à la bibliothèque de {name} ; {failed} "
+"échec(s)."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr ""
+"{succeeded} livre(s) retiré(s) de la bibliothèque de {name} ; {failed} "
+"échec(s)."
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The server rejected a batch as too large (maximum {max} books)."
 msgstr "Le serveur a rejeté un lot trop volumineux (maximum : {max} livres)."
@@ -3574,10 +3730,6 @@ msgstr "Tous les livres présentés ici sont déjà dans votre bibliothèque."
 msgid "Everything on the server, including every new book added to it."
 msgstr ""
 "Tout ce qui se trouve sur le serveur, y compris chaque nouveau livre ajouté."
-
-#: cps/spa_strings.py
-msgid "Enter a valid book ID."
-msgstr "Saisissez un identifiant de livre valide."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4529,14 +4681,22 @@ msgstr "Profil enregistré."
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "We sent a link to {email}. Your email address changes when you open it."
+msgid "We sent a code to {email}. Enter it here to change your email address."
 msgstr ""
-"Nous avons envoyé un lien à {email}. Votre adresse e-mail changera quand "
-"vous l'ouvrirez."
+"Nous avons envoyé un code à {email}. Saisissez-le ici pour changer votre "
+"adresse e-mail."
 
 #: cps/spa_strings.py
-msgid "Another account already uses this email address."
-msgstr "Un autre compte utilise déjà cette adresse e-mail."
+msgid "Confirmation code"
+msgstr "Code de confirmation"
+
+#: cps/spa_strings.py
+msgid "Confirm address"
+msgstr "Confirmer l'adresse"
+
+#: cps/spa_strings.py
+msgid "Your new email address is confirmed."
+msgstr "Votre nouvelle adresse e-mail est confirmée."
 
 #: cps/spa_strings.py
 msgid "Public shelf"
@@ -4759,6 +4919,11 @@ msgstr "Lecteur {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "Clé API {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr "{n} livre(s) ajouté(s) à votre bibliothèque."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5890,6 +6055,14 @@ msgstr "Ajouter la sélection"
 msgid "Add to existing"
 msgstr "Ajouter aux valeurs existantes"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr "Étiquettes de votre bibliothèque"
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr "Nouvelles étiquettes"
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "Ajouter aux favoris"
@@ -6347,6 +6520,14 @@ msgstr "Livres par page"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Emplacement des livres"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+"Les livres téléversés depuis le navigateur reçoivent l’étiquette user/NOM. "
+"Ceux du dossier d’import n’en reçoivent pas."
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -7204,6 +7385,11 @@ msgstr ""
 "sélectionnée ci-dessus."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr "Couverture : {size}"
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Couverture mise à jour à partir du résultat sélectionné."
 
@@ -7321,6 +7507,22 @@ msgstr "Couleurs personnalisées"
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Colonnes personnalisées"
+
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr "Synchronisation Hardcover"
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr "Ne pas envoyer les surlignages et les notes de ce livre"
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr "Ne pas envoyer la progression de lecture de ce livre"
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr "S'applique à toutes les personnes qui lisent ce livre sur ce serveur."
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -8465,6 +8667,24 @@ msgid "Highlights and notes"
 msgstr "Surlignages et notes"
 
 #: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+"Téléchargez dans un seul fichier les surlignages et les notes de tous vos "
+"livres."
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr "Télécharger en Markdown"
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr "Télécharger en JSON"
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr "Les récupérer avec un script"
+
+#: cps/spa_strings.py
 msgid "History"
 msgstr "Historique"
 
@@ -9169,6 +9389,42 @@ msgid "Metadata clean-up"
 msgstr "Nettoyage des métadonnées"
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr "Nouveaux livres et métadonnées récupérées"
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr "Appliquer les règles"
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr "Les étiquettes qu’aucune règle ne couvre sont conservées."
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr "Appliquer les règles et écarter les étiquettes inconnues"
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+"Une nouvelle étiquette n’est conservée que si une règle la mentionne ou si "
+"un livre de la bibliothèque la porte déjà."
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr "Ne rien faire"
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+"Les nouveaux livres et les métadonnées récupérées gardent leurs étiquettes. "
+"Les règles ne s’appliquent que depuis cette page."
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 "L’application des métadonnées est désactivée : les fichiers des livres "
@@ -9239,6 +9495,10 @@ msgstr "Plus"
 #, python-brace-format
 msgid "More actions for {name}"
 msgstr "Plus d'actions pour {name}"
+
+#: cps/spa_strings.py
+msgid "More settings"
+msgstr "Autres réglages"
 
 #: cps/spa_strings.py
 msgid "Most books first"
@@ -9819,15 +10079,13 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
 msgstr ""
 "Un ensemble de règles par champ. Une règle transforme une valeur en une "
 "autre (renommer), en plusieurs (scinder) ou en aucune (supprimer), sans "
-"tenir compte de la casse ni des accents. Les valeurs qu’aucune règle ne "
-"couvre restent telles quelles. Rien ne change dans la bibliothèque tant que "
-"vous n’appliquez pas l’aperçu."
+"tenir compte de la casse ni des accents. Les livres déjà dans la "
+"bibliothèque ne changent que lorsque vous appliquez l’aperçu."
 
 #: cps/spa_strings.py
 msgid "Only values without a rule"
@@ -9874,6 +10132,10 @@ msgid "Open the classic interface"
 msgstr "Ouvrir l’interface classique"
 
 #: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr "Ouvrir la page de profil classique"
+
+#: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
 msgstr "Ouvrez le lien ci-dessous sur votre appareil connecté."
 
@@ -9905,6 +10167,16 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "S’ouvre dans la vue classique"
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
+"Certains de vos réglages se trouvent encore sur la page de profil classique, "
+"comme l’envoi automatique des nouveaux livres à votre liseuse, les "
+"connexions liées et l’ordre du menu OPDS."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Opt in to Kobo two-way annotation sync"
@@ -10813,6 +11085,10 @@ msgid "Search all catalogs"
 msgstr "Rechercher dans tous les catalogues"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr "Rechercher dans"
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Rechercher dans le livre"
 
@@ -11009,6 +11285,32 @@ msgstr "SSL / HTTPS du serveur"
 #: cps/spa_strings.py
 msgid "Server announcement (shown to all users)"
 msgstr "Annonce du serveur (visible par tous les utilisateurs)"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr "Liens de la barre latérale"
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr "Adresse web"
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr ""
+"Chaque lien doit avoir une adresse qui commence par http://, https:// ou /."
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+"Par exemple vers Shelfmark. Toutes les personnes connectées voient ces liens "
+"dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr "{name} (s’ouvre dans un nouvel onglet)"
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -11503,6 +11805,10 @@ msgstr "Étiquette"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Étiquette retirée de {n} livre(s)."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr "Étiqueter les livres téléversés avec le nom de l’utilisateur"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13536,6 +13842,44 @@ msgstr ""
 msgid "Start My Library empty"
 msgstr "Démarrer Ma bibliothèque vide"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Add every new book automatically"
+msgstr "Ajouter automatiquement chaque nouveau livre"
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins your library too. Books you "
+"remove stay removed."
+msgstr ""
+"Désormais, chaque livre ajouté au serveur rejoint aussi votre bibliothèque. "
+"Les livres que vous retirez restent retirés."
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins this library too. Books the "
+"user removes stay removed."
+msgstr ""
+"Désormais, chaque livre ajouté au serveur rejoint aussi cette bibliothèque. "
+"Les livres que l'utilisateur retire restent retirés."
+
+#: cps/spa_strings.py
+msgid "New books will be added to your library."
+msgstr "Les nouveaux livres seront ajoutés à votre bibliothèque."
+
+#: cps/spa_strings.py
+msgid "New books are no longer added to your library."
+msgstr "Les nouveaux livres ne sont plus ajoutés à votre bibliothèque."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books will be added to {name}'s library."
+msgstr "Les nouveaux livres seront ajoutés à la bibliothèque de {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books are no longer added to {name}'s library."
+msgstr "Les nouveaux livres ne sont plus ajoutés à la bibliothèque de {name}."
+
 # Book-edit custom-column value picker (#2434).
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Apply selection"
@@ -13597,6 +13941,25 @@ msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr ""
 "Aucun nouveau livre n’est apparu depuis un moment ; il en reste {count} à "
 "importer."
+
+#: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr "Voir ce qu’est devenu chaque fichier"
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr "Importations récentes"
+
+#: cps/spa_strings.py
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
+"Les fichiers téléversés ou déposés dans le dossier d’importation seront "
+"listés ici."
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
+msgstr "Copie :"
 
 #: cps/spa_strings.py
 msgid "Already on device"
@@ -14386,10 +14749,10 @@ msgstr "Vous êtes maintenant connecté en tant que : '%(nickname)s'"
 #: cps/web.py
 #, python-format
 msgid ""
-"We sent a link to %(email)s. Your email address changes when you open it."
+"We sent a code to %(email)s. Enter it here to change your email address."
 msgstr ""
-"Nous avons envoyé un lien à %(email)s. Votre adresse e-mail changera quand "
-"vous l'ouvrirez."
+"Nous avons envoyé un code à %(email)s. Saisissez-le ici pour changer votre "
+"adresse e-mail."
 
 #: cps/web.py
 msgid "Success! Profile Updated"
@@ -14647,6 +15010,62 @@ msgid "Found no valid gmail.json file with OAuth information"
 msgstr ""
 "Aucun fichier gmail.json valide contenant les informations OAuth n’a été "
 "trouvé"
+
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr "Ajouté à la bibliothèque."
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr "Ajouté dans son format d’origine, car la conversion a échoué."
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr "Ajouté à un livre comme format supplémentaire."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: the library already has this book, and the duplicate setting "
+"keeps the existing copy."
+msgstr ""
+"Non ajouté : la bibliothèque contient déjà ce livre, et le réglage des "
+"doublons conserve l’exemplaire existant."
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr "Non ajouté : ce même fichier a déjà été importé."
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr "Une copie de votre fichier a été conservée."
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr "Aucune copie de votre fichier n’a été conservée."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added yet. The file is still in the ingest folder and will be tried "
+"again."
+msgstr ""
+"Pas encore ajouté. Le fichier est toujours dans le dossier d’importation et "
+"une nouvelle tentative aura lieu."
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr "Non ajouté. Le fichier est toujours dans le dossier d’importation."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: it took longer than the ingest timeout. A copy of your file was "
+"kept."
+msgstr ""
+"Non ajouté : l’opération a dépassé le délai d’importation. Une copie de "
+"votre fichier a été conservée."
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr "Non ajouté. Une copie de votre fichier a été conservée."
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -15050,6 +15469,14 @@ msgstr "Auteur, A → Z"
 #: cps/templates/_book_organizer.html
 msgid "Author Z → A"
 msgstr "Auteur, Z → A"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr "Série, A → Z"
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr "Série, Z → A"
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"
@@ -17439,6 +17866,14 @@ msgstr ""
 "500 caractères maximum. Le HTML est échappé. Chaque utilisateur ferme la "
 "bannière indépendamment ; toute modification du texte l’affiche de nouveau "
 "pour tout le monde."
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
+"Un par ligne : un nom, un | et l’adresse. Toutes les personnes connectées "
+"les voient dans la barre latérale. Ils s’ouvrent dans un nouvel onglet."
 
 #: cps/templates/config_view_edit.html
 msgid "Custom CSS"
@@ -21550,6 +21985,14 @@ msgid "Run Time"
 msgstr "Durée"
 
 #: cps/templates/tasks.html
+msgid "File"
+msgstr ""
+
+#: cps/templates/tasks.html
+msgid "Time"
+msgstr ""
+
+#: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
 msgstr "Prochains envois programmés"
 
@@ -21746,6 +22189,15 @@ msgstr ""
 "pouvez le faire ici."
 
 #: cps/templates/user_edit.html
+#, python-format
+msgid "Code sent to %(email)s"
+msgstr "Code envoyé à %(email)s"
+
+#: cps/templates/user_edit.html
+msgid "Enter the code and save to change your email address."
+msgstr "Saisissez le code et enregistrez pour changer votre adresse e-mail."
+
+#: cps/templates/user_edit.html
 msgid "Reset user Password"
 msgstr "Réinitialiser le mot de passe de l’utilisateur"
 
@@ -21932,6 +22384,14 @@ msgid ""
 "and adds what they want from the global library, so they need the global-"
 "browse role. Not available for an account that already syncs books to a Kobo."
 msgstr ""
+
+#: cps/templates/user_edit.html
+msgid ""
+"With My Library on, each book added to the server from now on joins it too. "
+"Books removed from My Library stay removed."
+msgstr ""
+"Quand Ma bibliothèque est activée, chaque livre ajouté désormais au serveur "
+"la rejoint aussi. Les livres retirés de Ma bibliothèque restent retirés."
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
@@ -22239,6 +22699,16 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+#~ msgid "Add book to this library"
+#~ msgstr "Ajouter un livre à cette bibliothèque"
+
+#, python-brace-format
+#~ msgid "Added book {book} to {name}."
+#~ msgstr "Livre {book} ajouté à la bibliothèque de {name}."
+
+#~ msgid "Enter a valid book ID."
+#~ msgstr "Saisissez un identifiant de livre valide."
 
 #~ msgid "An enforcement run is already in progress."
 #~ msgstr "Une exécution de l’application des règles est déjà en cours."

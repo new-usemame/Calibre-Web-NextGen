@@ -77,14 +77,27 @@ def test_upload_no_files_400():
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("fields", [{}, {"kindle_owner_id": "1"}])
-def test_upload_valid_file_queued(fields):
+@pytest.mark.parametrize("fields,tag_uploads,tags,expected_tags", [
+    ({}, False, None, None),
+    ({"kindle_owner_id": "1"}, False, "", None),
+    ({}, True, "", ["user/Doe Jane"]),
+    ({}, False, " To  review, new,, NEW ", ["To review", "new"]),
+    ({}, True, "To review", ["To review", "user/Doe Jane"]),
+])
+def test_upload_valid_file_queued(fields, tag_uploads, tags, expected_tags):
+    from cps import editbooks
     from cps.api import upload as mod
 
     cfg = _cfg()
     cfg.config_kindle_usb_enabled = True
+    cfg.config_upload_user_tag = tag_uploads
+    cfg.config_upload_tags = tags
+    uploader = _uploader()
+    uploader.name = "Doe, Jane"  # a comma would split the tag in two
     with _ctx(files=[(io.BytesIO(b"data"), "book.epub")], **fields):
-        with patch.object(mod, "current_user", _uploader()), \
+        with patch.object(mod, "current_user", uploader), \
+             patch.object(editbooks, "current_user", uploader), \
+             patch.object(editbooks, "config", cfg), \
              patch.object(mod, "_ensure_ingest_dir_writable", return_value=None), \
              patch.object(mod, "_validate_uploaded_file", return_value=True), \
              patch.object(mod, "_get_ingest_path", return_value="/ingest/new/book.epub"), \
@@ -105,6 +118,7 @@ def test_upload_valid_file_queued(fields):
     ))
     assert manifest["uploader_user_id"] == 1
     assert manifest["uploader_personal_library"] is True
+    assert manifest.get("tags") == expected_tags
 
 
 @pytest.mark.unit

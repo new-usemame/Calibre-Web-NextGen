@@ -121,3 +121,24 @@ def test_preview_refuses_changes_since_the_displayed_plan(call, library):
     status, _ = call(routes.value_map_preview, "tags", method="POST",
                      json={"preview_token": state.get("preview_token")})
     assert status == 409
+
+
+def test_the_choice_for_new_books_is_saved_and_checked(call, monkeypatch):
+    saved = {}
+
+    class Settings:
+        def get_cwa_settings(self):
+            return dict(saved)
+
+        def update_cwa_settings(self, changes):
+            saved.update(changes)
+
+    monkeypatch.setattr(routes, "load_cwa_db", lambda: type("M", (), {"CWA_DB": Settings}))
+    assert call(routes.value_map_state, "tags")[1]["new_values"] == "rules"
+    assert call(routes.value_map_new_values, "tags", method="PUT", json={"mode": "known"}) == (
+        200, {"new_values": "known"})
+    assert call(routes.value_map_state, "tags")[1]["new_values"] == "known"
+    for body in ({"mode": "all"}, {}, ["known"]):
+        assert call(routes.value_map_new_values, "tags", method="PUT", json=body)[0] == 400
+    assert call(routes.value_map_new_values, "tags", method="PUT", json={"mode": "off"}, user=READER)[0] == 403
+    assert list(saved.values()) == ["known"]

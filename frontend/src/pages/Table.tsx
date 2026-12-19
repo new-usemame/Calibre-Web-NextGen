@@ -21,7 +21,7 @@ interface Col { key: string; label: string; sortAsc?: string; sortDesc?: string;
 const COLUMNS: Col[] = [
   { key: 'title', label: 'Title', sortAsc: 'abc', sortDesc: 'zyx' },
   { key: 'authors', label: 'Authors', sortAsc: 'authaz', sortDesc: 'authza' },
-  { key: 'series', label: 'Series' },
+  { key: 'series', label: 'Series', sortAsc: 'seriesaz', sortDesc: 'seriesza' },
   // Tags has no server-side sort token, so it renders unsortable (#725).
   { key: 'tags', label: 'Tags' },
   { key: 'formats', label: 'Formats' },

@@ -311,6 +311,14 @@ msgstr ""
 "maximaal 80 tekens."
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+"De links in de zijbalk zijn niet opgeslagen. Schrijf elke link als een naam, "
+"een | en een adres dat begint met http://, https:// of /."
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr "Ongeldige standaardlettertypeoptie voor tekst"
 
@@ -321,6 +329,10 @@ msgstr "Ongeldige standaardlettertypeoptie voor koppen"
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "Ongeldige gelezen kolom"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr "Ongeldige kolom voor aantal pagina's"
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1741,6 +1753,10 @@ msgstr ""
 msgid "'%(langname)s' is not a valid language"
 msgstr "%(langname)s is geen geldige taal"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr "De Hardcover-instellingen konden niet worden opgeslagen"
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr "Omslag-bestand is geen afbeelding of kon niet opgeslagen worden"
@@ -1877,15 +1893,15 @@ msgstr "Hallo %(name)s!"
 
 #: cps/email_change.py
 msgid ""
-"Open this link to use this email address for your Calibre-Web NextGen "
-"account:"
+"To use this email address for your Calibre-Web NextGen account, enter this "
+"code on your account page:"
 msgstr ""
-"Open deze link om dit e-mailadres te gebruiken voor je Calibre-Web NextGen-"
-"account:"
+"Voer deze code in op je accountpagina om dit e-mailadres te gebruiken voor "
+"je Calibre-Web NextGen-account:"
 
 #: cps/email_change.py
-msgid "The link works for 24 hours, in a browser where you are signed in."
-msgstr "De link werkt 24 uur, in een browser waarin je bent ingelogd."
+msgid "The code works for one hour."
+msgstr "De code werkt één uur."
 
 #: cps/email_change.py
 msgid "If you didn't ask for this, you can ignore this email."
@@ -1900,29 +1916,21 @@ msgstr "Bevestig je nieuwe e-mailadres"
 msgid "Email address confirmation for user: %(name)s"
 msgstr "Bevestiging van e-mailadres voor gebruiker: %(name)s"
 
-#: cps/email_change.py cps/spa_strings.py
-msgid "Your new email address is confirmed."
-msgstr "Je nieuwe e-mailadres is bevestigd."
-
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link no longer works. Save the new address again to get "
-"another."
+#: cps/email_change.py
+msgid "This code no longer works. Save the new address again to get another."
 msgstr ""
-"Deze bevestigingslink werkt niet meer. Sla het nieuwe adres opnieuw op om "
-"een andere te krijgen."
+"Deze code werkt niet meer. Sla het nieuwe adres opnieuw op om een andere te "
+"krijgen."
 
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link belongs to another account. Sign in to that account "
-"and open it again."
+#: cps/email_change.py
+msgid "Too many wrong codes. Save the new address again to get another."
 msgstr ""
-"Deze bevestigingslink hoort bij een ander account. Log in op dat account en "
-"open de link opnieuw."
+"Te veel verkeerde codes. Sla het nieuwe adres opnieuw op om een andere te "
+"krijgen."
 
-#: cps/email_change.py cps/helper.py
-msgid "Found an existing account for this Email address"
-msgstr "Bestaand account gevondne met dit e-mailadres"
+#: cps/email_change.py
+msgid "That code isn't right. Check the email and try again."
+msgstr "Die code klopt niet. Controleer de e-mail en probeer het opnieuw."
 
 #: cps/gdrive.py
 msgid ""
@@ -2063,6 +2071,10 @@ msgstr "Kan de titel '%(src)s' niet wijzigen in '%(dest)s': %(error)s"
 #, python-format
 msgid "Book path %(path)s not found on Google Drive"
 msgstr "Boeken locatie '%(path)s' niet aangetroffen op Google Drive"
+
+#: cps/helper.py
+msgid "Found an existing account for this Email address"
+msgstr "Bestaand account gevondne met dit e-mailadres"
 
 #: cps/helper.py
 msgid "This username is already taken"
@@ -2978,6 +2990,13 @@ msgstr ""
 "opnieuw een volledige synchronisatie forceert, begint het weer van voren af "
 "aan."
 
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+"Toegevoegd aan nieuwe boeken die via de browser zijn geüpload. Scheid "
+"meerdere met komma's."
+
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Directe DRM-vrije MOBI 6-boeken toestaan"
@@ -3027,6 +3046,30 @@ msgid "Sort authors by name as written"
 msgstr "Auteurs sorteren op naam zoals geschreven"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Search log"
+msgstr "Zoeklogboek"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr "Labels voor geüploade boeken"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr "Opgehaald aantal pagina's opslaan in"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+"Bij het ophalen van metadata wordt deze kolom dan ingevuld. Alleen eigen "
+"kolommen voor hele getallen staan in de lijst."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr "Aantal pagina's"
+
+#: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "The author and ISBN of this book are used too. Change the text to search "
 "only for what you type."
@@ -3039,6 +3082,11 @@ msgid "The pack could not be created. Please try again, or check the logs."
 msgstr ""
 "Het pakket kon niet worden gemaakt. Probeer het opnieuw of bekijk de "
 "logboeken."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+#, python-brace-format
+msgid "These lines are marked [search {id}] in the server log."
+msgstr "Deze regels zijn gemarkeerd met [search {id}] in het serverlogboek."
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
@@ -3070,6 +3118,11 @@ msgid ""
 msgstr ""
 "{succeeded} boek(en) definitief uit de globale bibliotheek verwijderd voor "
 "alle gebruikers; {failed} mislukt."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr "{succeeded} boek(en) toegevoegd aan je bibliotheek; {failed} mislukt."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3175,6 +3228,14 @@ msgstr "TLS"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "SSL"
 msgstr "SSL"
+
+#: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr "Reeks A–Z"
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr "Reeks Z–A"
 
 #: cps/spa_strings.py
 msgid "Series order"
@@ -3297,15 +3358,6 @@ msgstr ""
 msgid "Adding…"
 msgstr "Toevoegen…"
 
-#: cps/spa_strings.py
-msgid "Add book to this library"
-msgstr "Boek aan deze bibliotheek toevoegen"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Added book {book} to {name}."
-msgstr "Boek {book} toegevoegd aan de bibliotheek van {name}."
-
 #: cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -3370,6 +3422,110 @@ msgstr ""
 "bibliotheek kunt bladeren."
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr "Toevoegen aan de bibliotheek van een gebruiker"
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr "Toevoegen aan deze bibliotheek"
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr ""
+"Boeken die dit account mag hebben maar niet heeft. Selecteer welke je wilt "
+"toevoegen."
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr "In deze bibliotheek"
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr "Verwijderen uit deze bibliotheek"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Remove {n} selected book(s) from {name}'s library? They also leave {name}'s "
+"regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
+"next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
+"nothing is deleted from the global library."
+msgstr ""
+"{n} geselecteerde boek(en) uit de bibliotheek van {name} verwijderen? Ze "
+"verdwijnen ook van de gewone planken van {name} en, met de ingebouwde "
+"synchronisatie van Kobo, bij de volgende synchronisatie van de Kobo-"
+"apparaten van {name}. Markeringen, notities, bladwijzers en leesvoortgang "
+"blijven bewaard, en er wordt niets uit de globale bibliotheek verwijderd."
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr ""
+"De boeken die voor dit account zijn gekozen. Selecteer welke je eruit wilt "
+"halen."
+
+#: cps/spa_strings.py
+msgid ""
+"The last book cannot be removed unless this user can browse the global "
+"library."
+msgstr ""
+"Het laatste boek kan alleen worden verwijderd als deze gebruiker door de "
+"globale bibliotheek kan bladeren."
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr "Deze bibliotheek bevat al elk boek dat dit account mag hebben."
+
+#: cps/spa_strings.py
+msgid ""
+"This user's restrictions hide this book, or they hid or archived it "
+"themselves."
+msgstr ""
+"De beperkingen van deze gebruiker verbergen dit boek, of de gebruiker heeft "
+"het zelf verborgen of gearchiveerd."
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr "Titel, auteur, serie, tag of boek-ID"
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr "Deze bibliotheek bekijken en wijzigen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr "Bibliotheek van {name} bekijken en wijzigen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr "Bibliotheek van {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr "{n} boek(en) toegevoegd aan de bibliotheek van {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr "{n} boek(en) verwijderd uit de bibliotheek van {name}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr ""
+"{succeeded} boek(en) toegevoegd aan de bibliotheek van {name}; {failed} "
+"mislukt."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr ""
+"{succeeded} boek(en) verwijderd uit de bibliotheek van {name}; {failed} "
+"mislukt."
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The server rejected a batch as too large (maximum {max} books)."
 msgstr "De server heeft een te grote batch geweigerd (maximaal {max} boeken)."
@@ -3399,10 +3555,6 @@ msgstr "Elk boek hier staat al in je bibliotheek."
 msgid "Everything on the server, including every new book added to it."
 msgstr ""
 "Alles op de server, inclusief elk nieuw boek dat eraan wordt toegevoegd."
-
-#: cps/spa_strings.py
-msgid "Enter a valid book ID."
-msgstr "Voer een geldig boek-ID in."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4348,14 +4500,22 @@ msgstr "Profiel opgeslagen."
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "We sent a link to {email}. Your email address changes when you open it."
+msgid "We sent a code to {email}. Enter it here to change your email address."
 msgstr ""
-"We hebben een link gestuurd naar {email}. Je e-mailadres verandert zodra je "
-"die opent."
+"We hebben een code naar {email} gestuurd. Voer die hier in om je e-mailadres "
+"te wijzigen."
 
 #: cps/spa_strings.py
-msgid "Another account already uses this email address."
-msgstr "Een ander account gebruikt dit e-mailadres al."
+msgid "Confirmation code"
+msgstr "Bevestigingscode"
+
+#: cps/spa_strings.py
+msgid "Confirm address"
+msgstr "Adres bevestigen"
+
+#: cps/spa_strings.py
+msgid "Your new email address is confirmed."
+msgstr "Je nieuwe e-mailadres is bevestigd."
 
 #: cps/spa_strings.py
 msgid "Public shelf"
@@ -4578,6 +4738,11 @@ msgstr "{format} lezer"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "{name} API-sleutel"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr "{n} boek(en) toegevoegd aan je bibliotheek."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5696,6 +5861,14 @@ msgstr "Selectie toevoegen"
 msgid "Add to existing"
 msgstr "Toevoegen aan bestaande waarden"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr "Labels in je bibliotheek"
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr "Nieuwe labels"
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "Toevoegen aan favorieten"
@@ -6153,6 +6326,14 @@ msgstr "Aantal boeken per pagina"
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Plaatsing van boeken"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+"Boeken die via de browser zijn geüpload krijgen het label user/NAAM. Boeken "
+"uit de importmap niet."
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -7009,6 +7190,11 @@ msgstr ""
 "gekozen bereik."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr "Omslag: {size}"
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Omslag bijgewerkt vanuit het geselecteerde resultaat."
 
@@ -7126,6 +7312,22 @@ msgstr "Aangepaste kleuren"
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Aangepaste kolommen"
+
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr "Hardcover-synchronisatie"
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr "Markeringen en notities uit dit boek niet versturen"
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr "Leesvoortgang van dit boek niet versturen"
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr "Dit geldt voor iedereen die het boek op deze server leest."
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -8258,6 +8460,22 @@ msgid "Highlights and notes"
 msgstr "Markeringen en notities"
 
 #: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr "Download de markeringen en notities uit al je boeken in één bestand."
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr "Markdown downloaden"
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr "JSON downloaden"
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr "Ophalen met een script"
+
+#: cps/spa_strings.py
 msgid "History"
 msgstr "Geschiedenis"
 
@@ -8957,6 +9175,42 @@ msgid "Metadata clean-up"
 msgstr "Metadata opschonen"
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr "Nieuwe boeken en opgehaalde metadata"
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr "Regels toepassen"
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr "Tags waarvoor geen regel geldt, blijven behouden."
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr "Regels toepassen en onbekende tags weglaten"
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+"Een nieuwe tag blijft alleen als een regel hem noemt of een boek in de "
+"bibliotheek hem al heeft."
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr "Niets doen"
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+"Nieuwe boeken en opgehaalde metadata houden hun tags. De regels werken "
+"alleen vanaf deze pagina."
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 "Het toepassen van metadata staat uit, dus de boekbestanden houden hun oude "
@@ -9026,6 +9280,10 @@ msgstr "Meer"
 #, python-brace-format
 msgid "More actions for {name}"
 msgstr "Meer acties voor {name}"
+
+#: cps/spa_strings.py
+msgid "More settings"
+msgstr "Meer instellingen"
 
 #: cps/spa_strings.py
 msgid "Most books first"
@@ -9596,15 +9854,13 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
 msgstr ""
 "Eén set regels per veld. Een regel maakt van een waarde een andere "
 "(hernoemen), meerdere (splitsen) of geen (verwijderen), ongeacht "
-"hoofdletters en accenten. Waarden waarvoor geen regel geldt, blijven zoals "
-"ze zijn. Er verandert niets in de bibliotheek totdat je het voorbeeld "
-"toepast."
+"hoofdletters en accenten. Boeken die al in de bibliotheek staan, veranderen "
+"pas als je het voorbeeld toepast."
 
 #: cps/spa_strings.py
 msgid "Only values without a rule"
@@ -9651,6 +9907,10 @@ msgid "Open the classic interface"
 msgstr "Klassieke interface openen"
 
 #: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr "De klassieke profielpagina openen"
+
+#: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
 msgstr "Open de onderstaande link op je aangemelde apparaat."
 
@@ -9682,6 +9942,16 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "Opent in klassieke weergave"
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
+"Sommige van je instellingen staan nog op de klassieke profielpagina, zoals "
+"nieuwe boeken automatisch naar je e-reader sturen, gekoppelde aanmeldingen "
+"en de volgorde van het OPDS-menu."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Opt in to Kobo two-way annotation sync"
@@ -10583,6 +10853,10 @@ msgid "Search all catalogs"
 msgstr "Alle catalogi doorzoeken"
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr "Zoeken in"
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Zoeken in het boek"
 
@@ -10778,6 +11052,31 @@ msgstr "Server SSL / HTTPS"
 #: cps/spa_strings.py
 msgid "Server announcement (shown to all users)"
 msgstr "Serveraankondiging (getoond aan alle gebruikers)"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr "Links in de zijbalk"
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr "Webadres"
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr "Elke link heeft een adres nodig dat begint met http://, https:// of /."
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+"Bijvoorbeeld naar Shelfmark. Iedereen die is ingelogd ziet deze links in de "
+"zijbalk. Ze openen in een nieuw tabblad."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr "{name} (opent in een nieuw tabblad)"
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -11271,6 +11570,10 @@ msgstr "Label"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Label verwijderd van {n} boek(en)."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr "Geüploade boeken labelen met de naam van de uploader"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13290,6 +13593,45 @@ msgstr ""
 msgid "Start My Library empty"
 msgstr "Mijn bibliotheek leeg starten"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Add every new book automatically"
+msgstr "Elk nieuw boek automatisch toevoegen"
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins your library too. Books you "
+"remove stay removed."
+msgstr ""
+"Elk boek dat vanaf nu op de server komt, komt ook in je bibliotheek. Boeken "
+"die je verwijdert, blijven weg."
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins this library too. Books the "
+"user removes stay removed."
+msgstr ""
+"Elk boek dat vanaf nu op de server komt, komt ook in deze bibliotheek. "
+"Boeken die de gebruiker verwijdert, blijven weg."
+
+#: cps/spa_strings.py
+msgid "New books will be added to your library."
+msgstr "Nieuwe boeken worden aan je bibliotheek toegevoegd."
+
+#: cps/spa_strings.py
+msgid "New books are no longer added to your library."
+msgstr "Nieuwe boeken worden niet meer aan je bibliotheek toegevoegd."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books will be added to {name}'s library."
+msgstr "Nieuwe boeken worden aan de bibliotheek van {name} toegevoegd."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books are no longer added to {name}'s library."
+msgstr ""
+"Nieuwe boeken worden niet meer aan de bibliotheek van {name} toegevoegd."
+
 # Book-edit custom-column value picker (#2434).
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Apply selection"
@@ -13350,6 +13692,25 @@ msgid "No new books have appeared for a while; {count} not imported yet."
 msgstr ""
 "Er zijn al een tijdje geen nieuwe boeken verschenen; {count} nog niet "
 "geïmporteerd."
+
+#: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr "Bekijk wat er met elk bestand is gebeurd"
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr "Recente imports"
+
+#: cps/spa_strings.py
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
+"Bestanden die worden geüpload of in de importmap worden gezet, komen hier te "
+"staan."
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
+msgstr "Kopie:"
 
 #: cps/spa_strings.py
 msgid "Already on device"
@@ -14134,10 +14495,10 @@ msgstr "Je bent nu ingelogd als: '%(nickname)s'"
 #: cps/web.py
 #, python-format
 msgid ""
-"We sent a link to %(email)s. Your email address changes when you open it."
+"We sent a code to %(email)s. Enter it here to change your email address."
 msgstr ""
-"We hebben een link gestuurd naar %(email)s. Je e-mailadres verandert zodra "
-"je die opent."
+"We hebben een code naar %(email)s gestuurd. Voer die hier in om je e-"
+"mailadres te wijzigen."
 
 #: cps/web.py
 #, fuzzy
@@ -14392,6 +14753,63 @@ msgstr ""
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"
 msgstr "Geen geldig gmail.json bestand gevonden met OAuth informatie"
+
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr "Toegevoegd aan de bibliotheek."
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr ""
+"Toegevoegd in het oorspronkelijke formaat, omdat het converteren niet lukte."
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr "Als extra formaat aan een boek toegevoegd."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: the library already has this book, and the duplicate setting "
+"keeps the existing copy."
+msgstr ""
+"Niet toegevoegd: de bibliotheek heeft dit boek al, en de instelling voor "
+"duplicaten behoudt het bestaande exemplaar."
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr "Niet toegevoegd: precies dit bestand is al eerder geïmporteerd."
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr "Er is een kopie van je bestand bewaard."
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr "Er is geen kopie van je bestand bewaard."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added yet. The file is still in the ingest folder and will be tried "
+"again."
+msgstr ""
+"Nog niet toegevoegd. Het bestand staat nog in de importmap en wordt opnieuw "
+"geprobeerd."
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr "Niet toegevoegd. Het bestand staat nog in de importmap."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: it took longer than the ingest timeout. A copy of your file was "
+"kept."
+msgstr ""
+"Niet toegevoegd: het duurde langer dan de importtijdslimiet. Er is een kopie "
+"van je bestand bewaard."
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr "Niet toegevoegd. Er is een kopie van je bestand bewaard."
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -14790,6 +15208,14 @@ msgstr "Auteur"
 #, fuzzy
 msgid "Author Z → A"
 msgstr "Auteur"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr "Reeks A → Z"
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr "Reeks Z → A"
 
 #: cps/templates/_book_organizer.html
 #, fuzzy
@@ -16987,6 +17413,14 @@ msgid ""
 "Up to 500 characters. HTML is escaped. Each user dismisses the banner "
 "independently; editing the text re-shows it for everyone."
 msgstr ""
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
+"Eén per regel: een naam, een | en het adres. Iedereen die is ingelogd ziet "
+"ze in de zijbalk. Ze openen in een nieuw tabblad."
 
 #: cps/templates/config_view_edit.html
 #, fuzzy
@@ -20798,6 +21232,14 @@ msgid "Run Time"
 msgstr "Looptijd"
 
 #: cps/templates/tasks.html
+msgid "File"
+msgstr ""
+
+#: cps/templates/tasks.html
+msgid "Time"
+msgstr ""
+
+#: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
 msgstr ""
 
@@ -20967,6 +21409,15 @@ msgid ""
 msgstr ""
 
 #: cps/templates/user_edit.html
+#, python-format
+msgid "Code sent to %(email)s"
+msgstr "Code verstuurd naar %(email)s"
+
+#: cps/templates/user_edit.html
+msgid "Enter the code and save to change your email address."
+msgstr "Voer de code in en sla op om je e-mailadres te wijzigen."
+
+#: cps/templates/user_edit.html
 msgid "Reset user Password"
 msgstr "Gebruikerswachtwoord herstellen"
 
@@ -21133,6 +21584,14 @@ msgid ""
 "and adds what they want from the global library, so they need the global-"
 "browse role. Not available for an account that already syncs books to a Kobo."
 msgstr ""
+
+#: cps/templates/user_edit.html
+msgid ""
+"With My Library on, each book added to the server from now on joins it too. "
+"Books removed from My Library stay removed."
+msgstr ""
+"Als Mijn bibliotheek aanstaat, komt elk boek dat vanaf nu op de server komt "
+"er ook in. Boeken die uit Mijn bibliotheek zijn verwijderd, blijven weg."
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
@@ -21437,6 +21896,16 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
+
+#~ msgid "Add book to this library"
+#~ msgstr "Boek aan deze bibliotheek toevoegen"
+
+#, python-brace-format
+#~ msgid "Added book {book} to {name}."
+#~ msgstr "Boek {book} toegevoegd aan de bibliotheek van {name}."
+
+#~ msgid "Enter a valid book ID."
+#~ msgstr "Voer een geldig boek-ID in."
 
 #, fuzzy
 #~ msgid "Error scheduling EPUB Fixer"

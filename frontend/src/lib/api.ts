@@ -82,6 +82,11 @@ export interface ServerFeatures {
   uploading?: boolean;
 }
 
+export interface SidebarLink {
+  name: string;
+  url: string;
+}
+
 export interface Me {
   id: number;
   name: string;
@@ -113,6 +118,8 @@ export interface Me {
   opds_only_shelves_sync?: boolean;
   features?: ServerFeatures;
   instance_name?: string;
+  /** Links an administrator added to the sidebar (#1785). Absent on older servers. */
+  sidebar_links?: SidebarLink[];
   /** Instance support links, resolved by the server for this account. */
   support?: {
     show_project_links: boolean;
@@ -527,6 +534,9 @@ export interface AdvancedSearchParams {
    *  custom_column_<id> (text/series/enumeration/rating/Yes-No) and
    *  custom_column_<id>_low|_high (numbers) or _start|_end (dates). */
   custom?: Record<string, string>;
+  /** Search the whole archive, or the part missing from the user's library,
+   *  instead of their own library. */
+  scope?: 'global' | 'unowned';
   sort?: string;
 }
 
@@ -563,9 +573,9 @@ export interface PasswordPolicy {
 export interface Account {
   name: string;
   email: string;
-  /** Only in the answer to a save: the new address that has to be confirmed
-   *  from a link sent to it. `email` keeps the old one until then. */
-  email_confirmation_sent_to?: string;
+  /** The new address that waits for the code sent to it, or an empty string.
+   *  `email` keeps the old one until then. */
+  email_to_confirm: string;
   kindle_mail: string;
   kindle_mail_subject: string;
   mail_body_text: string | null;
@@ -586,6 +596,8 @@ export interface Account {
   hardcover: { key_saved: boolean; sends_progress: boolean } | null;
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -685,7 +697,17 @@ export interface BookMetadata {
    *  bool is 'True'/'False', datetime is YYYY-MM-DD, rating is 0-5 half-stars,
    *  and a multi-value column is comma-joined. */
   custom_columns?: EditableCustomColumn[];
+  /** Key of the custom column that a fetched page count goes into. */
+  page_count_column?: string | null;
+  /** Switches that keep this book's reading away from Hardcover. Holds only
+   *  the ones the server offers; empty when Hardcover sync is off. */
+  hardcover_exclusions?: HardcoverExclusions;
   errors?: Record<string, string>;
+}
+
+export interface HardcoverExclusions {
+  annotations?: boolean;
+  reading_progress?: boolean;
 }
 
 export interface EditableCustomColumn {
@@ -735,6 +757,8 @@ export interface AdminUser {
   roles: Record<string, boolean>;
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -743,6 +767,8 @@ export interface AdminUser {
 export interface LibraryModePayload {
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -803,6 +829,21 @@ export interface TaskItem {
   stat: number;
   /** Converter output for a failed task, HTML-escaped by the server. */
   error?: string | null;
+}
+
+/** What became of one uploaded or dropped file (#2802). */
+export interface IngestResult {
+  id: number;
+  time: string;
+  filename: string;
+  /** Whether the file is now in the library. */
+  added: boolean;
+  /** A translated sentence from the server. */
+  message: string;
+  book: { id: number; title: string } | null;
+  /** Admins only: where the copy is, and the importer's own words. */
+  saved_to: string | null;
+  detail: string | null;
 }
 
 /** TaskItem.stat values (cps/services/worker.py STAT_*). */
@@ -1239,6 +1280,10 @@ export interface MetaResult {
   publishedDate?: string | null;
   rating?: number | null;
   tags?: string[];
+  /** Those of `tags` the library already has, in the library's spelling. */
+  library_tags?: string[];
+  /** Only sent when the server has a column to save it in. */
+  page_count?: number | null;
   identifiers?: Record<string, string | number>;
   format?: string | null;
   source?: { id?: string; description?: string };
@@ -1247,6 +1292,13 @@ export interface MetaResult {
 export interface MetaSearchResponse {
   results: MetaResult[];
   providers: import('./coverPicker').ProviderStatus[];
+  /** What the server logged during this search; only sent to an admin. */
+  log?: SearchLogData;
+}
+
+export interface SearchLogData {
+  id: string;
+  lines: string[];
 }
 
 export interface MetadataProvider {

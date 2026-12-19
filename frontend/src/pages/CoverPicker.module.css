@@ -273,6 +273,7 @@
 .compareArrow { color: var(--accent); display: grid; place-items: center; }
 .compareMeta { display: flex; flex-direction: column; gap: 1px; font-size: var(--fs-xs); color: var(--text-muted); text-align: center; }
 .compareMeta strong { color: var(--text); font-size: var(--fs-sm); }
+.lowRes { color: var(--danger-text); }
 .modalFoot { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--border); }
 
 @media (prefers-reduced-motion: reduce) {

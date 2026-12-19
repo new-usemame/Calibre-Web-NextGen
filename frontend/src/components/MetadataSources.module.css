@@ -36,3 +36,16 @@
   width: 100%; box-sizing: border-box; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm);
   background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text); font-size: var(--fs-sm);
 }
+
+.log {
+  max-height: 16rem;
+  overflow: auto;
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

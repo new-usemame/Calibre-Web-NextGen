@@ -24,8 +24,9 @@ local Notification = require("ui/widget/notification")
 local UIManager = require("ui/uimanager")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
+local ffiUtil = require("ffi/util")
 local util = require("util")
-local T = require("ffi/util").template
+local T = ffiUtil.template
 local _ = require("cwng_l10n")
 
 local Runtime = {}
@@ -75,6 +76,8 @@ local QUICK_STEPS_PER_PAUSE = 20
 -- and only for a fill at least this big: a few books need no notice.
 local PROGRESS_EVERY_STEPS = 18
 local PROGRESS_MIN_BOOKS = 5
+-- And this often while books move to another folder.
+local MOVES_PER_NOTICE = 10
 
 -- Shared by the file browser's and the reader's plugin instances: there is one
 -- library and one sync at a time, whichever instance started it.
@@ -300,6 +303,30 @@ function Runtime:getLibraryRoot()
     return root
 end
 
+-- Where downloaded and sent books are kept: the library folder, or a folder the
+-- reader chose for them (#2522), which then holds no covers.
+function Runtime:getBooksFolder()
+    local folder = self.settings.books_folder
+    if type(folder) == "string" and folder ~= "" then return folder end
+    return self:getLibraryRoot()
+end
+
+-- Whether that folder is out of reach now, its memory card taken out say.
+function Runtime:booksFolderAway()
+    local folder = self:getBooksFolder()
+    return folder ~= self:getLibraryRoot() and not util.directoryExists(folder)
+end
+
+function Runtime.missingFolderText(folder)
+    return T(_("the folder for downloaded books, %1, is not there. Put its memory card back, or choose another folder under CWNG library ▸ Folder for downloaded books"),
+        folder)
+end
+
+local function asideText(aside)
+    return T(_("Books from the account this device used before are now in the folder “%1”. Menu ▸ Browse files shows them."),
+        aside:match("[^/]+$"))
+end
+
 -- Whose library and queued reading this device holds: one account on one server.
 function Runtime:accountOwner()
     return Setup.accountKey(self.settings.server, self.settings.username)
@@ -480,6 +507,29 @@ function Runtime:fetchPlaceholder(client, book, path, timeouts)
     return true, fileInfo(path)
 end
 
+-- A rename, or a copy when the two folders are on different storage (a memory
+-- card). Returns true, or nil and the reason, leaving the book where it was.
+local function moveFile(from, to)
+    local renamed, reason = os.rename(from, to)
+    if renamed then return true end
+    local before = lfs.attributes(from)
+    if not before then return nil, reason end
+    local temp = to .. ".cwngsync.part"
+    local ok, copy_error = pcall(ffiUtil.copyFile, from, temp)
+    if not ok or copy_error or lfs.attributes(temp, "size") ~= before.size then
+        os.remove(temp)
+        return nil, copy_error or reason
+    end
+    pcall(lfs.touch, temp, before.modification, before.modification)
+    renamed, reason = os.rename(temp, to)
+    if not renamed then
+        os.remove(temp)
+        return nil, reason
+    end
+    os.remove(from)
+    return true
+end
+
 -- What a cover's sidecar holds when a sync is the only thing that wrote it:
 -- writeBookStatus's status and progress, and the path KOReader adds itself.
 local STATUS_ONLY_KEYS = { doc_path = true, summary = true, percent_finished = true }
@@ -506,6 +556,20 @@ local function sidecarIsOnlyStatus(path)
         return true
     end)
     return ok and only == true
+end
+
+-- The book is in its own folder now, so its cover goes. What the reader had on
+-- the cover (its place and notes from an earlier download) follows the book.
+local function retireCover(cover, path)
+    if DocSettings:hasSidecarFile(cover) and not DocSettings:hasSidecarFile(path) then
+        pcall(DocSettings.updateLocation, cover, path)
+    elseif sidecarIsOnlyStatus(cover) then
+        pcall(DocSettings.updateLocation, cover)
+    end
+    os.remove(cover)
+    local ok, ReadCollection = pcall(require, "readcollection")
+    if ok then pcall(ReadCollection.updateItem, ReadCollection, cover, path) end
+    BookList.resetBookInfoCache(cover)
 end
 
 -- A step runs up to minutes after the plan that chose it, one per tick, and
@@ -562,8 +626,11 @@ function Runtime:performLibraryAction(client, action, timeouts)
         end
         return removed ~= nil
     elseif op == "move_download" then
-        local moved = os.rename(action.from, action.path)
-        if not moved then return false end
+        local moved, reason = moveFile(action.from, action.path)
+        if not moved then
+            logger.warn("CWNGSync: could not move book", action.from, action.path, reason)
+            return false
+        end
         pcall(DocSettings.updateLocation, action.from, action.path)
         local ok_history, ReadHistory = pcall(require, "readhistory")
         if ok_history then pcall(ReadHistory.updateItem, ReadHistory, action.from, action.path) end
@@ -579,6 +646,9 @@ function Runtime:performLibraryAction(client, action, timeouts)
             -- A move whose record was lost may have lost its sidecar move too.
             pcall(DocSettings.updateLocation, action.from, action.path)
         end
+        if action.cover and Runtime.readPlaceholderId(action.cover) == action.book_id then
+            retireCover(action.cover, action.path)
+        end
         return true, info
     elseif op == "apply_status" then
         local known = self:getLibraryState().books[tostring(action.book_id)]
@@ -593,13 +663,15 @@ function Runtime:performLibraryAction(client, action, timeouts)
 end
 
 -- The books of a folder, by name: files only, no dotfiles, no unfinished
--- downloads.
-local function booksIn(folder)
+-- downloads. `only_ours` leaves out those the server did not name, which in a
+-- folder the reader chose are their own.
+local function booksIn(folder, only_ours)
     local names = {}
     local ok, iterator, dir = pcall(lfs.dir, folder)
     if not ok then return names end
     for name in iterator, dir do
         if name:sub(1, 1) ~= "." and not name:find("%.part$")
+                and (not only_ours or Library.isOurName(name))
                 and lfs.attributes(Library.join(folder, name), "mode") == "file" then
             names[#names + 1] = name
         end
@@ -623,10 +695,10 @@ end
 -- records the whole account, server included, so a namesake on another server
 -- never gets these books back (their names carry this server's book ids). A
 -- folder of that name belonging to someone else leaves this one a numbered
--- name. With `create`, a missing folder is made; without, nil when there is
--- none.
-function Runtime:asideFolderOf(owner, create)
-    local base = Library.asideFolder(self:getLibraryRoot(), owner)
+-- name. It lies beside `home`, the folder the books were in. With `create`, a
+-- missing folder is made; without, nil when there is none.
+function Runtime:asideFolderOf(home, owner, create)
+    local base = Library.asideFolder(home, owner)
     for n = 1, 9 do
         local folder = n == 1 and base or string.format("%s (%d)", base, n)
         if not util.directoryExists(folder) then
@@ -651,30 +723,99 @@ end
 -- after the account they came from. A stray cover is not a book and stays, as
 -- does a book open right now (move_download refuses it: KOReader would write
 -- its sidecar back here).
+-- With a folder of their own for downloaded books, the library folder can still
+-- hold one that could not move there. Books that stay behind in that folder are
+-- remembered as the earlier account's (rememberLeftBooks), all of them while its
+-- memory card is out: setAsideReturnedBooks moves them on a later sync.
 -- Returns that folder and the paths that were moved.
 function Runtime:setAsideBooksOf(previous_owner, client)
-    local root = self:getLibraryRoot()
-    local aside
-    local moved = {}
-    local exists = function(path) return lfs.attributes(path, "mode") ~= nil end
+    local root, home = self:getLibraryRoot(), self:getBooksFolder()
+    local away = home ~= root and self:booksFolderAway()
+    local aside_home = away and root or home
+    local aside = self:asideMover(client, aside_home)
     for _, name in ipairs(booksIn(root)) do
-        local path = Library.join(root, name)
-        if not Runtime.readPlaceholderId(path) then
-            aside = aside or self:asideFolderOf(previous_owner, true)
-            local target = aside and Library.freeName(aside, name, exists)
-            local ok_call, done = false, false
-            if target then
-                ok_call, done = pcall(self.performLibraryAction, self, client,
-                    { op = "move_download", from = path, path = target })
-            end
-            if ok_call and done then
-                moved[#moved + 1] = path
-            else
-                logger.warn("CWNGSync: could not set aside", path)
-            end
-        end
+        aside.move(root, name, previous_owner)
     end
-    return aside, moved
+    if away then
+        self:rememberLeftBooks({}, previous_owner)
+    elseif home ~= root then
+        local left = {}
+        local known = self:leftBooksIn(home)
+        for _, name in ipairs(booksIn(home, true)) do
+            local owner = known and known.names[name] or previous_owner
+            if not aside.move(home, name, owner) then left[name] = owner end
+        end
+        self:rememberLeftBooks(left)
+    end
+    return aside.folder, aside.moved
+end
+
+-- Moves books into the folder named after their account, beside `home`.
+-- move() answers false for a book that is still where it was.
+function Runtime:asideMover(client, home)
+    local mover = { moved = {} }
+    local exists = function(path) return lfs.attributes(path, "mode") ~= nil end
+    function mover.move(folder, name, owner)
+        local path = Library.join(folder, name)
+        if Runtime.readPlaceholderId(path) then return true end
+        local aside = self:asideFolderOf(home, owner, true)
+        local target = aside and Library.freeName(aside, name, exists)
+        local ok_call, done = false, false
+        if target then
+            ok_call, done = pcall(self.performLibraryAction, self, client,
+                { op = "move_download", from = path, path = target })
+        end
+        if not (ok_call and done) then
+            logger.warn("CWNGSync: could not set aside", path)
+            return false
+        end
+        mover.folder = mover.folder or aside
+        mover.moved[#mover.moved + 1] = path
+        return true
+    end
+    return mover
+end
+
+-- What other accounts left in the folder for downloaded books:
+-- { folder, names = { [name] = owner }, owner = whose every other book there is }.
+function Runtime:leftBooksIn(folder)
+    local left = self.settings.books_left_by
+    return left and left.folder == folder and left or nil
+end
+
+-- `everything_of`: the folder is away, so which books are in it is not known.
+-- The first account to leave while it is away is the one they belong to.
+function Runtime:rememberLeftBooks(names, everything_of)
+    local folder = self:getBooksFolder()
+    if everything_of then
+        local left = self:leftBooksIn(folder) or { folder = folder, names = {} }
+        left.owner = left.owner or everything_of
+        self.settings.books_left_by = left
+    elseif next(names) then
+        self.settings.books_left_by = { folder = folder, names = names }
+    elseif self:leftBooksIn(folder) then
+        self.settings.books_left_by = nil
+    end
+    G_reader_settings:saveSetting(self.settings_key, self.settings)
+end
+
+-- Books an earlier account left in the folder for downloaded books, because its
+-- memory card was out or a book was in use. Only that folder is looked at: the
+-- library folder holds the present account's own. A book that still cannot move
+-- stays remembered.
+-- Returns as setAsideBooksOf does, or nil when nothing was waiting.
+function Runtime:setAsideReturnedBooks(client)
+    local home = self:getBooksFolder()
+    local known = self:leftBooksIn(home)
+    if not known or home == self:getLibraryRoot() or self:booksFolderAway() then return nil end
+    local current = self:getLibraryState().owner
+    local aside, left = self:asideMover(client, home), {}
+    for _, name in ipairs(booksIn(home, true)) do
+        local owner = known.names[name] or known.owner
+        if owner and owner ~= current and not aside.move(home, name, owner) then left[name] = owner end
+    end
+    self:rememberLeftBooks(left)
+    return aside.folder, aside.moved
 end
 
 -- The device is back on an account whose books were set aside: they return
@@ -685,9 +826,12 @@ end
 -- Returns the paths the books returned to.
 function Runtime:bringBackBooksOf(owner, client)
     local returned = {}
-    local aside = self:asideFolderOf(owner, false)
-    if not aside then return returned end
-    local root = self:getLibraryRoot()
+    local root = self:getBooksFolder()
+    -- Beside the library folder when they were set aside before the reader
+    -- chose a folder for downloaded books.
+    local aside = self:asideFolderOf(root, owner, false)
+        or self:asideFolderOf(self:getLibraryRoot(), owner, false)
+    if not aside or not util.directoryExists(root) then return returned end
     for _, name in ipairs(booksIn(aside)) do
         local target = Library.join(root, name)
         local ok_call, done = pcall(self.performLibraryAction, self, client,
@@ -714,7 +858,7 @@ function Runtime:applyLibraryCollections(books, shelves)
     local existing = {}
     for name in pairs(ReadCollection.coll) do existing[name] = true end
     local plan = Library.collectionPlan(books, shelves, self:getLibraryRoot(),
-        state.collections, existing)
+        state.collections, existing, state.books)
     -- Only files that exist can be collected (a cover that failed to arrive
     -- is added on a later sync), and the signature covers exactly those, so a
     -- sync that finally delivers them is not mistaken for "nothing changed".
@@ -800,10 +944,89 @@ function Runtime:libraryCatalog()
     return state.manifest, state.shelves
 end
 
+-- The real books in `folder`: { name, tracked }. One the library does not track
+-- was sent to this device or has left the chosen shelves.
+function Runtime:realBooksIn(folder)
+    local known_at = {}
+    for _, known in pairs(self:getLibraryState().books) do known_at[known.path] = known end
+    local found = {}
+    for _, name in ipairs(booksIn(folder, folder ~= self:getLibraryRoot())) do
+        local path = Library.join(folder, name)
+        local known = known_at[path]
+        if known and known.kind == "downloaded" or not known and not Runtime.readPlaceholderId(path) then
+            found[#found + 1] = { name = name, tracked = known ~= nil }
+        end
+    end
+    return found
+end
+
+-- For a change of folder: of a plan's steps the ones that move a book, then
+-- the books in the old folder that the library does not track.
+function Runtime:bookMoves(actions, old_folder)
+    local moves = {}
+    for _, action in ipairs(actions) do
+        if action.op == "move_download" then moves[#moves + 1] = action end
+    end
+    for _, book in ipairs(self:realBooksIn(old_folder)) do
+        if not book.tracked then
+            moves[#moves + 1] = { op = "move_download", from = Library.join(old_folder, book.name),
+                path = Library.join(self:getBooksFolder(), book.name) }
+        end
+    end
+    return moves
+end
+
+-- Downloaded books are kept in `folder` from now on, and those on the device
+-- move there with their sidecars. A book that cannot move now (open, or its
+-- name is taken) stays readable where it is; later syncs try it again.
+-- Returns false and the reason when the folder cannot be used.
+-- on_done(moved, left) follows once the books have moved.
+function Runtime:setBooksFolder(folder, on_done)
+    if shared.running then return false, _("the library is being updated. Try again in a moment") end
+    folder = folder:gsub("(.)/+$", "%1")
+    local old = self:getBooksFolder()
+    if folder == old then return true end
+    local probe = Library.join(folder, ".cwngsync-test")
+    local f = io.open(probe, "wb")
+    if not f then return false, _("KOReader cannot write to that folder") end
+    f:close()
+    os.remove(probe)
+
+    self.settings.books_folder = folder ~= self:getLibraryRoot() and folder or nil
+    -- The library made its folder KOReader's home, so KOReader's own file
+    -- browser follows to the folder with the books.
+    if G_reader_settings:readSetting("home_dir") == old then
+        G_reader_settings:saveSetting("home_dir", folder)
+    end
+    G_reader_settings:saveSetting(self.settings_key, self.settings)
+    pcall(G_reader_settings.flush, G_reader_settings)
+
+    -- Books another account left in that folder make room before ours arrive.
+    self:setAsideReturnedBooks(self:newSyncClient())
+
+    local token = {}
+    shared.running = token
+    local state = self:getLibraryState()
+    self:applyLibraryManifest(state.manifest, state.revision, token,
+        { only_moves = true, moved_from = old, interactive = false },
+        function(ok, summary)
+            if shared.running ~= token then return end
+            shared.running = nil
+            if shared.progress then
+                UIManager:close(shared.progress)
+                shared.progress = nil
+            end
+            if on_done then on_done(ok and summary.succeeded or 0, #self:realBooksIn(old)) end
+        end, state.shelves)
+    return true
+end
+
 function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelves)
     local state = self:getLibraryState()
     local root = self:getLibraryRoot()
-    local actions = Library.plan(books, state, root, self:libraryProbe())
+    local actions = Library.plan(books, state, root, self:libraryProbe(),
+        self:getBooksFolder(), self:booksFolderAway())
+    if opts.only_moves then actions = self:bookMoves(actions, opts.moved_from) end
     local client = self:newSyncClient()
     shared.filling = { token = token, books = books, shelves = shelves }
     local changed = {}
@@ -892,6 +1115,9 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
                 and added % PROGRESS_EVERY_STEPS == 0 and added < adding then
             showProgress(T(_("Adding books to your library: %1 of %2"), added, adding))
         end
+        if opts.only_moves and index % MOVES_PER_NOTICE == 0 then
+            showProgress(T(_("Moving your books: %1 of %2"), index, #actions))
+        end
         quick_steps = quick_steps + 1
         if downloads or quick_steps >= QUICK_STEPS_PER_PAUSE then
             quick_steps = 0
@@ -943,6 +1169,11 @@ function Runtime:syncLibrary(opts)
     local state = self:getLibraryState()
     local client = self:newSyncClient()
     local previous_owner = state.owner
+    local returned_aside, returned_books = self:setAsideReturnedBooks(client)
+    if returned_books and #returned_books > 0 then
+        self:refreshLibraryViews(returned_books)
+        UIManager:show(InfoMessage:new{ text = asideText(returned_aside) })
+    end
     local leaving = Library.handover(state, self:accountOwner(), self:libraryProbe())
     if leaving then
         -- Another account's covers go before this one's arrive; its downloaded
@@ -963,8 +1194,7 @@ function Runtime:syncLibrary(opts)
         self:refreshLibraryViews(cleared)
         local told = {}
         if #moved > 0 then
-            told[#told + 1] = T(_("Books from the account this device used before are now in the folder “%1”. Menu ▸ Browse files shows them."),
-                aside:match("[^/]+$"))
+            told[#told + 1] = asideText(aside)
         end
         if #returned > 0 then
             told[#told + 1] = _("The books this account had on the device before are back in the library.")
@@ -1091,10 +1321,18 @@ function Runtime:syncLibrary(opts)
     fetch(nil)
 end
 
--- Download the real book over its placeholder. Synchronous: the reader tapped
--- this book and is waiting for it.
-function Runtime:downloadLibraryBook(book_id, path, title)
+-- Download the real book over its placeholder, or into the reader's own folder
+-- for books, where it replaces no file of theirs. Synchronous: the reader
+-- tapped this book and is waiting for it. Returns true and where the book is,
+-- or false and the reason.
+function Runtime:downloadLibraryBook(book_id, cover, title)
     local client = self:newSyncClient()
+    local path = cover
+    local folder = self:getBooksFolder()
+    if folder ~= self:getLibraryRoot() then
+        if self:booksFolderAway() then return false, Runtime.missingFolderText(folder) end
+        path = Library.join(folder, cover:match("[^/]+$"))
+    end
     local temp = path .. ".cwngsync.part"
     local ok, length, checksum, reason = client:download_file(
         self.settings.username, self.settings.password, Device.model, self.device_id,
@@ -1110,14 +1348,18 @@ function Runtime:downloadLibraryBook(book_id, path, title)
         os.remove(temp)
         return false, _("the downloaded file was damaged")
     end
+    if path ~= cover and lfs.attributes(path, "mode") and self:getDocumentContentDigest(path) ~= digest then
+        path = Library.freeName(folder, cover:match("[^/]+$"),
+            function(candidate) return lfs.attributes(candidate, "mode") ~= nil end) or path
+    end
     local renamed, rename_error = os.rename(temp, path)
     if not renamed then
         os.remove(temp)
         return false, rename_error
     end
     pcall(lfs.touch, path)
+    if path ~= cover then retireCover(cover, path) end
     BookList.resetBookInfoCache(path)
-    self:refreshLibraryViews({ path })
 
     local state = self:getLibraryState()
     local book = { book_id = book_id }
@@ -1128,8 +1370,10 @@ function Runtime:downloadLibraryBook(book_id, path, title)
     info.checksum = digest
     Library.record(state, { op = "download", book_id = book_id, path = path, book = book }, true, info)
     self:saveLibraryState()
+    self:startCopyAtSavedPlace(path)
+    self:refreshLibraryViews({ path })
     logger.info("CWNGSync: downloaded library book", book_id, title)
-    return true
+    return true, path
 end
 
 -- A book sent from the website was installed at `installed.path`. See
@@ -1138,7 +1382,12 @@ function Runtime:noteDelivered(installed)
     local state = self:getLibraryState()
     local info = fileInfo(installed.path) or {}
     info.checksum = installed.checksum
-    if Library.noteDelivered(state, installed.path, info, os.date("!%Y-%m-%dT%H:%M:%SZ")) then
+    local cover = Library.join(self:getLibraryRoot(), installed.path:match("[^/]+$"))
+    local book_id = Library.noteDelivered(state, installed.path, info, os.date("!%Y-%m-%dT%H:%M:%SZ"), cover)
+    if book_id then
+        if cover ~= installed.path and Runtime.readPlaceholderId(cover) == book_id then
+            retireCover(cover, installed.path)
+        end
         self:saveLibraryState()
     end
 end
@@ -1167,10 +1416,10 @@ function Runtime:openLibraryPlaceholder(file, open_real)
         local message = InfoMessage:new{ text = T(_("Downloading %1…"), title) }
         UIManager:show(message)
         UIManager:forceRePaint()
-        local ok, reason = self:downloadLibraryBook(book_id, file, title)
+        local ok, result = self:downloadLibraryBook(book_id, file, title)
         UIManager:close(message)
         if ok then
-            open_real(file)
+            open_real(result)
             -- With auto sync on, opening the book reports the inventory already.
             if not self.settings.auto_sync then
                 UIManager:scheduleIn(5, function() self:reportInventory(false, false) end)
@@ -1178,7 +1427,7 @@ function Runtime:openLibraryPlaceholder(file, open_real)
         else
             UIManager:show(InfoMessage:new{
                 text = T(_("Could not download %1.\n\n%2\n\nCheck that Wi-Fi is on and try again."),
-                    title, require("CWNGSyncClient").plainReason(reason)),
+                    title, require("CWNGSyncClient").plainReason(result)),
             })
         end
     end)
@@ -1212,8 +1461,8 @@ end
 -- time, which the device's storage also moves on every read.)
 function Runtime:markOpened(file)
     if type(file) ~= "string" or not self:libraryEnabled() then return end
-    local root = self:getLibraryRoot()
-    if not root or file:sub(1, #root + 1) ~= root .. "/" then return end
+    local folder = file:match("^(.*)/")
+    if folder ~= self:getLibraryRoot() and folder ~= self:getBooksFolder() then return end
     local now = os.time()
     pcall(lfs.touch, file, now, now)
     local known_id = nil
@@ -1246,15 +1495,15 @@ function Runtime:rescueOpenedPlaceholder()
             local message = InfoMessage:new{ text = T(_("Downloading %1…"), title) }
             UIManager:show(message)
             UIManager:forceRePaint()
-            local ok, reason = self:downloadLibraryBook(book_id, file, title)
+            local ok, result = self:downloadLibraryBook(book_id, file, title)
             UIManager:close(message)
             if ok then
                 local ReaderUI = require("apps/reader/readerui")
                 local original = ReaderUI._cwngsync_original_showReader or ReaderUI.showReader
-                original(ReaderUI, file)
+                original(ReaderUI, result)
             else
                 UIManager:show(InfoMessage:new{
-                    text = T(_("Could not download %1.\n\n%2"), title, require("CWNGSyncClient").plainReason(reason)),
+                    text = T(_("Could not download %1.\n\n%2"), title, require("CWNGSyncClient").plainReason(result)),
                 })
             end
         end)

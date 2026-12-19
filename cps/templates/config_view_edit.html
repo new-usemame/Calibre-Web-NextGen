@@ -115,6 +115,17 @@
         </select>
         <p class="settings-explanation">{{_('Sync read/unread status with a Calibre boolean custom column.')}}</p>
       </div>
+
+      <div class="form-group">
+        <label for="config_page_count_column">{{_('Save fetched page counts in')}}</label>
+        <select name="config_page_count_column" id="config_page_count_column" class="form-control">
+          <option value="0">{{ _('None') }}</option>
+          {% for column in pageCountColumns %}
+          <option value="{{ column.id }}" {% if column.id == conf.config_page_count_column %}selected{% endif %}>{{ column.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="settings-explanation">{{_('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}}</p>
+      </div>
       
       <div class="form-group">
         <label for="config_restricted_column">{{_('View Restrictions based on Calibre column')}}</label>
@@ -174,6 +185,12 @@
         <label for="config_server_announcement">{{_('Server announcement banner')}}</label>
         <textarea class="form-control" name="config_server_announcement" id="config_server_announcement" rows="2" maxlength="500" placeholder="{{_('Leave blank to hide the banner. Shown at the top of every page until each user dismisses it.')}}">{% if conf.config_server_announcement %}{{ conf.config_server_announcement }}{% endif %}</textarea>
         <small class="help-block">{{_('Up to 500 characters. HTML is escaped. Each user dismisses the banner independently; editing the text re-shows it for everyone.')}}</small>
+      </div>
+      {# #1785: admin-set links in everyone's sidebar, e.g. to Shelfmark. #}
+      <div class="form-group">
+        <label for="config_sidebar_links">{{_('Sidebar links')}}</label>
+        <textarea class="form-control" name="config_sidebar_links" id="config_sidebar_links" rows="3" spellcheck="false" placeholder="Shelfmark | https://shelfmark.example.com">{{ conf.config_sidebar_links or '' }}</textarea>
+        <small class="help-block">{{_('One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab.')}}</small>
       </div>
       {# Fork #323 (@olskar): admin-set custom CSS injected site-wide. #}
       <div class="form-group">

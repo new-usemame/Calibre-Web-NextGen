@@ -284,6 +284,12 @@ msgid ""
 msgstr ""
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr ""
 
@@ -294,6 +300,10 @@ msgstr ""
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "無效的閱讀列"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr ""
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1637,6 +1647,10 @@ msgstr "標識符不區分大小寫，覆蓋舊標識符"
 msgid "'%(langname)s' is not a valid language"
 msgstr "%(langname)s 不是有效語言"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr ""
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr "封面檔案不是有效的圖片檔案，或無法儲存"
@@ -1770,12 +1784,12 @@ msgstr ""
 
 #: cps/email_change.py
 msgid ""
-"Open this link to use this email address for your Calibre-Web NextGen "
-"account:"
+"To use this email address for your Calibre-Web NextGen account, enter this "
+"code on your account page:"
 msgstr ""
 
 #: cps/email_change.py
-msgid "The link works for 24 hours, in a browser where you are signed in."
+msgid "The code works for one hour."
 msgstr ""
 
 #: cps/email_change.py
@@ -1791,25 +1805,17 @@ msgstr ""
 msgid "Email address confirmation for user: %(name)s"
 msgstr ""
 
-#: cps/email_change.py cps/spa_strings.py
-msgid "Your new email address is confirmed."
+#: cps/email_change.py
+msgid "This code no longer works. Save the new address again to get another."
 msgstr ""
 
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link no longer works. Save the new address again to get "
-"another."
+#: cps/email_change.py
+msgid "Too many wrong codes. Save the new address again to get another."
 msgstr ""
 
-#: cps/email_change.py cps/spa_strings.py
-msgid ""
-"This confirmation link belongs to another account. Sign in to that account "
-"and open it again."
+#: cps/email_change.py
+msgid "That code isn't right. Check the email and try again."
 msgstr ""
-
-#: cps/email_change.py cps/helper.py
-msgid "Found an existing account for this Email address"
-msgstr "已存在使用此電子信箱的帳號"
 
 #: cps/gdrive.py
 msgid ""
@@ -1942,6 +1948,10 @@ msgstr "將標題從“%(src)s”改為“%(dest)s”時失敗，出現錯誤：
 #, python-format
 msgid "Book path %(path)s not found on Google Drive"
 msgstr "Google Drive上找不到書籍路徑 %(path)s"
+
+#: cps/helper.py
+msgid "Found an existing account for this Email address"
+msgstr "已存在使用此電子信箱的帳號"
 
 #: cps/helper.py
 msgid "This username is already taken"
@@ -2835,6 +2845,11 @@ msgid ""
 "from the beginning."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr ""
@@ -2873,6 +2888,28 @@ msgid "Sort authors by name as written"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Search log"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "The author and ISBN of this book are used too. Change the text to search "
 "only for what you type."
@@ -2880,6 +2917,11 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+#, python-brace-format
+msgid "These lines are marked [search {id}] in the server log."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
@@ -2907,6 +2949,11 @@ msgstr "{succeeded} 本已刪除；{failed} 本失敗。"
 msgid ""
 "{succeeded} book(s) permanently deleted from the global library for every "
 "user; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -3009,6 +3056,14 @@ msgstr "TLS協議"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "SSL"
 msgstr "SSL協議"
+
+#: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series order"
@@ -3129,15 +3184,6 @@ msgstr "將此書加入書架時，也會一併加入您的書庫。"
 msgid "Adding…"
 msgstr "正在加入…"
 
-#: cps/spa_strings.py
-msgid "Add book to this library"
-msgstr "將書籍加入此書庫"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Added book {book} to {name}."
-msgstr "已將書籍 {book} 加入 {name}。"
-
 #: cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -3189,6 +3235,93 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Remove {n} selected book(s) from {name}'s library? They also leave {name}'s "
+"regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
+"next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
+"nothing is deleted from the global library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The last book cannot be removed unless this user can browse the global "
+"library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This user's restrictions hide this book, or they hid or archived it "
+"themselves."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The server rejected a batch as too large (maximum {max} books)."
 msgstr "伺服器拒絕了過大的批次（最多 {max} 本）。"
@@ -3215,10 +3348,6 @@ msgstr "這裡的每一本書都已在您的書庫中。"
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Everything on the server, including every new book added to it."
 msgstr "伺服器上的所有內容，包括新增的每一本書。"
-
-#: cps/spa_strings.py
-msgid "Enter a valid book ID."
-msgstr "請輸入有效的書籍 ID。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4096,11 +4225,19 @@ msgstr "簡介已儲存"
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "We sent a link to {email}. Your email address changes when you open it."
+msgid "We sent a code to {email}. Enter it here to change your email address."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Another account already uses this email address."
+msgid "Confirmation code"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Confirm address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your new email address is confirmed."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -4324,6 +4461,11 @@ msgstr "{format} 閱讀器"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "{name} API 金鑰"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5379,6 +5521,14 @@ msgstr ""
 msgid "Add to existing"
 msgstr "加入現有"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "添加到收藏"
@@ -5814,6 +5964,12 @@ msgstr "每頁書籍數"
 
 #: cps/spa_strings.py
 msgid "Books placement"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6634,6 +6790,11 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "封面已從選取的結果更新。"
 
@@ -6751,6 +6912,22 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "自訂欄位"
+
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -7822,6 +7999,22 @@ msgid "Highlights and notes"
 msgstr "標記和筆記"
 
 #: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "History"
 msgstr ""
 
@@ -8480,6 +8673,38 @@ msgid "Metadata clean-up"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 
@@ -8545,6 +8770,10 @@ msgstr ""
 #, python-brace-format
 msgid "More actions for {name}"
 msgstr "{name} 更多操作"
+
+#: cps/spa_strings.py
+msgid "More settings"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Most books first"
@@ -9076,9 +9305,8 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9124,6 +9352,10 @@ msgid "Open the classic interface"
 msgstr "開啟經典介面"
 
 #: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
 msgstr "在您的已登入裝置上開啟以下連結。"
 
@@ -9153,6 +9385,13 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "在經典檢視中開啟"
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Opt in to Kobo two-way annotation sync"
@@ -10021,6 +10260,10 @@ msgid "Search all catalogs"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "搜尋書中內容"
 
@@ -10211,6 +10454,29 @@ msgstr "伺服器 SSL / HTTPS"
 #: cps/spa_strings.py
 msgid "Server announcement (shown to all users)"
 msgstr "伺服器公告（顯示給所有使用者）"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -10676,6 +10942,10 @@ msgstr "標籤"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12491,6 +12761,40 @@ msgstr ""
 msgid "Start My Library empty"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Add every new book automatically"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins your library too. Books you "
+"remove stay removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins this library too. Books the "
+"user removes stay removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books will be added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books are no longer added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books will be added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books are no longer added to {name}'s library."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Apply selection"
 msgstr ""
@@ -12547,6 +12851,23 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "No new books have appeared for a while; {count} not imported yet."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13299,7 +13620,7 @@ msgstr "您現在已以“%(nickname)s”身份登入"
 #: cps/web.py
 #, python-format
 msgid ""
-"We sent a link to %(email)s. Your email address changes when you open it."
+"We sent a code to %(email)s. Enter it here to change your email address."
 msgstr ""
 
 #: cps/web.py
@@ -13547,6 +13868,56 @@ msgstr ""
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"
 msgstr "找不到包含 OAuth 信息的有效 gmail.json 文件"
+
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: the library already has this book, and the duplicate setting "
+"keeps the existing copy."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added yet. The file is still in the ingest folder and will be tried "
+"again."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: it took longer than the ingest timeout. A copy of your file was "
+"kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr ""
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -13934,6 +14305,14 @@ msgstr "作者 A → Z"
 #: cps/templates/_book_organizer.html
 msgid "Author Z → A"
 msgstr "作者 Z → A"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr ""
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr ""
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"
@@ -16066,6 +16445,12 @@ msgstr ""
 msgid ""
 "Up to 500 characters. HTML is escaped. Each user dismisses the banner "
 "independently; editing the text re-shows it for everyone."
+msgstr ""
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
 msgstr ""
 
 #: cps/templates/config_view_edit.html
@@ -19804,6 +20189,14 @@ msgid "Run Time"
 msgstr "運行時間"
 
 #: cps/templates/tasks.html
+msgid "File"
+msgstr ""
+
+#: cps/templates/tasks.html
+msgid "Time"
+msgstr ""
+
+#: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
 msgstr "即將進行的排程傳送"
 
@@ -19968,6 +20361,15 @@ msgid ""
 msgstr ""
 
 #: cps/templates/user_edit.html
+#, python-format
+msgid "Code sent to %(email)s"
+msgstr ""
+
+#: cps/templates/user_edit.html
+msgid "Enter the code and save to change your email address."
+msgstr ""
+
+#: cps/templates/user_edit.html
 msgid "Reset user Password"
 msgstr "重置用戶密碼"
 
@@ -20125,6 +20527,12 @@ msgid ""
 "Only applies when choosing My Library above. The user starts with no books "
 "and adds what they want from the global library, so they need the global-"
 "browse role. Not available for an account that already syncs books to a Kobo."
+msgstr ""
+
+#: cps/templates/user_edit.html
+msgid ""
+"With My Library on, each book added to the server from now on joins it too. "
+"Books removed from My Library stay removed."
 msgstr ""
 
 #: cps/templates/user_edit.html
@@ -20423,6 +20831,16 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "Add book to this library"
+#~ msgstr "將書籍加入此書庫"
+
+#, python-brace-format
+#~ msgid "Added book {book} to {name}."
+#~ msgstr "已將書籍 {book} 加入 {name}。"
+
+#~ msgid "Enter a valid book ID."
+#~ msgstr "請輸入有效的書籍 ID。"
 
 #~ msgid "An enforcement run is already in progress."
 #~ msgstr "執行已經在進行中"

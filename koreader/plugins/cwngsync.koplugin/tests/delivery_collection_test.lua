@@ -171,6 +171,7 @@ local function newHarness(options)
     function self_stub:persistDeliveryReceipt() return true end
     function self_stub:clearDeliveryReceipt() end
     function self_stub:refreshLibraryViews() end
+    function self_stub:startCopyAtSavedPlace(path) calls.placed = path end
 
     return {
         calls = calls,
@@ -212,6 +213,8 @@ local function testOverlappingExternalTriggerIsRejectedButContinuationsRun()
     assertEqual(harness.calls.claims, 1,
         "the inventory continuation starts exactly one claim")
     harness.pending.claims[1](true, { delivery = delivery })
+    assertEqual(harness.calls.placed, "/books/queued.epub",
+        "a sent book starts at the place saved for it")
     assertEqual(harness.calls.installs[delivery.id], 1,
         "the overlapping triggers must install one copy of the delivery")
     assertEqual(harness.calls.completions[delivery.id], 1,

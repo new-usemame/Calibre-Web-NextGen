@@ -421,7 +421,8 @@ deleted, reports `deleted: 0`.
 
 Every route the `kosync` blueprint serves. Unless a row says otherwise, a
 route answers 503 while KOReader sync is switched off and authenticates with
-HTTP Basic (an app password works). Rows marked *device* also need the
+HTTP Basic (an app password works), or with KOReader's own `X-Auth-User` and
+`X-Auth-Key` (MD5 of the password) headers, which need an app password. Rows marked *device* also need the
 device's identity: the `X-CWNG-Device-ID` and `X-CWNG-Device-Name` headers,
 or `device` and `device_id` in the JSON body for the inventory, delivery,
 deletion and collection calls that send one. `tests/unit/test_progress_syncing_readme_routes.py` fails
@@ -432,6 +433,7 @@ when this table and the served routes disagree.
 | `GET` | `/kosync` | Web page with the plugin download and setup steps. Not an API call: no Basic auth, and it still loads when sync is off. |
 | `GET` | `/kosync/users/auth` | Checks credentials; the JSON lists `capabilities` (see Feature detection). |
 | `GET` | `/kosync/syncs/progress/<document>` | Reading position for a document digest. |
+| `GET` | `/kosync/syncs/documents` | Every library book the user has a reading position in: document digest, percentage (0-1), title and authors. For apps that match books by title. |
 | `PUT` | `/kosync/syncs/progress` | Stores a reading position; the reply says whether it was accepted. |
 | `GET` | `/kosync/export` | All of the user's reading progress as JSON, with titles, authors and identifiers. Percentages are 0-100, not 0-1. |
 | `GET` | `/kosync/syncs/annotations/<document>` | Highlights and notes for a book, server to device. |

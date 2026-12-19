@@ -27,7 +27,9 @@ import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
+import { useStickyToolbar } from '../lib/useStickyToolbar';
 import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useTouchInput } from '../lib/useMediaQuery';
 import { useShelfDragHandlesHidden } from '../lib/useShelfDragHandlesHidden';
 import { useT } from '../lib/i18n';
 import { useRangeSelection } from '../lib/useRangeSelection';
@@ -48,6 +50,17 @@ const VIEW_OPTIONS: Record<DiscoveryView, { label: string }> = {
   favorites: { label: 'Favorites' },
   archived: { label: 'Archived' },
 };
+
+// Scroll only the filter row so restoring a choice preserves the page position.
+function revealFilter(button: HTMLButtonElement) {
+  const bar = button.parentElement;
+  if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+  const start = bar.getBoundingClientRect().left + bar.clientLeft;
+  const { left, right } = button.getBoundingClientRect();
+  if (left < start || right > start + bar.clientWidth) {
+    bar.scrollLeft += (left + right - bar.clientWidth) / 2 - start;
+  }
+}
 
 const READ_FILTERS: { label: string; value: ReadFilter }[] = [
   { label: 'All', value: 'all' },
@@ -259,7 +272,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // Series views expose two extra series-order options and default to ascending
   // series order so the list reads 1, 2, 3… instead of newest-first (#573).
   const readerSorts = SORT_OPTIONS.filter(option => !option.value.startsWith('rating') || (me && !me.role.anonymous));
-  const sortOptions = isSeries ? [...SERIES_SORT_OPTIONS, ...readerSorts] : readerSorts;
+  // Inside one series every book shares its name, so sorting by it says nothing.
+  const sortOptions = isSeries
+    ? [...SERIES_SORT_OPTIONS, ...readerSorts.filter((option) => !['seriesaz', 'seriesza'].includes(option.value))]
+    : readerSorts;
   // Library-only controls (search box, advanced link, read-status filter) are
   // hidden for both entity-scoped and discovery views.
   const hideLibraryControls = filtered || isView || tagPath !== undefined;
@@ -316,6 +332,24 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     (snap?.readFilter as ReadFilter)
     ?? (isPlainLibrary ? readStoredChoice(LIBRARY_READ_FILTER_KEY, LIBRARY_READ_FILTER_VALUES) : undefined)
     ?? 'all');
+
+  // Recheck the active choice after translation or rotation.
+  const activeFilterRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const button = activeFilterRef.current;
+    const bar = button?.parentElement;
+    if (!button || !bar) return;
+    // A keyboard user can be exploring a different choice during a resize.
+    const reveal = () => revealFilter(bar.querySelector<HTMLButtonElement>('button:focus-visible') ?? button);
+    reveal();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', reveal);
+      return () => window.removeEventListener('resize', reveal);
+    }
+    const observer = new ResizeObserver(reveal);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [readFilter, isView, t]);
 
   // Persist the Library view's sort + read filter so a full reload restores them (#640).
   // Scoped to the plain library — entity/discovery views must not overwrite the key.
@@ -385,6 +419,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const [shelfBadgesHidden, setShelfBadgesHidden, shelfBadgesPreferenceSaving]
     = useShelfBadgesHidden({ onError: catalogPreferenceError });
   // #2475: the grip on each card, for people who drag the card itself.
+  const touchInput = useTouchInput();
   const [shelfDragHandlesHidden, setShelfDragHandlesHidden, shelfDragHandlesPreferenceSaving]
     = useShelfDragHandlesHidden({ onError: catalogPreferenceError });
   const shelfDragAvailable = !!useShelfDrag()?.available;
@@ -393,6 +428,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const exportPending = useRef(false);
   const setExportPending = useCallback((pending: boolean) => { exportPending.current = pending; }, []);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const { markerRef: toolbarMarkerRef, toolbarRef, listRef: listStartRef, scrollToListStart, keepPlace } = useStickyToolbar();
   const settingsTriggerRef = useRef<HTMLButtonElement>(null);
   // `null` means show every administrator-enabled field. Signed-in readers
   // follow their account; guest choices remain local to this browser.
@@ -619,7 +655,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       const parent = menu.offsetParent;
       if (parent instanceof HTMLElement) {
         const right = parent.getBoundingClientRect().right;
-        const left = Math.max(8, Math.min(right - menu.offsetWidth,
+        // The stuck toolbar lies below the sidebar, so the menu may not reach
+        // past the page's own edge.
+        const edge = Math.max(8, menu.closest('main')?.getBoundingClientRect().left ?? 0);
+        const left = Math.max(edge, Math.min(right - menu.offsetWidth,
           window.innerWidth - menu.offsetWidth - 8));
         menu.style.right = `${right - left - menu.offsetWidth}px`;
       }
@@ -1185,8 +1224,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         )}
       </div>
 
-      {/* Toolbar */}
-      <div className={styles.toolbar}>
+      {/* Toolbar: stays in reach while the list scrolls (#1486). */}
+      <div ref={toolbarMarkerRef} aria-hidden="true" />
+      <div ref={toolbarRef} className={styles.toolbar} data-testid="catalog-toolbar">
         {/* #1288: Upload is a library-wide ACTION, not one of the view-scoped
             controls hideLibraryControls exists to hide (search box, Advanced,
             read-status filter). Gating it there made it vanish on every entity
@@ -1212,10 +1252,14 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           {READ_FILTERS.map((rf) => (
             <button
               key={rf.value}
+              ref={readFilter === rf.value ? activeFilterRef : undefined}
               type="button"
               className={readFilter === rf.value ? styles.segActive : styles.seg}
               aria-pressed={readFilter === rf.value}
-              onClick={() => setReadFilter(rf.value)}
+              onFocus={e => {
+                if (e.currentTarget.matches(':focus-visible')) revealFilter(e.currentTarget);
+              }}
+              onClick={() => { setReadFilter(rf.value); scrollToListStart(); }}
             >
               {t(rf.label)}
             </button>
@@ -1228,8 +1272,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         {!fixedOrder && (
           <select
             className={styles.sortSelect}
+            data-sticky-from
             value={sort}
-            onChange={(e) => chooseSort(e.target.value)}
+            onChange={(e) => { chooseSort(e.target.value); scrollToListStart(); }}
             aria-label={t('Sort order')}
           >
             {activeSortOptions.map((opt) => (
@@ -1243,8 +1288,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         <button
           type="button"
           className={selecting ? styles.selectBtnActive : styles.selectBtn}
+          data-sticky-from={fixedOrder || undefined}
           disabled={bulkBusy}
           onClick={() => {
+            keepPlace();
             selectAllRequest.current += 1;
             setSelectAllBusy(false);
             setSelecting((s) => !s);
@@ -1363,7 +1410,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                   />
                   <span>{t('Show shelf tags')}</span>
                 </label>
-                {shelfDragAvailable && (
+                {shelfDragAvailable && !touchInput && (
                   <label className={styles.settingsItem}>
                     <input
                       type="checkbox"
@@ -1474,6 +1521,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       {/* One stable grid node spans first-load, loaded, empty, and error states.
           ResizeObserver is therefore the only owner of column measurement and
           never has to follow a loading -> loaded ref replacement (#1813 item 8). */}
+      <div ref={listStartRef} aria-hidden="true" />
       {(usesGrid || isFirstLoad) && (
         <div
           ref={setGridNode}

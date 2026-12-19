@@ -578,6 +578,29 @@ class UserAppPassword(Base):
     revoked = Column(Boolean, nullable=False, default=False)
 
 
+class ServiceToken(Base):
+    """A scoped API token for a service, such as an invitation manager (#548).
+
+    Unlike an app password it belongs to no account: it signs in as nobody and
+    can do only what its scopes name, on the endpoints those scopes cover. An
+    admin makes one, sees its cleartext once, and can revoke it. What is kept,
+    and why a fast digest is safe, is explained in
+    ``cps/services/service_tokens.py``.
+    """
+    __tablename__ = 'service_token'
+
+    id = Column(Integer, primary_key=True)
+    label = Column(String, nullable=False)
+    # SHA-256 hex of the cleartext: how a request finds its token.
+    token_digest = Column(String(64), nullable=False, unique=True, index=True)
+    # Space-separated scope names, e.g. "users:provision".
+    scopes = Column(String, nullable=False, default="")
+    created_at = Column(DateTime, nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+    last_used_at = Column(DateTime)
+    revoked = Column(Boolean, nullable=False, default=False)
+
+
 class KOReaderPairing(Base):
     """One "connect this e-reader with a code" request (a device grant).
 
@@ -4316,6 +4339,13 @@ def migrate_koreader_pairing_table(engine, _session):
     )
 
 
+def migrate_service_token_table(engine, _session):
+    """Create the service-token table (#548) on upgraded app.db files."""
+    Base.metadata.create_all(
+        engine, tables=[ServiceToken.__table__], checkfirst=True,
+    )
+
+
 def migrate_user_app_password_digest(engine, _session):
     """Give app passwords the digests sign-in looks them up by, on upgraded app.db files.
 
@@ -6074,6 +6104,7 @@ def migrate_Database(_session):
     migrate_user_book_cover_table(engine, _session)
     migrate_koreader_pairing_table(engine, _session)
     migrate_user_app_password_digest(engine, _session)
+    migrate_service_token_table(engine, _session)
     migrate_cover_design_preset_tables(engine, _session)
     migrate_notice_tables(engine, _session)
     migrate_kepub_package_repair_disposition(engine, _session)

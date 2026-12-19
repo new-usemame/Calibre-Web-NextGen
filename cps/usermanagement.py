@@ -396,6 +396,10 @@ def login_required_if_no_ano(func):
         # do on OPDS (requires_basic_auth_if_no_ano).
         if g.get("api_basic_auth_user") is not None:
             return func(*args, **kwargs)
+        # An /api/v1 request the API already authenticated by service token
+        # (#548) signs in as nobody; the route checks the token's limits itself.
+        if g.get("api_service_token") is not None:
+            return func(*args, **kwargs)
         if config.config_allow_reverse_proxy_header_login:
             user = load_user_from_reverse_proxy_header(request)
             if user:

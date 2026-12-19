@@ -16,6 +16,194 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.85] - 2026-12-19
+
+### Added
+
+- **Keep a book's reading off Hardcover from the new UI.** The edit page has the two Hardcover switches the classic editor has: one for highlights and notes, one for reading progress. They show when the matching sync is on. (#1307)
+
+- **The new UI shows how big each cover is.** The cover editor and the metadata search list each cover's size in pixels, with a "Low-res" mark on small ones, as the classic UI does. Before you replace a cover you see the size of both. (#1308)
+
+- **Choose which fetched tags to use.** When you apply a metadata search result in the new interface, its tags are shown in two groups: tags your library already has, and new ones. Take or leave a whole group, or single tags. A tag you already have keeps your spelling. (#1403)
+
+- **The new Account page links to the settings it doesn't have yet.** "More settings" at the bottom opens the classic profile page, for things like automatic sending to your e-reader, linked sign-ins and the order of the OPDS menu. (#1605)
+
+- **Admins can add their own links to the sidebar, for example to Shelfmark.** In the new UI they are under Admin → Library settings → Sidebar links, in the classic UI under Edit UI Configuration. Everyone who is signed in sees them, in both interfaces, and they open in a new tab. (#1785)
+
+- **Apps written for KOReader's own sync server can connect.** Reading trackers such as Floppy can sign in with your user name and an app password, and can list your books with their reading places to match them by title. Use `/kosync` at the end of the server address. (#2258)
+
+- **Administrators can see and change the books in a user's My Library.** In Administration, "View and change this library" on an account that uses My Library lists its books. Search and select the ones to take out, or switch to "Not in this library" to pick books to add. This replaces the form that asked for one book ID at a time. When you select books in the library or on a shelf, the bar at the bottom also has "Add to a user's library". (#2352)
+
+- **Fetch metadata for many books, one after another.** Select books in the new interface and choose **Fetch metadata**. Each book opens in the metadata editor with its search already run: pick the result and the fields you want, or change the search, then **Save and continue** to the next one. **Skip** leaves a book as it was, **Back** returns to the one before, and **Stop** ends the review. The sources you switch on or off stay that way for the rest, and the next book's search runs while you work on the current one. Requested by @JoschD. (#2382)
+
+- **Tag clean-up rules now also run on new books and fetched metadata.** The rules on Admin > Metadata clean-up used to change books only when you applied the preview. They now also tidy a new book's tags as it is imported, the tags an automatic metadata fetch adds, the tags offered by the edit page's metadata search, and tags read again from a book's file. If you already saved rules, this starts with this update. On the same page you can switch it off, or go further and leave out every new tag that no rule names and no book in your library has yet. Books already in the library still only change when you apply the preview. (#2438)
+
+- **Choose where KOReader keeps the books you download.** In the CWNG plugin,
+  "Folder for downloaded books" puts downloaded and sent books, with the
+  folders that hold your highlights, in a folder of your choice, such as one
+  you sync to other devices. Covers of books you haven't downloaded stay out of
+  it. Books already on the device move there, and you can change it again later.
+  Requested by @alva-seal, with ideas from @magdalar. (#2522)
+
+- **Open your CWNG library in KOReader with a gesture or a button.** "Show my library" is now an action, so you can put it on a gesture or in a home-screen plugin such as SimpleUI. With a book open, it closes the book first. All of the plugin's actions now start with "CWNG:", so they sit together in the list; gestures you already set up keep working. Requested by @magdalar. (#2528)
+
+- **Send many books to a KOReader device at once.** Select books in the library
+  and choose "Send to device"; everything you picked downloads at the reader's
+  next sync, up to the whole library. A book's "…" menu on its card now has the
+  same action, with the reader you used last on top. Requested by @magdalar,
+  with support from @hestepige123 and @Gauva1n. (#2530)
+
+- **Export all your highlights and notes at once.** Your account page in the new UI has a Markdown and a JSON download covering every book. A script can fetch the same list with an app password, and ask for only what was added, edited or deleted since last time. See `docs/highlights-export.md`. (#2589)
+
+- **Fetched page counts can go into your own column.** An admin chooses one whole-number custom column under "Save fetched page counts in", in the new Admin page or the classic view settings. "Fetch metadata" then offers the page count next to the other fields, and automatic fetching on import fills it for books that have none. Hardcover, Open Library, Google Books, Goodreads and Lubimyczytac supply one. (#2605)
+
+- **Sort the library by series.** Two new choices in the sort menu, "Series A–Z" and "Series Z–A", group books by series name and keep each series in reading order. Books that aren't in a series come last, by title. They are in the new UI's Library, shelves and Table, and in the classic UI. (#2646)
+
+- **New books can join My Library by themselves.** Each account can turn on "Add every new book automatically" under Library contents; it is off until someone does. Books added to the server from then on join that account's My Library, however they were added, and a book you remove stays removed. An administrator can set it for another account. (#2791)
+
+- **See what happened to each imported file.** The Tasks page now lists recent uploads and files from the ingest folder: whether each one was added, why not, and, for admins, where a copy is. (#2802)
+
+- **Install Calibre-Web NextGen as an app.** Choose Install app in Chrome or Edge, or Add to Home Screen in Safari on an iPhone or iPad. It opens in its own window with its own icon and your server's name. Chrome and Edge need an HTTPS address for this. (#2950)
+
+- **Metadata search in the new interface shows what each source did.** After a search you see how many sources answered, and any that refused or failed stay listed with the reason and what to do about it. Admins can also set the Hardcover, Google Books and ComicVine keys right there, without opening the classic page. (#3023)
+
+- **See what a metadata search logged, without opening the server log.** After a search, admins get a "Search log" with just that search's lines, in both interfaces. The lines carry the same search ID in the server log, so they are easy to find there too. API keys are blanked out. (#3026)
+
+- **Advanced search can cover the whole Global Library.** With My Library on,
+  choose whether to search your own library, the Global Library, or only the
+  books you don't have yet. Requested by @schoennenbeck. (#3028)
+
+- **Select several books in the Global Library and in advanced search results.**
+  Add them all to your library at once, or edit their metadata together, for
+  example to give every book tagged "biology" the tag "science". (#3028)
+
+- **Editing several books at once suggests existing names.** Authors, series,
+  tags, publishers and languages complete as you type, like on the page for a
+  single book. (#3028)
+
+- **Uploads can be tagged with who sent them.** Turn on "Tag uploaded books with
+  the uploader's name" in the settings and books uploaded in the browser get the
+  tag user/NAME. Books from the ingest folder are left alone. (#3028)
+
+- **Sort authors by their name as written.** An admin setting files Jane Austen under J instead of "Austen, Jane". It applies when a book is added or edited, and that author's other books follow. A sort name you chose yourself stays. (#3062)
+
+- **Ignore sort names in imported files.** With this setting on, new books always use your library's sorting, even if the file has its own sort title or author. (#3062)
+
+- **Set your own Hardcover API key on the new Account page.** It was only in the classic interface. The key is checked with Hardcover when you save it, so a wrong or expired one is refused right away. (#3086)
+
+- **New uploads can get a tag you choose.** Fill in "Tags for uploaded books" in
+  the settings, for example "To review", and every new book uploaded in the
+  browser gets it. Adding another format to a book you already have leaves its
+  tags alone. (#3104)
+
+- **Drop books straight onto the library to upload them.** Files dropped on any page of the new interface start uploading right away, and a small panel shows how the import is going. Pages with their own file picker keep working as before.
+
+- **Keep the logs in a folder of their own.** Set `CWA_LOG_DIR`, for example to a separate Docker mount, and the main log, access log, Convert Library, EPUB Fixer and cover enforcement logs go there instead of `/config`. Useful for config backups and fail2ban. (#3121)
+
+- **Kobo and Amazon results now bring tags.** The categories on a book's store page are offered as tags, as Apple Books' genres already were, in a metadata search and in the automatic lookup for new books. ([#3132](https://github.com/new-usemame/Calibre-Web-NextGen/issues/3132))
+
+- **Books with pictures now suit Xteink and other CrossPoint readers.** When one of these readers downloads an EPUB from the OPDS catalog, it gets grayscale pictures sized for its screen. Picture books download faster, and pictures the reader could not show before, such as WebP or very large ones, now appear. The text, your reading position and the files in your library stay as they are. An admin can turn this off with "Shrink pictures for CrossPoint readers". (#3170)
+
+- **You can hide your rating and review on book pages.** Turn off “Show my rating and review on book pages” in your account. The setting follows you between the New UI and Classic and leaves your saved ratings, reviews, sharing preferences and library rating unchanged. Requested by @iroQuai in #2555.
+
+### Changed
+
+- **The library's toolbar stays in reach while you scroll.** Sort, Select and View settings used to scroll away with the top of the page in the new UI. They now stay under the top bar. On a narrow screen only the row with the sort box stays, so most of the screen is still books. Choosing another order or read filter further down takes you to the start of the new list. (#1486)
+
+- **The book page reads in the same order on every screen.** The description now comes right under the title on a computer too, followed by the tags, your own rating and review, and the details last. On a phone, your rating no longer sits beside the cover, and the Send and Edit buttons show only their icon, so the description is closer to the top. (#1828)
+
+- **The button for adding a book to a shelf no longer takes a row under every book.** On a computer the drag handle now sits on the cover and shows when you point at the book or reach it with the keyboard. On phones and touch screens it is gone, and "Add to shelf" is in each book's ⋯ menu instead, which has it on a computer too. (#2532)
+
+- **Importing into a large library is faster.** Opening the library for each book takes about a quarter less time. If automatic merging is set to overwrite, a new book now opens the library once instead of three times. (#2907)
+
+- **A new email address on your account page has to be confirmed.** We send a code to the new address and keep the old one until you enter the code, so a typo can't lock you out of password resets. Servers without an email server, and admins changing their own address, still save it right away. An admin can also set anyone's address on the user page. Requested by @splitsec2. (#3048)
+
+- **Tags from a metadata search are added to the book's own.** In the new interface they used to replace them. Choose fields offers "Replace existing" when you want that. ([#3132](https://github.com/new-usemame/Calibre-Web-NextGen/issues/3132))
+
+- **The New UI library opens on your books on a phone.** Upload sits beside the title, the sort box and its buttons share one row, and Discover comes after the first rows of books.
+
+### Fixed
+
+- **KOReader now offers the place you reached elsewhere even when Wi-Fi comes back after the book is open.** The plugin asked the server only once. If Wi-Fi was still reconnecting when you woke the device or opened the book, or the first request failed, you had to pull by hand. It now asks again a few times over the next 45 seconds, until the server answers. If you have already started reading by then, it asks before moving you. If it gets no answer, it waits ten minutes before retrying like that again, because each try can pause the screen briefly. (#1114)
+
+- **The classic editor's Hardcover switches now save right away.** A ticked box was only stored once something else on the server happened to be saved, so a restart could lose it. With only highlight sync on it was never stored. The boxes also show with Kobo sync off, because KOReader and the web reader report to Hardcover too. (#1307)
+
+- **A book you already finished shows as finished when it is sent to your Kobo later.** The read mark reached a Kobo only if the book was already there when you finished it. A book marked read first and sent to the Kobo after later syncs arrived as unread. It now arrives marked as finished, when Share my place is on for that Kobo. (#2144)
+
+- **A library inside the ingest folder no longer fills the disk with copies.** When the two folders overlapped, every imported book was picked up again as a new one, over and over, and the library's own files were deleted along the way. Files in the library and in the processed-books backups are now left alone, and the log says which folder overlaps. (#2482)
+
+- **A book you download again in KOReader opens where you left off.** A new copy opened on page 1, and turning a few pages replaced the place saved on the server. Books downloaded from the library, or sent from the website, now start at the saved place, and a copy still on its first page no longer ignores it. Places you reached in a copy already on the device are left alone. (#2501)
+
+- **A book you deleted from KOReader can be sent to it again.** CWNG kept
+  saying it was already on the device.
+
+- **"Send to device" no longer offers a Kobo that doesn't run KOReader.**
+  Books sent there never arrived, because a Kobo's own software gets its books
+  through Kobo sync.
+
+- **Results of actions on selected books now show on the page.** The outcome,
+  including which books failed and why, was only read out by screen readers.
+
+- **One book that can't be downloaded no longer stops the rest in KOReader.**
+  The CWNG plugin carries on with the next queued book. While no book is open,
+  it also collects the whole queue in one go instead of 20 books at a time.
+
+- **Searching for a long title on a phone no longer makes the page slide sideways.** The line that repeats your search now wraps. (#2532)
+
+- **Classic reader: books reopen where you stopped, at any text size.** With a text size other than 100%, a book reopened pages before the saved place and then saved that earlier place. Highlights, contents entries and links into another chapter missed in the same way. They all open on the right page now. (#2607)
+
+- **Classic reader: footnotes and other links work in Safari.** Tapping a footnote number on an iPhone, iPad or Mac did nothing. It now goes to the note, and the note's own link brings you back. (#2607)
+
+- **Sorting a shared shelf you can't edit now only changes your own view.** In the classic UI the shelf's saved order stays as its owner arranged it. (#2646)
+
+- **A file no longer disappears when the library already has that book.** With duplicates set to "ignore", a newer edition was dropped without a word, the log said it had been added, and the existing book got a new "date added". It is now reported as not added, a copy goes to `processed_books/not_added` while import backups are on, and the existing book is left alone. The same file can also be imported again after you change that setting. (#2802)
+
+- **"Ignore" no longer replaces the original format of a book you already have.** With a format selected under "Retained Formats", the turned-away file could overwrite the one in the library. (#2802)
+
+- **A file that cannot be imported is no longer deleted when no copy of it could be saved**, or when its format is not supported. (#2802)
+
+- **Uploads no longer leave `.cwa.json` files behind in the ingest folder.** (#2802)
+
+- **Uploading from the classic interface no longer ends on a page of raw JSON.** When the browser sent the form without the upload window, it showed `{"location": "/tasks"}`. It now goes to the right page and shows any error there. (#3020)
+
+- **A metadata source that is down or refusing requests no longer looks like "no results".** Most sources reported a timeout, a block or a captcha as an empty answer. They now say so in both interfaces, on the edit page and in the cover picker. If a source stops answering partway through a search, the books it already found are kept. (#3025)
+
+- **Douban finds books by titles of more than one word.** It was asked for the words with plus signs between them, which matched nothing. (#3025)
+
+- **The cover picker says when an API key could not be saved.** It used to stay silent. (#3023)
+
+- **A book you add from further up the Global Library list now shows as
+  added.** Its card kept offering "Add" until the page was reloaded.
+
+- **Books outside your library can't be dragged to a shelf any more.** The
+  handle was there, but a shelf only takes books from your own library.
+
+- **An empty title-sorting rule works for imports too.** Clearing the rule sorted titles as written, but imported books still got "Hobbit, The". (#3062)
+
+- **Very large scanned PDFs no longer block conversion for hours.** A long scan with huge page images kept Calibre at 1% and held up every book behind it. Imports now add such a PDF as it is, and Convert Library skips it. If you convert it yourself, only its text is converted, which takes minutes; a scan without text says so at once. Reported by @budget-coder. (#3070)
+
+- **Kobo results have their cover, full description, release date, ISBN and series again.** Kobo changed its book pages, which left results with a placeholder cover and the shop's one-line blurb. ([#3132](https://github.com/new-usemame/Calibre-Web-NextGen/issues/3132))
+
+- **The first progress sync of a book answers in time for KOReader readers without the CWNG plugin.** On a server with slow book storage KOReader could report a failed sync although the place was saved. The plugin got this in v4.1.84. Thanks @ashishdhillon.
+
+- **A rejected file no longer replaces an earlier one of the same name.** Files that cannot be imported are kept in `processed_books/failed`. A second, different file with the same name overwrote the first copy there; it now gets a number, and the Tasks page shows the name it was saved under. (#3177)
+
+- **A file name without a proper extension gets a clear reason**, such as "The file name has no extension" for `Titlepdf`. The log no longer calls a rejected file "successfully processed". (#3177)
+
+- **KOReader no longer freezes when your server can't be reached.** With the server off or the VPN down, every request of a sync waited for its own timeout, which could hold the screen for half a minute or more at startup and after waking. The CWNG plugin now stops at the first request that gets no answer and waits before trying again: a few seconds at first, up to ten minutes. "Sync now" and other things you tap still try right away. Update the plugin in KOReader to get this. (#3210)
+
+- **On hold and Did not finish now fit on narrow book covers.** The New UI
+  shows a pause icon or a book with an X on small cards and shortens long
+  labels when space is tight. Reported by @iroQuai.
+
+- **The library’s reading status filters stay on one row on phones.** Swipe or tab across the row to reach all six options, even with long translated labels. Reported by @iroQuai.
+
+- **Importing a newer copy of a book no longer changes the date added of other books.** With duplicates set to overwrite, every book edited since the last import was moved to the top of the newest books and lost its original date.
+
+### Security
+
+- **The bundled Kobo converter (kepubify) is now built with a current Go version and updated libraries.** The old build had known vulnerabilities in code that reads book files. Converted books come out the same.
+
 ## [v4.1.84] - 2026-12-13
 
 ### Added

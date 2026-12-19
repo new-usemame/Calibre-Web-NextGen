@@ -11189,10 +11189,6 @@ msgstr ""
 "глобальную библиотеку."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "Показывать оценку Calibre рядом с вашей собственной."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr ""
 
@@ -13350,6 +13346,20 @@ msgstr "Обновить статус"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "Не удалось обновить статус прочтения."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -22066,6 +22076,9 @@ msgstr "Показывать выбранные полки в OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Показать раздел прочитанного/непрочитанного"
+
+#~ msgid "Show the labelled Calibre score alongside your own rating."
+#~ msgstr "Показывать оценку Calibre рядом с вашей собственной."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Добавить книгу в эту библиотеку"

@@ -8443,12 +8443,6 @@ msgstr "{name} verbergen"
 msgid "Hide {name}?"
 msgstr "{name} verbergen?"
 
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Hiding these sections keeps your saved ratings, reviews and sharing settings intact."
-msgstr ""
-"Als je deze onderdelen verbergt, blijven je opgeslagen beoordelingen, "
-"recensies en instellingen voor delen ongewijzigd."
-
 #: cps/spa_strings.py
 msgid "Highlight"
 msgstr "Markeren"
@@ -11254,10 +11248,6 @@ msgstr "Bibliotheekbeoordeling tonen"
 msgid "Show more"
 msgstr "Meer tonen"
 
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Show my rating and review on book pages"
-msgstr "Mijn beoordeling en recensie op boekpagina’s tonen"
-
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Show only {name} and its sub-values"
@@ -11284,10 +11274,6 @@ msgstr ""
 "De globale bibliotheek weer tonen? Je selectie blijft precies zoals je hem "
 "achterliet — schakel gerust terug, hij blijft bewaard. Bij de volgende "
 "update synchroniseert je e-reader de globale bibliotheek."
-
-#: cps/spa_strings.py
-msgid "Show the score stored in Calibre."
-msgstr "De in Calibre opgeslagen beoordeling tonen."
 
 #: cps/spa_strings.py
 msgid "Show the whole image"
@@ -13484,6 +13470,22 @@ msgstr "Status bijwerken"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "De leesstatus kon niet worden bijgewerkt."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr "De in Calibre opgeslagen beoordeling tonen."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Mijn beoordeling en recensie op boekpagina’s tonen"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+"Als je deze onderdelen verbergt, blijven je opgeslagen beoordelingen, "
+"recensies en instellingen voor delen ongewijzigd."
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"

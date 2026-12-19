@@ -8650,12 +8650,6 @@ msgstr "Masquer {name}"
 msgid "Hide {name}?"
 msgstr "Masquer {name} ?"
 
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Hiding these sections keeps your saved ratings, reviews and sharing settings intact."
-msgstr ""
-"Si vous masquez ces sections, vos notes, vos avis et vos paramètres de "
-"partage restent inchangés."
-
 #: cps/spa_strings.py
 msgid "Highlight"
 msgstr "Surligner"
@@ -11489,10 +11483,6 @@ msgstr "Afficher la note de la bibliothèque"
 msgid "Show more"
 msgstr "Afficher plus"
 
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Show my rating and review on book pages"
-msgstr "Afficher ma note et mon avis sur la page de chaque livre"
-
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Show only {name} and its sub-values"
@@ -11520,10 +11510,6 @@ msgstr ""
 "exactement comme vous l'avez laissée — revenez quand vous voulez, elle est "
 "toujours là. À la prochaine mise à jour, votre liseuse synchronise la "
 "bibliothèque globale."
-
-#: cps/spa_strings.py
-msgid "Show the score stored in Calibre."
-msgstr "Afficher la note enregistrée dans Calibre."
 
 #: cps/spa_strings.py
 msgid "Show the whole image"
@@ -13732,6 +13718,22 @@ msgstr "Mettre à jour le statut"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "Impossible de mettre à jour le statut de lecture."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr "Afficher la note enregistrée dans Calibre."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Afficher ma note et mon avis sur la page de chaque livre"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+"Si vous masquez ces sections, vos notes, vos avis et vos paramètres de "
+"partage restent inchangés."
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"

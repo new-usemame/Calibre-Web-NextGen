@@ -20,6 +20,7 @@ import { useSyncExternalStore } from 'react';
 export interface CatalogSnapshot {
   resetKey: string;      // filter/sort signature the pages were loaded under
   page: number;          // highest page loaded
+  total?: number;        // server count when these pages were accumulated (#2353)
   books: Book[];         // the accumulated grid
   scrollY: number;       // window scroll offset when the user left
   search: string;

@@ -2323,6 +2323,17 @@ msgstr ""
 "használatára."
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"Bejelentkezés sikertelen: Nincs felhasználó kapcsolva a(z) %(provider)s "
+"fiókodhoz. Keresd a rendszergazdát, hogy létrehozzon egy fiókot, vagy "
+"összekapcsoljon egy létezővel."
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2343,17 +2354,6 @@ msgstr "Be vagy jelentkezve mint: %(nickname)s"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "Link %(oauth)s-hoz/hez sikeres"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"Bejelentkezés sikertelen: Nincs felhasználó kapcsolva a(z) %(provider)s "
-"fiókodhoz. Keresd a rendszergazdát, hogy létrehozzon egy fiókot, vagy "
-"összekapcsoljon egy létezővel."
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."

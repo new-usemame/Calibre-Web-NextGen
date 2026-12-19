@@ -55,7 +55,7 @@ for (const [depth, first] of [
       return route.fulfill({ json: { queued: files, errors: [] } });
     });
     await page.goto('/app');
-    const cards = page.getByTestId('catalog-grid').locator('[data-book-id]');
+    const cards = page.locator('[data-virtual-grid-row] > [data-book-id]');
     const order = () => cards.evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('data-book-id'))));
     const more = page.getByRole('button', { name: 'Load more', exact: true });
     const loadAll = async () => {

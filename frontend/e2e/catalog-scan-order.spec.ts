@@ -18,7 +18,7 @@ test('Refresh library keeps a new arrival in server order', async ({ page }) => 
   });
 
   await page.goto('/app');
-  const cards = page.getByTestId('catalog-grid').locator('[data-book-id]');
+  const cards = page.locator('[data-virtual-grid-row] > [data-book-id]');
   const order = () => cards.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-book-id')));
   await expect.poll(order).toEqual(['1', '2']);
   await page.getByRole('button', { name: 'Refresh library', exact: true }).click();

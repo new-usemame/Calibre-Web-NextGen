@@ -750,8 +750,46 @@ def test_overlapping_download_keeps_its_own_annotation_proof_and_response(
 def _download_still_arriving(session, age=timedelta(seconds=5)):
     row = _download_row(session)
     row.completed_at = None
+    row.kepub_file_identity = "library-kepub"
     row.downloaded_at = (datetime.now(timezone.utc) - age).replace(tzinfo=None)
     session.commit()
+
+
+def test_proxy_off_get_returns_stylus_ink_and_chapter_titles_as_uploaded(
+        app, session, monkeypatch):
+    """#3035: the answer replaces the Kobo's set, so it carries the stored
+    originals; rebuilding them from columns turned ink into an empty note."""
+    _proxy_off_world(monkeypatch, session)
+    uploaded = []
+    for annotation_id, kind, attachments in (
+            ("dogear", "dogear", {}), ("ink", "markup", {"svg": "ink-svg"})):
+        original = {
+            "id": annotation_id, "type": kind, "attachments": attachments,
+            "clientLastModifiedUtc": "2026-12-02T10:00:00Z",
+            "highlightedText": "", "context": "",
+            "location": {"span": {
+                "chapterFilename": "OEBPS/c.xhtml", "chapterTitle": "Chapter 1",
+                "chapterProgress": 0.2, "startPath": "p/1", "startChar": 0,
+                "endPath": "p/1", "endChar": 3,
+            }},
+        }
+        uploaded.append(original)
+        annotation = _annotation(annotation_id, origin_device_id=DEVICE_ID)
+        session.add(annotation)
+        session.flush()
+        raw = json.dumps(original, separators=(",", ":")).encode()
+        session.add(ub.KoboAnnotationMaterialization(
+            annotation_id=annotation.id, raw_annotation_json=raw,
+            raw_location_json=extract_object_member_value(raw, "location"),
+            raw_client_modified_utc=original["clientLastModifiedUtc"],
+            payload_sha256=hashlib.sha256(raw).hexdigest(),
+            materialization_revision=1, provenance="kobo_patch",
+            attachments_state="nonempty" if attachments else "empty",
+            serveable=False,
+        ))
+    session.commit()
+
+    assert _get(app).get_json()["annotations"] == uploaded
 
 
 def test_get_waits_while_the_download_is_still_arriving_then_answers(

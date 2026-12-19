@@ -6639,3 +6639,36 @@ def test_delivery_stamps_only_a_book_created_after_the_kobos_own_cursor(sync_har
     session.commit()
     sync_harness.sync(second.headers[sync_harness.token_header])
     assert stamp(newer.id) == first_stamp  # never moved by a later delivery
+
+
+def test_delivery_does_not_stamp_an_old_book_newly_put_on_a_kobo_shelf(sync_harness):
+    """#3035: shelving moves the date the sync sorts by, but the Kobo may have
+    held the book before, so it is no proof of an empty start."""
+    from cps import db, ub
+
+    session = sync_harness.session
+    sync_harness.user.kobo_only_shelves_sync = True
+    shelf, _link = _add_kobo_shelf(sync_harness)
+    first = sync_harness.sync()
+
+    created = datetime(2025, 1, 1)
+    old = db.Books(
+        "Old Book", "Old Book", "Author", created, db.Books.DEFAULT_PUBDATE,
+        "1.0", created, "old-book", 0, [], [],
+    )
+    session.add(old)
+    session.flush()
+    old.uuid = "00000000-0000-0000-0000-000000003036"
+    session.add(db.Data(old.id, "EPUB", 1_000, "old-book"))
+    link = ub.BookShelf(book_id=old.id, shelf=shelf.id, order=2,
+                        date_added=datetime.now(timezone.utc).replace(tzinfo=None))
+    link.ub_shelf = shelf
+    session.add(link)
+    session.commit()
+
+    second = sync_harness.sync(first.headers[sync_harness.token_header])
+
+    assert any("NewEntitlement" in item for item in _entitlements(second))
+    assert session.query(ub.KoboDeviceBookEntitlement.new_after_cursor_at).filter_by(
+        device_id=sync_harness.device.id, book_id=old.id,
+    ).scalar() is None

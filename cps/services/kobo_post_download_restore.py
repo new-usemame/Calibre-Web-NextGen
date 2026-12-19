@@ -248,7 +248,9 @@ def download_in_flight(device_id, book_id):
 
     A replacement set sent now could be replaced again, or lost, when the file
     finishes: Nickel replaces its set for the book at every download (#3035). An
-    ``armed`` row is a restore announcement, not a transfer.
+    ``armed`` row is a restore announcement, not a transfer. Only a download
+    with a recorded library KEPUB can ever be confirmed, so nothing else (a
+    plain EPUB, a Google Drive file) is waited for.
     """
     if device_id is None or book_id is None:
         return False
@@ -258,6 +260,7 @@ def download_in_flight(device_id, book_id):
                 ub.KoboDeviceBookDownload.downloaded_at,
                 ub.KoboDeviceBookDownload.completed_at,
                 ub.KoboDeviceBookDownload.restore_state,
+                ub.KoboDeviceBookDownload.kepub_file_identity,
             )
             .filter(
                 ub.KoboDeviceBookDownload.device_id == int(device_id),
@@ -269,7 +272,7 @@ def download_in_flight(device_id, book_id):
         ub.session.rollback()
         return False
     if (row is None or row[0] is None or row[1] is not None
-            or row[2] == RESTORE_ARMED):
+            or row[2] == RESTORE_ARMED or not row[3]):
         return False
     age = _naive_utc(_now()) - _naive_utc(row[0])
     return timedelta(0) <= age <= timedelta(seconds=DOWNLOAD_IN_FLIGHT_SECONDS)

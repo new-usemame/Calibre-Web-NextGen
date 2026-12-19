@@ -325,6 +325,8 @@ def test_post_download_restore_waits_until_the_same_download_has_finished(
     _upstream_must_not_be_called(monkeypatch)
     ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="kepub",
                            log=logging.getLogger("test"), completed=False)
+    session.query(ub.KoboDeviceBookDownload).one().kepub_file_identity = "library-kepub"
+    session.commit()
 
     response = _get(app, KOBO_A)
 
@@ -346,12 +348,23 @@ def test_a_download_that_never_confirmed_is_not_waited_for_forever(
     ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="kepub",
                            log=logging.getLogger("test"), completed=False)
     download = session.query(ub.KoboDeviceBookDownload).one()
+    download.kepub_file_identity = "library-kepub"
     download.downloaded_at = (
         datetime.now(timezone.utc) - timedelta(seconds=ledger.DOWNLOAD_IN_FLIGHT_SECONDS + 60)
     ).replace(tzinfo=None)
     session.commit()
 
     assert set(_ids(_get(app, KOBO_A))) == A_OWN  # served as it was before
+
+
+def test_a_download_that_can_never_be_confirmed_is_not_waited_for(downloaded_world):
+    """A plain EPUB has no library KEPUB to confirm against. Waiting would keep
+    the reader's highlights off the Kobo for 15 minutes after the download."""
+    app, session = downloaded_world
+    ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="epub",
+                           log=logging.getLogger("test"), completed=False)
+
+    assert set(_ids(_get(app, KOBO_A))) == A_OWN
 
 
 # == 17a.3 An identified Kobo never gets another device's rows ==============

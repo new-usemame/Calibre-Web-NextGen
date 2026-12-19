@@ -3012,10 +3012,15 @@ def HandleSyncRequest():
                         )
                 if book.Books.id not in prior_entitlement_fingerprints:
                     sync_results.append({"NewEntitlement": entitlement})
-                    if (requesting_device_id and ts_created is not None
+                    # The book's own creation time: ``ts_created`` also moves
+                    # when an old book is put on a shelf, and the Kobo may
+                    # have held that one before.
+                    book_created = book.Books.timestamp
+                    if (requesting_device_id and book_created is not None
                             and request_books_last_created is not None
                             and not sync_chain_from_reset
-                            and ts_created > request_books_last_created):
+                            and book_created.replace(tzinfo=None)
+                            > request_books_last_created):
                         new_after_cursor_book_ids.add(book.Books.id)
                 elif metadata_only:
                     metadata = entitlement["BookMetadata"]

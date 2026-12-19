@@ -1147,7 +1147,16 @@ def _commit_complete_render(*, state, body, digest, annotation_count, device_id=
 def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
                       device_id, log, reason, force_authoritative=False,
                       expected=False, download_identity=None):
-    rows, query_reason = _emergency_rows(user_id, book_id, page_limit)
+    rows = query_reason = None
+    if expected:
+        # Chosen on purpose, not a failure: read the stored originals too, so
+        # stylus ink and chapter titles survive the replacement set.
+        try:
+            rows = _annotation_rows(user_id, book_id, page_limit)
+        except Exception:
+            _safe_rollback()
+    if rows is None:
+        rows, query_reason = _emergency_rows(user_id, book_id, page_limit)
     if query_reason is not None:
         if download_identity is not None:
             return None
@@ -1172,8 +1181,8 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
     reasons = [reason]
     if query_reason is not None:
         reasons.append(query_reason)
-    objects = []
-    for annotation, _materialization in rows:
+    objects = _render_rows(rows, entitlement_id, reasons) if expected else []
+    for annotation, _materialization in (() if expected else rows):
         try:
             objects.append(_encode_object(_emergency_object(annotation, entitlement_id)))
         except Exception as error:

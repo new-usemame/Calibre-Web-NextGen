@@ -129,8 +129,10 @@ def _is_guest(u):
 def _managed_user(user_id):
     """The account as app.db has it now. Another connection may have just given
     it a role a token must not reach, and a cached row would hide that."""
-    return (ub.session.query(ub.User).populate_existing()
-            .filter(ub.User.id == user_id).first())
+    user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
+    if user is not None and _service_token() is not None:
+        ub.session.refresh(user)
+    return user
 
 
 def _hidden_from_token(u):

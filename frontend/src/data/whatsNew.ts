@@ -56,6 +56,169 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.85',
+    date: '2026-12-19',
+    items: [
+      {
+        title: 'KOReader no longer freezes when your server is out of reach',
+        body: 'With the server off or the VPN down, KOReader could hang for half a minute at startup or after waking. The CWNG plugin now stops at the first request that gets no answer and tries again later. “Sync now” still tries right away. Update the plugin in KOReader to get this.',
+        category: 'Sync',
+      },
+      {
+        title: 'Pick up your place even when Wi-Fi comes back late',
+        body: 'The KOReader plugin asked the server for your latest place only once, so a slow Wi-Fi connection meant pulling it by hand. It now keeps asking for the first 45 seconds, and asks you before moving if you have already started reading.',
+        category: 'Sync',
+      },
+      {
+        title: 'Your library opens on your books on a phone',
+        body: 'The first screen used to be buttons and random picks. Upload now sits beside the title, the filters stay on one row you can swipe, and Discover comes after the first rows of books.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Send many books to KOReader at once',
+        body: 'Select books in the library and choose “Send to device”. They download at the reader’s next sync, and one book that fails no longer stops the rest. A book you deleted from KOReader can be sent again.',
+        category: 'Sync',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Choose where KOReader keeps your books',
+        body: '“Folder for downloaded books” in the CWNG plugin puts them in a folder of your choice, such as one you sync to other devices. You can also open your library with a gesture or a home-screen button.',
+        category: 'Sync',
+      },
+      {
+        title: 'A book you download again in KOReader opens where you left off',
+        body: 'A new copy used to open on page 1, and a few page turns then replaced your saved place. It now starts at the saved place.',
+        category: 'Sync',
+      },
+      {
+        title: 'Finished books arrive on your Kobo as finished',
+        body: 'A book you marked as read and sent to your Kobo later showed up as unread. It now arrives finished when “Share my place” is on for that Kobo.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Use reading apps made for KOReader’s sync server',
+        body: 'Reading trackers such as Floppy can connect with your user name and an app password. Use your server address with /kosync at the end.',
+        category: 'Sync',
+        link: { to: '/account', label: 'Create an app password' },
+      },
+      {
+        title: 'Picture books suit Xteink and CrossPoint readers',
+        body: 'EPUBs these readers download from the OPDS catalog now carry grayscale pictures sized for their screen, so they download faster and no picture is missing. Your library files stay as they are.',
+        category: 'Sync',
+      },
+      {
+        title: 'Books reopen where you stopped at any text size',
+        body: 'In the classic reader, a text size other than 100% could reopen a book pages too early. Footnotes and other links in a book now work in Safari too.',
+        category: 'Reading',
+      },
+      {
+        title: 'Export all your highlights and notes',
+        body: 'Your account page has a Markdown and a JSON download with the highlights and notes from every book.',
+        category: 'Reading',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Fetch metadata for many books in a row',
+        body: 'Select books and choose “Fetch metadata”. Each one opens with its search already done, so you pick a result, save and go on to the next, or skip it.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Metadata search tells you more',
+        body: 'You see which sources answered and why one did not, and how big each cover is. You can choose which fetched tags to take, and they are added to the book’s own tags. Kobo results have their covers and full descriptions back.',
+        category: 'Library',
+      },
+      {
+        title: 'Drop books on the library to upload them',
+        body: 'Drop files on any page of the New UI and they start uploading, with a small panel showing the import. You can have every upload tagged with a word of your choice or with the uploader’s name.',
+        category: 'Library',
+        link: { to: '/upload', label: 'Upload books' },
+      },
+      {
+        title: 'See what became of every imported file',
+        body: 'The Tasks page lists recent uploads and files from the ingest folder: whether each was added, and if not, why. A file that could not be added is kept instead of disappearing.',
+        category: 'Library',
+        link: { to: '/tasks', label: 'Open Tasks' },
+      },
+      {
+        title: 'Sort your library by series',
+        body: '“Series A–Z” and “Series Z–A” keep each series together in reading order. The sort box and Select also stay in reach as you scroll down.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Add new books to My Library automatically',
+        body: 'Turn on “Add every new book automatically” under Library contents and each book added to the server from then on joins your library. Books you remove stay removed.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Search and select across the Global Library',
+        body: 'Advanced search can cover your own library, the Global Library, or only the books you don’t have yet. You can select several results to add or edit together.',
+        category: 'Library',
+        link: { to: '/search', label: 'Advanced search' },
+      },
+      {
+        title: 'Book pages put the description first',
+        body: 'The description now comes right under the title, then the tags, your rating and review, and the details. If you don’t use ratings and reviews, you can hide them in your account.',
+        category: 'Library',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Book cards take less room',
+        body: 'The button for adding to a shelf moved into each book’s ⋯ menu, with a drag handle on the cover on a computer. “On hold” and “Did not finish” fit on small covers.',
+        category: 'Library',
+      },
+      {
+        title: 'Install Calibre-Web NextGen as an app',
+        body: 'Choose Install app in Chrome or Edge, or Add to Home Screen in Safari on an iPhone or iPad. It opens in its own window with its own icon. Chrome and Edge need an HTTPS address for this.',
+        category: 'Account',
+      },
+      {
+        title: 'Set your own Hardcover key and email address',
+        body: 'Both are on the Account page. Your Hardcover key is checked when you save it, and a new email address is used once you enter the code we send to it. You can also keep one book’s reading off Hardcover from its edit page.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Manage the books in someone’s My Library',
+        body: 'Open a user in Admin to see their library, add books or take some out, instead of typing one book ID at a time.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Add your own links to the sidebar',
+        body: 'Point everyone to Shelfmark or another service you run. The setting is under Library settings, and the links open in a new tab.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Tag clean-up rules run on new books too',
+        body: 'Your metadata clean-up rules now also tidy the tags of new books and fetched metadata. You can turn that off, or go further and leave out tags your library doesn’t use.',
+        category: 'Admin',
+        link: { to: '/admin/metadata-cleanup', label: 'Metadata clean-up' },
+      },
+      {
+        title: 'More choices for how books are filed',
+        body: 'Sort authors by their name as written, ignore sort names that come with imported files, and save fetched page counts in a column of your own.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Find what went wrong sooner',
+        body: 'Admins can read the log lines of a single metadata search in the browser, and the server’s logs can go to a folder of their own.',
+        category: 'Admin',
+      },
+      {
+        title: 'Safer, faster imports',
+        body: 'A library inside the ingest folder no longer fills the disk with copies. Very large scanned PDFs no longer hold up the books behind them, and importing into a large library is faster.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.84',
     date: '2026-12-13',
     items: [

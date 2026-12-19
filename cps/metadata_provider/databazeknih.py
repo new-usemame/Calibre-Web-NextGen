@@ -41,7 +41,7 @@ from urllib.parse import quote, urljoin, urlsplit
 import requests
 from lxml.html import HtmlElement, fromstring
 
-from cps import logger
+from cps import logger, search_trace
 from cps.isoLanguages import get_language_name
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 
@@ -418,7 +418,7 @@ class DatabazeKnih(Metadata):
             raise
         except Exception as e:
             log.warning("Databáze knih search failed: %s", e)
-            return []
+            raise
 
     def _search_text(self, tokens: List[str], generic_cover: str, locale: str) -> List[MetaRecord]:
         # The site's search is title-only and fuzzy: "title author" may miss,
@@ -458,7 +458,7 @@ class DatabazeKnih(Metadata):
         hits = best_hits[: self.MAX_RESULTS]
         with ThreadPool(processes=min(len(hits), 5)) as pool:
             fetched = pool.starmap(
-                self._fetch_book, [(hit["url"], generic_cover, locale) for hit in hits]
+                search_trace.carry(self._fetch_book), [(hit["url"], generic_cover, locale) for hit in hits]
             )
         fetched = [(r, alt) for r, alt in fetched if r is not None]
         records = [r for r, _ in fetched]

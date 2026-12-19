@@ -162,7 +162,7 @@ test('the last cover row scrolls clear of the floating bulk bar, and metadata fi
   // Second fault: with the metadata panel open, its deepest field must own its
   // hit target — the control must never paint over the form it opened.
   await page.getByRole('button', { name: 'Edit metadata' }).click();
-  const languagesField = page.getByRole('textbox', { name: 'Languages (comma separated)' });
+  const languagesField = page.getByRole('combobox', { name: 'Languages (comma separated)' });
   await languagesField.scrollIntoViewIfNeeded();
   await expect(languagesField).toBeVisible();
   const fieldOwnsCenter = await languagesField.evaluate((el) => {

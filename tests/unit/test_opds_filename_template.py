@@ -235,10 +235,10 @@ def admin_config(monkeypatch):
     from cps.api import admin as api_admin
 
     class Config(NS):
-        def set_from_dictionary(self, values, key, convert):
-            if key not in values:
+        def set_from_dictionary(self, values, key, convert, default=None):
+            if key not in values and default is None:
                 return False
-            setattr(self, key, convert(values[key]))
+            setattr(self, key, convert(values[key]) if key in values else default)
             return True
 
     config = Config(

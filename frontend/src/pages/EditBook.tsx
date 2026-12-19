@@ -1,22 +1,26 @@
-import { useState, useEffect, useRef, useId, cloneElement, isValidElement, type ReactElement } from 'react';
+import { Fragment, useState, useEffect, useRef, useId, cloneElement, isValidElement, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { ChevronLeft, Save, Trash2, Image as ImageIcon, Sparkles, Search, Plus, X, MoreHorizontal } from 'lucide-react';
 import {
   useBookMetadata, useUpdateMetadata, useBook, useMe,
   useSetCover, useMetadataSearch, useMetadataProviders, useSetMetadataProviderActive,
-  useDeleteBook,
+  useDeleteBook, useBookSearch, knownBook, type KnownBook,
 } from '../lib/queries';
+import { endReview, neighbours, readReview, recordOutcome, reviewHref, tally, type ReviewOutcome, type ReviewQueue } from '../lib/reviewQueue';
 import { Button } from '../components/Button';
 import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { CcValuePicker } from '../components/CcValuePicker';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { StarRating } from '../components/StarRating';
+import { ApiKeysPanel, SearchLog, SourceReport, SourceSummary } from '../components/MetadataSources';
 import { FileIsbnSuggestions } from '../components/FileIsbnSuggestions';
 import { RichTextEditor } from '../components/RichTextEditor';
-import type { MetadataUpdate, MetaResult, EditableCustomColumn } from '../lib/api';
+import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColumn, HardcoverExclusions } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import { coverSizeLabel, isLowRes, useCoverSize } from '../lib/coverSize';
+import { groupTags, mergeTags } from '../lib/mergeTags';
 import {
   customValuesForForm, isMultilineCustomColumn,
 } from '../lib/customColumnMultiline';
@@ -42,6 +46,7 @@ interface FormState {
   /** Custom-column values keyed by their server key ('custom_column_7').
    *  The comma-separated API format also accepts wrapped lines in the editor. */
   custom: Record<string, string>;
+  hardcover: HardcoverExclusions;
 }
 
 function RatingSelector({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -84,7 +89,7 @@ function RatingSelector({ value, onChange }: { value: string; onChange: (value: 
 /** Which fields a fetched result can contribute, in display order. `has` decides
  *  whether the result actually offers the field (so we only show applicable rows),
  *  and `preview` renders the incoming value in the per-field apply checklist. */
-type ApplyKey = 'title' | 'authors' | 'series' | 'tags' | 'publisher' | 'pubdate' | 'rating' | 'description' | 'identifiers' | 'cover';
+type ApplyKey = 'title' | 'authors' | 'series' | 'tags' | 'publisher' | 'pubdate' | 'pages' | 'rating' | 'description' | 'identifiers' | 'cover';
 
 const PUBLICATION_TIME = /^[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/;
 
@@ -111,13 +116,18 @@ const APPLY_FIELDS: { key: ApplyKey; label: string; has: (r: MetaResult) => bool
   { key: 'tags', label: 'Tags', has: (r) => !!r.tags?.length, preview: (r) => (r.tags || []).join(', ') },
   { key: 'publisher', label: 'Publisher', has: (r) => !!r.publisher, preview: (r) => r.publisher || '' },
   { key: 'pubdate', label: 'Published', has: (r) => !!normalizePublicationDate(r.publishedDate), preview: (r) => normalizePublicationDate(r.publishedDate)?.preview || '' },
+  { key: 'pages', label: 'Page count', has: (r) => !!r.page_count, preview: (r) => String(r.page_count) },
   { key: 'rating', label: 'Rating', has: (r) => !!r.rating, preview: (r) => `${Math.round(r.rating || 0)} ★` },
   { key: 'description', label: 'Description', has: (r) => !!r.description, preview: (r) => stripTags(r.description || '').slice(0, 140) },
   { key: 'identifiers', label: 'Identifiers', has: (r) => !!r.identifiers && Object.keys(r.identifiers).length > 0, preview: (r) => Object.entries(r.identifiers || {}).map(([k, v]) => `${k}:${v}`).join(', ') },
   { key: 'cover', label: 'Cover', has: (r) => !!r.cover, preview: () => '' },
 ];
 
-function stripTags(s: string) { return s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
+function stripTags(s: string) {
+  // Parsing the tagless text decodes entities ("&amp;"); nothing in it can run.
+  const text = new DOMParser().parseFromString(s.replace(/<[^>]*>/g, ' '), 'text/html').documentElement.textContent || '';
+  return text.replace(/\s+/g, ' ').trim();
+}
 
 export function EditBook({ id }: { id: string }) {
   const t = useT();
@@ -134,6 +144,33 @@ export function EditBook({ id }: { id: string }) {
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // Opened from a selection of books: the same page, book after book (#2382).
+  const reviewing = new URLSearchParams(useSearch()).has('review');
+  const [queue] = useState(() => (reviewing ? readReview(Number(id)) : null));
+  const [finished, setFinished] = useState<ReviewQueue | null>(null);
+  // "Skip" promises an untouched book, so a cover picked in a review waits for the save.
+  const [pendingCover, setPendingCover] = useState<string | null>(null);
+  const [applied, setApplied] = useState(false);
+
+  const advance = (outcome: ReviewOutcome) => {
+    const done = queue && recordOutcome(Number(id), outcome);
+    if (!done) { navigate('/'); return; }
+    const { next } = neighbours(done, Number(id));
+    if (next !== undefined) navigate(reviewHref(next));
+    else { endReview(); setFinished(done); }
+  };
+  const leaveReview = () => {
+    if (!queue) return;
+    endReview();
+    navigate(queue.returnTo);
+  };
+  const reviewBar = queue && (
+    <ReviewBar queue={queue} id={Number(id)} title={meta?.title} canSave={!!form}
+      busy={update.isPending || setCover.isPending}
+      applied={applied} problem={banner && !banner.ok ? banner.text : null}
+      onSkip={() => advance('skipped')} onStop={leaveReview} />
+  );
+
   useEffect(() => {
     if (!meta) return;
     setForm({
@@ -149,13 +186,27 @@ export function EditBook({ id }: { id: string }) {
       pubdate: meta.pubdate || '',
       identifiers: (meta.identifiers || []).map((i) => ({ type: i.type, val: i.val })),
       custom: customValuesForForm(meta.custom_columns || []),
+      hardcover: meta.hardcover_exclusions ?? {},
     });
   }, [meta]);
+
+  if (finished) {
+    const { saved, skipped } = tally(finished);
+    return (
+      <main className={styles.container}>
+        <EmptyState icon={Sparkles} title={t('That was the last book')}
+          message={t('{saved} saved, {skipped} left as they were.', { saved, skipped })}>
+          <Button type="button" autoFocus onClick={() => navigate(finished.returnTo)}>{t('Back to your books')}</Button>
+        </EmptyState>
+      </main>
+    );
+  }
 
   if (isLoading || !form) {
     if (error) {
       return (
         <main className={styles.container}>
+          {reviewBar}
           <EmptyState message={error instanceof Error ? error.message : t('Could not load metadata.')} />
         </main>
       );
@@ -170,21 +221,25 @@ export function EditBook({ id }: { id: string }) {
   // carries values, and the datatype decides which control to render.
   const customColumns = meta?.custom_columns ?? [];
 
-  // Apply only the user-selected fields of an online result into the form. Cover
+  // Apply only the user-selected fields of an online result into the form. Tags
+  // join the book's own unless the user chose to replace them (#3132). Cover
   // is applied as a side effect (it isn't a form field). Identifiers merge by
   // type (result overrides same-type rows, keeps the rest).
-  const applySelected = (r: MetaResult, sel: Set<ApplyKey>) => {
+  const applySelected = (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => {
+    setApplied(true);
     setForm((f) => {
       if (!f) return f;
       const next = { ...f };
       if (sel.has('title') && r.title) next.title = r.title;
       if (sel.has('authors') && r.authors?.length) next.authors = formatAuthors(r.authors);
-      if (sel.has('tags') && r.tags?.length) next.tags = r.tags.join(', ');
+      if (sel.has('tags') && r.tags?.length) next.tags = mergeTags(replaceTags ? '' : f.tags, r.tags);
       if (sel.has('publisher') && r.publisher) next.publishers = r.publisher;
       if (sel.has('pubdate')) {
         const date = normalizePublicationDate(r.publishedDate);
         if (date) next.pubdate = date.value;
       }
+      const pagesKey = meta?.page_count_column;
+      if (sel.has('pages') && r.page_count && pagesKey) next.custom = { ...f.custom, [pagesKey]: String(r.page_count) };
       if (sel.has('series') && r.series) {
         next.series = r.series;
         if (r.series_index) next.series_index = String(r.series_index);
@@ -202,7 +257,9 @@ export function EditBook({ id }: { id: string }) {
       }
       return next;
     });
-    if (sel.has('cover') && r.cover) {
+    if (sel.has('cover') && r.cover && queue) {
+      setPendingCover(r.cover);
+    } else if (sel.has('cover') && r.cover) {
       setCover.mutate({ url: r.cover }, {
         onSuccess: () => setBanner({ ok: true, text: t('Cover updated from the selected result.') }),
         onError: (err) => setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Cover update failed.') }),
@@ -240,12 +297,25 @@ export function EditBook({ id }: { id: string }) {
       // told us about are in `form.custom`, so this can't invent a key; an empty
       // string clears the value, which is what the classic editor does too.
       ...form.custom,
+      hardcover_exclusions: form.hardcover,
     };
     update.mutate(payload, {
       onSuccess: (data) => {
         if (data.errors && Object.keys(data.errors).length > 0) {
           setFieldErrors(data.errors);
           setBanner({ ok: false, text: t('Some fields could not be saved.') });
+        } else if (pendingCover) {
+          setCover.mutate({ url: pendingCover }, {
+            onSuccess: () => advance('saved'),
+            onError: (err) => {
+              setPendingCover(null);
+              setBanner({ ok: false, text: t('Saved, but the cover could not be changed: {reason}', {
+                reason: err instanceof ApiError ? err.message : t('Cover update failed.'),
+              }) });
+            },
+          });
+        } else if (queue) {
+          advance('saved');
         } else {
           setBanner({ ok: true, text: t('Saved.') });
           navigate(`/book/${id}`);
@@ -263,7 +333,7 @@ export function EditBook({ id }: { id: string }) {
     )) return;
     setDeleteError(null);
     deleteBook.mutate(undefined, {
-      onSuccess: () => navigate('/'),
+      onSuccess: () => (queue ? advance('skipped') : navigate('/')),
       onError: (err) =>
         setDeleteError(err instanceof ApiError ? err.message : t('Could not delete this book.')),
     });
@@ -271,9 +341,11 @@ export function EditBook({ id }: { id: string }) {
 
   return (
     <main className={styles.container}>
-      <Link href={`/book/${id}`} className={styles.back}>
-        <ChevronLeft size={16} /> {t('Back to book')}
-      </Link>
+      {reviewBar || (
+        <Link href={`/book/${id}`} className={styles.back}>
+          <ChevronLeft size={16} /> {t('Back to book')}
+        </Link>
+      )}
       <div className={styles.pageHeader}>
         <h1 className={styles.title}>{t('Edit metadata')}</h1>
         {canDeleteBooks(me) && (
@@ -289,11 +361,13 @@ export function EditBook({ id }: { id: string }) {
       )}
       {deleteError && <p className={styles.deleteErr} role="alert">{deleteError}</p>}
 
-      <CoverManager id={id} />
+      <CoverManager id={id} pending={pendingCover} reviewing={!!queue} />
 
-      <MetadataFetch defaultQuery={form.title} onApply={applySelected} />
+      <MetadataFetch defaultQuery={form.title} onApply={applySelected}
+        known={knownBook(form.authors, form.identifiers)}
+        review={queue ? { id, next: neighbours(queue, Number(id)).next } : undefined} />
 
-      <form className={styles.form} onSubmit={onSubmit}>
+      <form id={EDIT_FORM} className={styles.form} onSubmit={onSubmit}>
         <Field label={t('Title')} error={fieldErrors.title}>
           <input className={styles.input} value={form.title} onChange={(e) => set('title', e.target.value)} />
         </Field>
@@ -309,7 +383,7 @@ export function EditBook({ id }: { id: string }) {
               value={form.series} onChange={(v) => set('series', v)} aria-label={t('Series')} />
           </Field>
           <Field label={t('Series index')} error={fieldErrors.series_index} grow={false}>
-            <input className={styles.inputNarrow} type="number" step="0.01" value={form.series_index}
+            <input className={styles.inputNarrow} type="number" name="series_index" step="any" value={form.series_index}
               onChange={(e) => set('series_index', e.target.value)} />
           </Field>
         </div>
@@ -400,11 +474,35 @@ export function EditBook({ id }: { id: string }) {
           </div>
         )}
 
+        {Object.keys(form.hardcover).length > 0 && (
+          <div className={styles.customSection} role="group" aria-labelledby="edit-hardcover">
+            <h2 id="edit-hardcover" className={styles.customHeading}>{t('Hardcover sync')}</h2>
+            {fieldErrors.hardcover_exclusions && (
+              <span className={styles.fieldError} role="alert">{fieldErrors.hardcover_exclusions}</span>
+            )}
+            {form.hardcover.annotations !== undefined && (
+              <label className={styles.checkRow}>
+                <input type="checkbox" checked={form.hardcover.annotations}
+                  onChange={(e) => set('hardcover', { ...form.hardcover, annotations: e.target.checked })} />
+                {t("Don't send highlights and notes from this book")}
+              </label>
+            )}
+            {form.hardcover.reading_progress !== undefined && (
+              <label className={styles.checkRow}>
+                <input type="checkbox" checked={form.hardcover.reading_progress}
+                  onChange={(e) => set('hardcover', { ...form.hardcover, reading_progress: e.target.checked })} />
+                {t("Don't send reading progress for this book")}
+              </label>
+            )}
+            <span className={styles.hint}>{t('This applies to everyone who reads the book on this server.')}</span>
+          </div>
+        )}
+
         <div className={styles.actions}>
           <Button type="submit" disabled={update.isPending}>
-            <Save size={16} /> {t('Save changes')}
+            <Save size={16} /> {queue ? t('Save and continue') : t('Save changes')}
           </Button>
-          <Link href={`/book/${id}`} className={styles.cancel}>{t('Cancel')}</Link>
+          {!queue && <Link href={`/book/${id}`} className={styles.cancel}>{t('Cancel')}</Link>}
           <span className={banner ? (banner.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">{banner?.text}</span>
         </div>
       </form>
@@ -412,19 +510,63 @@ export function EditBook({ id }: { id: string }) {
   );
 }
 
+const EDIT_FORM = 'edit-book-form';
+
+/** Where a metadata review stands, and the ways on from here. It stays in reach
+ *  while scrolling: the search results and the form are both long. */
+function ReviewBar({ queue, id, title, canSave, busy, applied, problem, onSkip, onStop }: {
+  queue: ReviewQueue; id: number; title?: string; canSave: boolean; busy: boolean; applied: boolean;
+  problem: string | null; onSkip: () => void; onStop: () => void;
+}) {
+  const t = useT();
+  const { position, previous } = neighbours(queue, id);
+  const heading = useRef<HTMLParagraphElement>(null);
+  // The next book replaces the page under the button that was just pressed.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className={styles.reviewBar} role="region" aria-label={t('Fetch metadata')}>
+      <p ref={heading} tabIndex={-1} className={styles.reviewPlace}>
+        <span>{t('Book {position} of {total}', { position, total: queue.ids.length })}</span>
+        {title && <strong>{title}</strong>}
+      </p>
+      <div className={styles.reviewActions}>
+        {previous !== undefined && <Link href={reviewHref(previous)} className={styles.cancel}>{t('Back')}</Link>}
+        <button type="button" className={styles.cancel} onClick={onStop} disabled={busy}>{t('Stop')}</button>
+        <Button type="button" variant="ghost" onClick={onSkip} disabled={busy}>{t('Skip')}</Button>
+        <Button type="submit" form={EDIT_FORM} disabled={busy || !canSave}>
+          {busy ? <Spinner size={15} /> : <Save size={15} aria-hidden="true" focusable={false} />} {t('Save and continue')}
+        </Button>
+      </div>
+      {/* The fields a result fills in are further down the page, out of sight. */}
+      <p className={`${problem ? styles.msgErr : styles.msgOk} ${styles.reviewNote}`} role="status">
+        {problem || (applied && t('The fields below are filled in. Save to keep them.'))}
+      </p>
+    </div>
+  );
+}
+
 /** Fetch metadata from online providers (Google Books, OpenLibrary, Amazon,
  *  ComicVine, …). Each result expands a per-field checklist so you apply only the
  *  values you want (fork #580) instead of overwriting the whole form. Reuses the
  *  legacy /metadata/search endpoint (per-user provider toggles live there). */
-function MetadataFetch({ defaultQuery, onApply }:
-  { defaultQuery: string; onApply: (r: MetaResult, sel: Set<ApplyKey>) => void }) {
+function MetadataFetch({ defaultQuery, known, review, onApply }:
+  { defaultQuery: string; known: KnownBook; review?: { id: string; next?: number };
+    onApply: (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => void }) {
   const t = useT();
   const search = useMetadataSearch();
-  const [open, setOpen] = useState(false);
+  const searchBook = useBookSearch();
+  const [open, setOpen] = useState(!!review);
+  const [opening, setOpening] = useState(!!review);
+  const searching = search.isPending || opening;
   const providers = useMetadataProviders(open);
   const setProviderActive = useSetMetadataProviderActive();
   const [query, setQuery] = useState(defaultQuery);
   const [results, setResults] = useState<MetaResult[]>([]);
+  // What each source did in the last search; null until one has finished.
+  const [sources, setSources] = useState<Omit<MetaSearchResponse, 'results'> | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const visibleProviders = (providers.data || []).filter((provider) => provider.globally_enabled);
   // Editions drill-down (Hardcover): when set we're showing the editions of one
@@ -436,6 +578,10 @@ function MetadataFetch({ defaultQuery, onApply }:
   // can't force the panel into a stale editions view or show the wrong book.
   const seq = useRef(0);
 
+  // The book's author and ISBN belong to its own title. Once the user types
+  // something else, they are looking for what they typed.
+  const isOwnTitle = (q: string) => q.trim() === defaultQuery.trim();
+
   // Single search path for the normal form, the editions drill-down, and Back.
   // `ed` is the title-level snapshot captured before drilling in; when present
   // the search is restricted server-side to Hardcover, because `hardcover-id:<id>`
@@ -446,8 +592,14 @@ function MetadataFetch({ defaultQuery, onApply }:
     if (!term) return;
     const mine = ++seq.current;
     setErr(null);
+    setSources(null);
+    setOpening(false);
     setQuery(term);
-    search.mutate({ query: term, providers: ed ? ['hardcover'] : undefined }, {
+    search.mutate({
+      query: term,
+      providers: ed ? ['hardcover'] : undefined,
+      known: !ed && isOwnTitle(term) ? known : undefined,
+    }, {
       onSuccess: (r) => {
         if (mine !== seq.current) return; // superseded/abandoned — ignore
         if (ed) {
@@ -455,12 +607,31 @@ function MetadataFetch({ defaultQuery, onApply }:
           setEditions(ed);
         } else {
           setResults(r.results);
+          setSources(r);
           setEditions(null);
         }
       },
       onError: (e2) => { if (mine === seq.current) setErr(e2 instanceof ApiError ? e2.message : t('Search failed.')); },
     });
   };
+
+  // A review opens with the book's search already run, and has the next book's
+  // run behind it. One book ahead and only once this one is answered: the
+  // sources throttle whoever asks them for too much at once.
+  const reviewed = review?.id;
+  const next = review?.next;
+  useEffect(() => {
+    if (!reviewed) return;
+    const mine = ++seq.current;
+    searchBook(reviewed).then(
+      (r) => { if (mine === seq.current) { setResults(r.results); setSources(r); } },
+      (e) => { if (mine === seq.current) setErr(e instanceof ApiError ? e.message : t('Search failed.')); },
+    ).finally(() => {
+      setOpening(false);
+      if (next !== undefined) searchBook(next).catch(() => { /* that book's page reports it */ });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per book; `t` changes identity
+  }, [reviewed, next, searchBook]);
 
   const run = (e: React.FormEvent) => { e.preventDefault(); doSearch(query); };
   const openEditions = (hardcoverId: string) =>
@@ -516,6 +687,7 @@ function MetadataFetch({ defaultQuery, onApply }:
               </div>
             )}
           </div>
+          {!editions && <ApiKeysPanel hint={t('Some sources need a key')} />}
           {editions ? (
             <div className={styles.editionsHead}>
               <button type="button" className={styles.cancel} onClick={backToResults}>
@@ -529,17 +701,32 @@ function MetadataFetch({ defaultQuery, onApply }:
             <form className={styles.metaSearchRow} onSubmit={run}>
               <input className={styles.input} value={query} onChange={(e) => setQuery(e.target.value)}
                 aria-label={t('Search for metadata')}
-                placeholder={t('Title, author, or ISBN')} autoFocus />
-              <Button type="submit" disabled={search.isPending || setProviderActive.isPending || !query.trim()}>
-                {search.isPending ? <Spinner size={15} /> : <Search size={15} />} {t('Search')}
+                placeholder={t('Title, author, or ISBN')} autoFocus={!review} />
+              <Button type="submit" disabled={searching || setProviderActive.isPending || !query.trim()}>
+                {searching ? <Spinner size={15} /> : <Search size={15} />} {t('Search')}
               </Button>
               <button type="button" className={styles.cancel} onClick={closePanel}>{t('Close')}</button>
             </form>
+          )}
+          {!editions && isOwnTitle(query) && (known.authors || known.isbn) && (
+            <p className={styles.hint}>
+              {t('The author and ISBN of this book are used too. Change the text to search only for what you type.')}
+            </p>
           )}
           {/* Announced to screen readers (SC 4.1.3). */}
           <span className={err ? styles.msgErr : undefined} role="alert">{err}</span>
           {editions && !search.isPending && results.length === 0 && (
             <span className={styles.metaEmpty}>{t('No editions found for this book.')}</span>
+          )}
+          {!editions && !searching && sources && (
+            <div className={styles.sources}>
+              <p className={styles.hint} role="status">
+                {results.length === 0 && <>{t('No matches found.')} </>}
+                <SourceSummary providers={sources.providers} />
+              </p>
+              <SourceReport providers={sources.providers} />
+              <SearchLog log={sources.log} />
+            </div>
           )}
           {results.length > 0 && (
             <ul className={styles.metaResults}>
@@ -560,7 +747,7 @@ function MetadataFetch({ defaultQuery, onApply }:
  *  pick a specific edition — each carries its own `hardcover-edition`/ISBN
  *  identifiers, which Hardcover progress-sync needs. */
 function ResultRow({ r, onApply, onEditions }:
-  { r: MetaResult; onApply: (r: MetaResult, sel: Set<ApplyKey>) => void; onEditions?: (hardcoverId: string) => void }) {
+  { r: MetaResult; onApply: (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => void; onEditions?: (hardcoverId: string) => void }) {
   const t = useT();
   const fields = APPLY_FIELDS.filter((f) => f.has(r));
   const [showDetails, setShowDetails] = useState(false);
@@ -570,14 +757,21 @@ function ResultRow({ r, onApply, onEditions }:
   const canEditions = !!onEditions && hcId != null && hcId !== ''
     && !(r.identifiers && 'hardcover-edition' in r.identifiers);
   const editionMeta = [r.format, r.publisher, r.publishedDate].filter(Boolean).join(' · ');
+  const coverSize = useCoverSize(r.cover);
   const [expanded, setExpanded] = useState(false);
   const [sel, setSel] = useState<Set<ApplyKey>>(() => new Set(fields.map((f) => f.key)));
+  const [replaceTags, setReplaceTags] = useState(false);
+  const tags = groupTags(r.tags || [], r.library_tags);
+  const [tagsLeftOut, setTagsLeftOut] = useState<Set<string>>(() => new Set());
+  const tagModeName = useId();
 
   // Results are keyed by index, so a new search reuses this instance rather than
   // remounting — reset the checklist (and collapse) whenever the result changes,
   // or a prior result's selection would leak onto a different book.
   useEffect(() => {
     setSel(new Set(APPLY_FIELDS.filter((f) => f.has(r)).map((f) => f.key)));
+    setReplaceTags(false);
+    setTagsLeftOut(new Set());
     setExpanded(false);
     setShowDetails(false);
   }, [r]);
@@ -591,12 +785,18 @@ function ResultRow({ r, onApply, onEditions }:
   return (
     <li className={styles.metaResult}>
       <div className={styles.metaResultHead}>
-        {r.cover && <img src={r.cover} alt="" className={styles.metaCover} loading="lazy" />}
+        {r.cover && <img src={r.cover} alt="" className={styles.metaCover} loading="lazy" onLoad={coverSize.onLoad} />}
         <div className={styles.metaInfo}>
           <span className={styles.metaTitle}>{r.title}</span>
           <span className={styles.metaAuthors}>{formatAuthors(r.authors)}</span>
           {editionMeta && <span className={styles.metaEdition}>{editionMeta}</span>}
           {r.source?.id && <span className={styles.metaSource}>{r.source.id}</span>}
+          {coverSize.size && (
+            <span className={styles.metaCoverSize}>
+              {t('Cover: {size}', { size: coverSizeLabel(coverSize.size) })}
+              {isLowRes(coverSize.size) && <> · <span className={styles.metaLowRes}>{t('Low-res')}</span></>}
+            </span>
+          )}
         </div>
         <div className={styles.metaResultActions}>
           {canEditions && (
@@ -617,21 +817,76 @@ function ResultRow({ r, onApply, onEditions }:
       {expanded && (
         <div className={styles.applyPanel}>
           {fields.map((f) => (
-            <label key={f.key} className={styles.applyRow}>
-              <input type="checkbox" checked={sel.has(f.key)} onChange={() => toggle(f.key)} />
-              <span className={styles.applyLabel}>{t(f.label)}</span>
-              <span className={styles.applyPreview}>{f.key === 'cover' ? t('(replace cover)') : f.preview(r)}</span>
-            </label>
+            <Fragment key={f.key}>
+              <label className={styles.applyRow}>
+                <input type="checkbox" checked={sel.has(f.key)} onChange={() => toggle(f.key)} />
+                <span className={styles.applyLabel}>{t(f.label)}</span>
+                {!(f.key === 'tags' && sel.has('tags')) && (
+                  <span className={styles.applyPreview}>{f.key === 'cover' ? t('(replace cover)') : f.preview(r)}</span>
+                )}
+              </label>
+              {f.key === 'tags' && sel.has('tags') && (<>
+                <TagGroup label={t('Tags in your library')} tags={tags.inLibrary} leftOut={tagsLeftOut} onChange={setTagsLeftOut} />
+                <TagGroup label={t('New tags')} tags={tags.fresh} leftOut={tagsLeftOut} onChange={setTagsLeftOut} />
+                <div className={styles.tagMode} role="radiogroup" aria-label={t('Tags')}>
+                  <label>
+                    <input type="radio" name={tagModeName} checked={!replaceTags} onChange={() => setReplaceTags(false)} />
+                    {t('Add to existing')}
+                  </label>
+                  <label>
+                    <input type="radio" name={tagModeName} checked={replaceTags} onChange={() => setReplaceTags(true)} />
+                    {t('Replace existing')}
+                  </label>
+                </div>
+              </>)}
+            </Fragment>
           ))}
           <div className={styles.applyActions}>
             <Button type="button" disabled={sel.size === 0}
-              onClick={() => { onApply(r, sel); setExpanded(false); }}>
+              onClick={() => {
+                const chosen = [...tags.inLibrary, ...tags.fresh].filter((tag) => !tagsLeftOut.has(tag));
+                onApply({ ...r, tags: chosen }, sel, replaceTags);
+                setExpanded(false);
+              }}>
               {t('Apply selected')}
             </Button>
           </div>
         </div>
       )}
     </li>
+  );
+}
+
+/** One group of a result's tags. Its own box takes or leaves them all at once. */
+function TagGroup({ label, tags, leftOut, onChange }:
+  { label: string; tags: string[]; leftOut: Set<string>; onChange: (leftOut: Set<string>) => void }) {
+  const chosen = tags.filter((tag) => !leftOut.has(tag)).length;
+  const all = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (all.current) all.current.indeterminate = chosen > 0 && chosen < tags.length;
+  }, [chosen, tags.length]);
+  if (!tags.length) return null;
+
+  const take = (names: string[], on: boolean) => {
+    const next = new Set(leftOut);
+    for (const name of names) if (on) next.delete(name); else next.add(name);
+    onChange(next);
+  };
+  return (
+    <div className={styles.tagGroup} role="group" aria-label={label}>
+      <label className={styles.tagGroupHead}>
+        <input ref={all} type="checkbox" checked={chosen === tags.length} onChange={(e) => take(tags, e.target.checked)} />
+        {label}
+      </label>
+      <div className={styles.tagChoices}>
+        {tags.map((tag) => (
+          <label key={tag} className={styles.tagChoice}>
+            <input type="checkbox" checked={!leftOut.has(tag)} onChange={(e) => take([tag], e.target.checked)} />
+            <span>{tag}</span>
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -743,7 +998,7 @@ function ResultDetails({ r, onClose }: { r: MetaResult; onClose: () => void }) {
 /** The book's cover. All cover changes happen in the cover editor (provider
  *  search, URL/upload, embedded art, e-reader preview, personal cover) — this
  *  section is just the current cover plus the way in. */
-function CoverManager({ id }: { id: string }) {
+function CoverManager({ id, pending, reviewing }: { id: string; pending: string | null; reviewing: boolean }) {
   const t = useT();
   const { data: book } = useBook(id);
 
@@ -752,15 +1007,18 @@ function CoverManager({ id }: { id: string }) {
       <div className={styles.coverPreview}>
         {/* Cover URLs carry ?c=<version> and a replacement bumps it, so a plain
             refetch always hands back the fresh image (#989). */}
-        {book?.cover_url
+        {pending
+          ? <img src={pending} alt={t('New cover')} className={styles.coverImg} />
+          : book?.cover_url
           ? <img src={resourceUrl(book.cover_url)} alt={t('Current cover')} className={styles.coverImg} />
           : <div className={styles.coverPlaceholder}><ImageIcon size={28} /></div>}
       </div>
       <div className={styles.coverControls}>
-        <Link className={styles.coverEditorLink} href={`/book/${id}/cover?origin=edit`}
+        <Link className={styles.coverEditorLink} href={`/book/${id}/cover?origin=${reviewing ? 'review' : 'edit'}`}
           data-testid="open-cover-editor">
           <ImageIcon size={15} aria-hidden="true" focusable={false} /> {t('Open cover editor')}
         </Link>
+        {pending && <span className={styles.hint}>{t('This cover is set when you save.')}</span>}
       </div>
     </section>
   );

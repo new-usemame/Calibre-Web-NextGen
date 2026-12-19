@@ -18,9 +18,9 @@ from html2text import HTML2Text
 from lxml.html import HtmlElement, fromstring, tostring
 from markdown2 import Markdown
 
-from cps import logger
+from cps import logger, search_trace
 from cps.isoLanguages import get_language_name
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, parse_page_count
 
 log = logger.create()
 
@@ -69,6 +69,7 @@ def html2text(html: str) -> str:
 class LubimyCzytac(Metadata):
     __name__ = "LubimyCzytac.pl"
     __id__ = "lubimyczytac"
+    AUTHOR_IN_QUERY = False  # its search ranks the author's name above the title
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
 
     BASE_URL = "https://lubimyczytac.pl"
@@ -112,19 +113,15 @@ class LubimyCzytac(Metadata):
         self, query: str, generic_cover: str = "", locale: str = "en"
     ) -> Optional[List[MetaRecord]]:
         if self.active:
-            try:
-                result = requests.get(self._prepare_query(title=query), timeout=15)
-                result.raise_for_status()
-            except Exception as e:
-                log.warning(e)
-                return []
+            result = requests.get(self._prepare_query(title=query), timeout=15)
+            result.raise_for_status()
             root = fromstring(result.text)
             lc_parser = LubimyCzytacParser(root=root, metadata=self)
             matches = lc_parser.parse_search_results()
             if matches:
                 with ThreadPool(processes=10) as pool:
                     final_matches = pool.starmap(
-                        lc_parser.parse_single_book,
+                        search_trace.carry(lc_parser.parse_single_book),
                         [(match, generic_cover, locale) for match in matches],
                     )
                 # Filter out None values from failed individual book parsing
@@ -221,6 +218,7 @@ class LubimyCzytacParser:
         match.languages = self._parse_languages(locale=locale)
         match.publisher = self._parse_publisher()
         match.publishedDate = self._parse_from_summary(attribute_name="datePublished")
+        match.page_count = parse_page_count(self._parse_from_summary(attribute_name="numberOfPages"))
         match.rating = self._parse_rating()
         match.series, match.series_index = self._parse_series()
         match.tags = self._parse_tags()

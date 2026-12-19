@@ -25,7 +25,7 @@ from ..editbooks import edit_book_param, delete_book_from_table, modify_identifi
 from ..helper import (convert_book_format, save_cover, save_cover_from_url, tags_filters,
                      get_convert_options, mark_book_modified, log_metadata_change,
                      replace_cover_thumbnail_cache, book_cover_is_locked)
-from ..services import isbn_extract
+from ..services import hardcover_exclusions, isbn_extract, page_counts
 
 # Fields the SPA edit form can change, applied in this order. Title/authors come
 # first because they may restructure the book's directory; the rest follow.
@@ -400,6 +400,10 @@ def _editable_metadata(book):
         # these on the book page since v4.1.11 but had no way to change one, so
         # setting a page count meant switching back to the classic view (#997).
         "custom_columns": _custom_column_payload(book),
+        # The one of those that a fetched page count goes into, if any (#2605).
+        "page_count_column": page_counts.editor_key(calibre_db),
+        # Only the switches this server offers (#1307); empty without Hardcover.
+        "hardcover_exclusions": hardcover_exclusions.for_book(book.id),
     }
 
 
@@ -577,6 +581,13 @@ def update_metadata(book_id):
                 calibre_db.session.rollback()
                 errors["identifiers"] = str(exc)
 
+    if "hardcover_exclusions" in data:
+        wanted = data["hardcover_exclusions"]
+        if not isinstance(wanted, dict) or not all(isinstance(v, bool) for v in wanted.values()):
+            errors["hardcover_exclusions"] = "Expected true or false for each Hardcover setting"
+        elif not hardcover_exclusions.save(book_id, wanted):
+            errors["hardcover_exclusions"] = "The Hardcover settings could not be saved"
+
     # Re-fetch so the response reflects the committed state.
     fresh = _editable_book(book_id)
     body = _editable_metadata(fresh) if fresh else {}
@@ -588,7 +599,7 @@ def update_metadata(book_id):
 @api_v1.route("/books/<int:book_id>/isbn-candidates", methods=["POST"])
 @login_required_if_no_ano
 def extract_isbn_candidates(book_id):
-    """Offer valid ISBN-13s found in this book's stored text formats.
+    """Offer valid ISBN-10s and ISBN-13s found in this book's stored text formats.
 
     This action is deliberately read-only. The editor may copy one suggestion
     into its unsaved identifier draft; only the existing metadata-save route

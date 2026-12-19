@@ -45,7 +45,7 @@ except ImportError:
 # Try importing from full app; if unavailable (CLI), use light fallbacks
 try:  # pragma: no cover - normal app path
     from cps import logger, config, constants  # type: ignore
-    from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata  # type: ignore
+    from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, parse_page_count  # type: ignore
     from cps.services.Metadata import ProviderRefused  # type: ignore
     from cps.isoLanguages import get_language_name  # type: ignore
     from cps.services.isbn import isbn13  # type: ignore
@@ -144,6 +144,7 @@ def normalize_isbn(value) -> str:
 class Hardcover(Metadata):
     __name__ = "Hardcover"
     __id__ = "hardcover"
+    SUPPORTS_ISBN_QUERY = True
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
     DESCRIPTION = "Hardcover"
     META_URL = "https://hardcover.app/"
@@ -169,7 +170,7 @@ class Hardcover(Metadata):
         "  book_series { position series { name } } "
         "  cached_tags(path: \"Genre\") "
         "  editions { "
-        "    id title release_date isbn_13 isbn_10 reading_format_id "
+        "    id title release_date pages isbn_13 isbn_10 reading_format_id "
         "    image { url } "
         "    language { code3 } "
         "    publisher { name } "
@@ -204,6 +205,8 @@ class Hardcover(Metadata):
             log.warning("Hardcover token missing; set a user token or global token to enable results.")
             return []
 
+        # Hardcover's book search covers ISBNs, but not with a prefix.
+        query = self.isbn_lookup(query) or query
         edition_search = query.split(":")[0] == "hardcover-id"
         payload = {
             "query": Hardcover.EDITION_QUERY if edition_search else Hardcover.SEARCH_QUERY,
@@ -238,25 +241,16 @@ class Hardcover(Metadata):
                     log.warning(remedy)
                     raise ProviderRefused("missing_key", remedy)
                 log.warning(f"HTTP request failed: {e}")
-                return []
-            except requests.exceptions.RequestException as e:
-                log.warning(f"HTTP request failed: {e}")
-                return []
-            except ValueError as e:
-                log.warning(f"JSON parsing failed: {e}")
-                return []
-            except Exception as e:
-                log.warning(f"Unexpected error: {e}")
-                return []
+                raise
 
         if response_data is None:
             return []
         if "errors" in response_data:
             log.error(f"GraphQL errors: {response_data['errors']}")
-            return []
+            raise ProviderRefused("error", "Hardcover could not run this search. Try again shortly.")
         if "data" not in response_data:
             log.warning("Invalid response structure: missing 'data' field")
-            return []
+            raise ProviderRefused("error", "Hardcover returned an invalid response.")
 
         try:
             if edition_search:
@@ -315,6 +309,7 @@ class Hardcover(Metadata):
 
             match.description = self._safe_get(document, "description", default="")
             match.publishedDate = self._safe_get(document, "release_date", default="")
+            match.page_count = parse_page_count(self._safe_get(document, "pages", default=None))
             match.series_index = series_index
             match.tags = self._safe_get(document, "genres", default=[])
             match.identifiers = {
@@ -363,6 +358,7 @@ class Hardcover(Metadata):
             match.description = result.get("description", "")
             match.publisher = (edition.get("publisher") or {}).get("name", "")
             match.publishedDate = edition.get("release_date", "")
+            match.page_count = parse_page_count(edition.get("pages"))
             match.series_index = (result.get("book_series") or [{}])[0].get("position", "")
             match.tags = self._parse_tags(result, [])
             match.languages = self._parse_languages(edition, locale)

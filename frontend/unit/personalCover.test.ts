@@ -34,7 +34,7 @@ test('cover editor owns both scopes and the personal flow', () => {
   // "back to the library cover" reset and private-scope API state.
   assert.match(picker, /book\.using_my_cover[\s\S]*t\('Use the library cover'\)/);
   assert.match(picker, /useClearMyCover/);
-  assert.match(picker, /canEditLibrary && <ApiKeysPanel/);
+  assert.match(picker, /canEditLibrary && \([^)]*<ApiKeysPanel/);
 });
 
 test('personal picker writes only through the my-cover API', () => {
@@ -49,7 +49,7 @@ test('edit metadata offers no cover-change surface of its own', () => {
   const edit = source('../src/pages/EditBook.tsx');
 
   assert.match(edit, /t\('Open cover editor'\)/);
-  assert.match(edit, /\/cover\?origin=edit/);
+  assert.match(edit, /\/cover\?origin=\$\{reviewing \? 'review' : 'edit'\}/);
   assert.doesNotMatch(edit, /Upload image|paste an image URL|More cover options/);
   assert.doesNotMatch(edit, /type="file"/);
 });

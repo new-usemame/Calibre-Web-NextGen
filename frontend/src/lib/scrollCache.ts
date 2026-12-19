@@ -163,6 +163,7 @@ export function applyBookEditToCache(id: number, patch: Partial<Book>): void {
 const SORT_KEY_FIELDS: Record<string, readonly (keyof Book)[]> = {
   abc: ['title'], zyx: ['title'],
   authaz: ['authors'], authza: ['authors'],
+  seriesaz: ['series', 'series_index', 'title'], seriesza: ['series', 'series_index', 'title'],
   seriesasc: ['series', 'series_index'], seriesdesc: ['series', 'series_index'],
 };
 

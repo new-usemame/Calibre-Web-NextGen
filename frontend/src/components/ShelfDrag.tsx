@@ -6,6 +6,7 @@ import { canEditShelf } from '../lib/permissions';
 import { draggedBookIds } from '../lib/shelfAdd';
 import { joinBulkSentences } from '../lib/bulkResults';
 import { useT } from '../lib/i18n';
+import { useTouchInput } from '../lib/useMediaQuery';
 import { useShelfDragHandlesHidden } from '../lib/useShelfDragHandlesHidden';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
@@ -217,7 +218,9 @@ export function ShelfDragProvider({ children }: { children: ReactNode }) {
 export function ShelfDragHandle({ book, disabled = false }: { book: Book; disabled?: boolean }) {
   const drag = useShelfDrag();
   const t = useT();
-  if (!drag?.available || drag.handlesHidden) return null;
+  // On a touch screen each book's menu offers "Add to shelf" instead.
+  const touchInput = useTouchInput();
+  if (!drag?.available || drag.handlesHidden || touchInput) return null;
   return <button type="button" className={styles.handle} disabled={disabled || drag.busy}
     aria-label={t('Add {title} to a shelf', { title: book.title })}
     title={t('Drag to a shelf, or choose a shelf')}

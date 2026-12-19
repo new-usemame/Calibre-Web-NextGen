@@ -57,6 +57,8 @@
   font-size: var(--fs-md);
   font-weight: var(--fw-semi);
   line-height: var(--lh-tight);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 4;
@@ -82,5 +84,7 @@
   font-weight: var(--fw-semi);
   letter-spacing: 0.08em;
   margin-top: auto;
+  /* Card badges start at the other corner. */
+  align-self: flex-end;
   text-transform: uppercase;
 }

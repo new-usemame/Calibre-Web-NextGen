@@ -1,7 +1,7 @@
 .container { max-width: 980px; margin: 0 auto; padding: var(--sp-5); color: var(--text); }
 .back { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); margin-bottom: var(--sp-3); }
 .header { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-.header svg { color: var(--accent); }.header h1 { margin: 0; font: var(--fs-lg) var(--font-display); }.header > span { color: var(--text-muted); }
+.header svg { flex: none; color: var(--accent); }.header h1 { margin: 0; font-size: var(--fs-xl); }.header > span { color: var(--text-muted); }
 .filters { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .filter, .filterActive { min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); }
 .filter span, .filterActive span { margin-left: 4px; }.filterActive { color: var(--text); border-color: var(--accent); background: var(--accent-subtle); }

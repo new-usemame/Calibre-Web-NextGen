@@ -29,6 +29,7 @@ the default back to `ghcr` (locks contributors out again), or dropping
 `PBS_SOURCE=ghcr` from a CI build (silently returns that build to the flaky CDN).
 """
 
+import hashlib
 import os
 import re
 import shlex
@@ -321,7 +322,7 @@ def dockerfile_text() -> str:
 
 def _stage_bodies(text: str) -> dict[str, str]:
     """Map `AS <name>` stage name -> the text of that stage."""
-    froms = list(re.finditer(r"^FROM\s+(?P<image>\S+)(?:\s+AS\s+(?P<name>\S+))?", text, re.MULTILINE))
+    froms = list(re.finditer(r"^FROM\s+(?:--platform=\S+\s+)?(?P<image>\S+)(?:\s+AS\s+(?P<name>\S+))?", text, re.MULTILINE))
     bodies: dict[str, str] = {}
     for i, m in enumerate(froms):
         if not m.group("name"):
@@ -416,6 +417,23 @@ def test_both_sources_follow_the_same_version_pins(dockerfile_text: str) -> None
                 f"Stage {stage} must re-declare `ARG {arg}` (bare) to inherit the "
                 f"global default; without it the download URL renders empty and 404s."
             )
+
+
+def test_kepubify_build_name_matches_what_it_is_built_from(dockerfile_text: str) -> None:
+    """CI reuses a mirrored kepubify by this name, so a changed input needs a new one.
+
+    Otherwise an update to Go or a library is merged and the image keeps
+    shipping the old binary (#3090).
+    """
+    pins = dict(re.findall(r"^ARG (KEPUBIFY_\w+)=(\S+)", dockerfile_text, re.MULTILINE))
+    stage = [line for line in _stage_bodies(dockerfile_text)["kepubify_upstream"].splitlines()
+             if line.strip() and not line.startswith("#")]
+    digest = hashlib.sha256("\n".join([pins["KEPUBIFY_RELEASE"], pins["KEPUBIFY_COMMIT"], *stage]).encode())
+    for name in ("go.mod", "go.sum"):
+        digest.update((REPO_ROOT / "docker" / "kepubify" / name).read_bytes())
+    go_version = re.search(r"golang:([\d.]+)", stage[0]).group(1)
+    expected = f"go{go_version}-{digest.hexdigest()[:8]}"
+    assert pins["KEPUBIFY_BUILD"] == expected, f"Set ARG KEPUBIFY_BUILD={expected} in the Dockerfile."
 
 
 def test_upstream_fallback_produces_what_downstream_copies(dockerfile_text: str) -> None:

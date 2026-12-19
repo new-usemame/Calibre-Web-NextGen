@@ -8,6 +8,11 @@ leaves the scope is removed again, but a downloaded one only while its bytes
 are still exactly what the server sent and it is not open, so nothing a reader
 changed on the device is ever deleted by a sync.
 
+The reader can have downloaded books kept in a folder of their own (#2522).
+The covers then stay in the library folder, out of the way of the Kobo's own
+home screen and of sync tools, and a book moves between the two as it is
+downloaded and removed.
+
 This module only decides. `plan` compares the server's manifest with what the
 device recorded and what is on disk, and returns actions; the runtime in
 main.lua performs them and reports each outcome back through `record`. Keeping
@@ -65,6 +70,13 @@ function Library.asideFolder(root, owner)
     name = name:gsub('[%c\\/:*?"<>|]', "_"):gsub("^[%s.]+", ""):gsub("[%s.]+$", "")
     if name == "" then name = "earlier account" end
     return (root:gsub("/+$", "")) .. " - " .. name
+end
+
+-- The server ends every book's name with the book's id, "Title - Author
+-- [12].epub"; freeName may number it. In a folder that also holds the reader's
+-- own books, that is how ours are told apart.
+function Library.isOurName(name)
+    return name:find(" %[%d+%]%.%w+$") ~= nil or name:find(" %[%d+%] %(%d+%)%.%w+$") ~= nil
 end
 
 -- `name` in `folder`, or "name (2).ext" and so on when that is taken.
@@ -158,7 +170,12 @@ end
 --   digest(path)     -> KOReader partial MD5 | nil
 --   placeholderId(path) -> book_id recorded inside a placeholder | nil
 --   isOpen(path)     -> true while the reader has this file open
-function Library.plan(manifest_books, state, root, probe)
+-- `books_folder` is where downloaded books go when the reader chose a folder
+-- for them. `books_away` says it cannot be reached now (its memory card is
+-- out): a book that cannot be seen then is not one the reader deleted.
+function Library.plan(manifest_books, state, root, probe, books_folder, books_away)
+    books_folder = books_folder or root
+    local apart = books_folder ~= root
     local actions = {}
     local wanted = {}
     local order = {}
@@ -184,10 +201,19 @@ function Library.plan(manifest_books, state, root, probe)
 
     for _, id in ipairs(order) do
         local book = wanted[id]
-        local path = join(root, book.filename)
+        local cover_path = join(root, book.filename)
+        local book_path = join(books_folder, book.filename)
         local known = state.books[id]
+        local path = known and known.kind == "downloaded" and book_path or cover_path
 
-        if claimed_paths[path] then
+        if books_away and known and known.kind == "downloaded" then
+            if probe.attributes(known.path) and statusDiffers(known, book) then
+                add("apply_status", id, { path = known.path, book = book })
+            end
+            goto continue
+        end
+
+        if claimed_paths[cover_path] then
             -- Two books resolving to one filename would overwrite each other.
             -- The server names files with the book id, so this is a server
             -- defect, never something to resolve by clobbering.
@@ -195,7 +221,7 @@ function Library.plan(manifest_books, state, root, probe)
                 reason = "another book in the library uses this file name" })
             goto continue
         end
-        claimed_paths[path] = true
+        claimed_paths[cover_path] = true
 
         -- A filename change (retitled book, new format) moves the entry.
         if known and known.path ~= path then
@@ -237,6 +263,25 @@ function Library.plan(manifest_books, state, root, probe)
                     add("release", id, { path = known.path })
                 end
                 known = nil
+            end
+        end
+
+        -- The reader deleted the book on the device: back to the cloud.
+        if known and known.kind == "downloaded" and not probe.attributes(known.path) then
+            known = nil
+        end
+        if not known then path = cover_path end
+
+        -- The book is already where downloaded books go: sent there, or its
+        -- record was lost. Any other file of that name is the reader's.
+        if apart and (not known or known.kind == "placeholder") and probe.attributes(book_path) then
+            if book.checksum and probe.digest(book_path) == book.checksum then
+                add("adopt_download", id, { path = book_path, book = book, cover = cover_path })
+                goto continue
+            elseif not known then
+                add("conflict", id, { path = book_path, book = book,
+                    reason = "a different file already uses this name" })
+                goto continue
             end
         end
 
@@ -283,10 +328,7 @@ function Library.plan(manifest_books, state, root, probe)
                 add("apply_status", id, { path = path, book = book })
             end
         else -- downloaded
-            if not probe.attributes(path) then
-                -- The reader deleted the book on the device: back to the cloud.
-                add("create_placeholder", id, { path = path, book = book })
-            elseif statusDiffers(known, book) then
+            if statusDiffers(known, book) then
                 add("apply_status", id, { path = path, book = book })
             end
         end
@@ -306,7 +348,7 @@ function Library.plan(manifest_books, state, root, probe)
                     add("forget", id, { path = known.path })
                 end
             elseif not probe.attributes(known.path) then
-                add("forget", id, { path = known.path })
+                if not books_away then add("forget", id, { path = known.path }) end
             elseif probe.isOpen(known.path) then
                 -- Retried on a later sync, once the book is closed.
             elseif known.checksum and probe.digest(known.path) == known.checksum then
@@ -378,11 +420,13 @@ end
 -- is the book now: recorded as downloaded at once, so the home drops the cloud
 -- badge without waiting for the next sync (which would adopt it the same way).
 -- `arrived` (ISO-8601 UTC) goes on the record, so Recent can show it first.
+-- `cover` is where the library keeps the book's cover when downloaded books
+-- have a folder of their own.
 -- Returns the book id, or nil when no book of the library is at `path` or the
 -- file is not that book, which is left to the sync's conflict rule.
-function Library.noteDelivered(state, path, info, arrived)
+function Library.noteDelivered(state, path, info, arrived, cover)
     for id, known in pairs(state.books or {}) do
-        if known.path == path then
+        if known.path == path or cover and known.path == cover and known.kind == "placeholder" then
             if known.kind == "placeholder" then
                 local book
                 for _, entry in ipairs(state.manifest or {}) do
@@ -429,8 +473,10 @@ end
 -- or downloaded, under the shelf's own name. `managed` maps shelf id -> the
 -- collection name this device created for it last time; a name already used
 -- by a collection the reader made is never taken over (it gets a suffix).
+-- `known_books` says where each book is, which is not the library folder for
+-- one downloaded to a folder of the reader's choice.
 -- Returns { collections = { {id, name, files} }, remove = {name...}, managed }.
-function Library.collectionPlan(books, shelves, root, managed, existing_names)
+function Library.collectionPlan(books, shelves, root, managed, existing_names, known_books)
     managed = managed or {}
     -- Compared without case: KOReader shows its built-in "favorites" as
     -- "Favorites", so a shelf of that name would look like a duplicate.
@@ -443,10 +489,12 @@ function Library.collectionPlan(books, shelves, root, managed, existing_names)
     local members = {}
     for _, book in ipairs(books or {}) do
         if validBook(book) and type(book.shelves) == "table" then
+            local known = known_books and known_books[tostring(book.book_id)]
+            local path = known and known.path or join(root, book.filename)
             for _, shelf_id in ipairs(book.shelves) do
                 local key = tostring(shelf_id)
                 members[key] = members[key] or {}
-                table.insert(members[key], join(root, book.filename))
+                table.insert(members[key], path)
             end
         end
     end

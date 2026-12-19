@@ -33,6 +33,7 @@ log = logger.create()
 class AppleBooks(Metadata):
     __name__ = "Apple Books"
     __id__ = "applebooks"
+    SUPPORTS_ISBN_QUERY = True
     DESCRIPTION = "Apple Books"
     META_URL = "https://books.apple.com/"
 
@@ -58,7 +59,7 @@ class AppleBooks(Metadata):
             return []
 
         items = self._lookup_isbn(query) if self._looks_like_isbn(query) else None
-        if not items:
+        if not items and not self.isbn_lookup(query):
             items = self._search(query)
         if not items:
             return []
@@ -91,21 +92,14 @@ class AppleBooks(Metadata):
         return self._call(self.SEARCH_URL, params)
 
     def _call(self, url: str, params: Dict) -> List[Dict]:
-        try:
-            response = requests.get(
-                url,
-                params=params,
-                headers={"User-Agent": getattr(constants, "USER_AGENT", "Calibre-Web")},
-                timeout=AppleBooks.REQUEST_TIMEOUT,
-            )
-            response.raise_for_status()
-            payload = response.json() or {}
-        except requests.RequestException as exc:
-            log.warning("Apple Books request to %s failed: %s", url, exc)
-            return []
-        except ValueError as exc:
-            log.warning("Apple Books returned invalid JSON: %s", exc)
-            return []
+        response = requests.get(
+            url,
+            params=params,
+            headers={"User-Agent": getattr(constants, "USER_AGENT", "Calibre-Web")},
+            timeout=AppleBooks.REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        payload = response.json() or {}
         return [r for r in payload.get("results", []) if isinstance(r, dict)]
 
     def _parse_item(self, item: Dict, generic_cover: str) -> Optional[MetaRecord]:

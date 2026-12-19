@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Iterable, Optional
 
+from sqlalchemy import func
+
 from .. import config, ub
 from ..utils.filename_sanitizer import get_valid_filename_shared
 from . import device_capabilities
@@ -135,6 +137,44 @@ def _available_formats(book) -> list[str]:
     })
 
 
+def can_receive_books(device_kind: str) -> bool:
+    """Whether a device of this kind collects the queue.
+
+    Only the KOReader plugin asks for it. A Kobo's own software gets its books
+    through Kobo sync and never collects, so a book queued for it would wait
+    forever.
+    """
+    return (device_kind or "").lower() == "koreader"
+
+
+def _latest_report(session, device_id):
+    return session.query(ub.DeviceInventoryReport).filter_by(
+        device_id=device_id,
+    ).order_by(ub.DeviceInventoryReport.id.desc()).first()
+
+
+def _is_present(session, device_id, book_id, report) -> bool:
+    """Whether the device's last inventory lists the book.
+
+    Every report lists the whole device and older observations are kept, so a
+    book the reader has since deleted is only in an older one. It can be sent
+    again.
+    """
+    return report is not None and session.query(ub.DeviceInventoryItem.id).filter_by(
+        device_id=device_id, book_id=int(book_id), last_report_id=report.id,
+    ).first() is not None
+
+
+def _waiting_bytes(session, device_id) -> int:
+    """Space the books already waiting for this device will take."""
+    return int(session.query(
+        func.coalesce(func.sum(ub.DeviceBookDelivery.expected_size), 0),
+    ).filter(
+        ub.DeviceBookDelivery.device_id == device_id,
+        ub.DeviceBookDelivery.state.in_((QUEUED, CLAIMED)),
+    ).scalar() or 0)
+
+
 def queue_book_for_device(*, session, user_id: int, device_public_id: str, book,
                           now=None) -> QueueResult:
     """Idempotently express that ``book`` is wanted on an owned device."""
@@ -144,16 +184,14 @@ def queue_book_for_device(*, session, user_id: int, device_public_id: str, book,
     ).one_or_none()
     if device is None:
         raise DeliveryValidationError("Device was not found for this account")
-    if device.kind not in _FORMAT_PRIORITY:
+    if not can_receive_books(device.kind):
         raise DeliveryValidationError("This device cannot receive books")
 
-    present = session.query(ub.DeviceInventoryItem.id).filter_by(
-        device_id=device.id, book_id=int(book.id),
-    ).first()
+    report = _latest_report(session, device.id)
     existing = session.query(ub.DeviceBookDelivery).filter_by(
         device_id=device.id, book_id=int(book.id),
     ).one_or_none()
-    if present is not None:
+    if _is_present(session, device.id, book.id, report):
         if existing is not None and existing.state not in (COMPLETED, FAILED):
             existing.state = COMPLETED
             existing.completed_at = now
@@ -162,9 +200,13 @@ def queue_book_for_device(*, session, user_id: int, device_public_id: str, book,
             session.flush()
         return QueueResult(None, False, "already_on_device")
 
-    if existing is not None and existing.state in (QUEUED, CLAIMED, COMPLETED):
-        reason = "already_delivered" if existing.state == COMPLETED else "already_queued"
-        return QueueResult(existing, False, reason)
+    if existing is not None and existing.state in (QUEUED, CLAIMED):
+        return QueueResult(existing, False, "already_queued")
+    if existing is not None and existing.state == COMPLETED and (
+            report is None or existing.completed_at is None
+            or _aware(report.observed_at) <= _aware(existing.completed_at)):
+        # Installed since the last inventory, so that list cannot show it yet.
+        return QueueResult(None, False, "already_on_device")
 
     formats = _available_formats(book)
     selected = select_device_format(device.kind, getattr(book, "data", ()))
@@ -191,7 +233,8 @@ def queue_book_for_device(*, session, user_id: int, device_public_id: str, book,
     storage = device_capabilities.latest_storage(
         session=session, device_id=device.id,
     )
-    if storage is not None and selected_size > storage.free_bytes:
+    if (storage is not None
+            and selected_size + _waiting_bytes(session, device.id) > storage.free_bytes):
         return QueueResult(None, False, "insufficient_storage")
 
     delivery = existing or ub.DeviceBookDelivery(
@@ -231,12 +274,24 @@ def _owned_delivery_query(session, *, user_id, device_id):
 
 
 def claim_next_delivery(*, session, user_id: int, device_id: int, now=None,
-                        claim_ttl=CLAIM_TTL, available_bytes=None):
-    """Return the stable active claim, or lease the oldest reclaimable row."""
+                        claim_ttl=CLAIM_TTL, available_bytes=None, skip=None):
+    """Return the stable active claim, or lease the oldest reclaimable row.
+
+    ``skip`` holds the deliveries the device failed to install in this run. They
+    keep their place in the queue for the next one.
+    """
+    skip = [] if skip is None else skip
+    if (not isinstance(skip, list) or len(skip) > 100
+            or any(type(item) is not int for item in skip)):
+        raise DeliveryValidationError("Invalid skipped deliveries")
     now = _utc_now(now)
     rows = _owned_delivery_query(
         session, user_id=user_id, device_id=device_id,
+    ).filter(
+        ub.DeviceBookDelivery.state.in_((QUEUED, CLAIMED)),
+        ub.DeviceBookDelivery.id.notin_(skip),
     ).order_by(ub.DeviceBookDelivery.id).all()
+    report = _latest_report(session, device_id)
 
     # Repeating "what do you have for me?" during one lease returns the same
     # token. The client can safely lose a response without multiplying work.
@@ -262,10 +317,7 @@ def claim_next_delivery(*, session, user_id: int, device_id: int, now=None,
 
         # An inventory may have arrived after the browser queued this row. Its
         # positive observation wins; omissions still delete nothing.
-        present = session.query(ub.DeviceInventoryItem.id).filter_by(
-            device_id=device_id, book_id=row.book_id,
-        ).first()
-        if present is not None:
+        if _is_present(session, device_id, row.book_id, report):
             row.state = COMPLETED
             row.completed_at = now
             row.claim_expires_at = None

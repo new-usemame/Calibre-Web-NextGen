@@ -43,7 +43,7 @@ def search_app(babel_request_app, monkeypatch):
         monkeypatch.setattr(search_api, "current_user", actor, raising=False)
         monkeypatch.setattr(search.calibre_db, "session", session)
         monkeypatch.setattr(search.calibre_db, "ensure_session", lambda: None)
-        monkeypatch.setattr(search.calibre_db, "common_filters", lambda *_: true())
+        monkeypatch.setattr(search.calibre_db, "common_filters", lambda *_, **_kwargs: true())
         monkeypatch.setattr(search.calibre_db, "get_cc_columns", lambda *_args, **_kwargs: [])
         monkeypatch.setattr(db, "current_user", actor)
         monkeypatch.setattr(search.config, "config_read_column", 0, raising=False)

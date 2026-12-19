@@ -46,6 +46,8 @@ from sqlalchemy.orm import backref, relationship, sessionmaker, Session, scoped_
 from werkzeug.security import generate_password_hash
 
 from . import constants, logger
+from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
+                            local_catalog_paths, search_worker_enabled)
 from .sqlite_utils import network_share_mode_enabled
 from .string_helper import strip_whitespaces
 
@@ -335,6 +337,10 @@ class User(UserBase, Base):
     user_library_seeded = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
     )
+    # New books join this account's My Library by themselves (#2791): the highest
+    # metadata.db book id already handled, or NULL while the option is off. Calibre
+    # never reuses an id, so a book the user removed is not added again.
+    library_auto_add_after = Column(Integer, nullable=True)
     # The My Library introductory card is account state, not browser storage.
     my_library_intro_dismissed = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
@@ -373,6 +379,15 @@ class User(UserBase, Base):
     # only in the SPA (frontend/src/lib/fonts.ts). "" = use the theme default.
     ui_font_body = Column(String, default="")
     ui_font_display = Column(String, default="")
+
+    @validates("role")
+    def _end_auto_add_with_browse_role(self, _key, role):
+        """Without the browse role an administrator decides what this account
+        gets, so a choice made earlier must not keep bringing in every new book
+        (#2791). Here because the role is set in many places."""
+        if (self.role or 0) & ~(role or 0) & constants.ROLE_BROWSE_GLOBAL:
+            self.library_auto_add_after = None
+        return role
 
     @validates("email")
     def _blank_email_is_null(self, _key, value):
@@ -441,11 +456,15 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.role = None
         self.name = None
         self.auto_send_enabled = False
-        self.loadSettings()
+        if not self.loadSettings():
+            raise LookupError("Guest account is unavailable")
 
     def loadSettings(self):
-        data = session.query(User).filter(User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)\
-            .first()  # type: User
+        data = (session.query(User).populate_existing()
+                .filter(User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)
+                .first())
+        if data is None:
+            return False
         self.name = data.name
         self.role = data.role
         self.id=data.id
@@ -478,6 +497,7 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.theme = data.theme
         self.ui_font_body = data.ui_font_body
         self.ui_font_display = data.ui_font_display
+        return True
 
     def role_admin(self):
         return False
@@ -549,6 +569,9 @@ class UserAppPassword(Base):
     # SHA-256 hex of the cleartext: how sign-in finds the row. NULL on rows
     # saved before it existed until their first sign-in fills it in.
     token_digest = Column(String(64), index=True)
+    # SHA-256 hex of the cleartext's MD5, for stock KOSync clients, which send
+    # that MD5. NULL on older rows until their next sign-in.
+    kosync_key_digest = Column(String(64))
     created_at = Column(DateTime, nullable=False,
                         default=lambda: datetime.now(timezone.utc))
     last_used_at = Column(DateTime)
@@ -3287,6 +3310,15 @@ def migrate_user_table(engine, _session):
             "NOT NULL DEFAULT 0",
         )
 
+    # #2791 — adding new books to My Library automatically; off for everyone.
+    try:
+        _session.query(exists().where(User.library_auto_add_after)).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "user.library_auto_add_after")
+        _run_ddl_with_retry(
+            engine, "ALTER TABLE user ADD column 'library_auto_add_after' Integer")
+
     # #1734 — publishing a user's own shelves is independent of the existing
     # edit-public-shelves role. Preserve current behavior for existing users.
     migrate_user_share_shelfs(engine)
@@ -3378,6 +3410,7 @@ def rollback_user_library_schema(engine):
         )
         user_columns = {column["name"] for column in inspector.get_columns("user")}
         for column_name in (
+            "library_auto_add_after",
             "my_library_intro_dismissed",
             "user_library_seeded",
             "has_own_library",
@@ -4315,10 +4348,10 @@ def migrate_koreader_pairing_table(engine, _session):
 
 
 def migrate_user_app_password_digest(engine, _session):
-    """Give app passwords the digest sign-in looks them up by, on upgraded app.db files.
+    """Give app passwords the digests sign-in looks them up by, on upgraded app.db files.
 
-    Rows already there keep a NULL digest; the first sign-in with each fills
-    it in (``cps/services/app_passwords.py``). ``IF NOT EXISTS`` and the
+    Rows already there keep NULL digests; the first sign-in with each fills
+    them in (``cps/services/app_passwords.py``). ``IF NOT EXISTS`` and the
     duplicate-column tolerance make this safe on every boot.
     """
     with engine.connect() as connection:
@@ -4326,11 +4359,13 @@ def migrate_user_app_password_digest(engine, _session):
             text("PRAGMA table_info(user_app_password)"))}
     if not columns:
         return
-    if "token_digest" not in columns:
+    for column in ("token_digest", "kosync_key_digest"):
+        if column in columns:
+            continue
         try:
             _run_ddl_with_retry(
                 engine,
-                "ALTER TABLE user_app_password ADD COLUMN token_digest VARCHAR(64)",
+                "ALTER TABLE user_app_password ADD COLUMN %s VARCHAR(64)" % column,
             )
         except exc.OperationalError as error:
             if "duplicate column" not in str(error).lower():
@@ -6405,6 +6440,28 @@ def _shared_app_db_engine():
         return _task_engine
 
 
+def _track_search_settings_file(engine):
+    """Record the file opened by each request connection for search validation."""
+    @event.listens_for(engine, 'do_connect')
+    def _identify_settings_open(dialect, record, args, kwargs):
+        settings = CatalogFile.at_path(args[0])
+        if settings.identity is None:
+            return None  # Let SQLite create app.db during initialization.
+
+        connection = None
+        try:
+            with guard_catalog_open((settings,), watch=True, allow_unwatched=True) as watched:
+                if watched:
+                    connection = dialect.connect(settings.resolved, *args[1:], **kwargs)
+        except CatalogOpenChanged:
+            # Keep the regular app connection usable but withhold proof from search.
+            pass
+        else:
+            if connection is not None:
+                record.info['search_settings_file'] = settings
+        return connection
+
+
 def init_db(app_db_path):
     # Open session for database connection
     global session
@@ -6413,6 +6470,9 @@ def init_db(app_db_path):
     app_DB_path = app_db_path
     database_exists = os.path.exists(app_db_path)
     engine = _create_app_db_engine(app_db_path)
+    track_search_settings = search_worker_enabled() and local_catalog_paths(app_db_path)
+    if track_search_settings:
+        _track_search_settings_file(engine)
 
     Session = scoped_session(sessionmaker())
     Session.configure(bind=engine)
@@ -6434,6 +6494,10 @@ def init_db(app_db_path):
         _ensure_kobo_opaque_present_guards(engine)
         create_admin_user(session)
         create_anonymous_user(session)
+        if track_search_settings:
+            # The first connection created app.db. Requests need an observed open.
+            session.close()
+            engine.dispose()
 
 
 def _healthcheck_app_db(app_db_path: str) -> None:

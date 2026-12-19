@@ -73,7 +73,8 @@ end
 
 local function reading(entries)
     local home = { entries = function() return entries end,
-                   plugin = { getLibraryRoot = function() return ROOT end } }
+                   plugin = { getLibraryRoot = function() return ROOT end,
+                              getBooksFolder = function() return ROOT end } }
     local out = {}
     for i, e in ipairs(Home.readingNow(home)) do out[i] = e.title end
     return table.concat(out, "|")

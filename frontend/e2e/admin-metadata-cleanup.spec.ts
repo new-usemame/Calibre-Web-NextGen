@@ -13,7 +13,7 @@ const values = [
 
 const emptyState = {
   preview_token: 'reviewed-preview',
-  field: 'tags', multi: true, rules: [], values, changes: [], history: [], files_rewritten: true,
+  field: 'tags', multi: true, rules: [], values, changes: [], history: [], files_rewritten: true, new_values: 'rules',
 };
 
 const change = {
@@ -89,6 +89,30 @@ async function assertNoSeriousAxeViolations(page: Page) {
     ['critical', 'serious'].includes(violation.impact || '')
   ))).toEqual([]);
 }
+
+test('what the rules do to new books is saved, and put back when that fails', async ({ page }) => {
+  await stubCleanup(page);
+  let fail = false;
+  const sent: unknown[] = [];
+  await page.route(/\/api\/v1\/admin\/value-maps\/tags\/new-values$/, (route) => {
+    sent.push(route.request().postDataJSON());
+    return fail
+      ? route.fulfill({ status: 500, json: { error: { code: 'not_saved', message: 'The setting could not be saved' } } })
+      : route.fulfill({ json: { new_values: route.request().postDataJSON().mode } });
+  });
+  await page.goto('/app/admin/metadata-cleanup');
+  const group = page.getByRole('group', { name: 'New books and fetched metadata' });
+  await expect(group.getByRole('radio', { name: /^Apply the rules\s*Tags no rule/ })).toBeChecked();
+
+  await group.getByRole('radio', { name: /leave out unknown tags/ }).check();
+  await expect(group.getByRole('radio', { name: /leave out unknown tags/ })).toBeChecked();
+  await expect.poll(() => sent).toEqual([{ mode: 'known' }]);
+
+  fail = true;
+  await group.getByRole('radio', { name: /^Do nothing/ }).click();
+  await expect(page.getByText('The setting could not be saved')).toBeVisible();
+  await expect(group.getByRole('radio', { name: /leave out unknown tags/ })).toBeChecked();
+});
 
 test('a rule is saved, previewed, applied and undone', async ({ page }) => {
   const sent = await stubCleanup(page);

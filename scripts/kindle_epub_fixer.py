@@ -103,7 +103,7 @@ dirs_json = str(app_paths.dirs_json())
 # Flask web stack into a script that convert_library.py imports at module scope, so both
 # the globals and the import are gone rather than relocated (#995).
 # Log file path
-epub_fixer_log_file = str(app_paths.config_dir() / "epub-fixer.log")
+epub_fixer_log_file = str(app_paths.log_path("epub-fixer.log"))
 
 ### LOGGING
 # Define the logger
@@ -368,37 +368,65 @@ class EPUBFixer:
             return None
         return content
 
+    _META_CHARSET = re.compile(
+        r'(<meta\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\scharset\s*=\s*)'
+        r'("[^"]*"|\'[^\']*\'|[^\s/>]+)',
+        re.IGNORECASE,
+    )
+
     def _update_html_charset(self, content: str, target_encoding: str) -> str:
         charset = target_encoding.lower()
         if charset.startswith('utf-16'):
             charset = 'utf-16'
 
-        http_equiv_pattern = re.compile(
-            r'(<meta[^>]+http-equiv=["\']content-type["\'][^>]*content=["\'][^"\']*charset=)([^"\'>\s;]+)([^"\']*["\'][^>]*>)',
-            re.IGNORECASE
-        )
-        if http_equiv_pattern.search(content):
-            return http_equiv_pattern.sub(rf"\1{charset}\3", content, count=1)
+        content, found = self._update_content_type_charset(content, charset)
+        if found:
+            return content
 
-        meta_charset_pattern = re.compile(
-            r'(<meta\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\scharset\s*=\s*)'
-            r'("[^"]*"|\'[^\']*\'|[^\s/>]+)',
-            re.IGNORECASE,
-        )
-        if meta_charset_pattern.search(content):
-            def replace_charset(match):
-                old_value = match.group(2)
-                quote = old_value[0] if old_value[0] in {'"', "'"} else ''
-                return match.group(1) + quote + charset + quote
-            return meta_charset_pattern.sub(replace_charset, content, count=1)
+        def replace_charset(match):
+            old_value = match.group(2)
+            quote = old_value[0] if old_value[0] in {'"', "'"} else ''
+            return match.group(1) + quote + charset + quote
+        return self._META_CHARSET.sub(replace_charset, content, count=1)
 
-        head_pattern = re.compile(r'<head[^>]*>', re.IGNORECASE)
-        match = head_pattern.search(content)
-        if match:
-            insert_at = match.end()
-            return content[:insert_at] + f"\n    <meta charset=\"{charset}\"/>" + content[insert_at:]
+    def _declares_html_charset(self, content: str) -> bool:
+        return bool(self._META_CHARSET.search(content)
+                    or self._update_content_type_charset(content, 'utf-8')[1])
 
-        return f"<meta charset=\"{charset}\"/>\n" + content
+    @staticmethod
+    def _update_content_type_charset(content: str, charset: str) -> Tuple[str, bool]:
+        """Point Content-Type meta tags at `charset`, whatever order their
+        attributes come in. Also says whether one naming a charset was found."""
+        found = False
+
+        def update_tag(match):
+            nonlocal found
+            tag = match.group(0)
+            if not re.search(r'\shttp-equiv\s*=\s*["\']?\s*content-type\b', tag, re.IGNORECASE):
+                return tag
+            updated, count = re.subn(
+                r'(\scontent\s*=\s*(?:"[^"]*?|\'[^\']*?)\bcharset\s*=\s*)[^"\'>\s;]+',
+                lambda value: value.group(1) + charset, tag, count=1, flags=re.IGNORECASE)
+            found = found or bool(count)
+            return updated
+
+        updated = re.sub(r'<meta\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>', update_tag, content,
+                         flags=re.IGNORECASE)
+        return updated, found
+
+    def _remove_misplaced_charset_meta(self, content: str) -> str:
+        """Take back the charset tag earlier versions of this fixer added where
+        it does not belong (#3018): in front of the whole document, which stops
+        the chapter from parsing, and beside a Content-Type tag that already
+        named the charset. Only the exact text those versions wrote is removed."""
+        content = re.sub(
+            r'\A(?:<meta charset="[\w.-]+"/>\n)+(?=\s*<(?:\?xml\b|!DOCTYPE\b|!--|html\b))', '',
+            content, flags=re.IGNORECASE)
+        added = re.compile(r'(<head[^>]*>)\n    <meta charset="([\w.-]+)"/>', re.IGNORECASE)
+        match = added.search(content)
+        if match and self._update_content_type_charset(content, match.group(2))[1]:
+            content = content[:match.end(1)] + content[match.end():]
+        return content
 
     def _extract_book_info_from_path(self, file_path: str) -> tuple[int | None, str]:
         """Extract book ID and format from file path.
@@ -586,14 +614,22 @@ class EPUBFixer:
                     )
 
             if ext in ['html', 'htm']:
+                repaired = self._remove_misplaced_charset_meta(content)
+                if repaired != content:
+                    self.fixed_problems.append(f"Removed a misplaced charset tag in {filename}")
+                    content = repaired
                 updated = self._update_html_charset(content, declared_encoding)
                 if updated != content:
                     self.fixed_problems.append(f"Updated HTML charset in {filename} to {declared_encoding}")
                 self.files[filename] = updated
                 content = updated
                 # XHTML can use an HTML suffix. When its XML declaration is
-                # present it must agree with the bytes we emit, too.
-                if not xml_decl_pattern.match(content):
+                # present it must agree with the bytes we emit, too. A chapter
+                # that names its charset nowhere gets one as well, like an
+                # .xhtml chapter: it is valid in EPUB 2 and EPUB 3, where
+                # <meta charset> is valid only in EPUB 3 (#3018).
+                if (self._declares_html_charset(content)
+                        and not xml_decl_pattern.match(content)):
                     continue
 
             if ext not in ['html', 'htm', 'xhtml', 'xml', 'opf', 'ncx', 'svg']:

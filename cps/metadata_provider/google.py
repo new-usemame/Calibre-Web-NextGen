@@ -15,7 +15,7 @@ import requests
 
 from cps import config
 from cps.isoLanguages import get_lang3, get_language_name
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused, parse_page_count
 
 class Google(Metadata):
     __name__ = "Google"
@@ -25,6 +25,7 @@ class Google(Metadata):
     BOOK_URL = "https://books.google.com/books?id="
     SEARCH_URL = "https://www.googleapis.com/books/v1/volumes?q="
     ISBN_TYPE = "ISBN_13"
+    SUPPORTS_ISBN_QUERY = True
 
     def search(
         self, query: str, generic_cover: str = "", locale: str = "en"
@@ -32,8 +33,11 @@ class Google(Metadata):
         val = list()    
         if self.active:
 
+            isbn = self.isbn_lookup(query)
             title_tokens = list(self.get_title_tokens(query, strip_joiners=False))
-            if title_tokens:
+            if isbn:
+                query = "isbn:" + quote(isbn)
+            elif title_tokens:
                 tokens = [quote(t.encode("utf-8")) for t in title_tokens]
                 query = "+".join(tokens)
             url = Google.SEARCH_URL + query
@@ -67,7 +71,7 @@ class Google(Metadata):
         if status == 429:
             remedy = "Google Books quota exceeded (HTTP 429)."
             if not has_key:
-                remedy += " Set a Google Books API key in Configuration to get a separate quota."
+                remedy += " Add your own Google Books key under API keys to get a separate quota."
             return ProviderRefused("rate_limited", remedy)
         if status in (401, 403) or (has_key and status == 400 and Google._reports_invalid_key(response)):
             if has_key:
@@ -117,6 +121,7 @@ class Google(Metadata):
             match.publishedDate = volume_info.get("publishedDate", "")
         except ValueError:
             match.publishedDate = ""
+        match.page_count = parse_page_count(volume_info.get("pageCount"))
         match.rating = volume_info.get("averageRating", 0)
         match.series, match.series_index = "", 1
         match.tags = volume_info.get("categories", [])

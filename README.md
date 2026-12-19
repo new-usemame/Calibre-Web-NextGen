@@ -135,6 +135,7 @@ CWNG is built on CWA and adds the changes listed in [`CHANGES-vs-upstream.md`](C
 - On a Kindle or any e-reader running KOReader, the plugin opens on your library's covers, downloads a book when you tap it, and syncs position, read status and highlights back. See [Your library on a Kindle](docs/koreader-kindle.md).
 - Kobo sync of the shelves you choose, which appear on the device as collections. See [Choosing which books go to your Kobo](docs/kobo-shelves.md).
 - [Reading status](docs/reading-status.md), [ratings](docs/personal-book-ratings.md) and [private reviews](docs/private-book-reviews.md) kept per account.
+- All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed.
 - Sharper covers for high-DPI e-readers, a [cover designer](docs/cover-designer.md) for books that have none, and [ISBN lookup inside book files](docs/file-isbn.md).
 - [Book sources (Beta)](docs/book-sources.md): request books from OPDS catalogs and Newznab/Torznab indexers and have them imported through the normal ingest. New UI only, off by default.
 - A Docker healthcheck that also fails when the library database, the ingest service or the metadata-change service is down.
@@ -445,6 +446,8 @@ Add Shelfmark next to `calibre-web` in the same compose file:
     restart: unless-stopped
 ```
 
+For the way back, add Shelfmark under Admin → Library settings → Sidebar links. Everyone who is signed in to CWNG then has a link to it in the sidebar.
+
 Once Shelfmark is running, open it, choose **Settings → Security → Authentication Method → Calibre-Web Database**, then **Sync from Calibre-Web** to import your users. The [Shelfmark docs](https://github.com/calibrain/shelfmark#readme) cover Prowlarr, qBittorrent, SABnzbd and IRC setup.
 
 ---
@@ -663,6 +666,8 @@ A CrossPoint reader (for example an Xteink) can also back up its clippings to CW
 
 With compatible firmware, enter `http://your-host:8083/kosync`, your user name and password in its KOSync settings. Set Custom Header 1 to `X-CWNG-Device-ID: <a name for this reader>` and Custom Header 2 to `X-CWNG-Device-Name: <its display name>`, so CWNG can tell your readers apart. Then turn on Sync Clippings. Each clipping shows as a highlight in the web reader with the reader's name, and only that reader gets it back.
 
+**Other apps that sync with a KOReader server.** Reading trackers and readers that ask for a KOReader (KOSync) server, such as [Floppy](https://github.com/dannyvfilms/Floppy), can use CWNG. Enter `http://your-host:8083/kosync` as the server, your user name, and an **app password** made on your account page. Your normal password doesn't work in apps that send it hashed, as KOReader's own sync does. Apps that can list books get every library book you have a reading place in, with its title and authors.
+
 For matching OPDS filenames across devices, turn on **Use server filenames** in KOReader's OPDS catalog settings. By default KOReader builds `Author - Title.epub` from the feed, while the server suggests `Title - Author.epub` with only the first author. With the setting on, KOReader uses the server's name. Administrators can change that name with the OPDS download filename template preference; a blank preference keeps the current naming. Fields, examples and device limits: [OPDS download filenames](docs/opds-filename-template.md).
 
 For books emailed to a reader, the **eReader attachment filename template** in the administrator's email settings sets the attachment name, series and series number included. See [Names for emailed book attachments](docs/send-filename-template.md).
@@ -806,35 +811,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Hungarian (`hu`) | `████████████████████` 100% | 4448/4448 | 0 |
-| Slovak (`sk`) | `████████████████████` 100% | 4428/4448 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 4426/4448 | 1 |
-| German (`de`) | `████████████████████` 100% | 4427/4448 | 0 |
-| French (`fr`) | `████████████████████` 99% | 4386/4448 | 1 |
-| Portuguese (`pt`) | `███████████████████░` 93% | 4146/4448 | 301 |
-| Russian (`ru`) | `██████████████████░░` 92% | 4082/4448 | 0 |
-| ca (`ca`) | `██████████████████░░` 92% | 4082/4448 | 0 |
-| Dutch (`nl`) | `███████████████░░░░░` 77% | 3420/4448 | 280 |
-| Swedish (`sv`) | `███████████████░░░░░` 74% | 3293/4448 | 0 |
-| Italian (`it`) | `██████████████░░░░░░` 70% | 3104/4448 | 0 |
-| Spanish (`es`) | `██████████████░░░░░░` 69% | 3088/4448 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `████████████░░░░░░░░` 60% | 2668/4448 | 171 |
-| Polish (`pl`) | `████████████░░░░░░░░` 58% | 2569/4448 | 0 |
-| Arabic (`ar`) | `███████░░░░░░░░░░░░░` 33% | 1461/4448 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 32% | 1421/4448 | 296 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 30% | 1330/4448 | 233 |
-| Slovenian (`sl`) | `██████░░░░░░░░░░░░░░` 28% | 1225/4448 | 301 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 22% | 968/4448 | 255 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 16% | 706/4448 | 342 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 16% | 705/4448 | 341 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4448 | 380 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4448 | 389 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 11% | 478/4448 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 464/4448 | 416 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4448 | 337 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 389/4448 | 370 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4448 | 368 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4448 | 329 |
+| French (`fr`) | `████████████████████` 98% | 4578/4648 | 1 |
+| Hungarian (`hu`) | `███████████████████░` 96% | 4438/4648 | 0 |
+| Slovak (`sk`) | `███████████████████░` 95% | 4418/4648 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `███████████████████░` 95% | 4416/4648 | 1 |
+| German (`de`) | `███████████████████░` 95% | 4417/4648 | 0 |
+| Portuguese (`pt`) | `██████████████████░░` 92% | 4289/4648 | 248 |
+| Russian (`ru`) | `██████████████████░░` 88% | 4073/4648 | 0 |
+| ca (`ca`) | `██████████████████░░` 88% | 4073/4648 | 0 |
+| Dutch (`nl`) | `████████████████░░░░` 78% | 3617/4648 | 278 |
+| Swedish (`sv`) | `██████████████░░░░░░` 71% | 3285/4648 | 0 |
+| Italian (`it`) | `█████████████░░░░░░░` 67% | 3096/4648 | 0 |
+| Spanish (`es`) | `█████████████░░░░░░░` 66% | 3080/4648 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 57% | 2661/4648 | 170 |
+| Polish (`pl`) | `███████████░░░░░░░░░` 55% | 2566/4648 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 31% | 1456/4648 | 1 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 31% | 1420/4648 | 295 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1327/4648 | 233 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1223/4648 | 300 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 21% | 967/4648 | 254 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 705/4648 | 341 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4648 | 340 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4648 | 378 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4648 | 387 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 478/4648 | 356 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 463/4648 | 415 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4648 | 336 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 389/4648 | 369 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4648 | 367 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4648 | 328 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

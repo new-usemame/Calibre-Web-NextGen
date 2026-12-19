@@ -28,6 +28,8 @@ export interface ContextSidebarItem {
   classic?: boolean;
   /** Marks the landing item active when no named section hash is selected. */
   defaultForPath?: boolean;
+  /** Also active on the pages under this path. */
+  under?: string;
 }
 
 export interface ContextSidebarGroup {
@@ -59,6 +61,7 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           icon: Users,
           spa: true,
           defaultForPath: true,
+          under: '/admin/users/',
         },
         {
           key: 'devices',

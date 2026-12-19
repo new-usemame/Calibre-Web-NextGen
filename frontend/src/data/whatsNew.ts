@@ -56,6 +56,130 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.84',
+    date: '2026-12-13',
+    items: [
+      {
+        title: 'Let KOReader turn Wi-Fi on to send your place',
+        body: 'Some e-readers, like PocketBook, switch Wi-Fi off while you read. Choose “Turn on Wi-Fi to send my place” in the CWNG plugin menu, and your place is sent when you close a book or turn the e-reader off. It is off by default.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOReader no longer reports a sync error for a saved place',
+        body: 'On a small server or a network drive, the first sync after a restart could show “Something went wrong when syncing progress” even though your place was saved. The server now answers in time.',
+        category: 'Sync',
+      },
+      {
+        title: 'Fetch metadata finds the right book more often',
+        body: 'It now looks up the book’s ISBN first, then the title with the author. A result for your exact edition is listed first.',
+        category: 'Library',
+      },
+      {
+        title: 'Book lists start with your books',
+        body: 'Export is now one button at the end of the toolbar. On a phone, table view shows several books at once instead of one very tall row.',
+        category: 'Library',
+      },
+      {
+        title: 'The Kindle EPUB Fixer keeps older books readable',
+        body: 'In some EPUB 2 books it could leave chapters that no longer opened. Run the fixer again to repair them.',
+        category: 'Library',
+      },
+      {
+        title: 'Series arrows move by one',
+        body: 'In both book editors, the arrows beside the series number now go from 1 to 2. You can still type 2.5.',
+        category: 'Library',
+      },
+      {
+        title: 'Library jobs keep their place',
+        body: 'A second Start no longer disturbs a running Convert Library or EPUB Fixer job, scheduled runs start again, and a job survives a restart from the Admin page.',
+        category: 'Admin',
+      },
+      {
+        title: 'Uploads work on Windows servers',
+        body: 'The upload check refused every file there. Finding an ISBN in your files now works on Windows too, including older 10-digit ISBNs.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Stricter display of metadata search results',
+        body: 'Both book editors are stricter about what they show from outside book sources. We recommend updating.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.83',
+    date: '2026-12-13',
+    items: [
+      {
+        title: 'Open a new book on your Kobo where you left off in KOReader',
+        body: 'New Kobo downloads can now open at your KOReader position after one sync. If the book is still converting, your position follows on the next sync. This works with the CWNG plugin and with KOReader’s built-in sync, for Kobos that share their place.',
+        category: 'Sync',
+      },
+      {
+        title: 'Sync now no longer sends your Kobo backwards',
+        body: 'If a book stayed open in KOReader while you read on your Kobo, Sync now could bring the old page back. It now keeps the newest place. Update the CWNG plugin in KOReader to get this.',
+        category: 'Sync',
+      },
+      {
+        title: 'See KOReader progress with a library on a network share',
+        body: 'With network share or Calibre desktop mode on, your devices synced with each other but the library page kept an old percentage. It now keeps up. The first scan of a large library can take a while.',
+        category: 'Sync',
+      },
+      {
+        title: 'Open Libby on a Kobo that syncs with CWNG',
+        body: 'The Libby section showed “Network Error” on Kobos with linked library cards. It needs “Proxy unknown requests to Kobo Store” turned on.',
+        category: 'Sync',
+      },
+      {
+        title: 'Copy books to a Kindle over USB',
+        body: 'Plug your Kindle into your computer and send books to it from the book page, or see what is already on it. An administrator first turns on Kindle USB in the admin settings. It is experimental, and needs Chrome or Edge over https.',
+        category: 'Library',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Edit an author without losing other books',
+        body: 'Changing the spelling of a shared author name used to leave that author’s other books unreadable. They now stay where they are, and a move that fails partway is undone.',
+        category: 'Library',
+      },
+      {
+        title: 'A failed edit leaves your book as it was',
+        body: 'An error while saving could leave a book that no longer opened, or keep a new title although the page said it failed. The book now goes back to how it was.',
+        category: 'Library',
+      },
+      {
+        title: 'Use a sync tool with your library more safely',
+        body: 'When Syncthing, rsync or a NAS app replaced your library file, CWNG could write older data over it. It now clears its leftover log first.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Safer book imports',
+        body: 'The bundled Calibre is now 9.20, which fixes bugs that a specially made book file could use to run code or write files outside your library.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Google Scholar searches can no longer damage a database',
+        body: 'Overlapping searches could overwrite a database file, which showed up as error 500 on book pages. Each search now uses its own connection.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.82',
+    date: '2026-12-12',
+    items: [
+      {
+        title: 'Keep syncing while CWNG finds your place',
+        body: 'When a connected KOReader shares its place, CWNG can handle another sync while it finds the matching spot. If your Kobo saves a newer spot during that work, CWNG keeps it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Clearer European Portuguese messages',
+        body: 'Shelf errors describe the action that failed. Catalog links and duplicate cleanup also use clearer wording.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.81',
     date: '2026-12-11',
     items: [

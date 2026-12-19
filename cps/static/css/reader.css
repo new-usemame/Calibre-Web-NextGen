@@ -60,3 +60,26 @@
     font-size: 16px;
     text-align: center;
 }
+/* Invisible buttons over the links of the visible page (epub.js, syncLinkHits). */
+#reader-link-hits {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.reader-link-hit {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.reader-link-hit:focus-visible {
+  outline: 2px solid #4a90d9;
+  outline-offset: 2px;
+}

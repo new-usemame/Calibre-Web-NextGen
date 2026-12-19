@@ -146,7 +146,7 @@
     </div>
     <div class="form-group">
       <label for="series_index">{{_('Series ID')}}</label>
-      <input type="number" step="0.01" min="0" placeholder="1" class="form-control" name="series_index" id="series_index" value="{{book.series_index|formatfloat(2)}}">
+      <input type="number" step="any" min="0" placeholder="1" class="form-control" name="series_index" id="series_index" value="{{ book.series_index|formatfloat(6) }}">
     </div>
     <label for="pubdate">{{_('Published Date')}}</label>
     <div class="form-group input-group">
@@ -331,20 +331,20 @@
         {% endfor %}
       {% endif %}
 
-      {% if config.config_kobo_sync and (config.hardcover_sync_enabled() or config.config_hardcover_annotations_sync) %}
+      {% if hardcover_exclusions %}
       <div class="form-group">
         <label>{{_('Hardcover Sync Blacklist')}}</label>
-        {% if config.config_hardcover_annotations_sync %}
+        {% if 'annotations' in hardcover_exclusions %}
         <div class="checkbox">
           <label>
-            <input name="blacklist_annotations" type="checkbox" {% if hardcover_blacklist and hardcover_blacklist.blacklist_annotations %}checked{% endif %}> {{_('Blacklist annotations from syncing to Hardcover')}}
+            <input name="blacklist_annotations" type="checkbox" {% if hardcover_exclusions['annotations'] %}checked{% endif %}> {{_('Blacklist annotations from syncing to Hardcover')}}
           </label>
         </div>
         {% endif %}
-        {% if config.hardcover_sync_enabled() %}
+        {% if 'reading_progress' in hardcover_exclusions %}
         <div class="checkbox">
           <label>
-            <input name="blacklist_reading_progress" type="checkbox" {% if hardcover_blacklist and hardcover_blacklist.blacklist_reading_progress %}checked{% endif %}> {{_('Blacklist reading progress from syncing to Hardcover')}}
+            <input name="blacklist_reading_progress" type="checkbox" {% if hardcover_exclusions['reading_progress'] %}checked{% endif %}> {{_('Blacklist reading progress from syncing to Hardcover')}}
           </label>
         </div>
         {% endif %}
@@ -388,6 +388,7 @@
               <button type="submit" class="btn btn-primary" id="do-search">{{_("Search")}}</button>
             </span>
           </div>
+          <p class="help-block text-center" id="known-book-hint" style="display:none;">{{_("The author and ISBN of this book are used too. Change the text to search only for what you type.")}}</p>
         </form>
       </div>
       <div class="modal-body">
@@ -401,6 +402,10 @@
             <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
             {{_('API Keys')}}
           </button>
+          <button type="button" class="btn btn-default btn-xs" id="meta-log-toggle" aria-expanded="false" aria-controls="meta-log-panel" style="display:none;">
+            <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span>
+            {{_('Search log')}}
+          </button>
         </div>
         <div id="meta-keys-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-keys-toggle">
           <div class="panel-body">
@@ -408,6 +413,13 @@
               {{_('Some metadata sources need an API key. Adding a key here improves cover quality and unblocks rate-limited services. Keys are stored once for the whole instance — admins only.')}}
             </p>
             <div id="meta-keys-list">{{_("Loading...")}}</div>
+          </div>
+        </div>
+
+        <div id="meta-log-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-log-toggle">
+          <div class="panel-body">
+            <p class="text-muted" id="meta-log-hint" data-text="{{_('These lines are marked [search {id}] in the server log.')}}"></p>
+            <pre id="meta-log-lines" tabindex="0" aria-labelledby="meta-log-toggle" style="max-height:260px; overflow:auto; margin:0; font-size:85%; white-space:pre-wrap; overflow-wrap:anywhere;"></pre>
           </div>
         </div>
 
@@ -433,66 +445,72 @@
 {% endblock %}
 
 {% block js %}
+{# Everything here comes from outside, so it is escaped with <%- %>. The description
+   is HTML, already cleaned by the server. #}
 <script type="text/template" id="template-book-result">
-  <li class="media" data-related="<%= book.source.id %>" data-meta-index="<%= index %>">
+  <li class="media" data-related="<%- book.source.id %>" data-meta-index="<%- index %>">
     <div class="media-image">
       <div class="media-image-wrapper">
         <img
           onload="coverDimensions(this)"
           onerror="this.onerror=null; this.src='{{ url_for('static', filename='generic_cover.svg') }}'; this.classList.add('cover-fallback');"
-          src="<%= book.cover || "{{ url_for('static', filename='img/academicpaper.svg') }}" %>"
+          src="<%- book.cover || "{{ url_for('static', filename='img/academicpaper.svg') }}" %>"
           alt="Cover"
           loading="lazy"
         >
         <div class="image-dimensions"></div>
-        <input type="checkbox" data-meta-index="<%= index %>" data-meta-value="cover" checked>
+        <input type="checkbox" data-meta-index="<%- index %>" data-meta-value="cover" checked>
       </div>
       <button class="btn btn-default">{{_("Apply")}}</button>
-      <div><a class="meta_source" href="<%= book.source.link %>" target="_blank" rel="noopener"><%= book.source.description %></a></div>
+      <div><a class="meta_source" href="<%- book.source.link %>" target="_blank" rel="noopener"><%- book.source.description %></a></div>
       <% if(book.format) { %>
-      <div>Format: <%= book.format %></div>
+      <div>Format: <%- book.format %></div>
       <% } %>
     </div>
     <dl class="media-body">
-      <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="title" checked>Title:</dt>
-      <dd><a class="meta_title" href="<%= book.url %>" target="_blank" rel="noopener"><%= book.title %></a></dd>
-      <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="authors" checked>Author:</dt>
-      <dd class="meta_author"><%= (book.authors || []).join(" & ") %></dd>
+      <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="title" checked>Title:</dt>
+      <dd><a class="meta_title" href="<%- book.url %>" target="_blank" rel="noopener"><%- book.title %></a></dd>
+      <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="authors" checked>Author:</dt>
+      <dd class="meta_author"><%- (book.authors || []).join(" & ") %></dd>
       <% if (book.publisher) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="publisher" checked>Publisher:</dt>
-        <dd class="meta_publisher"><%= book.publisher %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="publisher" checked>Publisher:</dt>
+        <dd class="meta_publisher"><%- book.publisher %></dd>
       <% } %>
       <% if (book.publishedDate) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="pubDate" checked>Published Date:</dt>
-        <dd class="meta_publishedDate"><%= book.publishedDate %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pubDate" checked>Published Date:</dt>
+        <dd class="meta_publishedDate"><%- book.publishedDate %></dd>
+      <% } %>
+      <% if (book.page_count) { %>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pageCount" data-field="{{ page_count_column or '' }}" checked>{{_('Page count')}}:</dt>
+        <dd class="meta_page_count"><%- book.page_count %></dd>
       <% } %>
       <% if (book.series) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="series" checked>Series:</dt>
-        <dd class="meta_publishedDate"><%= book.series %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="series" checked>Series:</dt>
+        <dd class="meta_publishedDate"><%- book.series %></dd>
       <% } %>
       <% if (book.series_index) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="seriesIndex" checked>Series Index:</dt>
-        <dd class="meta_publishedDate"><%= book.series_index %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="seriesIndex" checked>Series Index:</dt>
+        <dd class="meta_publishedDate"><%- book.series_index %></dd>
       <% } %>
 			<% if (book.rating) { %>
-				<dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="rating" checked>Rating:</dt>
-				<dd class="meta_rating"><%= book.rating %> / 5</dd>
+				<dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="rating" checked>Rating:</dt>
+				<dd class="meta_rating"><%- book.rating %> / 5</dd>
 			<% } %>
       <% if (book.description) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="description" checked>Description:</dt>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="description" checked>Description:</dt>
         <dd class="meta_description"><%= book.description %></dd>
       <% } %>
       <% if (book.tags && book.tags.length !== 0) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="tags" checked>{{_('Tags')}}:</dt>
-        <dd class="meta_author"><%= book.tags.join(", ") %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="tags" checked>{{_('Tags')}}:</dt>
+        <dd class="meta_author"><%- book.tags.join(", ") %></dd>
       <% } %>
       <% if (book.identifiers && Object.keys(book.identifiers).length !== 0 ) { %>
         <% for (const key in book.identifiers) { %>
           <% if (book.identifiers[key] !== "") { %>
-            <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="<%= key %>" checked>Identifier</dt>
-            <dd class="meta_identifier"><%= key %>:<%= book.identifiers[key] %>
+            <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="<%- key %>" checked>Identifier</dt>
+            <dd class="meta_identifier"><%- key %>:<%- book.identifiers[key] %>
               <% if (key === "hardcover-id" && !document.getElementById("keyword").value.includes("hardcover-id")) { %>
-                <a href="#" data-hardcover-id="<%= book.identifiers[key] %>" ><span class="glyphicon glyphicon-search" style="padding-left: 10px; padding-right: 6px;"></span>Editions</a>
+                <a href="#" data-hardcover-id="<%- book.identifiers[key] %>" ><span class="glyphicon glyphicon-search" style="padding-left: 10px; padding-right: 6px;"></span>Editions</a>
               <% } %>
             </dd>
           <% } %>

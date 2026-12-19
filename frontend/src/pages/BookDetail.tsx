@@ -5,7 +5,7 @@ import { Link, useParams, useLocation } from 'wouter';
 import {
   Copy, Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon,
   Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw,
-  TabletSmartphone, Settings, Upload as UploadIcon, ChevronDown,
+  TabletSmartphone, Usb, Check, Settings, Upload as UploadIcon, ChevronDown,
 } from 'lucide-react';
 import {
   useBook, useToggleRead, useStopReading, useClearReadingPosition, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
@@ -15,6 +15,7 @@ import {
   useActiveDeliveryDevices, useQueueDeviceDelivery, useOtherEreaders,
   useDeleteFormat, useConvertFormat, useAddFormat, useConversionTask,
 } from '../lib/queries';
+import { useDevices, useDeviceSources } from '../lib/device';
 import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
 import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { Pill } from '../components/Pill';
@@ -532,6 +533,40 @@ export function BookDetail() {
   };
   const [deviceSendOpen, setDeviceSendOpen] = useState(false);
   const [deviceSendBanner, setDeviceSendBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  // Send the book to a device plugged in over USB. The connections and the lists of what is on each
+  // device live in the app shell, so this page only asks "is it there?" and "send it".
+  const devices = useDevices();
+  // A kind with nothing connected yet still gets a button: it opens the browser's device chooser.
+  const unconnectedSources = useDeviceSources().filter((s) => !devices.some((d) => d.kind === s.kind));
+  const [usbSending, setUsbSending] = useState<{ key: string; label: string } | null>(null);
+  const [usbBanner, setUsbBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  const usbPhaseLabels: Record<string, string> = {
+    connecting: t('Connecting…'), preparing: t('Preparing…'), downloading: t('Downloading…'), sending: t('Sending…'),
+  };
+  /** `key` names the button that is working; `go` connects the device when needed and sends to it. */
+  const sendOverUsb = async (
+    key: string,
+    go: (phase: (key: string) => void) => Promise<{ name: string; format: string } | null>,
+    describe: (err: unknown) => string | null,
+  ) => {
+    if (!book) return;
+    setUsbBanner(null);
+    const phase = (step: string) => setUsbSending({ key, label: usbPhaseLabels[step] ?? step });
+    try {
+      const result = await go(phase);
+      if (!result) return; // closed the device chooser
+      setUsbBanner({
+        ok: true,
+        text: t('Sent to {name} as {format}. Eject it here, then unplug it to see the book.', result),
+      });
+    } catch (err) {
+      const message = describe(err);
+      if (message === null) return; // closing the device chooser is a choice, not a failure
+      setUsbBanner({ ok: false, text: err instanceof ApiError ? err.message : message || t('Could not send to the device.') });
+    } finally {
+      setUsbSending(null);
+    }
+  };
   /* Panels opened from the gear menu need a scroll nudge: the menu item's click
      doesn't pull the page to the row the way the old in-row button's click did,
      so a panel could open under the sticky TopBar or below the fold. 'nearest'
@@ -712,6 +747,32 @@ export function BookDetail() {
       onSelect: () => { setDeviceSendOpen((v) => !v); setDeviceSendBanner(null); },
     });
   }
+  for (const device of devices) {
+    const matches = device.entries.filter((entry) => entry.book?.id === book.id);
+    if (matches.length !== 1) continue;
+    const [entry] = matches;
+    const name = device.name || device.label;
+    menuItems.push({
+      id: `remove-from-${device.id}`,
+      label: t('Remove from {name}', { name }),
+      icon: <Usb size={15} />,
+      danger: true,
+      disabled: usbSending !== null || device.busy !== null,
+      onSelect: () => {
+        const file = entry.folder ? `${entry.folder}/${entry.name}` : entry.name;
+        if (!window.confirm(t('Permanently delete "{file}" from {name}?', { file, name }))) return;
+        setUsbBanner(null);
+        device.remove(entry).then(
+          () => announce(t('Removed from {name}.', { name })),
+          (err) => {
+            const message = device.describeError(err);
+            if (message !== null) setUsbBanner({ ok: false, text: message || t('Could not remove this book from the device.') });
+          },
+        );
+      },
+      testId: `menu-remove-from-${device.kind}`,
+    });
+  }
   if (me?.role?.edit) {
     menuItems.push({
       id: 'reload-metadata',
@@ -842,12 +903,66 @@ export function BookDetail() {
             </Link>
           )}
 
-          {canSend && <button type="button" className={styles.actionSecondary}
-            ref={sendTriggerRef} onClick={toggleSendPanel}
+          {canSend && <button type="button" className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+            title={t('Send to e-reader')} ref={sendTriggerRef} onClick={toggleSendPanel}
             aria-expanded={sendOpen} aria-controls="book-send-ereader">
             <Send size={15} aria-hidden="true" focusable={false} />
-            {t('Send to e-reader')}
+            <span>{t('Send to e-reader')}</span>
           </button>}
+
+          {inLibrary && !!me?.role?.download && !me.role.anonymous && book.formats.length > 0 && (
+            <>
+              {devices.map((device) => {
+                const entry = device.onDevice(book.id);
+                const name = device.name || device.label;
+                return (
+                  <button key={device.id} type="button" className={styles.actionSecondary}
+                    data-testid={`send-to-device-${device.id}`}
+                    disabled={usbSending !== null || device.status === 'connecting' || !!entry}
+                    onClick={() => {
+                      void sendOverUsb(device.id, async (phase) => {
+                        const r = await device.send(book.id, phase);
+                        return { name: device.name || device.label, format: r.format };
+                      }, device.describeError);
+                    }}
+                    title={entry
+                      ? t('This book is already on {name}.', { name })
+                      : t('Copy this book to a device connected by USB')}>
+                    {entry ? (
+                      <><Check size={15} aria-hidden="true" focusable={false} />{t('Already on device')}</>
+                    ) : (
+                      <><Usb size={15} aria-hidden="true" focusable={false} />
+                        {usbSending?.key === device.id ? usbSending.label
+                          : devices.length > 1 ? t('Send to {name}', { name }) : t('Send to device')}</>
+                    )}
+                  </button>
+                );
+              })}
+              {unconnectedSources.map((source) => {
+                const key = `source:${source.kind}`;
+                return (
+                  <button key={key} type="button" className={styles.actionSecondary}
+                    data-testid={`send-to-device-${source.kind}`}
+                    disabled={usbSending !== null}
+                    onClick={() => {
+                      void sendOverUsb(key, async (phase) => {
+                        phase('connecting');
+                        const device = await source.connect();
+                        if (!device) return null;
+                        const r = await device.send(book.id, phase);
+                        return { name: device.name || device.label, format: r.format };
+                      }, source.describeError);
+                    }}
+                    title={t('Copy this book to a device connected by USB')}>
+                    <Usb size={15} aria-hidden="true" focusable={false} />
+                    {usbSending?.key === key ? usbSending.label
+                      : devices.length + unconnectedSources.length > 1
+                        ? t('Send to {name}', { name: source.label }) : t('Send to device')}
+                  </button>
+                );
+              })}
+            </>
+          )}
 
           {/* One visible edit action: Edit metadata for anyone allowed to edit
               the book, since that is the edit people reach for most (#2338).
@@ -855,16 +970,16 @@ export function BookDetail() {
               here. Both stay in the gear menu, and the metadata editor links
               to the cover editor too. */}
           {me?.role?.edit ? (
-            <Link href={`/book/${book.id}/edit`} className={styles.actionSecondary}
-              data-testid="edit-metadata-action">
+            <Link href={`/book/${book.id}/edit`} className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+              title={t('Edit metadata')} data-testid="edit-metadata-action">
               <Pencil size={15} aria-hidden="true" focusable={false} />
-              {t('Edit metadata')}
+              <span>{t('Edit metadata')}</span>
             </Link>
           ) : canEditCover && (
-            <Link href={`/book/${book.id}/cover`} className={styles.actionSecondary}
-              data-testid="edit-cover-action">
+            <Link href={`/book/${book.id}/cover`} className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+              title={t('Edit cover')} data-testid="edit-cover-action">
               <ImageIcon size={15} aria-hidden="true" focusable={false} />
-              {t('Edit cover')}
+              <span>{t('Edit cover')}</span>
             </Link>
           )}
 
@@ -919,6 +1034,11 @@ export function BookDetail() {
       {/* Send-to-e-reader / send-to-device panels (opened from the action row),
           directly under the row that opens them. */}
       <div ref={sendPanelWrapRef} className={styles.sendPanelWrap}>
+        {usbBanner && (
+          <p className={usbBanner.ok ? styles.sendOk : styles.sendErr} role="status" data-testid="send-to-device-status">
+            {usbBanner.text}
+          </p>
+        )}
         {sendOpen && (
         <SendPanel
           key={`${id}:${me?.id}:${formatsKey}`}
@@ -1036,7 +1156,6 @@ export function BookDetail() {
             {/* Rating — star parity with the classic detail page. Calibre stores
                 0–10 (half-star granularity); null means unrated (no stars shown,
                 not zero stars). */}
-            {me && !me.role?.anonymous && <PersonalRating key={`${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />}
             {me?.preferences?.show_library_rating !== false && book.rating != null && book.rating > 0 && (
               <div className={styles.rating}>
                 <span>{t('Library rating')}</span>
@@ -1095,21 +1214,21 @@ export function BookDetail() {
             )}
           </div>
 
-          {/* Description — in the DOM directly under the title/author header,
-              because on a phone that is where it belongs (#1828): the thing the
-              page is about comes before the controls and the attribute list.
-              Desktop keeps its long-standing in-column order (description last)
-              via `order` in the stylesheet; the visible action row leads the
-              whole page above the layout grid on both viewports. */}
+          {/* Description directly under the title and author, then tags, the
+              reader's own rating and review, and the attribute list last, on
+              every screen size (#1828). */}
           {book.description_html && (
             <DescriptionBlock html={book.description_html} bookId={book.id} />
           )}
 
-          {me && !me.role?.anonymous && <BookReview key={`${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />}
-
           {/* Tags — inline add/remove for editors (fork #572), read-only links
               otherwise. */}
           <TagEditor bookId={book.id} tags={book.tags} canEdit={!!me?.role?.edit} />
+
+          {me && !me.role?.anonymous && me.preferences?.show_personal_rating_and_review !== false && <>
+            <PersonalRating key={`rating:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
+            <BookReview key={`review:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
+          </>}
 
           {/* Metadata definition list */}
           <dl className={styles.meta}>

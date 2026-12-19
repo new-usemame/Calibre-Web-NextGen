@@ -181,7 +181,7 @@ def test_inventory_declares_every_body_field_in_both_spore_contracts():
 
 def test_delivery_calls_declare_every_body_field_in_both_spore_contracts():
     expected = {
-        "claim_delivery": {"device", "device_id", "free_space", "total_space"},
+        "claim_delivery": {"device", "device_id", "free_space", "total_space", "skip"},
         "complete_delivery": {
             "device", "device_id", "delivery_id", "claim_token",
             "lpath", "checksum", "size", "mtime",

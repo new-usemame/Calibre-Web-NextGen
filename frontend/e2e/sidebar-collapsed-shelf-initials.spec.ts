@@ -5,7 +5,8 @@ import { test, expect, Page } from '@playwright/test';
  * letters of their names. #2045 gave collapsed rows the expanded indent (to
  * keep the hover reveal free of layout work), which pushed every name past the
  * 64px rail: the rows became empty slots. The test reads what is actually
- * painted inside the rail, not which elements exist.
+ * painted inside the rail, not which elements exist: the name's initials while
+ * the rail is closed, the whole name once it opens.
  */
 
 async function csrfToken(page: Page): Promise<string> {
@@ -38,7 +39,7 @@ test('#2536 the collapsed desktop rail shows each shelf by its first letters', a
   test.skip(testInfo.project.name !== 'desktop', 'desktop fine-pointer rail only');
 
   const headers = { 'X-CSRFToken': await csrfToken(page) };
-  const name = `Zebra e2e-2536-${Date.now()}`;
+  const name = `Zebra quest-2536-${Date.now()}`;
   const created = await page.request.post('/api/v1/shelves', { headers, data: { name } });
   expect(created.ok(), 'shelf create should succeed').toBeTruthy();
   const shelfId = ((await created.json()) as { id: number }).id;
@@ -55,8 +56,8 @@ test('#2536 the collapsed desktop rail shows each shelf by its first letters', a
     await expect(nav.locator(`a[href$="/shelf/${shelfId}"]`)).toBeAttached();
 
     // Collapsed: the row paints the start of the name in the rail's icon column.
-    await expect.poll(() => paintedName(page, shelfId, name)).toEqual([expect.any(Number)]);
-    expect((await paintedName(page, shelfId, name))[0]).toBeLessThan(32);
+    await expect.poll(() => paintedName(page, shelfId, 'ZQ')).toEqual([expect.any(Number)]);
+    expect((await paintedName(page, shelfId, 'ZQ'))[0]).toBeLessThan(32);
 
     // Revealed: the name is painted once, at the indented text column (the
     // initials fade out), and the link's accessible name carries it once.
@@ -64,6 +65,7 @@ test('#2536 the collapsed desktop rail shows each shelf by its first letters', a
     await expect.poll(() => nav.evaluate((el) => getComputedStyle(el).width)).toBe('220px');
     await expect.poll(() => paintedName(page, shelfId, name)).toEqual([expect.any(Number)]);
     expect((await paintedName(page, shelfId, name))[0]).toBeGreaterThanOrEqual(40);
+    expect(await paintedName(page, shelfId, 'ZQ')).toEqual([]);
     await expect(nav.getByRole('link', { name: new RegExp(`^${name}\\b`) })).toBeVisible();
   } finally {
     await page.request.post(`/api/v1/shelves/${shelfId}/delete`, { headers }).catch(() => {});

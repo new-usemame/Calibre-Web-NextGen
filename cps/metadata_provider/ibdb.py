@@ -45,11 +45,7 @@ class IBDb(Metadata):
                 if status_code == 501:
                     log.debug("IBDb search not implemented (501); skipping provider.")
                     return []
-                log.warning(e)
-                return []
-            except Exception as e:
-                log.warning(e)
-                return []
+                raise
             for result in results.json().get("books", []):
                 match = self._parse_search_result(
                     result=result, generic_cover=generic_cover, locale=locale

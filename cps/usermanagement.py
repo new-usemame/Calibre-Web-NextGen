@@ -79,6 +79,12 @@ def _verify_app_password_digest(user, password):
     return _used(app_passwords.find(user, password, session=ub.session))
 
 
+def _verify_app_password_kosync_key(user, key):
+    """True when ``key`` is the MD5 of one of ``user``'s live app passwords,
+    which is what stock KOSync clients send."""
+    return _used(app_passwords.find_by_kosync_key(user, key, session=ub.session))
+
+
 def _verify_app_password_older(user, password):
     """True when ``password`` is one of ``user``'s live app passwords saved
     before digests existed. Costs a werkzeug hash per such row, so sign-in

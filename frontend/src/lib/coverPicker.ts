@@ -81,6 +81,9 @@ export interface ProviderKey {
   name: string;
   configured: boolean;
   can_edit: boolean;
+  /** Where to get one, and how. */
+  signup: string;
+  help: string;
 }
 
 export interface EreaderOptions {

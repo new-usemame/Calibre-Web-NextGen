@@ -16,6 +16,140 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.84] - 2026-12-13
+
+### Added
+
+- **Let KOReader turn Wi-Fi on to send your place.** Some e-readers, PocketBook among them, switch Wi-Fi off while you read, so your last pages waited on the device until the next start. Choose "Turn on Wi-Fi to send my place" in the CWNG plugin menu and your place is sent when you close a book or turn the e-reader off with a book open, and after the number of pages you set under Advanced. It is off by default. Reported by @uschi1. (#2972)
+
+### Changed
+
+- **Fetch metadata finds the right book more often.** It used to search for the title alone, so "The Crusades" could bring up everyone's book but yours. It now looks up the book's ISBN first on Open Library, Google Books, Apple Books, Amazon, Hardcover, Douban, Databáze knih and the German National Library, then searches for the title with the author, and falls back to the title alone. A result for your exact edition is listed first. Change the search text and only what you type is searched, as before. Requested by @Rol3333. (#3024)
+
+- **Open Library results describe one edition.** The publisher, ISBN and language could come from any edition or translation of the book; they now come from the one that matches your search. (#3024)
+
+- **Book lists start with your books, not with export buttons.** On author, series, publisher, tag, favorites, archived and shelf pages, Export is now one button at the end of the toolbar. Empty lists don't show it.
+
+- **The closed side menu shows each shelf by its initials**, such as "TR" for "To read this winter". It used to show a cut-off name.
+
+- **Create shelf, Shelf settings and the smart shelf form now share one layout**, with the same back link. The shelf lists line up with the rest of the library.
+
+### Fixed
+
+- **Turning the e-reader off with a book open no longer loses that book's last pages when other books are waiting to be sent.** The KOReader plugin sent one book before KOReader quit, and it could be any of them. The open book now goes first. (#2972)
+
+- **The Kindle EPUB Fixer no longer breaks chapters in older EPUBs.** In EPUB 2 books whose chapters are `.html` or `.htm` files, it could add a tag that EPUB 2 doesn't allow, or put one in front of the whole chapter so that it no longer opened. Running the fixer again repairs the chapters it broke that way. Thanks to @kthistlewood for the report, @nfvelten for proposing a fix and @ivanpuhachov for showing the effect on an Xteink X4. (#3018)
+
+- **ISBN-10 values are now detected alongside ISBN-13 when scanning a book's stored files.** The scan requires an explicit `ISBN` / `ISBN-10` label for the 10-digit form (an unlabelled 10-digit number passes the checksum about one time in eleven), validates both checksums, and reports the form as `isbn10` or `isbn13` so the editor can show which one was found. Both forms of the same book are kept as separate suggestions (#3092).
+
+- **ISBN extraction now works on Windows servers.** The parser runs in a suspended child assigned to a Job Object that bounds committed memory, user-mode CPU time and child processes and kills the tree when the job closes. macOS and other platforms still fail closed with the existing "platform" message (#3092).
+
+- **Uploading books works on Windows servers.** The upload check couldn't find the file-type library it ships with, so it refused every file. With Git for Windows on the PATH, the app could hang at startup instead (#3111).
+
+- **Series index arrows now move by one in both book editors.** You can still type and save a fractional index such as 2.5.
+
+- **KOReader no longer shows "Something went wrong when syncing progress" for a place that was saved.** The first sync of a book after a restart read its files before answering, and on a small server or a network drive that took longer than KOReader waits. The answer now comes within about a second, and a Kobo still gets the exact page at its next sync. Reported by @daBigR--. (#3139)
+
+- **A second Start no longer breaks the run in progress.** Convert Library, EPUB Fixer and Cover & Metadata Enforcement each run once at a time. A second Start, or a scheduled run that fires during one, is refused with a message, and the running job keeps its log and can still be cancelled.
+
+- **Scheduled Convert Library and EPUB Fixer runs start again.** They now start, follow and cancel the job directly instead of calling an admin page over HTTP, and cancelling a scheduled task stops only the run that task started.
+
+- **Schedule buttons work from any browser.** They posted to an endpoint that only accepts calls from the server itself.
+
+- **Restarting from the Admin page no longer loses track of a running Convert Library, EPUB Fixer or Cover & Metadata Enforcement.** The job kept running, but its page could not cancel it, and Start wiped its log. It is now picked up again after the restart. If the job did stop, its log says so.
+
+- **Table view on a phone shows several books at once.** A long tag list, off to the side where you couldn't see it, made each row up to a third of a screen tall.
+
+- **Hot and Discover no longer show a sort box that did nothing.**
+
+- **A book, shelf or column that no longer exists says so right away.** The page used to show a spinner for about seven seconds first.
+
+- **Small fixes across the app:** "1 book" instead of "1 books", long titles on text covers are no longer cut off at the edge, checkboxes follow your theme's color, and a page your account can't open gives one clear message.
+
+### Security
+
+- **Convert Library and EPUB Fixer start, stop and schedule only from their own pages.** An old bookmarked link opens the tool's page instead.
+
+- **Metadata search results are displayed more strictly in the book editors.** We recommend updating.
+
+## [v4.1.83] - 2026-12-13
+
+### Added
+
+- **Optional: keep large libraries responsive while someone searches.** Set the environment variable `CWNG_EXPERIMENTAL_SEARCH_WORKER=1` and restart, and a broad search no longer holds up other people's requests. It is experimental and off by default, and it needs Linux with the library on a local disk. Reported by @kanjieater. (#2971)
+
+- **Send a book straight to a Kindle plugged into your computer, and see what is on it.** A "Send to device" button on the book page copies the book into the Kindle's documents folder over USB, converting it to AZW3 first when the book only exists as EPUB; once it is there the button reads "Already on device". A connected Kindle appears under Library in the sidebar with its books on its own device page at `/device/<id>` (several Kindles can be connected at once), and an Eject button releases it before you unplug. The browser talks to the Kindle itself over WebUSB, so this works even when the server runs elsewhere. It needs Chrome or Edge on an `https://` or `localhost` address; on Windows the Kindle needs a WinUSB driver. An administrator can enable experimental Kindle USB in Library settings. It starts off. Thanks to @VoyTechnology (#2599).
+
+### Fixed
+
+- **Libby opens on Kobos that sync with CWNG.** Opening the Libby section on a Kobo with linked library cards showed "Network Error", because CWNG did not pass those requests on to Kobo. It now does when "Proxy unknown requests to Kobo Store" is on. Reported by @Duckbilled, with help from @sgreadly. (#2962)
+
+- **Editing an author's name keeps other books readable.** A shared author
+  spelling still updates the catalog, while other books keep their existing
+  files and folders. Reported by @kanjieater.
+
+- **Moving a book's folder after an edit is safer.** An author or title made
+  only of dots and spaces can no longer point a book's folder outside the
+  library, and removing an emptied author folder never deletes a book that
+  was added to it at the same moment.
+
+- **KOReader progress shows in the web library with `NETWORK_SHARE_MODE` or `DESKTOP_COMPAT_MODE` on.** Devices could sync with each other while the library page stayed at an old percentage, because CWNG never created the table that matches a KOReader file to its book in those modes. It is now created at startup when KOReader sync is on, and existing books are scanned in the background. Reported by @daBigR--. (#3125)
+
+- **A book move that fails partway no longer strands the book.** If a file
+  can't be moved during an edit, the whole book stays where it was. If the
+  edit can't be saved after the files moved, the files move back, so the book
+  still opens from where the library says it is. On Google Drive, a file that
+  can't be found keeps its old name in the library.
+
+- **KOReader’s Sync now keeps the newer reading position from your Kobo (#324).** If you read on a Kobo while a book stayed open in KOReader, Sync now could send KOReader’s old page as if you had just read it and move the Kobo back. The plugin now sends the time you actually reached a page, also when you scroll. Sync now always fetches the newest position, opening a book no longer replaces reading that has not been sent yet, and Push tells you when another device’s newer place was kept instead.
+
+- **A failed edit no longer leaves a book half changed.** In the classic editor, an error after the book's files had moved could make the book unreadable; the files now go back. In the new UI, a title or author edit that reported an error was saved anyway; it no longer is.
+
+- **Moving a book keeps a different file already in the new folder.** A file left there by an interrupted move was overwritten. It now stays beside the book with "(kept)" in its name.
+
+- **"Reconnect Calibre Database" no longer undoes a sync.** If another program was still reading the old library, reconnecting could put it back over the copy a sync tool had just delivered. CWNG now says the library is in use and waits. Books converted in the background can't overwrite a later sync either.
+
+- **Your KOReader position reaches a Kobo even if CWNG had no KEPUB when you synced.** CWNG used to drop the exact paragraph when the library only had an EPUB at that moment. It now converts the position once the KEPUB exists. This works with the CWNG plugin and with KOReader's built-in sync. Positions saved before this release may need one more sync from KOReader. Thanks to @wolffshots. (#3064)
+
+- **New Kobo downloads can now open at your KOReader position after one sync.** The position used to reach the Kobo one sync after the download, so a book opened right away started on page one. CWNG now sends the position with the book, and makes the KEPUB during the sync if the library only has an EPUB. If the book is still converting, your position follows on the next sync.
+
+- **A new library can be used when `NETWORK_SHARE_MODE` is on from the first start.** CWNG created `metadata.db` as root and left it that way, so every import failed with "attempt to write a readonly database". The new file now belongs to the app's user. Libraries you already have are not changed.
+
+- **Google Scholar searches can no longer damage a database.** When two
+  metadata or cover searches overlapped and one of them retried, Google
+  Scholar's connection data could be written over a file the server had just
+  opened. The usual sign was "file is not a database" and error 500 on book
+  pages. Each search now uses its own connection. If your server already shows
+  that error for `cwa.db`, stop it and restore that file from a backup, or
+  delete the file to start again with default CWNG settings.
+
+- **A library replaced by a sync tool is no longer overwritten with old data.**
+  When Syncthing, rsync or a NAS sync app put a new `metadata.db` in place
+  while the server was running, the server's leftover write-ahead log could
+  replay older pages over the new library. The server now empties that log into
+  its own copy after each edit, and before it reconnects, restarts or stops. If
+  another program is still reading the old library, it switches to the new one
+  as soon as that program is done.
+
+### Security
+
+- **The bundled Calibre is now 9.20.0, up from 9.11.0.** Calibre has since fixed
+  several security bugs that a specially made book file could trigger when it is
+  imported or converted, including one that could run code and one that could
+  write files outside the library. Anyone using the optional Calibre Content
+  Server also gets several fixes there. If you import books from places you don't
+  fully trust, update soon. The first import or edit after updating moves your
+  library to Calibre's newer format; Calibre 9.11 can still open it. Thanks to
+  @misty-cell for the report and the list of advisories. (#3101)
+
+## [v4.1.82] - 2026-12-12
+
+### Fixed
+
+- **A newer Kobo bookmark survives a KOReader sync that is still processing.** CWNG converts shared KOReader positions before saving and preserves a newer Kobo bookmark that arrives during conversion.
+
+- **European Portuguese shelf messages now identify the action that failed.** Catalog links and duplicate cleanup also use clearer wording.
+
 ## [v4.1.81] - 2026-12-11
 
 ### Changed

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { BookOpen, BookCheck, BookPlus, Check, EyeOff, List, X, Star } from 'lucide-react';
+import { BookOpen, BookCheck, BookPlus, BookX, Check, EyeOff, List, Pause, X, Star } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
@@ -7,7 +7,7 @@ import { BookCover } from './BookCover';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
 import { formatAuthors } from '../lib/authors';
 import { formatCustomColumnDate } from '../lib/customColumnDisplay';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import { useTouchInput } from '../lib/useMediaQuery';
 import styles from './BookCard.module.css';
 import { Spinner } from './Spinner';
 import { BookCardActions } from './BookCardActions';
@@ -43,7 +43,9 @@ interface BookCardProps {
    *  off would keep tabbing through two invisible controls per card. Both
    *  actions remain on the book's own page, which the cover already links to. */
   hideActions?: boolean;
-  /** Hide the compact Reading / Read status badges while leaving book state,
+  /** Leave out dragging to a shelf, where the page is about someone else's books. */
+  hideShelfDrag?: boolean;
+  /** Hide the compact reading status badges while leaving book state,
    * filters, progress and ordinary metadata tags untouched. */
   hideReadingTags?: boolean;
   /** Hide the shelf tags on the cover (#1254) — the per-user "Show shelf tags"
@@ -74,7 +76,7 @@ const MAX_SHELF_TAGS = 2;
 function CoverReadButton({ target }: { target: string }) {
   const t = useT();
   const [, navigate] = useLocation();
-  const touchInput = useMediaQuery('(hover: none), (pointer: coarse), (any-pointer: coarse)');
+  const touchInput = useTouchInput();
   // A touch can reveal and activate an overlay in the same tap, even when
   // the primary pointer is a mouse. The cover menu still offers Read now.
   if (touchInput) return null;
@@ -101,6 +103,7 @@ function BookCardInner({
   showSeriesIndex = false,
   quickEdit = false,
   hideActions = false,
+  hideShelfDrag = false,
   hideReadingTags = false,
   hideShelfTags = false,
   excludeShelfId,
@@ -114,10 +117,17 @@ function BookCardInner({
   const t = useT();
   const { locale } = useI18n();
   const shelfDrag = useShelfDrag();
+  // A shelf only takes books from the user's own library.
+  const shelfDraggable = !hideShelfDrag && !!shelfDrag?.available && membership !== 'unowned';
   const authorStr = formatAuthors(book.authors);
   const seriesIndexLabel = showSeriesIndex ? formatSeriesIndex(book.series_index) : null;
   const readTarget = getPrimaryReadTarget(book.id, book.formats, canRead);
   const coverActions = !selectable && !hideActions && membership !== 'unowned';
+  const pausedBadge = book.read_status === 'did_not_finish'
+    ? { Icon: BookX, label: t('Did not finish') }
+    : book.read_status === 'on_hold'
+      ? { Icon: Pause, label: t('On hold') }
+      : null;
 
   // Series name + position under the cover (fork #657, #673, #855). Series-heavy
   // libraries navigate by series and want it visible without clicking into each
@@ -213,9 +223,10 @@ function BookCardInner({
             the WCAG pass: it announces the badge once, rather than letting the
             icon and the adjacent text be read as two separate things. Keep it
             even now that the label is visible. */}
-        {!hideReadingTags && (book.read_status === 'did_not_finish' || book.read_status === 'on_hold') ? (
-          <span className={styles.readingBadge}>
-            {book.read_status === 'did_not_finish' ? t('Did not finish') : t('On hold')}
+        {!hideReadingTags && pausedBadge ? (
+          <span className={styles.readingBadge} role="img" aria-label={pausedBadge.label}>
+            <pausedBadge.Icon size={13} strokeWidth={2.5} aria-hidden="true" focusable={false} />
+            <span className={styles.badgeLabel}>{pausedBadge.label}</span>
           </span>
         ) : !hideReadingTags && book.in_progress ? (
           <span className={styles.readingBadge} role="img" aria-label={t('Reading')}
@@ -300,7 +311,7 @@ function BookCardInner({
       <div className={styles.wrap} style={style} data-book-id={book.id}>
         <button
           type="button"
-          draggable={!!shelfDrag?.available && !selectionDisabled && !shelfDrag.busy}
+          draggable={shelfDraggable && !selectionDisabled && !shelfDrag?.busy}
           onDragStart={event => shelfDrag?.nativeStart(book, event)}
           onDragEnd={() => shelfDrag?.cancel()}
           className={selected ? styles.cardSelected : styles.card}
@@ -319,7 +330,9 @@ function BookCardInner({
           {info}
           {seriesLine}
         </button>
-        <ShelfDragHandle book={book} disabled={selectionDisabled || shelfDrag?.busy} />
+        {shelfDraggable && <div className={styles.coverCorner}>
+          <ShelfDragHandle book={book} disabled={selectionDisabled || shelfDrag?.busy} />
+        </div>}
       </div>
     );
   }
@@ -332,7 +345,7 @@ function BookCardInner({
   return (
     <div className={styles.wrap} style={style} data-book-id={book.id}>
       {detailsEnabled ? (
-        <Link href={`/book/${book.id}`} draggable={!!shelfDrag?.available && !selectionDisabled && !shelfDrag.busy} onDragStart={event => shelfDrag?.nativeStart(book, event)} onDragEnd={() => shelfDrag?.cancel()} className={styles.card} aria-label={t('Open details for {title}', { title: book.title })}>
+        <Link href={`/book/${book.id}`} draggable={shelfDraggable && !selectionDisabled && !shelfDrag?.busy} onDragStart={event => shelfDrag?.nativeStart(book, event)} onDragEnd={() => shelfDrag?.cancel()} className={styles.card} aria-label={t('Open details for {title}', { title: book.title })}>
           {cover}{info}
         </Link>
       ) : (
@@ -346,11 +359,13 @@ function BookCardInner({
       ) : (
         seriesLine
       ))}
-      <ShelfDragHandle book={book} disabled={selectionDisabled} />
       {coverActions && <div className={styles.coverActions}>
         <BookCardActions book={book} readTarget={readTarget} quickEdit={quickEdit}
           onRemove={onRemove} removeLabel={removeLabel} shelfNames={shelves.map(shelf => shelf.name)} />
         {readTarget && <CoverReadButton target={readTarget} />}
+      </div>}
+      {shelfDraggable && <div className={styles.coverCorner}>
+        <ShelfDragHandle book={book} disabled={selectionDisabled} />
       </div>}
       {onRemove && !coverActions && (
         <button

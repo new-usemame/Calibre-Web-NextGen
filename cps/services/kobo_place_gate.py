@@ -526,10 +526,123 @@ def arm_download_place_nudge(device_id, book_id, *, session):
     )).first()
     if not report_wins(shared_report, _journal_place_report(own)):
         return False
-    session.execute(sqlite_insert(ub.KoboSharePlaceNudge.__table__).values(
-        device_id=int(device_id), book_id=int(book_id), armed_at=_now(),
-    ).on_conflict_do_nothing(index_elements=["device_id", "book_id"]))
+    # Give each completed download a new nudge ID. Even an acknowledgement
+    # from before the upgrade can clear only the ID it originally carried.
+    session.execute(sqlite_insert(ub.KoboSharePlaceNudge.__table__).prefix_with(
+        "OR REPLACE",
+    ).values(device_id=int(device_id), book_id=int(book_id), armed_at=_now()))
     return True
+
+
+def convert_waiting_koreader_place(device_id, book_id, *, session, wait=None):
+    """Convert the shared KOReader place to the current library KEPUB.
+
+    A KOReader XPointer becomes a Kobo span only when the report arrives, and
+    only if the library KEPUB exists then. A KEPUB made later, for example on
+    the first Kobo download, left the shared place with a percentage and no
+    span this Kobo can use, so the download sent no place. Convert the report
+    that wrote the shared place if its original journal entry is still present.
+    Returns whether the shared place changed. ``wait`` is ``koreader_span``'s.
+    """
+    from .. import calibre_db
+    from ..progress_syncing.models import KOSyncProgress
+    from .device_registry import find_koreader_device
+    from .koreader_position import KOREADER_LOCATION_TYPE
+    device = session.execute(
+        select(ub.Device.user_id, ub.Device.kind).where(ub.Device.id == int(device_id))
+    ).first()
+    if device is None or device.kind != "kobo" or not gates_enforced(device.user_id):
+        return False
+    state, mark = ub.KoboReadingState, ub.KoboBookmark
+    shared = session.execute(
+        select(mark.id, mark.progress_percent, mark.last_modified, mark.server_modified_at,
+               mark.span_kepub_identity, mark.shared_from_koreader, mark.location_value)
+        .join(state, mark.kobo_reading_state_id == state.id)
+        .where(state.user_id == device.user_id, state.book_id == int(book_id))
+    ).first()
+    if shared is None or shared.progress_percent is None or shared.server_modified_at is None:
+        return False
+    # A Kobo that saved its own Location owns the shared place, even at the
+    # same percentage: its write clears shared_from_koreader.
+    if shared.location_value is not None and not shared.shared_from_koreader:
+        return False
+    book = calibre_db.get_book(int(book_id))
+    if book is None:
+        return False
+    _epub, kepub = _book_paths(book)
+    if shared.span_kepub_identity == _readable_kepub_identity(kepub):
+        return False
+    # The shared KOReader row identifies the winning reader and pointer.
+    # The receipt links it to this bookmark, even for a percentage-only update
+    # that retained the older locator origin flag. Older builds could stamp
+    # different receipts for one report. Those cannot distinguish an old
+    # shared place from a newer Kobo write whose KOSync mirror failed.
+    winner_query = select(KOSyncProgress.device_id, KOSyncProgress.progress,
+                          KOSyncProgress.client_modified_at).where(
+        KOSyncProgress.user_id == device.user_id,
+        KOSyncProgress.document == str(book_id),
+        KOSyncProgress.timestamp == shared.server_modified_at,
+    )
+    winner = session.execute(winner_query).one_or_none()
+    if winner is None:
+        return False
+    source = find_koreader_device(user_id=device.user_id, device_id=winner.device_id, session=session)
+    if source is None:
+        return False
+    journal = ub.DeviceReadingPosition
+    origins = []
+    if (shared.shared_from_koreader and effective_clock(
+            winner.client_modified_at, shared.server_modified_at) == shared.last_modified):
+        origins.append(and_(ub.Device.share_place.is_(True),
+                            journal.server_modified_at == shared.server_modified_at,
+                            journal.client_modified_at == winner.client_modified_at))
+    if winner.client_modified_at is None:
+        # An app without our device header (#2783, KOReader's built-in sync)
+        # has no share box: its place is always shared. Its journal row keeps
+        # the receipt as the observation clock.
+        origins.append(journal.client_modified_at == shared.server_modified_at)
+    if not origins:
+        return False
+    observation = (
+        select(journal.location_source)
+        .join(ub.Device, journal.device_id == ub.Device.id)
+        .where(ub.Device.id == source.id, ub.Device.user_id == device.user_id,
+               ub.Device.active.is_(True), or_(*origins),
+               journal.book_id == int(book_id),
+               journal.progress_percent == shared.progress_percent,
+               journal.location_type == KOREADER_LOCATION_TYPE,
+               journal.location_value == winner.progress)
+    )
+    document = session.execute(observation).scalar_one_or_none()
+    if document is None:
+        return False
+    location, identity = koreader_span(book_id, document, winner.progress, wait=wait)
+    if location is None or identity != _readable_kepub_identity(kepub):
+        return False
+    values = {"location_value": location.get("Value"),
+              "location_source": location.get("Source"),
+              "location_type": location.get("Type"),
+              "span_kepub_identity": identity,
+              "shared_from_koreader": True,
+              # Override the column onupdate defaults. This is the same report.
+              "last_modified": shared.last_modified,
+              "server_modified_at": shared.server_modified_at}
+    result = session.execute(update(mark.__table__).where(
+        mark.id == shared.id,
+        mark.last_modified == shared.last_modified,
+        mark.server_modified_at == shared.server_modified_at,
+        mark.progress_percent == shared.progress_percent,
+        mark.shared_from_koreader == shared.shared_from_koreader,
+        mark.location_value.is_not_distinct_from(shared.location_value),
+        winner_query.where(KOSyncProgress.device_id == winner.device_id,
+                           KOSyncProgress.client_modified_at == winner.client_modified_at,
+                           KOSyncProgress.progress == winner.progress).exists(),
+        observation.where(journal.location_source == document).exists(),
+    ).values(**values))
+    if result.rowcount == 1:
+        log.debug("Kobo download of book %s: converted the waiting KOReader place "
+                  "for the downloaded KEPUB", book_id)
+    return result.rowcount == 1
 
 
 def clear_share_place_nudges(device_id, *, session):
@@ -562,11 +675,16 @@ def opened_kepub_identity(file):
         return None
 
 
-def koreader_span(book_id, document, progress):
+def koreader_span(book_id, document, progress, *, wait=None):
     """Convert only an XPointer known to address the current library EPUB.
 
     Return the span and the KEPUB identity used in the conversion. Replacing
     either file during conversion invalidates the result.
+
+    The first conversion of a book reads both files, which can take seconds on
+    a small server or a network drive. With ``wait`` the caller gets
+    ``TimeoutError`` after that many seconds; the reading finishes in its
+    worker and stays cached, so asking again later is quick.
     """
     from .. import calibre_db
     from .koreader_position import file_digest, is_xpointer
@@ -577,10 +695,14 @@ def koreader_span(book_id, document, progress):
     book = calibre_db.get_book(int(book_id))
     if book is None:
         return None, None
-    epub, kepub = _book_paths(book)
-    if not epub or not kepub:
-        return None, None
+    # Looking for the files can wait on the drive too, so that also happens in
+    # the worker. It gets plain values: database rows belong to this thread.
+    files = SimpleNamespace(path=book.path, data=[
+        SimpleNamespace(format=row.format, name=row.name) for row in book.data])
     def convert():
+        epub, kepub = _book_paths(files)
+        if not epub or not kepub:
+            return None, None
         try:
             before = (_file_identity(epub), _file_identity(kepub))
             if file_digest(epub) != document.lower():
@@ -592,7 +714,7 @@ def koreader_span(book_id, document, progress):
             return {"Source": source, "Value": span, "Type": "KoboSpan"}, before[1]
         except (OSError, TypeError, ValueError):
             return None, None
-    return run_blocking(convert)
+    return run_blocking(convert, timeout=wait)
 
 
 def clear_echo_guard(device_id, book_id=None, *, session=None):
@@ -680,13 +802,17 @@ def native_bookmark_response(bookmark, response):
     return response
 
 
-def delivery_bookmark(book, bookmark, response, device_id):
+def delivery_bookmark(book, bookmark, response, device_id, *, first_offer=False):
     """Prove exact delivery, otherwise arm and serve only a held native place.
 
     Conversion freezes the KEPUB identity at write time. Native Kobo writes
     freeze the sender's completed-download proof at that same seam. Receiver
     proof is rechecked here, including replay; a later sender download cannot
     validate an earlier report. No held Location means no shared bookmark.
+
+    ``first_offer``: this state travels in the offer of a book this Kobo has
+    never downloaded or reported on. It fetches the library's current KEPUB
+    next and opens it at the place in the offer, so that file is the proof.
     """
     own = ub.session.query(ub.DeviceReadingPosition).filter_by(
         device_id=int(device_id), book_id=int(book.id)).one_or_none()
@@ -701,6 +827,9 @@ def delivery_bookmark(book, bookmark, response, device_id):
             own.served_shared_at = _naive_utc(_now())
         own.served_shared_received_at = bookmark.server_modified_at
     receiver_identity = completed_kepub_identity(device_id, book)
+    if (first_offer and receiver_identity is None
+            and own is None and not _has_download_record(device_id, book.id)):
+        receiver_identity = _readable_kepub_identity(_book_paths(book)[1])
     if (receiver_identity is not None and bookmark.location_value
             and bookmark.location_source and bookmark.location_type == "KoboSpan"
             and bookmark.span_kepub_identity == receiver_identity):
@@ -748,6 +877,11 @@ def delivery_bookmark(book, bookmark, response, device_id):
     if held_reason is not None:
         _log_delivery(book, device_id, held_reason + "; sent this Kobo's own place", response)
     return response
+
+
+def _has_download_record(device_id, book_id):
+    return ub.session.query(ub.KoboDeviceBookDownload.id).filter_by(
+        device_id=int(device_id), book_id=int(book_id)).first() is not None
 
 
 def _with_kobo_percentage(book, bookmark, response):

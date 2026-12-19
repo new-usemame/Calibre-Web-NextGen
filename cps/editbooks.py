@@ -31,7 +31,7 @@ from .clean_html import clean_string
 from . import config, ub, db, calibre_db
 from .config_sql import uploads_enabled
 from .services.worker import WorkerThread
-from .services import parallel
+from .services import hardcover_exclusions, page_counts, parallel
 from .tasks.upload import TaskUpload
 from .render_template import render_title_template
 from .kobo_sync_status import change_archived_books
@@ -41,9 +41,10 @@ from .cwa_functions import get_ingest_dir
 from .services.calibre_db_lock import metadata_db_write_lock
 from .services.kepub_package_normalizer import normalize_kepub_package
 from .services.pubdate_parse import parse_partial_pubdate
+from .services.value_map import map_incoming
 from .sqlite_utils import network_share_mode_enabled
 from .usermanagement import user_login_required, login_required_if_no_ano
-from .string_helper import strip_whitespaces
+from .string_helper import has_same_words, replace_author_sort, strip_whitespaces
 from werkzeug.utils import secure_filename
 import uuid
 
@@ -119,6 +120,19 @@ def edit_book(book_id):
     return do_edit_book(book_id)
 
 
+def _upload_answer(location):
+    """Send the uploader on to ``location``.
+
+    The upload widget reads the address from JSON, and so may scripts. A
+    browser that submits the plain form would show that JSON as the page, so
+    it is redirected instead (#3020).
+    """
+    from_widget = request.headers.get("X-Requested-With", "").lower() == "xmlhttprequest"
+    if not from_widget and "text/html" in request.headers.get("Accept", ""):
+        return redirect(location, code=303)
+    return jsonify({"location": location})
+
+
 @editbook.route("/upload", methods=["POST"])
 @login_required_if_no_ano
 @upload_required
@@ -140,7 +154,7 @@ def upload():
             log.error_or_exception("Ingest directory not writable: %s", e)
             flash(_("Ingest folder is not writable. Check your /cwa-book-ingest volume permissions."),
                   category="error")
-            return Response(json.dumps({"location": url_for("web.index")}), mimetype='application/json')
+            return _upload_answer(url_for("web.index"))
         raw_book_id = request.form.get('book_id', -1)
         try:
             book_id = int(raw_book_id)
@@ -148,17 +162,17 @@ def upload():
             book_id = -1
         if book_id == -1:
             flash(_("Missing or invalid book id for format upload"), category="error")
-            return Response(json.dumps({"location": url_for("web.index")}), mimetype='application/json')
+            return _upload_answer(url_for("web.index"))
 
         # Validate that the book exists before creating manifest
         book = calibre_db.get_book(book_id)
         if not book:
             flash(_("Cannot upload format: Book no longer exists in library"), category="error")
-            return Response(json.dumps({"location": url_for("web.index")}), mimetype='application/json')
+            return _upload_answer(url_for("web.index"))
 
         for requested_file in request.files.getlist("btn-upload-format"):
             if not _validate_uploaded_file(requested_file):
-                return Response(json.dumps({"location": url_for('edit-book.show_edit_book', book_id=book_id)}), mimetype='application/json')
+                return _upload_answer(url_for('edit-book.show_edit_book', book_id=book_id))
 
             try:
                 final_path = _get_ingest_path(requested_file, prefix_parts=["format", book_id])
@@ -184,10 +198,10 @@ def upload():
             except Exception as e:
                 log.error_or_exception("Failed to queue format upload for ingest: {}".format(e))
                 flash(_("Failed to queue upload for processing"), category="error")
-                return Response(json.dumps({"location": url_for('edit-book.show_edit_book', book_id=book_id)}), mimetype='application/json')
+                return _upload_answer(url_for('edit-book.show_edit_book', book_id=book_id))
 
         # Redirect back to the book edit page
-        return Response(json.dumps({"location": url_for('edit-book.show_edit_book', book_id=book_id)}), mimetype='application/json')
+        return _upload_answer(url_for('edit-book.show_edit_book', book_id=book_id))
 
     # New book uploads: queue files to ingest atomically
     elif len(request.files.getlist("btn-upload")):
@@ -197,30 +211,24 @@ def upload():
             log.error_or_exception("Ingest directory not writable: %s", e)
             flash(_("Ingest folder is not writable. Check your /cwa-book-ingest volume permissions."),
                   category="error")
-            return Response(json.dumps({"location": url_for("web.index")}), mimetype='application/json')
+            return _upload_answer(url_for("web.index"))
         for requested_file in request.files.getlist("btn-upload"):
             if not _validate_uploaded_file(requested_file):
-                return Response(json.dumps({"location": url_for('web.index')}), mimetype='application/json')
+                return _upload_answer(url_for('web.index'))
             try:
                 final_path = _get_ingest_path(requested_file, prefix_parts=["new", current_user.id])
                 tmp_path, final_path = _save_to_ingest_atomic_rename(requested_file, final_path)
                 with open(final_path + ".cwa.json", 'w', encoding='utf-8') as mf:
-                    json.dump({"action": "import",
-                               "original_filename": requested_file.filename,
-                               "uploader_user_id": int(current_user.id),
-                               "uploader_personal_library": bool(
-                                   current_user.has_own_library
-                               )},
-                              mf, ensure_ascii=False)
+                    json.dump(_import_manifest(requested_file.filename), mf, ensure_ascii=False)
                 os.replace(tmp_path, final_path)
                 upload_text = N_("Upload done, processing, please wait...")
                 WorkerThread.add(current_user.name, TaskUpload(upload_text, escape(requested_file.filename)))
             except Exception as e:
                 log.error_or_exception("Failed to queue upload for ingest: {}".format(e))
                 flash(_("Failed to queue upload for processing"), category="error")
-                return Response(json.dumps({"location": url_for('tasks.get_tasks_status')}), mimetype='application/json')
+                return _upload_answer(url_for('tasks.get_tasks_status'))
 
-        return Response(json.dumps({"location": url_for('tasks.get_tasks_status')}), mimetype='application/json')
+        return _upload_answer(url_for('tasks.get_tasks_status'))
     abort(400)
 
 
@@ -333,6 +341,7 @@ def edit_selected_books():
     if len(selections) != 0:
         successful_books = []
         failed_books = []
+        renamed_in_batch = set()
         for book_id in selections:
             vals = {
                 "pk": book_id,
@@ -357,8 +366,9 @@ def edit_selected_books():
 
             # Apply changes without committing or updating directory structure yet
             title_changed = False
-            authors_changed = False
-            input_authors = [author.name for author in book.authors]
+            author_path_changed = False
+            renamed_here = set()
+            path_author = book.authors[0].name if book.authors else None
 
             if 'title' in changes:
                 vals['value'] = changes['title']
@@ -377,9 +387,19 @@ def edit_selected_books():
 
             if 'authors' in changes:
                 vals['value'] = changes['authors']
-                input_authors, author_change = handle_author_on_edit(book, vals['value'], vals.get('checkA', None) == "true")
+                auto_sort = vals.get('checkA') == "true"
+                input_authors, author_change = handle_author_on_edit(
+                    book, vals['value'], auto_sort, renamed_authors=renamed_here)
+                path_author = input_authors[0]
+                # With auto-sort off, the submitted order can differ from the
+                # saved order. Use the saved lead for the directory and for
+                # recognizing a spelling changed by an earlier book.
+                if not auto_sort:
+                    ordered_authors = calibre_db.order_authors([book])
+                    if ordered_authors:
+                        path_author = ordered_authors[0].name
+                author_path_changed = author_change or path_author in renamed_in_batch
                 if author_change:
-                    authors_changed = True
                     metadata_changed = True
                     log_payload['authors'] = vals.get('value', "")
 
@@ -415,8 +435,9 @@ def edit_selected_books():
                     log_payload['comments'] = vals.get('value', "")
 
             # Update directory structure once if title or authors changed
-            if title_changed or authors_changed:
-                rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), input_authors[0])
+            update_path = title_changed or author_path_changed
+            if update_path:
+                rename_error = helper.update_dir_structure(resolved_book_id, config.get_book_path(), path_author)
                 if rename_error:
                     calibre_db.session.rollback()
                     log.error("Bulk edit failed to rename book %s: %s", resolved_book_id, rename_error)
@@ -429,18 +450,19 @@ def edit_selected_books():
 
             helper.mark_book_modified(book, set_dirty=metadata_changed, metadata_only=True)
             try:
-                calibre_db.session.commit()
+                with helper.files_follow_rollback(book):
+                    calibre_db.session.commit()
             except (OperationalError, IntegrityError, StaleDataError) as e:
-                calibre_db.session.rollback()
                 log.error_or_exception("Database error: {}".format(e))
                 failed_books.append({
                     'book_id': resolved_book_id,
                     'stage': 'commit',
-                    'files_may_be_inconsistent': title_changed or authors_changed,
+                    'files_may_be_inconsistent': not getattr(e, 'files_restored', False),
                 })
                 continue
 
             successful_books.append(resolved_book_id)
+            renamed_in_batch.update(renamed_here)
             if metadata_changed and log_payload:
                 try:
                     log_payload.setdefault('title', book.title)
@@ -567,6 +589,31 @@ def _safe_upload_basename(filename):
     safe_stem = secure_filename(stem) or "book"
     safe_extension = secure_filename(extension)
     return f"{safe_stem}.{safe_extension}" if safe_extension else safe_stem
+
+
+def _import_manifest(original_filename):
+    """The sidecar that tells ingest who sent a browser upload and under what
+    file name. Shared by the classic and the API upload routes."""
+    manifest = {
+        "action": "import",
+        "original_filename": original_filename,
+        "uploader_user_id": int(current_user.id),
+        "uploader_personal_library": bool(current_user.has_own_library),
+    }
+    tags = {}
+    setting = getattr(config, "config_upload_tags", None)
+    for tag in (setting.split(",") if isinstance(setting, str) else []):
+        tag = " ".join(tag.split())
+        if tag:
+            tags.setdefault(tag.casefold(), tag)
+    if getattr(config, "config_upload_user_tag", False) is True:
+        # A comma separates tags everywhere Calibre reads them.
+        name = " ".join(str(current_user.name or "").replace(",", " ").split())
+        if name:
+            tags.setdefault(f"user/{name}".casefold(), "user/" + name)
+    if tags:
+        manifest["tags"] = list(tags.values())
+    return manifest
 
 
 def _get_ingest_path(uploaded_file, prefix_parts=None):
@@ -780,9 +827,10 @@ def edit_book_param(param, vals):
                     log_key = 'title'
                     log_value = vals.get('value', '')
                 else:
-                    ret = Response(json.dumps({'success': False,
-                                               'msg': rename_error}),
-                                   mimetype='application/json')
+                    calibre_db.session.rollback()
+                    return Response(json.dumps({'success': False,
+                                                'msg': rename_error}),
+                                    mimetype='application/json')
         elif param == 'sort':
             book.sort = vals['value']
             ret = Response(json.dumps({'success': True, 'newValue':  book.sort}),
@@ -809,9 +857,10 @@ def edit_book_param(param, vals):
                 log_key = 'authors'
                 log_value = vals.get('value', '')
             else:
-                ret = Response(json.dumps({'success': False,
-                                           'msg': rename_error}),
-                               mimetype='application/json')
+                calibre_db.session.rollback()
+                return Response(json.dumps({'success': False,
+                                            'msg': rename_error}),
+                                mimetype='application/json')
         elif param == 'rating':
             rating_changed = edit_book_ratings({'rating': vals.get('value', '')}, book)
             ret = Response(json.dumps({'success': True, 'newValue': vals.get('value', '')}),
@@ -870,7 +919,8 @@ def edit_book_param(param, vals):
             return _("Parameter not found"), 400
         helper.mark_book_modified(book, set_dirty=metadata_changed, metadata_only=True)
 
-        calibre_db.session.commit()
+        with helper.files_follow_rollback(book):
+            calibre_db.session.commit()
         # revert change for sort if automatic fields link is deactivated
         if param == 'title' and vals.get('checkT') == "false":
             book.sort = sort_param
@@ -1144,14 +1194,17 @@ def table_xchange_author_title():
                 gdriveutils.updateGdriveCalibreFromLocal()
 
             if edited_books_id:
-                # toDo: Handle error
-                helper.update_dir_structure(edited_books_id, config.get_book_path(), input_authors[0])
+                rename_error = helper.update_dir_structure(edited_books_id, config.get_book_path(), input_authors[0])
+                if rename_error:
+                    calibre_db.session.rollback()
+                    log.error("Swapping title and author of book %s failed: %s", edited_books_id, rename_error)
+                    return json.dumps({'success': False})
             if modify_date:
                 helper.mark_book_modified(book)
             try:
-                calibre_db.session.commit()
+                with helper.files_follow_rollback(book):
+                    calibre_db.session.commit()
             except (OperationalError, IntegrityError, StaleDataError) as e:
-                calibre_db.session.rollback()
                 log.error_or_exception("Database error: {}".format(e))
                 return json.dumps({'success': False})
 
@@ -1161,6 +1214,31 @@ def table_xchange_author_title():
     return ""
 
 
+def _commit_edited_book(book, request_start):
+    try:
+        with metadata_db_write_lock():
+            calibre_db.session.merge(book)
+            calibre_db.session.commit()
+        log.debug("[edit_book] db commit ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
+    except InvalidRequestError as e:
+        # Recover from closed/invalid transaction by recreating the session and retrying once
+        log.warning("Edit book transaction invalid, retrying commit: %s", e)
+        try:
+            calibre_db.session.rollback()
+        except Exception:
+            pass
+        try:
+            calibre_db.session.close()
+        except Exception:
+            pass
+        calibre_db.session = None
+        calibre_db.ensure_session()
+        with metadata_db_write_lock():
+            calibre_db.session.merge(book)
+            calibre_db.session.commit()
+        log.debug("[edit_book] db commit retry ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
+
+
 def do_edit_book(book_id, upload_formats=None):
     request_start = time.monotonic()
     log.debug("[edit_book] start book_id=%s user=%s upload_formats=%s", book_id, getattr(current_user, "name", "unknown"), bool(upload_formats))
@@ -1168,6 +1246,7 @@ def do_edit_book(book_id, upload_formats=None):
     edit_error = False
     refresh_cover_thumbnail_after_commit = False
     cover_stage = None
+    moved_files = None
 
     # allow_show_hidden=True: the metadata-save POST must succeed against
     # a user's own hidden book — droM4X reported the metadata icon on
@@ -1205,6 +1284,8 @@ def do_edit_book(book_id, upload_formats=None):
                     flash(title_author_error, category="error")
                     calibre_db.session.rollback()
                     return render_edit_book(book_id)
+                # Anything below can still fail; the files then go back.
+                moved_files = helper.book_files_place(book)
                 modify_date = True
             modify_date |= edit_book_ratings(to_save, book)
         else:
@@ -1283,9 +1364,12 @@ def do_edit_book(book_id, upload_formats=None):
 
         modify_date |= edit_all_cc_data(book_id, book, to_save)
 
-        # Handle hardcover sync blacklist settings
-        if config.config_kobo_sync and config.hardcover_sync_enabled():
-            modify_date |= edit_hardcover_blacklist(book_id, to_save)
+        # Stored in app.db, so the book itself is not marked as modified.
+        if not hardcover_exclusions.save(book_id, {
+            "annotations": "blacklist_annotations" in to_save,
+            "reading_progress": "blacklist_reading_progress" in to_save,
+        }):
+            flash(_("The Hardcover settings could not be saved"), category="error")
 
         previous_pubdate = book.pubdate
         if to_save.get("pubdate"):
@@ -1314,28 +1398,7 @@ def do_edit_book(book_id, upload_formats=None):
         # subprocess so concurrent imports cannot poison the commit
         # with apsw.BusyError on filesystems with unreliable POSIX
         # locks (mergerfs, SMB, NFS). See fork issue #192.
-        try:
-            with metadata_db_write_lock():
-                calibre_db.session.merge(book)
-                calibre_db.session.commit()
-            log.debug("[edit_book] db commit ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
-        except InvalidRequestError as e:
-            # Recover from closed/invalid transaction by recreating the session and retrying once
-            log.warning("Edit book transaction invalid, retrying commit: %s", e)
-            try:
-                calibre_db.session.rollback()
-            except Exception:
-                pass
-            try:
-                calibre_db.session.close()
-            except Exception:
-                pass
-            calibre_db.session = None
-            calibre_db.ensure_session()
-            with metadata_db_write_lock():
-                calibre_db.session.merge(book)
-                calibre_db.session.commit()
-            log.debug("[edit_book] db commit retry ok book_id=%s duration=%.3fs", book.id, time.monotonic() - request_start)
+        _commit_edited_book(book, request_start)
 
         if cover_stage is not None:
             published, publish_error = cover_stage.publish()
@@ -1455,6 +1518,8 @@ def do_edit_book(book_id, upload_formats=None):
     except (ValueError, OperationalError, IntegrityError, StaleDataError, InterfaceError, InvalidRequestError) as e:
         log.error_or_exception("Database or Value error: {}".format(e))
         calibre_db.session.rollback()
+        if moved_files:
+            helper.return_files_to_catalog_place(moved_files)
         if cover_stage is not None:
             cover_stage.discard()
             book.has_cover, book.last_modified = previous_cover_metadata
@@ -1463,6 +1528,8 @@ def do_edit_book(book_id, upload_formats=None):
     except Exception as ex:
         log.error_or_exception(ex)
         calibre_db.session.rollback()
+        if moved_files:
+            helper.return_files_to_catalog_place(moved_files)
         if cover_stage is not None:
             cover_stage.discard()
             book.has_cover, book.last_modified = previous_cover_metadata
@@ -1547,65 +1614,84 @@ def select_existing_author(candidates, in_aut):
     return candidates[0]
 
 
-def prepare_authors(authr, calibre_path, gdrive=False):
-    if gdrive:
-        calibre_path = ""
-    # handle authors
-    input_authors = authr.split('&')
-    # handle_authors(input_authors)
-    input_authors = list(map(lambda it: it.strip().replace(',', '|'), input_authors))
-    # Remove duplicates in authors list
-    input_authors = helper.uniq(input_authors)
+def _own_sort_token(parts, candidates, other_sorts):
+    """Index of the author_sort token that belongs to the edited author, or None.
 
-    # we have all author names now
+    candidates are the author's possible tokens, most specific first. A token
+    equal to another author's sort on the same book is theirs, one per author.
+    """
+    claimed = {}
+    for sort in other_sorts:
+        claimed[sort] = claimed.get(sort, 0) + 1
+    for candidate in candidates:
+        skip = claimed.get(candidate, 0)
+        for index, part in enumerate(parts):
+            if part.strip() == candidate:
+                if skip:
+                    skip -= 1
+                else:
+                    return index
+    return None
+
+
+def prepare_authors(authr):
+    input_authors = helper.uniq([author.strip().replace(',', '|') for author in authr.split('&')])
     if input_authors == ['']:
-        input_authors = [_('Unknown')]  # prevent empty Author
+        input_authors = [_('Unknown')]
 
-    for in_aut in input_authors:
-        # ``func.lower`` is the accent-stripping ``unidecode`` UDF, so this
-        # filter can match several distinct authors that transliterate alike;
-        # select_existing_author avoids renaming a transliteration twin (#3403).
-        author_candidates = calibre_db.session.query(db.Authors).filter(
-            func.lower(db.Authors.name).ilike(in_aut)).all()
-        renamed_author = select_existing_author(author_candidates, in_aut)
-        if renamed_author and in_aut != renamed_author.name:
-            old_author_name = renamed_author.name
-            # rename author in Database
-            create_objects_for_addition(renamed_author, in_aut,"author")
-            # rename all Books with this author as first author:
-            # rename all book author_sort strings with the new author name
-            all_books = calibre_db.session.query(db.Books) \
-                .filter(db.Books.authors.any(db.Authors.name == renamed_author.name)).all()
-            for one_book in all_books:
-                # ToDo: check
-                sorted_old_author = helper.get_sorted_author(old_author_name)
-                sorted_renamed_author = helper.get_sorted_author(in_aut)
-                # change author sort path
-                try:
-                    author_index = one_book.author_sort.index(sorted_old_author)
-                    one_book.author_sort = one_book.author_sort.replace(sorted_old_author, sorted_renamed_author)
-                except ValueError:
-                    log.error("Sorted author {} not found in database".format(sorted_old_author))
-                    author_index = -1
-                # change book path if changed author is first author -> match on first position
-                if author_index == 0:
-                    one_titledir = one_book.path.split('/')[1]
-                    one_old_authordir = one_book.path.split('/')[0]
-                    # rename author path only once per renamed author -> search all books with author name in book.path
-                    # Pass the NEW author name as target for the directory rename to avoid path mismatches
-                    # das muss einmal geschehen aber pro Buch geprüft werden ansonsten habe ich das Problem das vlt. 2 gleiche Ordner bis auf Groß/Kleinschreibung vorhanden sind im Umzug
-                    new_author_dir = helper.rename_author_path(in_aut, one_old_authordir, in_aut, calibre_path, gdrive)
-                    one_book.path = os.path.join(new_author_dir, one_titledir).replace('\\', '/')
-                    # rename all books in book data with the new author name and move corresponding files to new locations
-                    # old_path = os.path.join(calibre_path, new_author_dir, one_titledir)
-                    new_path = os.path.join(calibre_path, new_author_dir, one_titledir)
-                    # Use the NEW author for filenames as well
-                    all_new_name = helper.get_valid_filename(one_book.title, chars=42) + ' - ' \
-                                   + helper.get_valid_filename(in_aut, chars=42)
-                    # change location in database to new author/title path
-                    helper.rename_all_files_on_change(one_book, new_path, new_path, all_new_name, gdrive)
+    renamed = set()
+    for name in input_authors:
+        # SQLite's lower UDF strips accents. Prefer the exact name or a real
+        # case variant before renaming an existing row (#3403).
+        candidates = calibre_db.session.query(db.Authors).filter(
+            func.lower(db.Authors.name).ilike(name)).all()
+        author = select_existing_author(candidates, name)
+        if author is None or name == author.name:
+            continue
 
-    return input_authors
+        # A book's author_sort holds one token per author. This author's token
+        # is its custom sort or, on older books, its generated sort. Missing it
+        # leaves a stale token and the author loses their place in the book's
+        # author order. Another author on the same book can hold an equal token
+        # (a shared house name, or a custom sort that matches this author's
+        # generated one); tokens those authors still need are left alone, and
+        # only one token, this author's own, is replaced.
+        generated_sort = helper.get_sorted_author(author.name.replace('|', ','))
+        candidates = [sort for sort in dict.fromkeys((
+            author.sort, generated_sort, helper.invert_author_name(author.name.replace('|', ',')))) if sort]
+        create_objects_for_addition(author, name, 'author')
+        books = calibre_db.session.query(db.Books).filter(
+            db.Books.authors.any(db.Authors.id == author.id)).all()
+        for book in books:
+            if book.author_sort:
+                parts = book.author_sort.split('&')
+                index = _own_sort_token(parts, candidates, [
+                    other.sort for other in book.authors if other is not None and other.id != author.id])
+                if index is not None:
+                    parts[index] = parts[index].replace(parts[index].strip(), author.sort, 1)
+                    book.author_sort = '&'.join(parts)
+        # Paths belong to individual books. An author folder can contain books
+        # by a different author whose name sanitizes to the same directory.
+        # Only the caller editing a book may move that book's files.
+        renamed.add(name)
+
+    return input_authors, renamed
+
+
+def _library_author_sort(author):
+    """This author's sort name, filed as written when the library asks for it (#3062).
+
+    An author has one sort name, so their other books follow. A sort name that
+    isn't just the name reordered was chosen by somebody and stays.
+    """
+    name = author.name.replace('|', ',')
+    if (getattr(config, 'config_author_sort_as_written', False) is True
+            and author.sort != name and has_same_words(author.sort, name)):
+        old, author.sort = author.sort, name
+        for book in calibre_db.session.query(db.Books).filter(
+                db.Books.authors.any(db.Authors.id == author.id)).all():
+            book.author_sort = replace_author_sort(book.author_sort, old, name)
+    return author.sort
 
 
 def prepare_authors_on_upload(title, authr):
@@ -1616,7 +1702,7 @@ def prepare_authors_on_upload(title, authr):
             flash(_("Uploaded book probably exists in the library, consider to change before upload new: ")
                   + Markup(render_title_template('book_exists_flash.html', entry=entry)), category="warning")
 
-    input_authors = prepare_authors(authr, config.get_book_path(), config.config_use_google_drive)
+    input_authors, _renamed = prepare_authors(authr)
 
     sort_authors_list = list()
     db_author = None
@@ -1637,7 +1723,7 @@ def prepare_authors_on_upload(title, authr):
         else:
             if not db_author:
                 db_author = stored_author
-            sort_author = stored_author.sort
+            sort_author = _library_author_sort(stored_author)
         sort_authors_list.append(sort_author)
     sort_authors = ' & '.join(sort_authors_list)
     return sort_authors, input_authors, db_author
@@ -2105,19 +2191,16 @@ def render_edit_book(book_id):
 
     # Option for showing convert_book button
     valid_source_formats, allowed_conversion_formats = helper.get_convert_options(book)
-    # Check for existing hardcover blacklist settings
-    hardcover_blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-        ub.HardcoverBookBlacklist.book_id == book.id
-    ).first()
     original_filename_row = ub.session.query(ub.BookOriginalFilename).filter(
         ub.BookOriginalFilename.book_id == book.id).first()
     return render_title_template('book_edit.html', book=book, authors=author_names, cc=cc,
+                                 page_count_column=page_counts.editor_key(calibre_db),
                                  original_filename=(original_filename_row.filename
                                                     if original_filename_row else None),
                                  title=_("edit metadata"), page="editbook",
                                  conversion_formats=allowed_conversion_formats,
                                  config=config,
-                                 hardcover_blacklist=hardcover_blacklist,
+                                 hardcover_exclusions=hardcover_exclusions.for_book(book.id),
                                  source_formats=valid_source_formats)
 
 
@@ -2445,45 +2528,6 @@ def edit_cc_data(book_id, book, to_save, cc):
     return changed
 
 
-def edit_hardcover_blacklist(book_id, to_save):
-    """Handle hardcover sync blacklist settings for a book."""
-    changed = False
-    new_blacklist_annotations = 'blacklist_annotations' in to_save
-    new_blacklist_progress = 'blacklist_reading_progress' in to_save
-    
-    # Only create/update record if at least one blacklist is active
-    if not new_blacklist_annotations and not new_blacklist_progress:
-        # Check if record exists and delete it
-        blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-            ub.HardcoverBookBlacklist.book_id == book_id
-        ).first()
-        if blacklist:
-            ub.session.delete(blacklist)
-            changed = True
-        return changed
-    
-    # Get or create blacklist record
-    blacklist = ub.session.query(ub.HardcoverBookBlacklist).filter(
-        ub.HardcoverBookBlacklist.book_id == book_id
-    ).first()
-    
-    if blacklist is None:
-        blacklist = ub.HardcoverBookBlacklist(book_id=book_id)
-        ub.session.add(blacklist)
-        changed = True
-    
-    # Update settings
-    if blacklist.blacklist_annotations != new_blacklist_annotations:
-        blacklist.blacklist_annotations = new_blacklist_annotations
-        changed = True
-    
-    if blacklist.blacklist_reading_progress != new_blacklist_progress:
-        blacklist.blacklist_reading_progress = new_blacklist_progress
-        changed = True
-    
-    return changed
-
-
 # returns False if an error occurs or no book is uploaded, in all other cases the ebook metadata to change is returned
 def _book_has_annotations(book_id):
     """True when any user holds a highlight or note against this book.
@@ -2692,9 +2736,11 @@ def handle_title_on_edit(book, book_title):
     return False
 
 
-def handle_author_on_edit(book, author_name, update_stored=True):
-    change = False
-    input_authors = prepare_authors(author_name, config.get_book_path(), config.config_use_google_drive)
+def handle_author_on_edit(book, author_name, update_stored=True, *, renamed_authors=None):
+    input_authors, renamed = prepare_authors(author_name)
+    if renamed_authors is not None:
+        renamed_authors.update(renamed)
+    change = bool(renamed)
 
     # Search for each author if author is in database, if not, author name and sorted author name is generated new
     # everything then is assembled for sorted author field in database
@@ -2704,7 +2750,7 @@ def handle_author_on_edit(book, author_name, update_stored=True):
         if not stored_author:
             stored_author = helper.get_sorted_author(inp.replace('|', ','))
         else:
-            stored_author = stored_author.sort
+            stored_author = _library_author_sort(stored_author)
         sort_authors_list.append(helper.get_sorted_author(stored_author))
     sort_authors = ' & '.join(sort_authors_list)
     if book.author_sort != sort_authors and update_stored:
@@ -3076,7 +3122,10 @@ def reload_metadata_from_disk(book_id):
         # has none, which is ambiguous (the editing tool may simply
         # not write subjects) and must not wipe curated tags.
         if meta.tags and strip_whitespaces(meta.tags):
-            if edit_book_tags(meta.tags, book):
+            # They arrive from a file, so the clean-up rules apply (#2438).
+            # An empty result leaves the book's tags alone, like an empty file.
+            file_tags = map_incoming("tags", meta.tags.split(","), calibre_db.session)
+            if file_tags and edit_book_tags(",".join(file_tags), book):
                 updated.append('tags')
 
         # Series + index — create-on-demand via the standard helper.
@@ -3136,7 +3185,7 @@ def reload_metadata_from_disk(book_id):
         if updated:
             # Only the COMMIT takes the writers' lock — single-commit
             # duration per the lock's contract.
-            with metadata_db_write_lock():
+            with helper.files_follow_rollback(book), metadata_db_write_lock():
                 helper.mark_book_modified(book, set_dirty=False)
                 calibre_db.session.commit()
             log.info("Reloaded metadata for book %d from disk (fields: %s)",

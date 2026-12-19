@@ -3,9 +3,11 @@ import { Link, useLocation } from 'wouter';
 import {
   Library, Globe, BookCopy, BookPlus, Tag,
   Info, ListChecks, Table2, Wand2, Files, SlidersHorizontal, Check, RotateCcw, X, Pin, PinOff, ChevronDown, Plus,
+  Unplug, ExternalLink,
 } from 'lucide-react';
 import { useShelves, useMe, useMagicShelves, useUpdateSidebar } from '../lib/queries';
 import { useT } from '../lib/i18n';
+import { useDevices, isPresent } from '../lib/device';
 import { useIsDrawerMode } from '../lib/a11y/useIsDrawerMode';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -17,6 +19,7 @@ import {
 import { SidebarEditList } from './SidebarEditList';
 import { useShelfDrag } from './ShelfDrag';
 import { canEditShelf } from '../lib/permissions';
+import { initials } from '../lib/initials';
 import styles from './Sidebar.module.css';
 
 // Lower-frequency info pages (pinned; not customizable).
@@ -109,6 +112,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
   const [shelvesExpanded, setShelvesExpanded] = usePersistentBool('cwng:shelves-expanded', true);
   const [smartExpanded, setSmartExpanded] = usePersistentBool('cwng:smart-shelves-expanded', true);
   const magicShelves = useMagicShelves().data?.items ?? [];
+  const devices = useDevices();
   const me = useMe().data;
   const canEdit = !!me?.role?.edit;
   const isAdmin = !!me?.role?.admin;
@@ -212,7 +216,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                   onClick={onNavigate}
                   title={s.name}
                 >
-                  <span className={styles.shelfInitials} aria-hidden="true">{s.name}</span>
+                  <span className={styles.shelfInitials} aria-hidden="true">{initials(s.name)}</span>
                   <span className={styles.shelfName}>{s.name}</span>
                   <span className={styles.shelfCount}>{s.count}</span>
                 </Link>
@@ -373,6 +377,50 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                   <span>{t(personalLibrary ? 'My Library' : 'Library')}</span>
                 </Link>
               </li>
+              {devices.filter(isPresent).map((device) => {
+                const href = `/device/${encodeURIComponent(device.id)}`;
+                const active = isActive(location, href, true);
+                const eject = t('Eject {name}', { name: device.name });
+                return (
+                  <li key={device.id}>
+                    <ul className={styles.shelfList} role="list" aria-label={t('Connected device')}>
+                      <li className={styles.sectionHeader} data-testid={`sidebar-device-${device.id}`}>
+                        {device.status === 'connected' ? (
+                          <>
+                            <Link href={href} className={active ? styles.shelfItemActive : styles.shelfItem}
+                              aria-current={active ? 'page' : undefined} onClick={onNavigate} title={device.name}>
+                              <span className={styles.shelfInitials} aria-hidden="true">{initials(device.name)}</span>
+                              <span className={styles.shelfName}>{device.name}</span>
+                              <span className={styles.shelfCount}>{device.entries.length}</span>
+                            </Link>
+                            <button type="button" className={styles.sectionControl}
+                              aria-label={eject} title={eject} data-testid={`sidebar-device-${device.id}-eject`}
+                              disabled={device.busy !== null}
+                              onClick={() => {
+                                void device.eject().then(
+                                  () => announce(t('{name} ejected. It is safe to unplug.', { name: device.name })),
+                                  () => announce(t('Could not confirm safe eject. Keep the Kindle connected and try again.')),
+                                );
+                              }}>
+                              <Unplug size={16} aria-hidden="true" focusable={false} />
+                            </button>
+                          </>
+                        ) : (
+                          <Link href={href} className={styles.shelfItem} onClick={onNavigate}
+                            data-testid={`sidebar-device-${device.id}-state`}>
+                            <span className={styles.shelfInitials} aria-hidden="true">{initials(device.name || device.label)}</span>
+                            <span className={styles.shelfName}>
+                              {device.status === 'connecting' ? t('Connecting…')
+                                : device.status === 'ejected' ? t('{name} ejected', { name: device.name || device.label })
+                                : t('{name} not connected', { name: device.label })}
+                            </span>
+                          </Link>
+                        )}
+                      </li>
+                    </ul>
+                  </li>
+                );
+              })}
               {showGlobalLibrary && (
                 <li>
                   <Link href="/global"
@@ -448,6 +496,21 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                 </li>
               )}
             </ul>
+
+            {/* Links the administrator added, e.g. to Shelfmark (#1785). */}
+            {!!me?.sidebar_links?.length && (
+              <ul className={styles.list} role="list" data-testid="sidebar-links">
+                {me.sidebar_links.map(({ name, url }, index) => (
+                  <li key={`${index}-${url}`}>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className={styles.item}
+                      title={name} aria-label={t('{name} (opens in a new tab)', { name })} onClick={onNavigate}>
+                      <ExternalLink size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                      <span>{name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {/* Low-frequency info pages, last. */}
             <ul className={styles.list} role="list">

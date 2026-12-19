@@ -14,6 +14,8 @@
 .title { font-family: var(--font-display); font-size: var(--fs-xl); color: var(--text); }
 .count { color: var(--text-muted); font-size: var(--fs-sm); }
 
+/* A narrow screen scrolls the table, not the page. */
+.tableWrap { overflow-x: auto; }
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -48,3 +50,7 @@
 }
 .cancelBtn:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); }
 .cancelBtn:disabled { opacity: 0.4; }
+
+@media (max-width: 640px) {
+  .table th, .table td { padding-inline: var(--sp-2); }
+}

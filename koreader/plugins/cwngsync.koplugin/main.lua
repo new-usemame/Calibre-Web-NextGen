@@ -20,6 +20,7 @@ local logger = require("logger")
 local md5 = require("ffi/sha2").md5
 local random = require("random")
 local Migration = require("migration")
+local Reach = require("server_reach")
 local SyncLogic = require("sync_logic")
 local time = require("ui/time")
 local util = require("util")
@@ -29,6 +30,7 @@ local _ = require("cwng_l10n")
 local bit = require("bit")
 local AutoSync = require("cwng_auto_sync")
 local Home = require("cwng_home")
+local Library = require("cwng_library")
 local LibraryRuntime = require("cwng_library_runtime")
 local Setup = require("cwng_setup")
 local SetupFlow = require("cwng_setup_flow")
@@ -46,7 +48,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.78",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.84",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -65,6 +67,8 @@ local SYNC_STRATEGY = {
     DISABLE = 3,
 }
 
+CWNGSync.SYNC_STRATEGY = SYNC_STRATEGY
+
 local DELIVERY_RECEIPTS_KEY = "cwngsync_delivery_receipts"
 
 
@@ -78,8 +82,10 @@ CWNGSync.default_settings = {
     username = nil,
     password = nil,
     -- Off until the device is connected through setup (which turns it on);
-    -- it never turns Wi-Fi on by itself, so there is nothing to nag about.
+    -- it doesn't turn Wi-Fi on by itself, so there is nothing to nag about.
     auto_sync = false,
+    -- Turn Wi-Fi on when the open book's place has to be sent.
+    wifi_to_send = false,
     pages_before_update = nil,
     sync_forward = SYNC_STRATEGY.PROMPT,
     sync_backward = SYNC_STRATEGY.DISABLE,
@@ -119,8 +125,8 @@ function CWNGSync:init()
         self.periodic_push_scheduled = false
         self.page_update_counter = 0
         -- Position only; highlights go when the book is closed or the device
-        -- sleeps. Queued when offline, never a reason to turn Wi-Fi on.
-        self:queueOpenBook(false)
+        -- sleeps. Queued when offline, unless the reader lets this turn Wi-Fi on.
+        self:sendOpenBookWhileReading()
     end
 
     local migrated_settings = Migration.migrateSettings(G_reader_settings)
@@ -293,10 +299,19 @@ local function validateUser(user, pass)
     end
 end
 
+-- Titles start with "CWNG: " so the actions stay together in KOReader's lists,
+-- which mix every plugin's. The names are kept in people's gestures: don't
+-- rename them.
 function CWNGSync:onDispatcherRegisterActions()
-    Dispatcher:registerAction("cwngsync_sync_now", { category="none", event="CWNGSyncSyncNow", title=_("Sync with CWNG now"), general=true,})
-    Dispatcher:registerAction("cwngsync_push_progress", { category="none", event="CWNGSyncPushProgress", title=_("Push progress from this device"), reader=true,})
-    Dispatcher:registerAction("cwngsync_pull_progress", { category="none", event="CWNGSyncPullProgress", title=_("Pull progress from other devices"), reader=true, separator=true,})
+    local function register(name, event, title, where)
+        where.category, where.event, where.title = "none", event, "CWNG: " .. title
+        Dispatcher:registerAction(name, where)
+    end
+    register("cwngsync_show_library", "CWNGSyncShowLibrary", _("Show my library"), { general = true })
+    register("cwngsync_sync_now", "CWNGSyncSyncNow", _("Sync now"), { general = true })
+    register("cwngsync_push_progress", "CWNGSyncPushProgress", _("Push progress from this device"), { reader = true })
+    register("cwngsync_pull_progress", "CWNGSyncPullProgress", _("Pull progress from other devices"),
+        { reader = true, separator = true })
 end
 
 function CWNGSync:onReaderReady()
@@ -307,11 +322,13 @@ function CWNGSync:onReaderReady()
     -- A cloud book opened some way the open hook did not see.
     if self:rescueOpenedPlaceholder() then return end
     self:markOpened(self:getCurrentDocumentFile())
+    if not self:isConfigured() then return end
+    self:askForPlace()
     -- Only when already online: opening a book never asks for Wi-Fi.
-    if self.settings.auto_sync and self:isConfigured() and NetworkMgr:isConnected() then
+    if self.settings.auto_sync and NetworkMgr:isConnected() then
         UIManager:nextTick(function()
             self:flushPending(function()
-                self:getProgress(false, false)
+                self:pullAfterPush()
                 if self.settings.sync_annotations then self:syncAnnotations(false) end
                 -- Check for books sent from the website while reading.
                 self:syncDeviceCapabilities(false, false)
@@ -321,9 +338,58 @@ function CWNGSync:onReaderReady()
     end
 end
 
+-- From a gesture or another plugin's button, with a book open or not. An open
+-- book is closed the way KOReader's own home action does it, which starts a
+-- new file browser with its own copy of this plugin.
+function CWNGSync:onCWNGSyncShowLibrary()
+    if not self:libraryEnabled() then
+        UIManager:show(InfoMessage:new{
+            text = _("Your CWNG library is not shown on this device. Connect it, or turn the library on, in the CWNG menu."),
+        })
+        return true
+    end
+    if not self:hasActiveDocument() then
+        self:showLibrary()
+        return true
+    end
+    self.ui:onHome()
+    local FileManager = require("apps/filemanager/filemanager")
+    local plugin = FileManager.instance and FileManager.instance[CWNGSync.name]
+    if plugin then plugin:showLibrary() end
+    return true
+end
+
 function CWNGSync:onCWNGSyncSyncNow()
     self:syncEverythingNow()
     return true
+end
+
+function CWNGSync:chooseBooksFolder(touchmenu_instance)
+    local library_folder = self:getLibraryRoot()
+    local function moveTo(folder)
+        local started, reason = self:setBooksFolder(folder, function(moved, left)
+            if touchmenu_instance then touchmenu_instance:updateItems() end
+            local text = T(_("Books you download are now kept in this folder:\n\n%1"), folder)
+            if moved > 0 then
+                text = text .. "\n\n" .. T(_("Books moved there: %1"), moved)
+            end
+            if left > 0 then
+                text = text .. "\n\n" .. T(_("Books that could not be moved: %1. They stay where they were and can still be read."), left)
+            end
+            UIManager:show(InfoMessage:new{ text = text })
+        end)
+        if not started then
+            UIManager:show(InfoMessage:new{ text = T(_("The folder was not changed: %1."), reason) })
+        end
+    end
+    require("apps/filemanager/filemanagerutil").showChooseDialog(_("Folder for downloaded books:"), function(folder)
+        if folder == self:getBooksFolder() then return end
+        UIManager:show(ConfirmBox:new{
+            text = T(_("Keep downloaded books in this folder?\n\n%1\n\nBooks already on this device move there, together with your highlights and your place in them."), folder),
+            ok_text = _("Move"),
+            ok_callback = function() moveTo(folder) end,
+        })
+    end, self:getBooksFolder(), library_folder)
 end
 
 local function hostOf(server)
@@ -390,8 +456,21 @@ function CWNGSync:addToMainMenu(menu_items)
                 end,
             },
             {
+                text_func = function()
+                    local folder = self:libraryEnabled() and self:getBooksFolder()
+                    if folder and folder ~= self:getLibraryRoot() then
+                        return T(_("Folder for downloaded books: %1"), folder:match("[^/]+$") or folder)
+                    end
+                    return _("Folder for downloaded books")
+                end,
+                help_text = _([[Where the books you download, and those sent from the website, are kept. Normally they share a folder with the covers of books you have not downloaded. With a folder of your own choice, only real books are in it, each with the folder KOReader keeps your highlights in, so a sync tool or another app can use them. On a Kobo, books in an ordinary folder also appear on the Kobo's own home screen.]]),
+                enabled_func = function() return self:libraryEnabled() and not self:hasActiveDocument() end,
+                keep_menu_open = true,
+                callback = function(touchmenu_instance) self:chooseBooksFolder(touchmenu_instance) end,
+            },
+            {
                 text = _("Sync reading automatically"),
-                help_text = _([[Your position, read status and highlights are sent when you close a book or the device sleeps, and brought in whenever the device is online. Wi-Fi is never turned on for this; anything waiting goes the next time it is.]]),
+                help_text = _([[Your position, read status and highlights are sent when you close a book or the device sleeps, and brought in whenever the device is online. Wi-Fi is not turned on for this unless you allow it below; anything waiting goes the next time it is on.]]),
                 checked_func = function() return self.settings.auto_sync end,
                 callback = function()
                     self.settings.auto_sync = not self.settings.auto_sync
@@ -402,13 +481,20 @@ function CWNGSync:addToMainMenu(menu_items)
                     if self.settings.auto_sync then
                         -- Since we will update the progress when closing the document,
                         -- pull the current progress now so as not to silently overwrite it.
-                        if NetworkMgr:isConnected() then self:getProgress(false, false) end
+                        if NetworkMgr:isConnected() then self:pullAfterPush() end
                     else
                         -- Since we won't update the progress when closing the document,
                         -- send the current progress now so as not to lose it.
                         self:queueOpenBook(true)
                     end
                 end,
+            },
+            {
+                text = _("Turn on Wi-Fi to send my place"),
+                help_text = _([[For devices that switch Wi-Fi off while you read, such as PocketBook. Wi-Fi is turned on when you close a book or turn the device off with a book open, and after the number of pages set under Advanced, so your place is there when you pick up another device. It uses more battery. Away from your network, closing a book can wait up to 30 seconds (tap to skip); after that Wi-Fi is left alone for ten minutes.]]),
+                enabled_func = function() return self.settings.auto_sync and self:canTurnOnWifi() end,
+                checked_func = function() return self.settings.wifi_to_send == true end,
+                callback = function() self.settings.wifi_to_send = not self.settings.wifi_to_send end,
             },
             {
                 text = _("Include highlights and notes"),
@@ -743,6 +829,7 @@ end
 -- on_credentials(username, password), when given, receives the typed sign-in
 -- instead of the plain login (setup uses it to connect the whole device).
 function CWNGSync:login(menu, on_credentials)
+    Reach.tryNow()
     if NetworkMgr:willRerunWhenOnline(function() self:login(menu, on_credentials) end) then
         return
     end
@@ -804,6 +891,7 @@ function CWNGSync:login(menu, on_credentials)
 end
 
 function CWNGSync:doLogin(username, password, menu)
+    Reach.tryNow()
     if not ensureServerConfigured(self.settings.server) then
         return
     end
@@ -1179,8 +1267,18 @@ function CWNGSync:getInventoryBooks()
     local document_registry_ok, DocumentRegistry = pcall(require, "document/documentregistry")
     local paths = {}
     local seen = {}
+    -- A folder the reader chose for downloaded books can hold books of their
+    -- own. Those have nothing to do with the library and are not reported.
+    local only_ours = self:libraryEnabled() and root_path ~= self:getLibraryRoot()
+    -- Nor are books another account left there, until a sync sets them aside.
+    local left = only_ours and self:leftBooksIn(root_path)
+    if left and left.owner then return {}, root_path end
     util.findFiles(root_path, function(path)
         if seen[path] then
+            return
+        end
+        local name = path:match("[^/]+$")
+        if only_ours and (not Library.isOurName(name) or (left and left.names[name])) then
             return
         end
         -- A cover waiting to be downloaded is not a book on this device.
@@ -1194,7 +1292,7 @@ function CWNGSync:getInventoryBooks()
                 paths[#paths + 1] = path
             end
         end
-    end, true)
+    end, not only_ours)
     return paths, root_path
 end
 
@@ -1221,6 +1319,7 @@ function CWNGSync:buildInventory(paths, root_path)
 end
 
 function CWNGSync:reportInventory(interactive, ensure_networking, on_complete)
+    if interactive then Reach.tryNow() end
     if not self.settings.password then
         if interactive then
             UIManager:show(InfoMessage:new{ text = _("Please login before reporting this device's library.") })
@@ -1288,6 +1387,9 @@ function CWNGSync:getDeliveryRootPath()
     -- With the library on, sent books land in it: that is where the reader
     -- looks, and a sent book replaces its own cover there.
     if self:libraryEnabled() then
+        if not self:booksFolderAway() and usableRoot(self:getBooksFolder()) then
+            return self:getBooksFolder()
+        end
         local root = self:getLibraryRoot()
         if root and not util.directoryExists(root) then util.makePath(root) end
         if usableRoot(root) then return root end
@@ -1308,6 +1410,7 @@ function CWNGSync:getStorageSpace(root_path)
 end
 
 function CWNGSync:syncDeviceCapabilities(interactive, ensure_networking)
+    if interactive then Reach.tryNow() end
     if not self.settings.username or not self.settings.password
             or not ensureServerConfigured(self.settings.server) then
         return
@@ -1449,9 +1552,11 @@ function CWNGSync:clearDeliveryReceipt(delivery_id)
 end
 
 
+-- `skipped` lists the queued books this run could not install. The server leaves
+-- them out of later offers, so one bad book doesn't hold back the rest.
 function CWNGSync:collectDeliveries(
         interactive, ensure_networking, remaining, collected, inventory_ready,
-        collection_token)
+        collection_token, skipped)
     local collection_owned
     if collection_token ~= nil then
         -- Only a continuation holding the live run's opaque token may recurse.
@@ -1477,8 +1582,11 @@ function CWNGSync:collectDeliveries(
         end
     end
 
-    remaining = remaining or 20
+    -- Each download holds the screen for a moment, so stay short while a book is
+    -- open. Otherwise go on until the queue is empty.
+    remaining = remaining or (self.ui and self.ui.document and 20 or 5000)
     collected = collected or 0
+    skipped = skipped or {}
     if not self.settings.username or not self.settings.password then
         if interactive then promptLogin() end
         releaseCollection()
@@ -1491,7 +1599,7 @@ function CWNGSync:collectDeliveries(
     if ensure_networking and NetworkMgr:willRerunWhenOnline(function()
             self:collectDeliveries(
                 interactive, ensure_networking, remaining, collected,
-                inventory_ready, collection_token)
+                inventory_ready, collection_token, skipped)
         end) then
         return
     end
@@ -1506,7 +1614,7 @@ function CWNGSync:collectDeliveries(
                 return
             end
             self:collectDeliveries(
-                interactive, false, remaining, collected, true, collection_token)
+                interactive, false, remaining, collected, true, collection_token, skipped)
         end)
         return
     end
@@ -1553,14 +1661,29 @@ function CWNGSync:collectDeliveries(
                 releaseCollection()
                 return
             end
+
+            -- Not nextTick: as with deletions, each claim and download blocks,
+            -- and a chain of tasks due at once holds the screen until the last
+            -- book (#2329).
+            local function continueWith(now_collected)
+                UIManager:scheduleIn(0.5, function()
+                    self:collectDeliveries(
+                        interactive, false, remaining - 1, now_collected,
+                        true, collection_token, skipped)
+                end)
+            end
+
             local delivery = body.delivery
             if type(delivery) ~= "table" then
                 if collected > 0 then
                     self:reportInventory(false, false)
-                elseif interactive then
+                end
+                if interactive and (collected > 0 or #skipped == 0) then
                     UIManager:show(InfoMessage:new{
-                        text = _("No books are queued for this device."),
-                        timeout = 3,
+                        text = collected > 0
+                            and T(_("Collected %1 queued books."), collected)
+                            or _("No books are queued for this device."),
+                        timeout = 4,
                     })
                 end
                 releaseCollection()
@@ -1595,21 +1718,6 @@ function CWNGSync:collectDeliveries(
             })
             if not installed then
                 logger.warn("CWNGSync: queued book was not installed", install_error)
-                if install_error == "insufficient storage" then
-                    local current_free, current_total = self:getStorageSpace(root_path)
-                    current_free = current_free or tonumber(refusal_space) or 0
-                    current_total = current_total or math.max(total_space, current_free)
-                    client:refuse_delivery(
-                        self.settings.username, self.settings.password, Device.model,
-                        self.device_id, delivery.id, delivery.claim_token,
-                        "insufficient_storage", current_free, current_total,
-                        function(refused, _refusal_body, refusal_reason)
-                            if not refused then
-                                logger.warn("CWNGSync: delivery refusal report failed",
-                                    refusal_reason or "unknown error")
-                            end
-                        end)
-                end
                 if interactive then
                     UIManager:show(InfoMessage:new{
                         text = T(_("Queued book could not be installed: %1"),
@@ -1617,12 +1725,40 @@ function CWNGSync:collectDeliveries(
                         timeout = 6,
                     })
                 end
-                releaseCollection()
+                table.insert(skipped, delivery.id)
+                local function tryNext()
+                    -- This many failures is a problem with the device or the
+                    -- connection, not with one book.
+                    if remaining > 1 and #skipped < 10 then
+                        continueWith(collected)
+                    else
+                        releaseCollection()
+                    end
+                end
+                if install_error ~= "insufficient storage" then
+                    tryNext()
+                    return
+                end
+                local current_free, current_total = self:getStorageSpace(root_path)
+                current_free = current_free or tonumber(refusal_space) or 0
+                current_total = current_total or math.max(total_space, current_free)
+                client:refuse_delivery(
+                    self.settings.username, self.settings.password, Device.model,
+                    self.device_id, delivery.id, delivery.claim_token,
+                    "insufficient_storage", current_free, current_total,
+                    function(refused, _refusal_body, refusal_reason)
+                        if not refused then
+                            logger.warn("CWNGSync: delivery refusal report failed",
+                                refusal_reason or "unknown error")
+                        end
+                        tryNext()
+                    end)
                 return
             end
 
             local noted, note_error = pcall(self.noteDelivered, self, installed)
             if not noted then logger.warn("CWNGSync: could not note the sent book", note_error) end
+            self:startCopyAtSavedPlace(installed.path)
             self:refreshLibraryViews({ installed.path })
             Home.bookArrived(installed.path)
             client:complete_delivery(
@@ -1653,14 +1789,14 @@ function CWNGSync:collectDeliveries(
                     self:clearDeliveryReceipt(delivery.id)
                     logger.info("CWNGSync: queued book installed", installed.lpath)
                     if remaining > 1 then
-                        -- Not nextTick: as with deletions, each claim and
-                        -- download blocks, and a chain of tasks due at once
-                        -- holds the screen until the last book (#2329).
-                        UIManager:scheduleIn(0.5, function()
-                            self:collectDeliveries(
-                                interactive, false, remaining - 1, collected + 1,
-                                true, collection_token)
-                        end)
+                        -- A whole library takes minutes.
+                        if interactive and (collected + 1) % 10 == 0 then
+                            UIManager:show(InfoMessage:new{
+                                text = T(_("Collected %1 queued books so far."), collected + 1),
+                                timeout = 2,
+                            })
+                        end
+                        continueWith(collected + 1)
                     else
                         if interactive then
                             UIManager:show(InfoMessage:new{
@@ -1671,7 +1807,8 @@ function CWNGSync:collectDeliveries(
                         releaseCollection()
                     end
                 end)
-        end)
+        end,
+        skipped)
 end
 
 function CWNGSync:refreshLibraryViews(changed_files)
@@ -1715,12 +1852,14 @@ function CWNGSync:refreshLibraryViews(changed_files)
     end
 end
 
--- Where a closed book's sidecar says it was, or nil when it has none. Bulk
--- pull treats every book as unattended: a same-device position is restored
--- only onto a book with no position of its own (#2380).
-function CWNGSync:readLocalPercentFinished(file_path)
+-- Whether a book that is not open was read in this copy. A cloud book's cover
+-- has the percentage from the website, but no place to open at. Bulk pull
+-- restores a same-device position only onto a book that wasn't (#2380).
+function CWNGSync:wasReadHere(file_path)
     local DocSettings = require("docsettings")
-    return DocSettings:open(file_path):readSetting("percent_finished")
+    local doc_settings = DocSettings:open(file_path)
+    return doc_settings:readSetting("last_xpointer") ~= nil
+        or (tonumber(doc_settings:readSetting("last_page")) or 0) > 1
 end
 
 function CWNGSync:applyProgressToBook(file_path, progress, percentage)
@@ -1810,6 +1949,7 @@ function CWNGSync:applyProgressToBook(file_path, progress, percentage)
 end
 
 function CWNGSync:pullLibraryProgress(ensure_networking)
+    Reach.tryNow()
     if not self.settings.username or not self.settings.password then
         promptLogin()
         return
@@ -1926,7 +2066,7 @@ function CWNGSync:pullLibraryProgress(ensure_networking)
                 -- The sidecar is only read for this device's own pushes.
                 if SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id)
                         and SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, false,
-                            self:readLocalPercentFinished(file_path)) then
+                            self:wasReadHere(file_path)) then
                     logger.dbg("CWNGSync: [Bulk Pull] skipping same-device progress for", file_path)
                     pullNextBook()
                     return
@@ -1989,6 +2129,7 @@ function CWNGSync:syncToProgress(position)
 end
 
 function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
+    if interactive then Reach.tryNow() end
     if not self.settings.username or not self.settings.password then
         if interactive then
             promptLogin()
@@ -2100,6 +2241,7 @@ function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
 end
 
 function CWNGSync:getProgress(ensure_networking, interactive)
+    if interactive then Reach.tryNow() end
     if not self.settings.username or not self.settings.password then
         if interactive then
             promptLogin()
@@ -2154,6 +2296,9 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         end
         return
     end
+    -- Set before asking: a request that fails clears it, so the next try is
+    -- not mistaken for a repeat.
+    self.pull_timestamp = now
     local ok, err = pcall(client.get_progress,
         client,
         self.settings.username,
@@ -2162,6 +2307,12 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         Device.model,
         self.device_id,
         function(ok, body)
+            local read_on = false
+            if ok and body then
+                read_on = self:placeAnswered()
+            else
+                self.pull_timestamp = 0
+            end
             logger.dbg("CWNGSync: [Pull] progress for", current_file)
             logger.dbg("CWNGSync: ok:", ok, "body:", body)
 
@@ -2218,7 +2369,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
 
             local progress = self:getLastProgress()
             local percentage = self:getLastPercent()
-            if SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, interactive, percentage) then
+            local has_own_place = self:openBookHasOwnPlace()
+            if SyncLogic.shouldIgnoreOwnRemoteProgress(body, Device.model, self.device_id, interactive, has_own_place) then
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "latest progress already belongs to this device")
                 return
             end
@@ -2227,7 +2379,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
             logger.dbg("CWNGSync: Current progress:", percentage * 100, "% =>", progress)
 
             if percentage == body.percentage
-            or body.progress == progress then
+            or body.progress == progress
+            or (not interactive and self:startedAt(current_file, body.progress)) then
                 logger.dbg("CWNGSync: [Pull] end for", current_file, "progress already synchronized")
                 if interactive then
                     UIManager:show(InfoMessage:new{
@@ -2244,7 +2397,7 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                 -- own: usually the reader has moved on since, so ask rather
                 -- than jump back (#2380). With no local position it applies
                 -- straight away, like any other device's.
-                if percentage > 0 and SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id) then
+                if has_own_place and SyncLogic.isRemoteProgressFromThisDevice(body, Device.model, self.device_id) then
                     UIManager:show(ConfirmBox:new{
                         text = T(_("The latest position on the server, %1%, was saved from this device. Go to it?"),
                                  Math.round(body.percentage * 100)),
@@ -2281,11 +2434,11 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                 self_older = false
             end
             if self_older then
-                if self.settings.sync_forward == SYNC_STRATEGY.SILENT then
+                if self.settings.sync_forward == SYNC_STRATEGY.SILENT and not read_on then
                     self:syncToProgress(remote)
                     showSyncedMessage()
                     logger.dbg("CWNGSync: [Pull] end for", current_file, "auto-applied newer remote progress")
-                elseif self.settings.sync_forward == SYNC_STRATEGY.PROMPT then
+                elseif self.settings.sync_forward ~= SYNC_STRATEGY.DISABLE then
                     logger.dbg("CWNGSync: [Pull] awaiting prompt to apply newer remote progress for", current_file)
                     UIManager:show(ConfirmBox:new{
                         text = T(_("Sync to latest location %1% from device '%2'?"),
@@ -2318,16 +2471,15 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         if interactive then showSyncError() end
         if err then logger.dbg("err:", err) end
         logger.dbg("CWNGSync: [Pull] request setup failed for", current_file, err)
+        self.pull_timestamp = 0
     end
-
-    self.pull_timestamp = now
 end
 
 function CWNGSync:_onCloseDocument()
     logger.dbg("CWNGSync: onCloseDocument")
     -- The book is still open while this event runs: capture everything now.
     -- Delivery happens now if online, else on the next connection.
-    self:queueOpenBook(true)
+    self:sendOpenBookOnClose()
 end
 
 function CWNGSync:schedulePeriodicPush()
@@ -2342,9 +2494,11 @@ function CWNGSync:_onPageUpdate(page)
         return
     end
 
+    self:observeMove()
     if self.last_page ~= page then
         self.last_page = page
         self.last_page_turn_timestamp = os.time()
+        if not self.settings.auto_sync then return end
         self.page_update_counter = self.page_update_counter + 1
         -- If we've already scheduled a push, regardless of the counter's state, delay it until we're *actually* idle
         if self.periodic_push_scheduled or self.settings.pages_before_update and self.page_update_counter >= self.settings.pages_before_update then
@@ -2353,10 +2507,16 @@ function CWNGSync:_onPageUpdate(page)
     end
 end
 
+-- Scroll mode moves without turning a page.
+function CWNGSync:_onPosUpdate()
+    self:observeMove()
+end
+
 function CWNGSync:_onResume()
     logger.dbg("CWNGSync: onResume")
     -- The device rejoins Wi-Fi by itself after waking; catch it when it does.
     self:onlineSoon()
+    self:askForPlace()
 end
 
 function CWNGSync:_onSuspend()
@@ -2367,6 +2527,7 @@ end
 
 function CWNGSync:_onNetworkConnected()
     logger.dbg("CWNGSync: onNetworkConnected")
+    Reach.tryNow()
     if self.online_event_task then UIManager:unschedule(self.online_event_task) end
     self.online_event_task = function()
         self.online_event_task = nil
@@ -2388,6 +2549,7 @@ end
 -- A push the reader asked for goes through the same queue as automatic ones,
 -- so an older queued position can never follow it to the server.
 function CWNGSync:pushNow()
+    Reach.tryNow()
     if not self.settings.username or not self.settings.password then
         promptLogin()
         return
@@ -2397,10 +2559,12 @@ function CWNGSync:pushNow()
         return
     end
     NetworkMgr:runWhenConnected(function()
-        self:queueOpenBook(false, function(ok)
+        self:queueOpenBook(false, function(ok, reason)
             if ok then
                 UIManager:show(InfoMessage:new{
-                    text = _("Progress has been pushed."),
+                    text = reason == "newer position"
+                        and _("Your place was not pushed: another device has just sent a newer one.")
+                        or _("Progress has been pushed."),
                     timeout = 3,
                 })
             else
@@ -2423,7 +2587,8 @@ function CWNGSync:registerEvents()
     local auto = configured and self.settings.auto_sync
     local online = configured and (auto or self:libraryEnabled())
     self.onCloseDocument = auto and self._onCloseDocument or nil
-    self.onPageUpdate = auto and self._onPageUpdate or nil
+    self.onPageUpdate = configured and self._onPageUpdate or nil
+    self.onPosUpdate = configured and self._onPosUpdate or nil
     self.onSuspend = online and self._onSuspend or nil
     self.onNetworkDisconnecting = online and self._onNetworkDisconnecting or nil
     self.onResume = online and self._onResume or nil
@@ -2505,6 +2670,7 @@ function CWNGSync:addToAnnotationWatermark(ids)
 end
 
 function CWNGSync:syncAnnotations(interactive)
+    if interactive then Reach.tryNow() end
     if not self.settings.sync_annotations then
         if interactive then
             UIManager:show(InfoMessage:new{ text = _("Highlight sync is off."), timeout = 2 })
@@ -2669,6 +2835,10 @@ function CWNGSync:onCloseWidget()
     if self.online_event_task then
         UIManager:unschedule(self.online_event_task)
         self.online_event_task = nil
+    end
+    if self.place_retry_task then
+        UIManager:unschedule(self.place_retry_task)
+        self.place_retry_task = nil
     end
 end
 

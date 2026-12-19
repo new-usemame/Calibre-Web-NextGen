@@ -5,7 +5,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
+import filecmp
 import os
+from contextlib import contextmanager
+from types import SimpleNamespace
 import random
 import io
 import mimetypes
@@ -26,7 +29,7 @@ from uuid import uuid4
 
 from PIL import Image as PILImage
 
-from flask import send_from_directory, make_response, abort, url_for, Response, after_this_request, has_request_context
+from flask import send_from_directory, make_response, abort, url_for, Response, after_this_request, has_request_context, request
 from flask_babel import gettext as _
 from flask_babel import lazy_gettext as N_
 from flask_babel import get_locale
@@ -60,7 +63,7 @@ from .constants import (STATIC_DIR as _STATIC_DIR, CACHE_TYPE_THUMBNAILS, THUMBN
                         SUPPORTED_CALIBRE_BINARIES, EXTENSIONS_CONVERT_TO)
 from .subproc_wrapper import process_wait
 from .services.file_move import copy_with_metadata_fallback, move_path
-from .services import parallel
+from .services import parallel, small_screen_epub
 from .services.cover_url_validator import cover_fetch_headers
 from .services.conversion_capabilities import get_conversion_capabilities
 from .services.opds_filename import render_filename as render_opds_filename
@@ -441,6 +444,18 @@ def get_convert_options(book):
     return valid_source_formats, allowed_conversion_formats
 
 
+def _unfinished_conversion(book_id, old_book_format, new_book_format):
+    for item in WorkerThread.get_instance().tasks:
+        task = item.task
+        if (isinstance(task, TaskConvert) and task.book_id == book_id
+                and not task.ereader_mail
+                and task.settings.get('old_book_format') == old_book_format
+                and task.settings.get('new_book_format') == new_book_format
+                and not task.done_event.is_set() and not task.dead):
+            return task
+    return None
+
+
 # Convert existing book entry to new format
 def convert_book_format(book_id, calibre_path, old_book_format, new_book_format, user_id,
                         ereader_mail=None, subject=None, blocking=False, timeout=120,
@@ -479,11 +494,17 @@ def convert_book_format(book_id, calibre_path, old_book_format, new_book_format,
            link)
     settings['old_book_format'] = old_book_format
     settings['new_book_format'] = new_book_format
-    task = TaskConvert(
-        file_path, book.id, txt, settings, ereader_mail,
-        user=user_id, cover_user_id=cover_user_id,
-    )
-    WorkerThread.add(user_id, task)
+    task = None
+    if blocking and not ereader_mail:
+        # Another request may already be waiting for this file; a second job
+        # would only write the same file again after the first one.
+        task = _unfinished_conversion(book.id, old_book_format, new_book_format)
+    if task is None:
+        task = TaskConvert(
+            file_path, book.id, txt, settings, ereader_mail,
+            user=user_id, cover_user_id=cover_user_id,
+        )
+        WorkerThread.add(user_id, task)
     if queued_tasks is not None:
         # The caller watches this task in the task list (#1110).
         queued_tasks.append(task)
@@ -499,6 +520,26 @@ def convert_book_format(book_id, calibre_path, old_book_format, new_book_format,
         if task.stat != STAT_FINISH_SUCCESS:
             return task.error or _("Conversion failed for book id: %(book)d", book=book_id)
     return None
+
+
+def make_kepub_on_demand(book_id, timeout):
+    """Make the library KEPUB from the EPUB now. False when there is none by ``timeout``."""
+    if not (config.config_kepubifypath and config.config_kobo_prefer_kepub):
+        return False
+    # The worker is single-threaded, so an on-demand conversion cannot start
+    # until the composite startup backfill has finished. Waiting would only
+    # time out and enqueue a duplicate conversion behind it.
+    from .tasks.kepub_backfill import is_kepub_backfill_pending
+    if is_kepub_backfill_pending():
+        log.info("KEPUB backfill is in flight for book %d; using EPUB for now", book_id)
+        return False
+    log.info("KEPUB not found for book %d; converting on demand", book_id)
+    err = convert_book_format(book_id, config.get_book_path(), 'EPUB', 'KEPUB', None,
+                              blocking=True, timeout=timeout)
+    if err:
+        log.error("On-demand KEPUB conversion failed for book %d: %s", book_id, err)
+        return False
+    return True
 
 
 # Texts are not lazy translated as they are supposed to get send out as is
@@ -734,6 +775,8 @@ def get_valid_filename(value, replace_whitespace=True, chars=128):
         value = re.sub(r'[*+:\\"/<>?]+', '_', value, flags=re.U)
         value = re.sub(r'[|]+', ',', value, flags=re.U)
     value = strip_whitespaces(value.encode('utf-8')[:chars].decode('utf-8', errors='ignore'))
+    if value[-1:] == '.':
+        value = value[:-1] + '_'
     if not value:
         raise ValueError("Filename cannot be empty")
     return value
@@ -756,6 +799,12 @@ def split_authors(values):
 
 
 def get_sorted_author(value):
+    if getattr(config, 'config_author_sort_as_written', False) is True:
+        return value
+    return invert_author_name(value)
+
+
+def invert_author_name(value):
     value2 = None
     try:
         if ',' not in value:
@@ -923,7 +972,7 @@ def book_ids_with_read_status(user_id, *statuses):
         ).all()]
 
 
-def read_statuses_for_books(book_read_statuses, read_column_configured, user):
+def read_statuses_for_books(book_read_statuses, read_column_configured, user, *, session=None):
     """Resolve a batch of legacy read carriers to the exact per-user status.
 
     In custom-column mode DNF/on-hold rows are personal overlays on the
@@ -942,10 +991,11 @@ def read_statuses_for_books(book_read_statuses, read_column_configured, user):
     except (AttributeError, RuntimeError):
         authenticated = False
     if read_column_configured and authenticated:
+        session = ub.session if session is None else session
         ids = sorted(carriers)
         for start in range(0, len(ids), SQLITE_IN_CHUNK_SIZE):
             chunk = ids[start:start + SQLITE_IN_CHUNK_SIZE]
-            rows = ub.session.query(ub.ReadBook.book_id, ub.ReadBook.read_status).filter(
+            rows = session.query(ub.ReadBook.book_id, ub.ReadBook.read_status).filter(
                 ub.ReadBook.user_id == int(user.id),
                 ub.ReadBook.book_id.in_(chunk),
                 ub.ReadBook.read_status.in_((
@@ -1532,7 +1582,7 @@ def delete_book_file(book, calibrepath, book_format=None):
                 authorpath = os.path.join(calibrepath, os.path.split(book.path)[0])
                 if not os.listdir(authorpath):
                     try:
-                        shutil.rmtree(authorpath)
+                        os.rmdir(authorpath)
                     except (IOError, OSError) as ex:
                         log.error("Deleting authorpath for book %s failed: %s", book.id, ex)
                 return True, None
@@ -1550,6 +1600,25 @@ def _same_filesystem_entry(first, second):
         return os.path.samefile(first, second)
     except OSError:
         return False
+
+
+def _keep_file_in_the_way(path):
+    """Rename a different file that a move is about to overwrite.
+
+    A folder left by an interrupted move can hold another version of the book.
+    It stays beside the book instead of being replaced by it.
+    """
+    stem, extension = os.path.splitext(path)
+    kept, number = f"{stem} (kept){extension}", 2
+    while os.path.exists(kept):
+        kept, number = f"{stem} (kept {number}){extension}", number + 1
+    os.rename(path, kept)
+    log.warning("%s was in the way of a move; kept it as %s", path, kept)
+
+
+def _is_another_file(existing, incoming):
+    return (os.path.isfile(existing) and not _same_filesystem_entry(existing, incoming)
+            and not filecmp.cmp(existing, incoming, shallow=False))
 
 
 def rename_all_files_on_change(one_book, new_path, old_path, all_new_name, gdrive=False):
@@ -1583,11 +1652,15 @@ def rename_all_files_on_change(one_book, new_path, old_path, all_new_name, gdriv
             # delete the only copy of the book (#2559).
             same_entry = _same_filesystem_entry(old_file, new_file)
             if os.path.exists(new_file) and not same_entry:
-                log.warning("Destination file already exists, will overwrite: %s", new_file)
                 try:
-                    os.remove(new_file)
+                    if _is_another_file(new_file, old_file):
+                        _keep_file_in_the_way(new_file)
+                    else:
+                        os.remove(new_file)
                 except OSError as ex:
-                    log.error("Could not remove existing destination file %s: %s", new_file, ex)
+                    # Keep both files and the name the catalog has.
+                    log.error("Could not clear the way for %s: %s", new_file, ex)
+                    continue
             
             # Attempt to rename the file
             try:
@@ -1616,41 +1689,20 @@ def rename_all_files_on_change(one_book, new_path, old_path, all_new_name, gdriv
             if g_file:
                 gd.moveGdriveFileRemote(g_file, all_new_name + '.' + file_format.format.lower())
                 gd.updateDatabaseOnEdit(g_file['id'], all_new_name + '.' + file_format.format.lower())
+            elif gd.getFileFromEbooksFolder(new_path, all_new_name + '.' + file_format.format.lower()):
+                log.info("File already renamed on gdrive: %s", all_new_name)
             else:
+                # Nothing was renamed, so the catalog keeps the name the file has.
                 log.error(
                     "File %s not found on gdrive path %s",
                     file_format.name + '.' + file_format.format.lower(),
                     old_path,
                 )
+                continue
 
         # change name in Database
         file_format.name = all_new_name
 
-
-def rename_author_path(first_author, old_author_dir, renamed_author, calibre_path="", gdrive=False):
-    # Create new_author_dir from parameter or from database
-    # Create new title_dir from database and add id
-    new_authordir = get_valid_filename(first_author, chars=96)
-    new_author_rename_dir = get_valid_filename(renamed_author, chars=96)
-    if gdrive:
-        g_file = gd.getFileFromEbooksFolder(None, old_author_dir)
-        if g_file:
-            gd.moveGdriveFolderRemote(g_file, new_author_rename_dir)
-    else:
-        if os.path.isdir(os.path.join(calibre_path, old_author_dir)):
-            old_author_path = os.path.join(calibre_path, old_author_dir)
-            new_author_path = os.path.join(calibre_path, new_author_rename_dir)
-            try:
-                os.rename(old_author_path, new_author_path)
-            except OSError:
-                try:
-                    shutil.move(old_author_path, new_author_path)
-                except OSError as ex:
-                    log.error("Rename author from: %s to %s: %s", old_author_path, new_author_path, ex)
-                    log.error_or_exception(ex)
-                    raise Exception(_("Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s",
-                             src=old_author_path, dest=new_author_path, error=str(ex)))
-    return new_authordir
 
 # Moves files in file storage during author/title rename, or from temp dir to file storage
 def update_dir_structure_file(book_id, calibre_path, original_filepath, new_author, db_filename):
@@ -1679,14 +1731,13 @@ def update_dir_structure_file(book_id, calibre_path, original_filepath, new_auth
                                      db_filename,
                                      original_filepath,
                                      path)
+        if error:
+            return error
         new_path = os.path.join(calibre_path, new_author_dir, new_title_dir).replace('\\', '/')
         all_new_name = get_valid_filename(local_book.title, chars=42) + ' - ' \
                        + get_valid_filename(new_author, chars=42)
         # Book folder already moved, only files need to be renamed
         rename_all_files_on_change(local_book, new_path, new_path, all_new_name)
-
-        if error:
-            return error
     return False
 
 
@@ -1706,7 +1757,6 @@ def update_dir_structure_gdrive(book_id, first_author):
 
     authordir = book.path.split('/')[0]
     titledir = book.path.split('/')[1]
-    # new_authordir = rename_all_authors(first_author, renamed_author, gdrive=True)
     new_authordir = get_valid_filename(first_author, chars=96)
     new_titledir = get_valid_filename(book.title, chars=96) + " (" + str(book_id) + ")"
 
@@ -1722,7 +1772,7 @@ def update_dir_structure_gdrive(book_id, first_author):
     if authordir != new_authordir:
         g_file = gd.getFileFromEbooksFolder(authordir, new_titledir)
         if g_file:
-            gd.moveGdriveFolderRemote(g_file, new_authordir, single_book=True)
+            new_authordir = gd.moveGdriveFolderRemote(g_file, new_authordir, single_book=True)
             book.path = new_authordir + '/' + book.path.split('/')[1]
             gd.updateDatabaseOnEdit(g_file['id'], book.path)
         else:
@@ -1732,6 +1782,118 @@ def update_dir_structure_gdrive(book_id, first_author):
                        + get_valid_filename(new_authordir, chars=42)
         rename_all_files_on_change(book, book.path, book.path, all_new_name, gdrive=True)  # todo: Move filenames on gdrive
     return False
+
+
+def _move_back(moved):
+    for src_file, dest_file in reversed(moved):
+        try:
+            shutil.move(dest_file, src_file)
+        except OSError as ex:
+            log.error("Could not move %s back to %s: %s", dest_file, src_file, ex)
+
+
+def restore_book_files(calibre_path, book, moved_path, moved_names):
+    """Move a book's files back to the folder and names the catalog holds.
+
+    Called after a move succeeded but saving it failed and was rolled back:
+    the catalog names the old place while the files sit at moved_path under
+    moved_names ({data id: file name}). Nothing is overwritten: a file already
+    at the old place stays and is reported. Returns an error message or False.
+    """
+    if config.config_use_google_drive:
+        return False
+    source = os.path.join(calibre_path, moved_path)
+    target = os.path.join(calibre_path, book.path)
+    problems = []
+    try:
+        if moved_path != book.path and os.path.isdir(source):
+            if not os.path.exists(target):
+                move_path(source, target)
+            elif _same_filesystem_entry(source, target):
+                # Case-only change on a case-insensitive filesystem (#2559).
+                os.rename(source, target)
+            else:
+                # The folder name carries this book's id, so anything already
+                # in it is this book's, left by an earlier interrupted move.
+                for dir_name, __, file_list in os.walk(source):
+                    dest_dir = target + dir_name[len(source):]
+                    os.makedirs(dest_dir, exist_ok=True)
+                    for file in file_list:
+                        dest_file = os.path.join(dest_dir, file)
+                        if os.path.exists(dest_file):
+                            problems.append(dest_file)
+                        else:
+                            shutil.move(os.path.join(dir_name, file), dest_file)
+            for leftover in (source, os.path.dirname(source)):
+                try:
+                    os.rmdir(leftover)
+                except OSError:
+                    pass
+    except OSError as ex:
+        return str(ex)
+    for data in book.data:
+        extension = '.' + data.format.lower()
+        wanted = os.path.join(target, data.name + extension)
+        current = os.path.join(target, moved_names.get(data.id, data.name) + extension)
+        try:
+            if current != wanted and os.path.exists(current):
+                if os.path.exists(wanted) and not _same_filesystem_entry(current, wanted):
+                    problems.append(wanted)
+                    continue
+                os.rename(current, wanted)
+        except OSError as ex:
+            problems.append("{} ({})".format(wanted, ex))
+            continue
+        if not os.path.exists(wanted):
+            problems.append(wanted)
+    if problems:
+        return "files not back in place: " + ", ".join(problems)
+    return False
+
+
+@contextmanager
+def files_follow_rollback(book):
+    """Keep a book's files where the catalog says they are if saving fails.
+
+    Wrap the commit that follows a move of the book's files. If it raises,
+    the session is rolled back, which restores the old folder and file names
+    in the catalog, and the files are moved back to match. The exception is
+    re-raised with ``files_restored`` set to whether that worked.
+    """
+    files = book_files_place(book)
+    try:
+        yield
+    except Exception as ex:
+        ex.files_restored = return_files_to_catalog_place(files)
+        raise
+
+
+def book_files_place(book):
+    """Where a book's files are now, for return_files_to_catalog_place."""
+    return book.id, book.path, {data.id: data.name for data in book.data}
+
+
+def return_files_to_catalog_place(files):
+    """Roll the session back and move a book's files to where the catalog then has them.
+
+    ``files`` is the book_files_place taken after the move. Does nothing when
+    the move was already saved. Returns whether files and catalog agree.
+    """
+    book_id, moved_path, moved_names = files
+    try:
+        calibre_db.session.rollback()
+        restored = calibre_db.get_book(book_id)
+        error = False
+        if restored is not None and (
+                restored.path != moved_path
+                or any(moved_names.get(data.id, data.name) != data.name for data in restored.data)):
+            error = restore_book_files(config.get_book_path(), restored, moved_path, moved_names)
+        if error:
+            log.error("Could not move book %s back after a failed save: %s", book_id, error)
+        return not error
+    except Exception as restore_ex:
+        log.error_or_exception("Could not move book %s back after a failed save: %s", book_id, restore_ex)
+        return False
 
 
 def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, db_filename, original_filepath, path):
@@ -1780,17 +1942,22 @@ def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, 
                 os.rename(path, new_path)
             else:  # path is valid copy only files to new location (merge)
                 log.info("Moving title: %s into existing: %s", path, new_path)
-                # Take all files and subfolder from old path (strange command)
+                # Every file moves or none does: a book split across two folders
+                # can't be read from the one the catalog names.
+                moved = []
                 for dir_name, __, file_list in os.walk(path):
                     for file in file_list:
                         src_file = os.path.join(dir_name, file)
                         dest_dir = new_path + dir_name[len(path):]
                         dest_file = os.path.join(dest_dir, file)
                         
-                        # Create destination directory if it doesn't exist
-                        if not os.path.exists(dest_dir):
-                            os.makedirs(dest_dir)
-                        
+                        try:
+                            os.makedirs(dest_dir, exist_ok=True)
+                            if _is_another_file(dest_file, src_file):
+                                _keep_file_in_the_way(dest_file)
+                        except OSError:
+                            _move_back(moved)
+                            raise
                         try:
                             shutil.move(src_file, dest_file)
                         except OSError as ex:
@@ -1802,13 +1969,14 @@ def move_files_on_change(calibre_path, new_author_dir, new_titledir, localbook, 
                                 os.remove(src_file)
                             except (OSError, IOError) as fallback_ex:
                                 log.error("Copy+delete fallback failed for %s: %s", src_file, fallback_ex)
-                                # Continue with other files even if one fails
-                                continue
+                                _move_back(moved)
+                                raise
+                        moved.append((src_file, dest_file))
             
             # Try to remove old author directory if empty
             if os.path.exists(os.path.split(path)[0]) and not os.listdir(os.path.split(path)[0]):
                 try:
-                    shutil.rmtree(os.path.split(path)[0])
+                    os.rmdir(os.path.split(path)[0])
                 except (IOError, OSError) as ex:
                     log.error("Deleting authorpath for book %s failed: %s", localbook.id, ex)
         
@@ -3350,6 +3518,21 @@ def _stage_kobo_download(source_path, expected_identity, stage):
     return result, _readable_kepub_identity(os.path.join(directory, stem + ".kepub"))
 
 
+def _crosspoint_copy_identity(book, data, personal_override):
+    """Everything that changes the EPUB a CrossPoint reader is sent, or None
+    where the library file is not on this machine to look at."""
+    from .services import user_cover
+    if config.config_use_google_drive:
+        return None
+    try:
+        info = os.stat(os.path.join(config.get_book_path(), book.path, data.name + ".epub"))
+    except OSError:
+        return None
+    return (book.id, info.st_mtime_ns, info.st_size, str(book.last_modified),
+            bool(config.config_binariesdir and config.config_embed_metadata),
+            user_cover.version_token(personal_override) if personal_override is not None else None)
+
+
 def do_download_file(book, book_format, client, data, headers, cover_user_id=None, *,
                      kobo_delivery_identity=None):
     # Fork issue #103 / mirrors janeczku/calibre-web#3274. Validate inputs so a
@@ -3391,7 +3574,14 @@ def do_download_file(book, book_format, client, data, headers, cover_user_id=Non
         except Exception as ex:
             log.warning("Could not resolve personal cover for download: %s", ex)
 
-    if config.config_use_google_drive:
+    small_copy = small_identity = None
+    if client == "crosspoint" and book_format.lower() == "epub":
+        small_identity = _crosspoint_copy_identity(book, data, personal_override)
+        small_copy = small_screen_epub.cached_copy(small_identity) if small_identity else None
+
+    if small_copy is not None:
+        filename, download_name = small_copy
+    elif config.config_use_google_drive:
         # startTime = time.time()
         df = gd.getFileFromEbooksFolder(book.path, data.name + "." + book_format)
         # log.debug('%s', time.time() - startTime)
@@ -3469,7 +3659,7 @@ def do_download_file(book, book_format, client, data, headers, cover_user_id=Non
         else:
             download_name = book_name
 
-    if personal_override is not None and filename and download_name:
+    if personal_override is not None and small_copy is None and filename and download_name:
         source_path = os.path.join(filename, download_name + "." + book_format)
         try:
             from .services import user_cover
@@ -3488,6 +3678,20 @@ def do_download_file(book, book_format, client, data, headers, cover_user_id=Non
                 filename, download_name = personal_copy
         except Exception as ex:
             log.warning("Could not prepare personal-cover download: %s", ex)
+
+    # Without a finished copy, a request for the rest of a file continues a
+    # download that began with the original, so it gets the original's rest.
+    if (small_identity and small_copy is None and filename and download_name
+            and not (has_request_context() and request.headers.get("Range"))):
+        source_path = os.path.join(filename, download_name + "." + book_format)
+        small_copy = small_screen_epub.prepare_copy(source_path, small_identity)
+        if small_copy is not None:
+            if filename == get_temp_dir():
+                try:
+                    os.remove(source_path)
+                except OSError as ex:
+                    log.warning("Could not remove intermediate delivery copy %s: %s", source_path, ex)
+            filename, download_name = small_copy
 
     # Calculate and store the checksum of the file we actually serve, so
     # KOReader progress sync can map this device's file back to the book.
@@ -3746,24 +3950,10 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
             and config.config_kobo_prefer_kepub):
         data1 = calibre_db.get_book_format(book.id, "EPUB")
         if data1:
-            # The worker is single-threaded, so an on-demand conversion cannot
-            # start until the composite startup backfill has finished. Serve
-            # EPUB immediately instead of waiting 25 seconds and enqueuing a
-            # duplicate conversion behind it.
-            from .tasks.kepub_backfill import is_kepub_backfill_pending
-            if is_kepub_backfill_pending():
-                log.info("KEPUB backfill is in flight for book %d; serving EPUB", book.id)
-                book_format = "epub"
+            if make_kepub_on_demand(book.id, timeout=25):
+                data1 = calibre_db.get_book_format(book.id, "KEPUB")
             else:
-                log.info("KEPUB not found for book %d; converting on demand", book.id)
-                err = convert_book_format(
-                    book.id, config.get_book_path(), 'EPUB', 'KEPUB', None,
-                    blocking=True, timeout=25)
-                if not err:
-                    data1 = calibre_db.get_book_format(book.id, "KEPUB")
-                else:
-                    log.error("On-demand KEPUB conversion failed for book %d: %s", book.id, err)
-                    book_format = "epub"
+                book_format = "epub"
     if not data1:
         log.error("Requested format %s for book id %s not found in database", book_format.upper(), book_id)
         abort(404)
@@ -3774,7 +3964,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
         # The device is about to replace its local copy; remember that so the
         # annotation GET that follows is answered from CWNG's own rows.
         try:
-            from flask import g, request
+            from flask import g
             from .services.kobo_post_download_restore import (
                 DOWNLOAD_DEVICE_PARAM, record_download, completed_download_body,
                 tagged_download_device,
@@ -3818,8 +4008,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
         # CWA Stats Logging
         try:
             import json
-            from flask import request
-            
+
             # Detect source of download
             source = request.args.get('from', 'direct')
             referer = request.headers.get('Referer', '')
@@ -3860,7 +4049,7 @@ def get_download_link(book_id, book_format, client, *, allow_public_shelf_books=
             cover_user_id = int(current_user.id)
     except (AttributeError, TypeError, ValueError):
         pass
-    from flask import current_app, request
+    from flask import current_app
     eligible_transfer = (download_proof and request.method == "GET" and "Range" not in request.headers
                          # Only gevent writes each chunk before iterating the next one.
                          and request.environ.get("SERVER_SOFTWARE", "").startswith("gevent/"))

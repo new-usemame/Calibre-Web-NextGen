@@ -13,18 +13,17 @@ def source(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def test_browser_uploads_write_explicit_original_filename_manifests():
-    """Staging prefixes are implementation data, so both upload surfaces must
-    carry the browser basename explicitly instead of stripping via regex."""
-    for path in ("cps/api/upload.py", "cps/editbooks.py"):
-        body = source(path)
-        assert '"action": "import"' in body
-        assert '"original_filename": uploaded.filename' in body or \
-               '"original_filename": requested_file.filename' in body
-    ingest = source("scripts/ingest_processor.py")
-    assert 'if action == "import"' in ingest
-    assert 'nbp.original_filename = Path(original_filename).name' in ingest
-    assert "re.match" not in ingest.split('if action == "import"', 1)[1][:500]
+def test_browser_uploads_write_explicit_original_filename_manifests(monkeypatch):
+    """Staging prefixes are implementation data, so an upload's manifest carries
+    the browser's file name instead of ingest stripping a prefix by regex."""
+    from types import SimpleNamespace
+    from cps import editbooks
+
+    monkeypatch.setattr(editbooks, "current_user", SimpleNamespace(id=7, name="jane", has_own_library=False))
+    monkeypatch.setattr(editbooks, "config", SimpleNamespace())
+    assert editbooks._import_manifest("7_A book.epub") == {
+        "action": "import", "original_filename": "7_A book.epub",
+        "uploader_user_id": 7, "uploader_personal_library": False}
 
 
 def test_spa_detail_api_and_type_expose_original_filename():

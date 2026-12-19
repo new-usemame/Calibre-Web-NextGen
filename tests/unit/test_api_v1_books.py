@@ -311,12 +311,9 @@ def test_build_entity_filter_no_params_returns_true():
 
 @pytest.mark.unit
 def test_list_books_handles_discovery_filters():
-    """Source-pin: list_books recognises the discovery ?filter= categories so a
-    refactor can't silently drop a sidebar view (verified live in the container;
-    this guards the branch wiring)."""
-    import inspect as _inspect
+    """Pin the discovery filters in the handler behind the route's retry guard."""
     from cps.api import books as books_mod
-    src = _inspect.getsource(books_mod.list_books)
+    src = inspect.getsource(books_mod._list_books)
     for value in ('favorites', 'rated', 'discover', 'hot'):
         assert 'filter_val == "%s"' % value in src, "discovery filter %r missing" % value
 

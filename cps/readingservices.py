@@ -10,7 +10,8 @@
 Reading Services API for Kobo Annotations/Highlights
 Handles annotation sync from Kobo devices
 
-These routes are at the root level: /api/v3/..., /api/UserStorage/...
+These routes are at the root level: /api/v3/..., /api/UserStorage/...,
+/api/v1/overdrive/...
 """
 
 import json
@@ -21,7 +22,7 @@ import zipfile
 import re
 from functools import wraps
 from typing import TypedDict, NotRequired
-from flask import Blueprint, request, make_response, jsonify, g, after_this_request
+from flask import Blueprint, abort, request, make_response, jsonify, g, after_this_request
 from sqlalchemy import func
 from werkzeug.datastructures import Headers
 import requests
@@ -29,12 +30,14 @@ from lxml import etree
 
 from . import logger, calibre_db, db, config, ub, csrf
 from .cw_login import current_user
+from .services import parallel
 
 log = logger.create()
 
 # Create blueprints to handle the relevant reading services API routes
 readingservices_api_v3 = Blueprint("readingservices_api_v3", __name__, url_prefix="/api/v3")
 readingservices_userstorage = Blueprint("readingservices_userstorage", __name__, url_prefix="/api/UserStorage")
+readingservices_overdrive = Blueprint("readingservices_overdrive", __name__, url_prefix="/api/v1/overdrive")
 
 KOBO_READING_SERVICES_URL = "https://readingservices.kobo.com"
 
@@ -128,14 +131,17 @@ def proxy_to_kobo_reading_services(data=None, capture_session=None,
         # Only an owned annotation GET initializes this trace flag.
         if "annotation_get_proxied" in g:
             g.annotation_get_proxied = True
-        readingservices_response = requests.request(
-            method=request.method,
+        # A real thread: gevent runs unpatched, so waiting on Kobo here would
+        # freeze every other user's request. The request context stays behind.
+        method = request.method
+        readingservices_response = parallel.run_blocking(lambda: requests.request(
+            method=method,
             url=kobo_url,
             headers=outgoing_headers,
             data=outgoing_body,
             allow_redirects=False,
             timeout=REQUEST_TIMEOUT
-        )
+        ))
         
         if capture_session is not None:
             capture_session.record_upstream_response(
@@ -1946,6 +1952,17 @@ def handle_user_storage(subpath):
     """
     
     # Proxy to Kobo reading services
+    return proxy_to_kobo_reading_services()
+
+
+@csrf.exempt
+@readingservices_overdrive.route("/<path:subpath>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+def handle_overdrive_request(subpath):
+    """The Kobo's Libby pages. The Kobo asks for them at ``reading_services_host``,
+    which CWNG sets to itself to receive highlights (#2962)."""
+    if config.config_kobo_sync and not config.config_kobo_proxy:
+        # Kobo refuses the bearer token CWNG issues when the store proxy is off.
+        abort(404)
     return proxy_to_kobo_reading_services()
 
 

@@ -343,7 +343,7 @@ test('long title, author and series tokens add no horizontal overflow', async ({
 // operator ruling then moved the (now four-control) action row to the TOP of
 // the page — directly under the back link, above the cover — on both
 // viewports. What remains of #1828's promise: the description still precedes
-// the attribute list on mobile (reading order inside the info column).
+// the attribute list, on every screen size (reading order inside the info column).
 //
 // The description and a publisher row are stubbed into the detail payload so
 // the assertions do not depend on what the seed library happens to carry.
@@ -402,7 +402,7 @@ test('mobile: the action row leads above the cover; the description still preced
   ).toBeLessThanOrEqual(metaBox.y + 1);
 });
 
-test('desktop: the action row leads above the cover/title block; the description stays last in the column (#1828)', async ({ page, isMobile }) => {
+test('desktop: the action row leads above the cover/title block; the description precedes the attribute list (#1828)', async ({ page, isMobile }) => {
   test.skip(isMobile === true, 'desktop layout assertion — the mobile project emulates a handset');
   await page.goto('/app');
   const bookId = await firstBookId(page);
@@ -428,12 +428,8 @@ test('desktop: the action row leads above the cover/title block; the description
     actionsBox.y + actionsBox.height,
     'the action row must end above the cover/title block on desktop',
   ).toBeLessThanOrEqual(coverBox.y + 1);
-  // On desktop the description lives in the info column beside the cover, so
-  // its height relative to the cover depends on how many attribute rows the
-  // book has (CI's first seed book has fewer than the dev rig's). What #1828
-  // pins is the column order: the description comes after the attribute list.
   expect(
-    metaBox.y + metaBox.height,
-    'desktop keeps the description last in the info column, after the attribute list',
-  ).toBeLessThanOrEqual(descBox.y + 1);
+    descBox.y + descBox.height,
+    'the description comes before the attribute list on desktop too (#1828)',
+  ).toBeLessThanOrEqual(metaBox.y + 1);
 });

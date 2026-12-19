@@ -20,7 +20,9 @@ from sqlalchemy.orm import sessionmaker
 
 import cps.helper as helper
 import cps.metadata_helper as m
-from cps import db
+from cps import db, ub
+from cps.services import value_map
+from tests.unit.value_map_world import app_db  # noqa: F401
 
 pytestmark = pytest.mark.unit
 
@@ -234,3 +236,30 @@ def test_failed_cover_publish_alone_restores_the_old_timestamp(harness, with_cov
     book = harness["cdb"].session.get(db.Books, 1)
     assert (book.has_cover, _last_modified(book)) == (0, OLD)
     assert harness["logged"] == []
+
+
+def _rules(app_db, monkeypatch):
+    app_db.add(ub.MetadataValueRule(field="tags", incoming="General", incoming_key="general", targets=[]))
+    app_db.add(ub.MetadataValueRule(field="tags", incoming="Sci-Fi", incoming_key="sci-fi",
+                                    targets=["Science Fiction"]))
+    app_db.commit()
+    monkeypatch.setattr(ub, "session", app_db)
+
+
+@pytest.mark.parametrize("mode, expected", [
+    ("off", {"Horror", "general", "SCI-FI", "FIC030000"}),
+    ("rules", {"Horror", "Science Fiction", "FIC030000"}),
+    ("known", {"Horror", "Science Fiction"}),
+])
+def test_fetched_tags_follow_the_clean_up_rules(harness, app_db, monkeypatch, mode, expected):
+    # #2438: a source's tags go through the admin's map before they are written.
+    _rules(app_db, monkeypatch)
+    harness["settings"] = _settings(
+        auto_metadata_update_tags=True, **{value_map.NEW_VALUES_SETTING: mode})
+    library = harness["cdb"].session
+    harness["book"].tags = [db.Tags(name="Horror")]
+    library.commit()
+
+    m._apply_metadata_to_book(harness["book"], _meta(tags=["general", "SCI-FI", "FIC030000"]), harness["cdb"])
+
+    assert {t.name for t in harness["book"].tags} == expected

@@ -1,0 +1,2 @@
+### Added
+- **Fetched page counts can go into your own column.** An admin chooses one whole-number custom column under "Save fetched page counts in", in the new Admin page or the classic view settings. "Fetch metadata" then offers the page count next to the other fields, and automatic fetching on import fills it for books that have none. Hardcover, Open Library, Google Books, Goodreads and Lubimyczytac supply one. (#2605)

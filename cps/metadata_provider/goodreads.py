@@ -28,7 +28,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from cps import constants, logger
-from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo
+from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo, parse_page_count
 
 log = logger.create()
 
@@ -60,13 +60,10 @@ class Goodreads(Metadata):
             response = session.get(self.SEARCH_URL.format(quote_plus(query.strip())), timeout=self.TIMEOUT)
             response.raise_for_status()
             links = self._parse_search(response.text)
-        except requests.HTTPError as exc:
-            # Refused, not empty — see the module docstring (#303).
-            log.warning("Goodreads search refused: %s", exc)
-            raise
         except (requests.RequestException, ValueError, TypeError) as exc:
+            # Not an empty result — see the module docstring (#303).
             log.warning("Goodreads search failed: %s", exc)
-            return []
+            raise
 
         records = []
         refusal = None
@@ -133,6 +130,7 @@ class Goodreads(Metadata):
         record.description = data.get("description", "") if isinstance(data.get("description"), str) else ""
         record.publisher = cls._name(data.get("publisher"))
         record.publishedDate = cls._date(data.get("datePublished"))
+        record.page_count = parse_page_count(data.get("numberOfPages"))
         record.identifiers = cls._identifiers(data, book_id)
         record.tags = cls._tags(data.get("genre"))
         aggregate = data.get("aggregateRating")

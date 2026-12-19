@@ -18,6 +18,7 @@ except ImportError:
 
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
 import cps.logger as logger
+from cps import search_trace
 
 #from time import time
 from operator import itemgetter
@@ -27,6 +28,7 @@ log = logger.create()
 class Amazon(Metadata):
     __name__ = "Amazon"
     __id__ = "amazon"
+    SUPPORTS_ISBN_QUERY = True
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
     # CW #3648: a Firefox User-Agent alone isn't enough — Amazon's
     # bot detection 503s when the request lacks the full browser-shape
@@ -59,6 +61,14 @@ class Amazon(Metadata):
             return None, None
         position = float(found.group(1))
         return found.group(2).strip(), int(position) if position.is_integer() else position
+
+    @staticmethod
+    def _categories(page):
+        """Tags from the category path above the title and the categories the book
+        is ranked in. Either can be missing from a listing."""
+        return Metadata.category_tags(
+            link.get_text(" ", strip=True) for link in page.select(
+                "#wayfinding-breadcrumbs_feature_div li a, .zg_hrsr li a"))
 
     def search(
         self, query: str, generic_cover: str = "", locale: str = "en"
@@ -104,7 +114,7 @@ class Amazon(Metadata):
                     publisher= "",  # very unreliable
                     publishedDate= "",  # very unreliable
                     id = None,  # ?
-                    tags = []  # dont exist on amazon
+                    tags = Amazon._categories(soup2)
                 )
 
                 try:
@@ -120,7 +130,7 @@ class Amazon(Metadata):
                 except (AttributeError, TypeError):
                     return []  # if there is no description it is not a book and therefore should be ignored
                 try:
-                    match.title = soup2.find("span", attrs={"id": "productTitle"}).text
+                    match.title = soup2.find("span", attrs={"id": "productTitle"}).text.strip()
                 except (AttributeError, TypeError):
                     match.title = ""
                 try:
@@ -184,7 +194,8 @@ class Amazon(Metadata):
             # chars are stripped (issue #217) before Amazon URL-encodes them.
             # Amazon's catalog index stores the apostrophe-free form, so the
             # raw query `Alice's` → `Alice%27s` historically returned no hits.
-            search_query = " ".join(self.get_title_tokens(query, strip_joiners=False)) or query
+            search_query = (self.isbn_lookup(query)
+                            or " ".join(self.get_title_tokens(query, strip_joiners=False)) or query)
             q = {
                 'unfiltered': '1',
                 'sort': 'relevanceexprank',
@@ -212,9 +223,6 @@ class Amazon(Metadata):
                     "%s refused the search (HTTP %s). It throttles automated lookups "
                     "from time to time; try again later." % ("Amazon", code)
                 ))
-            except Exception as e:
-                log.warning(e)
-                return []
             soup = BS(results.text, 'html.parser')
             links_list = []
             for result in soup.find_all(attrs={"data-component-type": "s-search-results"}):
@@ -228,7 +236,7 @@ class Amazon(Metadata):
                 log.info(f"No Amazon search results found for query: {query}")
                 return []
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-                fut = {executor.submit(inner, link, index) for index, link in enumerate(links_list[:3])}
+                fut = {executor.submit(search_trace.carry(inner), link, index) for index, link in enumerate(links_list[:3])}
                 try:
                     val = list(map(lambda x : x.result(), concurrent.futures.as_completed(fut, timeout=15)))
                 except concurrent.futures.TimeoutError:

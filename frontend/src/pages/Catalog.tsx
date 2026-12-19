@@ -7,7 +7,7 @@ import { ChevronLeft, SlidersHorizontal, ListChecks, Settings, RefreshCw, Upload
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { BookCard } from '../components/BookCard';
 import { BookCover } from '../components/BookCover';
-import { BookListExport } from '../components/BookListExport';
+import { BookListExport, BookListExportMenu, type BookExportSource } from '../components/BookListExport';
 import { BulkBar } from '../components/BulkBar';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
@@ -27,7 +27,9 @@ import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
+import { useStickyToolbar } from '../lib/useStickyToolbar';
 import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useMediaQuery, useTouchInput } from '../lib/useMediaQuery';
 import { useShelfDragHandlesHidden } from '../lib/useShelfDragHandlesHidden';
 import { useT } from '../lib/i18n';
 import { useRangeSelection } from '../lib/useRangeSelection';
@@ -48,6 +50,17 @@ const VIEW_OPTIONS: Record<DiscoveryView, { label: string }> = {
   favorites: { label: 'Favorites' },
   archived: { label: 'Archived' },
 };
+
+// Scroll only the filter row so restoring a choice preserves the page position.
+function revealFilter(button: HTMLButtonElement) {
+  const bar = button.parentElement;
+  if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+  const start = bar.getBoundingClientRect().left + bar.clientLeft;
+  const { left, right } = button.getBoundingClientRect();
+  if (left < start || right > start + bar.clientWidth) {
+    bar.scrollLeft += (left + right - bar.clientWidth) / 2 - start;
+  }
+}
 
 const READ_FILTERS: { label: string; value: ReadFilter }[] = [
   { label: 'All', value: 'all' },
@@ -259,7 +272,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // Series views expose two extra series-order options and default to ascending
   // series order so the list reads 1, 2, 3… instead of newest-first (#573).
   const readerSorts = SORT_OPTIONS.filter(option => !option.value.startsWith('rating') || (me && !me.role.anonymous));
-  const sortOptions = isSeries ? [...SERIES_SORT_OPTIONS, ...readerSorts] : readerSorts;
+  // Inside one series every book shares its name, so sorting by it says nothing.
+  const sortOptions = isSeries
+    ? [...SERIES_SORT_OPTIONS, ...readerSorts.filter((option) => !['seriesaz', 'seriesza'].includes(option.value))]
+    : readerSorts;
   // Library-only controls (search box, advanced link, read-status filter) are
   // hidden for both entity-scoped and discovery views.
   const hideLibraryControls = filtered || isView || tagPath !== undefined;
@@ -316,6 +332,24 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     (snap?.readFilter as ReadFilter)
     ?? (isPlainLibrary ? readStoredChoice(LIBRARY_READ_FILTER_KEY, LIBRARY_READ_FILTER_VALUES) : undefined)
     ?? 'all');
+
+  // Recheck the active choice after translation or rotation.
+  const activeFilterRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const button = activeFilterRef.current;
+    const bar = button?.parentElement;
+    if (!button || !bar) return;
+    // A keyboard user can be exploring a different choice during a resize.
+    const reveal = () => revealFilter(bar.querySelector<HTMLButtonElement>('button:focus-visible') ?? button);
+    reveal();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', reveal);
+      return () => window.removeEventListener('resize', reveal);
+    }
+    const observer = new ResizeObserver(reveal);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [readFilter, isView, t]);
 
   // Persist the Library view's sort + read filter so a full reload restores them (#640).
   // Scoped to the plain library — entity/discovery views must not overwrite the key.
@@ -385,6 +419,8 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const [shelfBadgesHidden, setShelfBadgesHidden, shelfBadgesPreferenceSaving]
     = useShelfBadgesHidden({ onError: catalogPreferenceError });
   // #2475: the grip on each card, for people who drag the card itself.
+  const touchInput = useTouchInput();
+  const isPhone = useMediaQuery('(max-width: 600px)');
   const [shelfDragHandlesHidden, setShelfDragHandlesHidden, shelfDragHandlesPreferenceSaving]
     = useShelfDragHandlesHidden({ onError: catalogPreferenceError });
   const shelfDragAvailable = !!useShelfDrag()?.available;
@@ -393,6 +429,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const exportPending = useRef(false);
   const setExportPending = useCallback((pending: boolean) => { exportPending.current = pending; }, []);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const { markerRef: toolbarMarkerRef, toolbarRef, listRef: listStartRef, scrollToListStart, keepPlace } = useStickyToolbar();
   const settingsTriggerRef = useRef<HTMLButtonElement>(null);
   // `null` means show every administrator-enabled field. Signed-in readers
   // follow their account; guest choices remain local to this browser.
@@ -619,12 +656,24 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       const parent = menu.offsetParent;
       if (parent instanceof HTMLElement) {
         const right = parent.getBoundingClientRect().right;
-        const left = Math.max(8, Math.min(right - menu.offsetWidth,
+        // The stuck toolbar lies below the sidebar, so the menu may not reach
+        // past the page's own edge.
+        const edge = Math.max(8, menu.closest('main')?.getBoundingClientRect().left ?? 0);
+        const left = Math.max(edge, Math.min(right - menu.offsetWidth,
           window.innerWidth - menu.offsetWidth - 8));
         menu.style.right = `${right - left - menu.offsetWidth}px`;
       }
       const available = window.innerHeight - menu.getBoundingClientRect().top - 12;
-      menu.style.maxHeight = `${Math.max(60, available)}px`;
+      const maxHeight = `${Math.max(60, available)}px`;
+      if (menu.style.maxHeight === maxHeight) return;
+      menu.style.maxHeight = maxHeight;
+      // Focus can move the toolbar, and so this menu, after it was scrolled to
+      // the focused option. Keep that option above the new bottom edge.
+      const focused = document.activeElement;
+      if (focused && focused !== menu && menu.contains(focused)) {
+        const hidden = focused.getBoundingClientRect().bottom + 8 - menu.getBoundingClientRect().bottom;
+        if (hidden > 0) menu.scrollTop += hidden;
+      }
     };
     constrainMenu();
     // An observer delivery must not resize what it observes. Clamping the
@@ -1025,7 +1074,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const countLabel = total > 0
     ? search && !filtered
       ? t('{count} results for "{query}"', { count: total, query: search })
-      : t('{count} books', { count: total })
+      : total === 1 ? t('{count} book', { count: total }) : t('{count} books', { count: total })
     : '';
 
   const removeBook = (book: Book) => {
@@ -1057,8 +1106,34 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     });
   };
 
-  const showExport = view !== 'discover' && view !== 'hot';
-  const bookListExport = <BookListExport onPendingChange={hideLibraryControls ? undefined : setExportPending} disabled={isLoading || isPlaceholderData || !!error} source={filterActive
+  const fixedOrder = view === 'discover' || view === 'hot';
+  const showExport = !fixedOrder;
+  const uploadLink = (
+    <Link href="/upload" className={styles.uploadLink} aria-label={t('Upload books')}>
+      <UploadCloud size={16} aria-hidden="true" focusable={false} />
+      <span>{isPhone ? t('Upload') : t('Upload books')}</span>
+    </Link>
+  );
+  const advancedLink = !hideLibraryControls && (
+    <Link href="/search" className={styles.advancedLink} title={t('Advanced search')} aria-label={t('Advanced search')}>
+      <SlidersHorizontal size={15} aria-hidden="true" focusable={false} />
+      <span className={styles.advancedLabel}>{t('Advanced')}</span>
+    </Link>
+  );
+  const showDiscover = !hideLibraryControls && !search && !discoverHidden;
+  // Random picks, library landing only (not while searching).
+  const discoverSection = (
+    <DiscoverSection
+      actionsDisabled={bulkBusy || selectAllBusy}
+      onClose={() => setDiscoverHidden(true)}
+      closeDisabled={discoverPreferenceSaving}
+      hideActions={cardActionsHidden}
+      hideReadingTags={readingTagsHidden}
+      hideShelfTags={shelfBadgesHidden}
+    />
+  );
+  const exportDisabled = isLoading || isPlaceholderData || !!error;
+  const exportSource: BookExportSource = filterActive
           ? { source: 'advanced', params: { ...advParams } }
           : { source: 'catalog', params: {
               sort,
@@ -1069,7 +1144,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               ...(entityKind && entityId !== undefined && entityId !== '' ? {
                 [entityKind === 'rating' && me && !me.role.anonymous ? 'personal_rating' : entityKind]: String(entityId),
               } : {}),
-            } }} />;
+            } };
   return (
     <main ref={setCatalogNode} className={`${styles.container} ${selecting && selected.size > 0 ? styles.containerBulkActive : ''}`} data-testid="catalog-page">
       {tagPath !== undefined && <Link href="/tags" className={styles.back}>
@@ -1169,6 +1244,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         {/* role=status so the result count is announced when filters/search
             change it and when load-more grows it (SC 4.1.3). */}
         {countLabel && <span className={styles.count} role="status" data-testid="catalog-count">{countLabel}</span>}
+        {canUpload && isPhone && uploadLink}
         {isSeries && (
           <div className={styles.viewToggle} role="group" aria-label={t('Series view')}>
             <button type="button" onClick={() => setSeriesPresentation('grid')}
@@ -1183,29 +1259,17 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         )}
       </div>
 
-      {/* Toolbar */}
-      <div className={styles.toolbar}>
-        {/* #2475: the library landing keeps Export in View settings; filtered
-            views have no gear, so it stays in the toolbar there. */}
-        {showExport && hideLibraryControls && bookListExport}
-
+      {/* Toolbar: stays in reach while the list scrolls (#1486). */}
+      <div ref={toolbarMarkerRef} aria-hidden="true" />
+      <div ref={toolbarRef} className={styles.toolbar} data-testid="catalog-toolbar">
         {/* #1288: Upload is a library-wide ACTION, not one of the view-scoped
             controls hideLibraryControls exists to hide (search box, Advanced,
             read-status filter). Gating it there made it vanish on every entity
             and discovery view, leaving no upload affordance outside the plain
-            Library route — classic keeps its navbar button on every page. */}
-        {canUpload && (
-          <Link href="/upload" className={styles.uploadLink}>
-            <UploadCloud size={16} aria-hidden="true" focusable={false} />
-            <span>{t('Upload books')}</span>
-          </Link>
-        )}
-        {!hideLibraryControls && (
-          <Link href="/search" className={styles.advancedLink} title={t('Advanced search')}>
-            <SlidersHorizontal size={15} />
-            <span className={styles.advancedLabel}>{t('Advanced')}</span>
-          </Link>
-        )}
+            Library route — classic keeps its navbar button on every page.
+            On a phone it sits beside the title instead. */}
+        {canUpload && !isPhone && uploadLink}
+        {!isPhone && advancedLink}
 
         {/* Read status composes with text search and entity filters. Fixed
             discovery views own their server-side filter. */}
@@ -1214,10 +1278,14 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           {READ_FILTERS.map((rf) => (
             <button
               key={rf.value}
+              ref={readFilter === rf.value ? activeFilterRef : undefined}
               type="button"
               className={readFilter === rf.value ? styles.segActive : styles.seg}
               aria-pressed={readFilter === rf.value}
-              onClick={() => setReadFilter(rf.value)}
+              onFocus={e => {
+                if (e.currentTarget.matches(':focus-visible')) revealFilter(e.currentTarget);
+              }}
+              onClick={() => { setReadFilter(rf.value); scrollToListStart(); }}
             >
               {t(rf.label)}
             </button>
@@ -1225,24 +1293,33 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         </div>
         )}
 
-        <select
-          className={styles.sortSelect}
-          value={sort}
-          onChange={(e) => chooseSort(e.target.value)}
-          aria-label={t('Sort order')}
-        >
-          {activeSortOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {t(opt.label)}
-            </option>
-          ))}
-        </select>
+        {isPhone && advancedLink}
+
+        {/* Hot is ordered by downloads and Discover is a random sample; the
+            server ignores a sort there, so a sort box would do nothing. */}
+        {!fixedOrder && (
+          <select
+            className={styles.sortSelect}
+            data-sticky-from
+            value={sort}
+            onChange={(e) => { chooseSort(e.target.value); scrollToListStart(); }}
+            aria-label={t('Sort order')}
+          >
+            {activeSortOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.label)}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button
           type="button"
           className={selecting ? styles.selectBtnActive : styles.selectBtn}
+          data-sticky-from={fixedOrder || undefined}
           disabled={bulkBusy}
           onClick={() => {
+            keepPlace();
             selectAllRequest.current += 1;
             setSelectAllBusy(false);
             setSelecting((s) => !s);
@@ -1253,7 +1330,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           title={t('Select multiple')}
         >
           <ListChecks size={15} />
-          <span className={styles.selectLabel}>{selecting ? t('Done') : t('Select')}</span>
+          <span className={selecting ? undefined : styles.selectLabel}>{selecting ? t('Done') : t('Select')}</span>
         </button>
         {selecting && (
           <button type="button" className={styles.selectAllBtn}
@@ -1361,7 +1438,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                   />
                   <span>{t('Show shelf tags')}</span>
                 </label>
-                {shelfDragAvailable && (
+                {shelfDragAvailable && !touchInput && (
                   <label className={styles.settingsItem}>
                     <input
                       type="checkbox"
@@ -1374,7 +1451,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                     <span>{t('Show shelf drag handles')}</span>
                   </label>
                 )}
-                {showExport && !me?.role?.anonymous && <div className={styles.settingsExport}>{bookListExport}</div>}
+                {showExport && !me?.role?.anonymous && <div className={styles.settingsExport}>
+                  <BookListExport onPendingChange={setExportPending} disabled={exportDisabled} source={exportSource} />
+                </div>}
                 {customColumnDefinitions.length > 0 && (
                   <fieldset className={styles.densityField}>
                     <legend>{t('Custom fields on book cards')}</legend>
@@ -1432,6 +1511,12 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
             )}
           </div>
         )}
+
+        {/* #2475: the library landing keeps Export in View settings; filtered
+            views have no gear, so it closes their toolbar. */}
+        {showExport && hideLibraryControls && total > 0 && (
+          <BookListExportMenu disabled={exportDisabled} source={exportSource} />
+        )}
       </div>
       {selectAllError && <p className={styles.refreshStatusError}>{selectAllError}</p>}
 
@@ -1449,21 +1534,13 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         </p>
       )}
 
-      {/* Discover: random picks, library landing only (not while searching). */}
-      {!hideLibraryControls && !search && !discoverHidden && (
-        <DiscoverSection
-          actionsDisabled={bulkBusy || selectAllBusy}
-          onClose={() => setDiscoverHidden(true)}
-          closeDisabled={discoverPreferenceSaving}
-          hideActions={cardActionsHidden}
-          hideReadingTags={readingTagsHidden}
-          hideShelfTags={shelfBadgesHidden}
-        />
-      )}
+      {/* A phone shows its first rows of books before Discover. */}
+      {showDiscover && !(isPhone && (isFirstLoad || (usesGrid && !error && allBooks.length > 0))) && discoverSection}
 
       {/* One stable grid node spans first-load, loaded, empty, and error states.
           ResizeObserver is therefore the only owner of column measurement and
           never has to follow a loading -> loaded ref replacement (#1813 item 8). */}
+      <div ref={listStartRef} aria-hidden="true" />
       {(usesGrid || isFirstLoad) && (
         <div
           ref={setGridNode}
@@ -1486,6 +1563,8 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               itemKey={(book) => book.id}
               rowClassName={styles.virtualRow}
               spacerClassName={styles.virtualSpacer}
+              // Never past the first load, so more books arriving doesn't move it.
+              insert={isPhone && showDiscover ? { row: Math.min(rowsPerLoad, 3) - 1, node: discoverSection } : undefined}
               layoutKey={[density, cardActionsHidden, selecting, isSeries, canEdit, !!me?.role?.viewer].join('|')}
               renderItem={(book, i) => (
                 <BookCard
@@ -1586,7 +1665,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
       {selecting && selected.size > 0 && (
         <BulkBar
-          ids={[...selected]}
+          ids={[...selected]} books={allBooks}
           personalLibrary={personalLibrary}
           onClear={() => {
             selectAllRequest.current += 1;

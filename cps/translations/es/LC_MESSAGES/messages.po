@@ -47,6 +47,12 @@ msgstr "El servidor se está apagando. Por favor, cierre la ventana."
 msgid "Success! Database Reconnected"
 msgstr "¡Éxito! Base de datos reconectada"
 
+#: cps/admin.py cps/tasks/database.py
+msgid ""
+"The library is still in use, so it was not reconnected. Try again in a "
+"moment."
+msgstr ""
+
 #: cps/admin.py
 msgid "Unknown command"
 msgstr "Comando desconocido"
@@ -300,6 +306,12 @@ msgid ""
 msgstr ""
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr ""
 
@@ -310,6 +322,10 @@ msgstr ""
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "Columna de lectura no válida"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr ""
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1505,6 +1521,26 @@ msgid "An Error has occurred"
 msgstr "Ha ocurrido un error"
 
 #: cps/cwa_functions.py
+msgid "Could not start the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "A run is already in progress. Cancel it or wait for it to finish."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "No run is in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "Could not schedule the run."
+msgstr ""
+
+#: cps/cwa_functions.py
+msgid "The scheduler is unavailable."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
 msgstr "Calibre-Web NextGen - Convertir biblioteca"
 
@@ -1535,6 +1571,10 @@ msgid "EPUB file not found on disk."
 msgstr "Archivo EPUB no encontrado en disco."
 
 #: cps/cwa_functions.py
+msgid "An EPUB Fixer run is already in progress."
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
 msgstr "Corrector de EPUB iniciado para el libro seleccionado."
 
@@ -1545,14 +1585,6 @@ msgstr "No se pudo iniciar EPUB Fixer para el libro seleccionado."
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Cover & Metadata Enforcement"
 msgstr "Calibre-Web NextGen - Aplicación de portada y metadatos"
-
-#: cps/cwa_functions.py
-msgid "An enforcement run is already in progress."
-msgstr "Ya hay una ejecución de aplicación en curso."
-
-#: cps/cwa_functions.py
-msgid "Could not start the enforcement run."
-msgstr "No se pudo iniciar la ejecución de aplicación."
 
 #: cps/cwa_functions.py
 msgid "You must be an admin to access this page."
@@ -1749,6 +1781,10 @@ msgstr ""
 msgid "'%(langname)s' is not a valid language"
 msgstr "'%(langname)s' no es un idioma válido"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr ""
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr "El archivo de la portada no es una imágen válida o no se pudo guardar"
@@ -1874,6 +1910,54 @@ msgid "On-disk metadata matches current — no fields updated"
 msgstr ""
 "Los metadatos en disco coinciden con los actuales: no se actualizó ningún "
 "campo"
+
+#: cps/email_change.py
+msgid "Too many confirmation emails. Try again in an hour."
+msgstr ""
+
+#: cps/email_change.py
+msgid "Enter a single email address."
+msgstr ""
+
+#: cps/email_change.py
+#, python-format
+msgid "Hi %(name)s!"
+msgstr ""
+
+#: cps/email_change.py
+msgid ""
+"To use this email address for your Calibre-Web NextGen account, enter this "
+"code on your account page:"
+msgstr ""
+
+#: cps/email_change.py
+msgid "The code works for one hour."
+msgstr ""
+
+#: cps/email_change.py
+msgid "If you didn't ask for this, you can ignore this email."
+msgstr ""
+
+#: cps/email_change.py
+msgid "Confirm your new email address"
+msgstr ""
+
+#: cps/email_change.py
+#, python-format
+msgid "Email address confirmation for user: %(name)s"
+msgstr ""
+
+#: cps/email_change.py
+msgid "This code no longer works. Save the new address again to get another."
+msgstr ""
+
+#: cps/email_change.py
+msgid "Too many wrong codes. Save the new address again to get another."
+msgstr ""
+
+#: cps/email_change.py
+msgid "That code isn't right. Check the email and try again."
+msgstr ""
 
 #: cps/gdrive.py
 msgid ""
@@ -2001,14 +2085,6 @@ msgid ""
 msgstr ""
 "Borrando el libro %(id)s solo de la base de datos; la ruta del libro no es "
 "válida: %(path)s"
-
-#: cps/helper.py
-#, python-format
-msgid ""
-"Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
-msgstr ""
-"Renombrar el autor de: '%(src)s' a '%(dest)s' ha fallado con el error: "
-"%(error)s"
 
 #: cps/helper.py
 #, python-format
@@ -2970,6 +3046,11 @@ msgid ""
 "from the beginning."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr ""
@@ -2982,13 +3063,66 @@ msgid ""
 "a separate format opt-in."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Files Jane Austen under J instead of A. Applies when a book is added or "
+"edited, and moves that author's other books too."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Ignore sort names in imported files"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"New books always use this library's sorting, even if the file has its own "
+"sort title or author."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sort authors by name as written"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Search log"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid ""
+"The author and ISBN of this book are used too. Change the text to search "
+"only for what you type."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+#, python-brace-format
+msgid "These lines are marked [search {id}] in the server log."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
@@ -3019,6 +3153,11 @@ msgid ""
 msgstr ""
 "{succeeded} libro(s) borrados permanentemente de la biblioteca global para "
 "todos los usuarios; {failed} fallidos."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to your library; {failed} failed."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3120,6 +3259,14 @@ msgstr "TLS"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "SSL"
 msgstr "SSL"
+
+#: cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series order"
@@ -3240,15 +3387,6 @@ msgstr "Añadir este libro a una estantería también lo añade a tu biblioteca.
 msgid "Adding…"
 msgstr "Añadiendo…"
 
-#: cps/spa_strings.py
-msgid "Add book to this library"
-msgstr "Añadir libro a esta biblioteca"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Added book {book} to {name}."
-msgstr "Se añadió el libro {book} a {name}."
-
 #: cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
@@ -3312,6 +3450,93 @@ msgstr ""
 "global."
 
 #: cps/spa_strings.py
+msgid "Add to a user's library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Add to this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books this account may have but does not. Select the ones to add."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "In this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Remove {n} selected book(s) from {name}'s library? They also leave {name}'s "
+"regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
+"next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
+"nothing is deleted from the global library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books chosen for this account. Select the ones to take out."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The last book cannot be removed unless this user can browse the global "
+"library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This library already has every book the account may have."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This user's restrictions hide this book, or they hid or archived it "
+"themselves."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Title, author, series, tag or book ID"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "View and change this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "View and change {name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name}'s library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The server rejected a batch as too large (maximum {max} books)."
 msgstr ""
@@ -3343,10 +3568,6 @@ msgstr "Todos los libros de aquí ya están en tu biblioteca."
 msgid "Everything on the server, including every new book added to it."
 msgstr ""
 "Todo lo que hay en el servidor, incluyendo cada libro nuevo que se añada."
-
-#: cps/spa_strings.py
-msgid "Enter a valid book ID."
-msgstr "Introduce un ID de libro válido."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3717,6 +3938,33 @@ msgstr "Este libro ya está en ese dispositivo"
 #: cps/spa_strings.py
 msgid "Could not queue this book for the device."
 msgstr "No se pudo poner en cola este libro para el dispositivo."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) will download to {device} at its next sync."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} already there."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} could not be sent."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There is not enough free space on the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It has no format the device can open."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This device is no longer connected to your account."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4253,6 +4501,23 @@ msgid "Profile saved."
 msgstr "Perfil guardado."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "We sent a code to {email}. Enter it here to change your email address."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Confirmation code"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Confirm address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your new email address is confirmed."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Public shelf"
 msgstr "Estantería pública"
 
@@ -4473,6 +4738,11 @@ msgstr "Lector de {format}"
 #, python-brace-format
 msgid "{name} API key"
 msgstr "Clave de API de {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) added to your library."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5550,6 +5820,14 @@ msgstr ""
 msgid "Add to existing"
 msgstr "Añadir a lo existente"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "Añadir a favoritos"
@@ -5985,6 +6263,12 @@ msgstr "Libros por página"
 
 #: cps/spa_strings.py
 msgid "Books placement"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6814,6 +7098,11 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Cover: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Cover updated from the selected result."
 msgstr "Portada actualizada a partir del resultado seleccionado."
 
@@ -6931,6 +7220,22 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Columnas personalizadas"
+
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -7308,6 +7613,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Drawing the cover…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Drop books to upload"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8018,6 +8327,22 @@ msgid "Highlights and notes"
 msgstr "Subrayados y notas"
 
 #: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "History"
 msgstr ""
 
@@ -8129,6 +8454,17 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "In KOReader, enable Use server filenames for the OPDS catalog."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Shrink pictures for CrossPoint readers"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+"catalog get grayscale pictures sized for its screen. The text and the files "
+"in your library stay as they are."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8669,6 +9005,38 @@ msgid "Metadata clean-up"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 
@@ -8734,6 +9102,10 @@ msgstr ""
 #, python-brace-format
 msgid "More actions for {name}"
 msgstr "Más acciones para {name}"
+
+#: cps/spa_strings.py
+msgid "More settings"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Most books first"
@@ -9280,9 +9652,8 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Values no "
-"rule covers stay as they are. Nothing changes in the library until you apply "
-"the preview."
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9330,6 +9701,10 @@ msgid "Open the classic interface"
 msgstr "Abrir la interfaz clásica"
 
 #: cps/spa_strings.py
+msgid "Open the classic profile page"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
 msgstr "Abre el enlace de abajo en tu dispositivo con sesión iniciada."
 
@@ -9361,6 +9736,13 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "Se abre en la vista clásica"
+
+#: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Opt in to Kobo two-way annotation sync"
@@ -10246,6 +10628,10 @@ msgid "Search all catalogs"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Search in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search inside book"
 msgstr "Buscar dentro del libro"
 
@@ -10436,6 +10822,29 @@ msgstr "SSL / HTTPS del servidor"
 #: cps/spa_strings.py
 msgid "Server announcement (shown to all users)"
 msgstr "Anuncio del servidor (visible para todos los usuarios)"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -10634,10 +11043,6 @@ msgstr ""
 "¿Mostrar de nuevo la biblioteca global? Tu selección se conserva exactamente "
 "como la dejaste; puedes volver a ella cuando quieras. En su próxima "
 "actualización, tu eReader sincronizará la biblioteca global."
-
-#: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show the whole image"
@@ -10924,6 +11329,10 @@ msgstr "Etiqueta"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12677,6 +13086,20 @@ msgid "Could not update reading status."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Your rating (stars)"
 msgstr ""
 
@@ -12780,6 +13203,40 @@ msgstr ""
 msgid "Start My Library empty"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Add every new book automatically"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins your library too. Books you "
+"remove stay removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins this library too. Books the "
+"user removes stay removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books will be added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books are no longer added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books will be added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books are no longer added to {name}'s library."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Apply selection"
 msgstr ""
@@ -12836,6 +13293,357 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "No new books have appeared for a while; {count} not imported yet."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Already on device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connected device"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Copy this book to a device connected by USB"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not send to the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Downloading…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Eject"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It is safe to unplug. Connect again to see its books."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No {name} connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not in this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Reconnect"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There are no books on this device yet. Send one from any book page."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This book is already on {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
+"or localhost address, signed in with download permission."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books on the device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected. It is safe to unplug."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is being added to the library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Added to the library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not import this book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Importing…"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove from {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Removed from {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not remove this book from the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Device not connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Plug in your device with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect another {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not connect."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Permanently delete \"{file}\" from {name}?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Back to your books"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Book {position} of {total}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New cover"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Save and continue"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Saved, but the cover could not be changed: {reason}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Skip"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Stop"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "That was the last book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This cover is set when you save."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{saved} saved, {skipped} left as they were."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The fields below are filled in. Save to keep them."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Blocked"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Needs a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Get a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Key saved. Search again to use it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No match"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No matches found."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Some sources need a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The key could not be saved."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Too many requests"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the Hardcover key."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Get your key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover API key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Hardcover did not accept this key. It may have expired. Copy a new one from "
+"your Hardcover account."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover key removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove your Hardcover key?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Replace the saved key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Save key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved, but Hardcover could not be reached to check the key."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. Hardcover accepted the key."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"With your own API key, you can look up books on Hardcover. Sending reading "
+"progress is turned off on this server."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"With your own API key, your reading progress goes to your Hardcover account, "
+"and you can look up books there."
 msgstr ""
 
 #: cps/tag_hierarchy.py
@@ -13265,6 +14073,12 @@ msgid "You are now logged in as: '%(nickname)s'"
 msgstr "Has iniciado sesión como : '%(nickname)s'"
 
 #: cps/web.py
+#, python-format
+msgid ""
+"We sent a code to %(email)s. Enter it here to change your email address."
+msgstr ""
+
+#: cps/web.py
 msgid "Success! Profile Updated"
 msgstr "¡Éxito! Perfil actualizado"
 
@@ -13515,6 +14329,56 @@ msgid "Found no valid gmail.json file with OAuth information"
 msgstr ""
 "No se ha encontrado ningún archivo gmail.json válido con información OAuth"
 
+#: cps/services/ingest_results.py
+msgid "Added to the library."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added in its original format, because converting it did not work."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Added to a book as another format."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: the library already has this book, and the duplicate setting "
+"keeps the existing copy."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added: this exact file was imported before."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "A copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "No copy of your file was kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added yet. The file is still in the ingest folder and will be tried "
+"again."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. The file is still in the ingest folder."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Not added: it took longer than the ingest timeout. A copy of your file was "
+"kept."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid "Not added. A copy of your file was kept."
+msgstr ""
+
 #: cps/services/mail_filename.py
 msgid ""
 "Use a valid attachment filename template with supported metadata fields."
@@ -13623,6 +14487,12 @@ msgid "Converted file not found or more than one file in folder %(folder)s"
 msgstr ""
 "No se encuentra el archivo convertido o hay más de un archivo en la carpeta "
 "%(folder)s"
+
+#: cps/tasks/convert.py
+msgid ""
+"This PDF is a scan without text, and its page images are too large to "
+"convert."
+msgstr ""
 
 #: cps/tasks/convert.py
 #, python-format
@@ -13895,6 +14765,14 @@ msgstr "Autor A → Z"
 #: cps/templates/_book_organizer.html
 msgid "Author Z → A"
 msgstr "Autor Z → A"
+
+#: cps/templates/_book_organizer.html
+msgid "Series A → Z"
+msgstr ""
+
+#: cps/templates/_book_organizer.html
+msgid "Series Z → A"
+msgstr ""
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"
@@ -16153,6 +17031,10 @@ msgstr ""
 "\"The\", \"A\", \"An\")."
 
 #: cps/templates/config_view_edit.html
+msgid "Leave empty to sort titles as written."
+msgstr ""
+
+#: cps/templates/config_view_edit.html
 msgid "Site Customization"
 msgstr "Personalización del sitio"
 
@@ -16206,6 +17088,12 @@ msgid ""
 msgstr ""
 "Hasta 500 caracteres. El HTML se escapa. Cada usuario descarta el banner de "
 "forma independiente; editar el texto vuelve a mostrarlo a todos."
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid "Custom CSS"
@@ -16534,13 +17422,14 @@ msgstr "Programar cada 5m"
 msgid "Schedule 15m"
 msgstr "Programar cada 15m"
 
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
+#: cps/templates/cwa_epub_fixer.html
+msgid "The request failed."
+msgstr "La solicitud ha fallado."
+
 #: cps/templates/cwa_convert_library.html
 msgid "Convert Library scheduled successfully"
 msgstr "Conversión de biblioteca programada correctamente"
-
-#: cps/templates/cwa_convert_library.html
-msgid "Error scheduling Convert Library"
-msgstr "Error al programar la conversión de la biblioteca"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -16598,10 +17487,6 @@ msgstr ""
 "Iniciar de arriba para comenzar una."
 
 #: cps/templates/cwa_cover_enforcer.html
-msgid "The request failed."
-msgstr "La solicitud ha fallado."
-
-#: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
 msgstr "Iniciando..."
 
@@ -16624,10 +17509,6 @@ msgstr "Ejecutar en el libro seleccionado"
 #: cps/templates/cwa_epub_fixer.html
 msgid "EPUB Fixer scheduled successfully"
 msgstr "Reparador de EPUB programado correctamente"
-
-#: cps/templates/cwa_epub_fixer.html
-msgid "Error scheduling EPUB Fixer"
-msgstr "Error al programar el reparador de EPUB"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "No matches found"
@@ -20240,6 +21121,14 @@ msgid "Run Time"
 msgstr "Tiempo de ejecución"
 
 #: cps/templates/tasks.html
+msgid "File"
+msgstr ""
+
+#: cps/templates/tasks.html
+msgid "Time"
+msgstr ""
+
+#: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
 msgstr "Próximos envíos programados"
 
@@ -20430,6 +21319,15 @@ msgstr ""
 "aquí."
 
 #: cps/templates/user_edit.html
+#, python-format
+msgid "Code sent to %(email)s"
+msgstr ""
+
+#: cps/templates/user_edit.html
+msgid "Enter the code and save to change your email address."
+msgstr ""
+
+#: cps/templates/user_edit.html
 msgid "Reset user Password"
 msgstr "Restablecer contraseña del usuario"
 
@@ -20607,6 +21505,12 @@ msgid ""
 "Only applies when choosing My Library above. The user starts with no books "
 "and adds what they want from the global library, so they need the global-"
 "browse role. Not available for an account that already syncs books to a Kobo."
+msgstr ""
+
+#: cps/templates/user_edit.html
+msgid ""
+"With My Library on, each book added to the server from now on joins it too. "
+"Books removed from My Library stay removed."
 msgstr ""
 
 #: cps/templates/user_edit.html
@@ -20912,6 +21816,35 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
+
+#~ msgid "Add book to this library"
+#~ msgstr "Añadir libro a esta biblioteca"
+
+#, python-brace-format
+#~ msgid "Added book {book} to {name}."
+#~ msgstr "Se añadió el libro {book} a {name}."
+
+#~ msgid "Enter a valid book ID."
+#~ msgstr "Introduce un ID de libro válido."
+
+#~ msgid "An enforcement run is already in progress."
+#~ msgstr "Ya hay una ejecución de aplicación en curso."
+
+#~ msgid "Could not start the enforcement run."
+#~ msgstr "No se pudo iniciar la ejecución de aplicación."
+
+#~ msgid "Error scheduling Convert Library"
+#~ msgstr "Error al programar la conversión de la biblioteca"
+
+#~ msgid "Error scheduling EPUB Fixer"
+#~ msgstr "Error al programar el reparador de EPUB"
+
+#, python-format
+#~ msgid ""
+#~ "Rename author from: '%(src)s' to '%(dest)s' failed with error: %(error)s"
+#~ msgstr ""
+#~ "Renombrar el autor de: '%(src)s' a '%(dest)s' ha fallado con el error: "
+#~ "%(error)s"
 
 #~ msgid "title"
 #~ msgstr "título"

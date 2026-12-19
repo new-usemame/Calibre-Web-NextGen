@@ -2,29 +2,34 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'wouter';
 import {
   ChevronLeft, Lock, Unlock, Upload as UploadIcon, Link2, RefreshCw, Check, X,
-  Image as ImageIcon, AlertTriangle, KeyRound, Smartphone, Loader2, Sparkles, Search as SearchIcon,
+  Image as ImageIcon, AlertTriangle, Smartphone, Loader2, Sparkles, Search as SearchIcon,
 } from 'lucide-react';
 import { useBook, useClearMyCover, useMe } from '../lib/queries';
 import { refreshBookCoverViews } from '../lib/bookCoverCache';
 import {
-  useCoverState, useCandidates, useProviderKeys, coverApi,
+  useCoverState, useCandidates, coverApi,
   EREADER_ASPECTS, EREADER_FILL_MODES,
-  type CoverCandidate, type ProviderStatus, type UrlValidation,
-  type EreaderOptions, type ProviderKey,
+  type CoverCandidate, type UrlValidation,
+  type EreaderOptions,
 } from '../lib/coverPicker';
 import { CoverDesignerPanel } from '../features/coverDesigner/DesignerPanel';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../components/Button';
-import { PasswordInput } from '../components/PasswordInput';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { ApiError, resourceUrl } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import { coverSizeLabel, isLowRes, useCoverSize, type CoverSize } from '../lib/coverSize';
 import { useT } from '../lib/i18n';
+import { reviewHref } from '../lib/reviewQueue';
+import { ApiKeysPanel, SourceReport, SourceSummary } from '../components/MetadataSources';
 import styles from './CoverPicker.module.css';
 
 type Banner = { ok: boolean; text: string } | null;
 const candKey = (c: CoverCandidate) => c.candidate_id ?? `${c.source_id}:${c.cover_url}`;
+/** The size the source sent with a cover, which most sources don't. */
+const sentSize = (c: CoverCandidate): CoverSize | null =>
+  (c.width && c.height ? { width: c.width, height: c.height } : null);
 const isEmbedded = (c: CoverCandidate) => c.source_id === 'embedded' || c.candidate_id === 'embedded';
 
 export function CoverPicker({ id }: { id: string }) {
@@ -210,7 +215,9 @@ export function CoverPicker({ id }: { id: string }) {
             <CoverDesignerPanel id={id} designer={state.designer} locked={locked} personal={personal}
                                 onApplied={onApplied} onError={onError} />
           )}
-          {canEditLibrary && <ApiKeysPanel />}
+          {canEditLibrary && (
+            <div className={styles.keysPanel}><ApiKeysPanel hint={t('Some sources need a key for better covers')} /></div>
+          )}
 
           <div className={styles.gridToolbar}>
             <h2 className={styles.gridTitle}>{t('Choose a cover')}</h2>
@@ -223,7 +230,10 @@ export function CoverPicker({ id }: { id: string }) {
                 <SearchIcon size={14} /> {t('Search')}
               </Button>
             </form>
-            <ProviderSummary providers={candidatesQ.data?.providers} loading={candidatesQ.isFetching} />
+            <span className={styles.provSummary}>
+              {candidatesQ.isFetching && !candidatesQ.data?.providers?.length ? t('Searching…')
+                : <SourceSummary providers={candidatesQ.data?.providers} />}
+            </span>
             <Button variant="ghost" size="sm" onClick={() => candidatesQ.refetch()} disabled={candidatesQ.isFetching}>
               <span className={candidatesQ.isFetching ? styles.spin : ''}><RefreshCw size={14} /></span> {t('Refresh')}
             </Button>
@@ -244,7 +254,9 @@ export function CoverPicker({ id }: { id: string }) {
             />
           )}
 
-          <ProviderDetail providers={candidatesQ.data?.providers} />
+          {!!candidatesQ.data?.providers?.length && (
+            <div className={styles.provPanel}><SourceReport providers={candidatesQ.data.providers} /></div>
+          )}
         </section>
       </div>
 
@@ -403,8 +415,9 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
   // A refresh can reuse this component instance (same key) with a new image URL;
   // clear a prior load error so the new image mounts instead of staying hidden.
   useEffect(() => { setFailed(false); }, [src]);
-  const dims = c.width && c.height ? `${c.width}×${c.height}` : null;
-  const lowRes = c.flags?.includes('low_res');
+  // The e-reader preview is a picture of its own; only the cover itself is measured.
+  const { size, onLoad } = useCoverSize(c.cover_url, sentSize(c));
+  const details = [coverSizeLabel(size), c.year].filter(Boolean).join(' · ');
   return (
     <button type="button" className={`${styles.card} ${locked ? styles.cardLocked : ''}`}
             onClick={onPick} disabled={locked} title={locked ? t('Unlock the cover to change it') : undefined}>
@@ -412,11 +425,11 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
         {failed
           ? <div className={styles.cardFailed}><ImageIcon size={22} /><span>{t('Cover not reachable')}</span></div>
           : <img src={src} alt={c.title || c.source_name} loading="lazy" className={styles.cardImg}
-                 onError={() => setFailed(true)} />}
+                 onLoad={showPreview ? undefined : onLoad} onError={() => setFailed(true)} />}
         {preview === 'loading' && <div className={styles.cardShimmer}><span className={styles.spin}><Loader2 size={18} /></span></div>}
         {isEmbedded(c) && <span className={styles.badgeEmbedded}>{t('In your book')}</span>}
         {showPreview && <span className={styles.badgeEreader}><Smartphone size={11} /> {t('e-reader')}</span>}
-        {lowRes && <span className={styles.badgeWarn}><AlertTriangle size={11} /> {t('Low-res')}</span>}
+        {!failed && isLowRes(size) && <span className={styles.badgeWarn}><AlertTriangle size={11} /> {t('Low-res')}</span>}
       </div>
       <div className={styles.cardInfo}>
         <span className={styles.cardSource}>{c.source_name}</span>
@@ -426,41 +439,9 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
         {c.image_origin && (
           <span className={styles.cardImageOrigin}>{t('Image from {source}', { source: c.image_origin })}</span>
         )}
-        <span className={styles.cardDims}>{dims || (c.year ? c.year : ' ')}</span>
+        <span className={styles.cardDims}>{details || '\u00a0'}</span>
       </div>
     </button>
-  );
-}
-
-// ============================================================================
-// Provider status
-// ============================================================================
-
-function ProviderSummary({ providers, loading }: { providers?: ProviderStatus[]; loading: boolean }) {
-  const t = useT();
-  if (loading && !providers?.length) return <span className={styles.provSummary}>{t('Searching…')}</span>;
-  if (!providers?.length) return <span className={styles.provSummary} />;
-  const ok = providers.filter((p) => p.status === 'ok').length;
-  const total = providers.length;
-  return <span className={styles.provSummary}>{t('{ok} of {total} sources answered', { ok, total })}</span>;
-}
-
-function ProviderDetail({ providers }: { providers?: ProviderStatus[] }) {
-  const t = useT();
-  if (!providers?.length) return null;
-  return (
-    <details className={styles.provPanel}>
-      <summary className={styles.provPanelSummary}>{t('Source details')}</summary>
-      <ul className={styles.provList}>
-        {providers.map((p) => (
-          <li key={p.id} className={styles.provRow}>
-            <span className={styles.provPill} data-status={p.status}>{p.status}</span>
-            <span className={styles.provName}>{p.name}</span>
-            <span className={styles.provCount}>{p.count ? t('{n} found', { n: p.count }) : (p.message || '—')}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
 
@@ -616,58 +597,6 @@ function UploadTab({ id, locked, personal, onApplied, onError }: {
 }
 
 // ============================================================================
-// API keys (admin)
-// ============================================================================
-
-function ApiKeysPanel() {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const keysQ = useProviderKeys(open);
-  return (
-    <details className={styles.panel} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className={styles.panelSummary}>
-        <KeyRound size={15} /> {t('API keys')}
-        <span className={styles.panelHint}>{t('Some sources need a key for better covers')}</span>
-      </summary>
-      <div className={styles.panelBody}>
-        {keysQ.isLoading ? <div className={styles.feedbackMuted}>{t('Loading…')}</div>
-          : !keysQ.data?.length ? <div className={styles.feedbackMuted}>{t('No sources need a key.')}</div>
-          : <ul className={styles.keysList}>{keysQ.data.map((k) => <KeyRow key={k.id} k={k} />)}</ul>}
-      </div>
-    </details>
-  );
-}
-
-function KeyRow({ k }: { k: ProviderKey }) {
-  const t = useT();
-  const [val, setVal] = useState('');
-  const [configured, setConfigured] = useState(k.configured);
-  const [saving, setSaving] = useState(false);
-  const save = async () => {
-    setSaving(true);
-    try { const r = await coverApi.saveKey(k.id, val); setConfigured(r.configured); setVal(''); }
-    catch { /* surfaced inline below via title */ }
-    finally { setSaving(false); }
-  };
-  return (
-    <li className={styles.keyRow}>
-      <span className={styles.keyName}>{k.name}</span>
-      <span className={configured ? styles.keyOn : styles.keyOff}>
-        {configured ? t('Configured') : t('Not configured')}
-      </span>
-      {k.can_edit && (
-        <>
-          <PasswordInput wrapClassName={styles.keyWrap} className={styles.keyInput} value={val} placeholder="••••••"
-                 aria-label={t('{name} API key', { name: k.name })}
-                 onChange={(e) => setVal(e.target.value)} />
-          <Button size="sm" variant="ghost" onClick={save} disabled={saving || !val}>{t('Save')}</Button>
-        </>
-      )}
-    </li>
-  );
-}
-
-// ============================================================================
 // Confirm modal
 // ============================================================================
 
@@ -678,6 +607,11 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
 }) {
   const t = useT();
   const [applying, setApplying] = useState(false);
+  // The page shows a scaled-down copy of the library cover. Comparing sizes
+  // needs the stored file itself.
+  const currentOriginal = currentCover?.replace(/(\/cover\/\d+\/)(?:sm|md|lg)(?=\?|$)/, '$1og') ?? null;
+  const current = useCoverSize(currentOriginal);
+  const next = useCoverSize(c.cover_url, sentSize(c));
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Accessibility: focus the dialog on open, trap Tab within it, and restore
@@ -730,19 +664,20 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
           <figure>
             <figcaption>{t('Current')}</figcaption>
             <div className={styles.compareFrame}>
-              {currentCover ? <img src={currentCover} alt="" /> : <div className={styles.currentFallback}><ImageIcon size={26} /></div>}
+              {currentOriginal ? <img src={currentOriginal} alt="" onLoad={current.onLoad} /> : <div className={styles.currentFallback}><ImageIcon size={26} /></div>}
             </div>
+            <div className={styles.compareMeta}><CoverSizeLine size={current.size} /></div>
           </figure>
           <div className={styles.compareArrow}><Sparkles size={18} /></div>
           <figure>
             <figcaption>{t('New')}</figcaption>
             <div className={styles.compareFrame}>
-              <img src={c.cover_url} alt={c.title || c.source_name} />
+              <img src={c.cover_url} alt={c.title || c.source_name} onLoad={next.onLoad} />
             </div>
             <div className={styles.compareMeta}>
               <strong>{c.source_name}</strong>
               {c.title ? <span>{c.title}{c.year ? ` (${c.year})` : ''}</span> : null}
-              {c.width && c.height ? <span>{c.width}×{c.height}</span> : null}
+              <CoverSizeLine size={next.size} />
             </div>
           </figure>
         </div>
@@ -757,16 +692,29 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
   );
 }
 
+/** "1200×1800", with a warning beside it when that is small for a cover. */
+function CoverSizeLine({ size }: { size: CoverSize | null }) {
+  const t = useT();
+  if (!size) return null;
+  return (
+    <span>
+      {coverSizeLabel(size)}
+      {isLowRes(size) && <> · <span className={styles.lowRes}>{t('Low-res')}</span></>}
+    </span>
+  );
+}
+
 // ============================================================================
 // helpers
 // ============================================================================
 
 /** The picker returns the user to where they came from: the edit page on
- *  ?origin=edit, otherwise the book detail page (fork #26). */
+ *  ?origin=edit (or ?origin=review, the same page inside a metadata review),
+ *  otherwise the book detail page (fork #26). */
 function useBackTarget(id: string) {
   const t = useT();
   const origin = new URLSearchParams(window.location.search).get('origin');
-  return origin === 'edit'
-    ? { href: `/book/${id}/edit`, label: t('Back to edit metadata') }
+  return origin === 'edit' || origin === 'review'
+    ? { href: origin === 'review' ? reviewHref(Number(id)) : `/book/${id}/edit`, label: t('Back to edit metadata') }
     : { href: `/book/${id}`, label: t('Back to book') };
 }

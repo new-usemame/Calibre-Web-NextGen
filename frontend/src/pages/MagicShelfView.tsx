@@ -1,4 +1,4 @@
-import { BookListExport } from '../components/BookListExport';
+import { BookListExportMenu } from '../components/BookListExport';
 import { useShelfDragSelection } from '../components/ShelfDrag';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -285,9 +285,9 @@ export function MagicShelfView({ id }: { id: string }) {
           <h1 className={styles.title}>{data.icon} {data.name}</h1>
         </div>
         <div className={styles.subRow}>
-          <BookListExport disabled={bulkBusy || isFetching || isPlaceholderData || !!error} source={{ source: 'smart_shelf', id: Number(id), params: { sort } }} />
-
-          <span className={styles.count}>{total} {t('books')}</span>
+          <span className={styles.count}>{total === 1
+            ? t('{count} book', { count: total })
+            : t('{count} books', { count: total })}</span>
           <button type="button"
             className={selecting ? styles.manageBtnActive : styles.manageBtn}
             aria-pressed={selecting} disabled={bulkBusy} title={t('Select multiple')}
@@ -308,7 +308,7 @@ export function MagicShelfView({ id }: { id: string }) {
             </button>
           )}
           <select
-            className={styles.manageBtn}
+            className={styles.sortSelect}
             value={sort}
             onChange={(event) => {
               selectAllRequest.current += 1;
@@ -354,6 +354,8 @@ export function MagicShelfView({ id }: { id: string }) {
               )}
             </div>
           )}
+          {total > 0 && <BookListExportMenu triggerClassName={styles.manageBtn} disabled={bulkBusy || isFetching || isPlaceholderData || !!error}
+            source={{ source: 'smart_shelf', id: Number(id), params: { sort } }} />}
         </div>
         {actionError && <p className={styles.actionError}>{actionError}</p>}
         {selectAllError && <p className={styles.actionError}>{selectAllError}</p>}
@@ -412,7 +414,7 @@ export function MagicShelfView({ id }: { id: string }) {
         </>
       )}
       {selecting && selected.size > 0 && (
-        <BulkBar key={id} ids={[...selected]}
+        <BulkBar key={id} ids={[...selected]} books={books}
           personalLibrary={me?.library_mode === 'personal_library'}
           onClear={clearSelection}
           onRetryable={(failedIds) => setSelected(new Set(failedIds))}

@@ -1,3 +1,4 @@
+local Reach = require("server_reach")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local socketutil = require("socketutil")
@@ -123,9 +124,9 @@ end
 
 function CWNGSyncClient:init()
     local Spore = require("Spore")
-    self.client = Spore.new_from_spec(self.service_spec, {
+    self.client = Reach.guard(Spore.new_from_spec(self.service_spec, {
         base_url = self.service_url,
-    })
+    }), self.service_url)
     package.loaded["Spore.Middleware.GinClient"] = {}
     require("Spore.Middleware.GinClient").call = function(_, req)
         req.headers["accept"] = "application/vnd.koreader.v1+json"
@@ -341,7 +342,7 @@ function CWNGSyncClient:report_inventory(
 end
 
 function CWNGSyncClient:claim_delivery(
-        username, password, device, device_id, free_space, total_space, callback)
+        username, password, device, device_id, free_space, total_space, callback, skipped)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -357,6 +358,8 @@ function CWNGSyncClient:claim_delivery(
                 device_id = device_id,
                 free_space = free_space,
                 total_space = total_space,
+                -- Left out when empty: servers before v4.1.84 refuse the field.
+                skip = skipped and #skipped > 0 and skipped or nil,
             })
         end)
         finish(callback, ok, res, "CWNGSyncClient:claim_delivery")

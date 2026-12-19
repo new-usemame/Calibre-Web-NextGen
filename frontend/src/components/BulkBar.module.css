@@ -146,6 +146,9 @@
      accessibility tree while collapsing it visually so a wrapped toolbar can
      fit inside short landscape/split-screen viewports. */
   .action, .actionPrimary, .actionDanger { gap: 0; font-size: 0; }
+  /* The list spans the bar: beside a button at the edge it would leave the screen. */
+  .shelfWrap { position: static; }
+  .shelfWrap .shelfMenu { inset-inline: var(--sp-3); transform: none; max-width: none; }
 }
 
 .metaPanel {
@@ -185,8 +188,15 @@
 .metaHint { color: var(--text-muted); font-size: var(--fs-xs); }
 .metaGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-2); }
 .metaGrid input {
+  width: 100%;
   background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
   padding: var(--sp-2) var(--sp-3); color: var(--text); font-size: var(--fs-sm);
+}
+/* The panel sits at the bottom of the screen, so suggestions open upwards. Only
+   a screen too short for the panel needs it to scroll, which would clip them. */
+.metaGrid [role="listbox"] { top: auto; bottom: calc(100% + 4px); }
+@media (min-height: 640px) {
+  .metaPanel { flex-shrink: 0; overflow: visible; }
 }
 .metaApply {
   align-self: flex-end; background: var(--accent); color: var(--on-accent);

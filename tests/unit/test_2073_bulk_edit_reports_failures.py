@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Regression coverage for truthful bulk-edit outcomes (#2073)."""
 
+from contextlib import contextmanager
 import inspect
 import json
 from pathlib import Path
@@ -21,6 +22,8 @@ def _book(book_id):
         id=book_id,
         title=f"Book {book_id}",
         authors=[SimpleNamespace(name="Author")],
+        path=f"Author/Book {book_id} ({book_id})",
+        data=[],
     )
 
 
@@ -30,6 +33,8 @@ class _ExpiringIdBook:
         self._id_expired = False
         self.title = f"Book {book_id}"
         self.authors = [SimpleNamespace(name="Author")]
+        self.path = f"Author/Book {book_id} ({book_id})"
+        self.data = []
 
     @property
     def id(self):
@@ -92,6 +97,18 @@ def _run_bulk_edit(
         editbooks.helper, "update_dir_structure", update_dir_structure,
     )
     monkeypatch.setattr(editbooks.helper, "mark_book_modified", MagicMock())
+    # Moving the files back after a failed save fails here too, so the batch
+    # must still warn that the files may be out of step with the catalog.
+    @contextmanager
+    def files_not_restored(_book):
+        try:
+            yield
+        except Exception as ex:
+            editbooks.calibre_db.session.rollback()
+            ex.files_restored = False
+            raise
+
+    monkeypatch.setattr(editbooks.helper, "files_follow_rollback", files_not_restored)
     monkeypatch.setattr(editbooks.config, "get_book_path", lambda: str(tmp_path))
     monkeypatch.setattr(
         editbooks.constants, "CWA_METADATA_CHANGE_LOGS_DIR", str(tmp_path / "logs"),

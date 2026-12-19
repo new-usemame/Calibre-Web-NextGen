@@ -47,6 +47,32 @@ end
 
 local THIS_MODEL, THIS_ID = "Kobo_spaBW", "kobo-device-id"
 
+-- The shipped "Sync now", with nothing queued and no library to sync.
+local function pressSyncNow(plugin)
+    local function quiet() end
+    for name, stub in pairs({
+        ["device"] = {}, ["docsettings"] = {}, ["json"] = {},
+        ["ui/network/manager"] = { runWhenConnected = function(_, f) f() end },
+        ["ui/uimanager"] = { show = quiet },
+        ["ui/widget/infomessage"] = { new = function(_, o) return o end },
+        ["ffi/util"] = { template = function(s) return s end },
+        ["cwng_l10n"] = function(s) return s end,
+        ["CWNGSyncClient"] = { plainReason = function(reason) return reason end },
+        ["logger"] = { info = quiet, warn = quiet, dbg = quiet },
+    }) do package.loaded[name] = stub end
+    plugin.isConfigured = function() return true end
+    plugin.libraryEnabled = function() return false end
+    for _, name in ipairs({ "syncSleepScreen", "syncDeviceCapabilities", "collectDeliveries" }) do
+        plugin[name] = quiet
+    end
+    plugin.queueOpenBook = function(_, _, done)
+        if plugin.unsent then done(false, "HTTP 503") else done(true) end
+    end
+    plugin.readPending = function() return { digest = plugin.unsent } end
+    plugin.pullAfterPush = require("cwng_auto_sync").pullAfterPush
+    require("cwng_auto_sync").syncEverythingNow(plugin)
+end
+
 -- One pull of an open book. `remote` is the server's body; `local_percent`
 -- is where the open book currently is (0-1, KOReader's rounding).
 local function pull(opts)
@@ -73,6 +99,7 @@ local function pull(opts)
         SyncLogic = SyncLogic,
         Device = { model = THIS_MODEL },
         NetworkMgr = { willRerunWhenOnline = function() return false end },
+        Reach = { tryNow = function() end },
         UIManager = {
             getElapsedTimeSinceBoot = function() return 1000 end,
             show = function(_, widget)
@@ -102,7 +129,8 @@ local function pull(opts)
             sync_forward = env.SYNC_STRATEGY.PROMPT, sync_backward = env.SYNC_STRATEGY.DISABLE,
         },
         device_id = THIS_ID,
-        pull_timestamp = 0,
+        pull_timestamp = opts.pull_timestamp or 0,
+        unsent = opts.unsent,
         last_page_turn_timestamp = 0,
         path = ".",
         hasCurrentDocument = function() return true end,
@@ -110,9 +138,16 @@ local function pull(opts)
         getDocumentDigest = function() return "digest" end,
         getLastPercent = function() return opts.local_percent end,
         getLastProgress = function() return opts.local_progress end,
+        placeAnswered = function() end,
+        openBookHasOwnPlace = function() return not opts.first_page end,
+        startedAt = function(_, _, progress) return progress == opts.started_at end,
         syncToProgress = function(_, remote) seen.synced_to = remote end,
     }, { __index = CWNGSync })
-    plugin:getProgress(false, opts.interactive)
+    if opts.sync_now then
+        pressSyncNow(plugin)
+    else
+        plugin:getProgress(false, opts.interactive)
+    end
     return seen
 end
 
@@ -126,7 +161,7 @@ end
 -- The report, exactly: history wiped, manual pull.
 local function testManualPullAfterWipeRestoresOwnPosition()
     local seen = pull({
-        interactive = true, local_percent = 0, local_progress = "/body/DocFragment[1].0",
+        interactive = true, local_percent = 0.0033, first_page = true, local_progress = "/body/DocFragment[1].0",
         remote = ownPush(0.4, "/body/DocFragment[9].0"),
     })
     assert(seen.synced_to, "a manual pull after a wipe must move to the server's position; got: "
@@ -162,7 +197,7 @@ end
 -- normal forward-sync strategy (a prompt here) instead of being dropped.
 local function testAutomaticPullAfterWipeOffersOwnPosition()
     local seen = pull({
-        interactive = false, local_percent = 0, local_progress = "/body/DocFragment[1].0",
+        interactive = false, local_percent = 0.0033, first_page = true, local_progress = "/body/DocFragment[1].0",
         remote = ownPush(0.4, "/body/DocFragment[9].0"),
     })
     assertEqual(seen.confirms, 1, "asks before moving, per the forward-sync setting")
@@ -193,22 +228,64 @@ local function testOtherDeviceStillApplies()
     assert(seen.synced_to, "another device's position applies on a manual pull")
 end
 
+-- The place a new copy was just started at (#2501) is not offered again,
+-- though other fonts can make its percentage differ a little.
+local function testNoQuestionAboutThePlaceANewCopyWasGiven()
+    local body = ownPush(0.4, "/body/DocFragment[9].0")
+    body.device_id = "phone-id"
+    local opts = { interactive = false, local_percent = 0.39, local_progress = "/body/DocFragment[9].1",
+        remote = body, started_at = "/body/DocFragment[9].0" }
+    assertEqual(pull(opts).confirms, 0, "already there")
+    opts.started_at = nil
+    assertEqual(pull(opts).confirms, 1, "any other place is offered")
+end
+
 local function testPolicy()
     local own = ownPush(0.4, "x")
     local ignore = SyncLogic.shouldIgnoreOwnRemoteProgress
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, 0.6), true, "own push, local reading: ignore")
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, 0), false, "own push, no local position: use it")
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, nil), false, "own push, no sidecar at all: use it")
-    assertEqual(ignore(own, THIS_MODEL, THIS_ID, true, 0.6), false, "explicit pull: never ignored")
-    assertEqual(ignore(own, "Other", THIS_ID, false, 0.6), false, "another device is never ignored")
+    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, true), true, "own push, local reading: ignore")
+    assertEqual(ignore(own, THIS_MODEL, THIS_ID, false, false), false, "own push, not read here: use it")
+    assertEqual(ignore(own, THIS_MODEL, THIS_ID, true, true), false, "explicit pull: never ignored")
+    assertEqual(ignore(own, "Other", THIS_ID, false, true), false, "another device is never ignored")
 end
 
+-- #324: opening the book pulls too, so "Sync now" a few seconds later found
+-- the automatic pull's cooldown and left the old page on screen.
+local function testSyncNowPullsRightAfterAnAutomaticPull()
+    local elsewhere = { device = "Other", device_id = "other", percentage = 0.62,
+        progress = "/body/DocFragment[7].0", timestamp = 10 }
+    local opts = { local_percent = 0.3, local_progress = "/body/DocFragment[4].0",
+        remote = elsewhere, pull_timestamp = 990 }
+    assertEqual(pull(opts).synced_to, nil, "an automatic pull waits out the cooldown")
+    opts.sync_now = true
+    local moved = pull(opts).synced_to
+    assert(moved, "Sync now fetches the place read on the other device")
+    assertEqual(moved.progress, "/body/DocFragment[7].0", "and goes there")
+end
+
+-- The reader went back on purpose and the server could not take it: the
+-- further place it still holds is the older one.
+local function testSyncNowKeepsAPlaceItCouldNotSend()
+    local opts = { local_percent = 0.3, local_progress = "/body/DocFragment[4].0", sync_now = true,
+        remote = { device = "Other", device_id = "other", percentage = 0.62,
+            progress = "/body/DocFragment[7].0", timestamp = 10 },
+        unsent = { progress = "/body/DocFragment[4].0", percentage = 0.3 } }
+    local seen = pull(opts)
+    assertEqual(seen.synced_to, nil, "the book stays where the reader put it")
+    assertEqual(seen.confirms, 0, "and nothing offers the older place")
+    opts.unsent = { status = "finished" }
+    assert(pull(opts).synced_to, "an unsent read status does not hold the pull back")
+end
+
+testSyncNowPullsRightAfterAnAutomaticPull()
+testSyncNowKeepsAPlaceItCouldNotSend()
 testManualPullAfterWipeRestoresOwnPosition()
 testManualPullHonoursOwnDifferingPosition()
 testManualPullAtSamePositionIsAlreadySynced()
 testAutomaticPullAfterWipeOffersOwnPosition()
 testAutomaticPullKeepsUnpushedLocalReading()
 testOtherDeviceStillApplies()
+testNoQuestionAboutThePlaceANewCopyWasGiven()
 testPolicy()
 
 print("same_device_pull tests passed")

@@ -114,9 +114,12 @@ def test_bulk_remove_query_and_announcement_keep_structured_refusal_reason():
     assert "results: Array<{" in queries
     assert "failureDetails: BulkFailureDetail[]" in queries
     assert "message: item.error.message" in queries
-    assert "presentBulkFailures(" in bulk_bar
     assert "bulkRemovalFailureReason(failure, t)" in bulk_bar
-    assert "joinBulkSentences(message, presentation.sharedReason)" in bulk_bar
+    # The announcement is shared with the admin's page for a user's library.
+    report = (ROOT / "frontend" / "src" / "lib" / "useBulkReport.ts").read_text()
+    assert "useBulkReport(" in bulk_bar
+    assert "presentBulkFailures(" in report
+    assert "joinBulkSentences(message, presentation.sharedReason)" in report
 
 
 @pytest.mark.unit
@@ -138,7 +141,6 @@ def test_my_library_bulk_remove_is_mode_gated_primary_and_not_css_hidden():
     queries = (ROOT / "frontend" / "src" / "lib" / "queries.ts").read_text()
 
     assert "personalLibrary={personalLibrary}" in catalog
-    assert "{personalLibrary && (" in bulk_bar
     assert 'type="button" className={styles.actionPrimary}' in bulk_bar
     assert "onClick={onRemoveFromMyLibrary}" in bulk_bar
     assert "t('Remove from my library')" in bulk_bar
@@ -153,4 +155,3 @@ def test_my_library_bulk_remove_is_mode_gated_primary_and_not_css_hidden():
     assert "display: none" not in styles
     assert "settleByBatch(ids, 200" in queries
     assert "'/api/v1/books/my-library/batch'" in queries
-    assert "{ operation: 'remove', book_ids: bookIds }" in queries

@@ -66,7 +66,7 @@ class WebServer(object):
             log_name = "gevent.access" if _GEVENT else "tornado.access"
             formatter = logger.ACCESS_FORMATTER_GEVENT if _GEVENT else logger.ACCESS_FORMATTER_TORNADO
             self.access_logger, logfile = logger.create_access_log(config.config_access_logfile, log_name, formatter)
-            if logfile != config.config_access_logfile:
+            if logfile != logger.get_accesslogfile(config.config_access_logfile):
                 log.warning("Accesslog path %s not valid, falling back to default", config.config_access_logfile)
                 config.config_access_logfile = logfile
                 config.save()
@@ -282,6 +282,15 @@ class WebServer(object):
 
         # prevent irritating log of pending tasks message from asyncio
         logger.get('asyncio').setLevel(logger.logging.CRITICAL)
+
+        # Close the library while this process still holds the file it opened,
+        # so a metadata.db that a sync tool replaced is not overwritten by our
+        # write-ahead log on the next start (CalibreDB._empty_catalog_wal).
+        try:
+            from . import calibre_db
+            calibre_db.dispose()
+        except Exception as ex:
+            log.debug("Closing the library before exit failed: %s", ex)
 
         if not self.restart:
             log.info("Performing shutdown of Calibre-Web NextGen")

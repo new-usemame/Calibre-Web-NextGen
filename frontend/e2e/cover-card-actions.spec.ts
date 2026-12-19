@@ -156,7 +156,8 @@ test('hiding card actions removes disclosure and selection retains one toggle', 
   await page.keyboard.press('Escape');
   await expect(grid.getByRole('button', { name: /^Actions for / }).first()).toBeAttached();
   await page.getByTitle('Select multiple', { exact: true }).click();
-  await expect(grid.getByRole('button', { name: /^Actions for / })).toHaveCount(0);
+  // On a phone Discover sits among the rows, and its cards aren't selectable.
+  await expect(grid.locator(':not([data-testid="discover-section"] *)').and(grid.getByRole('button', { name: /^Actions for / }))).toHaveCount(0);
   const toggles = grid.getByRole('button', { name: /^Select / });
   await expect(toggles.first()).toBeVisible();
   const title = (await toggles.first().getAttribute('aria-label'))!.replace(/^Select /, '');

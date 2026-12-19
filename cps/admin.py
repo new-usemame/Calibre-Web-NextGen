@@ -46,7 +46,7 @@ from .embed_helper import get_calibre_binarypath
 from .gdriveutils import is_gdrive_ready, gdrive_support
 from .render_template import render_title_template, get_sidebar_config, get_custom_column_visibility_options
 from .custom_column_visibility import load_browsable_columns, save_cc_visibility
-from .services import file_lock
+from .services import file_lock, page_counts
 from .services.worker import WorkerThread
 from .services.opds_filename import validate_template as validate_opds_filename_template
 from .services.mail_filename import validate_mail_filename_template
@@ -64,6 +64,7 @@ from .services.kobo_reconcile import (
 )
 from .services import cover_flag_repair
 from .services.calibre_db_lock import metadata_db_write_lock
+from .services.sidebar_links import validate_links_text
 from .services.support_policy import validate_support_settings
 from .usermanagement import user_login_required
 from .ui_themes import config_theme_code
@@ -246,8 +247,10 @@ def shutdown():
 
     if task == 2:
         log.warning("reconnecting to calibre database")
-        calibre_db.reconnect_db(config, ub.app_DB_path)
-        show_text['text'] = _('Success! Database Reconnected')
+        if calibre_db.reconnect_db(config, ub.app_DB_path):
+            show_text['text'] = _('Success! Database Reconnected')
+        else:
+            show_text['text'] = _('The library is still in use, so it was not reconnected. Try again in a moment.')
         return json.dumps(show_text)
 
     show_text['text'] = _('Unknown command')
@@ -693,7 +696,8 @@ def hardcover_allow_retry(book_id):
 @admi.route("/reconnect", methods=['GET'])
 def reconnect():
     if cli_param.reconnect_enable:
-        calibre_db.reconnect_db(config, ub.app_DB_path)
+        if not calibre_db.reconnect_db(config, ub.app_DB_path):
+            return json.dumps({"error": "library in use"}), 503
         return json.dumps({})
     else:
         log.debug("'/reconnect' was accessed but is not enabled")
@@ -993,6 +997,7 @@ def view_configuration(opds_filename_template=None, opds_filename_error=None, dr
     return render_title_template("config_view_edit.html", conf=draft_config or config,
                                  opds_filename_template=opds_filename_template,
                                  opds_filename_error=opds_filename_error, readColumns=read_column,
+                                 pageCountColumns=page_counts.whole_number_columns(calibre_db),
                                  restrictColumns=restrict_columns, sortableColumns=sortable_columns,
                                  ccModes=cc_modes,
                                  restriction_is_bool=(restricted_column_datatype(
@@ -1417,6 +1422,14 @@ def update_view_configuration():
             flash(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters."), category="error")
             return view_configuration(draft_config=_view_configuration_draft(request.form))
 
+    sidebar_links = None
+    if "config_sidebar_links" in request.form:
+        try:
+            sidebar_links = validate_links_text(request.form["config_sidebar_links"])
+        except ValueError:
+            flash(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."), category="error")
+            return view_configuration(draft_config=_view_configuration_draft(request.form))
+
     # Validate both presets before any other form fields mutate the config.
     # This keeps a stale/manual POST from partially applying unrelated settings.
     try:
@@ -1431,6 +1444,11 @@ def update_view_configuration():
     if not check_valid_read_column(to_save.get("config_read_column", "0")):
         flash(_("Invalid Read Column"), category="error")
         log.debug("Invalid Read column")
+        return view_configuration(draft_config=_view_configuration_draft(request.form))
+
+    page_count_column = to_save.get("config_page_count_column", "0")
+    if not page_count_column.isdecimal() or not page_counts.is_choice(calibre_db, int(page_count_column)):
+        flash(_("Invalid page count column"), category="error")
         return view_configuration(draft_config=_view_configuration_draft(request.form))
 
     if not check_valid_restricted_column(to_save.get("config_restricted_column", "0")):
@@ -1465,7 +1483,12 @@ def update_view_configuration():
                     "library failed — books may keep their previous order until "
                     "you retry or edit them."), category="error")
 
+    if "sort_settings_present" in to_save:
+        _config_checkbox(to_save, "config_author_sort_as_written")
+        _config_checkbox(to_save, "config_ignore_file_sort")
+
     _config_int(to_save, "config_read_column")
+    _config_int(to_save, "config_page_count_column")
     _config_int(to_save, "config_restricted_column")
 
     _config_int(to_save, "config_theme")
@@ -1478,6 +1501,9 @@ def update_view_configuration():
         setattr(config, key, value)
     _config_string(to_save, "config_opds_default_locale")
     _config_string(to_save, "config_opds_filename_template")
+    # An unticked box is not sent, so ask for the field beside it on the page.
+    if "config_opds_filename_template" in to_save:
+        _config_checkbox(to_save, "config_crosspoint_pictures")
 
     # Fork #463 (@Andrew-H2O): site-wide appearance settings live on the UI
     # Configuration page, not buried under Logfile Configuration on the Basic
@@ -1501,6 +1527,8 @@ def update_view_configuration():
         config.config_show_project_support = "config_show_project_support" in request.form
         config.config_support_url = support_url
         config.config_support_label = support_label
+    if sidebar_links is not None:
+        config.config_sidebar_links = sidebar_links
 
     _save_cc_hierarchy_verdicts()
     config.save()
@@ -3451,6 +3479,7 @@ def _db_configuration_update_helper():
             config.config_denied_column_value = ""
             config.config_allowed_column_value = ""
             config.config_read_column = 0
+            config.config_page_count_column = 0
         _config_string(to_save, "config_calibre_dir")
         calibre_db.update_config(config)
         if not os.access(os.path.join(config.config_calibre_dir, "metadata.db"), os.W_OK):
@@ -3532,6 +3561,8 @@ def _configuration_update_helper():
             return _configuration_result(_('Certfile Location is not Valid, Please Enter Correct Path'))
 
         _config_checkbox_int(to_save, "config_uploading")
+        _config_checkbox(to_save, "config_upload_user_tag")
+        _config_string(to_save, "config_upload_tags")
         _config_checkbox_int(to_save, "config_unicode_filename")
         _config_checkbox_int(to_save, "config_embed_metadata")
         # Per-user hide-books feature flag (fork #319 SethMilliken). Off
@@ -3959,6 +3990,7 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
         to_save.get("library_start_empty")
         and desired_library_mode == constants.LIBRARY_MODE_PERSONAL
     )
+    auto_add_was_on = user_library.auto_adds_new_books(content)
     library_seed_prepared = False
     if (desired_library_mode == constants.LIBRARY_MODE_PERSONAL
             and not bool(content.user_library_seeded)
@@ -4187,6 +4219,11 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
             commit=False,
             start_empty=library_start_empty,
         )
+        # Taking the browse role away just turned the option off; the form still
+        # carries the box as it was drawn, which is not a new choice.
+        ended_with_role = auto_add_was_on and not user_library.auto_adds_new_books(content)
+        if "library_auto_add_present" in to_save and not ended_with_role:
+            user_library.set_auto_add(content, "library_auto_add" in to_save)
         ub.session.commit()
         flash(_("User '%(nick)s' updated", nick=content.name), category="success")
     except user_library.UserLibraryError as ex:
@@ -4511,7 +4548,9 @@ def restore_calibre_db():
 
         # 6. Reconnect CalibreDB to clear stale sessions
         try:
-            calibre_db.reconnect_db(config, ub.app_DB_path)
+            if not calibre_db.reconnect_db(config, ub.app_DB_path):
+                flash(_('The library is still in use, so it was not reconnected. Try again in a moment.'),
+                      category="warning")
         except Exception as e:
             log.error("Failed to reconnect CalibreDB after restore: %s", e)
 

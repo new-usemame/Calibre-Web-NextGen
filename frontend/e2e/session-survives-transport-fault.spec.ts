@@ -79,6 +79,8 @@ test.describe('#1067 a dropped request must not end the session', () => {
     // probe (the session's state can change between them) — so the requests are
     // held until several are in flight and then failed in the same tick, which is
     // the situation single-flight actually exists for.
+    // A phone asks for Discover only once the books are there, so use a wide screen.
+    await page.setViewportSize({ width: 1024, height: 800 });
     const HOLD = 3;
     let meCalls = 0;
     await page.route('**/api/v1/auth/me', (route) => {

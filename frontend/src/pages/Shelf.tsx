@@ -1,4 +1,4 @@
-import { BookListExport } from '../components/BookListExport';
+import { BookListExportMenu } from '../components/BookListExport';
 import { useShelfDragSelection } from '../components/ShelfDrag';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -378,8 +378,6 @@ export function Shelf({ id }: { id: string }) {
         </div>
 
         <div className={styles.subRow}>
-          <BookListExport disabled={bulkBusy || isFetching || isPlaceholderData || !!error} source={{ source: 'shelf', id: Number(id), params: { sort } }} />
-
           <span className={styles.count}>
             {total === 1
               ? t('{count} book', { count: total })
@@ -454,6 +452,8 @@ export function Shelf({ id }: { id: string }) {
               </button>
             </div>
           )}
+          {total > 0 && <BookListExportMenu triggerClassName={styles.manageBtn} disabled={bulkBusy || isFetching || isPlaceholderData || !!error}
+            source={{ source: 'shelf', id: Number(id), params: { sort } }} />}
         </div>
         {actionError && <p className={styles.actionError}>{actionError}</p>}
         {selectAllError && <p className={styles.actionError}>{selectAllError}</p>}
@@ -547,7 +547,7 @@ export function Shelf({ id }: { id: string }) {
         </>
       )}
       {selecting && selected.size > 0 && (
-        <BulkBar key={id} ids={[...selected]}
+        <BulkBar key={id} ids={[...selected]} books={books}
           personalLibrary={me?.library_mode === 'personal_library'}
           onClear={clearSelection}
           onRetryable={(failedIds) => setSelected(new Set(failedIds))}

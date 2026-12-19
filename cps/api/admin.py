@@ -12,7 +12,7 @@ from flask import jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from . import api_v1
-from .. import ub, constants, config, user_library
+from .. import calibre_db, ub, constants, config, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write
 from .options import locale_options, book_language_options
@@ -24,8 +24,10 @@ from ..ui_font_preferences import (seed_new_user_ui_font_defaults,
                                    validate_default_font_updates)
 from ..admin import _delete_user
 from ..string_helper import strip_whitespaces
+from ..services import page_counts
 from ..services.opds_filename import validate_template as validate_opds_filename_template
 from ..services.mail_filename import validate_mail_filename_template
+from ..services.sidebar_links import parse_links, validate_links
 
 # UI-configuration fields the SPA admin form can read/write natively. Scoped to
 # the safe, high-traffic display settings — the deep security config (LDAP,
@@ -36,10 +38,13 @@ from ..services.mail_filename import validate_mail_filename_template
 # let the admin form invent its own Light=0/Dark=1 numbering and drift out of
 # sync with ui_themes.THEME_CODES — the #736 bug.
 _UI_CONFIG_INT = ("config_books_per_page", "config_random_books",
-                  "config_authors_max")
+                  "config_authors_max", "config_page_count_column")
 _UI_CONFIG_STR = ("config_calibre_web_title", "config_default_language",
                   "config_default_locale", "config_server_announcement",
-                  "config_opds_filename_template")
+                  "config_opds_filename_template", "config_upload_tags")
+
+_UI_CONFIG_BOOL = ("config_author_sort_as_written", "config_ignore_file_sort",
+                   "config_crosspoint_pictures", "config_upload_user_tag")
 
 # SPA role key -> the User.role bitmask bit. ROLE_ANONYMOUS is intentionally
 # excluded — it's not an admin-assignable permission.
@@ -297,8 +302,18 @@ def _ui_config_payload():
         "config_default_locale": config.config_default_locale,
         "config_default_ui_font_body": getattr(config, "config_default_ui_font_body", ""),
         "config_default_ui_font_display": getattr(config, "config_default_ui_font_display", ""),
+        "config_author_sort_as_written": bool(getattr(config, "config_author_sort_as_written", False)),
+        "config_ignore_file_sort": bool(getattr(config, "config_ignore_file_sort", False)),
         "config_server_announcement": config.config_server_announcement or "",
+        "sidebar_links": parse_links(getattr(config, "config_sidebar_links", "")),
+        "config_kindle_usb_enabled": bool(getattr(config, "config_kindle_usb_enabled", False)),
+        "config_crosspoint_pictures": bool(getattr(config, "config_crosspoint_pictures", True)),
+        "config_upload_user_tag": bool(getattr(config, "config_upload_user_tag", False)),
+        "config_upload_tags": getattr(config, "config_upload_tags", "") or "",
         "config_opds_filename_template": getattr(config, "config_opds_filename_template", "") or "",
+        "config_page_count_column": getattr(config, "config_page_count_column", 0) or 0,
+        "page_count_columns": [{"id": column.id, "name": column.name}
+                               for column in page_counts.whole_number_columns(calibre_db)],
         # Shared with the account form so the two settings pages can never
         # disagree about these options again (#886).
         "locales": locale_options(),
@@ -441,6 +456,12 @@ def admin_update_config():
             validate_opds_filename_template(data["config_opds_filename_template"] if data["config_opds_filename_template"] is not None else "")
         except ValueError as error:
             return _err("invalid_opds_filename_template", str(error), 400)
+    sidebar_links = None
+    if "sidebar_links" in data:
+        try:
+            sidebar_links = validate_links(data["sidebar_links"])
+        except ValueError as error:
+            return _err("invalid_sidebar_links", str(error), 400)
     integer_updates = {}
     for key in _UI_CONFIG_INT:
         if key in data:
@@ -451,6 +472,8 @@ def admin_update_config():
                 integer_updates[key] = value
             except (TypeError, ValueError, OverflowError):
                 return _err("invalid_request", "%s must be a number" % key, 400)
+    if not page_counts.is_choice(calibre_db, integer_updates.get("config_page_count_column", 0)):
+        return _err("invalid_request", "Page counts need a custom column for whole numbers", 400)
     if "config_theme" in data:
         # Validated against the SSOT slug set, exactly like the per-account
         # endpoint (cps/api/account.py), so an unknown theme is rejected loudly
@@ -458,14 +481,26 @@ def admin_update_config():
         if data["config_theme"] not in ALLOWED_THEME_SLUGS:
             return _err("invalid_request", "Invalid theme option", 400)
         integer_updates['config_theme'] = theme_code(data["config_theme"])
+    if "config_kindle_usb_enabled" in data:
+        enabled = data["config_kindle_usb_enabled"]
+        if not isinstance(enabled, bool):
+            return _err("invalid_request", "Kindle USB setting must be a boolean", 400)
+        config.config_kindle_usb_enabled = enabled
+    for key in _UI_CONFIG_BOOL:
+        if key in data:
+            if not isinstance(data[key], bool):
+                return _err("invalid_request", "%s must be a boolean" % key, 400)
+            setattr(config, key, data[key])
     for key, value in integer_updates.items():
         setattr(config, key, value)
     for key in _UI_CONFIG_STR:
         if key in data:
             value = str(data[key] or "")
-            setattr(config, key, strip_whitespaces(value) if key == "config_opds_filename_template" else value)
+            setattr(config, key, strip_whitespaces(value) if key in ("config_opds_filename_template", "config_upload_tags") else value)
     for key, value in font_updates.items():
         setattr(config, key, value)
+    if sidebar_links is not None:
+        config.config_sidebar_links = sidebar_links
     try:
         config.save()
     except Exception as ex:
@@ -574,6 +609,9 @@ def admin_update_user(user_id):
         return _err(
             "invalid_request", "start_empty requires library_mode", 400
         )
+    auto_add = data.get("auto_add_new_books")
+    if auto_add is not None and not isinstance(auto_add, bool):
+        return _err("invalid_request", "auto_add_new_books must be true or false", 400)
     library_seed_prepared = False
     if (desired_library_mode == constants.LIBRARY_MODE_PERSONAL
             and not bool(user.user_library_seeded)
@@ -626,6 +664,8 @@ def admin_update_user(user_id):
                 start_empty=start_empty,
             )
             user_library.mark_response_user_specific()
+        if auto_add is not None:
+            user_library.set_auto_add(user, auto_add)
     except Exception as ex:  # validators raise generic Exception with a message
         ub.session.rollback()
         code = ("library_mode_rejected"

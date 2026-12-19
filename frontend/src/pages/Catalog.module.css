@@ -386,6 +386,26 @@
   white-space: nowrap;
 }
 
+@media (max-width: 600px) {
+  .segmented {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .seg,
+  .segActive {
+    flex: none;
+  }
+
+  .seg:focus-visible,
+  .segActive:focus-visible {
+    /* Inset the global 2px ring and match the label contrast on either fill. */
+    outline-color: currentColor;
+    outline-offset: -2px;
+  }
+}
+
 .seg:hover:not(:disabled) {
   color: var(--text);
 }

@@ -20,6 +20,7 @@ local logger = require("logger")
 local md5 = require("ffi/sha2").md5
 local random = require("random")
 local Migration = require("migration")
+local Reach = require("server_reach")
 local SyncLogic = require("sync_logic")
 local time = require("ui/time")
 local util = require("util")
@@ -828,6 +829,7 @@ end
 -- on_credentials(username, password), when given, receives the typed sign-in
 -- instead of the plain login (setup uses it to connect the whole device).
 function CWNGSync:login(menu, on_credentials)
+    Reach.tryNow()
     if NetworkMgr:willRerunWhenOnline(function() self:login(menu, on_credentials) end) then
         return
     end
@@ -889,6 +891,7 @@ function CWNGSync:login(menu, on_credentials)
 end
 
 function CWNGSync:doLogin(username, password, menu)
+    Reach.tryNow()
     if not ensureServerConfigured(self.settings.server) then
         return
     end
@@ -1316,6 +1319,7 @@ function CWNGSync:buildInventory(paths, root_path)
 end
 
 function CWNGSync:reportInventory(interactive, ensure_networking, on_complete)
+    if interactive then Reach.tryNow() end
     if not self.settings.password then
         if interactive then
             UIManager:show(InfoMessage:new{ text = _("Please login before reporting this device's library.") })
@@ -1406,6 +1410,7 @@ function CWNGSync:getStorageSpace(root_path)
 end
 
 function CWNGSync:syncDeviceCapabilities(interactive, ensure_networking)
+    if interactive then Reach.tryNow() end
     if not self.settings.username or not self.settings.password
             or not ensureServerConfigured(self.settings.server) then
         return
@@ -1944,6 +1949,7 @@ function CWNGSync:applyProgressToBook(file_path, progress, percentage)
 end
 
 function CWNGSync:pullLibraryProgress(ensure_networking)
+    Reach.tryNow()
     if not self.settings.username or not self.settings.password then
         promptLogin()
         return
@@ -2123,6 +2129,7 @@ function CWNGSync:syncToProgress(position)
 end
 
 function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
+    if interactive then Reach.tryNow() end
     if not self.settings.username or not self.settings.password then
         if interactive then
             promptLogin()
@@ -2234,6 +2241,7 @@ function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
 end
 
 function CWNGSync:getProgress(ensure_networking, interactive)
+    if interactive then Reach.tryNow() end
     if not self.settings.username or not self.settings.password then
         if interactive then
             promptLogin()
@@ -2519,6 +2527,7 @@ end
 
 function CWNGSync:_onNetworkConnected()
     logger.dbg("CWNGSync: onNetworkConnected")
+    Reach.tryNow()
     if self.online_event_task then UIManager:unschedule(self.online_event_task) end
     self.online_event_task = function()
         self.online_event_task = nil
@@ -2540,6 +2549,7 @@ end
 -- A push the reader asked for goes through the same queue as automatic ones,
 -- so an older queued position can never follow it to the server.
 function CWNGSync:pushNow()
+    Reach.tryNow()
     if not self.settings.username or not self.settings.password then
         promptLogin()
         return
@@ -2660,6 +2670,7 @@ function CWNGSync:addToAnnotationWatermark(ids)
 end
 
 function CWNGSync:syncAnnotations(interactive)
+    if interactive then Reach.tryNow() end
     if not self.settings.sync_annotations then
         if interactive then
             UIManager:show(InfoMessage:new{ text = _("Highlight sync is off."), timeout = 2 })

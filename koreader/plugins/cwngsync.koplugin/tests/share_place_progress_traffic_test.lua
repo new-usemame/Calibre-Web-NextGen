@@ -65,6 +65,7 @@ local function mainMethod(name, parameters, client)
         Device={model='Kindle'}, logger=package.loaded['logger'],
         UIManager={getElapsedTimeSinceBoot=function() return 1000 end,show=function() end},
         NetworkMgr={willRerunWhenOnline=function() return false end},
+        Reach={tryNow=function() end},
         ensureServerConfigured=function() return true end,
         _=function(s) return s end,T=function(s) return s end,
         InfoMessage={new=function(_,x) return x end},

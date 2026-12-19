@@ -20,6 +20,7 @@ import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
+import { MovedFilesAdmin } from '../components/MovedFilesAdmin';
 import type { AdminUser, SidebarLink } from '../lib/api';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
@@ -356,6 +357,7 @@ export function Admin() {
       <AdminConfigForm />
       <ReaderFontsAdmin />
       <CoverFlagRepairAdmin />
+      <MovedFilesAdmin />
       <MailConfigForm />
       <SecurityConfigForm />
     </div>

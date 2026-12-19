@@ -1,0 +1,3 @@
+### Added
+
+- **A book you change in CWNG is brought up to date on your KOReader device too.** After a new title, series, tags or cover is written into a book's file, the next library sync puts the new file over the copy on the device. Your place, highlights and notes stay. Automatic syncs update up to three books at a time, none larger than 10 MB, and only while no book is open; **Sync now** updates them all. A copy you changed on the device yourself is left alone. So is a book you have read or marked when the new file has different chapters. If KOReader keeps its book settings in the hash folder, books you have opened are not updated. (#2571)

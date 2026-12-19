@@ -10,7 +10,9 @@ Two paths matter to the reader:
                     opens that instead, from anywhere KOReader opens a book.
 ]]
 
+local Annotations = require("koreader_annotations_provider")
 local BookList = require("ui/widget/booklist")
+local BookUpdate = require("cwng_book_update")
 local DataStorage = require("datastorage")
 local Device = require("device")
 local DocSettings = require("docsettings")
@@ -48,7 +50,13 @@ local LIBRARY_PAGE_SIZE = 50
 local PLACEHOLDER_TIMEOUTS = { 5, 20 }
 -- Steps that download from the server, and how many may fail in a row before
 -- the sync stops rather than waiting out every remaining book's timeouts.
-local DOWNLOADING_OPS = { create_placeholder = true, refresh_placeholder = true }
+local DOWNLOADING_OPS = { create_placeholder = true, refresh_placeholder = true, update_download = true }
+-- An automatic sync brings at most this many downloaded books up to date, none
+-- bigger than this, and only while no book is open: each is a whole book, and
+-- its download holds the screen. The rest wait for the next one or Sync now.
+local AUTOMATIC_UPDATES = 3
+local AUTOMATIC_UPDATE_MAX_BYTES = 10 * 1024 * 1024
+local AUTOMATIC_UPDATE_TIMEOUTS = { 5, 20 }
 local STOP_AFTER_FAILED_DOWNLOADS = 3
 -- Without Turbo a request holds KOReader's screen until it ends, and on a
 -- weak network a list page took the whole 30 seconds it was allowed, long
@@ -587,10 +595,82 @@ local function stillAsPlanned(self, action)
     elseif op == "remove_download" then
         return open ~= action.path
             and (action.checksum == nil or self:getDocumentContentDigest(action.path) == action.checksum)
+    elseif op == "update_download" then
+        return open ~= action.path and self:getDocumentContentDigest(action.path) == action.checksum
     elseif op == "move_download" then
         return open ~= action.from and lfs.attributes(action.path, "mode") == nil
     end
     return true
+end
+
+-- The server's file of a book, checked and waiting at `temp`. Returns its
+-- digest, or nil, the reason for the reader and the HTTP status.
+function Runtime:fetchBook(client, book_id, temp, timeouts)
+    local ok, length, checksum, reason, status = client:download_file(
+        self.settings.username, self.settings.password, Device.model, self.device_id,
+        "/syncs/library/books/" .. book_id .. "/file", temp, timeouts)
+    if not ok then return nil, reason, status end
+    local a = lfs.attributes(temp)
+    if not a or (length and a.size ~= length) then
+        os.remove(temp)
+        return nil, _("the download was incomplete")
+    end
+    local digest = self:getDocumentContentDigest(temp)
+    if checksum and checksum ~= "" and digest ~= checksum then
+        os.remove(temp)
+        return nil, _("the downloaded file was damaged"), 200
+    end
+    return digest
+end
+
+-- Put the server's newer copy of a downloaded book over the one here. The
+-- place, highlights and settings are in the sidecar and stay; see
+-- cwng_book_update.lua for what has to change in it.
+function Runtime:updateDownload(client, action, timeouts)
+    local path = action.path
+    -- Not sent yet: it names the copy it was read in, so it goes first.
+    local document = self:getDocumentDigest(path)
+    if self:readPending()[document or ""] then return false, nil, "changed" end
+    local _sidecar, location = DocSettings:findSidecarFile(path)
+    -- KOReader files this sidecar under the file's digest, so it would not
+    -- belong to the new copy.
+    if location == "hash" then return true, { declined = true } end
+
+    local temp = path .. ".cwngsync.part"
+    local digest, reason, status = self:fetchBook(client, action.book_id, temp, timeouts)
+    if not digest then
+        logger.warn("CWNGSync: could not update book", action.book_id, reason)
+        return false, nil, (status == nil or GATEWAY_ERRORS[status]) and "unanswered" or nil
+    end
+    local sidecar = DocSettings:open(path)
+    local shift = 0
+    if self:wasReadHere(path) or BookUpdate.hasNotes(sidecar.data) then
+        shift = BookUpdate.shift(BookUpdate.spineOf(path), BookUpdate.spineOf(temp))
+        if not shift or shift ~= 0 and not BookUpdate.canMove(sidecar.data) then
+            os.remove(temp)
+            logger.info("CWNGSync: kept the copy of book", action.book_id,
+                "because the server's has different contents and this one was read here")
+            return true, { declined = true }
+        end
+    end
+    local before = lfs.attributes(path)
+    local renamed, rename_error = os.rename(temp, path)
+    if not renamed then
+        os.remove(temp)
+        logger.warn("CWNGSync: could not place the updated book", path, rename_error)
+        return false
+    end
+    -- It is the same book to "recently added" and "last read".
+    if before then pcall(lfs.touch, path, before.access, before.modification) end
+    if location then
+        BookUpdate.carryOver(sidecar.data, shift, function(item) return Annotations.idFor(item, document) end)
+        sidecar:flush()
+    end
+    BookList.resetBookInfoCache(path)
+    logger.info("CWNGSync: updated library book", action.book_id)
+    local info = fileInfo(path) or {}
+    info.checksum = digest
+    return true, info
 end
 
 -- timeouts: for a download step, the limits fetchPlaceholder passes on.
@@ -650,6 +730,13 @@ function Runtime:performLibraryAction(client, action, timeouts)
         if action.cover and Runtime.readPlaceholderId(action.cover) == action.book_id then
             retireCover(action.cover, action.path)
         end
+        return true, info
+    elseif op == "update_download" then
+        return self:updateDownload(client, action, timeouts and AUTOMATIC_UPDATE_TIMEOUTS)
+    elseif op == "note_update" then
+        local info = fileInfo(action.path)
+        if not info then return false end
+        info.checksum = self:getDocumentContentDigest(action.path)
         return true, info
     elseif op == "apply_status" then
         local known = self:getLibraryState().books[tostring(action.book_id)]
@@ -1022,12 +1109,31 @@ function Runtime:setBooksFolder(folder, on_done)
     return true
 end
 
+-- The plan with the whole-book downloads last, and no more of them than an
+-- automatic sync may do. Returns the steps and how many are such downloads.
+local function updatesLast(actions, automatic)
+    local steps, updates = {}, {}
+    for _, action in ipairs(actions) do
+        if action.op ~= "update_download" then
+            steps[#steps + 1] = action
+        elseif not automatic or #updates < AUTOMATIC_UPDATES and not openDocumentPath()
+                and (tonumber(action.book.size) or 0) <= AUTOMATIC_UPDATE_MAX_BYTES then
+            updates[#updates + 1] = action
+        end
+    end
+    for _, action in ipairs(updates) do steps[#steps + 1] = action end
+    return steps, #updates
+end
+
 function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelves)
     local state = self:getLibraryState()
     local root = self:getLibraryRoot()
     local actions = Library.plan(books, state, root, self:libraryProbe(),
         self:getBooksFolder(), self:booksFolderAway())
     if opts.only_moves then actions = self:bookMoves(actions, opts.moved_from) end
+    local automatic = isAutomatic(opts)
+    local updates, updated = 0, 0
+    actions, updates = updatesLast(actions, automatic)
     local client = self:newSyncClient()
     shared.filling = { token = token, books = books, shelves = shelves }
     local changed = {}
@@ -1036,7 +1142,6 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
         if action.op == "create_placeholder" then adding = adding + 1 end
     end
     local show_progress = adding >= PROGRESS_MIN_BOOKS and opts.interactive ~= false
-    local automatic = isAutomatic(opts)
     local timeouts = automatic and AUTOMATIC_TIMEOUTS or nil
     local stop_after = automatic and AUTOMATIC_STOP_AFTER_FAILED_DOWNLOADS or STOP_AFTER_FAILED_DOWNLOADS
     local added = 0
@@ -1077,13 +1182,20 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
             finish(false, _("the network went away; the rest comes on the next sync"))
             return
         end
+        if action.op == "update_download" then
+            updated = updated + 1
+            if opts.interactive and updates > 1 then
+                showProgress(T(_("Updating changed books: %1 of %2"), updated, updates))
+            end
+        end
         local ok_call, ok, info, why = pcall(self.performLibraryAction, self, client, action, timeouts)
         ok = ok_call and ok
         if not ok_call then logger.warn("CWNGSync: library action failed", action.op, ok) end
         Library.record(state, action, ok, info)
         if ok then
             succeeded = succeeded + 1
-            unsaved = unsaved + 1
+            -- A whole book is not worth downloading twice.
+            unsaved = action.op == "update_download" and SAVE_EVERY_STEPS or unsaved + 1
             if action.op == "create_placeholder" then added = added + 1 end
             if action.path then changed[#changed + 1] = action.path end
             if action.from then changed[#changed + 1] = action.from end
@@ -1337,20 +1449,8 @@ function Runtime:downloadLibraryBook(book_id, cover, title)
         path = Library.join(folder, cover:match("[^/]+$"))
     end
     local temp = path .. ".cwngsync.part"
-    local ok, length, checksum, reason = client:download_file(
-        self.settings.username, self.settings.password, Device.model, self.device_id,
-        "/syncs/library/books/" .. book_id .. "/file", temp)
-    if not ok then return false, reason end
-    local a = lfs.attributes(temp)
-    if not a or (length and a.size ~= length) then
-        os.remove(temp)
-        return false, _("the download was incomplete")
-    end
-    local digest = self:getDocumentContentDigest(temp)
-    if checksum and checksum ~= "" and digest ~= checksum then
-        os.remove(temp)
-        return false, _("the downloaded file was damaged")
-    end
+    local digest, reason = self:fetchBook(client, book_id, temp)
+    if not digest then return false, reason end
     if path ~= cover and lfs.attributes(path, "mode") and self:getDocumentContentDigest(path) ~= digest then
         path = Library.freeName(folder, cover:match("[^/]+$"),
             function(candidate) return lfs.attributes(candidate, "mode") ~= nil end) or path

@@ -89,4 +89,4 @@ end
 slow = false
 expect(4, 4, 1, "a slow server is not shut out")
 
-print("server_unreachable_test.lua: ok")
+print("server_unreachable_test.lua: passed")

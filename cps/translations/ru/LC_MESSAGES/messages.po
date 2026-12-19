@@ -2322,6 +2322,17 @@ msgstr ""
 "Вход не выполнен: вашей учётной записи не разрешён доступ к этому приложению."
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"Вход не выполнен: нет пользователя, связанного с вашим аккаунтом "
+"%(provider)s. Пожалуйста, свяжитесь с администратором для создания аккаунта "
+"или привязки существующего."
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2342,17 +2353,6 @@ msgstr "Успех! Вы вошли как: %(nickname)s"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "Привязка к %(oauth)s выполнена успешно"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"Вход не выполнен: нет пользователя, связанного с вашим аккаунтом "
-"%(provider)s. Пожалуйста, свяжитесь с администратором для создания аккаунта "
-"или привязки существующего."
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."

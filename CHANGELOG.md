@@ -16,6 +16,20 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.86] - 2026-12-19
+
+### Changed
+
+- **An existing account has to be linked before single sign-on can make it an administrator.** This matters only if "Manage admin role" is on and the account is not an administrator yet. Sign in to it with its password and link it from your profile page, or have an administrator give it the role first.
+
+### Fixed
+
+- **Newly imported books appear in their sorted positions.** Returning from Upload now reloads from the first page if the library grew while you were away. Refresh library also rebuilds the list after a scan.
+
+### Security
+
+- **Single sign-on now opens the account it was linked to.** Generic OAuth used the user name or email address even when a link already existed. Administrators who use single sign-on should update.
+
 ## [v4.1.85] - 2026-12-19
 
 ### Added

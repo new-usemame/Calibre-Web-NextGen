@@ -2162,6 +2162,16 @@ msgid "Login failed: your account is not allowed to access this application."
 msgstr "登录失败：您的账户无权访问此应用程序。"
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"登录失败：没有用户帐户链接到您的 %(provider)s 帐户。请联系您的管理员以创建帐"
+"户或链接您现有的帐户。"
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr "OAuth 错误：提供者返回了无效的用户信息。请重试。"
@@ -2180,16 +2190,6 @@ msgstr "您现在已以“%(nickname)s”身份登录"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "链接到 %(oauth)s 成功"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"登录失败：没有用户帐户链接到您的 %(provider)s 帐户。请联系您的管理员以创建帐"
-"户或链接您现有的帐户。"
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."

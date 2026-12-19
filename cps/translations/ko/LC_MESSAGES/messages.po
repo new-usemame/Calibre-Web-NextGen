@@ -2167,6 +2167,14 @@ msgid "Login failed: your account is not allowed to access this application."
 msgstr ""
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2185,14 +2193,6 @@ msgstr "%(nickname)s로 로그인했습니다."
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "%(oauth)s에 성공적으로 연결되었습니다."
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."

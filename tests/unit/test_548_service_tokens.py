@@ -292,6 +292,45 @@ def test_trusted_accounts_do_not_exist_for_a_token(api, monkeypatch, role, bit):
     assert check_password_hash(alice.password, ALICE_PW)
 
 
+def test_a_token_never_reaches_book_request_approval(api, monkeypatch):
+    """An account with this role imports books without anyone approving them."""
+    approver = constants.ROLE_ACQUISITION_AUTO_APPROVE
+    monkeypatch.setattr(config, "config_default_role", approver | constants.ROLE_DOWNLOAD)
+    created = api.client.post("/api/v1/admin/users", headers=_bearer(api.token),
+                              json={"name": "bob", "password": NEW_PW})
+    assert created.status_code == 201, created.data
+    assert api.user("bob").role == constants.ROLE_DOWNLOAD
+
+    api.alice.role |= approver
+    api.session.commit()
+    response = api.client.post(f"/api/v1/admin/users/{api.alice.id}",
+                               headers=_bearer(api.token), json={"password": NEW_PW})
+    assert response.status_code == 404
+    assert check_password_hash(api.user("alice").password, ALICE_PW)
+
+
+@pytest.mark.parametrize("action", ["", "/reset-password", "/delete"])
+def test_a_role_given_by_another_connection_counts_at_once(api, monkeypatch, action):
+    from cps.api import admin as admin_api
+    monkeypatch.setattr(admin_api.config, "get_mail_server_configured", lambda: True)
+    monkeypatch.setattr(admin_api, "reset_password",
+                        lambda uid: pytest.fail("reset reached a hidden account"))
+    alice = api.alice  # held, so this session keeps its loaded copy
+    url = f"/api/v1/admin/users/{alice.id}"
+    assert alice.role == constants.ROLE_DOWNLOAD
+    api.session.expire_on_commit = False
+    api.session.commit()
+    with api.session.get_bind().begin() as other:
+        other.execute(ub.User.__table__.update().where(ub.User.id == alice.id)
+                      .values(role=constants.ROLE_ADMIN))
+
+    response = api.client.post(url + action, headers=_bearer(api.token),
+                               json={"password": NEW_PW})
+
+    assert response.status_code == 404, response.data
+    assert check_password_hash(api.user("alice").password, ALICE_PW)
+
+
 def test_admin_session_can_still_grant_trusted_roles(api):
     csrf = api.sign_in("root", ADMIN_PW)
     response = api.client.post(f"/api/v1/admin/users/{api.alice.id}",

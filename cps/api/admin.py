@@ -66,7 +66,8 @@ ROLE_BITS = {
 # as any of them: these rights must stay out of its hands.
 TOKEN_BLOCKED_ROLES = ("admin", "upload", "edit", "delete_books")
 TOKEN_BLOCKED_MASK = (constants.ROLE_ADMIN | constants.ROLE_UPLOAD
-                      | constants.ROLE_EDIT | constants.ROLE_DELETE_BOOKS)
+                      | constants.ROLE_EDIT | constants.ROLE_DELETE_BOOKS
+                      | constants.ROLE_ACQUISITION_AUTO_APPROVE)
 
 
 def _err(code, message, status):
@@ -123,6 +124,13 @@ def _serialize_user(u):
 
 def _is_guest(u):
     return u.name == "Guest" or bool(u.role & constants.ROLE_ANONYMOUS)
+
+
+def _managed_user(user_id):
+    """The account as app.db has it now. Another connection may have just given
+    it a role a token must not reach, and a cached row would hide that."""
+    return (ub.session.query(ub.User).populate_existing()
+            .filter(ub.User.id == user_id).first())
 
 
 def _hidden_from_token(u):
@@ -329,7 +337,7 @@ def admin_reset_user_password(user_id):
         return guard
     if _service_token() is None and current_user.id == user_id:
         return _err("conflict", "Use Account settings to change your own password", 409)
-    target = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
+    target = _managed_user(user_id)
     if target is not None and _hidden_from_token(target):
         return _hidden(user_id)
     if target is None:
@@ -655,7 +663,7 @@ def admin_update_user(user_id):
     guard = _require_admin()
     if guard:
         return guard
-    user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
+    user = _managed_user(user_id)
     if user and _hidden_from_token(user):
         return _hidden(user_id)
     if not user:
@@ -778,7 +786,7 @@ def admin_delete_user(user_id):
         return guard
     if _service_token() is None and user_id == int(current_user.id):
         return _err("conflict", "You can't delete your own account here", 400)
-    user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
+    user = _managed_user(user_id)
     if user and _hidden_from_token(user):
         return _hidden(user_id)
     if not user:

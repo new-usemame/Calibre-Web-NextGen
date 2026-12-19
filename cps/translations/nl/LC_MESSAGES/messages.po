@@ -18408,6 +18408,35 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Bereik: 5-60 minuten (standaard: 5)"
 
 #: cps/templates/cwa_settings.html
+msgid "Metadata Providers"
+msgstr "Metadatabronnen"
+
+#: cps/templates/cwa_settings.html
+msgid "New books are looked up at these providers from top to bottom. Drag a provider to move it. Untick one to stop using it, also when you fetch metadata for a book yourself. It keeps its place in the list."
+msgstr "Nieuwe boeken worden bij deze bronnen opgezocht, van boven naar beneden. Sleep een bron om die te verplaatsen. Vink een bron uit om die niet meer te gebruiken, ook niet als je zelf metadata voor een boek ophaalt. De bron houdt zijn plek in de lijst."
+
+#: cps/templates/cwa_settings.html
+msgid "Most Preferred"
+msgstr "Meeste voorkeur"
+
+#: cps/templates/cwa_settings.html
+msgid "Least Preferred"
+msgstr "Minste voorkeur"
+
+#: cps/templates/cwa_settings.html
+msgid "With a keyboard, go to a provider's handle and press the up or down arrow key."
+msgstr "Ga met het toetsenbord naar de greep van een bron en druk op pijltje omhoog of omlaag."
+
+#: cps/templates/cwa_settings.html
+msgid "The metadata providers could not be loaded. Saving this page keeps their current settings."
+msgstr "De metadatabronnen konden niet worden geladen. Als je deze pagina opslaat, blijven hun huidige instellingen behouden."
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr "%(name)s verplaatsen"
+
+#: cps/templates/cwa_settings.html
 msgid "Auto Metadata Fetch Provider Hierarchy"
 msgstr ""
 

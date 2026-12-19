@@ -198,6 +198,21 @@ def test_provider_settings_do_not_silently_enable_wikidata_for_ingest(monkeypatc
     assert provider["default_ingest_enabled"] is configured
 
 
+def test_provider_settings_show_goodreads_as_off_until_chosen(monkeypatch):
+    """The page saved what it showed, so showing it as on switched it on (#1695)."""
+    import inspect
+    from types import SimpleNamespace
+    from cps import app, search_metadata as search
+
+    monkeypatch.setattr(search, "cl", [SimpleNamespace(__id__="goodreads", __name__="Goodreads")])
+    monkeypatch.setattr(search, "current_user", SimpleNamespace(view_settings={}))
+    monkeypatch.setattr(search, "_get_global_provider_enabled_map", lambda: {})
+    monkeypatch.setattr(search, "_get_provider_hierarchy", lambda: ["ibdb"])
+    with app.test_request_context("/metadata/provider"):
+        (provider,) = inspect.unwrap(search.metadata_provider)().get_json()
+    assert provider["default_ingest_enabled"] is False
+
+
 
 def test_manual_search_accepts_the_babel_locale_object(monkeypatch):
     """Flask-Babel supplies a Locale, rather than a string, to providers."""

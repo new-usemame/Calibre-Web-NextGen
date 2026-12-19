@@ -125,7 +125,7 @@ test('Dutch On hold and Did not finish badges fit narrow covers', async ({ page 
     const response = await route.fetch();
     const me = await response.json();
     await route.fulfill({ response, json: {
-      ...me, locale: 'nl', preferences: { ...me.preferences, reading_tags_hidden: false },
+      ...me, locale: 'nl', preferences: { ...me.preferences, reading_tags_hidden: false, discover_hidden: true },
     } });
   });
   await page.addInitScript(() => localStorage.setItem('cwng:catalog-density-v1', 'dense'));

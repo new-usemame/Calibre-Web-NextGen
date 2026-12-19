@@ -250,9 +250,21 @@
 /* Tabbing through it brings the hidden rows back, so focus is never covered. */
 .toolbar:has(:focus-visible) { top: calc(var(--topbar-h) + var(--sp-2)); }
 @media (max-width: 600px) {
-  .toolbar { gap: var(--sp-2); }
-  .sortSelect { flex: 1 1 120px; min-width: 0; }
+  /* Two rows: reading status, then the sort box with the icon buttons. */
+  .header { align-items: center; column-gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .header .uploadLink { margin-left: auto; padding-inline: 10px; }
+  .toolbar { gap: var(--sp-2); margin-bottom: var(--sp-4); }
+  .toolbar .segmented { flex: 1 1 100%; }
+  .toolbar .sortSelect { flex: 1 1 96px; min-width: 0; min-height: 44px; }
+  .toolbar :is(.advancedLink, .selectBtn, .refreshBtn, .gearBtn, .gearBtnActive) {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .selectLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+@media (max-width: 350px) { .toolbar { column-gap: var(--sp-1); } }
 /* A phone on its side, or a page zoomed far in, keeps its few lines for books. */
 @media (max-height: 440px) { .toolbar { position: static; } .toolbar::before { content: none; } }
 

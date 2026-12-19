@@ -115,3 +115,32 @@ test('Dutch reading status filters fit one phone row and reveal the saved choice
   await expect(paused).toHaveAttribute('aria-pressed', 'true');
   await expect(paused).toBeInViewport({ ratio: 1 });
 });
+
+test('the library opens on books, and Discover keeps its picks once scrolled past', async ({ page }) => {
+  let discoverLoads = 0;
+  page.on('request', request => { if (/filter=discover/.test(request.url())) discoverLoads += 1; });
+  // Enough rows that Discover leaves the rendered window.
+  await page.route('**/api/v1/books?*', async route => {
+    if (/filter=discover/.test(route.request().url())) return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    const items = Array.from({ length: 180 }, (_, i) => ({ ...body.items[i % body.items.length], id: 9000 + i }));
+    await route.fulfill({ response, json: { ...body, items, total: items.length } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app');
+  const firstRow = page.locator('[data-virtual-grid-row="0"]');
+  const discover = page.getByTestId('discover-section');
+  await expect(firstRow).toBeInViewport({ ratio: 1 });
+  await expect(discover.getByRole('link').first()).toBeAttached();
+  expect((await discover.boundingBox())!.y).toBeGreaterThan((await firstRow.boundingBox())!.y);
+
+  await discover.evaluate(node => { (node as HTMLElement).dataset.seen = 'yes'; });
+  const loads = discoverLoads;
+  await page.evaluate(() => window.scrollTo(0, 9000));
+  await expect(firstRow).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(firstRow).toBeInViewport({ ratio: 1 });
+  await expect(discover).toHaveAttribute('data-seen', 'yes');
+  expect(discoverLoads).toBe(loads);
+});

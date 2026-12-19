@@ -118,6 +118,7 @@ local function newHarness(options)
         table = table,
         ensureServerConfigured = function(server) return server ~= nil end,
         NetworkMgr = { willRerunWhenOnline = function() return false end },
+        Reach = { tryNow = function() end },
         logger = { dbg = function() end, info = function() end, warn = function() end },
         lfs = { attributes = function() return {} end },
         util = { removeFile = function() end },

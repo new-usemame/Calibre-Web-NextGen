@@ -11517,10 +11517,6 @@ msgstr ""
 "bibliothèque globale."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "Afficher la note Calibre, clairement identifiée, à côté de votre note."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr "Afficher l’image entière"
 
@@ -13727,6 +13723,22 @@ msgstr "Mettre à jour le statut"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "Impossible de mettre à jour le statut de lecture."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr "Afficher la note enregistrée dans Calibre."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Afficher ma note et mon avis sur la page de chaque livre"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+"Si vous masquez ces sections, vos notes, vos avis et vos paramètres de "
+"partage restent inchangés."
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { BookOpen, BookCheck, BookPlus, Check, EyeOff, List, X, Star } from 'lucide-react';
+import { BookOpen, BookCheck, BookPlus, BookX, Check, EyeOff, List, Pause, X, Star } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
@@ -45,7 +45,7 @@ interface BookCardProps {
   hideActions?: boolean;
   /** Leave out dragging to a shelf, where the page is about someone else's books. */
   hideShelfDrag?: boolean;
-  /** Hide the compact Reading / Read status badges while leaving book state,
+  /** Hide the compact reading status badges while leaving book state,
    * filters, progress and ordinary metadata tags untouched. */
   hideReadingTags?: boolean;
   /** Hide the shelf tags on the cover (#1254) — the per-user "Show shelf tags"
@@ -123,6 +123,11 @@ function BookCardInner({
   const seriesIndexLabel = showSeriesIndex ? formatSeriesIndex(book.series_index) : null;
   const readTarget = getPrimaryReadTarget(book.id, book.formats, canRead);
   const coverActions = !selectable && !hideActions && membership !== 'unowned';
+  const pausedBadge = book.read_status === 'did_not_finish'
+    ? { Icon: BookX, label: t('Did not finish') }
+    : book.read_status === 'on_hold'
+      ? { Icon: Pause, label: t('On hold') }
+      : null;
 
   // Series name + position under the cover (fork #657, #673, #855). Series-heavy
   // libraries navigate by series and want it visible without clicking into each
@@ -218,9 +223,10 @@ function BookCardInner({
             the WCAG pass: it announces the badge once, rather than letting the
             icon and the adjacent text be read as two separate things. Keep it
             even now that the label is visible. */}
-        {!hideReadingTags && (book.read_status === 'did_not_finish' || book.read_status === 'on_hold') ? (
-          <span className={styles.readingBadge}>
-            {book.read_status === 'did_not_finish' ? t('Did not finish') : t('On hold')}
+        {!hideReadingTags && pausedBadge ? (
+          <span className={styles.readingBadge} role="img" aria-label={pausedBadge.label}>
+            <pausedBadge.Icon size={13} strokeWidth={2.5} aria-hidden="true" focusable={false} />
+            <span className={styles.badgeLabel}>{pausedBadge.label}</span>
           </span>
         ) : !hideReadingTags && book.in_progress ? (
           <span className={styles.readingBadge} role="img" aria-label={t('Reading')}

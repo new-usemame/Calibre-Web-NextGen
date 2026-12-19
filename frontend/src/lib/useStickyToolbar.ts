@@ -74,12 +74,13 @@ export function useStickyToolbar() {
     const page = toolbar?.parentElement;
     if (!page || !toolbar.hasAttribute('data-stuck')) return;
     const covered = toolbar.getBoundingClientRect().bottom;
-    const card = [...page.querySelectorAll<HTMLElement>('[data-book-id]')]
+    // Direct children only: on a phone Discover sits inside a row with its own cards.
+    const card = [...page.querySelectorAll<HTMLElement>('[data-virtual-grid-row] > [data-book-id]')]
       .find((item) => listRef.current
         && listRef.current.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING
         && item.getBoundingClientRect().top >= covered);
     if (!card) return;
-    const selector = `[data-virtual-grid-row] [data-book-id="${card.dataset.bookId}"]`;
+    const selector = `[data-virtual-grid-row] > [data-book-id="${card.dataset.bookId}"]`;
     const top = card.getBoundingClientRect().top;
     const until = performance.now() + 600;
     const stop = new AbortController();

@@ -11279,12 +11279,6 @@ msgstr ""
 "pròxima sincronització, el lector electrònic rebrà la biblioteca global."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr ""
-"Mostra la puntuació de Calibre identificada com a tal al costat de la vostra "
-"valoració."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr ""
 
@@ -13462,6 +13456,20 @@ msgstr "Actualitza l'estat"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "No s'ha pogut actualitzar l'estat de lectura."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -22238,6 +22246,11 @@ msgstr "Mostra els prestatges seleccionats a OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra la secció de llibres llegits i no llegits"
+
+#~ msgid "Show the labelled Calibre score alongside your own rating."
+#~ msgstr ""
+#~ "Mostra la puntuació de Calibre identificada com a tal al costat de la "
+#~ "vostra valoració."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Afegeix un llibre a aquesta biblioteca"

@@ -10839,10 +10839,6 @@ msgstr ""
 "将在下次更新时同步全局书库。"
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "在个人评分旁显示 Calibre 评分，并标明来源。"
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr "显示完整图像"
 
@@ -12888,6 +12884,20 @@ msgstr "更新状态"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "无法更新阅读状态。"
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -21223,6 +21233,9 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "Show the labelled Calibre score alongside your own rating."
+#~ msgstr "在个人评分旁显示 Calibre 评分，并标明来源。"
 
 #~ msgid "Add book to this library"
 #~ msgstr "将书籍加入此书库"

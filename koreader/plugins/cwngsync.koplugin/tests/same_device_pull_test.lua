@@ -99,6 +99,7 @@ local function pull(opts)
         SyncLogic = SyncLogic,
         Device = { model = THIS_MODEL },
         NetworkMgr = { willRerunWhenOnline = function() return false end },
+        Reach = { tryNow = function() end },
         UIManager = {
             getElapsedTimeSinceBoot = function() return 1000 end,
             show = function(_, widget)

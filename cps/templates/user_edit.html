@@ -499,6 +499,12 @@
           <label for="show_library_rating">{{_('Show library rating')}}</label>
         </div>
         <div>
+          <input type="hidden" name="show_personal_rating_and_review_present" value="1">
+          <input type="checkbox" name="show_personal_rating_and_review" id="show_personal_rating_and_review" {% if content.get_view_property('preferences', 'show_personal_rating_and_review') is not sameas false %}checked{% endif %}>
+          <label for="show_personal_rating_and_review">{{_('Show my rating and review on book pages')}}</label>
+          <p class="help-block">{{_('Hiding these sections keeps your saved ratings, reviews and sharing settings intact.')}}</p>
+        </div>
+        <div>
           <input type="hidden" name="share_book_ratings_present" value="1">
           <input type="checkbox" name="share_book_ratings" id="share_book_ratings" {% if content.get_view_property('preferences', 'share_book_ratings') is sameas true %}checked{% endif %}>
           <label for="share_book_ratings">{{_('Share my ratings in the household average')}}</label>

@@ -664,7 +664,16 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         menu.style.right = `${right - left - menu.offsetWidth}px`;
       }
       const available = window.innerHeight - menu.getBoundingClientRect().top - 12;
-      menu.style.maxHeight = `${Math.max(60, available)}px`;
+      const maxHeight = `${Math.max(60, available)}px`;
+      if (menu.style.maxHeight === maxHeight) return;
+      menu.style.maxHeight = maxHeight;
+      // Focus can move the toolbar, and so this menu, after it was scrolled to
+      // the focused option. Keep that option above the new bottom edge.
+      const focused = document.activeElement;
+      if (focused && focused !== menu && menu.contains(focused)) {
+        const hidden = focused.getBoundingClientRect().bottom + 8 - menu.getBoundingClientRect().bottom;
+        if (hidden > 0) menu.scrollTop += hidden;
+      }
     };
     constrainMenu();
     // An observer delivery must not resize what it observes. Clamping the

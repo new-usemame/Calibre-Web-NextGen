@@ -2430,6 +2430,17 @@ msgstr ""
 "application."
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"Échec de connexion : aucun compte utilisateur n'est associé à votre compte "
+"%(provider)s. Veuillez contacter votre administrateur pour créer un compte "
+"ou associer votre compte existant."
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2450,17 +2461,6 @@ msgstr "Succès ! Vous êtes maintenant connecté en tant que : %(nickname)s"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "Association à %(oauth)s réussie"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"Échec de connexion : aucun compte utilisateur n'est associé à votre compte "
-"%(provider)s. Veuillez contacter votre administrateur pour créer un compte "
-"ou associer votre compte existant."
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."

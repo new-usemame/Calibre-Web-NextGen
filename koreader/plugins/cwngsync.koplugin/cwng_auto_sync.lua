@@ -19,6 +19,7 @@ local Json = require("json")
 local Library = require("cwng_library")
 local NetworkMgr = require("ui/network/manager")
 local Pending = require("cwng_pending")
+local Reach = require("server_reach")
 local SyncLogic = require("sync_logic")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
@@ -791,6 +792,7 @@ end
 
 -- Manual "Sync now": everything, with the outcome on screen.
 function AutoSync:syncEverythingNow()
+    Reach.tryNow()
     if not self:isConfigured() then
         self:showConnectChoices()
         return

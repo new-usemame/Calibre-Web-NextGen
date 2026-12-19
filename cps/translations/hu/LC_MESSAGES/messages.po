@@ -11266,10 +11266,6 @@ msgstr ""
 "szinkronizálja."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "A Calibre pontozása megjelenítése a saját értékelése mellett."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr "A teljes kép megjelenítése"
 
@@ -13443,6 +13439,20 @@ msgstr "Állapot frissítése"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "Az olvasási állapot nem frissíthető."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -22237,6 +22247,9 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "Show the labelled Calibre score alongside your own rating."
+#~ msgstr "A Calibre pontozása megjelenítése a saját értékelése mellett."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Könyv hozzáadása ehhez a könyvtárhoz"

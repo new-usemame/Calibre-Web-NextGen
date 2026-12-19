@@ -11185,10 +11185,6 @@ msgstr ""
 "aktualizácii vaša čítačka zosynchronizuje globálnu knižnicu."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "Zobraziť popri vašom vlastnom hodnotení aj označené skóre z Calibre."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr "Zobraziť celý obrázok"
 
@@ -13347,6 +13343,20 @@ msgstr "Aktualizovať stav"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not update reading status."
 msgstr "Stav čítania sa nepodarilo aktualizovať."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -22058,6 +22068,10 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid "Show the labelled Calibre score alongside your own rating."
+#~ msgstr ""
+#~ "Zobraziť popri vašom vlastnom hodnotení aj označené skóre z Calibre."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Pridať knihu do tejto knižnice"

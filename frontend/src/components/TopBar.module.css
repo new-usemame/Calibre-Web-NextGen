@@ -329,6 +329,11 @@
 @media (max-width: 420px) {
   .triggerLabel { display: none; }
 }
+/* The narrowest phones: a bar wider than the screen makes the browser zoom the page out. */
+@media (max-width: 310px) {
+  .right { gap: var(--sp-1); }
+  .chevron { display: none; }
+}
 
 /* Persistent library search (center of the top bar). */
 .search {

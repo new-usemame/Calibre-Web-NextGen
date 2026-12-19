@@ -56,6 +56,23 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.86',
+    date: '2026-12-19',
+    items: [
+      {
+        title: 'Single sign-on opens the account it was linked to',
+        body: 'Generic OAuth now follows the stored link instead of the user name or email address. If single sign-on manages administrators on your server, an existing account has to be linked from its profile page before it can become one.',
+        category: 'Account',
+      },
+      {
+        title: 'New books land in their sorted place',
+        body: 'After an upload or “Refresh library”, a new book could show up at the end of the list until you reloaded the page. It now appears where your sort order puts it.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.85',
     date: '2026-12-19',
     items: [

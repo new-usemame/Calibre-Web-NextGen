@@ -742,15 +742,16 @@ def push_annotations():
         # Nothing named for deletion: the push still carries its annotations,
         # and it may delete only through the unchanged default authority.
         delete_source = "koreader"
-    from ...services.annotation_portable import validate_portable_payload
+    from ...services.annotation_portable import ECHO_ONLY_SOURCES, validate_portable_payload
     for index, payload in enumerate(annotations):
         existing_source = None
-        if isinstance(payload, dict) and payload.get("source") == "crosspoint":
+        if isinstance(payload, dict) and payload.get("source") in tuple(ECHO_ONLY_SOURCES):
             aid = payload.get("annotation_id")
             if isinstance(aid, str):
-                # Legacy pulls include shared CrossPoint clippings. Accept an
-                # echo of this book's existing row, never creation without the
-                # firmware layout sidecar that only the clippings route owns.
+                # Legacy pulls include shared CrossPoint clippings, and any pull
+                # highlights imported from Calibre. Accept an echo of this
+                # book's existing row, never creation: that belongs to the
+                # clippings route (with its layout sidecar) and the import.
                 existing_source = ub.session.query(ub.Annotation.source).filter(
                     ub.Annotation.user_id == user.id,
                     ub.Annotation.book_id == book.id,

@@ -285,10 +285,9 @@ def metadata_provider():
                 # per-user/ingest opt-in, not hidden from the SPA toggle list.
                 "globally_enabled": bool(global_enabled.get(c.__id__, True)),
                 "requires_ingest_opt_in": c.__id__ in ORDER_OPT_IN_METADATA_PROVIDERS,
-                # The settings page lists new providers in its reorder control.
-                # Saving that page must not opt into a new service implicitly.
-                "default_ingest_enabled": (c.__id__ not in ORDER_OPT_IN_METADATA_PROVIDERS or
-                                           c.__id__ in hierarchy),
+                # What new books use while nobody has decided. The settings page
+                # shows this, so saving it can't opt into a service unnoticed.
+                "default_ingest_enabled": metadata_provider_enabled(c.__id__, {}, hierarchy),
             }
         )
     return make_response(jsonify(provider))

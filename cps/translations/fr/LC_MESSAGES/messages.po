@@ -19067,6 +19067,35 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Plage : 1 à 60 minutes (valeur par défaut : 5)"
 
 #: cps/templates/cwa_settings.html
+msgid "Metadata Providers"
+msgstr "Fournisseurs de métadonnées"
+
+#: cps/templates/cwa_settings.html
+msgid "New books are looked up at these providers from top to bottom. Drag a provider to move it. Untick one to stop using it, also when you fetch metadata for a book yourself. It keeps its place in the list."
+msgstr "Les nouveaux livres sont recherchés chez ces fournisseurs, de haut en bas. Faites glisser un fournisseur pour le déplacer. Décochez-le pour ne plus l’utiliser, y compris lorsque vous récupérez vous-même les métadonnées d’un livre. Il garde sa place dans la liste."
+
+#: cps/templates/cwa_settings.html
+msgid "Most Preferred"
+msgstr "Préféré"
+
+#: cps/templates/cwa_settings.html
+msgid "Least Preferred"
+msgstr "Moins préféré"
+
+#: cps/templates/cwa_settings.html
+msgid "With a keyboard, go to a provider's handle and press the up or down arrow key."
+msgstr "Au clavier, placez-vous sur la poignée d’un fournisseur et appuyez sur la flèche haut ou bas."
+
+#: cps/templates/cwa_settings.html
+msgid "The metadata providers could not be loaded. Saving this page keeps their current settings."
+msgstr "Impossible de charger les fournisseurs de métadonnées. L’enregistrement de cette page conserve leurs réglages actuels."
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr "Déplacer %(name)s"
+
+#: cps/templates/cwa_settings.html
 msgid "Auto Metadata Fetch Provider Hierarchy"
 msgstr ""
 "Hiérarchie des fournisseurs de récupération automatique des métadonnées"

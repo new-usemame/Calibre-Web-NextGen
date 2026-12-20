@@ -14340,6 +14340,10 @@ msgstr ""
 "compte Hardcover et vous pouvez y rechercher des livres."
 
 #: cps/spa_strings.py
+msgid "Your account has no password yet. Set one to sign in from e-reader apps and OPDS clients."
+msgstr "Votre compte n’a pas encore de mot de passe. Définissez-en un pour vous connecter depuis les applications de liseuse et les clients OPDS."
+
+#: cps/spa_strings.py
 msgid "Service tokens"
 msgstr "Jetons de service"
 

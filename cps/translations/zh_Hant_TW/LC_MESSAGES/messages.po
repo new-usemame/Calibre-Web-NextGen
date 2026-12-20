@@ -17521,27 +17521,29 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "範圍：1-60 分鐘（預設：5）"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr "自動中繼資料擷取提供者階層"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+msgid "Metadata Providers"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
-msgstr "提供者按從上到下的順序嘗試。拖曳以重新排序。"
+msgid ""
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr "已啟用的中繼資料提供者"
+msgid "Most Preferred"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
-msgstr "未勾選的提供者在全域範圍內已停用。"
+msgid "Least Preferred"
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -18157,6 +18159,17 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr "重設所有 CWA 設定"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr ""
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -20929,6 +20942,18 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "Auto Metadata Fetch Provider Hierarchy"
+#~ msgstr "自動中繼資料擷取提供者階層"
+
+#~ msgid "Providers are tried in order from top to bottom. Drag to reorder."
+#~ msgstr "提供者按從上到下的順序嘗試。拖曳以重新排序。"
+
+#~ msgid "Enabled Metadata Providers"
+#~ msgstr "已啟用的中繼資料提供者"
+
+#~ msgid "Unchecked providers are disabled globally."
+#~ msgstr "未勾選的提供者在全域範圍內已停用。"
 
 #~ msgid "Add book to this library"
 #~ msgstr "將書籍加入此書庫"

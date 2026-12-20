@@ -7292,6 +7292,14 @@ msgstr "Huidige bibliotheek"
 msgid "Current password"
 msgstr "Huidig wachtwoord"
 
+#: cps/spa_strings.py
+msgid ""
+"Your account has no password yet. Set one to sign in from e-reader apps and "
+"OPDS clients."
+msgstr ""
+"Je account heeft nog geen wachtwoord. Stel er een in om in te loggen vanuit "
+"e-reader-apps en OPDS-clients."
+
 #: cps/spa_strings.py cps/templates/detail.html cps/templates/image.html
 #: cps/templates/index.html cps/templates/search_form.html
 msgid "Currently reading"
@@ -14089,10 +14097,6 @@ msgid ""
 msgstr ""
 "Met je eigen API-sleutel gaat je leesvoortgang naar je Hardcover-account en "
 "kun je daar boeken opzoeken."
-
-#: cps/spa_strings.py
-msgid "Your account has no password yet. Set one to sign in from e-reader apps and OPDS clients."
-msgstr "Je account heeft nog geen wachtwoord. Stel er een in om in te loggen vanuit e-reader-apps en OPDS-clients."
 
 #: cps/spa_strings.py
 msgid "Service tokens"

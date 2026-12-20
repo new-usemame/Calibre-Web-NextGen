@@ -4,7 +4,7 @@ import { test, expect, type SecondaryUserSession } from './my-library-fixtures';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
-import { libraryCard } from './utils';
+import { libraryCard, NOT_IN_DISCOVER } from './utils';
 
 interface MePayload {
   id: number;
@@ -404,7 +404,7 @@ test.describe('My Library', () => {
       // decides where the freshly added book lands in the grid. The link is
       // id-scoped: the seed carries two books with this exact title.
       await adminPage.goto(`/app/?q=${encodeURIComponent(secondaryBook.title)}`);
-      await expect(adminPage.getByTestId('catalog-grid').locator(`a[href$="/book/${secondaryBook.id}"]`)).toBeVisible();
+      await expect(adminPage.getByTestId('catalog-grid').locator(`a[href$="/book/${secondaryBook.id}"]${NOT_IN_DISCOVER}`)).toBeVisible();
 
       await secondaryPage.goto('/app/account');
       await expect(secondaryPage.getByRole('radio', { name: /My Library/ })).toBeChecked();

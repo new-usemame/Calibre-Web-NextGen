@@ -1211,8 +1211,9 @@ msgstr ""
 "dans %(dir)s. Toutes les données liées aux livres ont été réinitialisées."
 
 #: cps/annotations.py cps/templates/annotations_import.html
-msgid "Import Kobo annotations"
-msgstr "Importer les annotations Kobo"
+#: cps/templates/annotations_view.html
+msgid "Import highlights and notes"
+msgstr "Importer des surlignages et des notes"
 
 #: cps/annotations.py
 msgid "No file uploaded."
@@ -4556,7 +4557,7 @@ msgstr "Aide"
 msgid "Highlight color"
 msgstr "Couleur de surlignage"
 
-#: cps/spa_strings.py cps/templates/annotations_view.html
+#: cps/spa_strings.py
 msgid "Import from Kobo"
 msgstr "Importer depuis Kobo"
 
@@ -6626,6 +6627,10 @@ msgstr ""
 "NZBGet nécessite des identifiants permettant de lire la configuration, la "
 "file d’attente et l’historique. qBittorrent nécessite une catégorie "
 "existante. Transmission utilise le dossier et le libellé configurés."
+
+#: cps/spa_strings.py
+msgid "Calibre"
+msgstr "Calibre"
 
 #: cps/spa_strings.py
 msgid "Can browse and request"
@@ -15983,6 +15988,52 @@ msgid "Updating, please do not reload this page"
 msgstr "Mise à jour en cours, veuillez ne pas recharger cette page"
 
 #: cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr "Depuis Calibre"
+
+#: cps/templates/annotations_import.html
+msgid ""
+"This library holds highlights made in Calibre's own e-book viewer. Import "
+"them to see them here and on your devices. They go into your account only, "
+"and nothing in the library changes."
+msgstr ""
+"Cette bibliothèque contient des surlignages faits dans la visionneuse de "
+"livres de Calibre. Importez-les pour les voir ici et sur vos appareils. Ils "
+"ne vont que dans votre compte, et rien ne change dans la bibliothèque."
+
+#: cps/templates/annotations_import.html
+msgid "Made by"
+msgstr "Faits par"
+
+#: cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr "La visionneuse de Calibre sur un ordinateur"
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(name)s in Calibre's content server"
+msgstr "%(name)s dans le serveur de contenu de Calibre"
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(highlights)s highlights in %(books)s books"
+msgstr "%(highlights)s surlignages dans %(books)s livres"
+
+#: cps/templates/annotations_import.html
+msgid "Import summary"
+msgstr "Résumé de l’importation"
+
+#: cps/templates/annotations_import.html
+msgid "This library holds no highlights made in Calibre's own e-book viewer."
+msgstr ""
+"Cette bibliothèque ne contient aucun surlignage fait dans la visionneuse de "
+"livres de Calibre."
+
+#: cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr "Depuis une Kobo"
+
+#: cps/templates/annotations_import.html
 #, python-format
 msgid ""
 "Upload your Kobo device's %(filename)s file to import every highlight and "
@@ -16005,10 +16056,6 @@ msgstr ""
 #: cps/templates/annotations_import.html cps/templates/kobo_reconcile.html
 msgid "KoboReader.sqlite"
 msgstr "KoboReader.sqlite"
-
-#: cps/templates/annotations_import.html
-msgid "Import summary"
-msgstr "Résumé de l’importation"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
@@ -16071,6 +16118,62 @@ msgstr "Échec de l’importation."
 #: cps/templates/annotations_import.html
 msgid "Network error."
 msgstr "Erreur réseau."
+
+#: cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr "nouveaux surlignages importés"
+
+#: cps/templates/annotations_import.html
+msgid ""
+"of these not found in the book's EPUB, so listed without a place in the text"
+msgstr ""
+"d’entre eux introuvables dans l’EPUB du livre, donc affichés sans "
+"emplacement dans le texte"
+
+#: cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr "mis à jour depuis une version plus récente de Calibre"
+
+#: cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr "déjà importés auparavant (ignorés)"
+
+#: cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr "modifiés ici depuis l’importation (laissés tels quels)"
+
+#: cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr "supprimés ici depuis l’importation (non rétablis)"
+
+#: cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr "pour des livres que vous ne pouvez pas ouvrir (ignorés)"
+
+#: cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr "sans aucun texte (ignorés)"
+
+#: cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr "n’ont pas pu être enregistrés. Une nouvelle importation les reprendra"
+
+#: cps/templates/annotations_import.html
+msgid "Importing..."
+msgstr "Importation..."
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "Importing... %(count)s books left"
+msgstr "Importation... %(count)s livres restants"
+
+#: cps/templates/annotations_import.html
+msgid ""
+"The import stopped before it was done. Start it again to continue; nothing "
+"is imported twice."
+msgstr ""
+"L’importation s’est arrêtée avant la fin. Relancez-la pour continuer ; rien "
+"n’est importé deux fois."
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -19151,34 +19254,35 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Plage : 1 à 60 minutes (valeur par défaut : 5)"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr ""
-"Hiérarchie des fournisseurs de récupération automatique des métadonnées"
+msgid "Metadata Providers"
+msgstr "Fournisseurs de métadonnées"
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
-"Configurez l'ordre dans lequel les fournisseurs de métadonnées sont "
-"recherchés lors de la récupération automatique des métadonnées pour les "
-"nouveaux livres. Glissez-déposez pour réorganiser les fournisseurs. Seuls "
-"les fournisseurs activés seront utilisés."
+"Les nouveaux livres sont recherchés chez ces fournisseurs, de haut en bas. "
+"Faites glisser un fournisseur pour le déplacer. Décochez-le pour ne plus "
+"l’utiliser, y compris lorsque vous récupérez vous-même les métadonnées d’un "
+"livre. Il garde sa place dans la liste."
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
+msgid "Most Preferred"
+msgstr "Préféré"
+
+#: cps/templates/cwa_settings.html
+msgid "Least Preferred"
+msgstr "Moins préféré"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
 msgstr ""
-"Les fournisseurs sont essayés dans l’ordre, de haut en bas. Faites glisser "
-"pour réorganiser."
-
-#: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr "Fournisseurs de métadonnées activés"
-
-#: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
-msgstr "Les fournisseurs non cochés sont désactivés globalement."
+"Au clavier, placez-vous sur la poignée d’un fournisseur et appuyez sur la "
+"flèche haut ou bas."
 
 #: cps/templates/cwa_settings.html
 msgid "Hardcover Auto-Fetch Settings"
@@ -19933,6 +20037,19 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr "Réinitialiser tous les paramètres CWA"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+"Impossible de charger les fournisseurs de métadonnées. L’enregistrement de "
+"cette page conserve leurs réglages actuels."
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr "Déplacer %(name)s"
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -22894,6 +23011,34 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+#~ msgid "Import Kobo annotations"
+#~ msgstr "Importer les annotations Kobo"
+
+#~ msgid "Auto Metadata Fetch Provider Hierarchy"
+#~ msgstr ""
+#~ "Hiérarchie des fournisseurs de récupération automatique des métadonnées"
+
+#~ msgid ""
+#~ "Configure the order in which metadata providers are searched when "
+#~ "automatically fetching metadata for new books. Drag and drop to reorder "
+#~ "providers. Only enabled providers will be used."
+#~ msgstr ""
+#~ "Configurez l'ordre dans lequel les fournisseurs de métadonnées sont "
+#~ "recherchés lors de la récupération automatique des métadonnées pour les "
+#~ "nouveaux livres. Glissez-déposez pour réorganiser les fournisseurs. Seuls "
+#~ "les fournisseurs activés seront utilisés."
+
+#~ msgid "Providers are tried in order from top to bottom. Drag to reorder."
+#~ msgstr ""
+#~ "Les fournisseurs sont essayés dans l’ordre, de haut en bas. Faites "
+#~ "glisser pour réorganiser."
+
+#~ msgid "Enabled Metadata Providers"
+#~ msgstr "Fournisseurs de métadonnées activés"
+
+#~ msgid "Unchecked providers are disabled globally."
+#~ msgstr "Les fournisseurs non cochés sont désactivés globalement."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Ajouter un livre à cette bibliothèque"

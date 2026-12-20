@@ -11,7 +11,7 @@ import { customFieldLines } from '../lib/customFieldLines';
 import { useTouchInput } from '../lib/useMediaQuery';
 import styles from './BookCard.module.css';
 import { Spinner } from './Spinner';
-import { BookCardActions } from './BookCardActions';
+import { BookCardActions, CoverDownload } from './BookCardActions';
 import { ShelfDragHandle, useShelfDrag } from './ShelfDrag';
 
 interface BookCardProps {
@@ -46,7 +46,7 @@ interface BookCardProps {
   hideActions?: boolean;
   /** Leave out dragging to a shelf, where the page is about someone else's books. */
   hideShelfDrag?: boolean;
-  /** Hide the compact Reading / Read status badges while leaving book state,
+  /** Hide the compact reading status badges while leaving book state,
    * filters, progress and ordinary metadata tags untouched. */
   hideReadingTags?: boolean;
   /** Hide the shelf tags on the cover (#1254) — the per-user "Show shelf tags"
@@ -331,6 +331,7 @@ function BookCardInner({
         <BookCardActions book={book} readTarget={readTarget} quickEdit={quickEdit}
           onRemove={onRemove} removeLabel={removeLabel} shelfNames={shelves.map(shelf => shelf.name)} />
         {readTarget && <CoverReadButton target={readTarget} />}
+        <CoverDownload book={book} className={styles.coverDownload} />
       </div>}
       {shelfDraggable && <div className={styles.coverCorner}>
         <ShelfDragHandle book={book} disabled={selectionDisabled} />

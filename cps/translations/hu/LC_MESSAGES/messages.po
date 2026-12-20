@@ -301,6 +301,12 @@ msgstr ""
 "80 karakteres címkével."
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr "Érvénytelen alapértelmezett szövegbetűtípus-beállítás"
 
@@ -311,6 +317,10 @@ msgstr "Érvénytelen alapértelmezett megjelenítési betűtípus-beállítás"
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "Érvénytelen olvasva/olvasatlan állapot oszlop"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr ""
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1776,6 +1786,10 @@ msgstr ""
 msgid "'%(langname)s' is not a valid language"
 msgstr "%(langname)s nem érvényes nyelv"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr ""
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr "A borítófájl nem érvényes képfájl, vagy nem tárolható"
@@ -2309,6 +2323,17 @@ msgstr ""
 "használatára."
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"Bejelentkezés sikertelen: Nincs felhasználó kapcsolva a(z) %(provider)s "
+"fiókodhoz. Keresd a rendszergazdát, hogy létrehozzon egy fiókot, vagy "
+"összekapcsoljon egy létezővel."
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2329,17 +2354,6 @@ msgstr "Be vagy jelentkezve mint: %(nickname)s"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "Link %(oauth)s-hoz/hez sikeres"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"Bejelentkezés sikertelen: Nincs felhasználó kapcsolva a(z) %(provider)s "
-"fiókodhoz. Keresd a rendszergazdát, hogy létrehozzon egy fiókot, vagy "
-"összekapcsoljon egy létezővel."
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."
@@ -3084,6 +3098,20 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -5844,6 +5872,14 @@ msgstr "Kijelöltek hozzáadása"
 msgid "Add to existing"
 msgstr "Hozzáadás meglévőhöz"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "Hozzáadás a kedvencekhez"
@@ -7274,6 +7310,22 @@ msgstr "Egyéni színek"
 msgid "Custom columns"
 msgstr "Egyéni oszlopok"
 
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
 "Custom columns must already exist and use comma-separated text, like tags. "
@@ -7639,6 +7691,11 @@ msgstr "Kiadás letöltése"
 #, python-brace-format
 msgid "Download {format}"
 msgstr "{format} letöltése"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Download {title}"
+msgstr "{title} letöltése"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8406,6 +8463,22 @@ msgstr "Kiemelések"
 #: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "Kiemelések és megjegyzések"
+
+#: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "History"
@@ -10975,6 +11048,29 @@ msgstr "Szerver SSL / HTTPS"
 msgid "Server announcement (shown to all users)"
 msgstr "Szerverközlemény (minden felhasználónak megjelenik)"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Server host"
 msgstr "Szerver gazdagép"
@@ -11173,10 +11269,6 @@ msgstr ""
 "maradnak, ahogy hagytad őket — bármikor visszaválthatsz, és még mindig ott "
 "lesznek. A következő frissítéskor az e-olvasód a globális könyvtárat "
 "szinkronizálja."
-
-#: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "A Calibre pontozása megjelenítése a saját értékelése mellett."
 
 #: cps/spa_strings.py
 msgid "Show the whole image"
@@ -13354,6 +13446,20 @@ msgid "Could not update reading status."
 msgstr "Az olvasási állapot nem frissíthető."
 
 #: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Your rating (stars)"
 msgstr "Az értékelésed (csillagok)"
 
@@ -13912,6 +14018,93 @@ msgstr ""
 msgid ""
 "With your own API key, your reading progress goes to your Hardcover account, "
 "and you can look up books there."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Service tokens"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Let an invitation service such as Wizarr create and manage reader accounts "
+"for you. A token can only list, create, update, delete and reset passwords "
+"of reader accounts. It can’t see or change the Guest account or anyone who "
+"can administer the server or upload, edit or delete books, can’t grant those "
+"rights, and can’t use any other part of the app."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New token for “{label}”. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token created. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The service sends it as: Authorization: Bearer <token>"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token label"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "e.g. Wizarr"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Create token"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Created {when}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last used {when}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Never used"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No service tokens yet."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
+msgid "Revoke"
+msgstr "Visszavonás"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Revoke the token “{label}”? The service using it loses access immediately, "
+"and the token can’t be recovered."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token revoked."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the token and copy it manually."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not create the token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load service tokens."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not revoke the token."
 msgstr ""
 
 #: cps/tag_hierarchy.py
@@ -16144,10 +16337,6 @@ msgstr "Google Drive Calibre mappa"
 msgid "Metadata Watch Channel ID"
 msgstr "Metadata Watch Channel ID"
 
-#: cps/templates/config_db.html cps/templates/user_edit.html
-msgid "Revoke"
-msgstr "Visszavonás"
-
 #: cps/templates/config_db.html
 msgid "Last Resort: Restore Calibre Database (experimental)"
 msgstr "Végső lehetőség: Calibre adatbázis helyreállítása (kísérleti)"
@@ -17387,6 +17576,12 @@ msgid ""
 msgstr ""
 "Legfeljebb 500 karakter. A HTML escape-elve van. Minden felhasználó külön "
 "rejti el a sávot; a szöveg módosítása újra megjeleníti mindenkinek."
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid "Custom CSS"
@@ -22140,6 +22335,9 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "Show the labelled Calibre score alongside your own rating."
+#~ msgstr "A Calibre pontozása megjelenítése a saját értékelése mellett."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Könyv hozzáadása ehhez a könyvtárhoz"

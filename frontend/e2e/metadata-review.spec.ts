@@ -118,3 +118,61 @@ test('fetched tags join the tags already there, and can replace them instead', a
   await page.getByRole('button', { name: 'Apply selected' }).click();
   await expect(tags).toHaveValue('music, Harmonicas');
 });
+
+/* #1403: a source's tags were all or nothing. */
+test('fetched tags are chosen by group or one at a time', async ({ page }) => {
+  await page.route('**/metadata/search', (route) => route.fulfill({ json: {
+    results: [{ title: 'Found', authors: ['Somebody'], tags: ['music', 'Harmonicas', 'Bestsellers', 'Blues'],
+      library_tags: ['Music', 'Blues'], source: { id: 'kobo' } }],
+    providers: [{ id: 'kobo', name: 'Kobo', status: 'ok', count: 1, message: '' }],
+  } }));
+  const { items } = await (await page.request.get('/api/v1/books?per_page=1')).json() as { items: { id: number }[] };
+  await page.goto(`/app/book/${items[0].id}/edit`);
+  const field = page.getByRole('combobox', { name: 'Tags (comma separated)' });
+  await field.fill('');
+  await page.getByRole('button', { name: 'Fetch metadata from web' }).click();
+  await page.getByRole('textbox', { name: 'Search for metadata' }).press('Enter');
+  await page.getByRole('button', { name: 'Choose fields' }).click();
+
+  const fresh = page.getByRole('group', { name: 'New tags' });
+  await fresh.getByRole('checkbox', { name: 'Bestsellers' }).uncheck();
+  await expect(fresh.getByRole('checkbox', { name: 'New tags' })).toBeChecked({ indeterminate: true });
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(field).toHaveValue('Music, Blues, Harmonicas');
+
+  await field.fill('');
+  await page.getByRole('button', { name: 'Choose fields' }).click();
+  await fresh.getByRole('checkbox', { name: 'New tags' }).check();
+  await fresh.getByRole('checkbox', { name: 'New tags' }).uncheck();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(field).toHaveValue('Music, Blues');
+});
+
+/* #2605: a source's page count goes into the column the admin chose for it. */
+test('a fetched page count fills the chosen column', async ({ page }) => {
+  await page.route('**/metadata/search', (route) => route.fulfill({ json: {
+    results: [{ title: 'Found', authors: ['Somebody'], page_count: 412, source: { id: 'hardcover' } }],
+    providers: [{ id: 'hardcover', name: 'Hardcover', status: 'ok', count: 1, message: '' }],
+  } }));
+  await page.route('**/api/v1/books/*/metadata', async (route) => {
+    const book = await (await route.fetch()).json() as Record<string, unknown>;
+    await route.fulfill({ json: { ...book, page_count_column: 'custom_column_99', custom_columns: [{
+      id: 99, key: 'custom_column_99', label: 'pages', name: 'Length', datatype: 'int', is_multiple: false, value: '7',
+    }] } });
+  });
+  const { items } = await (await page.request.get('/api/v1/books?per_page=1')).json() as { items: { id: number }[] };
+  await page.goto(`/app/book/${items[0].id}/edit`);
+  const length = page.getByLabel('Length');
+  await expect(length).toHaveValue('7');
+  await page.getByRole('button', { name: 'Fetch metadata from web' }).click();
+  await page.getByRole('textbox', { name: 'Search for metadata' }).press('Enter');
+  await page.getByRole('button', { name: 'Choose fields' }).click();
+  await page.getByRole('checkbox', { name: /Page count/ }).uncheck();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(length).toHaveValue('7');
+
+  await page.getByRole('button', { name: 'Choose fields' }).click();
+  await page.getByRole('checkbox', { name: /Page count/ }).check();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(length).toHaveValue('412');
+});

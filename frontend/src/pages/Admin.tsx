@@ -13,13 +13,15 @@ import type { SecurityConfig, SecurityUpdate } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { IngestFolderLabels } from '../components/IngestFolderLabels';
+import { SidebarLinksField } from '../components/SidebarLinksField';
 import { MyLibraryIntro } from '../components/MyLibraryIntro';
 import { PasswordInput } from '../components/PasswordInput';
 import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
-import type { AdminUser } from '../lib/api';
+import { ServiceTokensAdmin } from '../components/ServiceTokensAdmin';
+import type { AdminUser, SidebarLink } from '../lib/api';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { THEMES, DEFAULT_THEME } from '../lib/themes';
@@ -357,6 +359,7 @@ export function Admin() {
       <CoverFlagRepairAdmin />
       <MailConfigForm />
       <SecurityConfigForm />
+      <ServiceTokensAdmin />
     </div>
   );
 }
@@ -371,6 +374,8 @@ function AdminConfigForm() {
   const [form, setForm] = useState<Record<string, string | number | boolean>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [filenameError, setFilenameError] = useState<string | null>(null);
+  const [links, setLinks] = useState<SidebarLink[]>([]);
+  const [linksError, setLinksError] = useState(false);
   const filenameInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -393,7 +398,9 @@ function AdminConfigForm() {
       config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
       config_upload_user_tag: cfg.config_upload_user_tag === true,
       config_upload_tags: cfg.config_upload_tags,
+      config_page_count_column: cfg.config_page_count_column,
     });
+    setLinks(cfg.sidebar_links ?? []);
   }, [cfg]);
 
   if (!cfg) return null;
@@ -403,7 +410,9 @@ function AdminConfigForm() {
     e.preventDefault();
     setMsg(null);
     setFilenameError(null);
-    update.mutate(form, {
+    setLinksError(false);
+    const sidebar_links = links.filter((link) => link.name.trim() || link.url.trim());
+    update.mutate({ ...form, sidebar_links }, {
       onSuccess: () => setMsg({ ok: true, text: t('Settings saved.') }),
       onError: (err) => {
         if (err instanceof ApiError && err.detail?.code === 'invalid_opds_filename_template') {
@@ -412,6 +421,8 @@ function AdminConfigForm() {
             filenameInput.current?.focus({ preventScroll: true });
             filenameInput.current?.scrollIntoView({ block: 'center' });
           });
+        } else if (err instanceof ApiError && err.detail?.code === 'invalid_sidebar_links') {
+          setLinksError(true);
         } else {
           setMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') });
         }
@@ -545,6 +556,22 @@ function AdminConfigForm() {
         <input value={String(form.config_server_announcement ?? '')}
           onChange={(e) => set('config_server_announcement', e.target.value)} />
       </label>
+      <SidebarLinksField links={links} error={linksError}
+        onChange={(next) => { setLinks(next); setLinksError(false); }} />
+      <div className={styles.field}>
+        <label htmlFor="page-count-column">{t('Save fetched page counts in')}</label>
+        <select id="page-count-column" value={Number(form.config_page_count_column ?? 0)}
+          aria-describedby="page-count-help"
+          onChange={(e) => set('config_page_count_column', Number(e.target.value))}>
+          <option value={0}>{t('None')}</option>
+          {(cfg.page_count_columns ?? []).map((column) => (
+            <option key={column.id} value={column.id}>{column.name}</option>
+          ))}
+        </select>
+        <p id="page-count-help" className={styles.fieldHint}>
+          {t('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}
+        </p>
+      </div>
       <div className={styles.field}>
         <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
         <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}

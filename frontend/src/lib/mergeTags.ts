@@ -10,3 +10,17 @@ export function mergeTags(field: string, fetched: string[]): string {
   }
   return [...tags.values()].join(', ');
 }
+
+/** A result's tags in two groups: those the library already has, in its own
+ *  spelling, and those that would be new to it (#1403). */
+export function groupTags(fetched: string[], library: string[] = []) {
+  const known = new Map(library.map((name) => [name.toLowerCase(), name]));
+  const groups = { inLibrary: [] as string[], fresh: [] as string[] };
+  const merged = mergeTags('', fetched);
+  for (const tag of merged ? merged.split(', ') : []) {
+    const name = known.get(tag.toLowerCase());
+    if (name) groups.inLibrary.push(name);
+    else groups.fresh.push(tag);
+  }
+  return groups;
+}

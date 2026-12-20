@@ -38,6 +38,7 @@ Reference: https://github.com/koreader/koreader-sync-server
 """
 
 import base64
+import hashlib
 import math
 import os
 import re
@@ -247,6 +248,27 @@ def client_accepts_percentage_only() -> bool:
     return POSITION_KIND_PERCENTAGE in _advertised_position_kinds()
 
 
+# ``GET /kosync/syncs/documents`` names a book by this prefix and its id in hex:
+# 32 hex digits, as clients expect, but not the checksum of any file.
+_LISTED_DOCUMENT_PREFIX = hashlib.md5(b"cwng listed document", usedforsecurity=False).hexdigest()[:20]
+
+
+def listed_document(book_id: int) -> str:
+    """The name ``/kosync/syncs/documents`` gives a book."""
+    return "%s%012x" % (_LISTED_DOCUMENT_PREFIX, book_id)
+
+
+def _listed_book_id(document: str):
+    """The book id in a name from :func:`listed_document`, or None."""
+    name = document.lower()
+    if len(name) != 32 or not name.startswith(_LISTED_DOCUMENT_PREFIX):
+        return None
+    try:
+        return int(name[len(_LISTED_DOCUMENT_PREFIX):], 16)
+    except ValueError:
+        return None
+
+
 def _book_for_numeric_document(response_data, document, user):
     """Resolve a ``document`` that is a decimal Calibre book id, for ``user``.
 
@@ -340,9 +362,11 @@ def is_valid_key_field(field: Any, max_length: int = MAX_DOCUMENT_LENGTH) -> boo
 
 def authenticate_user() -> Optional[ub.User]:
     """
-    Authenticate user using HTTP Basic Authentication (RFC 7617).
+    Authenticate user using HTTP Basic Authentication (RFC 7617), or the
+    X-Auth-User / X-Auth-Key headers of the stock KOSync protocol.
 
     Expects Authorization header with format: 'Basic <base64(username:password)>'
+    The stock headers work with app passwords only (see _authenticate_kosync_key).
 
     Security considerations:
         - Uses constant-time password comparison via check_password_hash
@@ -357,6 +381,9 @@ def authenticate_user() -> Optional[ub.User]:
             return user
 
     auth_header = request.headers.get('Authorization')
+
+    if not auth_header and request.headers.get("X-Auth-Key"):
+        return _authenticate_kosync_key()
 
     if not auth_header or not auth_header.startswith('Basic '):
         log.debug("Missing or invalid Authorization header")
@@ -439,6 +466,35 @@ def authenticate_user() -> Optional[ub.User]:
     # device-side credentials after a password change.
     log.info("KOReader auth: Invalid password for user: %s", username)
     pacing.failed(username, password)
+    return None
+
+
+def _authenticate_kosync_key() -> Optional[ub.User]:
+    """Sign in with the stock KOSync headers, or None.
+
+    Clients written for KOReader's own sync server send the account name in
+    X-Auth-User and the MD5 of the password in X-Auth-Key. An account password
+    is kept as a slow salted hash, which an MD5 can't be checked against, so
+    only app passwords work here. Those are random, so a wrong key is no
+    useful guess and needs no pacing.
+    """
+    username = request.headers.get("X-Auth-User") or ""
+    key = request.headers["X-Auth-Key"]
+    if not is_valid_key_field(username, max_length=MAX_DEVICE_LENGTH):
+        log.debug("Invalid X-Auth-User format")
+        return None
+    try:
+        user = ub.session.query(ub.User).filter(
+            func.lower(ub.User.name) == username.lower()
+        ).first()
+    except SQLAlchemyError as e:
+        log.error("Database error during user lookup: %s", e)
+        return None
+    if user and usermanagement._verify_app_password_kosync_key(user, key):
+        log.debug("KOReader auth: authenticated via X-Auth-Key: %s", username)
+        return user
+    log.info("KOReader auth: X-Auth-Key not accepted for user: %s. Apps that sign in "
+             "this way need an app password, made on the account page", username)
     return None
 
 
@@ -919,8 +975,16 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
         # than its own old Location with the app's percentage.
         location, identity = None, None
         if unidentified_place:
+            from ...services import kobo_first_offer
             from ...services.kobo_place_gate import koreader_span
-            location, identity = koreader_span(book_id, source_document, source_progress)
+
+            try:
+                location, identity = koreader_span(
+                    book_id, source_document, source_progress, wait=SPAN_WAIT_SECONDS)
+            except TimeoutError:
+                kobo_first_offer.finish_later(user_id, book_id)
+            except Exception:
+                log.warning("Could not convert KOReader place for book %s", book_id, exc_info=True)
         outcome = device_positions.advance_kobo_bookmark(
             bookmark,
             percentage,
@@ -1454,6 +1518,13 @@ def get_progress(document: str):
         if not is_valid_key_field(document):
             raise KOSyncError(ERROR_DOCUMENT_FIELD_MISSING, "Invalid document field")
 
+        # A name from the document list stands for the book, not for a file on
+        # a reader, so whoever asks with it wants the percentage.
+        asked_for = document
+        listed_book_id = _listed_book_id(document)
+        if listed_book_id is not None:
+            document = str(listed_book_id)
+
         # Create initial response with Calibre book information if available
         response_data, book_id, book_format, book_title, _ = enrich_response_with_book_info(
             {}, document
@@ -1465,7 +1536,7 @@ def get_progress(document: str):
         # what it got before those rows existed: they are excluded from the
         # candidate set entirely, rather than returned with a null progress it
         # would report as a sync error.
-        accepts_percentage = client_accepts_percentage_only()
+        accepts_percentage = listed_book_id is not None or client_accepts_percentage_only()
         from ...services import kosync_place
         target, identified, raw_id = kosync_place.request_device(user.id)
         identified = identified and gates_enforced(user.id)
@@ -1533,7 +1604,7 @@ def get_progress(document: str):
                 progress_value, percentage_only = exact, False
 
         response_updates = {
-            "document": document,
+            "document": asked_for,
             "progress": progress_value,
             "position_kind": (POSITION_KIND_PERCENTAGE if percentage_only
                               else POSITION_KIND_LOCATOR),
@@ -2308,6 +2379,81 @@ def _nocase_key(identifier_type: str) -> str:
     return identifier_type.translate(_ASCII_LOWER)
 
 
+def visible_book_details(user, book_ids):
+    """``{book_id: {"title", "authors", "identifiers"}}`` of those books ``user`` may see.
+
+    Author names are as stored, with Calibre's "|" for a comma. Raises when the
+    user's visibility filter can't be built.
+    """
+    from ... import calibre_db
+    from ...db import Authors, books_authors_link, Books, Identifiers
+    from ...duplicates import get_common_filters
+
+    calibre_books = {}
+    if book_ids:
+        # SECURITY: constrain to books THIS user is allowed to see. The
+        # `document` value is attacker-controlled (update_progress stores any
+        # non-empty key verbatim), so without the per-user visibility filter
+        # a restricted account could seed ids 1..N and enumerate the title +
+        # authors of books hidden from it by denied tags, hidden-book, the
+        # restricted custom column, a language filter, or personal-library
+        # membership. get_common_filters delegates to CalibreDB's canonical
+        # policy with this explicit user because current_user is not populated
+        # on the Basic-auth path. strict=True makes it FAIL CLOSED — if the filter
+        # can't be built we want the enclosing except to return an error,
+        # never a silently-unrestricted dump.
+        visibility_filter = get_common_filters(user_id=user.id, strict=True)
+
+        # Chunk the id lookup so a user with a very large library (or one who
+        # has seeded many numeric progress rows) can't blow past the SQLite
+        # host's bound-parameter limit and 500 the export.
+        # Books.identifiers contributes three bound values for its reserved
+        # prefix predicate; leave room for them under this lane's 500-bind
+        # ceiling while retaining the same bounded-query behaviour.
+        _CHUNK = 497
+        for start in range(0, len(book_ids), _CHUNK):
+            chunk = book_ids[start:start + _CHUNK]
+            calibre_query = (
+                calibre_db.session.query(Books.id, Books.title, Authors.name)
+                .select_from(Books)
+                .outerjoin(books_authors_link, Books.id == books_authors_link.c.book)
+                .outerjoin(Authors, Authors.id == books_authors_link.c.author)
+                .filter(Books.id.in_(chunk))
+                .filter(visibility_filter)
+                .order_by(Books.id, Authors.sort)
+                .all()
+            )
+            matched_ids = set()
+            for book_id, title, author_name in calibre_query:
+                matched_ids.add(book_id)
+                entry = calibre_books.setdefault(
+                    book_id, {"title": title, "authors": [], "identifiers": {}}
+                )
+                # Names are accumulated as stored and un-escaped on the way
+                # out, so two rows the library keeps apart stay apart here.
+                if author_name and author_name not in entry["authors"]:
+                    entry["authors"].append(author_name)
+
+            # SECURITY: visibility_filter is not needed since matched_ids
+            # contains already visibility filtered entries only
+            if matched_ids:
+                identifier_rows = (
+                    calibre_db.session.query(
+                        Identifiers.book, Identifiers.type, Identifiers.val
+                    )
+                    .select_from(Books)
+                    .join(Books.identifiers)
+                    .filter(Books.id.in_(matched_ids))
+                    .all()
+                )
+                for book_id, identifier_type, identifier_value in identifier_rows:
+                    if identifier_type and identifier_value:
+                        calibre_books[book_id]["identifiers"][
+                            _nocase_key(identifier_type)
+                        ] = identifier_value
+    return calibre_books
+
+
 @csrf.exempt
 @kosync.route("/kosync/export", methods=["GET"])
 def export_progress():
@@ -2360,10 +2506,6 @@ def export_progress():
         )
 
     try:
-        from ... import calibre_db
-        from ...db import Authors, books_authors_link, Books, Identifiers
-        from ...duplicates import get_common_filters
-
         progress_rows = (
             ub.session.query(
                 KOSyncProgress.document,
@@ -2403,68 +2545,7 @@ def export_progress():
             if _is_ascii_book_id(row.document)
         })
 
-        calibre_books = {}
-        if book_ids:
-            # SECURITY: constrain to books THIS user is allowed to see. The
-            # `document` value is attacker-controlled (update_progress stores any
-            # non-empty key verbatim), so without the per-user visibility filter
-            # a restricted account could seed ids 1..N and enumerate the title +
-            # authors of books hidden from it by denied tags, hidden-book, the
-            # restricted custom column, a language filter, or personal-library
-            # membership. get_common_filters delegates to CalibreDB's canonical
-            # policy with this explicit user because current_user is not populated
-            # on the Basic-auth path. strict=True makes it FAIL CLOSED — if the filter
-            # can't be built we want the enclosing except to return an error,
-            # never a silently-unrestricted dump.
-            visibility_filter = get_common_filters(user_id=user.id, strict=True)
-
-            # Chunk the id lookup so a user with a very large library (or one who
-            # has seeded many numeric progress rows) can't blow past the SQLite
-            # host's bound-parameter limit and 500 the export.
-            # Books.identifiers contributes three bound values for its reserved
-            # prefix predicate; leave room for them under this lane's 500-bind
-            # ceiling while retaining the same bounded-query behaviour.
-            _CHUNK = 497
-            for start in range(0, len(book_ids), _CHUNK):
-                chunk = book_ids[start:start + _CHUNK]
-                calibre_query = (
-                    calibre_db.session.query(Books.id, Books.title, Authors.name)
-                    .select_from(Books)
-                    .outerjoin(books_authors_link, Books.id == books_authors_link.c.book)
-                    .outerjoin(Authors, Authors.id == books_authors_link.c.author)
-                    .filter(Books.id.in_(chunk))
-                    .filter(visibility_filter)
-                    .order_by(Books.id, Authors.sort)
-                    .all()
-                )
-                matched_ids = set()
-                for book_id, title, author_name in calibre_query:
-                    matched_ids.add(book_id)
-                    entry = calibre_books.setdefault(
-                        book_id, {"title": title, "authors": [], "identifiers": {}}
-                    )
-                    # Names are accumulated as stored and un-escaped on the way
-                    # out, so two rows the library keeps apart stay apart here.
-                    if author_name and author_name not in entry["authors"]:
-                        entry["authors"].append(author_name)
-
-                # SECURITY: visibility_filter is not needed since matched_ids
-                # contains already visibility filtered entries only
-                if matched_ids:
-                    identifier_rows = (
-                        calibre_db.session.query(
-                            Identifiers.book, Identifiers.type, Identifiers.val
-                        )
-                        .select_from(Books)
-                        .join(Books.identifiers)
-                        .filter(Books.id.in_(matched_ids))
-                        .all()
-                    )
-                    for book_id, identifier_type, identifier_value in identifier_rows:
-                        if identifier_type and identifier_value:
-                            calibre_books[book_id]["identifiers"][
-                                _nocase_key(identifier_type)
-                            ] = identifier_value
+        calibre_books = visible_book_details(user, book_ids)
 
         def utc_isoformat(value):
             return value.replace(tzinfo=timezone.utc).isoformat() if value else None
@@ -2998,6 +3079,7 @@ from . import crosspoint_clippings  # noqa: E402,F401
 # The KOReader library (manifest, placeholders, book files, read status).
 # Imported at the bottom for the same reason as the annotation routes above.
 from . import kosync_library  # noqa: E402,F401
+from . import kosync_documents  # noqa: E402,F401
 
 # Connecting a device with a code (pairing). Same reason again.
 from . import kosync_pairing  # noqa: E402,F401

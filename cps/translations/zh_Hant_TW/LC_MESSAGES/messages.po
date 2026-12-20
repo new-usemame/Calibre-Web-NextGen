@@ -284,6 +284,12 @@ msgid ""
 msgstr ""
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr ""
 
@@ -294,6 +300,10 @@ msgstr ""
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "無效的閱讀列"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr ""
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1637,6 +1647,10 @@ msgstr "標識符不區分大小寫，覆蓋舊標識符"
 msgid "'%(langname)s' is not a valid language"
 msgstr "%(langname)s 不是有效語言"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr ""
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr "封面檔案不是有效的圖片檔案，或無法儲存"
@@ -2134,6 +2148,16 @@ msgid "Login failed: your account is not allowed to access this application."
 msgstr "登入失敗：您的帳號無權存取此應用程式。"
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"登入失敗：沒有用戶帳號連結到您的 %(provider)s 帳號。請聯絡管理員建立帳戶或連"
+"結您現有的帳號"
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr "OAuth 錯誤：提供者回傳無效的使用者資訊。請重試"
@@ -2152,16 +2176,6 @@ msgstr "您現在已以“%(nickname)s”身份登入"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "連線到%(oauth)s成功"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"登入失敗：沒有用戶帳號連結到您的 %(provider)s 帳號。請聯絡管理員建立帳戶或連"
-"結您現有的帳號"
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."
@@ -2879,6 +2893,20 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -5493,6 +5521,14 @@ msgstr ""
 msgid "Add to existing"
 msgstr "加入現有"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "添加到收藏"
@@ -6877,6 +6913,22 @@ msgstr ""
 msgid "Custom columns"
 msgstr "自訂欄位"
 
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
 "Custom columns must already exist and use comma-separated text, like tags. "
@@ -7220,6 +7272,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Download {format}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Download {title}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7945,6 +8002,22 @@ msgstr "標記"
 #: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "標記和筆記"
+
+#: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "History"
@@ -10387,6 +10460,29 @@ msgstr "伺服器 SSL / HTTPS"
 msgid "Server announcement (shown to all users)"
 msgstr "伺服器公告（顯示給所有使用者）"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Server host"
 msgstr "伺服器主機"
@@ -10576,10 +10672,6 @@ msgid ""
 "Show the global library again? Your selection is kept exactly as you left it "
 "— switch back any time and it is still there. At its next update, your e-"
 "reader syncs the global library."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12567,6 +12659,20 @@ msgid "Could not update reading status."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Your rating (stars)"
 msgstr ""
 
@@ -13111,6 +13217,93 @@ msgstr ""
 msgid ""
 "With your own API key, your reading progress goes to your Hardcover account, "
 "and you can look up books there."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Service tokens"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Let an invitation service such as Wizarr create and manage reader accounts "
+"for you. A token can only list, create, update, delete and reset passwords "
+"of reader accounts. It can’t see or change the Guest account or anyone who "
+"can administer the server or upload, edit or delete books, can’t grant those "
+"rights, and can’t use any other part of the app."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New token for “{label}”. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token created. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The service sends it as: Authorization: Bearer <token>"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token label"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "e.g. Wizarr"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Create token"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Created {when}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last used {when}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Never used"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No service tokens yet."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
+msgid "Revoke"
+msgstr "撤回"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Revoke the token “{label}”? The service using it loses access immediately, "
+"and the token can’t be recovered."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token revoked."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the token and copy it manually."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not create the token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load service tokens."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not revoke the token."
 msgstr ""
 
 #: cps/tag_hierarchy.py
@@ -15248,10 +15441,6 @@ msgstr "Google Drive Calibre 目錄路徑"
 msgid "Metadata Watch Channel ID"
 msgstr "元數據監視通道ID"
 
-#: cps/templates/config_db.html cps/templates/user_edit.html
-msgid "Revoke"
-msgstr "撤回"
-
 #: cps/templates/config_db.html
 #, fuzzy
 msgid "Last Resort: Restore Calibre Database (experimental)"
@@ -16354,6 +16543,12 @@ msgstr ""
 msgid ""
 "Up to 500 characters. HTML is escaped. Each user dismisses the banner "
 "independently; editing the text re-shows it for everyone."
+msgstr ""
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
 msgstr ""
 
 #: cps/templates/config_view_edit.html

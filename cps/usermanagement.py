@@ -79,6 +79,12 @@ def _verify_app_password_digest(user, password):
     return _used(app_passwords.find(user, password, session=ub.session))
 
 
+def _verify_app_password_kosync_key(user, key):
+    """True when ``key`` is the MD5 of one of ``user``'s live app passwords,
+    which is what stock KOSync clients send."""
+    return _used(app_passwords.find_by_kosync_key(user, key, session=ub.session))
+
+
 def _verify_app_password_older(user, password):
     """True when ``password`` is one of ``user``'s live app passwords saved
     before digests existed. Costs a werkzeug hash per such row, so sign-in
@@ -389,6 +395,10 @@ def login_required_if_no_ano(func):
         # as that user. Explicit credentials win over a proxy header, as they
         # do on OPDS (requires_basic_auth_if_no_ano).
         if g.get("api_basic_auth_user") is not None:
+            return func(*args, **kwargs)
+        # An /api/v1 request the API already authenticated by service token
+        # (#548) signs in as nobody; the route checks the token's limits itself.
+        if g.get("api_service_token") is not None:
             return func(*args, **kwargs)
         if config.config_allow_reverse_proxy_header_login:
             user = load_user_from_reverse_proxy_header(request)

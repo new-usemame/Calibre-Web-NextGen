@@ -28,7 +28,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from cps import constants, logger
-from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo
+from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo, parse_page_count
 
 log = logger.create()
 
@@ -130,6 +130,7 @@ class Goodreads(Metadata):
         record.description = data.get("description", "") if isinstance(data.get("description"), str) else ""
         record.publisher = cls._name(data.get("publisher"))
         record.publishedDate = cls._date(data.get("datePublished"))
+        record.page_count = parse_page_count(data.get("numberOfPages"))
         record.identifiers = cls._identifiers(data, book_id)
         record.tags = cls._tags(data.get("genre"))
         aggregate = data.get("aggregateRating")

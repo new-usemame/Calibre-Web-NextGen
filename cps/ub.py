@@ -569,6 +569,32 @@ class UserAppPassword(Base):
     # SHA-256 hex of the cleartext: how sign-in finds the row. NULL on rows
     # saved before it existed until their first sign-in fills it in.
     token_digest = Column(String(64), index=True)
+    # SHA-256 hex of the cleartext's MD5, for stock KOSync clients, which send
+    # that MD5. NULL on older rows until their next sign-in.
+    kosync_key_digest = Column(String(64))
+    created_at = Column(DateTime, nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+    last_used_at = Column(DateTime)
+    revoked = Column(Boolean, nullable=False, default=False)
+
+
+class ServiceToken(Base):
+    """A scoped API token for a service, such as an invitation manager (#548).
+
+    Unlike an app password it belongs to no account: it signs in as nobody and
+    can do only what its scopes name, on the endpoints those scopes cover. An
+    admin makes one, sees its cleartext once, and can revoke it. What is kept,
+    and why a fast digest is safe, is explained in
+    ``cps/services/service_tokens.py``.
+    """
+    __tablename__ = 'service_token'
+
+    id = Column(Integer, primary_key=True)
+    label = Column(String, nullable=False)
+    # SHA-256 hex of the cleartext: how a request finds its token.
+    token_digest = Column(String(64), nullable=False, unique=True, index=True)
+    # Space-separated scope names, e.g. "users:provision".
+    scopes = Column(String, nullable=False, default="")
     created_at = Column(DateTime, nullable=False,
                         default=lambda: datetime.now(timezone.utc))
     last_used_at = Column(DateTime)
@@ -1209,6 +1235,12 @@ class KoboDeviceBookEntitlement(Base):
     # a kept #1925 row only when neither clock moved after the row was
     # written; any other NULL fails open on a changed payload.
     change_basis = Column(Text, nullable=True)
+    # Set once, when this row is first written by a delivery that the Kobo's own
+    # sync token shows was of a book newer than anything the Kobo knew of (the
+    # book was created after the token's books_last_created, which was not the
+    # reset value). Never changed by a later delivery. NULL means CWNG cannot
+    # show the Kobo did not already hold the book (#3035).
+    new_after_cursor_at = Column(DateTime, nullable=True)
     updated_at = Column(
         DateTime, nullable=False, default=lambda: datetime.now(timezone.utc),
     )
@@ -1253,6 +1285,24 @@ class KoboDeviceBookDownload(Base):
     # Share-place proof belongs to record_download, never restore arming.
     completed_at = Column(DateTime, nullable=True)
     kepub_file_identity = Column(String, nullable=True)
+    # Set once, when this row is created by the first download CWNG ever sees
+    # of this book on this Kobo (#3035): the Kobo's annotation set for the book
+    # was empty then, so CWNG's own rows are its complete set from that point,
+    # given every later upload and deletion is stored. Never set on a row that
+    # already existed (a re-download, or a book re-sent to a Kobo that held it)
+    # and never cleared by a later download.
+    annotation_empty_start_at = Column(DateTime, nullable=True)
+    # Set when the annotation GET that follows a download of this book found
+    # evidence that CWNG's rows are the Kobo's set (#3035): the Kobo presented
+    # no validator and CWNG had never served it a set, or it presented exactly
+    # the ETag CWNG last served to it. Cleared whenever a download is staged
+    # again or the book is re-sent, because Nickel replaces its set at download.
+    annotation_set_proven_at = Column(DateTime, nullable=True)
+    # The ``downloaded_at`` of the download that proof was earned for. Proof only
+    # counts while it equals the row's current ``downloaded_at``, so a download
+    # that starts while an earlier download's GET is still being answered cannot
+    # inherit that GET's proof when it completes (#3035).
+    annotation_set_proven_for = Column(DateTime, nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
@@ -2919,6 +2969,13 @@ def migrate_kobo_entitlement_ledger_columns(engine, _session):
             "change_basis",
             "change_basis TEXT",
         )
+    # #3035: when a delivery showed the Kobo could not have held the book.
+    _add_column_if_missing(
+        engine,
+        "kobo_device_book_entitlement",
+        "new_after_cursor_at",
+        "new_after_cursor_at DATETIME",
+    )
     _add_column_if_missing(
         engine,
         "kobo_device_entitlement_seed",
@@ -4313,11 +4370,18 @@ def migrate_koreader_pairing_table(engine, _session):
     )
 
 
-def migrate_user_app_password_digest(engine, _session):
-    """Give app passwords the digest sign-in looks them up by, on upgraded app.db files.
+def migrate_service_token_table(engine, _session):
+    """Create the service-token table (#548) on upgraded app.db files."""
+    Base.metadata.create_all(
+        engine, tables=[ServiceToken.__table__], checkfirst=True,
+    )
 
-    Rows already there keep a NULL digest; the first sign-in with each fills
-    it in (``cps/services/app_passwords.py``). ``IF NOT EXISTS`` and the
+
+def migrate_user_app_password_digest(engine, _session):
+    """Give app passwords the digests sign-in looks them up by, on upgraded app.db files.
+
+    Rows already there keep NULL digests; the first sign-in with each fills
+    them in (``cps/services/app_passwords.py``). ``IF NOT EXISTS`` and the
     duplicate-column tolerance make this safe on every boot.
     """
     with engine.connect() as connection:
@@ -4325,11 +4389,13 @@ def migrate_user_app_password_digest(engine, _session):
             text("PRAGMA table_info(user_app_password)"))}
     if not columns:
         return
-    if "token_digest" not in columns:
+    for column in ("token_digest", "kosync_key_digest"):
+        if column in columns:
+            continue
         try:
             _run_ddl_with_retry(
                 engine,
-                "ALTER TABLE user_app_password ADD COLUMN token_digest VARCHAR(64)",
+                "ALTER TABLE user_app_password ADD COLUMN %s VARCHAR(64)" % column,
             )
         except exc.OperationalError as error:
             if "duplicate column" not in str(error).lower():
@@ -4946,6 +5012,9 @@ def migrate_kobo_place_delivery(engine, _session):
     for name, ddl in (
         ("completed_at", "completed_at DATETIME"),
         ("kepub_file_identity", "kepub_file_identity TEXT"),
+        ("annotation_empty_start_at", "annotation_empty_start_at DATETIME"),
+        ("annotation_set_proven_at", "annotation_set_proven_at DATETIME"),
+        ("annotation_set_proven_for", "annotation_set_proven_for DATETIME"),
     ):
         _add_column_if_missing(engine, "kobo_device_book_download", name, ddl)
     _add_column_if_missing(engine, "device_reading_position",
@@ -6069,6 +6138,7 @@ def migrate_Database(_session):
     migrate_user_book_cover_table(engine, _session)
     migrate_koreader_pairing_table(engine, _session)
     migrate_user_app_password_digest(engine, _session)
+    migrate_service_token_table(engine, _session)
     migrate_cover_design_preset_tables(engine, _session)
     migrate_notice_tables(engine, _session)
     migrate_kepub_package_repair_disposition(engine, _session)

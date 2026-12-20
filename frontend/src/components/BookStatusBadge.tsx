@@ -1,4 +1,4 @@
-import { BookOpen, Check } from 'lucide-react';
+import { BookOpen, BookX, Check, Pause } from 'lucide-react';
 import type { Book } from '../lib/api';
 import { useT } from '../lib/i18n';
 import styles from './BookCard.module.css';
@@ -7,9 +7,12 @@ import styles from './BookCard.module.css';
 export function BookStatusBadge({ book }: { book: Book }) {
   const t = useT();
   if (book.read_status === 'did_not_finish' || book.read_status === 'on_hold') {
+    const Icon = book.read_status === 'did_not_finish' ? BookX : Pause;
+    const label = book.read_status === 'did_not_finish' ? t('Did not finish') : t('On hold');
     return (
-      <span className={styles.readingBadge}>
-        {book.read_status === 'did_not_finish' ? t('Did not finish') : t('On hold')}
+      <span className={styles.readingBadge} role="img" aria-label={label}>
+        <Icon size={13} strokeWidth={2.5} aria-hidden="true" focusable={false} />
+        <span className={styles.badgeLabel}>{label}</span>
       </span>
     );
   }

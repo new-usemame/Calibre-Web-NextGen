@@ -303,9 +303,10 @@ def test_an_existing_database_keeps_its_app_passwords_across_the_upgrade(tmp_pat
         assert usermanagement._verify_app_password(owner, cleartext) is True
         assert usermanagement._verify_app_password(owner, "something else") is False
         stored = session.execute(text(
-            "SELECT token_digest, last_used_at FROM user_app_password")).one()
+            "SELECT token_digest, last_used_at, kosync_key_digest FROM user_app_password")).one()
         assert stored[0] is not None and cleartext not in stored[0]
         assert stored[1] is not None
+        assert stored[2] is not None and stored[2] != stored[0]
     finally:
         session.close()
         engine.dispose()

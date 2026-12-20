@@ -629,17 +629,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Description prose. Since #1828 this sits directly under the title/author
-   header IN THE DOM — the correct reading order, and the mobile visual order.
-   Desktop keeps its historical in-column arrangement (metadata first,
-   description last) by ordering the block after the other info-column items;
-   the mobile media query below resets that to 0 so the grid's auto-placement
-   follows the DOM. (The visible action row leads the whole page above the
-   layout grid since the 2026-09-14 ruling, on both viewports.) */
-.descriptionBlock {
-  order: 10;
-}
-
+/* Description prose. */
 .description {
   color: var(--text);
   line-height: var(--lh-base);
@@ -715,12 +705,6 @@
     font-size: var(--fs-xl);
   }
 
-  /* #1828 reading order: the description block's desktop `order: 10` must not
-     carry into the grid, where every item keeps order 0 and auto-placement
-     follows the DOM — header beside the cover, then description, then the
-     rest. */
-  .descriptionBlock { order: 0; }
-
   /* #1828 chip compression: the action row keeps 34px chips with tighter gaps
      so the description stays near the first screen. 34px keeps the SC 2.5.8
      24px floor with margin; labels shrink one step. */
@@ -734,6 +718,12 @@
     height: 34px;
     padding: var(--sp-2) var(--sp-3);
     font-size: var(--fs-sm);
+  }
+  /* Send and Edit keep only their icon here; the text stays for screen readers. */
+  .phoneIcon { width: 38px; height: 38px; padding: 0; }
+  .phoneIcon > span {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
   }
   .tags { gap: var(--sp-1); }
 

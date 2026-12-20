@@ -1,3 +1,4 @@
+local Reach = require("server_reach")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local socketutil = require("socketutil")
@@ -123,9 +124,9 @@ end
 
 function CWNGSyncClient:init()
     local Spore = require("Spore")
-    self.client = Spore.new_from_spec(self.service_spec, {
+    self.client = Reach.guard(Spore.new_from_spec(self.service_spec, {
         base_url = self.service_url,
-    })
+    }), self.service_url)
     package.loaded["Spore.Middleware.GinClient"] = {}
     require("Spore.Middleware.GinClient").call = function(_, req)
         req.headers["accept"] = "application/vnd.koreader.v1+json"

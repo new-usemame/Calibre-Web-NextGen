@@ -41,6 +41,16 @@ class MetaRecord:
     format: Optional[str] = None
     confidence_score: Optional[float] = None
     match_reason: Optional[str] = ""
+    page_count: Optional[int] = None
+
+
+def parse_page_count(value) -> Optional[int]:
+    """A source's page count, or None when it isn't a believable one."""
+    try:
+        pages = int(str(value).strip())
+    except ValueError:
+        return None
+    return pages if 0 < pages < 100000 else None
 
 
 class ProviderRefused(Exception):

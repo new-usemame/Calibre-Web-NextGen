@@ -11,6 +11,7 @@ from werkzeug.exceptions import HTTPException
 from .. import logger, config, csrf
 from ..cw_login import current_user
 from ..usermanagement import auth as basic_auth, load_user_from_reverse_proxy_header
+from ..services import service_tokens
 
 log = logger.create()
 
@@ -91,6 +92,14 @@ def _require_api_auth():
     to the HTML login page (which would surface as a JSON parse error on session
     expiry). The per-route @login_required_if_no_ano decorators remain as
     defence-in-depth and per-route documentation."""
+    token = _bearer_service_token()
+    if token is not None:
+        return _authenticate_service_token(token)
+    if request.endpoint in service_tokens.ENDPOINT_SCOPES:
+        denied = _session_auth_gate()
+        if denied is None:
+            _protect_session_write()
+        return denied
     if request.endpoint in _PUBLIC_ENDPOINTS:
         if request.endpoint in _BASIC_AUTH_READ_ENDPOINTS and _native_basic_read():
             return _authenticate_basic_read()
@@ -105,6 +114,45 @@ def _require_api_auth():
     if request.endpoint in _BASIC_AUTH_READ_ENDPOINTS and _native_basic_read():
         return _authenticate_basic_read()
     return _session_auth_gate()
+
+
+def _bearer_service_token():
+    """The service token (#548) this request sends as a Bearer credential, or None.
+
+    Only a value with our prefix counts. A reverse proxy in front of the app can
+    forward its own Bearer header on every browser request; that one is not
+    ours, so the request goes the session way as it always did."""
+    scheme, _, value = (request.headers.get("Authorization") or "").partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    value = value.strip()
+    return value if service_tokens.is_service_token(value) else None
+
+
+def _authenticate_service_token(cleartext):
+    """Run the request under a service token, or refuse it.
+
+    A token signs in as nobody: it may call only the endpoints its scopes
+    cover (service_tokens.ENDPOINT_SCOPES), and anywhere else it gets a 403
+    rather than falling back to a session cookie or anonymous browsing the
+    same client might also have. It needs no CSRF token for the same reason
+    an app password's Basic write needs none: a cross-site page cannot set an
+    Authorization header without a CORS preflight this app never answers."""
+    row = service_tokens.find(cleartext)
+    g.service_token_row = row
+    if row is None:
+        service_tokens.note(g, "unknown or revoked token")
+        response = jsonify({"error": {"code": "unauthorized",
+                                      "message": "Invalid or revoked service token"}})
+        response.headers["WWW-Authenticate"] = 'Bearer realm="Calibre-Web NextGen API"'
+        return response, 401
+    if not service_tokens.allows(row, request.endpoint):
+        service_tokens.note(g, "outside its scopes")
+        return jsonify({"error": {"code": "forbidden",
+                                  "message": "This token can't be used for this request"}}), 403
+    service_tokens.note_use(row)
+    g.api_service_token = row
+    return None
 
 
 def _session_auth_gate():
@@ -326,6 +374,36 @@ def health():
     return jsonify({"status": "ok", "api": "v1"})
 
 
+@api_v1.after_request
+def _log_service_token_request(response):
+    """Log every /api/v1 request that sent a service token (#548), one line each.
+
+    Runs for refusals too, including a write the global CSRF hook stopped
+    before the API gate ever saw the token. Successes are INFO, everything
+    else WARN, so an admin can spot a leaked or misbehaving token."""
+    cleartext = _bearer_service_token()
+    if cleartext is None:
+        return response
+    if "service_token_row" in g:
+        row = g.service_token_row
+    else:   # refused before _require_api_auth ran
+        row = service_tokens.find(cleartext)
+        if row is not None and not service_tokens.allows(row, request.endpoint):
+            service_tokens.note(g, "outside its scopes")
+    who = ("service token '%s'" % row.label) if row is not None else "service token (unknown or revoked)"
+    notes = list(g.get("service_token_notes") or [])
+    if response.status_code >= 400 and response.is_json:
+        error = (response.get_json(silent=True) or {}).get("error") or {}
+        if isinstance(error, dict) and error.get("code"):
+            notes.append(str(error["code"]))
+    detail = (" (%s)" % "; ".join(notes)) if notes else ""
+    emit = log.info if response.status_code < 400 else log.warning
+    emit("%s: %s %.128s -> %d%s", service_tokens.one_line(who), request.method,
+         service_tokens.one_line(request.path), response.status_code,
+         service_tokens.one_line(detail))
+    return response
+
+
 # Route modules attach their views to api_v1 on import; import LAST so api_v1 exists.
 @api_v1.after_request
 def _private_book_projections(response):
@@ -373,6 +451,8 @@ from . import discover_source  # noqa: E402,F401
 from . import device_sleep_screen  # noqa: E402,F401
 from . import value_maps  # noqa: E402,F401
 from . import admin_libraries  # noqa: E402,F401
+from . import admin_service_tokens  # noqa: E402,F401
+from . import annotations  # noqa: E402,F401
 
 # #2842 part 2: convert_format lets a reader app ask for a format the book lacks
 # (an EPUB of an AZW3-only book); it keeps its own edit-role check, so an app
@@ -388,9 +468,15 @@ _BASIC_AUTH_READ_VIEWS = (auth.auth_me, books.list_books, books.book_detail,
                           browse.list_publishers, browse.list_languages,
                           browse.list_ratings, browse.list_formats,
                           shelves.list_shelves, shelves.shelf_detail,
-                          shelves.book_shelf_membership, info.tasks_list)
+                          shelves.book_shelf_membership, info.tasks_list,
+                          annotations.export_annotations)
 _BASIC_AUTH_READ_ENDPOINTS = frozenset(api_v1.name + "." + view.__name__
                                        for view in _BASIC_AUTH_READ_VIEWS)
+# #548: the endpoints a service token may call. Exempt from the global
+# CSRFProtect hook like the Basic writes above; _require_api_auth checks the
+# CSRF token again for every request that did not send a service token.
+_SERVICE_TOKEN_VIEWS = tuple(getattr(admin, endpoint.split(".", 1)[1])
+                             for endpoint in service_tokens.ENDPOINT_SCOPES)
 if csrf is not None:
-    for _view in _BASIC_AUTH_WRITE_VIEWS:
+    for _view in _BASIC_AUTH_WRITE_VIEWS + _SERVICE_TOKEN_VIEWS:
         csrf.exempt(_view)

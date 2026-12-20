@@ -37,7 +37,7 @@ test('select and sort stay in reach down the list', async ({ page }) => {
   await page.evaluate(() => window.scrollBy(0, -400));
   const place = () => page.evaluate((top) => {
     const id = (window as unknown as { heldBook?: string }).heldBook;
-    const cards = [...document.querySelectorAll<HTMLElement>('[data-virtual-grid-row] [data-book-id]')];
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-virtual-grid-row] > [data-book-id]')];
     const card = id ? cards.find((item) => item.dataset.bookId === id)
       : cards.find((item) => item.getBoundingClientRect().top > top);
     (window as unknown as { heldBook?: string }).heldBook = card?.dataset.bookId;
@@ -71,7 +71,8 @@ test('keyboard focus in the toolbar is never under the top bar', async ({ page }
   await toolbar.getByRole('combobox', { name: 'Sort order' }).focus();
   await page.keyboard.press('Shift+Tab');
   const focused = page.locator(':focus');
-  await expect(focused).toHaveText('On hold');
+  // On a phone the icon for advanced search sits between the two.
+  await expect(focused).toHaveText(page.viewportSize()!.width <= 600 ? 'Advanced' : 'On hold');
   const barBottom = await page.locator('header').first().evaluate((bar) => bar.getBoundingClientRect().bottom);
   await expect.poll(async () => (await focused.boundingBox())!.y).toBeGreaterThanOrEqual(barBottom);
 });

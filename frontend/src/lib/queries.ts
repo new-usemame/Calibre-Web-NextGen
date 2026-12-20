@@ -23,7 +23,7 @@ import { dismissNoticeIdsInBatches } from './noticeDismissal';
 import type { MetadataProvider, MetaSearchResponse, OtherEreader } from './api';
 import type {
   CcPickerValues,
-  Me, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
+  Me, SidebarLink, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
   BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
   NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
@@ -1137,6 +1137,11 @@ export interface AdminConfig {
   config_kindle_usb_enabled: boolean;
   config_upload_user_tag: boolean;
   config_upload_tags: string;
+  /** Absent on older servers. */
+  sidebar_links?: SidebarLink[];
+  /** Custom column that fetched page counts are saved in; 0 is none. */
+  config_page_count_column: number;
+  page_count_columns: { id: number; name: string }[];
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
 }

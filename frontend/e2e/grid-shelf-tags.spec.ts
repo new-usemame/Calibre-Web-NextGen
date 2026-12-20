@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { libraryCards } from './utils';
 
 /**
  * #1254 (@lguerard; #2261 asked the same): the classic grid names each book's
@@ -20,7 +21,7 @@ test('a shelved book names its shelf on the library grid, and View settings can 
   // Label a book that is actually on screen: the grid order is per-user
   // (sort, filters), so the API's default first book may never render.
   await page.goto('/app');
-  const firstCard = page.getByTestId('catalog-grid').locator('a[aria-label^="Open details for "]').first();
+  const firstCard = libraryCards(page).first();
   await expect(firstCard).toBeVisible();
   const href = await firstCard.getAttribute('href');
   const bookId = Number(/\/book\/(\d+)/.exec(href ?? '')?.[1]);
@@ -37,7 +38,7 @@ test('a shelved book names its shelf on the library grid, and View settings can 
       .toBeTruthy();
 
     await page.reload();
-    const card = page.getByTestId('catalog-grid').getByRole('link', { name: cardLabel!, exact: true }).first();
+    const card = libraryCards(page).and(page.getByRole('link', { name: cardLabel!, exact: true })).first();
     // The narrow-cover summary also carries the full shelf-name title for
     // assistive/hover discovery. Assert against the actual visible badge so
     // the selector remains unambiguous when both badge and summary are present.

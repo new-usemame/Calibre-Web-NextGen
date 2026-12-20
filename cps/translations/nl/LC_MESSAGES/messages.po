@@ -311,6 +311,14 @@ msgstr ""
 "maximaal 80 tekens."
 
 #: cps/admin.py
+msgid ""
+"The sidebar links were not saved. Write each one as a name, a | and an "
+"address that starts with http://, https:// or /."
+msgstr ""
+"De links in de zijbalk zijn niet opgeslagen. Schrijf elke link als een naam, "
+"een | en een adres dat begint met http://, https:// of /."
+
+#: cps/admin.py
 msgid "Invalid default body font option"
 msgstr "Ongeldige standaardlettertypeoptie voor tekst"
 
@@ -321,6 +329,10 @@ msgstr "Ongeldige standaardlettertypeoptie voor koppen"
 #: cps/admin.py
 msgid "Invalid Read Column"
 msgstr "Ongeldige gelezen kolom"
+
+#: cps/admin.py
+msgid "Invalid page count column"
+msgstr "Ongeldige kolom voor aantal pagina's"
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -1741,6 +1753,10 @@ msgstr ""
 msgid "'%(langname)s' is not a valid language"
 msgstr "%(langname)s is geen geldige taal"
 
+#: cps/editbooks.py
+msgid "The Hardcover settings could not be saved"
+msgstr "De Hardcover-instellingen konden niet worden opgeslagen"
+
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
 msgstr "Omslag-bestand is geen afbeelding of kon niet opgeslagen worden"
@@ -2261,6 +2277,14 @@ msgid "Login failed: your account is not allowed to access this application."
 msgstr ""
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2279,14 +2303,6 @@ msgstr "je bent ingelogd als: '%(nickname)s'"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "Koppeling gemaakt met %(oauth)s"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."
@@ -3036,6 +3052,22 @@ msgstr "Zoeklogboek"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
 msgstr "Labels voor geüploade boeken"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr "Opgehaald aantal pagina's opslaan in"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+"Bij het ophalen van metadata wordt deze kolom dan ingevuld. Alleen eigen "
+"kolommen voor hele getallen staan in de lijst."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr "Aantal pagina's"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
@@ -5829,6 +5861,14 @@ msgstr "Selectie toevoegen"
 msgid "Add to existing"
 msgstr "Toevoegen aan bestaande waarden"
 
+#: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr "Labels in je bibliotheek"
+
+#: cps/spa_strings.py
+msgid "New tags"
+msgstr "Nieuwe labels"
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "Toevoegen aan favorieten"
@@ -7273,6 +7313,22 @@ msgstr "Aangepaste kleuren"
 msgid "Custom columns"
 msgstr "Aangepaste kolommen"
 
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr "Hardcover-synchronisatie"
+
+#: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr "Markeringen en notities uit dit boek niet versturen"
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr "Leesvoortgang van dit boek niet versturen"
+
+#: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr "Dit geldt voor iedereen die het boek op deze server leest."
+
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
 "Custom columns must already exist and use comma-separated text, like tags. "
@@ -7636,6 +7692,11 @@ msgstr "Release downloaden"
 #, python-brace-format
 msgid "Download {format}"
 msgstr "{format} downloaden"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Download {title}"
+msgstr "{title} downloaden"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8402,6 +8463,22 @@ msgstr "Markeringen"
 #: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "Markeringen en notities"
+
+#: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr "Download de markeringen en notities uit al je boeken in één bestand."
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr "Markdown downloaden"
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr "JSON downloaden"
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr "Ophalen met een script"
 
 #: cps/spa_strings.py
 msgid "History"
@@ -10985,6 +11062,31 @@ msgstr "Server SSL / HTTPS"
 msgid "Server announcement (shown to all users)"
 msgstr "Serveraankondiging (getoond aan alle gebruikers)"
 
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr "Links in de zijbalk"
+
+#: cps/spa_strings.py
+msgid "Web address"
+msgstr "Webadres"
+
+#: cps/spa_strings.py
+msgid "Each link needs an address that starts with http://, https:// or /."
+msgstr "Elke link heeft een adres nodig dat begint met http://, https:// of /."
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
+"Bijvoorbeeld naar Shelfmark. Iedereen die is ingelogd ziet deze links in de "
+"zijbalk. Ze openen in een nieuw tabblad."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr "{name} (opent in een nieuw tabblad)"
+
 #: cps/spa_strings.py
 msgid "Server host"
 msgstr "Server host"
@@ -11181,10 +11283,6 @@ msgstr ""
 "De globale bibliotheek weer tonen? Je selectie blijft precies zoals je hem "
 "achterliet — schakel gerust terug, hij blijft bewaard. Bij de volgende "
 "update synchroniseert je e-reader de globale bibliotheek."
-
-#: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "De herkenbare Calibre-beoordeling naast je eigen beoordeling tonen."
 
 #: cps/spa_strings.py
 msgid "Show the whole image"
@@ -13383,6 +13481,22 @@ msgid "Could not update reading status."
 msgstr "De leesstatus kon niet worden bijgewerkt."
 
 #: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr "De in Calibre opgeslagen beoordeling tonen."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Mijn beoordeling en recensie op boekpagina’s tonen"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+"Als je deze onderdelen verbergt, blijven je opgeslagen beoordelingen, "
+"recensies en instellingen voor delen ongewijzigd."
+
+#: cps/spa_strings.py
 msgid "Your rating (stars)"
 msgstr "Je beoordeling (sterren)"
 
@@ -13974,6 +14088,102 @@ msgid ""
 msgstr ""
 "Met je eigen API-sleutel gaat je leesvoortgang naar je Hardcover-account en "
 "kun je daar boeken opzoeken."
+
+#: cps/spa_strings.py
+msgid "Service tokens"
+msgstr "Servicetokens"
+
+#: cps/spa_strings.py
+msgid ""
+"Let an invitation service such as Wizarr create and manage reader accounts "
+"for you. A token can only list, create, update, delete and reset passwords "
+"of reader accounts. It can’t see or change the Guest account or anyone who "
+"can administer the server or upload, edit or delete books, can’t grant those "
+"rights, and can’t use any other part of the app."
+msgstr ""
+"Laat een uitnodigingsdienst zoals Wizarr lezersaccounts voor je aanmaken en "
+"beheren. Een token kan alleen lezersaccounts weergeven, aanmaken, wijzigen "
+"en verwijderen en hun wachtwoorden opnieuw instellen. Het kan het "
+"gastaccount en accounts die de server mogen beheren of boeken mogen "
+"uploaden, bewerken of verwijderen niet zien of wijzigen, kan die rechten "
+"niet toekennen en kan geen enkel ander deel van de app gebruiken."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New token for “{label}”. Copy it now: it won’t be shown again."
+msgstr ""
+"Nieuw token voor ‘{label}’. Kopieer het nu: het wordt niet opnieuw getoond."
+
+#: cps/spa_strings.py
+msgid "Token created. Copy it now: it won’t be shown again."
+msgstr "Token aangemaakt. Kopieer het nu: het wordt niet opnieuw getoond."
+
+#: cps/spa_strings.py
+msgid "The service sends it as: Authorization: Bearer <token>"
+msgstr "De dienst verstuurt het als: Authorization: Bearer <token>"
+
+#: cps/spa_strings.py
+msgid "Token label"
+msgstr "Naam van het token"
+
+#: cps/spa_strings.py
+msgid "e.g. Wizarr"
+msgstr "bijv. Wizarr"
+
+#: cps/spa_strings.py
+msgid "Create token"
+msgstr "Token aanmaken"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Created {when}"
+msgstr "Aangemaakt op {when}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last used {when}"
+msgstr "Laatst gebruikt: {when}"
+
+#: cps/spa_strings.py
+msgid "Never used"
+msgstr "Nooit gebruikt"
+
+#: cps/spa_strings.py
+msgid "No service tokens yet."
+msgstr "Nog geen servicetokens."
+
+#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
+msgid "Revoke"
+msgstr "Intrekken"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Revoke the token “{label}”? The service using it loses access immediately, "
+"and the token can’t be recovered."
+msgstr ""
+"Het token ‘{label}’ intrekken? De dienst die het gebruikt verliest direct de "
+"toegang en het token kan niet worden hersteld."
+
+#: cps/spa_strings.py
+msgid "Token revoked."
+msgstr "Token ingetrokken."
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the token and copy it manually."
+msgstr "Kopiëren is mislukt. Selecteer het token en kopieer het handmatig."
+
+#: cps/spa_strings.py
+msgid "Could not create the token."
+msgstr "Het token kon niet worden aangemaakt."
+
+#: cps/spa_strings.py
+msgid "Could not load service tokens."
+msgstr "De servicetokens konden niet worden geladen."
+
+#: cps/spa_strings.py
+msgid "Could not revoke the token."
+msgstr "Het token kon niet worden ingetrokken."
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -16162,10 +16372,6 @@ msgstr "Google Drive Calibre-map"
 msgid "Metadata Watch Channel ID"
 msgstr "Metagegevens Watch Channel ID"
 
-#: cps/templates/config_db.html cps/templates/user_edit.html
-msgid "Revoke"
-msgstr "Intrekken"
-
 #: cps/templates/config_db.html
 #, fuzzy
 msgid "Last Resort: Restore Calibre Database (experimental)"
@@ -17320,6 +17526,14 @@ msgid ""
 "Up to 500 characters. HTML is escaped. Each user dismisses the banner "
 "independently; editing the text re-shows it for everyone."
 msgstr ""
+
+#: cps/templates/config_view_edit.html
+msgid ""
+"One per line: a name, a | and the address. Everyone who is signed in sees "
+"them in the sidebar. They open in a new tab."
+msgstr ""
+"Eén per regel: een naam, een | en het adres. Iedereen die is ingelogd ziet "
+"ze in de zijbalk. Ze openen in een nieuw tabblad."
 
 #: cps/templates/config_view_edit.html
 #, fuzzy

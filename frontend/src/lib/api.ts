@@ -82,6 +82,11 @@ export interface ServerFeatures {
   uploading?: boolean;
 }
 
+export interface SidebarLink {
+  name: string;
+  url: string;
+}
+
 export interface Me {
   id: number;
   name: string;
@@ -113,6 +118,8 @@ export interface Me {
   opds_only_shelves_sync?: boolean;
   features?: ServerFeatures;
   instance_name?: string;
+  /** Links an administrator added to the sidebar (#1785). Absent on older servers. */
+  sidebar_links?: SidebarLink[];
   /** Instance support links, resolved by the server for this account. */
   support?: {
     show_project_links: boolean;
@@ -690,7 +697,17 @@ export interface BookMetadata {
    *  bool is 'True'/'False', datetime is YYYY-MM-DD, rating is 0-5 half-stars,
    *  and a multi-value column is comma-joined. */
   custom_columns?: EditableCustomColumn[];
+  /** Key of the custom column that a fetched page count goes into. */
+  page_count_column?: string | null;
+  /** Switches that keep this book's reading away from Hardcover. Holds only
+   *  the ones the server offers; empty when Hardcover sync is off. */
+  hardcover_exclusions?: HardcoverExclusions;
   errors?: Record<string, string>;
+}
+
+export interface HardcoverExclusions {
+  annotations?: boolean;
+  reading_progress?: boolean;
 }
 
 export interface EditableCustomColumn {
@@ -1263,6 +1280,10 @@ export interface MetaResult {
   publishedDate?: string | null;
   rating?: number | null;
   tags?: string[];
+  /** Those of `tags` the library already has, in the library's spelling. */
+  library_tags?: string[];
+  /** Only sent when the server has a column to save it in. */
+  page_count?: number | null;
   identifiers?: Record<string, string | number>;
   format?: string | null;
   source?: { id?: string; description?: string };

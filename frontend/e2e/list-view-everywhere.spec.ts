@@ -77,3 +77,25 @@ test('a long list draws only the rows near the screen and still reaches the end'
   }).toPass({ timeout: 30_000 });
   expect(await page.getByRole('listitem').count()).toBeLessThan(150);
 });
+
+test('Discover never keeps a bulk selection from a replaced sample', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let sample = 0;
+  await page.route(/\/api\/v1\/books\?/, async route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('filter') !== 'discover') return route.continue();
+    const book = { ...books(1)[0], id: ++sample, title: 'Pick ' + sample };
+    await route.fulfill({ json: { items: [book], total: 1, page: 1, per_page: 1 } });
+  });
+  await page.goto('/app/discover');
+  await toggle(page, 'Grid view').click();
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  const choice = page.getByRole('button', { name: /^Select Pick / });
+  await choice.click();
+  await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
+  const original = sample;
+  await toggle(page, 'List view').click();
+  await expect.poll(() => sample).toBeGreaterThan(original);
+  await expect(row(page, 'Pick ' + sample)).toBeVisible();
+  await expect(page.getByText('1 selected', { exact: true })).toHaveCount(0);
+});

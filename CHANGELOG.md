@@ -16,6 +16,46 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.87] - 2026-12-20
+
+### Added
+
+- **List view on every book page.** The grid and list buttons that only a series had are now on the library, authors, tags, publishers, languages, ratings, formats, Hot and Discover too. A row shows the cover, title, authors, and the series with the book's number when it has one. Your choice is remembered for each kind of page, and "Show books as" in the library's View settings sets what the other pages start with. (#1721)
+
+- **Read and Reading labels in list view.** Rows now show the same labels as covers, along with your shelves, chosen custom fields and the ⋯ menu, and Select works in the list instead of switching back to covers. (#1716)
+
+- **Admins can find books whose files moved without the library noticing.** If the server stopped or lost its drive while a book was being renamed, the book stayed in the library but wouldn't open. Admin has a new section, "Find moved book files", that looks for such books and shows where their files are now. Repairing corrects the library and never touches a file. It also lists books whose files are really gone. (#2073)
+
+- **Import the highlights you made in Calibre.** If you read in Calibre's own e-book viewer, your library already holds those highlights and notes. An admin can now copy them into their account from a book's highlights page, under Import. They then show up in the web reader and on synced devices. You can run it again at any time: it adds only what is new, and a highlight you deleted here stays deleted. Bookmarks are not imported. (#2808)
+
+- **Let an invitation service such as Wizarr create and manage reader accounts.** Admins make a service token under Admin → Service tokens in the new UI. A token can list, create, update, delete and reset passwords of reader accounts and nothing else: the Guest account and anyone who can administer the server or upload, edit or delete books are out of its reach, it can't grant those rights, and it can be revoked at any time. Every request made with a token is logged. Admins can now also set another user's password from the new UI's API, as the classic admin page already allowed. See `docs/service-tokens.md`. Requested by @mstewart14. (#548)
+
+- **Download a book from its cover.** On a computer, pointing at a book or
+  reaching it with the keyboard now shows a Download button under Read now. A
+  book with one file downloads straight away; with several, you pick the
+  format. Each book's ⋯ menu lists Download for every format right after Read
+  now, on phones too. It shows only for accounts allowed to download, and the
+  "Show Read now and edit buttons" setting hides it with the others. Related
+  to #757 and #1412.
+
+### Changed
+
+- **One list for metadata providers.** The settings page had one list for their order and another for which ones are on. Each provider now has its checkbox in the ordered list, turns grey when you untick it, and keeps its place. The list also works by touch and with the arrow keys. (#1695)
+
+### Fixed
+
+- **Saving the CWA settings page no longer switches on Goodreads and Bol.com.** They are off until you choose them, but the page showed them as on and saved that with any other change. (#1695)
+
+- **Saving the CWA settings page before the provider list has loaded keeps your provider order.** It could be stored as empty. (#1695)
+
+- **The web UI recovers on its own after a "database is locked" error.** When a write to app.db failed while another process held the database, every later page load could fail with an internal server error until the container was restarted. The request that hit the failed write now cleans it up when it finishes, so the pages after it load normally. Reported by @Glennza1962 in #2562; fix by @theluckystrike (#2584).
+
+- **An account created by reverse-proxy login can now set its first password from Account in the new interface.** These accounts start with no password, and the form refused every attempt with "Current password is incorrect", so they could never set one for OPDS or KOReader sign-in. The form now asks only for the new password until the account has one, as the classic profile page already allowed. Reported by @splitsec2 in #2572.
+
+- **Book sources settings no longer disappear after a restart.** With book sources turned on, the background import job could start loading the web pages' code at the same moment the server was setting them up. When the two overlapped, the book sources admin page and search answered "Not Found" until the next restart, and the log repeated "The setup method 'route' can no longer be called" every five seconds. The background job no longer loads any web page code. #2648.
+
+- **With the Kobo store proxy off, highlights made on a Kobo no longer vanish from it (#3035).** For a book first downloaded through CWNG, the Kobo asked Kobo's own servers for the book's highlights, was refused, and then removed them from the device although CWNG had saved them. CWNG now answers those requests itself when it can tell its saved highlights are that Kobo's own, and waits while a book is still downloading instead of sending highlights early. Books already on the Kobo behave as before. With the store proxy on, only that wait is new. Reported by @sgreadly.
+
 ## [v4.1.86] - 2026-12-19
 
 ### Changed

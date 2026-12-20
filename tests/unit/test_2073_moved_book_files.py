@@ -282,3 +282,13 @@ def test_only_real_metadata_identifiers_can_confirm_a_repair(world, comment):
                           + book.uuid + '</dc:identifier> -->')
     opf.write_text(xml)
     assert _scan(world)[7]["state"] != "found"
+
+
+def test_conflicting_uuid_with_padded_scheme_is_not_ignored(world):
+    book = world.add_book(7, "Dune")
+    folder = _move(world, book, "Moved")
+    _opf(folder, book.uuid)
+    opf = folder / "metadata.opf"
+    opf.write_text(opf.read_text().replace(
+        '</metadata>', '<dc:identifier opf:scheme=" UUID ">another-book</dc:identifier></metadata>'))
+    assert _scan(world)[7]["state"] != "found"

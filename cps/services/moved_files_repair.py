@@ -198,7 +198,7 @@ class _Disk:
         for identifier in root.findall("./{*}metadata/{*}identifier"):
             scheme = identifier.get("{http://www.idpf.org/2007/opf}scheme", identifier.get("scheme", ""))
             value = (identifier.text or "").strip().lower()
-            if scheme.lower() == "uuid" or value.startswith("urn:uuid:"):
+            if scheme.strip().lower() == "uuid" or value.startswith("urn:uuid:"):
                 uuid = value.removeprefix("urn:uuid:")
                 if not uuid or len(identifier):
                     raise OSError("Invalid UUID in metadata.opf")

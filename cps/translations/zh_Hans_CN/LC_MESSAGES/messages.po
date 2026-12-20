@@ -17848,29 +17848,29 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "范围：1-60 分钟（默认：5）"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr "自动获取元数据提供程序优先级"
+msgid "Metadata Providers"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
-"配置自动获取新书元数据时搜索元数据提供程序的顺序。拖放以重新排序提供程序。仅"
-"使用已启用的提供程序。"
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
-msgstr "提供程序按从上到下的顺序尝试。拖动以重新排序。"
+msgid "Most Preferred"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr "启用的元数据提供程序"
+msgid "Least Preferred"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
-msgstr "未选中的提供程序将被全局禁用。"
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "Hardcover Auto-Fetch Settings"
@@ -18527,6 +18527,17 @@ msgstr "将所有 CWA 设置恢复为默认值吗？您当前的所有 CWA 设�
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr "重置所有 CWA 设置"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr ""
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -21316,6 +21327,26 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "Auto Metadata Fetch Provider Hierarchy"
+#~ msgstr "自动获取元数据提供程序优先级"
+
+#~ msgid ""
+#~ "Configure the order in which metadata providers are searched when "
+#~ "automatically fetching metadata for new books. Drag and drop to reorder "
+#~ "providers. Only enabled providers will be used."
+#~ msgstr ""
+#~ "配置自动获取新书元数据时搜索元数据提供程序的顺序。拖放以重新排序提供程序。"
+#~ "仅使用已启用的提供程序。"
+
+#~ msgid "Providers are tried in order from top to bottom. Drag to reorder."
+#~ msgstr "提供程序按从上到下的顺序尝试。拖动以重新排序。"
+
+#~ msgid "Enabled Metadata Providers"
+#~ msgstr "启用的元数据提供程序"
+
+#~ msgid "Unchecked providers are disabled globally."
+#~ msgstr "未选中的提供程序将被全局禁用。"
 
 #~ msgid "Show the labelled Calibre score alongside your own rating."
 #~ msgstr "在个人评分旁显示 Calibre 评分，并标明来源。"

@@ -15669,6 +15669,97 @@ msgid "KoboReader.sqlite"
 msgstr ""
 
 #: cps/templates/annotations_import.html
+msgid "Import highlights and notes"
+msgstr "Markeringen en notities importeren"
+
+#: cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr "Uit Calibre"
+
+#: cps/templates/annotations_import.html
+msgid "This library holds highlights made in Calibre's own e-book viewer. Import them to see them here and on your devices. They go into your account only, and nothing in the library changes."
+msgstr "Deze bibliotheek bevat markeringen die in de e-boekviewer van Calibre zelf zijn gemaakt. Importeer ze om ze hier en op je apparaten te zien. Ze komen alleen in jouw account, en in de bibliotheek verandert niets."
+
+#: cps/templates/annotations_import.html
+msgid "Made by"
+msgstr "Gemaakt door"
+
+#: cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr "De viewer van Calibre op een computer"
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(name)s in Calibre's content server"
+msgstr "%(name)s in de inhoudserver van Calibre"
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(highlights)s highlights in %(books)s books"
+msgstr "%(highlights)s markeringen in %(books)s boeken"
+
+#: cps/templates/annotations_import.html
+msgid "This library holds no highlights made in Calibre's own e-book viewer."
+msgstr "Deze bibliotheek bevat geen markeringen die in de e-boekviewer van Calibre zelf zijn gemaakt."
+
+#: cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr "Van een Kobo"
+
+#: cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr "nieuwe markeringen geïmporteerd"
+
+#: cps/templates/annotations_import.html
+msgid "of these not found in the book's EPUB, so listed without a place in the text"
+msgstr "daarvan niet gevonden in de EPUB van het boek, dus getoond zonder plaats in de tekst"
+
+#: cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr "bijgewerkt vanuit een nieuwere versie in Calibre"
+
+#: cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr "eerder al geïmporteerd (overgeslagen)"
+
+#: cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr "hier gewijzigd sinds het importeren (ongewijzigd gelaten)"
+
+#: cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr "hier verwijderd sinds het importeren (niet teruggezet)"
+
+#: cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr "voor boeken die je niet kunt openen (overgeslagen)"
+
+#: cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr "zonder tekst (overgeslagen)"
+
+#: cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr "konden niet worden opgeslagen. Opnieuw importeren probeert ze nog eens"
+
+#: cps/templates/annotations_import.html
+msgid "Importing..."
+msgstr "Importeren..."
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "Importing... %(count)s books left"
+msgstr "Importeren... nog %(count)s boeken"
+
+#: cps/templates/annotations_import.html
+msgid "The import stopped before it was done. Start it again to continue; nothing is imported twice."
+msgstr "Het importeren stopte voordat het klaar was. Start het opnieuw om verder te gaan; niets wordt twee keer geïmporteerd."
+
+#: cps/spa_strings.py
+msgid "Calibre"
+msgstr "Calibre"
+
+#: cps/templates/annotations_import.html
 msgid "Import summary"
 msgstr ""
 
@@ -18511,27 +18602,35 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Bereik: 5-60 minuten (standaard: 5)"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr ""
+msgid "Metadata Providers"
+msgstr "Metadatabronnen"
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
+"Nieuwe boeken worden bij deze bronnen opgezocht, van boven naar beneden. "
+"Sleep een bron om die te verplaatsen. Vink een bron uit om die niet meer te "
+"gebruiken, ook niet als je zelf metadata voor een boek ophaalt. De bron "
+"houdt zijn plek in de lijst."
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
-msgstr ""
+msgid "Most Preferred"
+msgstr "Meeste voorkeur"
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr ""
+msgid "Least Preferred"
+msgstr "Minste voorkeur"
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
 msgstr ""
+"Ga met het toetsenbord naar de greep van een bron en druk op pijltje omhoog "
+"of omlaag."
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -19162,6 +19261,19 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr ""
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+"De metadatabronnen konden niet worden geladen. Als je deze pagina opslaat, "
+"blijven hun huidige instellingen behouden."
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr "%(name)s verplaatsen"
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format

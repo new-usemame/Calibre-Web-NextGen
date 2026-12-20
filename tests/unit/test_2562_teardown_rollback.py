@@ -102,13 +102,17 @@ def test_teardown_during_another_threads_commit_does_not_abort_it(app_and_sessio
     application, session, _db_path = app_and_session
     engine = session.get_bind()
     attempts = []
-    real_rollback = session.rollback
 
-    def counting_rollback():
-        attempts.append(1)
-        return real_rollback()
+    def record_rollback(target):
+        real_rollback = target.rollback
 
-    monkeypatch.setattr(session, "rollback", counting_rollback)
+        def counting_rollback(*args, **kwargs):
+            attempts.append(1)
+            return real_rollback(*args, **kwargs)
+
+        monkeypatch.setattr(target, "rollback", counting_rollback)
+
+    record_rollback(session)
 
     def request_ends_while_committing(_connection):
         with application.test_request_context("/"):
@@ -118,6 +122,7 @@ def test_teardown_during_another_threads_commit_does_not_abort_it(app_and_sessio
     worker_row.name = "committed by a worker"
     worker_row.email = "worker@example.invalid"
     session.add(worker_row)
+    record_rollback(session.get_transaction() if hasattr(session, "get_transaction") else session.transaction)
     event.listen(engine, "commit", request_ends_while_committing)
     try:
         session.commit()
@@ -126,3 +131,37 @@ def test_teardown_during_another_threads_commit_does_not_abort_it(app_and_sessio
 
     assert attempts == []
     assert session.query(cps.ub.User).filter_by(name="committed by a worker").count() == 1
+
+
+def test_teardown_preserves_required_write_after_failed_savepoint(app_and_session):
+    """Another request can finish between optional sharing and bookmark commit."""
+    from sqlalchemy.exc import IntegrityError
+
+    application, session, _db_path = app_and_session
+    required = cps.ub.User(name="required", email="required@example.invalid")
+    session.add(required)
+    session.flush()
+    with pytest.raises(IntegrityError):
+        with session.begin_nested():
+            session.add(cps.ub.User(name="Guest", email="guest@example.invalid"))
+            try:
+                session.flush()
+            finally:
+                with application.test_request_context("/"):
+                    pass
+    session.commit()
+    assert session.query(cps.ub.User).filter_by(name="required").count() == 1
+
+
+def test_teardown_with_legacy_session_api(app_and_session, monkeypatch):
+    """SQLAlchemy 1.3 exposes the current transaction as session.transaction."""
+    application, session, db_path = app_and_session
+
+    class LegacySession:
+        @property
+        def transaction(self):
+            return session.get_transaction() if hasattr(session, "get_transaction") else session.transaction
+
+    monkeypatch.setattr(cps.ub, "session", LegacySession())
+    _fail_a_flush_inside_a_request(application, session, db_path)
+    assert session.query(cps.ub.User).filter_by(name="Guest").one()

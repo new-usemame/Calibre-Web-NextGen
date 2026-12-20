@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
+import { libraryCards } from './utils';
 
 /* Upstream #757 and #1412: download a book from its cover without opening it. */
 const cards = 'a[aria-label^="Open details for"]';
@@ -21,8 +22,7 @@ async function firstBookFormats(page: Page, formats: string[] | ((real: string[]
     await route.fulfill({ response, json: payload });
   });
   await page.goto('/app');
-  // On phones the Discover row sits inside catalog-grid; the library's own cards are in its rows.
-  const details = page.getByTestId('catalog-grid').locator(`[data-virtual-grid-row] ${cards}`).first();
+  const details = libraryCards(page).first();
   await expect(details).toBeVisible();
   const id = (await details.getAttribute('href'))!.match(/\/book\/(\d+)/)![1];
   const title = (await details.getAttribute('aria-label'))!.replace(/^Open details for /, '');
@@ -95,7 +95,7 @@ test.describe('desktop cover', () => {
       await page.getByRole('radio', { name: density, exact: true }).check();
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('catalog-grid')).toHaveClass(new RegExp(`density_${density.toLowerCase()}`));
-      const details = page.getByTestId('catalog-grid').locator(`[data-virtual-grid-row] ${cards}`).first();
+      const details = libraryCards(page).first();
       const card = details.locator('..');
       await details.hover();
       const control = card.locator('[aria-label^="Download "]');

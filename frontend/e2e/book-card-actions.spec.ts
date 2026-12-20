@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { libraryCards } from './utils';
 
 test('Edit from the cover action dialog opens the editor directly', async ({ page }) => {
   const touch = test.info().project.use.hasTouch === true;
   await page.setViewportSize(touch ? { width: 375, height: 812 } : { width: 1280, height: 800 });
   await page.goto('/app');
 
-  const details = page.getByTestId('catalog-grid').locator('a[aria-label^="Open details for"]').first();
+  const details = libraryCards(page).first();
   await expect(details).toBeVisible();
   const bookId = (await details.getAttribute('href'))!.match(/\/book\/(\d+)/)![1];
   const card = details.locator('..');
@@ -44,7 +45,7 @@ test('removing a shelf card through its action dialog returns keyboard focus to 
 
   try {
     await page.goto('/app');
-    const details = page.getByTestId('catalog-grid').locator('a[aria-label^="Open details for"]').first();
+    const details = libraryCards(page).first();
     await expect(details).toBeVisible();
     const title = (await details.getAttribute('aria-label'))!.replace(/^Open details for /, '');
     const bookId = (await details.getAttribute('href'))!.match(/\/book\/(\d+)/)![1];
@@ -88,7 +89,7 @@ test('removing a shelf card through its action dialog returns keyboard focus to 
 test('cover Edit remains a real link that opens in a new tab', async ({ page }) => {
   test.skip(test.info().project.use.hasTouch === true, 'middle-click is a mouse affordance');
   await page.goto('/app');
-  const details = page.getByTestId('catalog-grid').locator('a[aria-label^="Open details for"]').first();
+  const details = libraryCards(page).first();
   await expect(details).toBeVisible();
   const id = (await details.getAttribute('href'))!.match(/\/book\/(\d+)/)![1];
   await details.hover();

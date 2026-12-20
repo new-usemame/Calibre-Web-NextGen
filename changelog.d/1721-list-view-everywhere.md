@@ -1,3 +1,0 @@
-### Added
-- **List view on every book page.** The grid and list buttons that only a series had are now on the library, authors, tags, publishers, languages, ratings, formats, Hot and Discover too. A row shows the cover, title, authors, and the series with the book's number when it has one. Your choice is remembered for each kind of page, and "Show books as" in the library's View settings sets what the other pages start with. (#1721)
-- **Read and Reading labels in list view.** Rows now show the same labels as covers, along with your shelves, chosen custom fields and the ⋯ menu, and Select works in the list instead of switching back to covers. (#1716)

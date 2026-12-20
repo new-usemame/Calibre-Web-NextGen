@@ -201,17 +201,20 @@ def _rollback_failed_app_session():
     every later request that reads app.db raises PendingRollbackError (#2562).
 
     A failed flush records its exception on the transaction that needs
-    cleanup. Inactivity alone also covers a commit in progress. Roll back
-    that specific transaction, never the entire session for a failed
-    savepoint (e.g. optional progress sharing after a bookmark write).
+    cleanup. Inactivity alone also covers a commit in progress. Only clean
+    up a failed root transaction. Savepoints belong to their context
+    managers, which must see the original error and keep outer writes
+    (e.g. the bookmark saved before optional progress sharing) intact.
     """
     session = ub.session
     try:
         if hasattr(session, "get_transaction"):
-            transaction = session.get_nested_transaction() or session.get_transaction()
+            transaction = session.get_transaction()
         else:
             # SQLAlchemy 1.3 exposes the current transaction directly.
             transaction = getattr(session, "transaction", None)
+            if getattr(transaction, "nested", False):
+                return
         # SQLAlchemy stores the flush error here for PendingRollbackError.
         # If unavailable, leave the shared session alone.
         if getattr(transaction, "_rollback_exception", None) is not None and not transaction.is_active:

@@ -88,7 +88,7 @@ def test_teardown_leaves_a_healthy_transaction_alone(app_and_session):
         session.add(pending)
         session.flush()
 
-    assert session.in_transaction()
+    assert session.in_transaction() if hasattr(session, "in_transaction") else session.transaction.is_active
     session.commit()
     assert session.query(cps.ub.User).filter_by(name="pending").count() == 1
 
@@ -142,13 +142,19 @@ def test_teardown_preserves_required_write_after_failed_savepoint(app_and_sessio
     session.add(required)
     session.flush()
     with pytest.raises(IntegrityError):
-        with session.begin_nested():
+        with session.begin_nested() as savepoint:
             session.add(cps.ub.User(name="Guest", email="guest@example.invalid"))
             try:
                 session.flush()
             finally:
                 with application.test_request_context("/"):
                     pass
+                # Closing it early masks the original IntegrityError on 1.3.
+                current = (
+                    session.get_nested_transaction() if hasattr(session, "get_nested_transaction")
+                    else session.transaction
+                )
+                assert current is savepoint
     session.commit()
     assert session.query(cps.ub.User).filter_by(name="required").count() == 1
 

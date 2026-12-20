@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
+import { libraryCard, libraryCards } from './utils';
 
 type Book = { id: number; title: string };
 
@@ -78,10 +79,8 @@ test('library select-all uses complete server result and bulk changes books beyo
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto('/app');
     await expect(page.getByRole('heading', { name: 'Your Library' })).toBeVisible();
-    await expect(page.getByTestId('catalog-grid').getByRole('link', {
-      name: `Open details for ${visible[1].title}`,
-    })).toBeVisible();
-    await expect.poll(() => page.getByTestId('catalog-grid').getByRole('link', { name: /^Open details for / }).count()).toBeLessThan(expected.total);
+    await expect(libraryCard(page, visible[1].title)).toBeVisible();
+    await expect.poll(() => libraryCards(page).count()).toBeLessThan(expected.total);
     // Reach the slow next-page state through the actual paging control. The
     // complete-ID selection must work even while that card request is held.
     await page.getByRole('button', { name: 'Load more', exact: true }).focus();

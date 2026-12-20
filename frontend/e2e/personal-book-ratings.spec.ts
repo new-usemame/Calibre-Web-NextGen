@@ -154,3 +154,39 @@ for (const classic of [false, true]) {
     expect(after.personal_rating).toBeNull();
   });
 }
+
+test('personal rating and review visibility follows one reader between New UI and Classic', async () => {
+  const [p, other] = pages;
+  const headers = { 'X-CSRFToken': await token(p) };
+  const text = 'A private note to keep.';
+  const url = `/api/v1/books/${bookId}`;
+  expect((await p.request.put(`${url}/rating`, { headers, data: { rating: 7 } })).ok()).toBeTruthy();
+  expect((await p.request.put(`${url}/review`, { headers, data: { text } })).ok()).toBeTruthy();
+
+  const setting = p.getByRole('checkbox', { name: /^Show my rating and review on book pages/ });
+  const saved = async () => (await (await p.request.get('/api/v1/auth/me')).json()).preferences.show_personal_rating_and_review;
+  await p.goto('/app/account');
+  await expect(setting).toBeChecked();
+  await setting.click();
+  await expect(setting).not.toBeChecked();
+  await expect.poll(saved).toBe(false);
+
+  for (const classic of [false, true]) {
+    await p.goto(classic ? `/book/${bookId}` : `/app/book/${bookId}`);
+    await expect(p.locator(classic ? '#read-status-select' : '#reading-status')).toBeVisible();
+    await expect(p.getByRole('region', { name: /^Your (rating|review)$/ })).toHaveCount(0);
+    if (libraryRating) await expect(p.getByText(/^Library rating/)).toBeVisible();
+  }
+  await other.goto(`/app/book/${bookId}`);
+  await expect(other.getByRole('region', { name: 'Your rating', exact: true })).toBeVisible();
+  await expect(other.getByRole('region', { name: 'Your review', exact: true })).toBeVisible();
+
+  await p.goto('/me');
+  await expect(setting).not.toBeChecked();
+  await setting.check();
+  await p.locator('#user_submit').click();
+  await expect.poll(saved).toBe(true);
+  await p.goto(`/app/book/${bookId}`);
+  await expect(p.getByRole('combobox', { name: 'Your rating', exact: true })).toHaveValue('7');
+  await expect(p.getByRole('region', { name: 'Your review', exact: true })).toContainText(text);
+});

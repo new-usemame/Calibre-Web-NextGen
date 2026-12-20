@@ -975,8 +975,16 @@ def update_book_read_status(user, book_id: int, percentage: float, *,
         # than its own old Location with the app's percentage.
         location, identity = None, None
         if unidentified_place:
+            from ...services import kobo_first_offer
             from ...services.kobo_place_gate import koreader_span
-            location, identity = koreader_span(book_id, source_document, source_progress)
+
+            try:
+                location, identity = koreader_span(
+                    book_id, source_document, source_progress, wait=SPAN_WAIT_SECONDS)
+            except TimeoutError:
+                kobo_first_offer.finish_later(user_id, book_id)
+            except Exception:
+                log.warning("Could not convert KOReader place for book %s", book_id, exc_info=True)
         outcome = device_positions.advance_kobo_bookmark(
             bookmark,
             percentage,

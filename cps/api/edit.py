@@ -25,7 +25,7 @@ from ..editbooks import edit_book_param, delete_book_from_table, modify_identifi
 from ..helper import (convert_book_format, save_cover, save_cover_from_url, tags_filters,
                      get_convert_options, mark_book_modified, log_metadata_change,
                      replace_cover_thumbnail_cache, book_cover_is_locked)
-from ..services import hardcover_exclusions, isbn_extract
+from ..services import hardcover_exclusions, isbn_extract, page_counts
 
 # Fields the SPA edit form can change, applied in this order. Title/authors come
 # first because they may restructure the book's directory; the rest follow.
@@ -400,6 +400,8 @@ def _editable_metadata(book):
         # these on the book page since v4.1.11 but had no way to change one, so
         # setting a page count meant switching back to the classic view (#997).
         "custom_columns": _custom_column_payload(book),
+        # The one of those that a fetched page count goes into, if any (#2605).
+        "page_count_column": page_counts.editor_key(calibre_db),
         # Only the switches this server offers (#1307); empty without Hardcover.
         "hardcover_exclusions": hardcover_exclusions.for_book(book.id),
     }

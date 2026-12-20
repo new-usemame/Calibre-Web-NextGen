@@ -32,6 +32,9 @@
   --accent-hover:  #e0902a;
   --accent-press:  #b86d12;
   --accent-soft:   rgba(204, 123, 25, 0.14);  /* tinted fills, focus halos */
+  /* Shelf picker rows: accent tints strong enough to see, still 4.5:1 for text. */
+  --shelf-row-hover: color-mix(in srgb, var(--accent) 32%, var(--surface-2));
+  --shelf-row-press: color-mix(in srgb, var(--accent) 52%, var(--surface-2));
   --accent-ring:   rgba(224, 144, 42, 0.55);  /* focus-visible ring */
   /* Amber TEXT on a tinted/dark surface (active nav, badges). --accent as text
      on --accent-soft is only 3.95:1; this brighter amber clears AA (≥4.5:1).

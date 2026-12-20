@@ -31,7 +31,13 @@ stub("docsettings", {
         local data = {}
         for k, v in pairs((sidecars[path] or {}).data or {}) do data[k] = v end
         data.doc_path = path
-        return { data = data }
+        return { data = data, flush = function(self)
+            sidecars[path] = sidecars[path] or {}
+            sidecars[path].data = self.data
+        end }
+    end,
+    findSidecarFile = function(_, path)
+        if sidecars[path] then return path .. ".sdr/metadata.epub.lua", sidecars[path].location or "doc" end
     end,
     updateLocation = function(path, new_path)
         if new_path == nil then
@@ -44,7 +50,40 @@ stub("docsettings", {
 })
 stub("apps/reader/readerui", reader)
 stub("ui/widget/infomessage", { new = function(_, fields) return fields end })
-stub("json", {})
+stub("json", { encode = function(identity)
+    local out = {}
+    for i = 1, 5 do out[i] = tostring(identity[i]) end
+    return table.concat(out, "|")
+end })
+stub("ffi/sha2", { md5 = function(text) return "<" .. text .. ">" end })
+stub("kobo_sqlite_provider", {})
+-- An EPUB here is a file reading "spine: a b c", with those documents in it.
+stub("ffi/archiver", { Reader = { new = function()
+    local names
+    return {
+        open = function(_, path)
+            local f = io.open(path, "rb")
+            names = f and f:read("*a"):match("spine: ([^\n]*)")
+            if f then f:close() end
+            return names ~= nil
+        end,
+        iterate = function() return function() end end,
+        extractToMemory = function(_, name)
+            if name == "META-INF/container.xml" then
+                return '<container><rootfile full-path="OEBPS/content.opf"/></container>'
+            end
+            assert(name == "OEBPS/content.opf", "the package the container names")
+            local items, refs = {}, {}
+            for document in names:gmatch("%S+") do
+                items[#items + 1] = '<item href="' .. document .. '.xhtml" id="' .. document .. '"/>'
+                refs[#refs + 1] = '<itemref idref="' .. document .. '"/>'
+            end
+            return "<package><manifest>" .. table.concat(items) .. "</manifest><spine>"
+                .. table.concat(refs) .. "</spine></package>"
+        end,
+        close = function() end,
+    }
+end } })
 -- KOReader's settings files: each flush keeps a copy of what it wrote, and a
 -- restart reads only those copies.
 local settings_files = {}
@@ -1307,6 +1346,168 @@ local function testAnotherAccountsBooksLeaveBothFolders()
     d.close()
 end
 
+-- #2571: a downloaded book whose title, tags or cover changed on the website.
+-- `first` and `second` are the server's file before and after the change.
+local function deviceWithAChangedBook(first, second, sidecar)
+    local d = deviceWithBooksFolder()
+    local downloads, served = 0, { [1] = first, [2] = "spine: x" }
+    local client = { download_file = function(_, _, _, _, _, url, temp, timeouts)
+        local id = tonumber(url:match("/books/(%d+)/file$"))
+        if id then downloads = downloads + 1 end
+        d.timeouts = timeouts
+        d.write(temp, id and (d.damaged or served[id]) or "cover " .. url:match("/books/(%d+)/"))
+        return true, nil, id and served[id] or nil
+    end }
+    d.serve = function(id, text) served[id] = text end
+    d.waiting = {}
+    function d.runtime:newSyncClient() return client end
+    function d.runtime:getDocumentDigest(path) return d.read(path) end
+    function d.runtime:readPending() return d.waiting end
+    function d.runtime:wasReadHere(path)
+        return ((sidecars[path] or {}).data or {}).last_xpointer ~= nil
+    end
+    function d.update(ids, opts)
+        local books, before = {}, downloads
+        for i, id in ipairs(ids) do
+            books[i] = { book_id = id, filename = d.name(id), checksum = served[id] or "spine: n",
+                size = (opts or {}).size or 100, rev = "r", read_status = "unread" }
+        end
+        local token = {}
+        Runtime._shared.running = token
+        d.runtime:applyLibraryManifest(books, "r2", token, opts or {}, function() Runtime._shared.running = nil end)
+        d.run()
+        return downloads - before
+    end
+    d.update({ 1 })
+    d.path = d.library .. "/" .. d.name(1)
+    assertEqual(select(2, d.runtime:downloadLibraryBook(1, d.path)), d.path, "the book is downloaded")
+    assertEqual(d.update({ 1 }), 0, "and stays as it is while the server's file does")
+    sidecars[d.path] = sidecar
+    d.serve(1, second)
+    d.close_folders = d.close
+    function d.close() sidecars = {}; reader.instance = nil; d.close_folders() end
+    return d
+end
+
+local function placeAndNotes(data)
+    local out = { tostring(data.last_xpointer) }
+    for _, item in ipairs(data.annotations or {}) do
+        out[#out + 1] = table.concat({ item.page, item.pos0 or "-", item.pos1 or "-" }, " ")
+    end
+    return table.concat(out, "\n")
+end
+
+local function testAChangedBookIsBroughtUpToDateWhereItIs()
+    local d = deviceWithAChangedBook("spine: a b", "spine: a b\nnew title", { data = {
+        last_xpointer = "/body/DocFragment[2]/body/p[3].0",
+        doc_props = { title = "old title" },
+        annotations = {
+            { text = "words", datetime = "monday", page = "/body/DocFragment[2]/body/p[1].0",
+                pos0 = "/body/DocFragment[2]/body/p[1].0", pos1 = "/body/DocFragment[2]/body/p[1].5" },
+        },
+    } })
+    local before = placeAndNotes(sidecars[d.path].data)
+    assertEqual(d.update({ 1 }), 1, "the new file is downloaded")
+    assertEqual(d.read(d.path), "spine: a b\nnew title", "over the old one")
+    assertEqual(d.read(d.path .. ".cwngsync.part"), nil, "leaving nothing behind")
+    local data = sidecars[d.path].data
+    assertEqual(placeAndNotes(data), before, "the place and highlight are where they were")
+    assertEqual(data.doc_props, nil, "the old title is forgotten")
+    assertEqual(data.annotations[1].cwng_native_id, "koreader-<spine: a b|monday|/body/DocFragment[2]/body/p[1].0"
+        .. "|/body/DocFragment[2]/body/p[1].0|/body/DocFragment[2]/body/p[1].5>",
+        "the highlight keeps the id the server knows it by")
+    assertEqual(d.update({ 1 }), 0, "once")
+    d.close()
+end
+
+local function testACoverPageAddedInFrontMovesThePlaceAlong()
+    local d = deviceWithAChangedBook("spine: a b", "spine: titlepage a b", { data = {
+        last_xpointer = "/body/DocFragment[2]/body/p[3].0",
+        annotations = {
+            { text = "words", page = "/body/DocFragment[1]/body/p[1].0",
+                pos0 = "/body/DocFragment[1]/body/p[1].0", pos1 = "/body/DocFragment[2]/body/DocFragment[7].5" },
+            { page = "/body/DocFragment[2]/body" },
+        },
+    } })
+    d.update({ 1 })
+    assertEqual(placeAndNotes(sidecars[d.path].data), "/body/DocFragment[3]/body/p[3].0\n"
+        .. "/body/DocFragment[2]/body/p[1].0 /body/DocFragment[2]/body/p[1].0 /body/DocFragment[3]/body/DocFragment[7].5\n"
+        .. "/body/DocFragment[3]/body - -", "everything counts one document higher")
+    d.serve(1, "spine: a b")
+    d.update({ 1 })
+    assertEqual(sidecars[d.path].data.last_xpointer, "/body/DocFragment[2]/body/p[3].0", "and back without it")
+    d.close()
+end
+
+local function testABookWhoseContentsChangedKeepsTheCopyThatWasRead()
+    local place = { last_xpointer = "/body/DocFragment[2]/body/p[3].0" }
+    for why, case in pairs({
+        ["other contents"] = { "spine: a b c", "spine: a c b", { data = place } },
+        ["more than a cover page gone"] = { "spine: x y a", "spine: z a", { data = place } },
+        ["not an EPUB"] = { "pages", "other pages", { data = place } },
+        ["unread, but marked"] = { "spine: a b c", "spine: d e f", { data = { annotations = { { text = "w" } } } } },
+        ["marked in the older format"] = { "spine: a b", "spine: t a b",
+            { data = { last_xpointer = place.last_xpointer, highlight = { { {} } } } } },
+        ["sidecar filed under the file's digest"] = { "spine: a", "spine: a\nnew", { data = place, location = "hash" } },
+    }) do
+        local d = deviceWithAChangedBook(case[1], case[2], case[3])
+        d.update({ 1 })
+        assertEqual(d.read(d.path), case[1], why .. ": the copy stays")
+        assertEqual(d.update({ 1 }), 0, why .. ": and is not downloaded at every sync")
+        assertEqual(d.read(d.path .. ".cwngsync.part"), nil, why .. ": nothing is left behind")
+        d.close()
+    end
+    local d = deviceWithAChangedBook("pages", "other pages", nil)
+    d.update({ 1 })
+    assertEqual(d.read(d.path), "other pages", "a copy nobody opened has nothing to lose")
+    d.close()
+end
+
+local function testABookIsNotReplacedUnderTheReader()
+    local d = deviceWithAChangedBook("spine: a", "spine: a\nnew", nil)
+    reader.instance = { document = { file = d.path } }
+    assertEqual(d.update({ 1 }), 0, "not while it is open")
+    reader.instance = nil
+    d.waiting = { ["spine: a"] = { progress = "p" } }
+    assertEqual(d.update({ 1 }), 0, "nor before its place was sent")
+    d.waiting = {}
+    d.damaged = "spine: half"
+    d.update({ 1 })
+    assertEqual(d.read(d.path), "spine: a", "nor by a damaged download")
+    d.damaged = nil
+    assertEqual(d.update({ 1 }), 1, "it is tried again")
+    assertEqual(d.read(d.path), "spine: a\nnew", "and arrives")
+    d.write(d.path, "changed on the device")
+    d.serve(1, "spine: a\nnewer")
+    assertEqual(d.update({ 1 }), 0, "a file changed on the device is the reader's")
+    d.close()
+end
+
+local function testAnAutomaticSyncUpdatesAFewBooksAtATime()
+    local d = deviceWithAChangedBook("spine: a", "spine: a", nil)
+    local ids = { 1, 2, 3, 4, 5 }
+    for _, id in ipairs(ids) do d.serve(id, "spine: a") end
+    d.update(ids)
+    for _, id in ipairs(ids) do d.runtime:downloadLibraryBook(id, d.library .. "/" .. d.name(id)) end
+    for _, id in ipairs(ids) do d.serve(id, "spine: a\nnew") end
+    local automatic = { automatic = true }
+    reader.instance = { document = { file = "/another book.epub" } }
+    assertEqual(d.update(ids, automatic), 0, "none while someone reads")
+    reader.instance = nil
+    assertEqual(d.update(ids, { automatic = true, size = 50 * 1024 * 1024 }), 0, "no big ones")
+    assertEqual(d.update(ids, automatic), 3, "a few")
+    assertEqual(d.timeouts ~= nil, true, "each with a time limit")
+    assertEqual(d.update(ids, automatic), 2, "then the rest")
+    for _, id in ipairs(ids) do d.serve(id, "spine: a\nnewer") end
+    assertEqual(d.update(ids, { interactive = true, size = 50 * 1024 * 1024 }), 5, "Sync now does them all")
+    d.close()
+end
+
+testAChangedBookIsBroughtUpToDateWhereItIs()
+testACoverPageAddedInFrontMovesThePlaceAlong()
+testABookWhoseContentsChangedKeepsTheCopyThatWasRead()
+testABookIsNotReplacedUnderTheReader()
+testAnAutomaticSyncUpdatesAFewBooksAtATime()
 testAnotherAccountsBooksLeaveBothFolders()
 testTheFolderCanBeChosenBeforeTheFirstSync()
 testDownloadedBooksLiveInTheFolderTheReaderChose()

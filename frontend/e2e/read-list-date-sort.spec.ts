@@ -1,8 +1,9 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
+import { NOT_IN_DISCOVER } from './utils';
 
 async function firstBook(page: Page): Promise<number> {
-  const href = await page.getByTestId('catalog-grid').locator('a[href*="/book/"]').first().getAttribute('href');
+  const href = await page.getByTestId('catalog-grid').locator(`a[href*="/book/"]${NOT_IN_DISCOVER}`).first().getAttribute('href');
   return Number(/\/book\/(\d+)$/.exec(href ?? '')?.[1]);
 }
 

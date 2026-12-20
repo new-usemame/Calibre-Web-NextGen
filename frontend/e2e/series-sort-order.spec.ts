@@ -6,6 +6,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { adminCredentialsFromEnvironment } from './direct-admin-api';
+import { NOT_IN_DISCOVER } from './utils';
 
 /*
  * Fork #573 — the new UI's series view had no way to order books by their
@@ -246,7 +247,7 @@ test.describe('#573 series order', () => {
 
     // One badge per card, reading 1, 2, 3 down the list.
     for (const [offset, id] of ascendingIds.entries()) {
-      const card = page.getByTestId('catalog-grid').locator(`a[href$="/book/${id}"]`).first();
+      const card = page.getByTestId('catalog-grid').locator(`a[href$="/book/${id}"]${NOT_IN_DISCOVER}`).first();
       await expect(card).toBeVisible();
       // Exact: accessible-name matching is substring-based by default, so
       // "Series position 1" would also match a card reading #10 or #1.5.
@@ -268,7 +269,7 @@ test.describe('#573 series order', () => {
     // "…and only there": the same books in the plain library carry the series
     // as a text line under the cover, never the position badge.
     await page.goto('/app/');
-    await expect(page.getByTestId('catalog-grid').locator('a[href*="/book/"]').first()).toBeVisible();
+    await expect(page.getByTestId('catalog-grid').locator(`a[href*="/book/"]${NOT_IN_DISCOVER}`).first()).toBeVisible();
     await expect(page.getByRole('img', { name: /^Series position / })).toHaveCount(0);
   });
 

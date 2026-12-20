@@ -132,6 +132,13 @@
   "evidence": "",
   "by": "deepseek-v4.1-flash"
  },
+ "crocodilestick/Calibre-Web-Automated#1254@2026-05-13T20:23:21Z": {
+  "hash": "f1beadcea2b39378",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
  "crocodilestick/Calibre-Web-Automated#1256@2026-05-15T23:07:47Z": {
   "hash": "01393c8647dd310a",
   "verdict": "fixed",
@@ -144,6 +151,27 @@
   "verdict": "none",
   "quote": "",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1257#issuecomment-5203803253",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#1259@2026-05-13T21:46:25Z": {
+  "hash": "f1beadcea2b39378",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#1260@2026-05-13T21:46:33Z": {
+  "hash": "f1beadcea2b39378",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#1261@2026-05-13T20:23:30Z": {
+  "hash": "f1beadcea2b39378",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1264@2026-05-07T05:21:31Z": {
@@ -181,6 +209,20 @@
   "evidence": "",
   "by": "deepseek-v4.1-flash"
  },
+ "crocodilestick/Calibre-Web-Automated#1271@2026-05-13T18:37:10Z": {
+  "hash": "f1beadcea2b39378",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#1272@2026-05-13T18:37:18Z": {
+  "hash": "f1beadcea2b39378",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
  "crocodilestick/Calibre-Web-Automated#1274@2026-05-03T18:53:52Z": {
   "hash": "ed333a71f64c29e7",
   "verdict": "none",
@@ -197,6 +239,13 @@
  },
  "crocodilestick/Calibre-Web-Automated#1278@2026-05-07T05:21:32Z": {
   "hash": "3cc93ada05cf9357",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#1284@2026-05-21T00:00:23Z": {
+  "hash": "f1beadcea2b39378",
   "verdict": "none",
   "quote": "",
   "evidence": "",
@@ -293,6 +342,13 @@
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1326#issuecomment-4399927123",
   "by": "deepseek-v4.1-flash"
  },
+ "crocodilestick/Calibre-Web-Automated#1327@2026-05-07T05:20:24Z": {
+  "hash": "e0d80349b5fad72d",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1327#issuecomment-7870829463",
+  "by": "deepseek-v4.1-flash"
+ },
  "crocodilestick/Calibre-Web-Automated#1328@2026-05-04T20:36:11Z": {
   "hash": "08052ce979a67681",
   "verdict": "content",
@@ -308,7 +364,7 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1334@2026-05-18T01:39:54Z": {
-  "hash": "bd4e57148ca0fe33",
+  "hash": "8be1a14a741909a2",
   "verdict": "fixed",
   "quote": "All is fine, and stable without any problems, and restored functionality for lubimyczytac.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1334#issuecomment-4474629619",
@@ -319,6 +375,13 @@
   "verdict": "none",
   "quote": "",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1335#issuecomment-5873186899",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#1343@2026-05-18T00:01:16Z": {
+  "hash": "f1beadcea2b39378",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1351@2026-05-17T22:01:26Z": {
@@ -340,6 +403,13 @@
   "verdict": "content",
   "quote": "Thanks, that's the right shape. The bug here is the full recursive walk on every poll interval, not polling per se.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1360#issuecomment-4504959768",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#1361@2026-05-20T19:56:13Z": {
+  "hash": "6dfa734f6b290305",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1364@2026-05-21T04:03:40Z": {
@@ -384,12 +454,19 @@
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1420#issuecomment-5203808185",
   "by": "deepseek-v4.1-flash"
  },
+ "crocodilestick/Calibre-Web-Automated#1629@2026-11-22T14:06:33Z": {
+  "hash": "68fbce9524e70277",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
  "crocodilestick/Calibre-Web-Automated#1675@2026-11-22T14:04:59Z": {
-  "hash": "8bf851ae19165804",
+  "hash": "d5cd377e9118a086",
   "verdict": "content",
   "quote": "That project is new to me but looks great, thank you!",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1675#issuecomment-7174800280",
-  "by": "review"
+  "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1681@2026-11-22T14:05:01Z": {
   "hash": "6fe7e7e46f02a72d",
@@ -398,8 +475,22 @@
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1681#issuecomment-7082004722",
   "by": "review"
  },
+ "crocodilestick/Calibre-Web-Automated#1693@2026-12-13T14:09:38Z": {
+  "hash": "cef07db68e8ad7e2",
+  "verdict": "fixed",
+  "quote": "Thanks! I checked new-usemame/Calibre-Web-NextGen#2624 against current NextGen: with ignore the duplicate is now reported as already in the library and no other book is touched, which is what I was after.",
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1693#issuecomment-7712086858",
+  "by": "deepseek-v4.1-flash"
+ },
  "crocodilestick/Calibre-Web-Automated#817@2026-05-08T20:08:29Z": {
   "hash": "17c5ea10f9ab85b9",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
+ "crocodilestick/Calibre-Web-Automated#856@2026-05-08T10:14:18Z": {
+  "hash": "7d3ab9a0cb1d8e21",
   "verdict": "none",
   "quote": "",
   "evidence": "",
@@ -473,6 +564,13 @@
   "verdict": "fixed",
   "quote": "Updated to the latest version and verified that it is now working. Thank you so much!",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1074#issuecomment-5092341622",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#1081@2026-10-03T04:14:21Z": {
+  "hash": "6accfd2f13e1c8fc",
+  "verdict": "content",
+  "quote": "thanks amazing.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1081#issuecomment-7670430518",
   "by": "deepseek-v4.1-flash"
  },
  "issue#1089@2026-07-25T06:49:15Z": {
@@ -725,6 +823,13 @@
   "verdict": "none",
   "quote": "",
   "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#1528@2026-10-04T11:12:51Z": {
+  "hash": "847798ac5cf0971d",
+  "verdict": "fixed",
+  "quote": "I've tested few ebooks that were causing problems and they were processed fine.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1528#issuecomment-7763685369",
   "by": "deepseek-v4.1-flash"
  },
  "issue#1556@2026-08-13T14:50:50Z": {
@@ -1112,6 +1217,13 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2255#issuecomment-6410268509",
   "by": "deepseek-v4.1-flash"
  },
+ "issue#2257@2026-09-23T15:06:51Z": {
+  "hash": "fa8983da51ca0d90",
+  "verdict": "fixed",
+  "quote": "Yep that is working for me now. Thank you so much!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2257#issuecomment-7724073760",
+  "by": "deepseek-v4.1-flash"
+ },
  "issue#225@2026-05-22T02:01:08Z": {
   "hash": "27bccf5f659c72a4",
   "verdict": "fixed",
@@ -1294,6 +1406,13 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2437#issuecomment-6425408880",
   "by": "deepseek-v4.1-flash"
  },
+ "issue#2438@2026-11-20T06:57:25Z": {
+  "hash": "f78c73da872ca9f3",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "deepseek-v4.1-flash"
+ },
  "issue#2442@2026-10-11T05:10:11Z": {
   "hash": "62b35a4277da21d6",
   "verdict": "partial",
@@ -1306,6 +1425,13 @@
   "verdict": "fixed",
   "quote": "Just did a quick test and looks like it works thanks for this.",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2442#issuecomment-6548126246",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#2475@2026-10-07T01:26:29Z": {
+  "hash": "cea7327a1aba52be",
+  "verdict": "partial",
+  "quote": "If we didnt already have a separate issue, for the export csv/export txr, If I'm not mistaken they're still shown on the magic bookshelves and other secondary navigation pages like author page etc. I think we should tuck them away on every page before closing if possible",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2475#issuecomment-7681826718",
   "by": "deepseek-v4.1-flash"
  },
  "issue#2479@2026-10-07T16:49:58Z": {
@@ -1603,11 +1729,25 @@
   "by": "review"
  },
  "issue#2962@2026-11-24T12:30:25Z": {
-  "hash": "e9c13723b31f0165",
+  "hash": "66d2d252cd22d668",
   "verdict": "not_fixed",
   "quote": "I'm still having this issue with Libby on 4.1.75.",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2962#issuecomment-7236804112",
-  "by": "review"
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#2962@2026-12-13T06:04:00Z": {
+  "hash": "f92ec898406c267c",
+  "verdict": "fixed",
+  "quote": "Thank you so much! It seems to work smoothly now :)",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2962#issuecomment-7671591305",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#2972@2026-12-13T07:25:08Z": {
+  "hash": "bfe47309ffe59063",
+  "verdict": "not_fixed",
+  "quote": "I’ve just updated everything (the plugin and CWNG), and now nothing synchronizes at all—neither when I open or close a book on the Pocketbook, nor when I click \"synchronize now\" in the CWNG plugin",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2972#issuecomment-7866728062",
+  "by": "deepseek-v4.1-flash"
  },
  "issue#3003@2026-11-28T12:26:36Z": {
   "hash": "bbb059093bb41167",
@@ -1665,11 +1805,39 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/304#issuecomment-5237722812",
   "by": "deepseek-v4.1-flash"
  },
+ "issue#3073@2026-12-04T17:05:11Z": {
+  "hash": "84f5849b91b3e998",
+  "verdict": "fixed",
+  "quote": "Tested and confirmed permission is assigned. Thanks for picking this up!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3073#issuecomment-7677353775",
+  "by": "deepseek-v4.1-flash"
+ },
  "issue#308@2026-05-27T05:31:40Z": {
   "hash": "6c372fc3ff554997",
   "verdict": "fixed",
   "quote": "Updated. All working now",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/308#issuecomment-4552443007",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#3116@2026-12-13T10:40:09Z": {
+  "hash": "92e9da3b3a0da75a",
+  "verdict": "fixed",
+  "quote": "It now works as expected.  Thanks again for all your work on this!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3116#issuecomment-7674736491",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#3125@2026-12-13T04:33:10Z": {
+  "hash": "56396ad3bb1ba6c1",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3125#issuecomment-7710952483",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#3129@2026-12-11T12:21:09Z": {
+  "hash": "2d4638a711dfb2e1",
+  "verdict": "fixed",
+  "quote": "So the closed-transaction failure looks fixed.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3129#issuecomment-7661070676",
   "by": "deepseek-v4.1-flash"
  },
  "issue#312@2026-05-27T03:30:48Z": {
@@ -1776,6 +1944,13 @@
   "quote": "",
   "evidence": "",
   "by": "review"
+ },
+ "issue#324@2026-12-13T03:39:14Z": {
+  "hash": "c57310906a635edd",
+  "verdict": "partial",
+  "quote": "KOreader to Kobo remains as before, a sync will update the % displayed on the home screen but does not change the page displayed in the book.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-7683317942",
+  "by": "deepseek-v4.1-flash"
  },
  "issue#331@2026-05-27T05:31:40Z": {
   "hash": "37e3645bd674d007",
@@ -2715,6 +2890,20 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/944#issuecomment-4993711092",
   "by": "deepseek-v4.1-flash"
  },
+ "issue#946@2026-10-03T05:17:28Z": {
+  "hash": "12cfb54dd27a480c",
+  "verdict": "fixed",
+  "quote": "Thank you, it works nicely.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/946#issuecomment-7692568142",
+  "by": "deepseek-v4.1-flash"
+ },
+ "issue#947@2026-10-02T08:11:43Z": {
+  "hash": "1bb6b54d37e9ff94",
+  "verdict": "fixed",
+  "quote": "Hi, it works for me!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/947#issuecomment-7691169726",
+  "by": "deepseek-v4.1-flash"
+ },
  "issue#948@2026-07-16T20:41:34Z": {
   "hash": "b1a676774a66f94d",
   "verdict": "fixed",
@@ -2811,6 +3000,13 @@
   "verdict": "none",
   "quote": "",
   "evidence": "https://github.com/janeczku/calibre-web/issues/3274#issuecomment-4494133856",
+  "by": "deepseek-v4.1-flash"
+ },
+ "janeczku/calibre-web#3283@2026-06-06T12:01:36Z": {
+  "hash": "bdf9c0055dc379e5",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
   "by": "deepseek-v4.1-flash"
  },
  "janeczku/calibre-web#3298@2026-05-17T22:19:11Z": {

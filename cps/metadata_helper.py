@@ -18,6 +18,7 @@ from cps.metadata_constants import (
 )
 from cps.search_metadata import cl as metadata_providers
 from cps.cwa_db_loader import load_cwa_db
+from cps.services import page_counts
 from cps.services.isbn import ISBN_IDENTIFIER_TYPES, isbn13, is_valid as isbn_is_valid, normalize as normalize_isbn
 CWA_DB = load_cwa_db().CWA_DB
 
@@ -384,6 +385,11 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
                         book.identifiers.append(new_identifier)
                         updated = True
         
+        # A page count goes into the admin's chosen column, never over a count
+        # that is already there (#2605).
+        if page_counts.fill_if_empty(calibre_db_instance, book, getattr(metadata, 'page_count', None)):
+            updated = True
+
         # Text fields changed above. Recorded before the cover step, which also
         # sets ``updated``, so the enforcement record below can tell them apart.
         text_updated = updated

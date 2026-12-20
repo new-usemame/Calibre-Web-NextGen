@@ -45,3 +45,11 @@ export function recordLibraryTotal(total: number | null, now = Date.now()): bool
   emit();
   return result.refresh;
 }
+
+/** A catalog refetch may beat the next probe. Leave partial batches and
+ * unknown baselines to the watcher's normal polling and throttle rules. */
+export function completeImportFromCatalog(total: number): boolean {
+  if (watch?.status !== 'watching' || watch.baseline === null
+      || total < watch.baseline + watch.expected) return false;
+  return recordLibraryTotal(total);
+}

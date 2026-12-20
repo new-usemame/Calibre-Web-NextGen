@@ -1,2 +1,0 @@
-### Fixed
-- **KOReader now offers the place you reached elsewhere even when Wi-Fi comes back after the book is open.** The plugin asked the server only once. If Wi-Fi was still reconnecting when you woke the device or opened the book, or the first request failed, you had to pull by hand. It now asks again a few times over the next 45 seconds, until the server answers. If you have already started reading by then, it asks before moving you. If it gets no answer, it waits ten minutes before retrying like that again, because each try can pause the screen briefly. (#1114)

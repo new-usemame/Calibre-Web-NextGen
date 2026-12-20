@@ -1,3 +1,0 @@
-### Added
-
-- **Tag clean-up rules now also run on new books and fetched metadata.** The rules on Admin > Metadata clean-up used to change books only when you applied the preview. They now also tidy a new book's tags as it is imported, the tags an automatic metadata fetch adds, the tags offered by the edit page's metadata search, and tags read again from a book's file. If you already saved rules, this starts with this update. On the same page you can switch it off, or go further and leave out every new tag that no rule names and no book in your library has yet. Books already in the library still only change when you apply the preview. (#2438)

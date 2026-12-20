@@ -20,6 +20,7 @@ local Library = require("cwng_library")
 local Setup = require("cwng_setup")
 local LuaSettings = require("luasettings")
 local NetworkMgr = require("ui/network/manager")
+local Reach = require("server_reach")
 local Notification = require("ui/widget/notification")
 local UIManager = require("ui/uimanager")
 local lfs = require("libs/libkoreader-lfs")
@@ -1144,6 +1145,7 @@ end
 -- Every other sync is automatic and gets AUTOMATIC_TIMEOUTS.
 function Runtime:syncLibrary(opts)
     opts = opts or {}
+    if opts.interactive or opts.after_setup then Reach.tryNow() end
     if not self:libraryEnabled() then return end
     if shared.running then return end
     if not NetworkMgr:isConnected() then
@@ -1326,6 +1328,7 @@ end
 -- tapped this book and is waiting for it. Returns true and where the book is,
 -- or false and the reason.
 function Runtime:downloadLibraryBook(book_id, cover, title)
+    Reach.tryNow()
     local client = self:newSyncClient()
     local path = cover
     local folder = self:getBooksFolder()

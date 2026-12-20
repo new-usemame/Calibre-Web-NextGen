@@ -85,3 +85,15 @@ def test_a_newer_place_is_not_replaced_by_the_late_one(sw, slow_files):
     slow_files()
     sw.push(newer["xpointer"], 70, client_at=after_now(5))
     assert sw.synced_location(kobo) == span_location(newer["source"], newer["span"])
+
+
+def test_a_reader_without_the_plugin_is_answered_in_time_too(sw, slow_files):
+    kobo = sw.kobo_device("Kobo", checked=True)
+    sw.download(kobo)
+    sw.settle(kobo)
+
+    sw.push(PLACE["xpointer"], 40, identified=False)
+    assert slow_files.still_reading()
+
+    slow_files()
+    assert sw.synced_location(kobo) == EXACT

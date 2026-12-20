@@ -2,6 +2,7 @@
 // whose stale cards these regressions protect. Setup alone uses direct APIs.
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
+import { libraryCard } from './utils';
 
 async function csrf(page: Page) {
   const response = await page.request.get('/api/v1/auth/csrf');
@@ -15,8 +16,7 @@ async function catalog(page: Page): Promise<Array<{ id: number; title: string }>
   return (await response.json()).items;
 }
 
-const card = (page: Page, title: string) => page.getByTestId('catalog-grid')
-  .getByRole('link', { name: `Open details for ${title}`, exact: true });
+const card = (page: Page, title: string) => libraryCard(page, title);
 
 test('removing a book after visiting the catalog does not resurrect it on Back', async ({ page: admin, secondaryUser }) => {
   const page = secondaryUser.page;

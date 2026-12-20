@@ -229,3 +229,20 @@ export async function fetchJsonSafe(route: Route): Promise<{ response: Awaited<R
     return null;
   }
 }
+
+/** The library's own book cards: the links inside `catalog-grid`, minus the
+ *  Discover row. On phones Discover is inserted between the grid's rows, so a
+ *  bare `catalog-grid` lookup can find a Discover pick of the same book (two
+ *  matches) or a book that is not in the library at all. */
+/** Excludes the phone Discover row, which sits inside catalog-grid and can repeat a library book. */
+export const NOT_IN_DISCOVER = ':not([data-testid="discover-section"] *)';
+export const LIBRARY_CARD = `a[aria-label^="Open details for"]${NOT_IN_DISCOVER}`;
+
+export function libraryCards(page: Page) {
+  return page.getByTestId('catalog-grid').locator(LIBRARY_CARD);
+}
+
+/** One library card by its book title (exact). */
+export function libraryCard(page: Page, title: string) {
+  return libraryCards(page).and(page.getByRole('link', { name: `Open details for ${title}`, exact: true }));
+}

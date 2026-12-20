@@ -352,6 +352,10 @@ msgid "Invalid Read Column"
 msgstr "Colonne « Lu » non valide"
 
 #: cps/admin.py
+msgid "Invalid page count column"
+msgstr "Colonne du nombre de pages non valide"
+
+#: cps/admin.py
 msgid "Invalid Restricted Column"
 msgstr "Colonne restreinte non valide"
 
@@ -2426,6 +2430,17 @@ msgstr ""
 "application."
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"Échec de connexion : aucun compte utilisateur n'est associé à votre compte "
+"%(provider)s. Veuillez contacter votre administrateur pour créer un compte "
+"ou associer votre compte existant."
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2446,17 +2461,6 @@ msgstr "Succès ! Vous êtes maintenant connecté en tant que : %(nickname)s"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "Association à %(oauth)s réussie"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"Échec de connexion : aucun compte utilisateur n'est associé à votre compte "
-"%(provider)s. Veuillez contacter votre administrateur pour créer un compte "
-"ou associer votre compte existant."
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."
@@ -3224,6 +3228,22 @@ msgstr "Journal de la recherche"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
 msgstr "Étiquettes des livres téléversés"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr "Enregistrer le nombre de pages récupéré dans"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+"La récupération des métadonnées remplit alors cette colonne. Seules les "
+"colonnes personnalisées à nombres entiers sont proposées."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr "Nombre de pages"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
@@ -7878,6 +7898,11 @@ msgstr "Télécharger {format}"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Download {title}"
+msgstr "Télécharger {title}"
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid ""
 "Downloaded {file}. It holds a password for this account: delete the zip once "
 "the plugin is on the e-reader."
@@ -8645,6 +8670,24 @@ msgstr "Surlignages"
 #: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "Surlignages et notes"
+
+#: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+"Téléchargez dans un seul fichier les surlignages et les notes de tous vos "
+"livres."
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr "Télécharger en Markdown"
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr "Télécharger en JSON"
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr "Les récupérer avec un script"
 
 #: cps/spa_strings.py
 msgid "History"
@@ -11474,10 +11517,6 @@ msgstr ""
 "bibliothèque globale."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "Afficher la note Calibre, clairement identifiée, à côté de votre note."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr "Afficher l’image entière"
 
@@ -13686,6 +13725,22 @@ msgid "Could not update reading status."
 msgstr "Impossible de mettre à jour le statut de lecture."
 
 #: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr "Afficher la note enregistrée dans Calibre."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Afficher ma note et mon avis sur la page de chaque livre"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+"Si vous masquez ces sections, vos notes, vos avis et vos paramètres de "
+"partage restent inchangés."
+
+#: cps/spa_strings.py
 msgid "Your rating (stars)"
 msgstr "Votre note (étoiles)"
 
@@ -14278,6 +14333,104 @@ msgid ""
 msgstr ""
 "Avec votre propre clé API, votre progression de lecture est envoyée à votre "
 "compte Hardcover et vous pouvez y rechercher des livres."
+
+#: cps/spa_strings.py
+msgid "Service tokens"
+msgstr "Jetons de service"
+
+#: cps/spa_strings.py
+msgid ""
+"Let an invitation service such as Wizarr create and manage reader accounts "
+"for you. A token can only list, create, update, delete and reset passwords "
+"of reader accounts. It can’t see or change the Guest account or anyone who "
+"can administer the server or upload, edit or delete books, can’t grant those "
+"rights, and can’t use any other part of the app."
+msgstr ""
+"Permettez à un service d’invitation comme Wizarr de créer et de gérer des "
+"comptes de lecteurs pour vous. Un jeton peut uniquement lister, créer, "
+"modifier et supprimer des comptes de lecteurs et réinitialiser leurs mots de "
+"passe. Il ne peut ni voir ni modifier le compte Invité ou les comptes "
+"autorisés à administrer le serveur ou à téléverser, modifier ou supprimer "
+"des livres, ne peut pas accorder ces droits et ne peut utiliser aucune autre "
+"partie de l’application."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New token for “{label}”. Copy it now: it won’t be shown again."
+msgstr ""
+"Nouveau jeton pour « {label} ». Copiez-le maintenant : il ne sera plus "
+"affiché."
+
+#: cps/spa_strings.py
+msgid "Token created. Copy it now: it won’t be shown again."
+msgstr "Jeton créé. Copiez-le maintenant : il ne sera plus affiché."
+
+#: cps/spa_strings.py
+msgid "The service sends it as: Authorization: Bearer <token>"
+msgstr "Le service l’envoie ainsi : Authorization: Bearer <token>"
+
+#: cps/spa_strings.py
+msgid "Token label"
+msgstr "Nom du jeton"
+
+#: cps/spa_strings.py
+msgid "e.g. Wizarr"
+msgstr "p. ex. Wizarr"
+
+#: cps/spa_strings.py
+msgid "Create token"
+msgstr "Créer un jeton"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Created {when}"
+msgstr "Créé le {when}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last used {when}"
+msgstr "Dernière utilisation : {when}"
+
+#: cps/spa_strings.py
+msgid "Never used"
+msgstr "Jamais utilisé"
+
+#: cps/spa_strings.py
+msgid "No service tokens yet."
+msgstr "Aucun jeton de service pour le moment."
+
+#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
+msgid "Revoke"
+msgstr "Révoquer"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Revoke the token “{label}”? The service using it loses access immediately, "
+"and the token can’t be recovered."
+msgstr ""
+"Révoquer le jeton « {label} » ? Le service qui l’utilise perd immédiatement "
+"l’accès, et le jeton ne peut pas être récupéré."
+
+#: cps/spa_strings.py
+msgid "Token revoked."
+msgstr "Jeton révoqué."
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the token and copy it manually."
+msgstr "Impossible de copier. Sélectionnez le jeton et copiez-le manuellement."
+
+#: cps/spa_strings.py
+msgid "Could not create the token."
+msgstr "Impossible de créer le jeton."
+
+#: cps/spa_strings.py
+msgid "Could not load service tokens."
+msgstr "Impossible de charger les jetons de service."
+
+#: cps/spa_strings.py
+msgid "Could not revoke the token."
+msgstr "Impossible de révoquer le jeton."
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -16636,10 +16789,6 @@ msgstr "Dossier Calibre sur Google Drive"
 #: cps/templates/config_db.html
 msgid "Metadata Watch Channel ID"
 msgstr "Metadata Watch Channel ID"
-
-#: cps/templates/config_db.html cps/templates/user_edit.html
-msgid "Revoke"
-msgstr "Révoquer"
 
 #: cps/templates/config_db.html
 msgid "Last Resort: Restore Calibre Database (experimental)"
@@ -19009,34 +19158,35 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Plage : 1 à 60 minutes (valeur par défaut : 5)"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr ""
-"Hiérarchie des fournisseurs de récupération automatique des métadonnées"
+msgid "Metadata Providers"
+msgstr "Fournisseurs de métadonnées"
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
-"Configurez l'ordre dans lequel les fournisseurs de métadonnées sont "
-"recherchés lors de la récupération automatique des métadonnées pour les "
-"nouveaux livres. Glissez-déposez pour réorganiser les fournisseurs. Seuls "
-"les fournisseurs activés seront utilisés."
+"Les nouveaux livres sont recherchés chez ces fournisseurs, de haut en bas. "
+"Faites glisser un fournisseur pour le déplacer. Décochez-le pour ne plus "
+"l’utiliser, y compris lorsque vous récupérez vous-même les métadonnées d’un "
+"livre. Il garde sa place dans la liste."
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
+msgid "Most Preferred"
+msgstr "Préféré"
+
+#: cps/templates/cwa_settings.html
+msgid "Least Preferred"
+msgstr "Moins préféré"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
 msgstr ""
-"Les fournisseurs sont essayés dans l’ordre, de haut en bas. Faites glisser "
-"pour réorganiser."
-
-#: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr "Fournisseurs de métadonnées activés"
-
-#: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
-msgstr "Les fournisseurs non cochés sont désactivés globalement."
+"Au clavier, placez-vous sur la poignée d’un fournisseur et appuyez sur la "
+"flèche haut ou bas."
 
 #: cps/templates/cwa_settings.html
 msgid "Hardcover Auto-Fetch Settings"
@@ -19791,6 +19941,19 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr "Réinitialiser tous les paramètres CWA"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+"Impossible de charger les fournisseurs de métadonnées. L’enregistrement de "
+"cette page conserve leurs réglages actuels."
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr "Déplacer %(name)s"
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -22752,6 +22915,31 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+#~ msgid "Auto Metadata Fetch Provider Hierarchy"
+#~ msgstr ""
+#~ "Hiérarchie des fournisseurs de récupération automatique des métadonnées"
+
+#~ msgid ""
+#~ "Configure the order in which metadata providers are searched when "
+#~ "automatically fetching metadata for new books. Drag and drop to reorder "
+#~ "providers. Only enabled providers will be used."
+#~ msgstr ""
+#~ "Configurez l'ordre dans lequel les fournisseurs de métadonnées sont "
+#~ "recherchés lors de la récupération automatique des métadonnées pour les "
+#~ "nouveaux livres. Glissez-déposez pour réorganiser les fournisseurs. Seuls "
+#~ "les fournisseurs activés seront utilisés."
+
+#~ msgid "Providers are tried in order from top to bottom. Drag to reorder."
+#~ msgstr ""
+#~ "Les fournisseurs sont essayés dans l’ordre, de haut en bas. Faites "
+#~ "glisser pour réorganiser."
+
+#~ msgid "Enabled Metadata Providers"
+#~ msgstr "Fournisseurs de métadonnées activés"
+
+#~ msgid "Unchecked providers are disabled globally."
+#~ msgstr "Les fournisseurs non cochés sont désactivés globalement."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Ajouter un livre à cette bibliothèque"

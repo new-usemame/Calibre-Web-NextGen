@@ -21,7 +21,6 @@
   .metadata-provider-item {
     display: flex;
     align-items: center;
-    padding: 8px 12px;
     margin: 5px 0;
     background-color: #2a3441;
     border: 1px solid #555;
@@ -30,36 +29,68 @@
     user-select: none;
     transition: background-color 0.2s ease;
   }
-  
+
   .metadata-provider-item:hover {
     background-color: #3a4451;
   }
-  
+
   .metadata-provider-item.dragging {
     opacity: 0.5;
     background-color: #2a3441;
-    z-index: 1000;
-    transform: rotate(2deg);
     box-shadow: 0 4px 8px rgba(0,0,0,0.3);
   }
-  
+
   .metadata-provider-drag-handle {
-    margin-right: 10px;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: none;
     color: #ffc200;
     font-size: 16px;
     font-weight: 900;
-}
-  
-  .metadata-provider-name {
-    flex-grow: 1;
+    cursor: move;
+    /* A finger on the handle moves the provider instead of the page. */
+    touch-action: none;
+  }
+
+  .metadata-provider-drag-handle:focus-visible {
+    outline: 2px solid #ffc200;
+    outline-offset: -2px;
+  }
+
+  .settings-container .metadata-provider-item label {
+    display: flex !important; /* caliBlur sets inline-block !important */
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    margin: 0;
+    padding: 0 4px;
     color: #fff;
+    font-weight: normal;
+    cursor: pointer;
   }
-  
-  .metadata-provider-disabled {
-    color: #888;
-    font-style: italic;
+
+  .metadata-provider-item label input {
+    flex: none;
+    margin: 0 !important;
   }
-  
+
+  /* An unticked provider keeps its place (#1695). */
+  .metadata-provider-item.metadata-provider-off {
+    background-color: transparent;
+    border-style: dashed;
+  }
+
+  .settings-container .metadata-provider-off label {
+    color: #a5adb5;
+  }
+
+  .metadata-provider-off .metadata-provider-drag-handle {
+    color: #a5adb5;
+  }
+
   /* Prevent drag operations from affecting page styling */
   #metadata_provider_list_outer {
     position: relative;
@@ -74,6 +105,12 @@
     padding-bottom: 10px;
   }
   
+  @media (max-width: 767px) {
+    #metadata_provider_list_outer {
+      padding-inline: 8px;
+    }
+  }
+
   /* Prevent dragover effects from affecting the page */
   body.drag-active {
     overflow: hidden;
@@ -101,39 +138,6 @@
     filter: none !important;
     backdrop-filter: none !important;
     opacity: 1 !important;
-  }
-  
-  .metadata-provider-item > :not(label) {
-    pointer-events: none;
-  }
-
-  div#metadata_provider_enabled_list {
-    border: 1px solid #444;
-    border-radius: 4px;
-    padding: 10px;
-    background-color: #151e2680;
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 12px;
-  }
-
-  div#metadata_provider_enabled_list > div > input {
-    margin: 5px;
-  }
-  div#metadata_provider_enabled_list > div > label {
-    padding: 4px;
-    margin-bottom: 0px;
-    margin-left: 10px;
-  }
-
-  .provider_enable_item {
-      display: flex;
-      align-items: center;
-      padding: 6px 10px;
-      margin: 4px 0px;
-      background-color: rgba(21, 30, 38, 0.5);
-      border-radius: 4px;
-      flex-basis: calc(50% - 6px);
   }
 
 </style>
@@ -537,43 +541,31 @@
       <small style="color: #bbbbbb; margin-left: 10px;">{{_('Range: 1-60 minutes (default: 5)')}}</small>
     </div>
 
-    <!-- Metadata Provider Hierarchy Setting -->
+    <!-- Metadata providers: their order and which ones are used (#1695) -->
     <div class="form-group">
-      <h4 class="settings-section-header">{{_('Auto Metadata Fetch Provider Hierarchy')}}</h4>
+      <h4 class="settings-section-header" id="metadata_provider_heading">{{_('Metadata Providers')}}</h4>
       <p class="settings-description">
-        {{_('Configure the order in which metadata providers are searched when automatically fetching metadata for new books. Drag and drop to reorder providers. Only enabled providers will be used.')}}
+        {{_('New books are looked up at these providers from top to bottom. Drag a provider to move it. Untick one to stop using it, also when you fetch metadata for a book yourself. It keeps its place in the list.')}}
       </p>
       <div id="metadata_provider_hierarchy_container" style="margin-top: 15px;">
         <div id="metadata_provider_list_outer">
-          <p style="text-align: center; margin-bottom: 20px;"><span style="font-weight: 900; color: #f8be03;">↥</span>&nbsp;&nbsp;Most Preferred</p>
-          <div id="metadata_provider_list">
+          <p style="text-align: center; margin-bottom: 20px;"><span aria-hidden="true" style="font-weight: 900; color: #f8be03;">↥</span>&nbsp;&nbsp;{{_('Most Preferred')}}</p>
+          <div id="metadata_provider_list" role="list" aria-labelledby="metadata_provider_heading">
             <!-- Providers will be populated here by JavaScript -->
           </div>
-          <p style="text-align: center; margin-top: 20px;"><span style="font-weight: 900; color: #f8be03;">↥</span>&nbsp;&nbsp;Least Preferred</p>
+          <p style="text-align: center; margin-top: 20px;"><span aria-hidden="true" style="font-weight: 900; color: #f8be03;">↧</span>&nbsp;&nbsp;{{_('Least Preferred')}}</p>
         </div>
-        <input type="hidden" name="metadata_provider_hierarchy" id="metadata_provider_hierarchy_hidden" value="">
+        <span class="sr-only" id="metadata_provider_moved" aria-live="polite"></span>
+        <!-- Disabled until the list is loaded, so saving before that (or after a
+             failure) leaves the stored settings as they are. -->
+        <input type="hidden" name="metadata_provider_hierarchy" id="metadata_provider_hierarchy_hidden" disabled>
+        <input type="hidden" name="metadata_providers_enabled" id="metadata_providers_enabled_hidden" disabled>
       </div>
       <div class="cwa-settings-tip">
-        <small class="settings-explanation">💡 <strong>{{_('Tip')}}:</strong> {{_('Providers are tried in order from top to bottom. Drag to reorder.')}}</small>
+        <small class="settings-explanation">💡 <strong>{{_('Tip')}}:</strong> {{_('With a keyboard, go to a provider\'s handle and press the up or down arrow key.')}}</small>
       </div>
     </div>
 
-    </div>
-
-    <div class="settings-container">
-    <!-- Global Provider Enable/Disable Setting -->
-      <div class="form-group">
-        <h4 class="settings-section-header">{{_('Enabled Metadata Providers')}}</h4>
-        <p class="settings-description">
-          {{_('Unchecked providers are disabled globally.')}}
-        </p>
-        <div id="metadata_provider_enabled_container" style="margin-top: 10px;">
-          <div id="metadata_provider_enabled_list">
-            <!-- Provider toggles will be populated here by JavaScript -->
-          </div>
-          <input type="hidden" name="metadata_providers_enabled" id="metadata_providers_enabled_hidden" value="{}">
-        </div>
-      </div>
     </div>
 
     <!-- Hardcover Auto-Fetch Settings -->
@@ -1331,10 +1323,10 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   // Get current hierarchy from NextGen settings
-  const currentHierarchyStr = {{ cwa_settings.get("metadata_provider_hierarchy", '["google","openlibrary","ibdb","dnb","douban"]') | tojson }};
+  const currentHierarchyStr = {{ cwa_settings.metadata_provider_hierarchy|default('["google","openlibrary","ibdb","dnb","douban"]')|tojson }};
   let providerHierarchy = [];
   // Get current global enabled map from NextGen settings
-  const currentEnabledStr = {{ cwa_settings.get("metadata_providers_enabled", '{}') | tojson }};
+  const currentEnabledStr = {{ cwa_settings.metadata_providers_enabled|default('{}')|tojson }};
   let globalEnabledMap = {};
   
   try {
@@ -1364,199 +1356,129 @@ document.addEventListener('DOMContentLoaded', function() {
     globalEnabledMap = {};
   }
   
+  const providerList = document.getElementById('metadata_provider_list');
+  const hierarchyInput = document.getElementById('metadata_provider_hierarchy_hidden');
+  const enabledInput = document.getElementById('metadata_providers_enabled_hidden');
+  const has = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
+
   // Fetch available providers from the API (use correct app base URL)
   fetch('{{ url_for("metadata.metadata_provider") }}')
-    .then(response => response.json())
+    .then(response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
     .then(providers => {
-      populateProviderList(providers, providerHierarchy);
-      populateEnabledToggles(providers, globalEnabledMap);
-      setupDragAndDrop();
+      const place = id => providerHierarchy.includes(id) ? providerHierarchy.indexOf(id) : Infinity;
+      // Saved order first; providers it doesn't name follow as the API lists them.
+      providers.map((provider, index) => ({ provider, index }))
+        .sort((a, b) => (place(a.provider.id) - place(b.provider.id)) || (a.index - b.index))
+        .forEach(({ provider }) => addProviderItem(provider));
+      setupProviderMoves();
+      hierarchyInput.disabled = enabledInput.disabled = false;
+      storeProviders();
     })
     .catch(error => {
       console.error('Error fetching providers:', error);
-      // Fallback with static list
-      const fallbackProviders = [
-        {id: 'google', name: 'Google Books', active: true},
-        {id: 'dnb', name: 'DNB', active: true},
-        {id: 'ibdb', name: 'IBDb', active: true},
-        {id: 'comicvine', name: 'ComicVine', active: true},
-        {id: 'douban', name: 'Douban', active: true}
-      ];
-      populateProviderList(fallbackProviders, providerHierarchy);
-      populateEnabledToggles(fallbackProviders, globalEnabledMap);
-      setupDragAndDrop();
+      const message = document.createElement('p');
+      message.setAttribute('role', 'alert');
+      message.textContent = {{ _('The metadata providers could not be loaded. Saving this page keeps their current settings.')|tojson }};
+      providerList.replaceWith(message);
     });
-  
-  function populateProviderList(providers, hierarchy) {
-    const container = document.getElementById('metadata_provider_list');
-    const hiddenInput = document.getElementById('metadata_provider_hierarchy_hidden');
-    
-    // Clear any existing content
-    container.innerHTML = '';
-    
-    // Create a map of providers by ID for easy lookup
-    const providerMap = {};
-    providers.forEach(p => {
-      providerMap[p.id] = p;
-    });
-    
-    // First add providers in the current hierarchy order (this is the saved user preference)
-    hierarchy.forEach(providerId => {
-      if (providerMap[providerId]) {
-        addProviderItem(container, providerMap[providerId], true);
-        delete providerMap[providerId]; // Remove so we don't add twice
-      }
-    });
-    
-    // Then add any remaining providers that weren't in the hierarchy (new providers)
-    // These will be added in the order they come from the API (alphabetical)
-    Object.values(providerMap).forEach(provider => {
-      addProviderItem(container, provider);
-    });
-    
-    updateHiddenInput();
-  }
-  
-  function addProviderItem(container, provider, inOrder = false) {
+
+  function addProviderItem(provider) {
+    const ordered = providerHierarchy.includes(provider.id);
+    const saved = has(globalEnabledMap, provider.id) ? !!globalEnabledMap[provider.id] : undefined;
+    // New books use a provider that needs opting in only when the order names it.
+    const on = (saved ?? provider.default_ingest_enabled !== false)
+      && (ordered || !provider.requires_ingest_opt_in);
+
     const item = document.createElement('div');
     item.className = 'metadata-provider-item';
-    item.draggable = false; // Disable native drag
+    item.setAttribute('role', 'listitem');
     item.dataset.providerId = provider.id;
-    
-    item.innerHTML = `
-      <span class="metadata-provider-drag-handle">⋮⋮</span>
-    `;
-    const label = document.createElement(provider.requires_ingest_opt_in ? 'label' : 'span');
-    label.className = 'metadata-provider-name';
-    if (provider.requires_ingest_opt_in) {
-      const include = document.createElement('input');
-      include.type = 'checkbox';
-      include.checked = inOrder;
-      label.append(include, ' ');
-    }
-    label.append(provider.name);
-    item.appendChild(label);
-    
-    container.appendChild(item);
-  }
+    item.dataset.providerName = provider.name;
+    item.classList.toggle('metadata-provider-off', !on);
+    // Until someone decides about a provider that is off by default, saving the
+    // page must neither switch it on nor take it out of manual searches.
+    if (saved !== undefined) item.dataset.saved = saved;
+    if (ordered || !provider.requires_ingest_opt_in) item.dataset.ordered = '';
 
-  function populateEnabledToggles(providers, enabledMap) {
-    const container = document.getElementById('metadata_provider_enabled_list');
-    const hidden = document.getElementById('metadata_providers_enabled_hidden');
-    container.innerHTML = '';
-    providers.forEach(p => {
-      const wrapper = document.createElement('div');
-      wrapper.classList.add('provider_enable_item');
+    const handle = document.createElement('button');
+    handle.type = 'button';
+    handle.className = 'metadata-provider-drag-handle';
+    handle.textContent = '⋮⋮';
+    handle.setAttribute('aria-label', {{ _('Move %(name)s', name='{name}')|tojson }}.replace('{name}', () => provider.name));
 
-      const id = `global-provider-${p.id}`;
-      // Use backend defaults so saving settings cannot silently opt into a
-      // newly installed service. An explicit administrator choice wins.
-      const checked = (enabledMap.hasOwnProperty(p.id) ? !!enabledMap[p.id] : p.default_ingest_enabled !== false);
-      wrapper.innerHTML = `
-        <input type="checkbox" id="${id}" data-provider-id="${p.id}" ${checked ? 'checked' : ''}>
-        <label for="${id}" style="margin-left: 8px;">${p.name}</label>
-      `;
-      container.appendChild(wrapper);
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = on;
+    checkbox.addEventListener('change', () => {
+      item.dataset.saved = checkbox.checked;
+      item.dataset.ordered = '';
+      item.classList.toggle('metadata-provider-off', !checkbox.checked);
+      storeProviders();
     });
-
-    function updateHidden() {
-      const toggles = container.querySelectorAll('input[type="checkbox"][data-provider-id]');
-      const map = {};
-      toggles.forEach(t => {
-        map[t.dataset.providerId] = !!t.checked;
-      });
-      hidden.value = JSON.stringify(map);
-    }
-
-    container.addEventListener('change', updateHidden);
-    updateHidden();
-
-    // Ensure the hidden input is up to date on submit
-    const form = document.querySelector('form[action$="/cwa-settings"]');
-    if (form) {
-      form.addEventListener('submit', updateHidden);
-    }
+    label.append(checkbox, provider.name);
+    item.append(handle, label);
+    providerList.append(item);
   }
-  
-  function setupDragAndDrop() {
-    const container = document.getElementById('metadata_provider_list');
-    let draggedElement = null;
-    let isDragging = false;
-    let startY = 0;
-    let startX = 0;
-    
-    container.addEventListener('change', updateHiddenInput);
-    container.addEventListener('mousedown', function(e) {
-      if (e.target.closest('label')) return;
-      const item = e.target.closest('.metadata-provider-item');
-      if (!item) return;
-      
-      draggedElement = item;
-      isDragging = true;
-      startY = e.clientY;
-      startX = e.clientX;
-      
+
+  function storeProviders() {
+    const items = [...providerList.querySelectorAll('.metadata-provider-item')];
+    hierarchyInput.value = JSON.stringify(
+      items.filter(item => 'ordered' in item.dataset).map(item => item.dataset.providerId));
+    enabledInput.value = JSON.stringify(Object.fromEntries(
+      items.filter(item => 'saved' in item.dataset)
+        .map(item => [item.dataset.providerId, item.dataset.saved === 'true'])));
+  }
+
+  function setupProviderMoves() {
+    let dragged = null;
+
+    providerList.addEventListener('pointerdown', event => {
+      const item = event.target.closest('.metadata-provider-item');
+      const handle = event.target.closest('.metadata-provider-drag-handle');
+      // By touch only the handle moves a provider, the rest scrolls the page.
+      if (!item || event.button !== 0 || event.target.closest('label')
+        || (event.pointerType !== 'mouse' && !handle)) return;
+      dragged = item;
       item.classList.add('dragging');
-      document.body.style.userSelect = 'none';
-      
-      e.preventDefault();
+      providerList.setPointerCapture(event.pointerId);
     });
-    
-    document.addEventListener('mousemove', function(e) {
-      if (!isDragging || !draggedElement) return;
-      
-      const container = document.getElementById('metadata_provider_list');
-      const afterElement = getMouseAfterElement(container, e.clientY);
-      
-      if (afterElement == null) {
-        container.appendChild(draggedElement);
-      } else {
-        container.insertBefore(draggedElement, afterElement);
-      }
+    providerList.addEventListener('pointermove', event => {
+      if (!dragged) return;
+      const next = [...providerList.querySelectorAll('.metadata-provider-item:not(.dragging)')].find(item => {
+        const box = item.getBoundingClientRect();
+        return event.clientY < box.top + box.height / 2;
+      }) || null;
+      if (next !== dragged.nextElementSibling) providerList.insertBefore(dragged, next);
     });
-    
-    document.addEventListener('mouseup', function(e) {
-      if (!isDragging) return;
-      
-      isDragging = false;
-      if (draggedElement) {
-        draggedElement.classList.remove('dragging');
-        draggedElement = null;
-      }
-      document.body.style.userSelect = '';
-      updateHiddenInput();
+    const drop = () => {
+      if (!dragged) return;
+      dragged.classList.remove('dragging');
+      dragged = null;
+      storeProviders();
+    };
+    providerList.addEventListener('pointerup', drop);
+    providerList.addEventListener('pointercancel', drop);
+
+    providerList.addEventListener('keydown', event => {
+      const handle = event.target.closest('.metadata-provider-drag-handle');
+      if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const item = handle.closest('.metadata-provider-item');
+      const other = event.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+      if (!other) return;
+      if (event.key === 'ArrowUp') other.before(item); else other.after(item);
+      handle.focus();
+      storeProviders();
+      const place = [...providerList.children].indexOf(item) + 1;
+      document.getElementById('metadata_provider_moved').textContent =
+        `${item.dataset.providerName}: ${place} / ${providerList.children.length}`;
     });
   }
-  
-  function getMouseAfterElement(container, y) {
-    const draggableElements = [...container.querySelectorAll('.metadata-provider-item:not(.dragging)')];
-    
-    return draggableElements.reduce((closest, child) => {
-      const box = child.getBoundingClientRect();
-      const offset = y - box.top - box.height / 2;
-      
-      if (offset < 0 && offset > closest.offset) {
-        return { offset: offset, element: child };
-      } else {
-        return closest;
-      }
-    }, { offset: Number.NEGATIVE_INFINITY }).element;
-  }
-  
-  function updateHiddenInput() {
-    const container = document.getElementById('metadata_provider_list');
-    const hiddenInput = document.getElementById('metadata_provider_hierarchy_hidden');
-    const items = container.querySelectorAll('.metadata-provider-item');
-    
-    const hierarchy = Array.from(items)
-      .filter(item => item.querySelector('input[type="checkbox"]')?.checked !== false)
-      .map(item => item.dataset.providerId);
-    hiddenInput.value = JSON.stringify(hierarchy);
-  }
-  
-  // Initialize the hidden input value
-  updateHiddenInput();
-  
+
   // Format Priority Ranking System
   function initializeFormatPriorityList() {
     const hiddenInput = document.getElementById('duplicate_format_priority');

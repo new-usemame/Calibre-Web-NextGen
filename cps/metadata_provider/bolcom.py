@@ -27,7 +27,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from cps import constants, logger
-from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo
+from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo, parse_page_count
 
 log = logger.create()
 
@@ -117,6 +117,7 @@ class BolCom(Metadata):
         record.description = description if isinstance(description, str) else ""
         record.publisher = cls._name(data.get("publisher") or data.get("brand"))
         record.publishedDate = cls._date(data.get("datePublished"))
+        record.page_count = parse_page_count(data.get("numberOfPages"))
         isbn = data.get("isbn") or data.get("gtin13")
         record.identifiers = {"bol": product_id}
         if isinstance(isbn, str) and isbn.strip():

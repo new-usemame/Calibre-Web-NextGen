@@ -22,7 +22,7 @@ import requests
 
 from cps import constants
 from cps.isoLanguages import get_language_name
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused, parse_page_count
 
 
 class OpenLibrary(Metadata):
@@ -126,6 +126,8 @@ class OpenLibrary(Metadata):
         record.publisher = self._first_or_none(doc.get("publisher"))
         year = doc.get("first_publish_year")
         record.publishedDate = str(year) if year else ""
+        # The work's typical length: a search doesn't say it per edition.
+        record.page_count = parse_page_count(doc.get("number_of_pages_median"))
         record.languages = self._parse_languages(doc, locale=locale)
         record.tags = self._truncate_subjects(doc.get("subject"))
         record.identifiers = self._parse_identifiers(doc)

@@ -20,7 +20,7 @@ from flask_babel import get_locale
 from sqlalchemy.exc import InvalidRequestError, OperationalError
 from sqlalchemy.orm.attributes import flag_modified
 
-from cps.services import book_lookup, parallel
+from cps.services import book_lookup, page_counts, parallel
 from cps.services import value_map
 from cps.services.isbn import normalize as normalize_isbn
 from cps.services.Metadata import Metadata, ProviderRefused
@@ -285,10 +285,9 @@ def metadata_provider():
                 # per-user/ingest opt-in, not hidden from the SPA toggle list.
                 "globally_enabled": bool(global_enabled.get(c.__id__, True)),
                 "requires_ingest_opt_in": c.__id__ in ORDER_OPT_IN_METADATA_PROVIDERS,
-                # The settings page lists new providers in its reorder control.
-                # Saving that page must not opt into a new service implicitly.
-                "default_ingest_enabled": (c.__id__ not in ORDER_OPT_IN_METADATA_PROVIDERS or
-                                           c.__id__ in hierarchy),
+                # What new books use while nobody has decided. The settings page
+                # shows this, so saving it can't opt into a service unnoticed.
+                "default_ingest_enabled": metadata_provider_enabled(c.__id__, {}, hierarchy),
             }
         )
     return make_response(jsonify(provider))
@@ -622,6 +621,10 @@ def metadata_search():
         log.warning("cover boost pass failed: %s", exc)
 
     _mark_library_tags(results)
+    if not page_counts.editor_key(calibre_db):
+        # Nowhere to save one, so the editors don't offer it (#2605).
+        for result in results:
+            result.pop("page_count", None)
     answer = {"results": results, "providers": provider_status}
     trace = search_trace.current()
     if trace and _is_admin_user():

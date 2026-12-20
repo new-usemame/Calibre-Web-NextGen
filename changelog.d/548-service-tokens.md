@@ -1,0 +1,3 @@
+### Added
+
+- **Let an invitation service such as Wizarr create and manage reader accounts.** Admins make a service token under Admin → Service tokens in the new UI. A token can list, create, update, delete and reset passwords of reader accounts and nothing else: the Guest account and anyone who can administer the server or upload, edit or delete books are out of its reach, it can't grant those rights, and it can be revoked at any time. Every request made with a token is logged. Admins can now also set another user's password from the new UI's API, as the classic admin page already allowed. See `docs/service-tokens.md`. Requested by @mstewart14. (#548)

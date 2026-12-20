@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine, Settings } from 'lucide-react';
+import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine, Settings, Highlighter } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import {
@@ -376,7 +376,14 @@ export function Account() {
               disabled={updateNamedPreferences.isPending}
               onChange={event => updateNamedPreferences.mutate({ show_library_rating: event.currentTarget.checked })} />
             <span className={styles.scopeText}><strong>{t('Show library rating')}</strong>
-              <small>{t('Show the labelled Calibre score alongside your own rating.')}</small></span>
+              <small>{t('Show the score stored in Calibre.')}</small></span>
+          </label>
+          <label className={styles.scopeOption}>
+            <input type="checkbox" checked={me?.preferences?.show_personal_rating_and_review !== false}
+              disabled={updateNamedPreferences.isPending}
+              onChange={event => updateNamedPreferences.mutate({ show_personal_rating_and_review: event.currentTarget.checked })} />
+            <span className={styles.scopeText}><strong>{t('Show my rating and review on book pages')}</strong>
+              <small>{t('Hiding these sections keeps your saved ratings, reviews and sharing settings intact.')}</small></span>
           </label>
           <label className={styles.scopeOption}>
             <input type="checkbox" checked={me?.preferences?.share_book_ratings === true}
@@ -734,6 +741,21 @@ export function Account() {
       )}
 
       {account.hardcover && <HardcoverKeyCard state={account.hardcover} />}
+
+      <section className={styles.card} aria-labelledby="highlights-export-title">
+        <h2 id="highlights-export-title" className={styles.cardTitle}>
+          <Highlighter size={16} aria-hidden="true" focusable={false} /> {t('Highlights and notes')}
+        </h2>
+        <p className={styles.hint}>
+          {t('Download your highlights and notes from all your books in one file.')}
+        </p>
+        <div className={styles.deviceActions}>
+          <a href={apiUrl('/api/v1/annotations?format=markdown&download=1')} download className={styles.pairLink}>{t('Download Markdown')}</a>
+          <a href={apiUrl('/api/v1/annotations?download=1')} download className={styles.pairLink}>{t('Download JSON')}</a>
+          <a href="https://github.com/new-usemame/Calibre-Web-NextGen/blob/main/docs/highlights-export.md"
+            target="_blank" rel="noreferrer" className={styles.pairLink}>{t('Fetch them from a script')}</a>
+        </div>
+      </section>
 
       {/* App passwords (for OPDS readers / KOReader sync over HTTP Basic) */}
       <section className={styles.card}>

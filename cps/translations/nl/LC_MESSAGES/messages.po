@@ -331,6 +331,10 @@ msgid "Invalid Read Column"
 msgstr "Ongeldige gelezen kolom"
 
 #: cps/admin.py
+msgid "Invalid page count column"
+msgstr "Ongeldige kolom voor aantal pagina's"
+
+#: cps/admin.py
 msgid "Invalid Restricted Column"
 msgstr "Ongeldige beperkte kolom"
 
@@ -2273,6 +2277,14 @@ msgid "Login failed: your account is not allowed to access this application."
 msgstr ""
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2291,14 +2303,6 @@ msgstr "je bent ingelogd als: '%(nickname)s'"
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "Koppeling gemaakt met %(oauth)s"
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."
@@ -3048,6 +3052,22 @@ msgstr "Zoeklogboek"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
 msgstr "Labels voor geüploade boeken"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr "Opgehaald aantal pagina's opslaan in"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+"Bij het ophalen van metadata wordt deze kolom dan ingevuld. Alleen eigen "
+"kolommen voor hele getallen staan in de lijst."
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
+msgstr "Aantal pagina's"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
@@ -7675,6 +7695,11 @@ msgstr "{format} downloaden"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Download {title}"
+msgstr "{title} downloaden"
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid ""
 "Downloaded {file}. It holds a password for this account: delete the zip once "
 "the plugin is on the e-reader."
@@ -8438,6 +8463,22 @@ msgstr "Markeringen"
 #: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "Markeringen en notities"
+
+#: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr "Download de markeringen en notities uit al je boeken in één bestand."
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr "Markdown downloaden"
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr "JSON downloaden"
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr "Ophalen met een script"
 
 #: cps/spa_strings.py
 msgid "History"
@@ -11240,10 +11281,6 @@ msgstr ""
 "update synchroniseert je e-reader de globale bibliotheek."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr "De herkenbare Calibre-beoordeling naast je eigen beoordeling tonen."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr "Hele afbeelding tonen"
 
@@ -13440,6 +13477,22 @@ msgid "Could not update reading status."
 msgstr "De leesstatus kon niet worden bijgewerkt."
 
 #: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr "De in Calibre opgeslagen beoordeling tonen."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr "Mijn beoordeling en recensie op boekpagina’s tonen"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+"Als je deze onderdelen verbergt, blijven je opgeslagen beoordelingen, "
+"recensies en instellingen voor delen ongewijzigd."
+
+#: cps/spa_strings.py
 msgid "Your rating (stars)"
 msgstr "Je beoordeling (sterren)"
 
@@ -14031,6 +14084,102 @@ msgid ""
 msgstr ""
 "Met je eigen API-sleutel gaat je leesvoortgang naar je Hardcover-account en "
 "kun je daar boeken opzoeken."
+
+#: cps/spa_strings.py
+msgid "Service tokens"
+msgstr "Servicetokens"
+
+#: cps/spa_strings.py
+msgid ""
+"Let an invitation service such as Wizarr create and manage reader accounts "
+"for you. A token can only list, create, update, delete and reset passwords "
+"of reader accounts. It can’t see or change the Guest account or anyone who "
+"can administer the server or upload, edit or delete books, can’t grant those "
+"rights, and can’t use any other part of the app."
+msgstr ""
+"Laat een uitnodigingsdienst zoals Wizarr lezersaccounts voor je aanmaken en "
+"beheren. Een token kan alleen lezersaccounts weergeven, aanmaken, wijzigen "
+"en verwijderen en hun wachtwoorden opnieuw instellen. Het kan het "
+"gastaccount en accounts die de server mogen beheren of boeken mogen "
+"uploaden, bewerken of verwijderen niet zien of wijzigen, kan die rechten "
+"niet toekennen en kan geen enkel ander deel van de app gebruiken."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New token for “{label}”. Copy it now: it won’t be shown again."
+msgstr ""
+"Nieuw token voor ‘{label}’. Kopieer het nu: het wordt niet opnieuw getoond."
+
+#: cps/spa_strings.py
+msgid "Token created. Copy it now: it won’t be shown again."
+msgstr "Token aangemaakt. Kopieer het nu: het wordt niet opnieuw getoond."
+
+#: cps/spa_strings.py
+msgid "The service sends it as: Authorization: Bearer <token>"
+msgstr "De dienst verstuurt het als: Authorization: Bearer <token>"
+
+#: cps/spa_strings.py
+msgid "Token label"
+msgstr "Naam van het token"
+
+#: cps/spa_strings.py
+msgid "e.g. Wizarr"
+msgstr "bijv. Wizarr"
+
+#: cps/spa_strings.py
+msgid "Create token"
+msgstr "Token aanmaken"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Created {when}"
+msgstr "Aangemaakt op {when}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last used {when}"
+msgstr "Laatst gebruikt: {when}"
+
+#: cps/spa_strings.py
+msgid "Never used"
+msgstr "Nooit gebruikt"
+
+#: cps/spa_strings.py
+msgid "No service tokens yet."
+msgstr "Nog geen servicetokens."
+
+#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
+msgid "Revoke"
+msgstr "Intrekken"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Revoke the token “{label}”? The service using it loses access immediately, "
+"and the token can’t be recovered."
+msgstr ""
+"Het token ‘{label}’ intrekken? De dienst die het gebruikt verliest direct de "
+"toegang en het token kan niet worden hersteld."
+
+#: cps/spa_strings.py
+msgid "Token revoked."
+msgstr "Token ingetrokken."
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the token and copy it manually."
+msgstr "Kopiëren is mislukt. Selecteer het token en kopieer het handmatig."
+
+#: cps/spa_strings.py
+msgid "Could not create the token."
+msgstr "Het token kon niet worden aangemaakt."
+
+#: cps/spa_strings.py
+msgid "Could not load service tokens."
+msgstr "De servicetokens konden niet worden geladen."
+
+#: cps/spa_strings.py
+msgid "Could not revoke the token."
+msgstr "Het token kon niet worden ingetrokken."
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -16310,10 +16459,6 @@ msgstr "Google Drive Calibre-map"
 msgid "Metadata Watch Channel ID"
 msgstr "Metagegevens Watch Channel ID"
 
-#: cps/templates/config_db.html cps/templates/user_edit.html
-msgid "Revoke"
-msgstr "Intrekken"
-
 #: cps/templates/config_db.html
 #, fuzzy
 msgid "Last Resort: Restore Calibre Database (experimental)"
@@ -18453,27 +18598,35 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Bereik: 5-60 minuten (standaard: 5)"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr ""
+msgid "Metadata Providers"
+msgstr "Metadatabronnen"
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
+"Nieuwe boeken worden bij deze bronnen opgezocht, van boven naar beneden. "
+"Sleep een bron om die te verplaatsen. Vink een bron uit om die niet meer te "
+"gebruiken, ook niet als je zelf metadata voor een boek ophaalt. De bron "
+"houdt zijn plek in de lijst."
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
-msgstr ""
+msgid "Most Preferred"
+msgstr "Meeste voorkeur"
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr ""
+msgid "Least Preferred"
+msgstr "Minste voorkeur"
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
 msgstr ""
+"Ga met het toetsenbord naar de greep van een bron en druk op pijltje omhoog "
+"of omlaag."
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -19104,6 +19257,19 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr ""
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+"De metadatabronnen konden niet worden geladen. Als je deze pagina opslaat, "
+"blijven hun huidige instellingen behouden."
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr "%(name)s verplaatsen"
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format

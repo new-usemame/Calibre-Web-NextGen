@@ -320,6 +320,10 @@ msgid "Invalid Read Column"
 msgstr "Columna de lectura no vàlida"
 
 #: cps/admin.py
+msgid "Invalid page count column"
+msgstr ""
+
+#: cps/admin.py
 msgid "Invalid Restricted Column"
 msgstr "Columna restringida no vàlida"
 
@@ -2335,6 +2339,17 @@ msgstr ""
 "aplicació."
 
 #: cps/oauth_bb.py
+#, python-format
+msgid ""
+"Login failed: No user account is linked to your %(provider)s account. Please "
+"contact your administrator to create an account or link your existing "
+"account."
+msgstr ""
+"No s'ha pogut iniciar la sessió: no hi ha cap compte d'usuari vinculat al "
+"vostre compte %(provider)s. Contacteu amb l'administrador perquè creï un "
+"compte o vinculi el que ja teniu."
+
+#: cps/oauth_bb.py
 msgid ""
 "OAuth error: Provider returned invalid user information. Please try again."
 msgstr ""
@@ -2355,17 +2370,6 @@ msgstr "Heu iniciat la sessió com a %(nickname)s."
 #, python-format
 msgid "Link to %(oauth)s Succeeded"
 msgstr "El compte s'ha vinculat a %(oauth)s."
-
-#: cps/oauth_bb.py
-#, python-format
-msgid ""
-"Login failed: No user account is linked to your %(provider)s account. Please "
-"contact your administrator to create an account or link your existing "
-"account."
-msgstr ""
-"No s'ha pogut iniciar la sessió: no hi ha cap compte d'usuari vinculat al "
-"vostre compte %(provider)s. Contacteu amb l'administrador perquè creï un "
-"compte o vinculi el que ja teniu."
 
 #: cps/oauth_bb.py
 msgid "OAuth authentication failed. Please try again or contact administrator."
@@ -3114,6 +3118,20 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Page count"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -7695,6 +7713,11 @@ msgstr "Descarrega {format}"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Download {title}"
+msgstr "Descarrega {title}"
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid ""
 "Downloaded {file}. It holds a password for this account: delete the zip once "
 "the plugin is on the e-reader."
@@ -8448,6 +8471,22 @@ msgstr "Fragments destacats"
 #: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "Fragments destacats i notes"
+
+#: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "History"
@@ -11240,12 +11279,6 @@ msgstr ""
 "pròxima sincronització, el lector electrònic rebrà la biblioteca global."
 
 #: cps/spa_strings.py
-msgid "Show the labelled Calibre score alongside your own rating."
-msgstr ""
-"Mostra la puntuació de Calibre identificada com a tal al costat de la vostra "
-"valoració."
-
-#: cps/spa_strings.py
 msgid "Show the whole image"
 msgstr ""
 
@@ -13425,6 +13458,20 @@ msgid "Could not update reading status."
 msgstr "No s'ha pogut actualitzar l'estat de lectura."
 
 #: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Your rating (stars)"
 msgstr "La vostra valoració (estrelles)"
 
@@ -13969,6 +14016,93 @@ msgstr ""
 msgid ""
 "With your own API key, your reading progress goes to your Hardcover account, "
 "and you can look up books there."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Service tokens"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Let an invitation service such as Wizarr create and manage reader accounts "
+"for you. A token can only list, create, update, delete and reset passwords "
+"of reader accounts. It can’t see or change the Guest account or anyone who "
+"can administer the server or upload, edit or delete books, can’t grant those "
+"rights, and can’t use any other part of the app."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New token for “{label}”. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token created. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The service sends it as: Authorization: Bearer <token>"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token label"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "e.g. Wizarr"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Create token"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Created {when}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last used {when}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Never used"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No service tokens yet."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
+msgid "Revoke"
+msgstr "Revoca"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Revoke the token “{label}”? The service using it loses access immediately, "
+"and the token can’t be recovered."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token revoked."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the token and copy it manually."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not create the token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load service tokens."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not revoke the token."
 msgstr ""
 
 #: cps/tag_hierarchy.py
@@ -16203,10 +16337,6 @@ msgstr "Carpeta de Calibre a Google Drive"
 #: cps/templates/config_db.html
 msgid "Metadata Watch Channel ID"
 msgstr "Identificador del canal de supervisió de metadades"
-
-#: cps/templates/config_db.html cps/templates/user_edit.html
-msgid "Revoke"
-msgstr "Revoca"
 
 #: cps/templates/config_db.html
 msgid "Last Resort: Restore Calibre Database (experimental)"
@@ -18526,32 +18656,29 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Interval: 1-60 minuts (per defecte: 5)"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr "Ordre dels proveïdors per a l'obtenció automàtica de metadades"
+msgid "Metadata Providers"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
-"Configureu l'ordre en què se cerquen els proveïdors quan s'obtenen "
-"automàticament les metadades dels llibres nous. Arrossegueu-los per canviar-"
-"ne l'ordre. Només es faran servir els proveïdors activats."
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
+msgid "Most Preferred"
 msgstr ""
-"Els proveïdors es consulten de dalt a baix. Arrossegueu-los per canviar-ne "
-"l'ordre."
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr "Proveïdors de metadades activats"
+msgid "Least Preferred"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
-msgstr "Els proveïdors no marcats estan desactivats globalment."
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "Hardcover Auto-Fetch Settings"
@@ -19285,6 +19412,17 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr "Restableix tots els paràmetres de CWA"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr ""
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -22199,6 +22337,34 @@ msgstr "Mostra els prestatges seleccionats a OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra la secció de llibres llegits i no llegits"
+
+#~ msgid "Auto Metadata Fetch Provider Hierarchy"
+#~ msgstr "Ordre dels proveïdors per a l'obtenció automàtica de metadades"
+
+#~ msgid ""
+#~ "Configure the order in which metadata providers are searched when "
+#~ "automatically fetching metadata for new books. Drag and drop to reorder "
+#~ "providers. Only enabled providers will be used."
+#~ msgstr ""
+#~ "Configureu l'ordre en què se cerquen els proveïdors quan s'obtenen "
+#~ "automàticament les metadades dels llibres nous. Arrossegueu-los per "
+#~ "canviar-ne l'ordre. Només es faran servir els proveïdors activats."
+
+#~ msgid "Providers are tried in order from top to bottom. Drag to reorder."
+#~ msgstr ""
+#~ "Els proveïdors es consulten de dalt a baix. Arrossegueu-los per canviar-"
+#~ "ne l'ordre."
+
+#~ msgid "Enabled Metadata Providers"
+#~ msgstr "Proveïdors de metadades activats"
+
+#~ msgid "Unchecked providers are disabled globally."
+#~ msgstr "Els proveïdors no marcats estan desactivats globalment."
+
+#~ msgid "Show the labelled Calibre score alongside your own rating."
+#~ msgstr ""
+#~ "Mostra la puntuació de Calibre identificada com a tal al costat de la "
+#~ "vostra valoració."
 
 #~ msgid "Add book to this library"
 #~ msgstr "Afegeix un llibre a aquesta biblioteca"

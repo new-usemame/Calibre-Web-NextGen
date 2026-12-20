@@ -587,6 +587,11 @@ def _acknowledge_pending_page(
             live_fingerprints,
             live_change_bases,
             payload_schema_version,
+            new_after_cursor_book_ids={
+                int(book_id) for book_id, values in live_rows.items()
+                if values.get("new_after_cursor")
+            },
+            pending_page_created_at=page.created_at,
         )
         kobo_sync_status.add_synced_books_batch(
             confirmation.get("synced_books", []),
@@ -2115,8 +2120,19 @@ def HandleSyncRequest():
         kobo_first_offer.prepare_places(current_user.id, requesting_device_id)
     acknowledged_pending_page = False
     acknowledged_rehydrate_book_ids = []
+    # A first sync can span several sessions, each with the cursor the last one
+    # advanced. Books on its later pages look "created after the cursor" yet
+    # may already be on the Kobo, so the chain stays marked until a response
+    # exhausts the candidates (#3035).
+    inherited_reset_chain = False
     if (pending_page is not None
             and raw_sync_token == pending_page.outgoing_token):
+        try:
+            inherited_reset_chain = bool(json.loads(
+                pending_page.confirmation_json or "{}",
+            ).get("reset_chain_open"))
+        except (TypeError, ValueError, AttributeError):
+            inherited_reset_chain = True  # unreadable: assume it was open
         # TTL is a garbage-collection bound, not a validity window for direct
         # token evidence. A Kobo may accept its final page and then stay idle
         # beyond the TTL, so promote that returned-token acknowledgment before
@@ -2275,6 +2291,14 @@ def HandleSyncRequest():
         sync_token.books_last_modified
     )  # needed for sync selected shelfs only
     new_books_last_created = sync_token.books_last_created  # needed to distinguish between new and changed entitlement
+    # The newest book this Kobo knew of when it made this request. A book created
+    # after it, from a Kobo whose cursor was not reset, cannot have reached the
+    # Kobo before (#3035).
+    request_books_last_created = sync_token.book_creation_cursor
+    sync_chain_from_reset = (
+        inherited_reset_chain or request_books_last_created is None
+    )
+    new_after_cursor_book_ids = set()
     new_reading_state_last_modified = sync_token.reading_state_last_modified
 
     # Preserve the incoming archive field as the outgoing floor so an empty
@@ -2988,6 +3012,16 @@ def HandleSyncRequest():
                         )
                 if book.Books.id not in prior_entitlement_fingerprints:
                     sync_results.append({"NewEntitlement": entitlement})
+                    # The book's own creation time: ``ts_created`` also moves
+                    # when an old book is put on a shelf, and the Kobo may
+                    # have held that one before.
+                    book_created = book.Books.timestamp
+                    if (requesting_device_id and book_created is not None
+                            and request_books_last_created is not None
+                            and not sync_chain_from_reset
+                            and book_created.replace(tzinfo=None)
+                            > request_books_last_created):
+                        new_after_cursor_book_ids.add(book.Books.id)
                 elif metadata_only:
                     metadata = entitlement["BookMetadata"]
                     metadata["ContributorRoles"] = [
@@ -3702,10 +3736,14 @@ def HandleSyncRequest():
                     "change_basis": entitlement_change_basis_updates.get(
                         book_id,
                     ),
+                    "new_after_cursor": book_id in new_after_cursor_book_ids,
                 }
                 for book_id, fingerprint
                 in entitlement_fingerprint_updates.items()
             },
+            "reset_chain_open": bool(
+                sync_chain_from_reset and not book_selection_exhausted
+            ),
             "synced_books": delivered_book_identities,
             "rehydrate_book_ids": sorted(rehydrate_book_ids),
             "deleted_entitlements": {

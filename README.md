@@ -52,15 +52,15 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 26 open, 2,060 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 25 open, 2,151 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 300 happy, 83 not fixed, 545 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 311 happy, 86 not fixed, 588 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On December 9, 2026, 26 pull requests were open and 2,060 closed, 1,883 of them merged. Of 928 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 78% of the time.
+On December 19, 2026, 25 pull requests were open and 2,151 closed, 1,972 of them merged. Of 985 fixes delivered to a person, 32% heard back happy, 9% not fixed and 60% got no reply. When someone did answer, the answer was happy 78% of the time. 2 replies wait to be judged and are left out.
 
 A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
@@ -68,14 +68,14 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 
 | Month | PRs opened | PRs closed | Open, daily average | Happy | Not fixed | No reply |
 |---|---:|---:|---:|---:|---:|---:|
-| May 2026 | 270 | 266 | 2 | 38 | 16 | 169 |
+| May 2026 | 270 | 266 | 2 | 38 | 16 | 168 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
 | Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
 | Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
-| Oct 2026 | 277 | 239 | 34 | 38 | 5 | 66 |
-| Nov 2026 | 175 | 201 | 43 | 25 | 5 | 103 |
-| Dec 2026 | 36 | 33 | 27 | 3 | 0 | 21 |
+| Oct 2026 | 277 | 239 | 34 | 43 | 7 | 58 |
+| Nov 2026 | 175 | 201 | 43 | 25 | 5 | 104 |
+| Dec 2026 | 125 | 124 | 27 | 9 | 1 | 72 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -135,7 +135,9 @@ CWNG is built on CWA and adds the changes listed in [`CHANGES-vs-upstream.md`](C
 - On a Kindle or any e-reader running KOReader, the plugin opens on your library's covers, downloads a book when you tap it, and syncs position, read status and highlights back. See [Your library on a Kindle](docs/koreader-kindle.md).
 - Kobo sync of the shelves you choose, which appear on the device as collections. See [Choosing which books go to your Kobo](docs/kobo-shelves.md).
 - [Reading status](docs/reading-status.md), [ratings](docs/personal-book-ratings.md) and [private reviews](docs/private-book-reviews.md) kept per account.
+- All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed.
 - Sharper covers for high-DPI e-readers, a [cover designer](docs/cover-designer.md) for books that have none, and [ISBN lookup inside book files](docs/file-isbn.md).
+- [Service tokens](docs/service-tokens.md) so an invitation service such as Wizarr can create and manage reader accounts, but not administrators or anyone who can change your library.
 - [Book sources (Beta)](docs/book-sources.md): request books from OPDS catalogs and Newznab/Torznab indexers and have them imported through the normal ingest. New UI only, off by default.
 - A Docker healthcheck that also fails when the library database, the ingest service or the metadata-change service is down.
 - An update helper in the app that gives the exact update command for your setup.
@@ -810,35 +812,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| French (`fr`) | `████████████████████` 98% | 4568/4638 | 1 |
-| Hungarian (`hu`) | `███████████████████░` 96% | 4439/4638 | 0 |
-| German (`de`) | `███████████████████░` 95% | 4418/4638 | 0 |
-| Slovak (`sk`) | `███████████████████░` 95% | 4419/4638 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `███████████████████░` 95% | 4417/4638 | 1 |
-| Portuguese (`pt`) | `██████████████████░░` 90% | 4190/4638 | 248 |
-| Russian (`ru`) | `██████████████████░░` 88% | 4074/4638 | 0 |
-| ca (`ca`) | `██████████████████░░` 88% | 4074/4638 | 0 |
-| Dutch (`nl`) | `████████████████░░░░` 78% | 3607/4638 | 278 |
-| Swedish (`sv`) | `██████████████░░░░░░` 71% | 3285/4638 | 0 |
-| Italian (`it`) | `█████████████░░░░░░░` 67% | 3096/4638 | 0 |
-| Spanish (`es`) | `█████████████░░░░░░░` 66% | 3080/4638 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 57% | 2661/4638 | 170 |
-| Polish (`pl`) | `███████████░░░░░░░░░` 55% | 2566/4638 | 0 |
-| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 31% | 1456/4638 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 31% | 1420/4638 | 295 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 29% | 1327/4638 | 233 |
-| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1223/4638 | 300 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 21% | 967/4638 | 254 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4638 | 340 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 705/4638 | 341 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4638 | 378 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4638 | 387 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 478/4638 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 463/4638 | 415 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4638 | 336 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 389/4638 | 369 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4638 | 367 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4638 | 328 |
+| French (`fr`) | `████████████████████` 98% | 4599/4669 | 1 |
+| Hungarian (`hu`) | `███████████████████░` 95% | 4434/4669 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `███████████████████░` 94% | 4412/4669 | 1 |
+| German (`de`) | `███████████████████░` 94% | 4413/4669 | 0 |
+| Slovak (`sk`) | `███████████████████░` 94% | 4414/4669 | 0 |
+| Portuguese (`pt`) | `██████████████████░░` 92% | 4285/4669 | 248 |
+| Russian (`ru`) | `█████████████████░░░` 87% | 4069/4669 | 0 |
+| ca (`ca`) | `█████████████████░░░` 87% | 4069/4669 | 0 |
+| Dutch (`nl`) | `████████████████░░░░` 78% | 3643/4669 | 278 |
+| Swedish (`sv`) | `██████████████░░░░░░` 70% | 3280/4669 | 0 |
+| Italian (`it`) | `█████████████░░░░░░░` 66% | 3091/4669 | 0 |
+| Spanish (`es`) | `█████████████░░░░░░░` 66% | 3076/4669 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 57% | 2657/4669 | 170 |
+| Polish (`pl`) | `███████████░░░░░░░░░` 55% | 2561/4669 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 31% | 1456/4669 | 1 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 30% | 1421/4669 | 295 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1322/4669 | 233 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1218/4669 | 300 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 21% | 967/4669 | 254 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4669 | 340 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 705/4669 | 341 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 12% | 537/4669 | 378 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4669 | 387 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 478/4669 | 356 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 463/4669 | 415 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4669 | 336 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 389/4669 | 369 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4669 | 367 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4669 | 328 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
+import { NOT_IN_DISCOVER } from './utils';
 
 const cards = 'a[aria-label^="Open details for"]';
 
@@ -11,7 +12,7 @@ test('cover actions persist favorite/read choices without opening the book', asy
   const first = page.getByTestId('catalog-grid').locator(cards).first();
   await expect(first).toBeVisible();
   const href = (await first.getAttribute('href'))!;
-  const details = page.getByTestId('catalog-grid').locator(`a[href="${href}"]`);
+  const details = page.getByTestId('catalog-grid').locator(`a[href="${href}"]${NOT_IN_DISCOVER}`);
   await expect(details).toBeVisible();
   const id = (await details.getAttribute('href'))!.match(/\/book\/(\d+)/)![1];
   const card = details.locator('..');
@@ -156,7 +157,8 @@ test('hiding card actions removes disclosure and selection retains one toggle', 
   await page.keyboard.press('Escape');
   await expect(grid.getByRole('button', { name: /^Actions for / }).first()).toBeAttached();
   await page.getByTitle('Select multiple', { exact: true }).click();
-  await expect(grid.getByRole('button', { name: /^Actions for / })).toHaveCount(0);
+  // On a phone Discover sits among the rows, and its cards aren't selectable.
+  await expect(grid.locator(NOT_IN_DISCOVER).and(grid.getByRole('button', { name: /^Actions for / }))).toHaveCount(0);
   const toggles = grid.getByRole('button', { name: /^Select / });
   await expect(toggles.first()).toBeVisible();
   const title = (await toggles.first().getAttribute('aria-label'))!.replace(/^Select /, '');
@@ -190,7 +192,7 @@ for (const filter of ['favorites', 'unread', 'default-unread'] as const) {
         await page.getByRole('group', { name: 'Read status filter' }).getByRole('button', { name: 'Unread', exact: true }).click();
       }
     }
-    const details = page.getByTestId('catalog-grid').locator(`a[href="${href}"]`);
+    const details = page.getByTestId('catalog-grid').locator(`a[href="${href}"]${NOT_IN_DISCOVER}`);
     await expect(details).toBeVisible();
     const beforeCount = Number((await page.getByTestId('catalog-count').textContent())!.match(/\d+/)![0]);
     const trigger = details.locator('..').getByRole('button', { name: /^Actions for / });

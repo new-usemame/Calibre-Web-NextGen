@@ -4,6 +4,7 @@ import { test, expect, type SecondaryUserSession } from './my-library-fixtures';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
+import { libraryCard, NOT_IN_DISCOVER } from './utils';
 
 interface MePayload {
   id: number;
@@ -403,7 +404,7 @@ test.describe('My Library', () => {
       // decides where the freshly added book lands in the grid. The link is
       // id-scoped: the seed carries two books with this exact title.
       await adminPage.goto(`/app/?q=${encodeURIComponent(secondaryBook.title)}`);
-      await expect(adminPage.getByTestId('catalog-grid').locator(`a[href$="/book/${secondaryBook.id}"]`)).toBeVisible();
+      await expect(adminPage.getByTestId('catalog-grid').locator(`a[href$="/book/${secondaryBook.id}"]${NOT_IN_DISCOVER}`)).toBeVisible();
 
       await secondaryPage.goto('/app/account');
       await expect(secondaryPage.getByRole('radio', { name: /My Library/ })).toBeChecked();
@@ -426,9 +427,7 @@ test.describe('My Library', () => {
         secondaryPage.getByRole('radio', { name: /My Library/ }).click(),
       ]);
       await secondaryPage.goto('/app');
-      await expect(secondaryPage.getByTestId('catalog-grid').getByRole('link', {
-        name: `Open details for ${adminBook.title}`,
-      })).toHaveCount(0);
+      await expect(libraryCard(secondaryPage, adminBook.title)).toHaveCount(0);
     } finally {
       if (books[0]) await addMembership(secondaryPage, books[0].id).catch(() => undefined);
       if (books[1]) await addMembership(adminPage, books[1].id).catch(() => undefined);
@@ -841,9 +840,7 @@ test.describe('My Library', () => {
     await addButton.click();
     await expect(page.getByText('Added to your library', { exact: true })).toBeAttached();
     await page.goto('/app');
-    await expect(page.getByTestId('catalog-grid').getByRole('link', {
-      name: `Open details for ${book.title}`,
-    })).toBeVisible();
+    await expect(libraryCard(page, book.title)).toBeVisible();
   });
 
   test('classic theme exposes the same library, global, add, and remove surfaces', async ({

@@ -1139,6 +1139,9 @@ export interface AdminConfig {
   config_upload_tags: string;
   /** Absent on older servers. */
   sidebar_links?: SidebarLink[];
+  /** Custom column that fetched page counts are saved in; 0 is none. */
+  config_page_count_column: number;
+  page_count_columns: { id: number; name: string }[];
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
 }

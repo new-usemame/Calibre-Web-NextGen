@@ -1225,7 +1225,7 @@ export function BookDetail() {
               otherwise. */}
           <TagEditor bookId={book.id} tags={book.tags} canEdit={!!me?.role?.edit} />
 
-          {me && !me.role?.anonymous && <>
+          {me && !me.role?.anonymous && me.preferences?.show_personal_rating_and_review !== false && <>
             <PersonalRating key={`rating:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
             <BookReview key={`review:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
           </>}

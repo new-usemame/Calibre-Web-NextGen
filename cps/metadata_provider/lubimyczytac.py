@@ -20,7 +20,7 @@ from markdown2 import Markdown
 
 from cps import logger, search_trace
 from cps.isoLanguages import get_language_name
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, parse_page_count
 
 log = logger.create()
 
@@ -218,6 +218,7 @@ class LubimyCzytacParser:
         match.languages = self._parse_languages(locale=locale)
         match.publisher = self._parse_publisher()
         match.publishedDate = self._parse_from_summary(attribute_name="datePublished")
+        match.page_count = parse_page_count(self._parse_from_summary(attribute_name="numberOfPages"))
         match.rating = self._parse_rating()
         match.series, match.series_index = self._parse_series()
         match.tags = self._parse_tags()

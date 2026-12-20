@@ -56,6 +56,22 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.88',
+    date: '2026-12-20',
+    items: [
+      {
+        title: 'PocketBook sends your place when you switch it off',
+        body: 'Pressing the power button on a PocketBook now sends your reading place, so it is waiting on your other devices. Turn on \u201cTurn on Wi-Fi to send my place\u201d in the CWNG plugin menu, since a PocketBook switches Wi-Fi off while you read, and update the KOReader plugin.',
+        category: 'Sync',
+      },
+      {
+        title: 'Safer book imports',
+        body: 'The bundled Calibre is now 9.21.0, which fixes two ways a specially made EPUB or DOCX file could read files on the server during import or conversion.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.87',
     date: '2026-12-20',
     items: [

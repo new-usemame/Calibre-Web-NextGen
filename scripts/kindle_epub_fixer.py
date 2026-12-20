@@ -8,6 +8,7 @@ import os
 import re
 import zipfile
 from xml.dom import minidom
+from xml.parsers import expat
 import argparse
 from pathlib import Path
 import sys
@@ -24,15 +25,12 @@ import shutil
 from typing import Optional, Tuple
 
 import app_paths
+from library_copy import copy_file as _copy_file
 import service_user
 
 from cwa_db import CWA_DB
+import script_lock
 from library_paths import get_calibre_metadata_db_path
-
-try:
-    from charset_normalizer import from_bytes as _charset_from_bytes
-except Exception:
-    _charset_from_bytes = None
 
 try:
     import chardet
@@ -45,6 +43,59 @@ except Exception:
 # Compile regex pattern once at module level for performance
 LANGUAGE_TAG_PATTERN = re.compile(r'^[a-z]{2,3}(-[a-z]{2,4})?$', re.IGNORECASE)
 
+# These patterns run only on a start tag identified by the XML parser. Consuming
+# whole quoted values prevents a marker mentioned inside another attribute from
+# being mistaken for an attribute of its own. No document is reserialized.
+XML_START_TAG_PATTERN = re.compile(
+    rb'<([^\s/>]+)(?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|\'[^\']*\'))*\s*/?>'
+)
+XML_ATTRIBUTE_PATTERN = re.compile(
+    rb'\s+([^\s=/>]+)\s*=\s*(?:"[^"]*"|\'[^\']*\')'
+)
+
+
+def _remove_amazon_marker_attributes(content: str) -> tuple[str, int]:
+    """Remove actual Amazon marker attributes, retaining all other source bytes.
+
+    Expat handles comments, CDATA, quoted values and namespaces. Parse the whole
+    document before applying edits, so malformed input cannot get a partial
+    repair. External entities are never loaded. UTF-8 byte offsets refer to this
+    temporary buffer, independent of the file's preserved target encoding.
+    """
+    data = content.encode('utf-8')
+    namespace_separator = '\x1f'
+    parser = expat.ParserCreate(encoding='utf-8', namespace_separator=namespace_separator)
+    parser.namespace_prefixes = True
+    parser.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
+    parser.ExternalEntityRefHandler = lambda *args: 1
+    removals = set()
+
+    def start_element(name, attributes):
+        if not any(key.lower() == 'data-amznremoved' for key in attributes):
+            return
+        start = parser.CurrentByteIndex
+        tag = XML_START_TAG_PATTERN.match(data, start)
+        # Entity replacement text has no literal start tag at the reported
+        # source offset. Leave declarations/references alone rather than trying
+        # to rewrite their shared definition.
+        parts = name.split(namespace_separator)
+        qualified_name = parts[2] + ':' + parts[1] if len(parts) == 3 else parts[-1]
+        if tag is None or tag.group(1).decode('utf-8') != qualified_name:
+            return
+        for attribute in XML_ATTRIBUTE_PATTERN.finditer(data, tag.start(), tag.end()):
+            if attribute.group(1).lower() == b'data-amznremoved':
+                removals.add((attribute.start(), attribute.end()))
+
+    parser.StartElementHandler = start_element
+    parser.Parse(data, True)
+    chunks = []
+    previous = 0
+    for start, end in sorted(removals):
+        chunks.append(data[previous:start])
+        previous = end
+    chunks.append(data[previous:])
+    return b''.join(chunks).decode('utf-8'), len(removals)
+
 ### Global Variables
 dirs_json = str(app_paths.dirs_json())
 # `change_logs_dir` / `metadata_temp_dir` used to be declared here and were never read by
@@ -52,7 +103,7 @@ dirs_json = str(app_paths.dirs_json())
 # Flask web stack into a script that convert_library.py imports at module scope, so both
 # the globals and the import are gone rather than relocated (#995).
 # Log file path
-epub_fixer_log_file = str(app_paths.config_dir() / "epub-fixer.log")
+epub_fixer_log_file = str(app_paths.log_path("epub-fixer.log"))
 
 ### LOGGING
 # Define the logger
@@ -108,21 +159,20 @@ def exit_if_cancelled() -> None:
 
 ### LOCK FILES
 # Defining function to delete the lock on script exit
+LOCK_PATH = os.path.join(tempfile.gettempdir(), 'kindle_epub_fixer.lock')
+
+
 def removeLock():
-    try:
-        os.remove(tempfile.gettempdir() + '/kindle_epub_fixer.lock')
-    except FileNotFoundError:
-        ...
+    """Remove the lock, but only while it is still ours (see script_lock.release)."""
+    script_lock.release(LOCK_PATH)
 
 
 def _acquire_lock_or_exit():
     """Single-instance guard. Run only when this module is executed as a
     script — never on import — so pytest-xdist workers (which share /tmp
     across processes) don't take each other out at import time."""
-    try:
-        lock = open(tempfile.gettempdir() + '/kindle_epub_fixer.lock', 'x')
-        lock.close()
-    except FileExistsError:
+    if not script_lock.acquire(LOCK_PATH, ("kindle_epub_fixer",),
+                               on_stale=lambda message: print_and_log(f"[cwa-kindle-epub-fixer] {message}")):
         print_and_log("[cwa-kindle-epub-fixer] CANCELLING... kindle-epub-fixer was initiated but is already running")
         logger.info(f"\nNextGen Kindle EPUB Fixer Service - Run Ended: {datetime.now()}")
         sys.exit(2)
@@ -205,13 +255,22 @@ class EPUBFixer:
         if html_meta:
             return html_meta, 0.95, 'html_meta'
 
-        if _charset_from_bytes is not None:
+        # Nothing declares an encoding. UTF-8 is the XML default, and text that
+        # is valid multi-byte UTF-8 is overwhelmingly unlikely to be anything
+        # else, so settle it here instead of guessing. The statistical
+        # detector below misreads text with few multi-byte characters: chardet
+        # 5.2 reads a file with a single one (one "—" or "©"), at any length,
+        # as Windows-1252 at 0.73, above the acceptance threshold, which turned
+        # "Ghost—Spectres" into "Ghostâ€”Spectres" on ingest. Pure-ASCII data
+        # still goes to the detector, because 7-bit encodings such as
+        # ISO-2022-JP are ASCII bytes that are not UTF-8 text.
+        if not data.isascii():
             try:
-                best = _charset_from_bytes(data).best()
-                if best and best.encoding:
-                    return best.encoding, float(best.confidence or 0.0), 'charset_normalizer'
-            except Exception:
+                data.decode('utf-8')
+            except UnicodeDecodeError:
                 pass
+            else:
+                return 'utf-8', 1.0, 'utf8_strict'
 
         if chardet is not None:
             try:
@@ -309,29 +368,65 @@ class EPUBFixer:
             return None
         return content
 
+    _META_CHARSET = re.compile(
+        r'(<meta\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\scharset\s*=\s*)'
+        r'("[^"]*"|\'[^\']*\'|[^\s/>]+)',
+        re.IGNORECASE,
+    )
+
     def _update_html_charset(self, content: str, target_encoding: str) -> str:
         charset = target_encoding.lower()
         if charset.startswith('utf-16'):
             charset = 'utf-16'
 
-        http_equiv_pattern = re.compile(
-            r'(<meta[^>]+http-equiv=["\']content-type["\'][^>]*content=["\'][^"\']*charset=)([^"\'>\s;]+)([^"\']*["\'][^>]*>)',
-            re.IGNORECASE
-        )
-        if http_equiv_pattern.search(content):
-            return http_equiv_pattern.sub(rf"\1{charset}\3", content, count=1)
+        content, found = self._update_content_type_charset(content, charset)
+        if found:
+            return content
 
-        meta_charset_pattern = re.compile(r'<meta[^>]+charset=["\']?[^"\'>\s]+[^>]*>', re.IGNORECASE)
-        if meta_charset_pattern.search(content):
-            return meta_charset_pattern.sub(f'<meta charset="{charset}">', content, count=1)
+        def replace_charset(match):
+            old_value = match.group(2)
+            quote = old_value[0] if old_value[0] in {'"', "'"} else ''
+            return match.group(1) + quote + charset + quote
+        return self._META_CHARSET.sub(replace_charset, content, count=1)
 
-        head_pattern = re.compile(r'<head[^>]*>', re.IGNORECASE)
-        match = head_pattern.search(content)
-        if match:
-            insert_at = match.end()
-            return content[:insert_at] + f"\n    <meta charset=\"{charset}\">" + content[insert_at:]
+    def _declares_html_charset(self, content: str) -> bool:
+        return bool(self._META_CHARSET.search(content)
+                    or self._update_content_type_charset(content, 'utf-8')[1])
 
-        return f"<meta charset=\"{charset}\">\n" + content
+    @staticmethod
+    def _update_content_type_charset(content: str, charset: str) -> Tuple[str, bool]:
+        """Point Content-Type meta tags at `charset`, whatever order their
+        attributes come in. Also says whether one naming a charset was found."""
+        found = False
+
+        def update_tag(match):
+            nonlocal found
+            tag = match.group(0)
+            if not re.search(r'\shttp-equiv\s*=\s*["\']?\s*content-type\b', tag, re.IGNORECASE):
+                return tag
+            updated, count = re.subn(
+                r'(\scontent\s*=\s*(?:"[^"]*?|\'[^\']*?)\bcharset\s*=\s*)[^"\'>\s;]+',
+                lambda value: value.group(1) + charset, tag, count=1, flags=re.IGNORECASE)
+            found = found or bool(count)
+            return updated
+
+        updated = re.sub(r'<meta\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>', update_tag, content,
+                         flags=re.IGNORECASE)
+        return updated, found
+
+    def _remove_misplaced_charset_meta(self, content: str) -> str:
+        """Take back the charset tag earlier versions of this fixer added where
+        it does not belong (#3018): in front of the whole document, which stops
+        the chapter from parsing, and beside a Content-Type tag that already
+        named the charset. Only the exact text those versions wrote is removed."""
+        content = re.sub(
+            r'\A(?:<meta charset="[\w.-]+"/>\n)+(?=\s*<(?:\?xml\b|!DOCTYPE\b|!--|html\b))', '',
+            content, flags=re.IGNORECASE)
+        added = re.compile(r'(<head[^>]*>)\n    <meta charset="([\w.-]+)"/>', re.IGNORECASE)
+        match = added.search(content)
+        if match and self._update_content_type_charset(content, match.group(2))[1]:
+            content = content[:match.end(1)] + content[match.end():]
+        return content
 
     def _extract_book_info_from_path(self, file_path: str) -> tuple[int | None, str]:
         """Extract book ID and format from file path.
@@ -434,7 +529,7 @@ class EPUBFixer:
                     app_paths.processed_books_dir() / "fixed_originals"
                 )
                 os.makedirs(output_path, exist_ok=True)
-                shutil.copy2(epub_path, output_path)
+                _copy_file(epub_path, os.path.join(output_path, os.path.basename(epub_path)))
             except Exception as e:
                 print_and_log(f"[cwa-kindle-epub-fixer] ERROR - Error occurred when backing up {epub_path} to {output_path}:\n{e}", log=self.manually_triggered)
 
@@ -443,7 +538,11 @@ class EPUBFixer:
         with zipfile.ZipFile(epub_path, 'r') as zip_ref:
             self.entries = zip_ref.namelist()
             for filename in self.entries:
+                # ZIP names stay exact; recognize marker-bearing markup in
+                # either case without widening other existing repair passes.
                 ext = filename.split('.')[-1]
+                if ext.lower() in ('html', 'xhtml', 'htm', 'svg'):
+                    ext = ext.lower()
                 if filename == 'mimetype':
                     self.files[filename] = zip_ref.read(filename)
                     continue
@@ -460,14 +559,24 @@ class EPUBFixer:
 
     def fix_encoding(self):
         """Add UTF-8 encoding declaration if missing and fix malformed XML declarations"""
-        xml_decl_pattern = re.compile(r'^(\s*)<\?xml[^>]*\?>', re.IGNORECASE)
+        xml_decl_pattern = re.compile(r'^(\ufeff?\s*)<\?xml[^>]*\?>', re.IGNORECASE)
         xml_decl_encoding_pattern = re.compile(
-            r'^\s*<\?xml[^>]*encoding=["\']([^"\']+)["\']',
+            r'^\ufeff?\s*<\?xml[^>]*encoding=["\']([^"\']+)["\']',
             re.IGNORECASE
+        )
+        # A comment that imitates a declaration (<!--?xml ...?-->) is debris
+        # from a tool that parsed a real declaration as markup. It is not one,
+        # but kepubify rewrites every such comment into a real declaration,
+        # wherever it sits, and a declaration anywhere but the very start is
+        # not well-formed XML, so every page of the KEPUB renders blank on a
+        # Kobo (#2506). Remove them all. Only the <!--?xml ...?--> shape is
+        # touched; kepubify leaves a comment without the closing ? alone.
+        commented_xml_decl_pattern = re.compile(
+            r'<!--\s*\?xml(?=[\s?])[^>]*?\?\s*-->', re.IGNORECASE
         )
 
         for filename in list(self.files.keys()):
-            ext = filename.split('.')[-1]
+            ext = filename.split('.')[-1].lower()
             content = self._get_text_content(filename)
             if content is None:
                 continue
@@ -477,14 +586,53 @@ class EPUBFixer:
             if declared_encoding.startswith('utf-16'):
                 declared_encoding = 'utf-16'
 
+            if ext == 'css':
+                # Match a tightly spelled leading declaration in the first
+                # 1,024 decoded characters. Existing detection/BOM handling has
+                # already selected the encoding; this is not raw-byte sniffing.
+                # Keep the declaration coherent with that writer encoding.
+                # https://www.w3.org/TR/css-syntax-3/#input-byte-stream
+                declaration = re.match(
+                    r'^(\ufeff?@charset ")([\x00-\x21\x23-\x7f]*)(";)', content[:1024]
+                )
+                if declaration:
+                    updated = (content[:declaration.start(2)] + declared_encoding
+                               + content[declaration.end(2):])
+                    if updated != content:
+                        self.fixed_problems.append(
+                            f"Updated CSS charset in {filename} to {declared_encoding}"
+                        )
+                    self.files[filename] = updated
+                continue
+
+            if ext in ['html', 'htm', 'xhtml', 'xml', 'opf', 'ncx', 'svg']:
+                content, stripped = commented_xml_decl_pattern.subn('', content)
+                if stripped:
+                    self.files[filename] = content
+                    self.fixed_problems.append(
+                        f"Removed commented-out XML declaration in {filename}"
+                    )
+
             if ext in ['html', 'htm']:
+                repaired = self._remove_misplaced_charset_meta(content)
+                if repaired != content:
+                    self.fixed_problems.append(f"Removed a misplaced charset tag in {filename}")
+                    content = repaired
                 updated = self._update_html_charset(content, declared_encoding)
                 if updated != content:
                     self.fixed_problems.append(f"Updated HTML charset in {filename} to {declared_encoding}")
                 self.files[filename] = updated
-                continue
+                content = updated
+                # XHTML can use an HTML suffix. When its XML declaration is
+                # present it must agree with the bytes we emit, too. A chapter
+                # that names its charset nowhere gets one as well, like an
+                # .xhtml chapter: it is valid in EPUB 2 and EPUB 3, where
+                # <meta charset> is valid only in EPUB 3 (#3018).
+                if (self._declares_html_charset(content)
+                        and not xml_decl_pattern.match(content)):
+                    continue
 
-            if ext not in ['xhtml', 'xml', 'opf', 'ncx', 'svg']:
+            if ext not in ['html', 'htm', 'xhtml', 'xml', 'opf', 'ncx', 'svg']:
                 continue
 
             # v4.0.5 onwards: fix XML declaration contributed by DendyA
@@ -813,6 +961,28 @@ class EPUBFixer:
                     if updated != content:
                         self.fixed_problems.append(f"Remove stray image tag(s) in {filename}")
                         self.files[filename] = updated
+
+    def remove_amazon_marker_attributes(self):
+        """Drop Amazon conversion markers without dropping their book content."""
+        for filename in list(self.files):
+            if Path(filename).suffix.lower() not in {'.html', '.xhtml', '.htm', '.svg'}:
+                continue
+            content = self._get_text_content(filename)
+            if content is None or 'data-amznremoved' not in content.lower():
+                continue
+            try:
+                updated, count = _remove_amazon_marker_attributes(content)
+            except expat.ExpatError:
+                print_and_log(
+                    f"[cwa-kindle-epub-fixer] Warning: Cannot safely remove Amazon marker attributes from malformed XML in {filename}",
+                    log=self.manually_triggered,
+                )
+                continue
+            if count:
+                self.files[filename] = updated
+                self.fixed_problems.append(
+                    f"Removed {count} Amazon marker attribute(s) from {filename}"
+                )
 
     def strip_embedded_fonts(self):
         """Remove embedded font files and @font-face CSS declarations for Kindle compatibility"""
@@ -1160,7 +1330,7 @@ class EPUBFixer:
                                     bool(self.manually_triggered),
                                     len(self.fixed_problems),
                                     str(self.cwa_settings['auto_backup_epub_fixes']),
-                                    output_path,
+                                    str(output_path),
                                     fixed_problems)
 
 
@@ -1191,6 +1361,8 @@ class EPUBFixer:
         self.fix_book_language(default_language, input_path)
         print_and_log("[cwa-kindle-epub-fixer] Checking for stray images...", log=self.manually_triggered)
         self.fix_stray_img()
+        print_and_log("[cwa-kindle-epub-fixer] Checking for Amazon conversion marker attributes...", log=self.manually_triggered)
+        self.remove_amazon_marker_attributes()
 
         # An archive whose mimetype entry is misplaced or compressed is malformed
         # even when every payload is fine, and write_epub lays it out correctly.

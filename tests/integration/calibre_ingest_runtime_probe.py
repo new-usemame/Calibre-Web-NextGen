@@ -58,7 +58,6 @@ def _processor(module, root: Path, source: Path):
     processor.original_filename = source.name
     processor.last_added_book_id = None
     processor.last_added_book_ids = []
-    processor.last_added_ids_are_fallback = False
     processor.db = _ImportLog()
 
     for directory in (
@@ -244,6 +243,26 @@ def _scenario(module, fixture: Path, root: Path, *, inject_rollback: bool) -> di
     return result
 
 
+def _new_book(module, fixture: Path, root: Path) -> dict:
+    """A book with nothing to replace is checked and imported in one helper run."""
+    root.mkdir(parents=True, exist_ok=True)
+    incoming = root / "incoming.epub"
+    shutil.copy2(fixture, incoming)
+    processor = _processor(module, root, incoming)
+    subprocess.run(
+        ["calibredb", "list", "--with-library", processor.library_dir],
+        check=True, capture_output=True,
+    )
+    evidence = _instrument(processor)
+    processor.add_book_to_library(str(incoming))
+    return {
+        "actions": evidence["actions"],
+        "sanity": evidence["sanity"],
+        "book_count": _book_count(Path(processor.metadata_db)),
+        "marker_count": _marker_count(Path(processor.metadata_db), incoming),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", type=Path, required=True)
@@ -265,6 +284,7 @@ def main() -> int:
     calibre_version = calibre_version_output.splitlines()[-1]
     with tempfile.TemporaryDirectory(prefix="cwng-real-overwrite-") as temp_dir:
         base = Path(temp_dir)
+        new_book = _new_book(ingest_processor, args.fixture, base / "new-book")
         success = _scenario(ingest_processor, args.fixture, base / "success", inject_rollback=False)
         rollback = _scenario(ingest_processor, args.fixture, base / "rollback", inject_rollback=True)
     print(
@@ -272,6 +292,7 @@ def main() -> int:
         + json.dumps(
             {
                 "calibre_version": calibre_version,
+                "new_book": new_book,
                 "success": success,
                 "rollback": rollback,
             },

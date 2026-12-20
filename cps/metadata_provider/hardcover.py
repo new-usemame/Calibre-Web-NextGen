@@ -10,7 +10,8 @@
 
 # Hardcover api document: https://Hardcover.gamespot.com/api/documentation
 """
-from typing import Dict, List, Optional, Union
+import re
+from typing import Dict, Iterable, List, Optional, Tuple, Union
 
 import requests
 from os import getenv
@@ -21,24 +22,33 @@ try:
         normalized_levenshtein_similarity,
         author_list_similarity,
         normalize_string,
-        calculate_year_similarity
+        calculate_year_similarity,
+        main_title,
     )
 except ImportError:
-    # Fallback for CLI usage
-    def normalized_levenshtein_similarity(s1: str, s2: str) -> float:
-        return 1.0 if s1.lower() == s2.lower() else 0.5
-    def author_list_similarity(a1: List[str], a2: List[str]) -> tuple[float, bool]:
-        return (0.5, False)
-    def normalize_string(s: str) -> str:
-        return s.lower()
-    def calculate_year_similarity(y1: str, y2: str) -> float:
-        return 1.0 if y1 == y2 else 0.0
+    # Direct CLI usage cannot always import the Flask package. Load the same
+    # dependency-free helpers by path so matching and ISBN validation agree.
+    import importlib.util
+    from pathlib import Path
+
+    _similarity_spec = importlib.util.spec_from_file_location(
+        "hardcover_text_similarity", Path(__file__).resolve().parents[1] / "utils" / "text_similarity.py",
+    )
+    _similarity = importlib.util.module_from_spec(_similarity_spec)
+    _similarity_spec.loader.exec_module(_similarity)
+    normalized_levenshtein_similarity = _similarity.normalized_levenshtein_similarity
+    author_list_similarity = _similarity.author_list_similarity
+    normalize_string = _similarity.normalize_string
+    calculate_year_similarity = _similarity.calculate_year_similarity
+    main_title = _similarity.main_title
 
 # Try importing from full app; if unavailable (CLI), use light fallbacks
 try:  # pragma: no cover - normal app path
     from cps import logger, config, constants  # type: ignore
-    from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata  # type: ignore
+    from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, parse_page_count  # type: ignore
+    from cps.services.Metadata import ProviderRefused  # type: ignore
     from cps.isoLanguages import get_language_name  # type: ignore
+    from cps.services.isbn import isbn13  # type: ignore
     from ..cw_login import current_user  # type: ignore
 except Exception:  # pragma: no cover - CLI/testing path
     import logging as _logging
@@ -66,6 +76,11 @@ except Exception:  # pragma: no cover - CLI/testing path
         USER_AGENT = "Calibre-Web-NextGen/HardcoverTest"
 
     constants = _FallbackConstants()  # type: ignore
+
+    class ProviderRefused(Exception):  # type: ignore
+        def __init__(self, status, message):
+            super().__init__(message)
+            self.status = status
 
     # Minimal stand-ins for CLI runs
     @dataclass
@@ -103,6 +118,15 @@ except Exception:  # pragma: no cover - CLI/testing path
     def get_language_name(locale: str, code3: str) -> str:  # type: ignore
         return code3 or ""
 
+    # Load the same pure helper without starting the application in CLI mode.
+    from importlib.util import module_from_spec, spec_from_file_location
+    from pathlib import Path
+
+    _isbn_spec = spec_from_file_location("cwng_isbn", Path(__file__).resolve().parents[1] / "services" / "isbn.py")
+    _isbn_module = module_from_spec(_isbn_spec)
+    _isbn_spec.loader.exec_module(_isbn_module)
+    isbn13 = _isbn_module.isbn13
+
     class _DummyUser:
         hardcover_token: Optional[str] = None
 
@@ -111,9 +135,17 @@ except Exception:  # pragma: no cover - CLI/testing path
 log = logger.create()
 
 
+def normalize_isbn(value) -> str:
+    """Return a comparable ISBN-13, also accepting explicit ISBN-10/13 labels."""
+    unlabelled = re.sub(r"^isbn-1[03]:?\s*", "", str(value or "").strip(), flags=re.I)
+    return isbn13(unlabelled) or ""
+
+
 class Hardcover(Metadata):
     __name__ = "Hardcover"
     __id__ = "hardcover"
+    SUPPORTS_ISBN_QUERY = True
+    FILLS_SERIES = True  # returns series and position (see metadata_helper)
     DESCRIPTION = "Hardcover"
     META_URL = "https://hardcover.app/"
     BASE_URL = "https://api.hardcover.app/v1/graphql"
@@ -138,7 +170,7 @@ class Hardcover(Metadata):
         "  book_series { position series { name } } "
         "  cached_tags(path: \"Genre\") "
         "  editions { "
-        "    id title release_date isbn_13 isbn_10 reading_format_id "
+        "    id title release_date pages isbn_13 isbn_10 reading_format_id "
         "    image { url } "
         "    language { code3 } "
         "    publisher { name } "
@@ -173,6 +205,8 @@ class Hardcover(Metadata):
             log.warning("Hardcover token missing; set a user token or global token to enable results.")
             return []
 
+        # Hardcover's book search covers ISBNs, but not with a prefix.
+        query = self.isbn_lookup(query) or query
         edition_search = query.split(":")[0] == "hardcover-id"
         payload = {
             "query": Hardcover.EDITION_QUERY if edition_search else Hardcover.SEARCH_QUERY,
@@ -199,32 +233,24 @@ class Hardcover(Metadata):
                     if idx + 1 < len(candidate_tokens):
                         log.info("Hardcover token #%d rejected (401); trying the next configured token.", idx + 1)
                         continue
-                    log.warning(
+                    remedy = (
                         "Hardcover rejected every configured token (HTTP 401 'Unable to verify token'). "
                         "Generate a fresh one at https://hardcover.app/account/api and paste it into "
                         "Admin > Basic Configuration > Hardcover API Key (or the per-user field)."
                     )
-                    return []
+                    log.warning(remedy)
+                    raise ProviderRefused("missing_key", remedy)
                 log.warning(f"HTTP request failed: {e}")
-                return []
-            except requests.exceptions.RequestException as e:
-                log.warning(f"HTTP request failed: {e}")
-                return []
-            except ValueError as e:
-                log.warning(f"JSON parsing failed: {e}")
-                return []
-            except Exception as e:
-                log.warning(f"Unexpected error: {e}")
-                return []
+                raise
 
         if response_data is None:
             return []
         if "errors" in response_data:
             log.error(f"GraphQL errors: {response_data['errors']}")
-            return []
+            raise ProviderRefused("error", "Hardcover could not run this search. Try again shortly.")
         if "data" not in response_data:
             log.warning("Invalid response structure: missing 'data' field")
-            return []
+            raise ProviderRefused("error", "Hardcover returned an invalid response.")
 
         try:
             if edition_search:
@@ -283,11 +309,27 @@ class Hardcover(Metadata):
 
             match.description = self._safe_get(document, "description", default="")
             match.publishedDate = self._safe_get(document, "release_date", default="")
+            match.page_count = parse_page_count(self._safe_get(document, "pages", default=None))
             match.series_index = series_index
             match.tags = self._safe_get(document, "genres", default=[])
             match.identifiers = {
                 "hardcover-id": match.id,
                 "hardcover-slug": self._safe_get(document, "slug", default=""),
+            }
+            # Search-only signals for the auto-matcher. Kept off ``identifiers``
+            # (accepting a review candidate writes every identifier to the
+            # book) and off the dataclass fields (``asdict`` would add them to
+            # every metadata-search response).
+            match.match_hints = {
+                "subtitle": self._safe_get(document, "subtitle", default="") or "",
+                "alternative_titles": [
+                    t for t in (self._safe_get(document, "alternative_titles", default=[]) or [])
+                    if isinstance(t, str) and t.strip()
+                ],
+                "isbns": [
+                    str(i) for i in (self._safe_get(document, "isbns", default=[]) or []) if i
+                ],
+                "users_count": self._safe_get(document, "users_count", default=0) or 0,
             }
             return match
         except Exception as e:
@@ -316,6 +358,7 @@ class Hardcover(Metadata):
             match.description = result.get("description", "")
             match.publisher = (edition.get("publisher") or {}).get("name", "")
             match.publishedDate = edition.get("release_date", "")
+            match.page_count = parse_page_count(edition.get("pages"))
             match.series_index = (result.get("book_series") or [{}])[0].get("position", "")
             match.tags = self._parse_tags(result, [])
             match.languages = self._parse_languages(edition, locale)
@@ -428,6 +471,65 @@ class Hardcover(Metadata):
             return default
 
     @staticmethod
+    def _result_isbns(result) -> Iterable[str]:
+        hints = getattr(result, "match_hints", None) or {}
+        isbn = (getattr(result, "identifiers", None) or {}).get("isbn")
+        if isbn:
+            yield isbn
+        yield from hints.get("isbns", []) or []
+
+    # A match found only after cutting a subtitle is good evidence, but weaker
+    # than the full title: "Mission" must not tie with "Mission: Impossible".
+    SUBTITLE_STRIPPED_WEIGHT = 0.9
+
+    @staticmethod
+    def title_similarity(query_title: str, result) -> Tuple[float, str]:
+        """Best similarity between the query and any title the result goes by.
+
+        Hardcover search returns the book under its canonical title, often the
+        original-language one, and lists translations in
+        ``alternative_titles``. Calibre titles often carry a subtitle that
+        Hardcover keeps separately, or the reverse. Every pairing is scored
+        and the best one wins; pairings that needed a subtitle cut are
+        discounted by ``SUBTITLE_STRIPPED_WEIGHT``.
+
+        Returns ``(similarity, note)`` where ``note`` names the title that
+        matched when it was not the plain one ("" otherwise).
+        """
+        hints = getattr(result, "match_hints", None) or {}
+        result_title = result.title or ""
+        subtitle = hints.get("subtitle") or ""
+        query_main = main_title(query_title)
+        query_has_subtitle = bool(query_main and query_main != query_title)
+        stripped = main_title(result_title)
+        result_has_subtitle = bool(subtitle or (stripped and stripped != result_title))
+
+        # If both records carry a subtitle, compare those subtitles too. A
+        # shared prefix can be a series name followed by different book names.
+        # The canonical title alone is incomplete when the API splits off its
+        # subtitle and the query also supplies one.
+        candidates = [] if subtitle and query_has_subtitle else [(result_title, 1.0, "")]
+        if subtitle:
+            candidates.append((f"{result_title}: {subtitle}", 1.0, "with subtitle"))
+        for alt in hints.get("alternative_titles", []) or []:
+            candidates.append((alt, 1.0, "alternative title"))
+        if stripped and stripped != result_title and not query_has_subtitle:
+            candidates.append((stripped, Hardcover.SUBTITLE_STRIPPED_WEIGHT, "subtitle ignored"))
+
+        queries = [(query_title, 1.0)]
+        if query_has_subtitle and not result_has_subtitle:
+            queries.append((query_main, Hardcover.SUBTITLE_STRIPPED_WEIGHT))
+
+        best, best_note = 0.0, ""
+        for q_text, q_weight in queries:
+            q_note = "subtitle ignored" if q_weight < 1.0 else ""
+            for r_text, r_weight, r_note in candidates:
+                sim = normalized_levenshtein_similarity(q_text, r_text) * min(q_weight, r_weight)
+                if sim > best:
+                    best, best_note = sim, r_note or q_note
+        return best, best_note
+
+    @staticmethod
     def calculate_confidence_score(
         result: MetaRecord,
         query_title: str,
@@ -459,23 +561,24 @@ class Hardcover(Metadata):
         score = 0.0
         reasons = []
         
-        # ISBN match (if available) - highest confidence
-        if query_isbn and result.identifiers.get('isbn'):
-            result_isbn = str(result.identifiers.get('isbn', '')).replace('-', '').replace(' ', '')
-            query_isbn_clean = query_isbn.replace('-', '').replace(' ', '')
-            if result_isbn == query_isbn_clean:
+        # Compare valid ISBNs as ISBN-13s across every edition in a search hit.
+        query_isbn_norm = normalize_isbn(query_isbn)
+        if query_isbn_norm:
+            result_isbns = {normalize_isbn(value) for value in Hardcover._result_isbns(result)}
+            if query_isbn_norm in result_isbns:
                 return (1.0, "ISBN exact match")
         
         # Title similarity (base score: 0.5-0.95)
         if query_title and result.title:
-            title_similarity = normalized_levenshtein_similarity(query_title, result.title)
+            title_similarity, title_note = Hardcover.title_similarity(query_title, result)
             score += title_similarity * 0.5
+            suffix = f", {title_note}" if title_note else ""
             if title_similarity >= 0.9:
-                reasons.append(f"title exact match ({title_similarity:.2f})")
+                reasons.append(f"title exact match ({title_similarity:.2f}{suffix})")
             elif title_similarity >= 0.7:
-                reasons.append(f"title close match ({title_similarity:.2f})")
+                reasons.append(f"title close match ({title_similarity:.2f}{suffix})")
             else:
-                reasons.append(f"title partial match ({title_similarity:.2f})")
+                reasons.append(f"title partial match ({title_similarity:.2f}{suffix})")
         
         # Author similarity (base score: 0.0-0.45)
         if query_authors and result.authors:

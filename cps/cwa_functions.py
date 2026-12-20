@@ -5,9 +5,10 @@
 # See CONTRIBUTORS for full list of authors.
 
 from flask import Blueprint, redirect, flash, url_for, request, send_from_directory, abort, jsonify, current_app
-from flask_babel import gettext as _, lazy_gettext as _l
+from flask_babel import gettext as _, lazy_gettext as _l, ngettext, get_locale, format_date
+from markupsafe import escape
 
-from . import logger, config, constants, csrf, helper, ub, calibre_db
+from . import logger, config, constants, csrf, ub, calibre_db, reverseproxy
 from .constants import LOG_ARCHIVE
 from .metadata_constants import DEFAULT_METADATA_PROVIDER_HIERARCHY_JSON
 from .usermanagement import login_required_if_no_ano, user_login_required
@@ -16,21 +17,15 @@ from .render_template import render_title_template
 from .cw_login import login_user, logout_user, current_user
 
 import subprocess
+from functools import wraps
 import sqlite3
-from pathlib import Path
-from time import sleep
 
 import json
 from threading import Thread, Lock, Timer
-import queue
-# The kill-watcher threads take their Queue as a parameter named `queue`, which shadows
-# the module inside those functions, so Empty has to be imported by name to be reachable.
-from queue import Empty
 import os
-import tempfile
+import sys
 from datetime import datetime, timedelta
 import re
-import shutil
 import base64
 from werkzeug.utils import secure_filename
 from werkzeug.exceptions import HTTPException
@@ -49,6 +44,13 @@ from .schedule import (
     resolve_hardcover_auto_fetch_schedule,
 )
 from .services.worker import WorkerThread, STAT_FINISH_SUCCESS, STAT_FAIL, STAT_ENDED, STAT_CANCELLED
+from .services import ereader_scope, library_jobs
+from .services.library_jobs import extract_progress, read_log_tail as _read_log_tail
+from .services.ingest_folder_labels import (
+    IngestFolderLabelError,
+    eligible_custom_column_options,
+    validate_target as validate_ingest_folder_label_target,
+)
 # TaskReconnectDatabase deliberately not imported here — the post-ingest
 # reconnect endpoint uses CalibreDB.refresh_for_new_data() instead, to avoid
 # the engine-disposal race in fork issue #192 (PR #199, v4.0.30).
@@ -67,7 +69,88 @@ cwa_logs = Blueprint('cwa_logs', __name__)
 profile_pictures = Blueprint('profile_pictures', __name__)
 cwa_internal = Blueprint('cwa_internal', __name__)
 
+
+def _is_local_call():
+    """True for a call from this host itself, not one relayed to it.
+
+    The peer that connected must be loopback, whatever any header says. So
+    must every client a proxy named: a reverse proxy on this host connects
+    from 127.0.0.1 and names the client it relays. Those names are read as
+    the connection sent them, including when the proxy is not trusted and
+    they were removed before the app saw them.
+    """
+    environ = request.environ
+    peer = environ.get(reverseproxy.DIRECT_PEER)
+    if peer is None:
+        orig = environ.get("werkzeug.proxy_fix.orig") or {}
+        peer = orig.get("REMOTE_ADDR", request.remote_addr)
+    if not reverseproxy.is_loopback(peer):
+        return False
+    sent = environ.get(reverseproxy.SENT_PROXY_HEADERS)
+    if sent is None:
+        orig = environ.get("werkzeug.proxy_fix.orig") or {}
+        sent = {"HTTP_X_FORWARDED_FOR": orig.get("HTTP_X_FORWARDED_FOR")
+                or environ.get("HTTP_X_FORWARDED_FOR", ""),
+                "HTTP_X_REAL_IP": environ.get("HTTP_X_REAL_IP", ""),
+                "HTTP_FORWARDED": environ.get("HTTP_FORWARDED", "")}
+    return all(reverseproxy.is_loopback(name) for name in reverseproxy.named_clients(sent))
+
+
+def _local_calls_only(view):
+    """Refuse (403) any caller but this host, before the view runs."""
+    @wraps(view)
+    def local_only(*args, **kwargs):
+        if not _is_local_call():
+            abort(403)
+        return view(*args, **kwargs)
+    return local_only
+
 log = logger.create()
+
+
+def _ingest_folder_label_columns():
+    """Existing tag-like custom columns offered by the ingest setting."""
+    try:
+        from . import db
+        columns = calibre_db.session.query(db.CustomColumns).all()
+        return eligible_custom_column_options(columns)
+    except Exception:
+        log.exception("Could not load custom columns for ingest-folder labels")
+        return []
+
+
+def _folder_label_settings_for_post(result, form, current, columns):
+    """Keep Classic's paired folder-label controls partial-save safe."""
+    target_key = 'auto_ingest_folder_label_target'
+    nested_key = 'auto_ingest_folder_label_nested'
+    target_present = target_key in form
+    nested_present = nested_key in form
+    if not target_present and not nested_present:
+        result.pop(target_key, None)
+        result.pop(nested_key, None)
+        return False
+
+    target = form.get(target_key) if target_present else current.get(target_key, 'disabled')
+    try:
+        validated = validate_ingest_folder_label_target(target, columns)
+    except IngestFolderLabelError:
+        result.pop(target_key, None)
+        result.pop(nested_key, None)
+        return True
+
+    if target_present:
+        result[target_key] = validated
+    else:
+        result.pop(target_key, None)
+    if nested_present:
+        result[nested_key] = 1 if form.get(nested_key) else 0
+    elif target_present:
+        # Posting the target control submits this settings section; an omitted
+        # checkbox then has the ordinary unchecked meaning.
+        result[nested_key] = 0
+    else:
+        result.pop(nested_key, None)
+    return False
 
 
 def _mirror_hardcover_sync_for_rollback(cwa_db):
@@ -273,7 +356,7 @@ def get_ingest_queue_size():
 def refresh_library(app):
     with app.app_context():  # Create app context for session
         ingest_dir = get_ingest_dir()
-        result = subprocess.run(['python3', os.path.join(constants.SCRIPTS_DIR, 'ingest_processor.py'), ingest_dir])
+        result = subprocess.run([sys.executable, os.path.join(constants.SCRIPTS_DIR, 'ingest_processor.py'), ingest_dir])
         return_code = result.returncode
 
         # Add empty list for messages in app context if a list doesn't already exist
@@ -329,6 +412,7 @@ def get_library_refresh_messages():
 
 @csrf.exempt
 @cwa_internal.route('/cwa-internal/schedule-auto-send', methods=["POST"])
+@_local_calls_only
 def cwa_internal_schedule_auto_send():
     """Schedule an Auto-Send task in the web process scheduler.
 
@@ -336,11 +420,6 @@ def cwa_internal_schedule_auto_send():
     Payload JSON: {book_id:int, user_id:int, delay_minutes:int, username:str, title:str}
     """
     try:
-        # Basic origin check: allow only localhost
-        remote = request.headers.get('X-Forwarded-For', request.remote_addr)
-        if remote not in (None, '127.0.0.1', '::1'):
-            abort(403)
-
         data = request.get_json(force=True, silent=True) or {}
         book_id = int(data.get('book_id'))
         user_id = int(data.get('user_id'))
@@ -371,7 +450,7 @@ def cwa_internal_schedule_auto_send():
             row_id = None
             log.error(f"Failed to record scheduled auto-send in cwa.db: {e}")
 
-        task_message = f"Auto-sending '{title}' to user's eReader(s)"
+        task_message = f"Auto-sending '{escape(title)}' to user's eReader(s)"
 
         # Closure that marks dispatched and enqueues the task when the time arrives
         def _enqueue_autosend():
@@ -412,6 +491,7 @@ def cwa_internal_schedule_auto_send():
 
 @csrf.exempt
 @cwa_internal.route('/cwa-internal/queue-duplicate-scan', methods=["POST"])
+@_local_calls_only
 def cwa_internal_queue_duplicate_scan():
     """Debounce and queue an incremental duplicate scan in the web process.
 
@@ -419,10 +499,6 @@ def cwa_internal_queue_duplicate_scan():
     Payload JSON: {delay_seconds:int, book_ids:[int]}
     """
     try:
-        remote = request.headers.get('X-Forwarded-For', request.remote_addr)
-        if remote not in (None, '127.0.0.1', '::1'):
-            abort(403)
-
         data = request.get_json(force=True, silent=True) or {}
         result = queue_debounced_duplicate_scan(
             delay_seconds=data.get('delay_seconds'),
@@ -436,6 +512,7 @@ def cwa_internal_queue_duplicate_scan():
 
 @csrf.exempt
 @cwa_internal.route('/cwa-internal/run-duplicate-scan', methods=["POST"])
+@_local_calls_only
 def cwa_internal_run_duplicate_scan():
     """Run a bounded incremental duplicate scan synchronously in the web process.
 
@@ -443,10 +520,6 @@ def cwa_internal_run_duplicate_scan():
     Payload JSON: {book_ids:[int]}
     """
     try:
-        remote = request.headers.get('X-Forwarded-For', request.remote_addr)
-        if remote not in (None, '127.0.0.1', '::1'):
-            abort(403)
-
         data = request.get_json(force=True, silent=True) or {}
         book_ids = _coerce_book_ids(data.get('book_ids'))
         if not book_ids:
@@ -477,13 +550,10 @@ def cwa_internal_run_duplicate_scan():
 
 @csrf.exempt
 @cwa_internal.route('/cwa-internal/duplicate-scan-status', methods=["GET", "POST"])
+@_local_calls_only
 def cwa_internal_duplicate_scan_status():
     """Expose duplicate scan worker state to localhost-only ingest helpers."""
     try:
-        remote = request.headers.get('X-Forwarded-For', request.remote_addr)
-        if remote not in (None, '127.0.0.1', '::1'):
-            abort(403)
-
         return jsonify({
             "success": True,
             "full_scan_running": _duplicate_full_scan_running(),
@@ -552,128 +622,103 @@ def duplicate_scan_debounce_pending():
     with _duplicate_scan_lock:
         return _duplicate_scan_timer is not None and _duplicate_scan_timer.is_alive()
 
+_SCHEDULED_JOBS = {
+    'convert_library': ('Convert Library', TaskConvertLibraryRun),
+    'epub_fixer': ('EPUB Fixer', TaskEpubFixerRun),
+}
+
+
+def schedule_library_job(job_type, delay_minutes, username):
+    """Schedule one library-wide job run in the web process scheduler.
+
+    The one way to schedule Convert Library or EPUB Fixer, for the admin pages and the
+    internal API alike. When it fires, the job's task starts it through the shared
+    service, which refuses it if a run is already active.
+
+    Returns the schedule as a dict, or None when the scheduler is unavailable.
+    """
+    title, task_class = _SCHEDULED_JOBS[job_type]
+    delay_minutes = max(0, min(60, int(delay_minutes)))
+    username = username or 'System'
+
+    scheduler = BackgroundScheduler()
+    if not scheduler:
+        return None
+
+    run_at_local = datetime.now() + timedelta(minutes=delay_minutes)
+    try:
+        from datetime import timezone
+        run_at_utc_iso = run_at_local.astimezone(timezone.utc).replace(tzinfo=timezone.utc).isoformat().replace('+00:00', 'Z')
+    except Exception:
+        run_at_utc_iso = run_at_local.isoformat()
+
+    # Persist scheduled intent
+    row_id = None
+    try:
+        row_id = CWA_DB().scheduled_add_job(job_type, run_at_utc_iso, username=username, title=title)
+    except Exception as e:
+        log.error(f"Failed to record scheduled {job_type} in cwa.db: {e}")
+
+    def _trigger(sid=row_id, u=username):
+        should_run = True
+        try:
+            if sid is not None:
+                should_run = bool(CWA_DB().scheduled_mark_dispatched(int(sid)))
+        except Exception:
+            pass
+        if not should_run:
+            return
+        # Enqueue the wrapper task so the run shows in the Tasks UI
+        WorkerThread.add(u, task_class(), hidden=False)
+
+    job = scheduler.schedule(func=_trigger, trigger=DateTrigger(run_date=run_at_local), name=f"{title} (scheduled)")
+    try:
+        if row_id is not None and job is not None:
+            CWA_DB().scheduled_update_job_id(int(row_id), str(job.id))
+    except Exception:
+        pass
+
+    return {"status": "scheduled", "run_at": run_at_local.isoformat(), "schedule_id": row_id,
+            "delay_minutes": delay_minutes}
+
+
+def _internal_schedule(job_type):
+    try:
+        data = request.get_json(force=True, silent=True) or {}
+        result = schedule_library_job(job_type, data.get('delay_minutes', 5), data.get('username'))
+        if result is None:
+            return jsonify({"error": "Scheduler unavailable"}), 503
+        return jsonify(result), 200
+    except Exception as e:
+        log.error(f"Internal schedule of {job_type} failed: {e}")
+        return jsonify({"error": str(e)}), 400
+
+
 @csrf.exempt
 @cwa_internal.route('/cwa-internal/schedule-convert-library', methods=["POST"])
+@_local_calls_only
 def cwa_internal_schedule_convert_library():
     """Schedule a Convert Library run in the web process scheduler.
 
     Security: Limited to localhost callers (within container/host).
     Payload JSON: {delay_minutes:int, username:str}
     """
-    try:
-        remote = request.headers.get('X-Forwarded-For', request.remote_addr)
-        if remote not in (None, '127.0.0.1', '::1'):
-            abort(403)
-
-        data = request.get_json(force=True, silent=True) or {}
-        delay_minutes = int(data.get('delay_minutes', 5))
-        delay_minutes = max(0, min(60, delay_minutes))
-        username = data.get('username') or 'System'
-
-        scheduler = BackgroundScheduler()
-        if not scheduler:
-            return jsonify({"error": "Scheduler unavailable"}), 503
-
-        run_at_local = datetime.now() + timedelta(minutes=delay_minutes)
-        try:
-            from datetime import timezone
-            run_at_utc_iso = run_at_local.astimezone(timezone.utc).replace(tzinfo=timezone.utc).isoformat().replace('+00:00', 'Z')
-        except Exception:
-            run_at_utc_iso = run_at_local.isoformat()
-
-        # Persist scheduled intent
-        row_id = None
-        try:
-            db = CWA_DB()
-            row_id = db.scheduled_add_job('convert_library', run_at_utc_iso, username=username, title='Convert Library')
-        except Exception as e:
-            log.error(f"Failed to record scheduled convert library in cwa.db: {e}")
-
-        def _trigger_convert_library(sid=row_id, u=username):
-            should_run = True
-            try:
-                if sid is not None:
-                    should_run = bool(CWA_DB().scheduled_mark_dispatched(int(sid)))
-            except Exception:
-                pass
-            if not should_run:
-                return
-            # Enqueue wrapper task so it shows in Tasks UI and triggers run internally
-            WorkerThread.add(u, TaskConvertLibraryRun(), hidden=False)
-
-        job = scheduler.schedule(func=_trigger_convert_library, trigger=DateTrigger(run_date=run_at_local), name=f"Convert Library (scheduled)")
-        try:
-            if row_id is not None and job is not None:
-                CWA_DB().scheduled_update_job_id(int(row_id), str(job.id))
-        except Exception:
-            pass
-
-        return jsonify({"status": "scheduled", "run_at": run_at_local.isoformat(), "schedule_id": row_id}), 200
-    except Exception as e:
-        log.error(f"Internal schedule-convert-library failed: {e}")
-        return jsonify({"error": str(e)}), 400
+    return _internal_schedule('convert_library')
 
 @csrf.exempt
 @cwa_internal.route('/cwa-internal/schedule-epub-fixer', methods=["POST"])
+@_local_calls_only
 def cwa_internal_schedule_epub_fixer():
     """Schedule an EPUB Fixer run in the web process scheduler.
 
     Security: Limited to localhost callers (within container/host).
     Payload JSON: {delay_minutes:int, username:str}
     """
-    try:
-        remote = request.headers.get('X-Forwarded-For', request.remote_addr)
-        if remote not in (None, '127.0.0.1', '::1'):
-            abort(403)
-
-        data = request.get_json(force=True, silent=True) or {}
-        delay_minutes = int(data.get('delay_minutes', 5))
-        delay_minutes = max(0, min(60, delay_minutes))
-        username = data.get('username') or 'System'
-
-        scheduler = BackgroundScheduler()
-        if not scheduler:
-            return jsonify({"error": "Scheduler unavailable"}), 503
-
-        run_at_local = datetime.now() + timedelta(minutes=delay_minutes)
-        try:
-            from datetime import timezone
-            run_at_utc_iso = run_at_local.astimezone(timezone.utc).replace(tzinfo=timezone.utc).isoformat().replace('+00:00', 'Z')
-        except Exception:
-            run_at_utc_iso = run_at_local.isoformat()
-
-        row_id = None
-        try:
-            db = CWA_DB()
-            row_id = db.scheduled_add_job('epub_fixer', run_at_utc_iso, username=username, title='EPUB Fixer')
-        except Exception as e:
-            log.error(f"Failed to record scheduled epub fixer in cwa.db: {e}")
-
-        def _trigger_epub_fixer(sid=row_id, u=username):
-            should_run = True
-            try:
-                if sid is not None:
-                    should_run = bool(CWA_DB().scheduled_mark_dispatched(int(sid)))
-            except Exception:
-                pass
-            if not should_run:
-                return
-            WorkerThread.add(u, TaskEpubFixerRun(), hidden=False)
-
-        job = scheduler.schedule(func=_trigger_epub_fixer, trigger=DateTrigger(run_date=run_at_local), name=f"EPUB Fixer (scheduled)")
-        try:
-            if row_id is not None and job is not None:
-                CWA_DB().scheduled_update_job_id(int(row_id), str(job.id))
-        except Exception:
-            pass
-
-        return jsonify({"status": "scheduled", "run_at": run_at_local.isoformat(), "schedule_id": row_id}), 200
-    except Exception as e:
-        log.error(f"Internal schedule-epub-fixer failed: {e}")
-        return jsonify({"error": str(e)}), 400
+    return _internal_schedule('epub_fixer')
 
 @csrf.exempt
 @cwa_internal.route('/cwa-internal/reconnect-db', methods=["POST"])
+@_local_calls_only
 def cwa_internal_reconnect_db():
     """Refresh the SQLAlchemy session so new books from ingest are
     visible to the next request.
@@ -686,10 +731,6 @@ def cwa_internal_reconnect_db():
 
     Security: Only accepts localhost callers.
     """
-    remote = request.headers.get('X-Forwarded-For', request.remote_addr)
-    if remote not in (None, '127.0.0.1', '::1'):
-        abort(403)
-
     try:
         # Fork PR #199 ships a synchronous CalibreDB.refresh_for_new_data()
         # in place of TaskReconnectDatabase via WorkerThread.add, which
@@ -700,6 +741,8 @@ def cwa_internal_reconnect_db():
         # the safe synchronous refresh.
         from .db import CalibreDB
         CalibreDB.refresh_for_new_data()
+        from . import user_library
+        user_library.add_new_books()
         return jsonify({"status": "refreshed"}), 200
     except Exception as e:
         log.exception("Internal reconnect-db failed")
@@ -829,6 +872,12 @@ def set_cwa_settings():
             result = {"auto_convert_ignored_formats":[], "auto_ingest_ignored_formats":[], "auto_convert_retained_formats":[]}
             # set boolean_settings
             for setting in boolean_settings:
+                if (setting == 'auto_ingest_folder_label_nested'
+                        and 'auto_ingest_folder_label_target' not in request.form
+                        and setting not in request.form):
+                    # Older/partial clients may post unrelated settings only.
+                    # Keep the paired folder-label preference untouched then.
+                    continue
                 value = request.form.get(setting)
                 if value is None:
                     value = 0
@@ -1049,6 +1098,15 @@ def set_cwa_settings():
             config.config_kobo_sync_magic_shelves = 'config_kobo_sync_magic_shelves' in request.form
             config.save()
 
+            # Validate the selected target before writing it. The importer
+            # repeats this check at its Calibre transaction boundary in case
+            # metadata.db changes after the settings form is saved.
+            invalid_folder_label_settings = _folder_label_settings_for_post(
+                result, request.form, cwa_settings, _ingest_folder_label_columns(),
+            )
+            if invalid_folder_label_settings:
+                flash(_("Choose Tags or an existing comma-separated text custom column. Folder-label settings were not saved."), category="error")
+
             # Preserve the legacy CWA column for downgrade compatibility;
             # this page no longer owns a second Hardcover enable switch.
             result['hardcover_auto_fetch_enabled'] = int(
@@ -1153,12 +1211,15 @@ def set_cwa_settings():
         )
     )
 
+    ingest_folder_label_columns = _ingest_folder_label_columns()
     return render_title_template("cwa_settings.html", title=_("Calibre-Web NextGen User Settings"), page="cwa-settings",
                                     cwa_settings=rendered_cwa_settings, ignorable_formats=ignorable_formats, target_formats=target_formats,
                                     automerge_options=automerge_options, autoingest_options=autoingest_options,
                                     hardcover_token_available=hardcover_token_available,
                                     next_duplicate_scan_run=next_scan_run,
                                     processed_books_dir=constants.processed_books_dir(),
+                                    ingest_folder_label_columns=ingest_folder_label_columns,
+                                    koreader_sync=ereader_scope.koreader_library_on(),
                                     config=config)
 
 
@@ -1197,25 +1258,27 @@ def get_cwa_stats() -> dict[str,int]:
 
     return totals
 
-### TABLE HEADERS
-headers = {
-    "enforcement":{
-        "no_paths":[
-            _("Timestamp"), _("Book ID"), _("Book Title"), _("Book Author"), _("Trigger Type")],
-        "with_paths":[
-            _("Timestamp"), _("Book ID"), _("Filepath")]
-        },
-    "epub_fixer":{
-        "no_fixes":[
-            _("Timestamp"), _("Filename"), _("Manual?"), _("No. Fixes"), _("Original Backed Up?")],
-        "with_fixes":[
-            _("Timestamp"), _("Filename"), _("Filepath"), _("Fixes Applied")]
-        },
-    "imports":[
-        _("Timestamp"), _("Filename"), _("Original Backed Up?")],
-    "conversions":[
-        _("Timestamp"), _("Filename"), _("Original Format"), _("End Format"), _("Original Backed Up?")],
-}
+def get_stats_headers():
+    """Resolve history column labels for this request and keep them extractable."""
+    return {
+        "enforcement":{
+            "no_paths":[
+                _("Timestamp"), _("Book ID"), _("Book Title"), _("Book Author"), _("Trigger Type")],
+            "with_paths":[
+                _("Timestamp"), _("Book ID"), _("Filepath")]
+            },
+        "epub_fixer":{
+            "no_fixes":[
+                _("Timestamp"), _("Filename"), _("Manual?"), _("No. Fixes"), _("Original Backed Up?")],
+            "with_fixes":[
+                _("Timestamp"), _("Filename"), _("Filepath"), _("Fixes Applied")]
+            },
+        "imports":[
+            _("Timestamp"), _("Filename"), _("Original Backed Up?")],
+        "conversions":[
+            _("Timestamp"), _("Filename"), _("Original Format"), _("End Format"), _("Original Backed Up?")],
+    }
+
 
 @cwa_stats.route("/cwa-stats-show", methods=["GET", "POST"])
 @login_required_if_no_ano
@@ -1237,9 +1300,10 @@ def cwa_stats_show():
     today = datetime.now().strftime('%Y-%m-%d')
     
     # Handle 'all' as a special string value, otherwise parse as int
-    if days_param == 'all':
+    is_all_time = days_param == 'all'
+    if is_all_time:
         days = None  # None means all time
-        date_range_label = "All Time"
+        date_range_label = _("All Time")
     else:
         days = int(days_param) if days_param else None
     
@@ -1247,7 +1311,7 @@ def cwa_stats_show():
     
     # Set default label if not set
     if not date_range_label:
-        date_range_label = "Last 30 days"
+        date_range_label = ngettext("Last %(count)s day", "Last %(count)s days", 30, count=30)
     
     if start_date and end_date:
         try:
@@ -1261,22 +1325,24 @@ def cwa_stats_show():
             if range_days > 365:
                 show_warning = True
             
-            date_range_label = f"{start_date} to {end_date}"
+            date_range_label = _("%(start)s to %(end)s",
+                                 start=format_date(start_dt, format='short'),
+                                 end=format_date(end_dt, format='short'))
         except ValueError:
             # Invalid date format, fall back to 30 days
             start_date = None
             end_date = None
             days = 30
-            date_range_label = "Last 30 days"
+            date_range_label = ngettext("Last %(count)s day", "Last %(count)s days", 30, count=30)
     elif days:
-        if date_range_label != "All Time":
-            date_range_label = f"Last {days} days"
+        if not is_all_time:
+            date_range_label = ngettext("Last %(count)s day", "Last %(count)s days", days, count=days)
         if days > 365:
             show_warning = True
-    elif days is None and date_range_label != "All Time":
+    elif days is None and not is_all_time:
         # Default to 30 days if no parameters provided
         days = 30
-        date_range_label = "Last 30 days"
+        date_range_label = ngettext("Last %(count)s day", "Last %(count)s days", 30, count=30)
     
     cwa_db = CWA_DB()
     
@@ -1428,6 +1494,7 @@ def cwa_stats_show():
         hardcover_stats = None
 
     return render_title_template("cwa_stats_tabs.html", title=_("Calibre-Web NextGen Stats & Activity"),
+                                stats_locale=str(get_locale()),
                                 page="cwa-stats",
                                 active_tab=active_tab,
                                 dashboard_stats=dashboard_stats,
@@ -1464,12 +1531,12 @@ def cwa_stats_show():
                                 selected_user_id=user_id,
                                 cwa_stats=get_cwa_stats(),
                                 hardcover_stats=hardcover_stats,
-                                data_enforcement=data_enforcement, headers_enforcement=headers["enforcement"]["no_paths"], 
-                                data_enforcement_with_paths=data_enforcement_with_paths, headers_enforcement_with_paths=headers["enforcement"]["with_paths"], 
-                                data_imports=data_imports, headers_import=headers["imports"],
-                                data_conversions=data_conversions, headers_conversion=headers["conversions"],
-                                data_epub_fixer=data_epub_fixer, headers_epub_fixer=headers["epub_fixer"]["no_fixes"],
-                                data_epub_fixer_with_fixes=data_epub_fixer_with_fixes, headers_epub_fixer_with_fixes=headers["epub_fixer"]["with_fixes"])
+                                data_enforcement=data_enforcement, headers_enforcement=get_stats_headers()["enforcement"]["no_paths"],
+                                data_enforcement_with_paths=data_enforcement_with_paths, headers_enforcement_with_paths=get_stats_headers()["enforcement"]["with_paths"],
+                                data_imports=data_imports, headers_import=get_stats_headers()["imports"],
+                                data_conversions=data_conversions, headers_conversion=get_stats_headers()["conversions"],
+                                data_epub_fixer=data_epub_fixer, headers_epub_fixer=get_stats_headers()["epub_fixer"]["no_fixes"],
+                                data_epub_fixer_with_fixes=data_epub_fixer_with_fixes, headers_epub_fixer_with_fixes=get_stats_headers()["epub_fixer"]["with_fixes"])
 
 @cwa_stats.route("/cwa-stats-export-csv/<tab_name>", methods=["GET"])
 @login_required_if_no_ano
@@ -1813,7 +1880,7 @@ def show_full_enforcement():
     cwa_db = CWA_DB()
     data = cwa_db.enforce_show(paths=False, verbose=True, web_ui=True)
     return render_title_template("cwa_stats_full.html", title=_("Calibre-Web NextGen - Full Enforcement History"), page="cwa-stats-full",
-                                    table_headers=headers["enforcement"]["no_paths"], data=data)
+                                    table_headers=get_stats_headers()["enforcement"]["no_paths"], data=data)
 
 @cwa_stats.route("/cwa-stats-show/full-enforcement-with-paths", methods=["GET", "POST"])
 @login_required_if_no_ano
@@ -1822,7 +1889,7 @@ def show_full_enforcement_path():
     cwa_db = CWA_DB()
     data = cwa_db.enforce_show(paths=True, verbose=True, web_ui=True)
     return render_title_template("cwa_stats_full.html", title=_("Calibre-Web NextGen - Full Enforcement History (w/ Paths)"), page="cwa-stats-full",
-                                    table_headers=headers["enforcement"]["with_paths"], data=data)
+                                    table_headers=get_stats_headers()["enforcement"]["with_paths"], data=data)
 
 @cwa_stats.route("/cwa-stats-show/full-imports", methods=["GET", "POST"])
 @login_required_if_no_ano
@@ -1831,7 +1898,7 @@ def show_full_imports():
     cwa_db = CWA_DB()
     data = cwa_db.get_import_history(verbose=True)
     return render_title_template("cwa_stats_full.html", title=_("Calibre-Web NextGen - Full Import History"), page="cwa-stats-full",
-                                    table_headers=headers["imports"], data=data)
+                                    table_headers=get_stats_headers()["imports"], data=data)
 
 @cwa_stats.route("/cwa-stats-show/full-conversions", methods=["GET", "POST"])
 @login_required_if_no_ano
@@ -1840,7 +1907,7 @@ def show_full_conversions():
     cwa_db = CWA_DB()
     data = cwa_db.get_conversion_history(verbose=True)
     return render_title_template("cwa_stats_full.html", title=_("Calibre-Web NextGen - Full Conversion History"), page="cwa-stats-full",
-                                    table_headers=headers["conversions"], data=data)
+                                    table_headers=get_stats_headers()["conversions"], data=data)
 
 @cwa_stats.route("/cwa-stats-show/full-epub-fixer", methods=["GET", "POST"])
 @login_required_if_no_ano
@@ -1849,7 +1916,7 @@ def show_full_epub_fixer():
     cwa_db = CWA_DB()
     data = cwa_db.get_epub_fixer_history(fixes=False, verbose=True)
     return render_title_template("cwa_stats_full.html", title=_("Calibre-Web NextGen - Full EPUB Fixer History (w/out Paths & Fixes)"), page="cwa-stats-full",
-                                    table_headers=headers["epub_fixer"]["no_fixes"], data=data)
+                                    table_headers=get_stats_headers()["epub_fixer"]["no_fixes"], data=data)
 
 @cwa_stats.route("/cwa-stats-show/full-epub-fixer-with-paths-fixes", methods=["GET", "POST"])
 @login_required_if_no_ano
@@ -1858,7 +1925,7 @@ def show_full_epub_fixer_with_paths_fixes():
     cwa_db = CWA_DB()
     data = cwa_db.get_epub_fixer_history(fixes=True, verbose=True)
     return render_title_template("cwa_stats_full.html", title=_("Calibre-Web NextGen - Full EPUB Fixer History (w/ Paths & Fixes)"), page="cwa-stats-full",
-                                    table_headers=headers["epub_fixer"]["with_fixes"], data=data)
+                                    table_headers=get_stats_headers()["epub_fixer"]["with_fixes"], data=data)
 
 ##————————————————————————————————————————————————————————————————————————————##
 ##                                                                            ##
@@ -1957,24 +2024,6 @@ def read_log(log_filename):
 
 ##————————————————————————SHARED VARIABLES & FUNCTIONS————————————————————————##
 
-def extract_progress(log_content):
-    """Analyses a log's given contents & returns the processes current progress as a dict"""
-    # Regex to find all progress matches (e.g., "n/n")
-    matches = re.findall(r'(\d+)/(\d+)', log_content)
-    if matches:
-        # Convert the matches to integers and take the last one
-        current, total = map(int, matches[-1])
-        return {"current": current, "total": total}
-    return {"current": 0, "total": 0}
-
-def archive_run_log(log_path):
-    try:
-        log_name = Path(log_path).stem + f"-{datetime.now().strftime('%Y-%m-%d-%H%M%S')}.log"
-        shutil.copy2(log_path, f"{LOG_ARCHIVE}/{log_name}")
-        print(f"[cwa-functions] Log '{log_path}' has been successfully archived as {log_name} in '{LOG_ARCHIVE}'")
-    except Exception as e:
-        print(f"[cwa-functions] The following error occurred when trying to back up {log_path} at {datetime.now()}:\n{e}")
-
 def get_logs_from_archive(log_name) -> dict[str,str]:
     logs = {}
     logs_in_archive = [os.path.join(dirpath,f) for (dirpath, dirnames, filenames) in os.walk(LOG_ARCHIVE) for f in filenames]
@@ -1995,66 +2044,62 @@ def get_log_dates(logs) -> dict[str,str]:
 
 
 def _service_log_path(filename: str) -> str:
-    """Resolve a service log beneath the active config directory."""
-    return constants.config_path(filename)
+    """Resolve a service log beneath the log folder."""
+    return constants.log_path(filename)
+
+def _service_status(log_filename: str):
+    """The JSON a service page polls: the log's tail and the progress parsed from it."""
+    status = _read_log_tail(_service_log_path(log_filename))
+    return jsonify({'status': status,
+                    'progress': extract_progress(status)})
+
+
+# The library-wide jobs (Convert Library, EPUB Fixer, Cover & Metadata Enforcement)
+# share one set of route bodies, so the three cannot drift apart (#3097).
+#
+# Start, Cancel and Schedule are POST. @admin_required is authorization, not CSRF
+# protection, and a GET can be triggered by an admin following a link from anywhere;
+# CSRFProtect covers POST, and cwaFetch() sends the token. An old bookmarked GET is
+# sent back to the job's page rather than acting or failing.
+
+def _start_library_job(job, page, args=None):
+    if request.method == "GET":
+        return redirect(url_for(page))
+    try:
+        run = job.start(args)
+    except Exception as e:
+        log.error(f"Could not start {job.service}: {e}")
+        return jsonify({'started': False, 'message': _('Could not start the run.')}), 500
+    if run is None:
+        return jsonify({'started': False,
+                        'message': _('A run is already in progress. Cancel it or wait for it to finish.')}), 409
+    return jsonify({'started': True})
+
+
+def _cancel_library_job(job, page):
+    if request.method == "GET":
+        return redirect(url_for(page))
+    # Signal only: the active run's watcher owns its process and stops it with a
+    # bounded wait. A `pkill -f <script>` here would also kill runs started from the
+    # CLI that this page never owned.
+    if not job.cancel():
+        return jsonify({'cancelling': False, 'message': _('No run is in progress.')}), 409
+    return jsonify({'cancelling': True})
+
+
+def _schedule_library_job_route(job_type, delay, page):
+    if request.method == "GET":
+        return redirect(url_for(page))
+    try:
+        result = schedule_library_job(job_type, delay, getattr(current_user, 'name', None))
+    except Exception as e:
+        log.error(f"Could not schedule {job_type}: {e}")
+        return jsonify({'scheduled': False, 'message': _('Could not schedule the run.')}), 500
+    if result is None:
+        return jsonify({'scheduled': False, 'message': _('The scheduler is unavailable.')}), 503
+    return jsonify({'scheduled': True, **result})
 
 ##———————————————————END OF SHARED VARIABLES & FUNCTIONS———————————————————————##
-
-def convert_library_start(queue):
-    cl_process = subprocess.Popen(['python3', os.path.join(constants.SCRIPTS_DIR, 'convert_library.py')])
-    queue.put(cl_process)
-
-def get_tmp_conversion_dir() -> str:
-    return f"{constants.tmp_conversion_dir()}/"
-
-def empty_tmp_con_dir(tmp_conversion_dir) -> None:
-    try:
-        files = os.listdir(tmp_conversion_dir)
-        for file in files:
-            file_path = os.path.join(tmp_conversion_dir, file)
-            if os.path.isfile(file_path):
-                os.remove(file_path)
-    except Exception as e:
-        print(f"[cwa-functions]: An error occurred while emptying {tmp_conversion_dir}. See the following error: {e}")
-
-def is_convert_library_finished() -> bool:
-    log_path = _service_log_path("convert-library.log")
-    with open(log_path, 'r') as log:
-        if "NextGen Convert Library Service - Run Ended: " in log.read():
-            return True
-        else:
-            return False
-
-def kill_convert_library(queue):
-    trigger_file = Path(tempfile.gettempdir() + "/.kill_convert_library_trigger")
-    log_path = _service_log_path("convert-library.log")
-    while True:
-        sleep(0.05) # Required to prevent high cpu usage
-        if trigger_file.exists():
-            # Kill the convert_library process
-            cl_process = queue.get()
-            cl_process.terminate()
-            # Remove any potentially left over lock files
-            try:
-                os.remove(tempfile.gettempdir() + '/convert_library.lock')
-            except FileNotFoundError:
-                ...
-            # Empty tmp conversion dir of half finished files
-            empty_tmp_con_dir(get_tmp_conversion_dir())
-            # Remove the trigger file that triggered this block
-            try:
-                os.remove(trigger_file)
-            except FileNotFoundError:
-                ...
-            # Add string to log to notify user of successful cancellation and to stop the JS update script
-            with open(log_path, 'a') as f:
-                f.write(f"\nCONVERT LIBRARY PROCESS TERMINATED BY USER AT {datetime.now()}")
-            # Add run log to log_archive
-            archive_run_log(log_path)
-            break
-        elif is_convert_library_finished():
-            archive_run_log(log_path)
-            break
 
 @convert_library.route('/cwa-convert-library-overview', methods=["GET"])
 @login_required_if_no_ano
@@ -2063,24 +2108,11 @@ def show_convert_library_page():
     return render_title_template('cwa_convert_library.html', title=_("Calibre-Web NextGen - Convert Library"), page="cwa-library-convert",
                                 target_format=CWA_DB().cwa_settings['auto_convert_target_format'].upper())
 
-@convert_library.route('/cwa-convert-library/schedule/<int:delay>', methods=["GET"])
+@convert_library.route('/cwa-convert-library/schedule/<int:delay>', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def schedule_convert_library(delay: int):
-    # Clamp delay to sane range
-    delay = max(0, min(60, int(delay)))
-    try:
-        import requests
-        username = getattr(current_user, 'name', 'System') or 'System'
-        url = helper.get_internal_api_url("/cwa-internal/schedule-convert-library")
-        resp = requests.post(url, json={"delay_minutes": delay, "username": username}, timeout=10, verify=False)
-        if resp.ok:
-            flash(_(f"Convert Library scheduled in {delay} minute(s)."), category="success")
-        else:
-            flash(_(f"Failed to schedule Convert Library: {resp.text}"), category="error")
-    except Exception as e:
-        flash(_(f"Failed to schedule Convert Library: {e}"), category="error")
-    return redirect(url_for('convert_library.show_convert_library_page'))
+    return _schedule_library_job_route('convert_library', delay, 'convert_library.show_convert_library_page')
 
 @convert_library.route('/cwa-convert-library/log-archive', methods=["GET"])
 @login_required_if_no_ano
@@ -2096,7 +2128,7 @@ def show_convert_library_logs():
 @admin_required
 def download_current_log(log_filename):
     log_filename = "convert-library.log"
-    LOG_DIR = constants.CONFIG_DIR
+    LOG_DIR = constants.log_dir()
     try:
         # Secure the filename to prevent directory traversal (e.g., '..')
         safe_filename = secure_filename(log_filename)
@@ -2119,45 +2151,23 @@ def download_current_log(log_filename):
         # Handle any other errors
         abort(400)  # Bad request for malformed or unsafe file paths
 
-@convert_library.route('/cwa-convert-library-start', methods=["GET"])
+@convert_library.route('/cwa-convert-library-start', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def start_conversion():
-    # Wipe conversion log from previous runs
-    open(_service_log_path("convert-library.log"), 'w').close()
-    # Remove any left over kill file
-    try:
-        os.remove(tempfile.gettempdir() + "/.kill_convert_library_trigger")
-    except FileNotFoundError:
-        ...
-    # Queue to share the subprocess reference
-    process_queue = queue.Queue()
-    # Create and start the subprocess thread
-    cl_thread = Thread(target=convert_library_start, args=(process_queue,))
-    cl_thread.start()
-    # Create and start the kill thread
-    cl_kill_thread = Thread(target=kill_convert_library, args=(process_queue,))
-    cl_kill_thread.start()
-    return redirect(url_for('convert_library.show_convert_library_page'))
+    return _start_library_job(library_jobs.convert_library, 'convert_library.show_convert_library_page')
 
-@convert_library.route('/convert-library-cancel', methods=["GET"])
+@convert_library.route('/convert-library-cancel', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def cancel_convert_library():
-    # Create kill trigger file
-    open(tempfile.gettempdir() + "/.kill_convert_library_trigger", 'w').close()
-    return redirect(url_for('convert_library.show_convert_library_page'))
+    return _cancel_library_job(library_jobs.convert_library, 'convert_library.show_convert_library_page')
 
 @convert_library.route('/convert-library-status', methods=["GET"])
 @login_required_if_no_ano
 @admin_required
 def get_status():
-    with open(_service_log_path("convert-library.log"), 'r') as f:
-        status = f.read()
-    progress = extract_progress(status)
-    statusList = {'status':status,
-                  'progress':progress}
-    return json.dumps(statusList)
+    return _service_status("convert-library.log")
 
 
 ##————————————————————————————————————————————————————————————————————————————##
@@ -2166,73 +2176,17 @@ def get_status():
 ##                                                                            ##
 ##————————————————————————————————————————————————————————————————————————————##
 
-def epub_fixer_start(queue, input_file: str | None = None):
-    if input_file:
-        ef_process = subprocess.Popen(['python3', os.path.join(constants.SCRIPTS_DIR, 'kindle_epub_fixer.py'), '--input_file', input_file])
-    else:
-        ef_process = subprocess.Popen(['python3', os.path.join(constants.SCRIPTS_DIR, 'kindle_epub_fixer.py'), '--all'])
-    queue.put(ef_process)
-
-def is_epub_fixer_finished() -> bool:
-    log_path = _service_log_path("epub-fixer.log")
-    with open(log_path, 'r') as log:
-        if "NextGen Kindle EPUB Fixer Service - Run Ended: " in log.read():
-            return True
-        else:
-            return False
-
-def kill_epub_fixer(queue):
-    trigger_file = Path(tempfile.gettempdir() + "/.kill_epub_fixer_trigger")
-    log_path = _service_log_path("epub-fixer.log")
-    while True:
-        sleep(0.05) # Required to prevent high cpu usage
-        if trigger_file.exists():
-            # Kill the epub_fixer process
-            fl_process = queue.get()
-            fl_process.terminate()
-            # Remove any potentially left over lock files
-            try:
-                os.remove(tempfile.gettempdir() + '/kindle_epub_fixer.lock')
-            except FileNotFoundError:
-                ...
-            # Remove the trigger file that triggered this block
-            try:
-                os.remove(trigger_file)
-            except FileNotFoundError:
-                ...
-            # Add string to log to notify user of successful cancellation and to stop the JS update script
-            with open(log_path, 'a') as f:
-                f.write(f"\nNextGen EPUB FIXER PROCESS TERMINATED BY USER AT {datetime.now()}")
-            # Add run log to log_archive
-            archive_run_log(log_path)
-            break
-        elif is_epub_fixer_finished():
-            archive_run_log(log_path)
-            break
-
 @epub_fixer.route('/cwa-epub-fixer-overview', methods=["GET"])
 @login_required_if_no_ano
 @admin_required
 def show_epub_fixer_page():
     return render_title_template('cwa_epub_fixer.html', title=_("Calibre-Web NextGen - EPUB Fixer Service"), page="cwa-epub-fixer")
 
-@epub_fixer.route('/cwa-epub-fixer/schedule/<int:delay>', methods=["GET"])
+@epub_fixer.route('/cwa-epub-fixer/schedule/<int:delay>', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def schedule_epub_fixer(delay: int):
-    delay = max(0, min(60, int(delay)))
-    try:
-        import requests
-        username = getattr(current_user, 'name', 'System') or 'System'
-        url = helper.get_internal_api_url("/cwa-internal/schedule-epub-fixer")
-        resp = requests.post(url, json={"delay_minutes": delay, "username": username}, timeout=10, verify=False)
-        if resp.ok:
-            flash(_(f"EPUB Fixer scheduled in {delay} minute(s)."), category="success")
-        else:
-            flash(_(f"Failed to schedule EPUB Fixer: {resp.text}"), category="error")
-    except Exception as e:
-        flash(_(f"Failed to schedule EPUB Fixer: {e}"), category="error")
-    return redirect(url_for('epub_fixer.show_epub_fixer_page'))
+    return _schedule_library_job_route('epub_fixer', delay, 'epub_fixer.show_epub_fixer_page')
 
 @epub_fixer.route('/cwa-epub-fixer/log-archive', methods=["GET"])
 @login_required_if_no_ano
@@ -2248,7 +2202,7 @@ def show_epub_fixer_logs():
 @admin_required
 def download_current_log(log_filename):
     log_filename = "epub-fixer.log"
-    LOG_DIR = constants.CONFIG_DIR
+    LOG_DIR = constants.log_dir()
     try:
         # Secure the filename to prevent directory traversal (e.g., '..')
         safe_filename = secure_filename(log_filename)
@@ -2271,31 +2225,16 @@ def download_current_log(log_filename):
         # Handle any other errors
         abort(400)  # Bad request for malformed or unsafe file paths
 
-@epub_fixer.route('/cwa-epub-fixer-start', methods=["GET"])
+@epub_fixer.route('/cwa-epub-fixer-start', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def start_epub_fixer():
-    # Wipe conversion log from previous runs
-    open(_service_log_path("epub-fixer.log"), 'w').close()
-    # Remove any left over kill file
-    try:
-        os.remove(tempfile.gettempdir() + "/.kill_epub_fixer_trigger")
-    except FileNotFoundError:
-        ...
-    # Queue to share the subprocess reference
-    process_queue = queue.Queue()
-    # Create and start the subprocess thread
-    ef_thread = Thread(target=epub_fixer_start, args=(process_queue,))
-    ef_thread.start()
-    # Create and start the kill thread
-    ef_kill_thread = Thread(target=kill_epub_fixer, args=(process_queue,))
-    ef_kill_thread.start()
-    return redirect(url_for('epub_fixer.show_epub_fixer_page'))
+    return _start_library_job(library_jobs.epub_fixer, 'epub_fixer.show_epub_fixer_page')
 
 
 @epub_fixer.route('/cwa-epub-fixer/run-book', methods=["POST"])
-@csrf.exempt
 @login_required_if_no_ano
+@admin_required
 def run_epub_fixer_for_book():
     if config.config_use_google_drive:
         return jsonify({"success": False, "error": _("Single-book EPUB Fixer is not supported with Google Drive libraries.")}), 400
@@ -2323,50 +2262,26 @@ def run_epub_fixer_for_book():
         if not os.path.exists(epub_path):
             return jsonify({"success": False, "error": _("EPUB file not found on disk.")}), 404
 
-        # Wipe conversion log from previous runs
-        open(_service_log_path("epub-fixer.log"), 'w').close()
-        # Remove any left over kill file
-        try:
-            os.remove(tempfile.gettempdir() + "/.kill_epub_fixer_trigger")
-        except FileNotFoundError:
-            ...
-
-        process_queue = queue.Queue()
-        ef_thread = Thread(target=epub_fixer_start, args=(process_queue, epub_path))
-        ef_thread.start()
-        ef_kill_thread = Thread(target=kill_epub_fixer, args=(process_queue,))
-        ef_kill_thread.start()
+        # Same claim as a full run: a single-book run must not wipe the log of a
+        # library-wide run in progress.
+        if library_jobs.epub_fixer.start(["--input_file", epub_path]) is None:
+            return jsonify({"success": False, "error": _("An EPUB Fixer run is already in progress.")}), 409
         return jsonify({"success": True, "message": _("EPUB Fixer started for selected book.")})
     except Exception as e:
         log.error(f"Failed to start EPUB Fixer for book {book_id}: {e}")
         return jsonify({"success": False, "error": _("Failed to start EPUB Fixer for selected book.")}), 500
 
-@epub_fixer.route('/epub-fixer-cancel', methods=["GET"])
+@epub_fixer.route('/epub-fixer-cancel', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def cancel_epub_fixer():
-    # Create kill trigger file
-    open(tempfile.gettempdir() + "/.kill_epub_fixer_trigger", 'w').close()
-    try:
-        subprocess.run([
-            "pkill",
-            "-f",
-            os.path.join(constants.SCRIPTS_DIR, 'kindle_epub_fixer.py')
-        ], check=False)
-    except Exception as e:
-        log.error(f"Failed to terminate epub fixer process: {e}")
-    return redirect(url_for('epub_fixer.show_epub_fixer_page'))
+    return _cancel_library_job(library_jobs.epub_fixer, 'epub_fixer.show_epub_fixer_page')
 
 @epub_fixer.route('/epub-fixer-status', methods=["GET"])
 @login_required_if_no_ano
 @admin_required
 def get_status():
-    with open(_service_log_path("epub-fixer.log"), 'r') as f:
-        status = f.read()
-    progress = extract_progress(status)
-    statusList = {'status':status,
-                  'progress':progress}
-    return json.dumps(statusList)
+    return _service_status("epub-fixer.log")
 
 
 ##————————————————————————————————————————————————————————————————————————————##
@@ -2374,249 +2289,6 @@ def get_status():
 ##                 CWA COVER & METADATA ENFORCEMENT SERVICE                   ##
 ##                                                                            ##
 ##————————————————————————————————————————————————————————————————————————————##
-
-# Run admission for the enforcement UI. cover_enforcer.py takes its own cross-process
-# lockfile, but that is the wrong layer to rely on here: by the time the second body
-# refuses to start, this blueprint has already truncated the log the LIVE run is writing
-# to and started a second watcher against it. So the claim has to be made here, before
-# any shared state is touched. The lock guards the flag only - it is never held across
-# the spawn, so a slow Popen cannot block the status poller.
-_cover_enforcer_lock = Lock()
-_cover_enforcer_run = {'active': False}
-
-# Bytes of log returned to the status poller. The full log stays downloadable via the
-# Download Log button; this is only the live view, and the poller replaces its contents
-# on every tick, so anything above the visible scrollback is re-sent for nothing. The
-# unbounded f.read() this replaces grew for the length of the run and was re-paid once a
-# second by every open page - and this app runs gevent WITHOUT monkey.patch_all(), so a
-# blocking read in a request handler stalls every other request, not just this one.
-COVER_ENFORCER_STATUS_TAIL_BYTES = 64 * 1024
-
-
-def _release_cover_enforcer_run():
-    with _cover_enforcer_lock:
-        _cover_enforcer_run['active'] = False
-
-
-def cover_enforcer_start(queue):
-    # Unlike kindle_epub_fixer.py, cover_enforcer.py does NOT write its own log file -
-    # it prints to stdout. Redirect stdout+stderr into the run log so the status poller
-    # has a file to read.
-    #
-    # Append mode, not 'w', and the parent handle is closed straight after the spawn.
-    # start_cover_enforcer() has already truncated the file, so 'a' still gives a clean
-    # log per run. The reason it matters is that the kill thread appends the
-    # cancellation marker to this same file: with a 'w' handle each writer keeps its own
-    # offset, so the child's dying traceback lands on top of the marker and the page -
-    # which stops polling only when it sees that marker - spins forever after a cancel.
-    # O_APPEND makes every write go to the current end of file for both writers.
-    # Popen dups the fd into the child, so closing the parent copy here is safe and
-    # avoids leaking one descriptor per run.
-    # The open() is INSIDE the try. Outside it, a failure to open the log (permissions, a
-    # full disk, descriptor exhaustion) killed this thread before anything reached the
-    # queue - and the watcher's release-the-claim finally never runs, because the watcher
-    # is not raising, it is looping forever waiting for a marker no one will write. Every
-    # later start then returns 409 until the container restarts. A path that can wedge
-    # the feature has to publish a terminal state even when the failure is the logging.
-    log_file = None
-    ce_process = None
-    try:
-        # Append mode, not 'w', and the parent handle is closed straight after the spawn.
-        # start_cover_enforcer() has already truncated the file, so 'a' still gives a clean
-        # log per run. The reason it matters is that the kill thread appends the
-        # cancellation marker to this same file: with a 'w' handle each writer keeps its own
-        # offset, so the child's dying traceback lands on top of the marker and the page -
-        # which stops polling only when it sees that marker - spins forever after a cancel.
-        # O_APPEND makes every write go to the current end of file for both writers.
-        # Popen dups the fd into the child, so closing the parent copy here is safe and
-        # avoids leaking one descriptor per run.
-        log_file = open(_service_log_path("cover-enforcer.log"), 'a')
-        ce_process = subprocess.Popen(['python3', os.path.join(constants.SCRIPTS_DIR, 'cover_enforcer.py'), '-all'], stdout=log_file, stderr=subprocess.STDOUT)
-    except Exception as e:
-        # Nothing was ever put on the queue, so the watcher blocked forever at queue.get()
-        # on cancel and the page polled a run that had never started. Write the end marker
-        # so the poller stops and the admin sees why, and hand the watcher a sentinel.
-        log.error(f"Failed to start cover enforcer: {e}")
-        try:
-            with open(_service_log_path("cover-enforcer.log"), 'a') as f:
-                f.write(f"\nFailed to start the enforcement run: {e}")
-                f.write(f"\nNextGen Cover & Metadata Enforcement Service - Run Ended: {datetime.now()}")
-        except Exception as log_exc:
-            # The log itself is what failed. The sentinel below is then the ONLY thing
-            # that ends the run, so it must still be published.
-            log.error(f"Could not record the cover enforcer start failure: {log_exc}")
-    finally:
-        if log_file is not None:
-            # close() FLUSHES, so it is itself a write that can fail - and a full disk is
-            # exactly the case this whole path exists for. Unguarded, a raise here skips
-            # the publication below and re-opens the wedge: the watcher waits forever for
-            # a process nobody hands it, and the claim is never released.
-            try:
-                log_file.close()
-            except Exception as e:
-                log.error(f"Failed to close the cover enforcer log: {e}")
-        # Exactly one result reaches the watcher on every path.
-        queue.put(ce_process)
-
-def _read_log_tail(log_path: str, limit: int = COVER_ENFORCER_STATUS_TAIL_BYTES) -> str:
-    """Return at most the last `limit` bytes of `log_path` ("" when absent).
-
-    Seeks to the end and reads backwards rather than reading the whole file, so the
-    cost is constant in the log's size instead of growing for the length of the run.
-    """
-    try:
-        with open(log_path, 'rb') as f:
-            f.seek(0, os.SEEK_END)
-            size = f.tell()
-            f.seek(max(0, size - limit))
-            # read(limit), not read(). The child appends to this file continuously, so a
-            # bare read() keeps consuming whatever arrives after the seek and is bounded
-            # by the child's output rate rather than by `limit` - which is the unbounded
-            # blocking read this helper exists to remove.
-            chunk = f.read(limit)
-    except FileNotFoundError:
-        return ""
-    # A backwards seek can land mid-character; drop the partial one rather than raise.
-    return chunk.decode('utf-8', errors='replace')
-
-def is_cover_enforcer_finished() -> bool:
-    # Only the tail is scanned: the marker is written at the END of the run, so reading
-    # the whole file to find it was re-reading the entire log 20 times a second for the
-    # duration of every run.
-    return "NextGen Cover & Metadata Enforcement Service - Run Ended: " in _read_log_tail(
-        _service_log_path("cover-enforcer.log"))
-
-def kill_cover_enforcer(queue):
-    # Wrapped so the run is released on EVERY exit path, including an unexpected
-    # exception. Without it a crashed watcher leaves 'active' set and every later start
-    # returns 409 until the container is restarted - a gate that disables its own repair.
-    try:
-        _watch_cover_enforcer(queue)
-    finally:
-        _release_cover_enforcer_run()
-
-def _watch_cover_enforcer(queue):
-    trigger_file = Path(tempfile.gettempdir() + "/.kill_cover_enforcer_trigger")
-    log_path = _service_log_path("cover-enforcer.log")
-    # The run this watcher owns, once cover_enforcer_start() publishes it. Held so the
-    # loop can key termination on the PROCESS rather than only on a string in the log:
-    # a child that dies without printing the marker - an import error, a fatal signal, a
-    # disk-full write - otherwise leaves this loop spinning at 20Hz forever and the run
-    # claim held, so every later start returns 409 with no way back but a restart.
-    watched = None
-    published = False
-    while True:
-        sleep(0.05) # Required to prevent high cpu usage
-        if not published:
-            try:
-                watched = queue.get_nowait()
-                published = True
-            except Empty:
-                ...
-        if published and watched is None:
-            # The spawn failed and said so with a sentinel. This has to be terminal HERE:
-            # the exit conditions below are a marker in the log and a live process, and a
-            # failure to open the log at all produces neither - so the loop would spin
-            # forever and the claim would never be released. That is the exact wedge this
-            # watcher exists to prevent, reachable through its own error path.
-            log.error("Cover enforcer never started; ending the run")
-            break
-        if published and watched.poll() is not None:
-            # Terminal: the child is gone. Classify and break HERE rather than falling
-            # through. Falling through let a cancel that arrived just after a SUCCESSFUL
-            # finish take the branch below, which appends the cancellation marker - and
-            # the page checks that marker first, so a run that completed cleanly was shown
-            # to the user as cancelled, in red.
-            if is_cover_enforcer_finished():
-                archive_run_log(log_path)
-                break
-            log.error(f"Cover enforcer exited with code {watched.returncode} "
-                      "without reporting completion")
-            try:
-                with open(log_path, 'a') as f:
-                    f.write(f"\nThe enforcement run stopped unexpectedly (exit code "
-                            f"{watched.returncode}).")
-                    f.write(f"\nNextGen Cover & Metadata Enforcement Service - Run Ended: {datetime.now()}")
-            except Exception as e:
-                # The page stops polling on a marker it can now never see. The claim is
-                # still released by the caller's finally, so a retry is at least possible.
-                log.error(f"Could not record the cover enforcer failure: {e}")
-            archive_run_log(log_path)
-            break
-        if trigger_file.exists():
-            # Kill the cover_enforcer process, then WAIT for it. Two reasons the wait
-            # is load-bearing rather than tidiness: terminate() only sends the signal,
-            # so without a wait() the child is left defunct under the Flask process and
-            # one zombie accumulates per cancelled run; and until the child is reaped it
-            # can still write to the log, which would land after the cancellation marker
-            # and leave the page polling a run it thinks is live.
-            # The loop above already drains the queue into `watched`, so take that when it
-            # has it. Falling back to a BOUNDED get covers a cancel landing in the window
-            # before the spawn thread has published; a failed spawn publishes None rather
-            # than nothing, but the timeout still has to be survivable or a cancel wedges
-            # this watcher forever.
-            if published:
-                ce_process = watched
-            else:
-                try:
-                    ce_process = queue.get(timeout=30)
-                    published = True
-                    watched = ce_process
-                except Empty:
-                    log.error("Cover enforcer cancel: no process was ever published")
-                    ce_process = None
-            if ce_process is not None:
-                ce_process.terminate()
-                try:
-                    ce_process.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    # Enforcement spends most of its time blocked in calibredb/ebook-polish,
-                    # so a SIGTERM can take a moment to surface. Escalate rather than hang.
-                    ce_process.kill()
-                    try:
-                        ce_process.wait(timeout=10)
-                    except subprocess.TimeoutExpired:
-                        log.error("Cover enforcer did not exit after SIGKILL")
-            # Remove the trigger file that triggered this block
-            try:
-                os.remove(trigger_file)
-            except FileNotFoundError:
-                ...
-            # Clear the lock only AFTER the child is gone. cover_enforcer.py registers
-            # its own atexit removeLock(), so deleting it while the script is still alive
-            # makes that handler raise FileNotFoundError into this very log. This is the
-            # SIGKILL safety net (atexit does not run then), not the normal path.
-            #
-            # And only when we actually OWNED a child. Reaching here with ce_process None
-            # means the publication timed out, not that no process exists - it may be
-            # running and holding this very lock, or it may belong to a CLI run. Deleting
-            # it then removes the script's only cross-process overlap protection and lets
-            # a second enforcement start on top of a live one.
-            if ce_process is not None:
-                try:
-                    os.remove(tempfile.gettempdir() + '/cover_enforcer.lock')
-                except FileNotFoundError:
-                    ...
-            else:
-                log.error("Cover enforcer cancel: leaving the script lock alone; this "
-                          "watcher never owned a process")
-            # Add string to log to notify user of successful cancellation and to stop the JS update script
-            with open(log_path, 'a') as f:
-                f.write(f"\nNextGen COVER & METADATA ENFORCEMENT PROCESS TERMINATED BY USER AT {datetime.now()}")
-            # Add run log to log_archive
-            archive_run_log(log_path)
-            break
-        elif is_cover_enforcer_finished():
-            # Reap the finished child so a completed run leaves no defunct process
-            # either. It has already exited, so this does not block.
-            try:
-                finished = watched if published else queue.get_nowait()
-                if finished is not None:
-                    finished.wait(timeout=5)
-            except (Empty, subprocess.TimeoutExpired):
-                ...
-            archive_run_log(log_path)
-            break
 
 @cover_enforcer_ui.route('/cwa-cover-enforcer-overview', methods=["GET"])
 @login_required_if_no_ano
@@ -2638,7 +2310,7 @@ def show_cover_enforcer_logs():
 @admin_required
 def download_current_log(log_filename):
     log_filename = "cover-enforcer.log"
-    LOG_DIR = constants.CONFIG_DIR
+    LOG_DIR = constants.log_dir()
     try:
         # Secure the filename to prevent directory traversal (e.g., '..')
         safe_filename = secure_filename(log_filename)
@@ -2666,72 +2338,23 @@ def download_current_log(log_filename):
         log.error(f"Failed to serve cover enforcer log: {e}")
         abort(400)  # Bad request for malformed or unsafe file paths
 
-@cover_enforcer_ui.route('/cwa-cover-enforcer-start', methods=["POST"])
+@cover_enforcer_ui.route('/cwa-cover-enforcer-start', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def start_cover_enforcer():
-    # POST, not GET. This rewrites the metadata of every book in the library, and
-    # @admin_required is authorization, not CSRF protection - a GET could be triggered by
-    # an admin following a link from anywhere. CSRFProtect covers POST; cwaFetch() sends
-    # the token automatically.
-    #
-    # Claim the run BEFORE truncating the log or spawning anything. cover_enforcer.py's
-    # own lockfile is cross-process protection for the work itself, but it refuses too
-    # late to stop a second click from wiping the live run's log out from under it.
-    with _cover_enforcer_lock:
-        if _cover_enforcer_run['active']:
-            return jsonify({'started': False,
-                            'message': _('An enforcement run is already in progress.')}), 409
-        _cover_enforcer_run['active'] = True
-    try:
-        # Wipe enforcement log from previous runs
-        open(_service_log_path("cover-enforcer.log"), 'w').close()
-        # Remove any left over kill file
-        try:
-            os.remove(tempfile.gettempdir() + "/.kill_cover_enforcer_trigger")
-        except FileNotFoundError:
-            ...
-        # Queue to share the subprocess reference
-        process_queue = queue.Queue()
-        # Create and start the subprocess thread
-        ce_thread = Thread(target=cover_enforcer_start, args=(process_queue,))
-        ce_thread.start()
-        # Create and start the kill thread. It owns the release of the claim above.
-        ce_kill_thread = Thread(target=kill_cover_enforcer, args=(process_queue,))
-        ce_kill_thread.start()
-    except Exception as e:
-        # Nothing is watching yet, so nothing else will ever release the claim.
-        _release_cover_enforcer_run()
-        log.error(f"Failed to launch cover enforcer threads: {e}")
-        return jsonify({'started': False,
-                        'message': _('Could not start the enforcement run.')}), 500
-    return jsonify({'started': True})
+    return _start_library_job(library_jobs.cover_enforcer, 'cover_enforcer_ui.show_cover_enforcer_page')
 
-@cover_enforcer_ui.route('/cover-enforcer-cancel', methods=["POST"])
+@cover_enforcer_ui.route('/cover-enforcer-cancel', methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def cancel_cover_enforcer():
-    # POST for the same reason as start: this kills a running job.
-    #
-    # Signal only. The watcher thread owns the process it spawned and terminates it with
-    # a bounded wait, so the request returns immediately instead of doing process control
-    # inline. The `pkill -f` this replaces matched on the script PATH, so it also killed a
-    # run started from the CLI that this UI never owned.
-    open(tempfile.gettempdir() + "/.kill_cover_enforcer_trigger", 'w').close()
-    return jsonify({'cancelling': True})
+    return _cancel_library_job(library_jobs.cover_enforcer, 'cover_enforcer_ui.show_cover_enforcer_page')
 
 @cover_enforcer_ui.route('/cover-enforcer-status', methods=["GET"])
 @login_required_if_no_ano
 @admin_required
 def get_status():
-    log_path = _service_log_path("cover-enforcer.log")
-    # Bounded tail, not the whole file - see COVER_ENFORCER_STATUS_TAIL_BYTES. Returns ""
-    # when the log does not exist yet, so a first-ever page load still gets valid JSON.
-    status = _read_log_tail(log_path)
-    progress = extract_progress(status)
-    statusList = {'status':status,
-                  'progress':progress}
-    return jsonify(statusList)
+    return _service_status("cover-enforcer.log")
 
 
 # ################################### Profile Pictures ###################################################

@@ -3,6 +3,18 @@
 {% import '_book_organizer.html' as organizer with context %}
 {% block header %}
 <style>
+.tag-group-navigation {
+    margin: 20px 15px;
+    overflow-wrap: anywhere;
+}
+.tag-group-navigation nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.tag-group-navigation h2 {
+    font-size: 1.25em;
+}
 .shelf-actions {
     display: flex;
     flex-direction: column;
@@ -26,22 +38,90 @@
 }
 </style>
 {% endblock %}
+{% macro discover_source_picker(state) %}
+<form id="discover-source-form" class="form-inline" action="{{ url_for('web.save_discover_source') }}" method="post" style="margin: 12px 0;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="discover-source">{{ _('Discover source') }}</label>
+  <select id="discover-source" class="form-control" name="source" style="min-height:44px;max-width:100%;margin:0 8px;">
+    {% if not state.available %}
+    <option value="{{ state.source }}" selected>{{ _('Unavailable source') }}</option>
+    {% endif %}
+    {% for source in state.sources %}
+      {% if state.available or source.value != state.source %}
+      <option value="{{ source.value }}" {% if state.available and source.value == state.source %}selected{% endif %}>
+        {% if source.kind == 'library' %}{{ _('Current library') }}
+        {% elif source.kind == 'shelf' %}{{ _('Shelf: {name}').replace('{name}', source.name) }}
+        {% else %}{{ _('Smart shelf: {name}').replace('{name}', source.name) }}{% endif %}
+      </option>
+      {% endif %}
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit" style="min-height:44px;">{{ _('Save Discover source') }}</button>
+  <p class="text-muted">{{ _('Only Discover picks change; books remain in your library.') }}</p>
+</form>
+{% endmacro %}
 {% block body %}
+{% if tag_breadcrumbs is defined %}
+<section class="tag-group-navigation">
+<nav aria-label="{{ _('Breadcrumb') }}">
+  <a href="{{ url_for('web.category_list') }}">{{ _('Tags') }}</a>
+  {% for name, path in tag_breadcrumbs %}
+    <span aria-hidden="true">›</span>
+    <a href="{{ url_for('web.tag_group', path=path) }}" {% if loop.last %}aria-current="page"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+{% if tag_subcategories %}
+<div><h2>{{ _('Subtags') }}</h2><ul role="list">
+  {% for child in tag_subcategories %}
+  <li><a href="{{ url_for('web.tag_group', path=child.path) }}">{{ child.name }} <span class="badge">{{ child.total_count }}</span></a></li>
+  {% endfor %}
+</ul></div>
+{% endif %}
+</section>
+{% endif %}
+{% if breadcrumbs %}
+  {% from 'macros/hierarchy.html' import hierarchy_breadcrumbs %}
+  <div class="discover">
+  {{ hierarchy_breadcrumbs(breadcrumbs, col_id, cc_hierarchy|default(false)) }}
+  </div>
+{% endif %}
+{% if subcategories %}
+  <div class="discover hierarchy-subcategories">
+    <h3>{{_('Subcategories')}}</h3>
+    <ul class="hierarchy-sublist list-unstyled">
+    {% for sub in subcategories %}
+      {% set route_path = sub.path|classic_hierarchy_route_path %}
+      <li>
+        {% if route_path is not none %}
+          <a href="{{ url_for('web.cc_category_list', column_id=col_id, category_path=route_path) }}">{{ sub.name }}</a>
+        {% else %}
+          <span>{{ sub.name }}</span>
+        {% endif %}
+        <span class="badge badge-sm">{{ sub.total_count }}</span>
+      </li>
+    {% endfor %}
+    </ul>
+  </div>
+{% endif %}
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 {% if page == 'root' and current_user.is_authenticated and not current_user.is_anonymous and current_user.library_mode() == 'personal_library' and not current_user.my_library_intro_dismissed %}
 <div id="my-library-intro" class="alert alert-info alert-dismissible" role="status">
   <button type="button" class="close" id="dismiss-my-library-intro" aria-label="{{ _('Dismiss library introduction') }}"><span aria-hidden="true">&times;</span></button>
   <strong>{{ _('New: My Library') }}</strong>
   {% if current_user.role_browse_global() %}
-    {{ _('The library is shared and holds every book once — what you keep is My Library. Nothing you had is gone. Every book, new arrivals included, is under Global Library in the menu.') }}
+    {{ _('The shared library holds every book once — My Library is your own selection. Nothing is gone: every book, new arrivals included, is under Global Library in the menu.') }}
   {% else %}
-    {{ _('The library is shared and holds every book once — what you keep is My Library. Nothing you had is gone. Your administrator manages what enters it.') }}
+    {{ _('The shared library holds every book once — My Library is your own selection. Nothing is gone: your administrator manages what enters it.') }}
   {% endif %}
 </div>
 {% endif %}
 {% if current_user.show_detail_random() and page != "discover" %}
 <div class="discover random-books">
   <h2 class="random-books">{{_('Discover (Random Books)')}}</h2>
+  {% if page == 'root' and discover_source_state is defined and current_user.is_authenticated and not current_user.is_anonymous %}
+    {{ discover_source_picker(discover_source_state) }}
+    {% if not discover_source_state.available %}<p role="status">{{ _('This Discover source is unavailable. Choose another source.') }}</p>{% endif %}
+  {% endif %}
   <div class="row display-flex">
    {% for entry in random %}
     <div class="col-sm-3 col-lg-2 col-xs-6 book session" id="books_rand">
@@ -50,6 +130,7 @@
              {% if simple==false %}data-toggle="modal" data-target="#bookDetailsModal" data-remote="false"{% endif %}
              data-book-id="{{ entry.Books.id }}"
              data-book-formats="{% for format in entry.Books.data %}{{ format.format.lower() }}{% if not loop.last %},{% endif %}{% endfor %}"
+             data-book-read-formats="{{ entry.Books|reader_formats }}"
              class="book-cover-link">
               <span class="img" title="{{ entry.Books.title }}">
                 {{ image.book_cover(entry.Books) }}
@@ -87,18 +168,9 @@
           ({{entry.Books.series_index|formatfloat(2)}})
         </p>
         {% endif %}
-        {% if entry.Books.ratings.__len__() > 0 %}
-        <div class="rating">
-          {% for number in range((entry.Books.ratings[0].rating/2)|int(2)) %}
-            <span class="glyphicon glyphicon-star good"></span>
-            {% if loop.last and loop.index < 5 %}
-              {% for numer in range(5 - loop.index) %}
-                <span class="glyphicon glyphicon-star-empty"></span>
-              {% endfor %}
-            {% endif %}
-          {% endfor %}
-        </div>
-        {% endif %}
+        {% with library_rating=entry.Books.ratings[0].rating if entry.Books.ratings else 0 %}
+          {% include 'library_rating.html' %}
+        {% endwith %}
       </div>
     </div>
     {% endfor %}
@@ -109,13 +181,18 @@
   <h2 class="{{title}}">
     {{title | safe}}
   </h2>
+  {% if page == 'discover' and discover_source_state is defined and current_user.is_authenticated and not current_user.is_anonymous %}
+    {{ discover_source_picker(discover_source_state) }}
+    {% if not discover_source_state.available %}<p role="status">{{ _('This Discover source is unavailable. Choose another source.') }}</p>{% endif %}
+  {% endif %}
   {% if page == 'magicshelf' %}
   <div class="alert alert-warning visible-xs" style="margin-top: 10px;">
     <span class="glyphicon glyphicon-warning-sign"></span> 
-    <strong>{{_('Mobile Notice')}}</strong>: {{_('Magic shelf editing works best on desktop or tablet devices.')}}
+    <strong>{{_('Mobile Notice')}}</strong>: {{_('Smart shelf editing works best on desktop or tablet devices.')}}
   </div>
   {% endif %}
 
+  {% include '_book_list_export.html' %}
   {% set show_shelf_actions = page != 'discover' %}
   {% if show_shelf_actions %}<div class="shelf-actions">{% endif %}
     {% if page == 'global_library' %}
@@ -180,7 +257,7 @@
       </button>
       <ul class="dropdown-menu" aria-labelledby="add-series-to-shelf">
         {% for shelf in g.shelves_access %}
-          {% if not shelf.is_public or current_user.role_edit_shelfs() %}
+          {% if not current_user.is_anonymous and (shelf.user_id == current_user.id or (shelf.is_public and current_user.role_edit_shelfs())) %}
             <li><a class="postAction" role="button"
                    data-action="{{ url_for('shelf.add_series_to_shelf', shelf_id=shelf.id, series_id=id) }}">{{shelf.name}}{% if shelf.is_public == 1 %} {{_('(Public)')}}{% endif %}</a></li>
           {% endif %}
@@ -193,7 +270,8 @@
     {{ organizer.books_list_organizer(page, id, order,
                                        can_delete=current_user.role_delete_books(),
                                        can_edit_public_shelf=current_user.role_edit_shelfs(),
-                                       shelves=g.shelves_access) }}
+                                       shelves=g.shelves_access,
+                                       custom_sort_columns=custom_sort_columns|default(none)) }}
    {% endif %}
   {% if show_shelf_actions %}</div>{% endif %}
   <div class="row display-flex">
@@ -206,6 +284,7 @@
              {% if simple==false %}data-toggle="modal" data-target="#bookDetailsModal" data-remote="false"{% endif %}
              data-book-id="{{ entry.Books.id }}"
              data-book-formats="{% for format in entry.Books.data %}{{ format.format.lower() }}{% if not loop.last %},{% endif %}{% endfor %}"
+             data-book-read-formats="{{ entry.Books|reader_formats }}"
              class="book-cover-link">{% else %}<span class="book-cover-link">{% endif %}
             <span class="img" title="{{ entry.Books.title }}">
               {{ image.book_cover(entry.Books) }}
@@ -254,18 +333,9 @@
           ({{entry.Books.series_index|formatfloat(2)}})
         </p>
         {% endif %}
-        {% if entry.Books.ratings.__len__() > 0 %}
-        <div class="rating">
-          {% for number in range((entry.Books.ratings[0].rating/2)|int(2)) %}
-            <span class="glyphicon glyphicon-star good"></span>
-            {% if loop.last and loop.index < 5 %}
-              {% for numer in range(5 - loop.index) %}
-                <span class="glyphicon glyphicon-star-empty"></span>
-              {% endfor %}
-            {% endif %}
-          {% endfor %}
-        </div>
-        {% endif %}
+        {% with library_rating=entry.Books.ratings[0].rating if entry.Books.ratings else 0 %}
+          {% include 'library_rating.html' %}
+        {% endwith %}
       </div>
     </div>
     {% endfor %}
@@ -282,6 +352,10 @@
         </div>
       {% elif page == 'global_library' and recent_missing %}
         <div class="col-xs-12 text-center"><p>{{ _('Every book here is already in your library.') }}</p></div>
+      {% elif page == 'discover' and discover_source_state is defined and discover_source_available %}
+        <div class="col-xs-12 text-center"><p role="status">{{ _('No unread books in this Discover source.') }}</p></div>
+      {% elif page == 'discover' %}
+        <div class="col-xs-12 text-center"><p role="status">{{ _('This Discover source is unavailable. Choose another source.') }}</p></div>
       {% else %}
         <div class="col-xs-12 text-center"><p>{{ _('No books here.') }}</p></div>
       {% endif %}

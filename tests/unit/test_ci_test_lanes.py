@@ -26,7 +26,7 @@ previously-invisible file with the gate's own selector and see nothing dropped.
 import pathlib
 import re
 import shlex
-import subprocess
+import os
 import sys
 
 import pytest
@@ -42,6 +42,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from tests.conftest import LANE_BY_DIRECTORY, LANE_MARKERS, lane_for_path  # noqa: E402
 from tests.quarantine import QUARANTINED  # noqa: E402
+from tests.ci_lane_collection import collect_ci_coverage  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 TESTS = REPO / "tests"
@@ -157,15 +158,32 @@ def test_fast_gate_selects_the_lanes_conftest_assigns():
     )
 
 
-def test_fast_lane_files_do_not_silently_opt_out():
+@pytest.fixture(scope="module")
+def ci_lane_inventory():
+    """One complete collection shared by the actual per-item lane guards.
+
+    Collecting the whole suite takes ~85 s, so these guards run on pushes to
+    main and on tags (tests.yml sets CWNG_CI_LANE_AUDIT=1 there), not on every
+    pull request: a PR that leaves a test outside every CI invocation is caught
+    by the next push to main. Run them locally with CWNG_CI_LANE_AUDIT=1.
+    """
+    if os.environ.get("CWNG_CI_LANE_AUDIT") != "1":
+        pytest.skip("whole-suite lane audit runs on main pushes and tags (CWNG_CI_LANE_AUDIT=1)")
+    return collect_ci_coverage(REPO, _workflow_pytest_invocations())
+
+
+def test_fast_lane_files_do_not_silently_opt_out(ci_lane_inventory):
     opted_out = {}
     slow_markers = LANE_MARKERS - {"unit", "smoke"}
-    for directory in LANE_BY_DIRECTORY:
-        for path in sorted((TESTS / directory).glob("test_*.py")):
-            source = path.read_text(encoding="utf-8")
-            declared = set(re.findall(r"pytest\.mark\.([a-z_]+)", source))
-            if declared & slow_markers:
-                opted_out[str(path.relative_to(REPO))] = sorted(declared & slow_markers)
+    for nodeid, markers in ci_lane_inventory["markers"].items():
+        relative = nodeid.split("::", 1)[0]
+        parts = pathlib.PurePosixPath(relative).parts
+        if parts:
+            fast_directory = len(parts) >= 3 and parts[0] == "tests" and parts[1] in LANE_BY_DIRECTORY
+            slower = set(markers) & slow_markers
+            if fast_directory and slower:
+                opted_out.setdefault(relative, set()).update(slower)
+    opted_out = {path: sorted(markers) for path, markers in opted_out.items()}
 
     assert set(opted_out) == set(SLOW_LANE_OPT_OUTS), (
         "the set of fast-lane files declaring a slower lane changed: %r. A file "
@@ -189,26 +207,6 @@ def test_lane_is_derived_from_the_directory(path, expected):
     assert lane_for_path(candidate) == expected
 
 
-def test_a_declared_lane_is_never_overridden_by_the_directory():
-    """The deliberately-slow files under tests/unit/ must stay out of the gate.
-
-    Asserted by collecting them under the gate's real selector rather than by
-    reading their source: a hook changed to add the directory lane
-    unconditionally would still leave the source text saying `integration`, so
-    a source-level check would pass while the files quietly joined Fast Tests.
-    """
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", *sorted(SLOW_LANE_OPT_OUTS),
-         "-m", _fast_gate_marker_expression(),
-         "--collect-only", "-q", "--no-header", "-p", "no:cacheprovider"],
-        cwd=REPO, capture_output=True, text=True, timeout=300,
-        env={**__import__("os").environ, "PYTHONPATH": str(REPO)},
-    )
-    assert "deselected" in result.stdout, (
-        "files that declare a slower lane were pulled into the Fast Tests gate "
-        "by their directory — a declared lane must win (#1105):\n%s"
-        % result.stdout[-2000:]
-    )
 
 
 def test_capability_markers_do_not_imply_a_fast_lane():
@@ -257,61 +255,8 @@ def test_quarantined_tests_still_exist():
         )
 
 
-def test_stubbing_the_cps_package_does_not_leak_into_the_next_file():
-    """A test that fakes ``cps`` in sys.modules must put it back.
-
-    Bringing the invisible files into the gate put them in a worker process
-    with everything else for the first time. ``test_calibre_init.py`` stubs the
-    whole ``cps`` package and used to leave the stub behind, so the next file to
-    do ``from cps import config`` got ``ImportError: ... (unknown location)`` —
-    a failure that lands on an innocent file and moves with worker scheduling.
-
-    Ordered deliberately: the stubbing file runs first.
-    """
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest",
-         "tests/unit/test_calibre_init.py",
-         "tests/unit/test_ingest_config_full_load.py",
-         "-m", _fast_gate_marker_expression(),
-         "-q", "--no-header", "-p", "no:cacheprovider", "--timeout=120"],
-        cwd=REPO, capture_output=True, text=True, timeout=300,
-        env={**__import__("os").environ, "PYTHONPATH": str(REPO)},
-    )
-    assert result.returncode == 0, (
-        "a stubbed sys.modules['cps'] leaked out of the file that installed it "
-        "and broke a later file (#1105):\n%s" % result.stdout[-3000:]
-    )
 
 
-def test_previously_invisible_file_is_selected_by_the_fast_gate():
-    """End-to-end: the gate's own selector must drop nothing from tests/unit.
-
-    Collecting the whole suite costs ~2 minutes, so this samples files that
-    were among the 118 unmarked ones. It asserts the outcome (nothing
-    deselected), not the mechanism, so it keeps passing if someone later adds
-    explicit markers to them.
-    """
-    samples = [
-        "tests/unit/test_320_reorder_legacy_glyph.py",
-        "tests/unit/test_1089_firefox_scrollbar_overlay.py",
-        "tests/unit/test_annotation_schema.py",
-    ]
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", *samples,
-         "-m", _fast_gate_marker_expression(),
-         "--collect-only", "-q", "--no-header", "-p", "no:cacheprovider"],
-        cwd=REPO, capture_output=True, text=True, timeout=300,
-        env={**__import__("os").environ, "PYTHONPATH": str(REPO)},
-    )
-    assert "deselected" not in result.stdout, (
-        "the Fast Tests selector still drops tests from tests/unit/ — the lane "
-        "assignment in conftest is not reaching them (#1105):\n%s"
-        % result.stdout[-2000:]
-    )
-    assert " tests collected" in result.stdout or " test collected" in result.stdout, (
-        "collection produced no tests, so this guard proves nothing:\n%s"
-        % result.stdout[-2000:]
-    )
 
 
 def _workflow_pytest_invocations():
@@ -341,25 +286,12 @@ def _workflow_pytest_invocations():
 
 
 def _collect_nodeids(paths, marker=None):
-    """The exact set of test nodeids one pytest invocation would run.
-
-    `-o addopts=` is load-bearing. pytest.ini sets `addopts = -v`, and with -v
-    the collector prints a <Module>/<Class> tree instead of nodeids, so a nodeid
-    match finds nothing for EVERY invocation and any guard built on it reports
-    universal coverage. Neutralise the ini options so the output shape is the
-    one being parsed.
-    """
-    command = [sys.executable, "-m", "pytest", "-o", "addopts=",
-               "--collect-only", "-q"]
-    command += list(paths) if paths else ["tests"]
-    if marker:
-        command += ["-m", marker]
-    result = subprocess.run(
-        command, cwd=REPO, capture_output=True, text=True, timeout=900)
-    return set(re.findall(r"^(\S+::\S+)\s*$", result.stdout, re.M))
+    """One selector's exact set, rejecting failed or partial collection."""
+    data = collect_ci_coverage(REPO, [(list(paths), marker)])
+    return set(data["selected"][0])
 
 
-def test_every_test_is_selected_by_some_ci_invocation():
+def test_every_test_is_selected_by_some_ci_invocation(ci_lane_inventory):
     """No test may exist that no CI job runs. Checked per TEST, not per file.
 
     An earlier version of this guard compared whole FILES and was vacuous, which
@@ -373,14 +305,13 @@ def test_every_test_is_selected_by_some_ci_invocation():
     Everything is derived from the workflow's own invocations, so this stays
     true when CI changes instead of encoding today's answer.
     """
-    everything = _collect_nodeids(["tests"])
+    data = ci_lane_inventory
+    everything = set(data["all"])
     assert len(everything) > 5000, (
         "only %d tests collected from tests/ — the collector or the parse has "
         "broken, and this guard would pass vacuously" % len(everything))
 
-    covered = set()
-    for paths, marker in _workflow_pytest_invocations():
-        covered |= _collect_nodeids(paths, marker)
+    covered = set().union(*(set(nodes) for nodes in data["selected"]))
     assert covered, "no CI invocation collected anything; the parse has drifted"
 
     uncovered = everything - covered

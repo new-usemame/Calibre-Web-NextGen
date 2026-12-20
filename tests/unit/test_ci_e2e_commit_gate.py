@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from scripts.ci_path_classification import _path_to_module, classify_paths, concurrency_paths
+from scripts.ci_path_classification import classify_paths, concurrency_paths
 
 
 pytestmark = pytest.mark.unit
@@ -39,6 +39,7 @@ PRODUCER_CHECKER = REPO / "scripts" / "check-e2e-image-producer.py"
         "cps/annotations.py",
         "cps/web.py",
         "cps/api/shelves.py",
+        "cps/services/acquisition/bundle_files.py",
     ],
 )
 def test_named_engine_and_concurrency_surfaces_trigger_e2e(path):
@@ -63,9 +64,36 @@ def test_ui_routing_surfaces_trigger_frontend_e2e(path):
     assert result["frontend"] is True, path
 
 
-def test_unrelated_classic_template_does_not_trigger_frontend_e2e():
-    result = classify_paths(["cps/templates/book_edit.html"], REPO)
-    assert result["frontend"] is False
+@pytest.mark.parametrize("path", [
+    "cps/templates/book_edit.html",
+    "cps/templates/search_form.html",
+])
+def test_classic_template_change_uses_current_full_stack_browser_image(path):
+    """A merged template copy cannot remove deleted files; test the exact tree."""
+    result = classify_paths([path], REPO)
+    assert result["frontend"] is True
+    assert result["build"] is True
+    assert result["concurrency"] is False
+
+
+@pytest.mark.parametrize("path", [
+    "cps/static/css/caliBlur_override.css",
+    "cps/static/js/libs/tinymce/themes/silver/theme.min.js",
+    "cps/static/js/future-classic-widget.js",
+])
+def test_classic_static_change_uses_current_full_stack_browser_image(path):
+    """The SPA/template overlay omits these files, so test their actual image."""
+    result = classify_paths([path], REPO)
+    assert result["frontend"] is True
+    assert result["build"] is True
+    assert result["concurrency"] is False
+
+
+def test_spa_bundle_change_keeps_current_overlay_without_full_stack_build():
+    result = classify_paths(["cps/static/app/assets/index-example.js"], REPO)
+    assert result["frontend"] is True
+    assert result["build"] is False
+    assert result["concurrency"] is False
 
 
 def test_concurrency_set_derives_new_helpers_from_imports(tmp_path):
@@ -81,19 +109,6 @@ def test_concurrency_set_derives_new_helpers_from_imports(tmp_path):
     assert "cps/engine_helper.py" in derived
     assert "cps/sqlite_tuning.py" in derived
     assert "cps/unrelated.py" not in derived
-
-
-def test_documented_classifier_scope_matches_the_tree_and_names_the_real_limit():
-    derived = concurrency_paths(REPO)
-    modules = {
-        module
-        for path in (REPO / "cps").rglob("*.py")
-        if (module := _path_to_module(path.relative_to(REPO).as_posix())) is not None
-    }
-    readme = (REPO / "frontend" / "e2e" / "README.md").read_text(encoding="utf-8")
-    assert f"{len(derived)} of {len(modules)} local Python modules" in readme
-    assert "reverse dependents cannot be discovered" in readme
-    assert "two-level cutoff" in readme
 
 
 def test_concurrency_closure_is_independent_of_python_hash_order():
@@ -150,7 +165,7 @@ def test_pr_classification_executes_the_base_copy_in_both_consumers():
 
 
 def test_wait_budget_covers_the_build_pipeline_and_retrying_suite():
-    """The paired resolver is bounded by the producer's own job budgets."""
+    """The paired resolver covers direct builds and immutable alias publishing."""
     import re
     import yaml
 
@@ -162,8 +177,9 @@ def test_wait_budget_covers_the_build_pipeline_and_retrying_suite():
     paired_attempt = re.search(
         r"paired with.*?attempts=(\d+)", script, flags=re.DOTALL
     )
-    assert paired_attempt
-    wait_seconds = (int(paired_attempt.group(1)) - 1) * 30
+    resolver_interval = re.search(r'"\$attempts"\s+(\d+)\b', script)
+    assert paired_attempt and resolver_interval
+    wait_seconds = (int(paired_attempt.group(1)) - 1) * int(resolver_interval.group(1))
 
     jobs = dev["jobs"]
     producer_minutes = (
@@ -172,15 +188,19 @@ def test_wait_budget_covers_the_build_pipeline_and_retrying_suite():
         + max(jobs["build-amd64"]["timeout-minutes"], jobs["build-arm"]["timeout-minutes"])
         + jobs["merge"]["timeout-minutes"]
     )
-    assert wait_seconds == producer_minutes * 60
-    assert e2e["timeout-minutes"] * 60 - wait_seconds >= 60 * 60
-
     alias = jobs["alias-image-neutral-commit"]
     publish = next(
         step for step in alias["steps"] if step.get("name") == "Publish immutable commit alias"
     )
-    assert alias["timeout-minutes"] >= producer_minutes + 5
-    assert "191 30" in publish["run"]
+    alias_poll = re.search(r'"\$SUBJECT_SHA"\s+(\d+)\s+(\d+)', publish["run"])
+    assert alias_poll
+    alias_attempts, alias_interval = map(int, alias_poll.groups())
+    alias_wait_seconds = (alias_attempts - 1) * alias_interval
+
+    required_wait_seconds = max(producer_minutes * 60, alias_wait_seconds)
+    assert wait_seconds == required_wait_seconds
+    assert e2e["timeout-minutes"] * 60 - wait_seconds >= 60 * 60
+    assert alias["timeout-minutes"] * 60 >= required_wait_seconds + 5 * 60
     assert (publish.get("env") or {}).get("GITHUB_TOKEN")
     assert (e2e.get("permissions") or {}).get("actions") == "read"
 

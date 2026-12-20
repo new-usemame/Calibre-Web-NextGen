@@ -2,35 +2,59 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'wouter';
 import {
   ChevronLeft, Lock, Unlock, Upload as UploadIcon, Link2, RefreshCw, Check, X,
-  Image as ImageIcon, AlertTriangle, KeyRound, Smartphone, Loader2, Sparkles,
+  Image as ImageIcon, AlertTriangle, Smartphone, Loader2, Sparkles, Search as SearchIcon,
 } from 'lucide-react';
-import { useBook } from '../lib/queries';
+import { useBook, useClearMyCover, useMe } from '../lib/queries';
+import { refreshBookCoverViews } from '../lib/bookCoverCache';
 import {
-  useCoverState, useCandidates, useProviderKeys, coverApi,
+  useCoverState, useCandidates, coverApi,
   EREADER_ASPECTS, EREADER_FILL_MODES,
-  type CoverCandidate, type ProviderStatus, type UrlValidation,
-  type EreaderOptions, type ProviderKey,
+  type CoverCandidate, type UrlValidation,
+  type EreaderOptions,
 } from '../lib/coverPicker';
+import { CoverDesignerPanel } from '../features/coverDesigner/DesignerPanel';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../components/Button';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { ApiError, resourceUrl } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
+import { coverSizeLabel, isLowRes, useCoverSize, type CoverSize } from '../lib/coverSize';
 import { useT } from '../lib/i18n';
+import { reviewHref } from '../lib/reviewQueue';
+import { ApiKeysPanel, SourceReport, SourceSummary } from '../components/MetadataSources';
 import styles from './CoverPicker.module.css';
 
 type Banner = { ok: boolean; text: string } | null;
 const candKey = (c: CoverCandidate) => c.candidate_id ?? `${c.source_id}:${c.cover_url}`;
+/** The size the source sent with a cover, which most sources don't. */
+const sentSize = (c: CoverCandidate): CoverSize | null =>
+  (c.width && c.height ? { width: c.width, height: c.height } : null);
 const isEmbedded = (c: CoverCandidate) => c.source_id === 'embedded' || c.candidate_id === 'embedded';
 
 export function CoverPicker({ id }: { id: string }) {
   const t = useT();
   const qc = useQueryClient();
-  const personal = new URLSearchParams(window.location.search).get('personal') === '1';
+  const me = useMe().data;
+  const clearMyCover = useClearMyCover(id);
+  // Library cover (shared, edit role required server-side) vs. the reader's own
+  // cover (private to them + their e-reader deliveries). The scope is switchable
+  // here — it used to be two separate entry points on the book page.
+  const [scope, setScope] = useState<'library' | 'personal'>(() =>
+    new URLSearchParams(window.location.search).get('personal') === '1' ? 'personal' : 'library');
+  const canEditLibrary = !!(me?.role?.edit || me?.role?.admin);
+  // Without the edit role every library-scope endpoint 403s
+  // (cps/cover_picker.py edit_required), so the only usable scope is personal.
+  const personal = scope === 'personal' || !canEditLibrary;
   const { data: book } = useBook(id);
   const { data: state } = useCoverState(id, personal);
-  const candidatesQ = useCandidates(id, personal);
+  // The sources are searched with the book's title and author by default;
+  // the toolbar lets the user re-run them with their own words (a different
+  // title, the original-language title, an ISBN they trust) without leaving
+  // the picker. `query` is what was submitted, `draft` what is being typed.
+  const [query, setQuery] = useState('');
+  const [draft, setDraft] = useState('');
+  const candidatesQ = useCandidates(id, personal, query);
 
   const [locked, setLocked] = useState(false);
   const [coverBust, setCoverBust] = useState<string | null>(null);
@@ -61,13 +85,39 @@ export function CoverPicker({ id }: { id: string }) {
       ? `/api/v1/books/${id}/my-cover/image?ts=${Date.now()}`
       : `/cover/${id}/og?ts=${Date.now()}`));
     setBanner({ ok: true, text: personal ? t('Your cover was updated.') : t('Cover updated.') });
-    qc.invalidateQueries({ queryKey: ['book', id] });
-    qc.invalidateQueries({ queryKey: ['book-meta', id] });
+    void refreshBookCoverViews(qc, id);
   }, [id, personal, qc, t]);
 
   const onError = useCallback((err: unknown) => {
     setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Something went wrong. Try again.') });
   }, [t]);
+
+  const switchScope = (next: 'library' | 'personal') => {
+    if (next === scope) return;
+    setScope(next);
+    setBanner(null);
+    setConfirm(null);
+    // An apply in the other scope must not bleed its cache-busted URL into
+    // this scope's "current cover" frame.
+    setCoverBust(null);
+    // Keep the URL honest, so a refresh or a copied link lands in this scope.
+    const params = new URLSearchParams(window.location.search);
+    if (next === 'personal') params.set('personal', '1');
+    else params.delete('personal');
+    const qs = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  };
+
+  const restoreLibraryCover = () => {
+    if (clearMyCover.isPending) return;
+    clearMyCover.mutate(undefined, {
+      onSuccess: () => {
+        setCoverBust(null); // the refetched book carries the library cover again
+        setBanner({ ok: true, text: t('The library cover is back for you.') });
+      },
+      onError,
+    });
+  };
 
   const toggleLock = async () => {
     const next = !locked;
@@ -86,11 +136,29 @@ export function CoverPicker({ id }: { id: string }) {
         <Link href={back.href} className={styles.back}>
           <ChevronLeft size={16} /> {back.label}
         </Link>
-        <h1 className={styles.title}>{personal ? t('Use my own cover') : t('Change library cover')}</h1>
+        <h1 className={styles.title}>{personal ? t('Edit my private cover') : t('Edit shared library cover')}</h1>
         <p className={styles.subtitle}>
           {personal
-            ? t('Your cover appears only to you and on books delivered to your e-readers. The library cover stays unchanged for everyone else, and administrators manage it.')
-            : t('Pick a cover from any source we support, paste a URL, upload a file, or use the cover embedded in the book itself.')}
+            ? t('This changes only your view of this book and copies delivered to your e-readers. The shared book cover and everyone else’s view stay unchanged.')
+            : t('This changes the cover stored with the book. Everyone who can access the book sees it.')}
+        </p>
+        {canEditLibrary && (
+          <div className={styles.scopeSwitch} role="group" aria-label={t('Cover scope')}
+            data-testid="cover-scope-switch">
+            <button type="button" aria-pressed={!personal}
+              className={!personal ? styles.scopeOn : styles.scope}
+              onClick={() => switchScope('library')}>
+              {t('Shared cover')}
+            </button>
+            <button type="button" aria-pressed={personal}
+              className={personal ? styles.scopeOn : styles.scope}
+              onClick={() => switchScope('personal')}>
+              {t('My private cover')}
+            </button>
+          </div>
+        )}
+        <p className={styles.scopeHelp}>
+          {t('Cover sources and their API keys belong to this server, not to either cover choice. They help search for images; choosing one here saves it only in the scope selected above.')}
         </p>
       </header>
 
@@ -125,6 +193,15 @@ export function CoverPicker({ id }: { id: string }) {
             {!personal && <p className={styles.lockHelp}>
               {t('When locked, fetching metadata will not overwrite this cover.')}
             </p>}
+            {personal && book.using_my_cover && (
+              <button type="button" className={styles.restoreLibrary} onClick={restoreLibraryCover}
+                disabled={clearMyCover.isPending}>
+                {clearMyCover.isPending ? t('Restoring…') : t('Use the library cover')}
+              </button>
+            )}
+            {personal && <p className={styles.lockHelp}>
+              {t('Your own cover is private to you and your e-reader deliveries. The library cover stays unchanged for everyone else.')}
+            </p>}
           </div>
 
           <AddOwnPanel id={id} locked={locked} personal={personal} onApplied={onApplied} onError={onError} />
@@ -134,11 +211,29 @@ export function CoverPicker({ id }: { id: string }) {
           {state?.ereader_enabled && (
             <EreaderPanel onChange={setEreaderState} value={ereaderState} />
           )}
-          {!personal && <ApiKeysPanel />}
+          {state?.designer?.available && (
+            <CoverDesignerPanel id={id} designer={state.designer} locked={locked} personal={personal}
+                                onApplied={onApplied} onError={onError} />
+          )}
+          {canEditLibrary && (
+            <div className={styles.keysPanel}><ApiKeysPanel hint={t('Some sources need a key for better covers')} /></div>
+          )}
 
           <div className={styles.gridToolbar}>
             <h2 className={styles.gridTitle}>{t('Choose a cover')}</h2>
-            <ProviderSummary providers={candidatesQ.data?.providers} loading={candidatesQ.isFetching} />
+            <form className={styles.queryForm} role="search" onSubmit={(e) => { e.preventDefault(); setQuery(draft.trim()); }}>
+              <input type="search" className={`${styles.input} ${styles.queryInput}`} value={draft}
+                     onChange={(e) => setDraft(e.target.value)}
+                     placeholder={candidatesQ.data?.query || t('Search sources with different words')}
+                     aria-label={t('Search sources with different words')} />
+              <Button type="submit" variant="ghost" size="sm" disabled={candidatesQ.isFetching}>
+                <SearchIcon size={14} /> {t('Search')}
+              </Button>
+            </form>
+            <span className={styles.provSummary}>
+              {candidatesQ.isFetching && !candidatesQ.data?.providers?.length ? t('Searching…')
+                : <SourceSummary providers={candidatesQ.data?.providers} />}
+            </span>
             <Button variant="ghost" size="sm" onClick={() => candidatesQ.refetch()} disabled={candidatesQ.isFetching}>
               <span className={candidatesQ.isFetching ? styles.spin : ''}><RefreshCw size={14} /></span> {t('Refresh')}
             </Button>
@@ -159,7 +254,9 @@ export function CoverPicker({ id }: { id: string }) {
             />
           )}
 
-          <ProviderDetail providers={candidatesQ.data?.providers} />
+          {!!candidatesQ.data?.providers?.length && (
+            <div className={styles.provPanel}><SourceReport providers={candidatesQ.data.providers} /></div>
+          )}
         </section>
       </div>
 
@@ -279,6 +376,11 @@ function useEreaderPreviews(id: string, candidates: CoverCandidate[], s: Ereader
   return s.enabled ? previews : {};
 }
 
+
+// ============================================================================
+// "Design a cover" — moved to frontend/src/features/coverDesigner/ (v2).
+// ============================================================================
+
 // ============================================================================
 // Candidate grid + cards
 // ============================================================================
@@ -313,8 +415,9 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
   // A refresh can reuse this component instance (same key) with a new image URL;
   // clear a prior load error so the new image mounts instead of staying hidden.
   useEffect(() => { setFailed(false); }, [src]);
-  const dims = c.width && c.height ? `${c.width}×${c.height}` : null;
-  const lowRes = c.flags?.includes('low_res');
+  // The e-reader preview is a picture of its own; only the cover itself is measured.
+  const { size, onLoad } = useCoverSize(c.cover_url, sentSize(c));
+  const details = [coverSizeLabel(size), c.year].filter(Boolean).join(' · ');
   return (
     <button type="button" className={`${styles.card} ${locked ? styles.cardLocked : ''}`}
             onClick={onPick} disabled={locked} title={locked ? t('Unlock the cover to change it') : undefined}>
@@ -322,11 +425,11 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
         {failed
           ? <div className={styles.cardFailed}><ImageIcon size={22} /><span>{t('Cover not reachable')}</span></div>
           : <img src={src} alt={c.title || c.source_name} loading="lazy" className={styles.cardImg}
-                 onError={() => setFailed(true)} />}
+                 onLoad={showPreview ? undefined : onLoad} onError={() => setFailed(true)} />}
         {preview === 'loading' && <div className={styles.cardShimmer}><span className={styles.spin}><Loader2 size={18} /></span></div>}
         {isEmbedded(c) && <span className={styles.badgeEmbedded}>{t('In your book')}</span>}
         {showPreview && <span className={styles.badgeEreader}><Smartphone size={11} /> {t('e-reader')}</span>}
-        {lowRes && <span className={styles.badgeWarn}><AlertTriangle size={11} /> {t('Low-res')}</span>}
+        {!failed && isLowRes(size) && <span className={styles.badgeWarn}><AlertTriangle size={11} /> {t('Low-res')}</span>}
       </div>
       <div className={styles.cardInfo}>
         <span className={styles.cardSource}>{c.source_name}</span>
@@ -336,41 +439,9 @@ function CandidateCard({ candidate: c, locked, preview, onPick }: {
         {c.image_origin && (
           <span className={styles.cardImageOrigin}>{t('Image from {source}', { source: c.image_origin })}</span>
         )}
-        <span className={styles.cardDims}>{dims || (c.year ? c.year : ' ')}</span>
+        <span className={styles.cardDims}>{details || '\u00a0'}</span>
       </div>
     </button>
-  );
-}
-
-// ============================================================================
-// Provider status
-// ============================================================================
-
-function ProviderSummary({ providers, loading }: { providers?: ProviderStatus[]; loading: boolean }) {
-  const t = useT();
-  if (loading && !providers?.length) return <span className={styles.provSummary}>{t('Searching…')}</span>;
-  if (!providers?.length) return <span className={styles.provSummary} />;
-  const ok = providers.filter((p) => p.status === 'ok').length;
-  const total = providers.length;
-  return <span className={styles.provSummary}>{t('{ok} of {total} sources answered', { ok, total })}</span>;
-}
-
-function ProviderDetail({ providers }: { providers?: ProviderStatus[] }) {
-  const t = useT();
-  if (!providers?.length) return null;
-  return (
-    <details className={styles.provPanel}>
-      <summary className={styles.provPanelSummary}>{t('Source details')}</summary>
-      <ul className={styles.provList}>
-        {providers.map((p) => (
-          <li key={p.id} className={styles.provRow}>
-            <span className={styles.provPill} data-status={p.status}>{p.status}</span>
-            <span className={styles.provName}>{p.name}</span>
-            <span className={styles.provCount}>{p.count ? t('{n} found', { n: p.count }) : (p.message || '—')}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
 
@@ -425,28 +496,41 @@ function UrlTab({ id, locked, personal, onApplied, onError }: {
   const t = useT();
   const [url, setUrl] = useState('');
   const [valid, setValid] = useState<UrlValidation | null>(null);
+  // The check itself failed (non-2xx, network): shown in the same red line as
+  // a refusal, because a silently disabled button reads as "nothing happened".
+  const [checkError, setCheckError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [applying, setApplying] = useState(false);
   const seq = useRef(0); // ignore stale validation responses that resolve out of order
 
   useEffect(() => {
     const v = url.trim();
-    if (!v) { setValid(null); setChecking(false); return; }
+    if (!v) { setValid(null); setCheckError(null); setChecking(false); return; }
     setChecking(true);
     const mySeq = ++seq.current;
     const h = setTimeout(async () => {
-      try { const r = await coverApi.validate(id, v, personal); if (mySeq === seq.current) setValid(r); }
-      catch { if (mySeq === seq.current) setValid(null); }
-      finally { if (mySeq === seq.current) setChecking(false); }
+      try {
+        const r = await coverApi.validate(id, v, personal);
+        if (mySeq === seq.current) { setValid(r); setCheckError(null); }
+      } catch (e) {
+        if (mySeq === seq.current) {
+          setValid(null);
+          setCheckError((e instanceof ApiError && e.message) || t('That URL is not a usable image.'));
+        }
+      } finally { if (mySeq === seq.current) setChecking(false); }
     }, 400);
     return () => clearTimeout(h);
-  }, [url, id, personal]);
+  }, [url, id, personal, t]);
+
+  // A Google Images results link validates as the image behind it; apply that
+  // one, while the stale-response guard keeps comparing `url` to the typed text.
+  const applyUrl = valid?.resolved_url ?? valid?.url;
 
   const apply = async () => {
     // Guard against applying a URL that's no longer the one shown/validated.
-    if (!valid?.valid || checking || valid?.url !== url.trim() || locked) return;
+    if (!valid?.valid || !applyUrl || checking || valid?.url !== url.trim() || locked) return;
     setApplying(true);
-    try { const r = await coverApi.applyUrl(id, valid.url, personal); onApplied(r.cover_url); setUrl(''); setValid(null); }
+    try { const r = await coverApi.applyUrl(id, applyUrl, personal); onApplied(r.cover_url); setUrl(''); setValid(null); }
     catch (e) { onError(e); }
     finally { setApplying(false); }
   };
@@ -456,15 +540,19 @@ function UrlTab({ id, locked, personal, onApplied, onError }: {
       <input className={styles.input} value={url} onChange={(e) => setUrl(e.target.value)}
              placeholder="https://…" inputMode="url" aria-label={t('Cover image URL')} />
       {checking && <div className={styles.feedbackMuted}>{t('Checking…')}</div>}
+      {!checking && !valid && checkError && (
+        <div className={styles.feedbackErr} role="alert">{checkError}</div>
+      )}
       {!checking && valid && !valid.valid && (
-        <div className={styles.feedbackErr}>{valid.error_message || t('That URL is not a usable image.')}</div>
+        <div className={styles.feedbackErr} role="alert">{valid.error_message || t('That URL is not a usable image.')}</div>
       )}
       {!checking && valid?.valid && (
         <div className={styles.urlOk}>
-          <img src={valid.url} alt="" className={styles.urlThumb} />
+          <img src={applyUrl} alt="" className={styles.urlThumb} />
           <div className={styles.urlMeta}>
             <span className={styles.feedbackOk}><Check size={13} /> {t('Looks good')}</span>
             {valid.width && valid.height ? <span>{valid.width}×{valid.height}</span> : null}
+            {valid.resolved_url ? <span className={styles.feedbackMuted}>{t('Using the image behind that Google link')}</span> : null}
           </div>
         </div>
       )}
@@ -509,58 +597,6 @@ function UploadTab({ id, locked, personal, onApplied, onError }: {
 }
 
 // ============================================================================
-// API keys (admin)
-// ============================================================================
-
-function ApiKeysPanel() {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const keysQ = useProviderKeys(open);
-  return (
-    <details className={styles.panel} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className={styles.panelSummary}>
-        <KeyRound size={15} /> {t('API keys')}
-        <span className={styles.panelHint}>{t('Some sources need a key for better covers')}</span>
-      </summary>
-      <div className={styles.panelBody}>
-        {keysQ.isLoading ? <div className={styles.feedbackMuted}>{t('Loading…')}</div>
-          : !keysQ.data?.length ? <div className={styles.feedbackMuted}>{t('No sources need a key.')}</div>
-          : <ul className={styles.keysList}>{keysQ.data.map((k) => <KeyRow key={k.id} k={k} />)}</ul>}
-      </div>
-    </details>
-  );
-}
-
-function KeyRow({ k }: { k: ProviderKey }) {
-  const t = useT();
-  const [val, setVal] = useState('');
-  const [configured, setConfigured] = useState(k.configured);
-  const [saving, setSaving] = useState(false);
-  const save = async () => {
-    setSaving(true);
-    try { const r = await coverApi.saveKey(k.id, val); setConfigured(r.configured); setVal(''); }
-    catch { /* surfaced inline below via title */ }
-    finally { setSaving(false); }
-  };
-  return (
-    <li className={styles.keyRow}>
-      <span className={styles.keyName}>{k.name}</span>
-      <span className={configured ? styles.keyOn : styles.keyOff}>
-        {configured ? t('Configured') : t('Not configured')}
-      </span>
-      {k.can_edit && (
-        <>
-          <input className={styles.keyInput} type="password" value={val} placeholder="••••••"
-                 aria-label={t('{name} API key', { name: k.name })}
-                 onChange={(e) => setVal(e.target.value)} />
-          <Button size="sm" variant="ghost" onClick={save} disabled={saving || !val}>{t('Save')}</Button>
-        </>
-      )}
-    </li>
-  );
-}
-
-// ============================================================================
 // Confirm modal
 // ============================================================================
 
@@ -571,6 +607,11 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
 }) {
   const t = useT();
   const [applying, setApplying] = useState(false);
+  // The page shows a scaled-down copy of the library cover. Comparing sizes
+  // needs the stored file itself.
+  const currentOriginal = currentCover?.replace(/(\/cover\/\d+\/)(?:sm|md|lg)(?=\?|$)/, '$1og') ?? null;
+  const current = useCoverSize(currentOriginal);
+  const next = useCoverSize(c.cover_url, sentSize(c));
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Accessibility: focus the dialog on open, trap Tab within it, and restore
@@ -623,19 +664,20 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
           <figure>
             <figcaption>{t('Current')}</figcaption>
             <div className={styles.compareFrame}>
-              {currentCover ? <img src={currentCover} alt="" /> : <div className={styles.currentFallback}><ImageIcon size={26} /></div>}
+              {currentOriginal ? <img src={currentOriginal} alt="" onLoad={current.onLoad} /> : <div className={styles.currentFallback}><ImageIcon size={26} /></div>}
             </div>
+            <div className={styles.compareMeta}><CoverSizeLine size={current.size} /></div>
           </figure>
           <div className={styles.compareArrow}><Sparkles size={18} /></div>
           <figure>
             <figcaption>{t('New')}</figcaption>
             <div className={styles.compareFrame}>
-              <img src={c.cover_url} alt={c.title || c.source_name} />
+              <img src={c.cover_url} alt={c.title || c.source_name} onLoad={next.onLoad} />
             </div>
             <div className={styles.compareMeta}>
               <strong>{c.source_name}</strong>
               {c.title ? <span>{c.title}{c.year ? ` (${c.year})` : ''}</span> : null}
-              {c.width && c.height ? <span>{c.width}×{c.height}</span> : null}
+              <CoverSizeLine size={next.size} />
             </div>
           </figure>
         </div>
@@ -650,16 +692,29 @@ function ConfirmModal({ id, candidate: c, currentCover, personal, onClose, onApp
   );
 }
 
+/** "1200×1800", with a warning beside it when that is small for a cover. */
+function CoverSizeLine({ size }: { size: CoverSize | null }) {
+  const t = useT();
+  if (!size) return null;
+  return (
+    <span>
+      {coverSizeLabel(size)}
+      {isLowRes(size) && <> · <span className={styles.lowRes}>{t('Low-res')}</span></>}
+    </span>
+  );
+}
+
 // ============================================================================
 // helpers
 // ============================================================================
 
 /** The picker returns the user to where they came from: the edit page on
- *  ?origin=edit, otherwise the book detail page (fork #26). */
+ *  ?origin=edit (or ?origin=review, the same page inside a metadata review),
+ *  otherwise the book detail page (fork #26). */
 function useBackTarget(id: string) {
   const t = useT();
   const origin = new URLSearchParams(window.location.search).get('origin');
-  return origin === 'edit'
-    ? { href: `/book/${id}/edit`, label: t('Back to edit metadata') }
+  return origin === 'edit' || origin === 'review'
+    ? { href: origin === 'review' ? reviewHref(Number(id)) : `/book/${id}/edit`, label: t('Back to edit metadata') }
     : { href: `/book/${id}`, label: t('Back to book') };
 }

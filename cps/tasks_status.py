@@ -14,6 +14,7 @@ from babel.units import format_unit
 
 from . import logger
 from .render_template import render_title_template
+from .services import ingest_results
 from .services.worker import WorkerThread, STAT_WAITING, STAT_FAIL, STAT_STARTED, STAT_FINISH_SUCCESS, STAT_ENDED, \
     STAT_CANCELLED
 from .usermanagement import user_login_required
@@ -34,7 +35,8 @@ def get_email_status_json():
 @user_login_required
 def get_tasks_status():
     # if current user admin, show all email, otherwise only own emails
-    return render_title_template('tasks.html', title=_("Tasks"), page="tasks")
+    return render_title_template('tasks.html', title=_("Tasks"), page="tasks",
+                                 ingest_results=ingest_results.recent())
 
 
 # helper function to apply localize status information in tasklist entries
@@ -65,6 +67,12 @@ def render_task_status(tasklist):
                 else:
                     ret['status'] = _('Unknown Status')
 
+            # task.message is left as-is: several tasks build it as HTML on
+            # purpose (a link to the book), and escape the dynamic parts where
+            # the message is built. task.error carries converter output (calibre
+            # or kepubify stderr), which can contain stray HTML, so it's escaped
+            # below the same way `user` is. It is often an N_() lazy string,
+            # which markupsafe treats as already-safe markup, hence the str().
             ret['taskMessage'] = "{}: {}".format(task.name, task.message) if task.message else task.name
             ret['progress'] = "{} %".format(int(task.progress * 100))
             ret['user'] = escape(user)  # prevent xss
@@ -73,7 +81,7 @@ def render_task_status(tasklist):
             ret['task_id'] = task.id
             ret['stat'] = task.stat
             ret['is_cancellable'] = task.is_cancellable
-            ret['error'] = task.error
+            ret['error'] = escape(str(task.error)) if task.error else task.error
 
             rendered_tasklist.append(ret)
 

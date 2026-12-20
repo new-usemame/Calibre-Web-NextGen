@@ -131,6 +131,42 @@ def calibre_library_dir():
     )
 
 
+def detected_calibre_library_dir(_isfile=os.path.isfile):
+    """The configured library dir when it already holds ``metadata.db``.
+
+    This is the auto-detect fallback for an install whose Calibre database
+    location is not set yet. An unsafe configured value is logged and treated
+    as nothing detected, so a bad override cannot stop startup or the admin
+    database page; the user can still type a path there.
+    """
+    try:
+        library_dir = calibre_library_dir()
+    except RuntimePathError as exc:
+        _dirs_logger.warning("Not auto-detecting the Calibre library: %s", exc)
+        return None
+    if _isfile(posixpath.join(library_dir, 'metadata.db')):
+        return library_dir
+    return None
+
+
+AUTO_LIBRARY_UNIT_DIR = '/etc/s6-overlay/s6-rc.d/cwa-auto-library'
+
+
+def library_location_is_automounted(_isdir=os.path.isdir, _environ=os.environ):
+    """Whether the container's cwa-auto-library unit picks the library at boot.
+
+    Only then is the admin page's Calibre Database location read-only: a path
+    typed there would be replaced on the next start. A bare-metal or Windows
+    install has no such unit, and DISABLE_LIBRARY_AUTOMOUNT (same truthy
+    values as the unit's run script) switches it off inside the container, so
+    in both cases that field is the only way to set the location (#2343).
+    """
+    if not _isdir(AUTO_LIBRARY_UNIT_DIR):
+        return False
+    flag = _environ.get('DISABLE_LIBRARY_AUTOMOUNT') or ''
+    return not (flag.lower() in ('true', 'yes') or flag == '1')
+
+
 def tmp_conversion_dir():
     """Configured conversion scratch directory, without a trailing separator."""
     return _configured_dir(
@@ -138,10 +174,6 @@ def tmp_conversion_dir():
         'CWA_TMP_CONVERSION_DIR',
         DEFAULT_TMP_CONVERSION_DIR,
     )
-
-# Cache dir - use CACHE_DIR environment variable, otherwise use the default directory: cps/cache
-DEFAULT_CACHE_DIR   = os.path.join(BASE_DIR, 'cps', 'cache')
-CACHE_DIR           = os.environ.get('CACHE_DIR', DEFAULT_CACHE_DIR)
 
 OAUTH_SSL_STRICT = os.environ.get('OAUTH_SSL_STRICT', "1").lower() in ("true", "1")
 
@@ -156,14 +188,58 @@ else:
         CONFIG_DIR = os.path.abspath(os.path.join(CONFIG_DIR, os.pardir))
 
 
+# Derived cache belongs with writable per-install state, not image-owned code.
+# Existing explicit CACHE_DIR deployments keep their chosen location. Thumbnail
+# cache already uses CONFIG_DIR/thumbnails and is deliberately unchanged.
+DEFAULT_CACHE_DIR = os.path.join(CONFIG_DIR, 'cache')
+CACHE_DIR = os.environ.get('CACHE_DIR', DEFAULT_CACHE_DIR)
+
+
 def config_path(*parts, _join=os.path.join):
     """Return a path beneath the resolved writable config root."""
     return _join(CONFIG_DIR, *parts)
 
 
 def processed_books_dir():
-    """Root for retained originals, failed conversions and backup archives."""
+    """Root for retained originals, failed conversions and backup archives.
+
+    ``CWA_PROCESSED_BOOKS_DIR`` places it apart from the config dir (#1883).
+    """
+    override = _dirs_environ.get('CWA_PROCESSED_BOOKS_DIR')
+    if override is not None and override.strip():
+        return _validated_runtime_dir(override, 'CWA_PROCESSED_BOOKS_DIR')
     return config_path("processed_books")
+
+
+def log_dir(_makedirs=os.makedirs, _usable=lambda path, _os=os: _os.access(path, _os.W_OK | _os.X_OK)):
+    """Folder for the log files: the config dir unless ``CWA_LOG_DIR`` moves them (#3121).
+
+    An unusable value falls back to the config dir instead of raising, because
+    a bad log setting must not stop the app. Mirrors scripts/app_paths.py: the
+    library scripts write the logs this app shows.
+    """
+    override = (_dirs_environ.get('CWA_LOG_DIR') or '').strip()
+    if override:
+        try:
+            folder = _validated_runtime_dir(override, 'CWA_LOG_DIR')
+            _makedirs(folder, exist_ok=True)
+            if _usable(folder):
+                return folder
+        except (RuntimePathError, OSError):
+            pass
+    return CONFIG_DIR
+
+
+def log_path(*parts, _join=os.path.join):
+    """Return a path beneath the folder that holds the log files."""
+    return _join(log_dir(), *parts)
+
+
+if (_dirs_environ.get('CWA_LOG_DIR') or '').strip() and log_dir() == CONFIG_DIR != \
+        posixpath.normpath(_dirs_environ['CWA_LOG_DIR'].strip()):
+    _dirs_logger.warning(
+        "CWA_LOG_DIR=%s is not a folder this app can write to; logs stay in %s",
+        _dirs_environ['CWA_LOG_DIR'], CONFIG_DIR)
 
 # Where the metadata/cover enforcer (scripts/cover_enforcer.py, driven by the
 # metadata-change-detector s6 service) watches for change logs. Env-overridable
@@ -177,7 +253,7 @@ CWA_METADATA_TEMP_DIR = os.environ.get(
     os.path.join(CONFIG_DIR, "metadata_temp"))
 
 # Folder where the log files are stored
-LOG_ARCHIVE = os.path.join(CONFIG_DIR, "log_archive")
+LOG_ARCHIVE = log_path("log_archive")
 
 # Where the "update available" banner remembers the date it last fired, so it
 # can hold itself to once per calendar day.
@@ -213,6 +289,10 @@ ROLE_VIEWER             = 1 << 8
 # The single whole-archive capability. It gates both Global Library and a
 # user's ability to switch their own account between the two library modes.
 ROLE_BROWSE_GLOBAL      = 1 << 9
+# Bit10 is reserved for the experimental Store's old auto-approval role.
+# Never reuse bits9/10 for acquisition: existing deployments use both layouts.
+ROLE_ACQUISITION_ACCESS = 1 << 11
+ROLE_ACQUISITION_AUTO_APPROVE = 1 << 12
 
 # #1939 user-facing library modes. ``has_own_library`` is the persisted
 # selector, but false is not "feature disabled": it is the named monolibrary
@@ -231,6 +311,8 @@ ALL_ROLES = {
                 "delete_role": ROLE_DELETE_BOOKS,
                 "viewer_role": ROLE_VIEWER,
                 "browse_global_role": ROLE_BROWSE_GLOBAL,
+                "acquisition_access_role": ROLE_ACQUISITION_ACCESS,
+                "acquisition_auto_approve_role": ROLE_ACQUISITION_AUTO_APPROVE,
             }
 
 DETAIL_RANDOM           = 1 <<  0
@@ -276,7 +358,10 @@ sidebar_settings = {
             }
 
 
-ADMIN_USER_ROLES        = sum(r for r in ALL_ROLES.values()) & ~ROLE_ANONYMOUS
+# Acquisition is explicitly opt-in, including for newly created admins.
+ADMIN_USER_ROLES        = (sum(r for r in ALL_ROLES.values())
+                          & ~(ROLE_ANONYMOUS | ROLE_ACQUISITION_ACCESS
+                              | ROLE_ACQUISITION_AUTO_APPROVE))
 ADMIN_USER_SIDEBAR      = (SIDEBAR_FAVORITES << 1) - 1
 
 UPDATE_STABLE       = 0 << 0
@@ -311,7 +396,7 @@ EXTENSIONS_CONVERT_FROM = ['pdf', 'epub', 'mobi', 'azw3', 'docx', 'rtf', 'fb2', 
 EXTENSIONS_CONVERT_TO = ['pdf', 'epub', 'mobi', 'azw3', 'docx', 'rtf', 'fb2',
                          'lit', 'lrf', 'txt', 'htmlz', 'rtf', 'odt']
 EXTENSIONS_UPLOAD = {'txt', 'pdf', 'epub', 'kepub', 'mobi', 'azw', 'azw3', 'cbr', 'cbz', 'cbt', 'cb7', 'djvu', 'djv',
-                     'prc', 'doc', 'docx', 'fb2', 'html', 'rtf', 'lit', 'odt', 'mp3', 'mp4', 'ogg',
+                     'prc', 'doc', 'docx', 'fb2', 'fbz', 'html', 'rtf', 'lit', 'odt', 'mp3', 'mp4', 'ogg',
                      'opus', 'wav', 'flac', 'm4a', 'm4b', 'acsm', 'lcpl', 'kfx', 'kfx-zip'}
 
 _extension = ""
@@ -324,8 +409,29 @@ def has_flag(value, bit_flag):
     return bit_flag == (bit_flag & (value or 0))
 
 
+# Roles that no classic admin page draws a checkbox for. A classic form posts
+# only the boxes it renders, so rebuilding a whole mask from one would silently
+# clear any grant made elsewhere -- the acquisition grants are administered on
+# the Book sources page, not on the user edit form.
+ROLES_WITHOUT_CLASSIC_CHECKBOX = ("acquisition_access_role", "acquisition_auto_approve_role")
+
+
 def selected_roles(dictionary):
     return sum(v for k, v in ALL_ROLES.items() if k in dictionary)
+
+
+def preserved_roles(dictionary, current):
+    """Bits a classic form cannot express, carried over from the mask it edits.
+
+    A role with no checkbox keeps its current value unless the submitted form
+    actually carries its key, so adding the checkbox later starts working --
+    including unticking it -- without touching this function.
+    """
+    keep = 0
+    for key in ROLES_WITHOUT_CLASSIC_CHECKBOX:
+        if key not in dictionary:
+            keep |= (current or 0) & ALL_ROLES[key]
+    return keep
 
 
 # :rtype: BookMeta

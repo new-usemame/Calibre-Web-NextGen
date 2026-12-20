@@ -2,6 +2,9 @@
    it reads as a distinct, friendly notice. Sits directly under the top bar. */
 .banner {
   position: relative;
+  /* Clips the dismiss button's enlarged target (.close::before) to the strip,
+     so it can never take a click meant for the page below. */
+  overflow: hidden;
   background: linear-gradient(90deg, var(--hb-bg-start) 0%, var(--hb-bg-mid) 60%, var(--hb-bg-end) 100%);
   border-bottom: 1px solid var(--hb-edge);
   box-shadow: inset 3px 0 0 var(--hb-icon);
@@ -32,6 +35,51 @@
 .clickableSurface:focus-visible {
   outline: 2px solid var(--hb-focus);
   outline-offset: -3px;
+}
+
+/* Library-intro announcement: a title plus a full explanation scans better as
+   a left-aligned block than as centered lines, and the start edge lines up
+   with the TopBar / page gutter (--sp-5). The icon sits in a small chip so it
+   reads as part of the notice instead of floating at the screen edge. */
+.introSurface {
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  padding: var(--sp-2) 52px var(--sp-2) var(--sp-5);
+}
+
+.iconChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-md);
+  color: var(--hb-icon);
+  background: rgba(111, 216, 203, 0.14);
+  background: color-mix(in srgb, var(--hb-icon) 16%, transparent);
+}
+
+.introText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.introTitle {
+  color: var(--hb-strong);
+  font-weight: var(--fw-semi);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+}
+
+.introBody {
+  color: var(--hb-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  max-width: 88ch;
 }
 
 @keyframes hbSlideDown {
@@ -83,6 +131,9 @@
   color: var(--hb-strong);
   font-weight: var(--fw-semi);
 }
+
+/* The arrow belongs to these words, so they wrap together. */
+.helpTarget { display: inline-flex; align-items: center; gap: var(--sp-1); }
 
 .supportText {
   flex-wrap: nowrap;
@@ -171,15 +222,16 @@
    elementFromPoint rather than computed from this inset, because a pseudo-element
    expander is only real if it actually receives the click.
 
-   MEASURED, not claimed: 43x44 at 390px, and 43x40 at 1440px — where the top 4px
-   fall under the 56px sticky top bar, which wins the hit test. Both clear the
-   24x24 SC 2.5.8 AA floor and both improve on the bare 28x28.
+   MEASURED, not claimed (Chromium and WebKit): 44.5x44.5 at 390px, and 44.5x36
+   at 1440px. Both clear the 24x24 SC 2.5.8 AA floor.
 
-   The desktop height is bounded by the layout, not by this rule: the banner is
-   only 37px tall there, so a full 44px of vertical target cannot fit without
-   reaching either into the top bar (which steals the hit, as above) or below the
-   banner into page content (which would steal hits FROM that content — a worse
-   defect than the 4px). Do not "fix" the 40 by growing this inset. */
+   The desktop height is bounded by the layout, not by this rule: a one-line
+   notice is only 37px tall there, so a full 44px of vertical target cannot fit
+   without reaching into the top bar or below the strip into page content, where
+   it would steal hits FROM that content. .banner's overflow clip keeps it inside
+   the strip. Before that clip, the expander hit-tested 2.5px below a one-line
+   notice at 1280 and 1440px. The focus ring (2px + 2px offset) still fits inside
+   the clip. Do not grow this inset. */
 .close::before {
   content: '';
   position: absolute;
@@ -196,6 +248,25 @@
   /* the icon is decorative; drop it on phones so the centered message keeps the
      most room and stays on one or two tidy lines */
   .iconWrap { display: none; }
+
+  .introSurface {
+    gap: var(--sp-2);
+    padding: var(--sp-2) 44px var(--sp-2) var(--sp-4);
+    font-size: var(--fs-sm);
+  }
+
+  .iconChip {
+    width: 26px;
+    height: 26px;
+  }
+
+  .introTitle {
+    font-size: var(--fs-sm);
+  }
+
+  .introBody {
+    font-size: var(--fs-xs);
+  }
 
   .supportBanner .bannerSurface {
     gap: var(--sp-2);

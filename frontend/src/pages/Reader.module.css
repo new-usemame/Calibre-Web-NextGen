@@ -78,6 +78,13 @@
   color: var(--reader-chrome-text);
 }
 
+/* Retain the bar's layout box and its keyboard/accessibility controls when
+ * the toolbar is hidden. A toolbar focus reveals it again. */
+.barHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .bookTitle {
   flex: 1 1 auto;
   /* Without min-width:0 a flex item will not shrink below its content's
@@ -176,13 +183,42 @@
   transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
-.navZone:hover {
-  color: var(--accent);
-  background: var(--reader-chrome-hover);
+@media (hover: hover) {
+  .navZone:hover {
+    color: var(--accent);
+    background: var(--reader-chrome-hover);
+  }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .navZone {
+    position: absolute;
+    bottom: 0;
+    z-index: 38;
+    width: 44px;
+    height: 44px;
+    opacity: 0.75;
+  }
+  .navLeft { left: 0; }
+  .navRight { right: 0; }
+  .navZone svg { width: 18px; height: 18px; }
+  .navZone:focus-visible { opacity: 1; }
 }
 
 @media (max-width: 600px) {
-  .navZone { width: 44px; }
+  .bar { gap: 2px; padding-inline: 2px; }
+  .bookTitle { display: none; }
+  .barControls { gap: 0; margin-left: auto; }
+}
+
+.touchLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 37; /* below the page buttons and in-book link targets */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .viewerOverlay {
@@ -217,6 +253,72 @@
   overflow-y: auto;
   animation: slideIn var(--dur-base) var(--ease-out) both;
 }
+
+.placesPanel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(420px, 94vw);
+  z-index: calc(var(--z-overlay) + 1);
+  overflow-y: auto;
+  padding: var(--sp-4);
+  color: var(--text);
+  background: var(--surface-1);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--elev-3);
+  animation: settingsIn var(--dur-base) var(--ease-out) both;
+}
+
+.placesIntro {
+  max-width: 32rem;
+  margin: var(--sp-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-base);
+}
+
+.placesList { display: grid; gap: var(--sp-3); margin: var(--sp-4) 0; padding: 0; list-style: none; }
+.place, .placeSelected {
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.placeSelected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.placeHeading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.placeHeading strong { color: var(--text); }
+.placeHeading > span { color: var(--text); font-weight: var(--fw-bold); white-space: nowrap; }
+.placeTags { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
+.placeTags span {
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  color: var(--text-muted);
+  background: var(--surface-1);
+  font-size: var(--fs-xs);
+}
+.place small, .placeSelected small { display: block; margin-top: var(--sp-2); color: var(--text-muted); }
+.placeOpen {
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--sp-3);
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  font-weight: var(--fw-medium);
+}
+.placeOpen:not(:disabled):hover { background: var(--surface-3); }
+.placeOpen:disabled { cursor: wait; opacity: .65; }
+.placesError {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  background: var(--danger-soft);
+}
+.placesFootnote { color: var(--text-muted); font-size: var(--fs-xs); line-height: var(--lh-base); }
 
 .settingsPanel {
   position: fixed;
@@ -349,6 +451,14 @@
 }
 
 .tocItem:hover { background: var(--surface-2); color: var(--text); }
+
+/* #2253: a nested level is indented under its parent, with a rule down the
+ * side so a long run of sections still reads as belonging to one chapter. */
+.tocNested {
+  margin-left: var(--sp-3);
+  padding-left: var(--sp-2);
+  border-left: 1px solid var(--border);
+}
 
 /* Search shares the TOC drawer shell, then becomes a compact form + result
  * list. All content here is on the app surface, so use app tokens regardless of
@@ -493,6 +603,12 @@
   font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
 }
 .annItem { margin-bottom: var(--sp-1); }
+.annEdit {
+  min-width: 44px; min-height: 44px; padding: var(--sp-2) var(--sp-3);
+  margin-inline-start: var(--sp-2); border-radius: var(--r-sm);
+  color: var(--text); background: var(--surface-2); cursor: pointer;
+}
+.annEdit:hover { background: var(--surface-3); }
 .annJump {
   display: flex; gap: var(--sp-2); width: 100%; text-align: left;
   padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer;
@@ -536,6 +652,28 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .hiliteNote:hover { background: var(--reader-chrome-border); }
+
+.hilitePopTouch {
+  width: max-content;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 16px;
+  padding: 4px 8px;
+}
+.hilitePopTouch .hiliteLabel { display: none; }
+.hilitePopTouch .hiliteNote {
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 8px;
+}
+.hiliteCopyError {
+  order: 1;
+  flex-basis: 100%;
+  color: var(--reader-chrome-text);
+  font-size: 13px;
+  text-align: center;
+}
 
 /* When the tapped highlight carries a note the popover stops being a single
  * pill row and stacks the note underneath, so the pill radius has to relax. */
@@ -606,3 +744,139 @@
   font-size: var(--fs-sm); text-align: left; cursor: pointer;
 }
 .annNewNote:hover { background: var(--surface-2); }
+
+/* A failed highlight load (#2780): reads as an error, not as an empty list. */
+.annLoadError {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  margin-bottom: 8px; color: var(--text); font-size: var(--fs-sm);
+}
+.annLoadError p { margin: 0; }
+.annRetry {
+  min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface-2); color: var(--text);
+  font-size: var(--fs-sm); cursor: pointer;
+}
+.annRetry:hover { background: var(--surface-3, var(--surface-2)); }
+
+.resumeNotice {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 2px 12px #0003;
+}
+.resumeNotice > span {
+  align-self: center;
+  padding: 10px 12px;
+  font-size: var(--fs-sm);
+}
+.resumeNotice button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.resumeNotice button + button { border-left: 1px solid var(--border); }
+
+@media (max-width: 600px) {
+  .resumeNotice {
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+    width: calc(100% - 24px);
+  }
+  .resumeNotice > span { flex: 1 0 100%; }
+  .resumeNotice button { flex: 1 1 auto; border-top: 1px solid var(--border); }
+}
+.resumeNotice button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+/* ---- in-book links -------------------------------------------------------
+ *
+ * The reader's own hit targets for the links on the visible page, painted in
+ * THIS document over the book frame. Required, not decorative: a sandboxed
+ * frame without allow-scripts delivers no DOM events at all in WebKit, so a
+ * link tap can only be caught out here (see Reader.tsx for the measurements).
+ *
+ * Invisible on purpose — the book keeps styling its own links. What the layer
+ * adds is a reliably tappable area and a keyboard-reachable control.
+ */
+.linkLayer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 39; /* over the book frame and epub.js's marks pane, under the chrome */
+}
+.linkHit {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.linkHit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Footnote sheet. Anchored to the bottom edge so it is reachable one-handed on
+ * a phone, and capped so a long endnote scrolls rather than covering the book. */
+.noteSheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: calc(var(--z-overlay) + 1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, 100vw);
+  max-height: min(60vh, 520px);
+  box-sizing: border-box;
+  padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--reader-chrome);
+  color: var(--reader-chrome-text);
+  border: 1px solid var(--reader-chrome-border);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--elev-3);
+}
+.noteSheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.noteSheetTitle { font-weight: 600; font-size: 15px; }
+.noteSheetBody {
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.noteSheetBody :first-child { margin-top: 0; }
+.noteSheetBody :last-child { margin-bottom: 0; }
+.noteSheetActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.noteSheetActions button { min-height: 44px; }

@@ -6,7 +6,11 @@
 # See CONTRIBUTORS for full list of authors.
 
 import datetime
+import os
 import threading
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from markupsafe import escape
 
 from . import config, constants, logger
 from .services.background_scheduler import BackgroundScheduler, CronTrigger, IntervalTrigger, use_APScheduler, DateTrigger
@@ -102,6 +106,38 @@ def end_scheduled_tasks():
             worker.end_task(task.id)
 
 
+ACQUISITION_JOB_ID = 'cwng-acquisition-drain'
+
+
+def acquisition_scheduler_available():
+    # A status GET must not start a scheduler just by constructing its wrapper.
+    try:
+        instance = BackgroundScheduler._instance
+        if not use_APScheduler or instance is None or getattr(instance.scheduler, 'state', None) != 1:
+            return False
+        return any(job.id == ACQUISITION_JOB_ID and job.next_run_time is not None for job in instance.get_jobs())
+    except Exception:
+        return False
+
+
+def _drain_acquisition_jobs():
+    from .services.acquisition.runtime import drain_acquisition_jobs
+    drain_acquisition_jobs()
+
+
+def register_acquisition_task(scheduler=None):
+    from . import ub
+    from .services.acquisition.admission import instance_enabled
+    scheduler = scheduler or BackgroundScheduler._instance
+    if not use_APScheduler or not scheduler:
+        return
+    scheduler.remove_job(ACQUISITION_JOB_ID)
+    if instance_enabled(ub.app_DB_path):
+        scheduler.schedule(func=_drain_acquisition_jobs, trigger=IntervalTrigger(seconds=5),
+            name='acquisition import queue', job_id=ACQUISITION_JOB_ID,
+            max_instances=1, coalesce=True)
+
+
 def register_scheduled_tasks(reconnect=True):
     # Reconcile even when APScheduler is unavailable, then reuse the result so
     # normal startup performs one CWA DB read/mirror write rather than two.
@@ -129,6 +165,7 @@ def register_scheduled_tasks(reconnect=True):
             scheduler, timezone_info, configuration=hardcover_configuration
         )
         _schedule_archived_book_cleanup(scheduler, timezone_info)
+        register_acquisition_task(scheduler)
 
         # Kick-off tasks, if they should currently be running
         if should_task_be_running(start, duration):
@@ -179,7 +216,7 @@ def register_startup_tasks():
                         except Exception:
                             pass
                         if should_enqueue and bid is not None and uid is not None:
-                            WorkerThread.add(u, TaskAutoSend(f"Auto-sending '{t}' to user's eReader(s)", bid, uid, delay_minutes), hidden=False)
+                            WorkerThread.add(u, TaskAutoSend(f"Auto-sending '{escape(t)}' to user's eReader(s)", bid, uid, delay_minutes), hidden=False)
 
                     job = scheduler.schedule(func=_rehydrate_enqueue, trigger=DateTrigger(run_date=run_at_local), name=f"rehydrated auto-send {schedule_id}")
                     try:
@@ -199,7 +236,7 @@ def register_startup_tasks():
             from cps.cwa_db_loader import load_cwa_db
             CWA_DB = load_cwa_db().CWA_DB
             from datetime import datetime
-            # wrappers will trigger internal routes themselves
+            # the wrapper tasks start their job through cps.services.library_jobs
             from .tasks.ops import TaskConvertLibraryRun, TaskEpubFixerRun
 
             db = CWA_DB()
@@ -247,11 +284,48 @@ def register_startup_tasks():
             scheduler.schedule_tasks_immediately(tasks=[[lambda: TaskClean(), 'delete temp', True]])
 
 
+def _local_zone():
+    """The zone, DST rules included, whose wall clock the scheduled hours follow."""
+    name = os.environ.get("TZ", "").lstrip(":")
+    if not name:
+        try:
+            with open("/etc/localtime", "rb") as zone_file:
+                return ZoneInfo.from_file(zone_file)
+        except (OSError, ValueError):
+            pass
+    else:
+        try:
+            return ZoneInfo(name)
+        except (ZoneInfoNotFoundError, ValueError):
+            pass
+    # A TZ the zone database doesn't name (a POSIX rule string): today's offset.
+    return datetime.datetime.now().astimezone().tzinfo
+
+
+def schedule_window_active(now, start, duration):
+    """Whether the daily task window contains ``now``.
+
+    The window opens every day at ``start`` o'clock in the zone ``now`` carries
+    and stays open for ``duration`` minutes of real time, so one that opened
+    yesterday evening is still open after midnight, and one that spans a DST
+    change is no shorter or longer than on other days. An opening hour the
+    clocks skip opens when they resume; one they repeat opens the first time.
+    """
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("now must carry its time zone")
+    instant = now.astimezone(datetime.timezone.utc)
+    length = datetime.timedelta(minutes=duration)
+    for days_back in range(duration // (24 * 60) + 2):
+        day = now.date() - datetime.timedelta(days=days_back)
+        opened = datetime.datetime.combine(day, datetime.time(start), tzinfo=now.tzinfo)
+        opened = opened.astimezone(datetime.timezone.utc)
+        if opened <= instant < opened + length:
+            return True
+    return False
+
+
 def should_task_be_running(start, duration):
-    now = datetime.datetime.now()
-    start_time = datetime.datetime.now().replace(hour=start, minute=0, second=0, microsecond=0)
-    end_time = start_time + datetime.timedelta(hours=duration // 60, minutes=duration % 60)
-    return start_time < now < end_time
+    return schedule_window_active(datetime.datetime.now(_local_zone()), start, duration)
 
 
 def calclulate_end_time(start, duration):
@@ -464,3 +538,4 @@ def _schedule_archived_book_cleanup(scheduler, timezone_info):
     except Exception:
         # Scheduling is best-effort; never block startup
         pass
+

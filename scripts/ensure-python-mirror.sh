@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Ensure our GHCR mirrors of the build deps that come from the GitHub release CDN
-# exist. Currently: python-build-standalone (Python interpreter) and kepubify.
+# Ensure our GHCR mirrors of the build deps that come from GitHub exist.
+# Currently: python-build-standalone (Python interpreter) and kepubify, which is
+# built from source.
 #
 # WHY THIS EXISTS
 #   The GitHub release-asset CDN intermittently 404s the GitHub-Actions egress —
@@ -13,7 +14,7 @@
 #   each mirror: if its GHCR tag already exists -> nothing to do; otherwise builds
 #   a tiny multi-arch image holding the artifact and pushes it.
 #
-# >>> TO BUMP PYTHON or KEPUBIFY: change ONLY the ARG in the Dockerfile. <<<
+# >>> TO BUMP PYTHON or KEPUBIFY: change ONLY the ARGs in the Dockerfile. <<<
 #   The Dockerfile mirror stages and this script both derive the tags from those
 #   ARGs, and CI runs this before every build, so the new mirror is built once
 #   automatically. No other manual step.
@@ -31,7 +32,8 @@ read_arg() { grep -E "^ARG ${1}=" "$DOCKERFILE" | head -1 | cut -d= -f2; }
 PYTHON_VERSION="$(read_arg PYTHON_VERSION)"
 PBS_RELEASE="$(read_arg PYTHON_BUILD_STANDALONE_RELEASE)"
 KEPUBIFY_RELEASE="$(read_arg KEPUBIFY_RELEASE)"
-[ -n "$PYTHON_VERSION" ] && [ -n "$PBS_RELEASE" ] && [ -n "$KEPUBIFY_RELEASE" ] \
+KEPUBIFY_BUILD="$(read_arg KEPUBIFY_BUILD)"
+[ -n "$PYTHON_VERSION" ] && [ -n "$PBS_RELEASE" ] && [ -n "$KEPUBIFY_RELEASE" ] && [ -n "$KEPUBIFY_BUILD" ] \
   || { echo "ERROR: could not read version pins from $DOCKERFILE"; exit 1; }
 
 # Authenticated existence check — the package is private, so an anonymous token
@@ -77,19 +79,15 @@ else
   rm -rf "${W}"
 fi
 
-# ── Mirror 2: kepubify binary -> /kepubify (0755) ─────────────────────────────
-KP_TAG="kepubify-${KEPUBIFY_RELEASE}"
+# ── Mirror 2: kepubify, built by the Dockerfile's own stage -> /kepubify (0755) 
+KP_TAG="kepubify-${KEPUBIFY_RELEASE}-${KEPUBIFY_BUILD}"
 if mirror_exists "$KP_TAG"; then
   echo "kepubify mirror ${MIRROR_REPO}:${KP_TAG} present."
 else
   echo "Building kepubify mirror ${MIRROR_REPO}:${KP_TAG}"
   ensure_login
-  W="$(mktemp -d)"
-  dl "https://github.com/pgaskin/kepubify/releases/download/${KEPUBIFY_RELEASE}/kepubify-linux-64bit" "${W}/kepubify-amd64"
-  dl "https://github.com/pgaskin/kepubify/releases/download/${KEPUBIFY_RELEASE}/kepubify-linux-arm64" "${W}/kepubify-arm64"
-  printf '# syntax=docker/dockerfile:1\nFROM scratch\nARG TARGETARCH\nCOPY --chmod=755 kepubify-${TARGETARCH} /kepubify\n' > "${W}/Dockerfile"
-  docker buildx build --platform linux/amd64,linux/arm64 -t "${MIRROR_REPO}:${KP_TAG}" --push "${W}"
-  rm -rf "${W}"
+  docker buildx build --platform linux/amd64,linux/arm64 --target kepubify_image \
+    -t "${MIRROR_REPO}:${KP_TAG}" --push "${REPO_ROOT}"
 fi
 
 echo "All build-dep mirrors present."

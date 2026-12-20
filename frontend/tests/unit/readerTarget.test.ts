@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  getPrimaryReadTarget, getReaderContentUrl, isReadableFormat, SERVER_READABLE_FORMATS,
+  getPrimaryReadTarget, getReadTargets, getReaderContentUrl, isReadableFormat, SERVER_READABLE_FORMATS,
 } from '../../src/lib/readerTarget.ts';
 
 const SPA_FORMATS = ['epub', 'kepub'];
@@ -102,5 +102,59 @@ describe('EPUB archive targets remain viewer-gated across rolling deployments', 
   test('derives the same viewer route when an older API omits content_url', () => {
     assert.equal(getReaderContentUrl(197, 'EPUB'), '/show/197/epub');
     assert.equal(getReaderContentUrl(198, 'KEPUB', ''), '/show/198/kepub');
+  });
+});
+
+describe('withViewerHash (#2537)', () => {
+  test('hands the reader page fragment to the pdf.js URL', async () => {
+    const { withViewerHash } = await import('../../src/lib/readerTarget.ts');
+    assert.equal(withViewerHash('/read/7/pdf', '#page=12&zoom=page-width'), '/read/7/pdf#page=12&zoom=page-width');
+    assert.equal(withViewerHash('/read/7/pdf?lookup=1', '#page=3'), '/read/7/pdf?lookup=1#page=3');
+    assert.equal(withViewerHash('/read/7/pdf#page=1', '#page=4'), '/read/7/pdf#page=4');
+    assert.equal(withViewerHash('/read/7/pdf', ''), '/read/7/pdf');
+    assert.equal(withViewerHash('/read/7/pdf', '#'), '/read/7/pdf');
+  });
+});
+
+describe('getReadTargets lists every in-browser read target, default first', () => {
+  test('EPUB first, then the other readable formats', () => {
+    assert.deepEqual(getReadTargets(420, ['PDF', 'EPUB'], true), [
+      { format: 'epub', href: '/read/420' },
+      { format: 'pdf', href: '/view/420/pdf' },
+    ]);
+  });
+
+  test('EPUB and KEPUB keep the one existing EPUB reader entry', () => {
+    assert.deepEqual(getReadTargets(7, ['kepub', 'epub'], true), [
+      { format: 'epub', href: '/read/7' },
+    ]);
+  });
+
+  test('a KEPUB default still offers PDF as an explicit alternative', () => {
+    assert.equal(getPrimaryReadTarget(7, ['PDF', 'KEPUB'], true), '/read/7');
+    assert.deepEqual(getReadTargets(7, ['PDF', 'KEPUB'], true), [
+      { format: 'pdf', href: '/view/7/pdf' },
+    ]);
+  });
+
+  test('without an EPUB the book\'s own format order decides', () => {
+    assert.deepEqual(getReadTargets(7, ['cbz', 'pdf'], true).map((t) => t.format), ['cbz', 'pdf']);
+  });
+
+  test('duplicates and download-only formats are skipped', () => {
+    assert.deepEqual(getReadTargets(7, ['pdf', 'PDF', 'mobi', 'azw3'], true), [
+      { format: 'pdf', href: '/view/7/pdf' },
+    ]);
+  });
+
+  test('no viewer role or no readable format yields no targets', () => {
+    assert.deepEqual(getReadTargets(7, ['epub', 'pdf'], false), []);
+    assert.deepEqual(getReadTargets(7, ['mobi'], true), []);
+  });
+
+  test('the first target is always the primary read target', () => {
+    for (const formats of [['epub', 'pdf'], ['pdf', 'epub'], ['cbr', 'txt'], ['txt'], ['mobi'], []]) {
+      assert.equal(getReadTargets(9, formats, true)[0]?.href ?? null, getPrimaryReadTarget(9, formats, true));
+    }
   });
 });

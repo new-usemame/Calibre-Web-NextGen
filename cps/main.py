@@ -10,11 +10,6 @@ import sys
 
 from . import create_app, limiter
 from .jinjia import jinjia
-from flask import request, g
-
-
-def request_username():
-    return request.authorization.username
 
 
 def hide_console_windows():
@@ -40,11 +35,13 @@ def hide_console_windows():
         user32.ShowWindow(hWnd, SW_HIDE)
 
 
-def main():
-    app = create_app()
-
+def register_blueprints(app):
+    """Register the production blueprint set once, in its historical order."""
+    marker = "cps_production_blueprints_registered"
+    if app.extensions.get(marker):
+        raise RuntimeError("production blueprints are already registered on this app")
     from .cwa_functions import switch_theme, library_refresh, convert_library, epub_fixer, cover_enforcer_ui, cwa_stats, cwa_check_status, cwa_settings, cwa_logs, profile_pictures, cwa_internal
-    from .web import web
+    from .web import register_app_hooks, web
     from .opds import opds
     from .admin import admi
     from .gdrive import gdrive
@@ -66,7 +63,9 @@ def main():
     try:
         from .kobo import kobo, get_kobo_activated
         from .kobo_auth import kobo_auth
-        from .readingservices import readingservices_api_v3, readingservices_userstorage
+        from .readingservices import (
+            readingservices_api_v3, readingservices_overdrive, readingservices_userstorage,
+        )
         from flask_limiter.util import get_remote_address
         kobo_available = get_kobo_activated()
     except (ImportError, AttributeError):  # Catch also error for not installed flask-WTF (missing csrf decorator)
@@ -80,9 +79,8 @@ def main():
         oauth_available = False
         oauth = None
 
-    from . import web_server
-    init_errorhandler()
-
+    register_app_hooks(app)
+    init_errorhandler(app)
 
     # CWA Blueprints
     app.register_blueprint(switch_theme)
@@ -101,8 +99,9 @@ def main():
     app.register_blueprint(search)
     app.register_blueprint(tasks)
     app.register_blueprint(web)
+    # OPDS and KOReader sync pace their HTTP Basic sign-ins themselves
+    # (rate_limits.BasicAuthPacing): per client, counting only new guesses.
     app.register_blueprint(opds)
-    limiter.limit("3/minute", key_func=request_username)(opds)
     app.register_blueprint(jinjia)
     app.register_blueprint(about)
     app.register_blueprint(shelf)
@@ -121,14 +120,32 @@ def main():
     if kobo_available:
         app.register_blueprint(kobo)
         app.register_blueprint(kobo_auth)
-        limiter.limit("3/minute", key_func=get_remote_address)(kobo)
+        if not getattr(kobo, "_cps_rate_limit_registered", False):
+            limiter.limit("3/minute", key_func=get_remote_address)(kobo)
+            kobo._cps_rate_limit_registered = True
         app.register_blueprint(readingservices_api_v3)
+        app.register_blueprint(readingservices_overdrive)
         app.register_blueprint(readingservices_userstorage)
         from .services import kobo_patch_spool
         kobo_patch_spool.start_retention_maintenance()
     if oauth_available:
         app.register_blueprint(oauth)
 
+    # kobo_auth historically decorates the compatibility login manager while
+    # it is imported. Factory apps own their manager, so copy the completed
+    # per-blueprint policy without sharing the mutable mapping.
+    if app.login_manager is not None and app.login_manager is not getattr(
+        sys.modules.get("cps"), "lm", None
+    ):
+        from . import lm
+        app.login_manager.blueprint_login_views.update(lm.blueprint_login_views)
+
+    app.extensions["cps_kobo_available"] = kobo_available
+    app.extensions[marker] = True
+    return app
+
+
+def _start_runtime_tasks(app):
     # Annotation sync-target pushes are blocking HTTPS calls; on the request
     # greenlet they freeze the whole (unpatched-gevent) app, so hand them to
     # the WorkerThread instead (#920).
@@ -152,5 +169,22 @@ def main():
         from . import logger
         logger.create().error_or_exception(f"Could not queue startup KEPUB package repair: {ex}")
 
+
+def main():
+    app = create_app()
+    register_blueprints(app)
+    _start_runtime_tasks(app)
+
+    from . import web_server
+    from . import content_server, logger
+    from .services import library_jobs
+
+    # Before the content server: a run that holds the library keeps it.
+    library_jobs.adopt_running_jobs()
+    try:
+        content_server.start()
+    except Exception as ex:  # an optional side service must not keep the app down
+        logger.create().error("Calibre content server failed to start: %s", ex)
     success = web_server.start()
+    content_server.stop_before_app_exit()
     sys.exit(0 if success else 1)

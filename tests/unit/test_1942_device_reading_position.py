@@ -5,6 +5,7 @@
 from datetime import datetime, timezone
 import sys
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from flask import Flask, g
@@ -19,6 +20,14 @@ pytestmark = pytest.mark.unit
 USER_ID = 17
 BOOK_ID = 42
 _DEFAULT_LOCATION = object()
+
+
+@pytest.fixture(autouse=True)
+def _share_place_switch_off(monkeypatch):
+    """These tests pin the shared (pre share-my-place) behaviour, which since
+    PR 5 needs the emergency off switch: unset now means gates on. The gated
+    behaviour is covered by tests/unit/test_share_place_*."""
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", "0")
 
 
 def _clock(hour):
@@ -128,6 +137,42 @@ def test_web_reader_records_its_exact_cfi_even_when_resolved_progress_is_lower(
     assert journal.cfi == "epubcfi(/6/8!/4/6:2)"
 
 
+def test_source_preview_continuation_records_only_the_browser_journal(
+        position_session, monkeypatch):
+    from cps.services import reading_position
+    import cps.progress_syncing.protocols.kosync  # noqa: F401
+    kosync = sys.modules["cps.progress_syncing.protocols.kosync"]
+
+    session, (kobo, browser) = position_session
+    shared = ub.KoboReadingState(user_id=USER_ID, book_id=BOOK_ID)
+    shared.current_bookmark = ub.KoboBookmark(progress_percent=80.0)
+    session.add(shared)
+    session.commit()
+    update = Mock()
+    kosync_write = Mock()
+    monkeypatch.setattr(kosync, "update_book_read_status", update)
+    monkeypatch.setattr(kosync, "record_percentage_only_progress", kosync_write)
+
+    assert reading_position.record_web_reader_progress(
+        SimpleNamespace(id=USER_ID),
+        BOOK_ID,
+        22.0,
+        origin_device_id=browser.id,
+        cfi="epubcfi(/6/8!/4/6:4)",
+        share_with_devices=False,
+    ) is True
+    session.commit()
+
+    rows = session.query(ub.DeviceReadingPosition).all()
+    assert [(row.device_id, row.progress_percent, row.cfi) for row in rows] == [
+        (browser.id, 22.0, "epubcfi(/6/8!/4/6:4)"),
+    ]
+    assert all(row.device_id != kobo.id for row in rows)
+    assert shared.current_bookmark.progress_percent == 80.0
+    update.assert_not_called()
+    kosync_write.assert_not_called()
+
+
 @pytest.fixture
 def state_harness(monkeypatch):
     from cps import kobo
@@ -203,7 +248,8 @@ def state_harness(monkeypatch):
     monkeypatch.setattr(
         kobo,
         "share_kobo_progress_with_koreader",
-        lambda *_args: fanout.append(("kosync", _args[-1])),
+        # The share returns the percentage it wrote, which Hardcover gets.
+        lambda *_args, **_kwargs: fanout.append(("kosync", _args[-1])) or _args[-1],
     )
 
     app = Flask(__name__)
@@ -265,7 +311,7 @@ def test_newer_backward_jump_updates_resolved_row_and_both_fanouts(
     assert harness.state.statistics.spent_reading_minutes == 40
     journal = harness.session.query(ub.DeviceReadingPosition).one()
     assert journal.progress_percent == 20.0
-    assert harness.fanout == [("hardcover", 20.0), ("kosync", 20.0)]
+    assert harness.fanout == [("kosync", 20.0), ("hardcover", 20.0)]
 
     higher = harness.put(
         90.0,
@@ -279,10 +325,10 @@ def test_newer_backward_jump_updates_resolved_row_and_both_fanouts(
     assert harness.read.read_status == ub.ReadBook.STATUS_FINISHED
     assert harness.state.statistics.spent_reading_minutes == 40
     assert harness.fanout == [
-        ("hardcover", 20.0),
         ("kosync", 20.0),
-        ("hardcover", 90.0),
+        ("hardcover", 20.0),
         ("kosync", 90.0),
+        ("hardcover", 90.0),
     ]
 
 
@@ -313,7 +359,7 @@ def test_stored_70_and_older_device_80_becomes_80(state_harness):
 
     assert harness.state.current_bookmark.progress_percent == 80.0
     assert harness.state.current_bookmark.location_value == "device.80.0"
-    assert harness.fanout == [("hardcover", 80.0), ("kosync", 80.0)]
+    assert harness.fanout == [("kosync", 80.0), ("hardcover", 80.0)]
 
 
 def test_older_device_clock_cannot_move_resolved_clocks_backwards(
@@ -351,7 +397,7 @@ def test_equal_progress_refreshes_location_without_regressing_clocks(
     assert harness.state.current_bookmark.location_value == "device.80.0"
     assert harness.state.current_bookmark.last_modified >= bookmark_clock
     assert harness.state.last_modified >= state_clock
-    assert harness.fanout == [("hardcover", 80.0), ("kosync", 80.0)]
+    assert harness.fanout == [("kosync", 80.0), ("hardcover", 80.0)]
 
 
 def test_malformed_nonempty_location_is_rejected(state_harness):
@@ -417,6 +463,39 @@ def test_rehydrate_latch_survives_cover_reset_until_sync_clears_it(
     ).scalar() is False
 
 
+def test_armed_latch_keeps_the_servers_location_against_an_older_equal_progress_echo(
+        state_harness):
+    """OBSERVED on a Kobo Clara (2026-09-12): after the server re-placed a
+    position into a re-converted book, Nickel echoed its own pre-conversion
+    locator with the same progress and an older clock, and that echo replaced
+    the repair before the sync could replay it. While the latch is armed the
+    equal-progress locator refresh must not accept a clock older than the
+    stored bookmark's."""
+    from cps.services import device_reading_position as positions
+
+    harness = state_harness
+    bookmark = harness.state.current_bookmark
+    bookmark.location_value = "reanchored.80"
+    bookmark.last_modified = _clock(12)
+    positions.mark_rehydrate_needed(harness.device.id, [BOOK_ID])
+    harness.session.commit()
+
+    response = harness.put(80.0, clock="2026-08-29T11:00:00Z")
+    assert response.get_json()["RequestResult"] == "Success"
+    harness.session.expire_all()
+
+    assert harness.state.current_bookmark.location_value == "reanchored.80"
+    assert harness.state.current_bookmark.last_modified == _clock(12).replace(tzinfo=None)
+    position = harness.session.query(ub.DeviceReadingPosition).one()
+    assert position.location_value == "device.80.0", "the device journal is truthful"
+    assert position.rehydrate_needed is True
+
+    # A genuine newer reading on the device still wins while armed.
+    harness.put(81.0, clock="2026-08-29T13:00:00Z")
+    harness.session.expire_all()
+    assert harness.state.current_bookmark.location_value == "device.81.0"
+
+
 def test_armed_non_cover_backward_jump_is_not_misclassified_as_reset(
         state_harness):
     from cps.services import device_reading_position as positions
@@ -431,7 +510,7 @@ def test_armed_non_cover_backward_jump_is_not_misclassified_as_reset(
     assert position.progress_percent == 30.0
     assert position.rehydrate_needed is True
     assert harness.state.current_bookmark.progress_percent == 30.0
-    assert harness.fanout == [("hardcover", 30.0), ("kosync", 30.0)]
+    assert harness.fanout == [("kosync", 30.0), ("hardcover", 30.0)]
 
 
 @pytest.mark.parametrize(

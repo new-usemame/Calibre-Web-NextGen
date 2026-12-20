@@ -83,6 +83,12 @@ async function measureEffectiveHitExtent(control: Locator): Promise<HitExtent> {
 
 async function expectSc258Target(label: string, control: Locator) {
   await expect(control).toBeVisible();
+  // Visible is not hit-testable: a card or menu still settling, or a layer
+  // fading out over it, makes every probe miss and reports -1x-1 (#2940). A
+  // trial click waits until the control is stable and receives the pointer at
+  // its centre, which is the state a user's tap meets. It fails if the
+  // control never becomes reachable, so a real obstruction still fails here.
+  await control.click({ trial: true });
   const measured = await measureEffectiveHitExtent(control);
   console.log(
     `${label}: visual ${measured.visual[0]}x${measured.visual[1]}, `
@@ -121,30 +127,46 @@ async function bookHasFormat(page: Page, bookId: number, format: string) {
   return detail.formats.some(({ format: current }) => current.toUpperCase() === format);
 }
 
-test('disclosed card actions keep SC 2.5.8 targets on touch (2026-08-29 ruling)', async ({ page, isMobile }) => {
+test('touch cover disclosure and action panel provide reachable targets', async ({ page, isMobile }) => {
   test.skip(isMobile !== true, 'coarse-pointer target-size regression');
 
   await page.goto('/app/');
-  const edit = page.locator('a[aria-label^="Edit "]').first();
-  await expect(edit).toBeAttached();
-  const card = edit.locator('..').locator('..');
-  const more = card.getByRole('button', { name: /^More actions for / });
-  await expectSc258Target('Touch card More actions trigger', more);
-  await more.click();
-  const actions = card.getByRole('group', { name: /^Actions for / });
+  const details = page.locator('a[aria-label^="Open details for"]');
+  await expect(details.first()).toBeVisible();
+
+  const trigger = page.getByRole('button', { name: /^Actions for / }).first();
+  await expectSc258Target('Touch card Actions', trigger);
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: /^Actions for / });
+  await expect(dialog).toBeVisible();
+  for (const control of await dialog.locator('a,button').all()) {
+    const box = await control.boundingBox();
+    expect(box?.width, 'touch action panel target width').toBeGreaterThanOrEqual(44);
+    expect(box?.height, 'touch action panel target height').toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press('Escape');
+
+  // Book detail continues to offer the same full-size actions.
+  const href = await details.first().getAttribute('href');
+  const bookId = href!.match(/\/book\/(\d+)$/)![1];
+  await page.goto(`/app/book/${bookId}`);
   await expectSc258Target(
-    'Touch card Read now disclosure action',
-    actions.getByRole('link', { name: /^Read / }),
+    'Book page Read now',
+    page.getByRole('link', { name: 'Read now' }),
   );
+  await page.getByTestId('book-actions-menu').click();
   await expectSc258Target(
-    'Touch card Edit disclosure action',
-    actions.getByRole('link', { name: /^Edit / }),
+    'Book page Edit metadata menuitem',
+    page.getByRole('menuitem', { name: 'Edit metadata' }),
+  );
+  await page.keyboard.press('Escape');
+  await expectSc258Target(
+    'Book page Add to shelf',
+    page.getByRole('button', { name: 'Add to shelf' }),
   );
 
+  // Shelf removal is reachable from the same touch-sized card panel.
   const headers = await csrfHeaders(page);
-  const books = await page.request.get('/api/v1/books?per_page=1');
-  const { items } = await books.json() as BookList;
-  expect(items.length, 'the target-size fixture needs a shelfable book').toBeGreaterThan(0);
   const created = await page.request.post('/api/v1/shelves', {
     headers,
     data: { name: `sc258-card-actions-${Date.now()}` },
@@ -152,24 +174,15 @@ test('disclosed card actions keep SC 2.5.8 targets on touch (2026-08-29 ruling)'
   expect(created.ok(), 'temporary shelf creation').toBeTruthy();
   const shelfId = ((await created.json()) as { id: number }).id;
   try {
-    const added = await page.request.post(`/api/v1/shelves/${shelfId}/books/${items[0].id}`, { headers });
+    const added = await page.request.post(`/api/v1/shelves/${shelfId}/books/${bookId}`, { headers });
     expect(added.ok(), 'temporary shelf membership').toBeTruthy();
     await page.goto(`/app/shelf/${shelfId}`);
-    // The legacy fine-pointer control remains attached but is deliberately
-    // display:none on touch. Include it only to resolve the owning card; target
-    // measurements below remain scoped to the visible disclosure controls.
-    const remove = page.getByRole('button', { name: 'Remove from shelf', includeHidden: true });
-    await expect(remove).toHaveCount(1);
-    const shelfCard = remove.locator('..');
-    const shelfMore = shelfCard.getByRole('button', { name: /^More actions for / });
-    await expectSc258Target('Touch shelf More actions trigger', shelfMore);
-    await shelfMore.click();
-    await expectSc258Target(
-      'Touch card Remove disclosure action',
-      shelfCard
-        .getByRole('group', { name: /^Actions for / })
-        .getByRole('button', { name: 'Remove from shelf' }),
-    );
+    const shelfTrigger = page.getByRole('button', { name: /^Actions for / }).first();
+    await expectSc258Target('Shelf card Actions', shelfTrigger);
+    await shelfTrigger.click();
+    await expectSc258Target('Shelf panel Remove from shelf',
+      page.getByRole('dialog').getByRole('button', { name: 'Remove from shelf', exact: true }));
+    await page.keyboard.press('Escape');
   } finally {
     await page.request.post(`/api/v1/shelves/${shelfId}/delete`, { headers }).catch(() => undefined);
   }
@@ -225,9 +238,12 @@ test('compact controls expose at least a 24x24 effective clickable target', asyn
       { message: `temporary ${TEMP_FORMAT} format was not attached by ingest`, timeout: 30_000 },
     ).toBe(true);
 
-    await page.goto(`/app/book/${formatBookId}/edit`);
-    const deleteButton = page.getByRole('button', { name: `Delete ${TEMP_FORMAT}` });
-    await expectSc258Target('EditBook format delete button', deleteButton);
+    await page.goto(`/app/book/${formatBookId}`);
+    // The per-format delete button moved from Edit metadata to the book page's
+    // Files section with the book-page actions cleanup.
+    const deleteButton = page.getByTestId('book-files')
+      .getByRole('button', { name: `Delete ${TEMP_FORMAT}` });
+    await expectSc258Target('Book page Files format delete button', deleteButton);
   } finally {
     if (formatQueued && formatBookId !== undefined) {
       const deleted = await page.request.post(

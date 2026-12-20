@@ -29,6 +29,7 @@ the default back to `ghcr` (locks contributors out again), or dropping
 `PBS_SOURCE=ghcr` from a CI build (silently returns that build to the flaky CDN).
 """
 
+import hashlib
 import os
 import re
 import shlex
@@ -321,7 +322,7 @@ def dockerfile_text() -> str:
 
 def _stage_bodies(text: str) -> dict[str, str]:
     """Map `AS <name>` stage name -> the text of that stage."""
-    froms = list(re.finditer(r"^FROM\s+(?P<image>\S+)(?:\s+AS\s+(?P<name>\S+))?", text, re.MULTILINE))
+    froms = list(re.finditer(r"^FROM\s+(?:--platform=\S+\s+)?(?P<image>\S+)(?:\s+AS\s+(?P<name>\S+))?", text, re.MULTILINE))
     bodies: dict[str, str] = {}
     for i, m in enumerate(froms):
         if not m.group("name"):
@@ -416,6 +417,23 @@ def test_both_sources_follow_the_same_version_pins(dockerfile_text: str) -> None
                 f"Stage {stage} must re-declare `ARG {arg}` (bare) to inherit the "
                 f"global default; without it the download URL renders empty and 404s."
             )
+
+
+def test_kepubify_build_name_matches_what_it_is_built_from(dockerfile_text: str) -> None:
+    """CI reuses a mirrored kepubify by this name, so a changed input needs a new one.
+
+    Otherwise an update to Go or a library is merged and the image keeps
+    shipping the old binary (#3090).
+    """
+    pins = dict(re.findall(r"^ARG (KEPUBIFY_\w+)=(\S+)", dockerfile_text, re.MULTILINE))
+    stage = [line for line in _stage_bodies(dockerfile_text)["kepubify_upstream"].splitlines()
+             if line.strip() and not line.startswith("#")]
+    digest = hashlib.sha256("\n".join([pins["KEPUBIFY_RELEASE"], pins["KEPUBIFY_COMMIT"], *stage]).encode())
+    for name in ("go.mod", "go.sum"):
+        digest.update((REPO_ROOT / "docker" / "kepubify" / name).read_bytes())
+    go_version = re.search(r"golang:([\d.]+)", stage[0]).group(1)
+    expected = f"go{go_version}-{digest.hexdigest()[:8]}"
+    assert pins["KEPUBIFY_BUILD"] == expected, f"Set ARG KEPUBIFY_BUILD={expected} in the Dockerfile."
 
 
 def test_upstream_fallback_produces_what_downstream_copies(dockerfile_text: str) -> None:
@@ -652,7 +670,19 @@ def test_build_args_carry_no_comment_lines() -> None:
     )
 
 
-def test_builds_selecting_the_mirror_authenticate_to_ghcr() -> None:
+@pytest.mark.parametrize(
+    ("event_name", "is_fork", "dry_run"),
+    [
+        ("pull_request", True, False),
+        ("pull_request", False, False),
+        ("push", False, False),
+        ("workflow_dispatch", False, False),
+        ("workflow_dispatch", False, True),
+    ],
+)
+def test_builds_selecting_the_mirror_authenticate_to_ghcr(
+    event_name: str, is_fork: bool, dry_run: bool,
+) -> None:
     """A job that pins the mirror must also log in to GHCR.
 
     The package is private, so `PBS_SOURCE=ghcr` without a login fails to pull.
@@ -661,8 +691,36 @@ def test_builds_selecting_the_mirror_authenticate_to_ghcr() -> None:
     """
     import yaml
 
+    def login_runs(step: dict) -> bool:
+        # Evaluate the login decision for each credential context. Skipping
+        # login is valid when the build uses the public upstream source.
+        condition = step.get("if", True)
+        if isinstance(condition, bool):
+            return condition
+        expression = str(condition).strip()
+        expression = expression.removeprefix("${{").removesuffix("}}").strip()
+        values = {
+            "github.event_name": event_name,
+            "github.event.pull_request.head.repo.fork": is_fork,
+            "inputs.dry_run": dry_run,
+            "github.event.inputs.dry_run": str(dry_run).lower(),
+            "true": True,
+            "false": False,
+        }
+        # Substitute whole tokens once, preserving quoted strings and making
+        # unsupported contexts fail visibly instead of assuming a login ran.
+        expression = re.sub(
+            r"'[^']*'|[A-Za-z_][A-Za-z_0-9.]*",
+            lambda match: match[0] if match[0].startswith("'") else repr(values[match[0]]),
+            expression,
+        )
+        expression = expression.replace("&&", " and ").replace("||", " or ")
+        return bool(eval(expression, {"__builtins__": {}}))
+
     offenders: list[str] = []
-    for workflow, job, _step in _image_build_steps():
+    for workflow, job, build in _image_build_steps():
+        if is_fork and _pbs_source_selector(build) == [FORK_AWARE_PBS_SOURCE]:
+            continue  # This context selects upstream and needs no GHCR login.
         data = yaml.safe_load((WORKFLOWS / workflow).read_text()) or {}
         steps = ((data.get("jobs") or {}).get(job) or {}).get("steps") or []
         # `registry:` is usually `${{ env.REGISTRY }}`, so resolve workflow-level
@@ -681,12 +739,13 @@ def test_builds_selecting_the_mirror_authenticate_to_ghcr() -> None:
             and str(s.get("uses", "")).startswith("docker/login-action")
             and _is_ghcr(s)
         ]
-        # A conditional login is what broke dry-runs: the build still selects
-        # the mirror, but the credentials step is skipped.
-        if not logins or all("if" in s for s in logins):
+        # A mirror build needs a successful prior login in this context,
+        # including dry-runs. An upstream fork build does not need one.
+        if not any(login_runs(s) and steps.index(s) < steps.index(build) for s in logins):
             offenders.append(f"{workflow}:{job}")
 
     assert not offenders, (
-        f"These jobs build with PBS_SOURCE=ghcr but have no unconditional GHCR "
-        f"login: {offenders}. The mirror is private, so the pull fails."
+        f"These jobs build with PBS_SOURCE=ghcr but have no prior GHCR login "
+        f"for {event_name=}, {is_fork=}, {dry_run=}: {offenders}. "
+        "The mirror is private, so the pull fails."
     )

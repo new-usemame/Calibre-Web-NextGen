@@ -1,0 +1,80 @@
+/* pointer-events: none keeps the drag aimed at the page underneath. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 2);
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  background: var(--overlay-backdrop);
+  pointer-events: none;
+}
+
+.prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6) calc(var(--sp-6) * 2);
+  border: 2px dashed var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: var(--fs-lg);
+}
+
+.prompt svg { color: var(--accent); }
+
+.toast {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--sp-3));
+  right: var(--sp-4);
+  z-index: calc(var(--z-bar) - 1);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  width: min(380px, calc(100vw - 2 * var(--sp-4)));
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: var(--elev-3);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: var(--sp-2) 0;
+}
+
+.body p { display: flex; align-items: center; flex-wrap: nowrap; gap: var(--sp-2); margin: 0; }
+.body p svg { flex: none; }
+.body p + p, .body ul + p, .detail { margin-top: var(--sp-1); }
+.detail { color: var(--text-muted); font-size: var(--fs-sm); }
+ul.detail { margin-bottom: 0; padding-left: var(--sp-5); }
+.good { color: var(--success, var(--accent)); }
+.bad svg { color: var(--danger); }
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--sp-1)) 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.close:hover { color: var(--text); background: var(--surface-1); }
+
+.spin { display: inline-flex; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

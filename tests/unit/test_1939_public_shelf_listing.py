@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Public-shelf listing exception for personal-library users (issue #1939)."""
 
-import ast
 from datetime import datetime, timezone
-from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 import flask
 import pytest
@@ -16,7 +16,6 @@ from cps import db, ub
 
 
 pytestmark = pytest.mark.unit
-REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _book(book_id, title):
@@ -171,7 +170,7 @@ def shelf_route_client(opds_library, monkeypatch):
 
     monkeypatch.setattr(shelf_module, "render_title_template", _render_shelf)
     monkeypatch.setattr(
-        shelf_module, "_", lambda message, **values: message % values
+        shelf_module, "_", lambda message, **values: message % values if values else message
     )
 
     client = app.test_client()
@@ -303,78 +302,57 @@ def test_opds_public_shelf_feed_lists_out_of_membership_book(
     assert [entry.Books.id for entry in feed_entries] == [2]
 
 
-class _PublicShelfOptInVisitor(ast.NodeVisitor):
-    def __init__(self, module):
-        self.module = module
-        self.function = None
-        self.calls = []
+def test_opds_shelf_can_page_through_newest_additions_first(opds_library, monkeypatch):
+    from cps import opds
+    from tests.unit.opds_feed_world import opds_route_app
 
-    def visit_FunctionDef(self, node):
-        previous = self.function
-        self.function = node.name
-        self.generic_visit(node)
-        self.function = previous
+    session, cdb, user, public_shelf, _private_shelf = opds_library
+    old_entry = public_shelf.books[0]
+    old_entry.date_added = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    same_day = datetime(2025, 2, 1, tzinfo=timezone.utc)
+    public_shelf.books.extend([
+        ub.BookShelf(book_id=3, order=2, date_added=same_day),
+        ub.BookShelf(book_id=1, order=3, date_added=same_day),
+    ])
+    session.commit()
 
-    visit_AsyncFunctionDef = visit_FunctionDef
+    monkeypatch.setattr(db, "current_user", user)
+    monkeypatch.setattr(opds, "calibre_db", cdb)
+    monkeypatch.setattr(opds.auth, "current_user", lambda: user)
+    monkeypatch.setattr(opds.config, "config_books_per_page", 1, raising=False)
+    monkeypatch.setattr(opds.config, "config_read_column", 0, raising=False)
+    monkeypatch.setattr(opds.config, "config_calibre_web_title", "Test", raising=False)
+    monkeypatch.setattr(opds, "_entry_shared_places", lambda _entries: {})
+    app = opds_route_app()
+    client = app.test_client()
+    namespaces = {"atom": "http://www.w3.org/2005/Atom", "calibre": "http://calibre.kovidgoyal.net/2009/metadata"}
+    shelf_path = f"/opds/shelf/{public_shelf.id}"
 
-    def visit_Call(self, node):
-        for keyword in node.keywords:
-            if keyword.arg == "allow_public_shelf_books":
-                self.calls.append(
-                    (self.module, self.function, node.lineno, keyword.value)
-                )
-        self.generic_visit(node)
+    def get_page(path):
+        response = client.get(path, environ_overrides={"SCRIPT_NAME": "/books"})
+        assert response.status_code == 200
+        return ElementTree.fromstring(response.data)
+
+    def book_id(page):
+        return int(page.findtext("atom:entry/calibre:id", namespaces=namespaces))
+
+    assert book_id(get_page(shelf_path)) == 2
+    assert book_id(get_page(f"{shelf_path}?sort=unknown")) == 2
+    first = get_page(f"{shelf_path}?sort=new")
+    assert book_id(first) == 1
+    next_href = first.find("atom:link[@rel='next']", namespaces).attrib["href"]
+    assert next_href == f"/books{shelf_path}?sort=new&offset=1"
+    assert book_id(get_page(f"{shelf_path}?{urlsplit(next_href).query}")) == 3
+
+    session.delete(old_entry)
+    session.flush()
+    public_shelf.books.append(ub.BookShelf(book_id=2, order=4))
+    session.commit()
+    assert book_id(get_page(f"{shelf_path}?sort=new")) == 2
+    assert book_id(get_page(shelf_path)) == 3
 
 
-def _public_shelf_keyword_calls():
-    calls = []
-    for path in (REPO_ROOT / "cps").rglob("*.py"):
-        module = path.relative_to(REPO_ROOT).as_posix()
-        visitor = _PublicShelfOptInVisitor(module)
-        visitor.visit(ast.parse(path.read_text(), filename=str(path)))
-        calls.extend(visitor.calls)
-    return calls
-
-
-def _is_public_shelf_predicate(node):
-    return (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "bool"
-        and len(node.args) == 1
-        and not node.keywords
-        and isinstance(node.args[0], ast.Attribute)
-        and node.args[0].attr == "is_public"
-        and isinstance(node.args[0].value, ast.Name)
-        and node.args[0].value.id == "shelf"
-    )
-
-
-def test_only_public_shelf_listing_paths_opt_in():
-    calls = _public_shelf_keyword_calls()
-    forwarding_calls = [
-        call for call in calls
-        if isinstance(call[3], ast.Name)
-        and call[3].id == "allow_public_shelf_books"
-    ]
-    opt_in_calls = [call for call in calls if call not in forwarding_calls]
-
-    # db.py only carries the caller's decision through the canonical filter.
-    # Every actual opt-in must be one of these read-listing surfaces, and every
-    # one must derive the exception from the selected shelf's persisted policy.
-    assert {(module, function) for module, function, _line, _value in forwarding_calls} == {
-        ("cps/db.py", "fill_indexpage_with_archived_books"),
-    }
-    assert {(module, function) for module, function, _line, _value in opt_in_calls} == {
-        ("cps/shelf.py", "render_show_shelf"),
-        ("cps/shelf.py", "_shelf_book_count"),
-        ("cps/api/shelves.py", "shelf_detail"),
-        ("cps/opds.py", "feed_shelf"),
-    }
-    assert all(_is_public_shelf_predicate(value) for *_caller, value in opt_in_calls)
-    assert {module for module, *_rest in opt_in_calls} == {
-        "cps/shelf.py",
-        "cps/api/shelves.py",
-        "cps/opds.py",
-    }
-    assert "cps/kobo.py" not in {module for module, *_rest in opt_in_calls}
+# The former AST allowlist here asserted that only listing routes could opt in.
+# Shared-shelf continuation intentionally authorizes detail/read/download now.
+# Real SQL and route isolation coverage above and in
+# test_shared_book_continuation.py exercises that policy directly.

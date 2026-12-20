@@ -9,6 +9,11 @@
   padding: var(--sp-6) var(--sp-5);
 }
 
+/* Match the catalog: leave room for the floating bar at its measured height. */
+.containerBulkActive {
+  padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
+}
+
 .back {
   display: inline-flex;
   align-items: center;
@@ -32,6 +37,10 @@
 }
 
 .title {
+  /* An unbroken shelf name must not expand the mobile layout viewport: fixed
+     bulk controls would then be positioned beyond the visible phone screen. */
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: var(--fs-xl);
   color: var(--text);
@@ -45,7 +54,7 @@
 .subRow {
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
+  gap: var(--sp-2);
   margin-top: var(--sp-2);
   flex-wrap: wrap;
 }
@@ -53,13 +62,35 @@
 .count {
   color: var(--text-muted);
   font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 
+.sortSelect {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-family: var(--font-body);
+  outline: none;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236d7b87' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--sp-3) center;
+  padding-right: calc(var(--sp-3) + 12px + var(--sp-2));
+}
+
+.sortSelect:focus {
+  border-color: var(--accent);
+}
+
+/* The actions share the toolbar's row and its gaps instead of wrapping as one
+   block, which left Settings alone on a line on a phone. */
 .manage {
-  display: flex;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-  min-width: 0;
+  display: contents;
 }
 
 .manageBtn,
@@ -135,9 +166,35 @@
 }
 
 .grid {
+  --shelf-grid-gap: var(--sp-4);
+  --shelf-grid-min: 140px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--sp-5);
+  grid-template-columns: repeat(auto-fill, minmax(var(--shelf-grid-min), 1fr));
+  gap: var(--shelf-grid-gap);
+}
+/* Mirror the Library's density steps (Catalog.module.css) so one setting means
+   the same thing on both pages. */
+.grid.density_comfortable { --shelf-grid-gap: var(--sp-5); --shelf-grid-min: 180px; }
+.grid.density_compact { --shelf-grid-gap: var(--sp-4); --shelf-grid-min: 140px; }
+.grid.density_dense { --shelf-grid-gap: var(--sp-3); --shelf-grid-min: 110px; }
+/* Phones: fixed 2/3/4 columns like the Library (its breakpoint is 600px). This
+   block must come after the density steps above: the selectors are equally
+   specific, so source order decides the Dense gap. */
+@media (max-width: 600px) {
+  .grid.density_comfortable { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.density_compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.density_dense { --shelf-grid-gap: var(--sp-2); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Fixed tracks have no auto-fill minimum; zero tells the column measurement so
+     (doubled class, later than the density steps, as in Catalog.module.css). */
+  .grid.grid { --shelf-grid-min: 0px; }
+}
+
+/* The first-load spinner is a grid child (it gives the column measurement an
+   element to read), so it spans every track to stay centred. */
+.gridLoading {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
 }
 
 .grid > * {
@@ -199,3 +256,5 @@
 }
 .koboNoticeBtn:disabled { opacity: 0.65; cursor: default; }
 .koboNoticeLink { color: var(--accent); font-size: var(--fs-sm); text-decoration: underline; }
+
+.title:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 4px; }

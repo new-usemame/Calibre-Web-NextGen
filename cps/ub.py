@@ -5,7 +5,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
-import atexit
 import os
 import re
 import sys
@@ -32,20 +31,23 @@ except ImportError:
     except ImportError:
         OAuthConsumerMixin = BaseException
         oauth_support = False
-from sqlalchemy import create_engine, DDL, exc, exists, event, text
+from sqlalchemy import create_engine, DDL, exc, exists, event, inspect, text
 from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, UniqueConstraint
-from sqlalchemy import String, Integer, SmallInteger, Boolean, DateTime, Float, JSON, Text, BLOB
+from sqlalchemy import String, Integer, SmallInteger, BigInteger, Boolean, DateTime, Float, JSON, Text, BLOB, LargeBinary
 from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.pool import NullPool
 from sqlalchemy.sql.expression import func
 try:
     # Compatibility with sqlalchemy 2.0
     from sqlalchemy.orm import declarative_base
 except ImportError:
     from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import backref, relationship, sessionmaker, Session, scoped_session, validates
+from sqlalchemy.orm import backref, relationship, sessionmaker, Session, scoped_session, validates, deferred
 from werkzeug.security import generate_password_hash
 
 from . import constants, logger
+from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
+                            local_catalog_paths, search_worker_enabled)
 from .sqlite_utils import network_share_mode_enabled
 from .string_helper import strip_whitespaces
 
@@ -190,11 +192,25 @@ class UserBase:
     def role_edit_shelfs(self):
         return self._has_role(constants.ROLE_EDIT_SHELFS)
 
+    def role_share_shelfs(self):
+        """Whether this signed-in account may publish its own shelves."""
+        return bool(
+            self.is_authenticated
+            and not self.is_anonymous
+            and getattr(self, "share_shelfs", True)
+        )
+
     def role_delete_books(self):
         return self._has_role(constants.ROLE_DELETE_BOOKS)
 
     def role_viewer(self):
         return self._has_role(constants.ROLE_VIEWER)
+
+    def role_acquisition_access(self):
+        return self._has_role(constants.ROLE_ACQUISITION_ACCESS)
+
+    def role_acquisition_auto_approve(self):
+        return self._has_role(constants.ROLE_ACQUISITION_AUTO_APPROVE)
 
     def role_browse_global(self):
         return self._has_role(constants.ROLE_BROWSE_GLOBAL)
@@ -277,8 +293,13 @@ class User(UserBase, Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String(64), unique=True)
-    email = Column(String(120), unique=True, default="")
+    # A blank address is stored as NULL, never '': SQLite's UNIQUE allows any
+    # number of NULLs but only one '' (#2153). See _blank_email_is_null().
+    email = Column(String(120), unique=True, nullable=True)
     role = Column(SmallInteger, default=constants.ROLE_USER)
+    # Publishing one's own shelves is independent from editing other users'
+    # public shelves (ROLE_EDIT_SHELFS). Existing installs are backfilled on.
+    share_shelfs = Column(Boolean, nullable=False, default=True, server_default=text("1"))
     password = Column(String)
     kindle_mail = Column(String(120), default="")
     kindle_mail_subject = Column(String(256), default="", doc="Subject line for eReader email sending, empty=default")
@@ -302,7 +323,7 @@ class User(UserBase, Base):
         cascade="all, delete-orphan",
     )
     view_settings = Column(JSON, default={})
-    kobo_only_shelves_sync = Column(Integer, default=0)
+    kobo_only_shelves_sync = Column(Integer, default=1)
     opds_only_shelves_sync = Column(Integer, default=0)
     # Named library-mode selector. False is monolibrary mode: this account's
     # library continuously mirrors the global archive. True is personal mode:
@@ -316,6 +337,10 @@ class User(UserBase, Base):
     user_library_seeded = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
     )
+    # New books join this account's My Library by themselves (#2791): the highest
+    # metadata.db book id already handled, or NULL while the option is off. Calibre
+    # never reuses an id, so a book the user removed is not added again.
+    library_auto_add_after = Column(Integer, nullable=True)
     # The My Library introductory card is account state, not browser storage.
     my_library_intro_dismissed = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
@@ -354,6 +379,22 @@ class User(UserBase, Base):
     # only in the SPA (frontend/src/lib/fonts.ts). "" = use the theme default.
     ui_font_body = Column(String, default="")
     ui_font_display = Column(String, default="")
+
+    @validates("role")
+    def _end_auto_add_with_browse_role(self, _key, role):
+        """Without the browse role an administrator decides what this account
+        gets, so a choice made earlier must not keep bringing in every new book
+        (#2791). Here because the role is set in many places."""
+        if (self.role or 0) & ~(role or 0) & constants.ROLE_BROWSE_GLOBAL:
+            self.library_auto_add_after = None
+        return role
+
+    @validates("email")
+    def _blank_email_is_null(self, _key, value):
+        """Keep "no email" as NULL so any number of accounts can omit it (#2153)."""
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
 
 
 if oauth_support:
@@ -415,11 +456,15 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.role = None
         self.name = None
         self.auto_send_enabled = False
-        self.loadSettings()
+        if not self.loadSettings():
+            raise LookupError("Guest account is unavailable")
 
     def loadSettings(self):
-        data = session.query(User).filter(User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)\
-            .first()  # type: User
+        data = (session.query(User).populate_existing()
+                .filter(User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)
+                .first())
+        if data is None:
+            return False
         self.name = data.name
         self.role = data.role
         self.id=data.id
@@ -452,6 +497,7 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.theme = data.theme
         self.ui_font_body = data.ui_font_body
         self.ui_font_display = data.ui_font_display
+        return True
 
     def role_admin(self):
         return False
@@ -508,7 +554,8 @@ class UserAppPassword(Base):
     LDAP users may prefer not to expose their directory password to OPDS / KOSync
     clients. App passwords let any user mint a long random token bound to a
     label (e.g. "Kobo", "KOReader iPad"); the cleartext is shown once at create
-    time and then only its `werkzeug` hash is stored.
+    time. What is kept, and why a fast digest is safe for these secrets, is
+    explained in ``cps/services/app_passwords.py``.
 
     See `notes/oauth-opds-app-passwords-DESIGN.md` and fork issue #95.
     """
@@ -519,10 +566,73 @@ class UserAppPassword(Base):
                      nullable=False, index=True)
     label = Column(String, nullable=False)
     password_hash = Column(String, nullable=False)
+    # SHA-256 hex of the cleartext: how sign-in finds the row. NULL on rows
+    # saved before it existed until their first sign-in fills it in.
+    token_digest = Column(String(64), index=True)
+    # SHA-256 hex of the cleartext's MD5, for stock KOSync clients, which send
+    # that MD5. NULL on older rows until their next sign-in.
+    kosync_key_digest = Column(String(64))
     created_at = Column(DateTime, nullable=False,
                         default=lambda: datetime.now(timezone.utc))
     last_used_at = Column(DateTime)
     revoked = Column(Boolean, nullable=False, default=False)
+
+
+class ServiceToken(Base):
+    """A scoped API token for a service, such as an invitation manager (#548).
+
+    Unlike an app password it belongs to no account: it signs in as nobody and
+    can do only what its scopes name, on the endpoints those scopes cover. An
+    admin makes one, sees its cleartext once, and can revoke it. What is kept,
+    and why a fast digest is safe, is explained in
+    ``cps/services/service_tokens.py``.
+    """
+    __tablename__ = 'service_token'
+
+    id = Column(Integer, primary_key=True)
+    label = Column(String, nullable=False)
+    # SHA-256 hex of the cleartext: how a request finds its token.
+    token_digest = Column(String(64), nullable=False, unique=True, index=True)
+    # Space-separated scope names, e.g. "users:provision".
+    scopes = Column(String, nullable=False, default="")
+    created_at = Column(DateTime, nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+    last_used_at = Column(DateTime)
+    revoked = Column(Boolean, nullable=False, default=False)
+
+
+class KOReaderPairing(Base):
+    """One "connect this e-reader with a code" request (a device grant).
+
+    The device shows ``user_code``; a signed-in reader types it on the website
+    and approves or denies. The device polls with its ``device_code``, which
+    is a 256-bit secret stored only as a SHA-256 digest. On the first poll
+    after approval the device receives a freshly minted app password, exactly
+    once; its cleartext is never stored. Rows live ten minutes and are swept
+    by ``clean_database``. See ``cps/services/koreader_pairing.py``.
+    """
+    __tablename__ = 'koreader_pairing'
+
+    id = Column(Integer, primary_key=True)
+    user_code = Column(String(8), nullable=False, unique=True)
+    device_code_hash = Column(String(64), nullable=False, unique=True)
+    device_name = Column(String(100), nullable=False)
+    # The id the device sends with every call: a device asking again replaces
+    # its own waiting code instead of adding another.
+    device_id = Column(String(100))
+    requester_ip = Column(String(64))
+    # What the waiting-code limit counts: the IPv4 address, or the IPv6 /64.
+    requester_net = Column(String(64), index=True)
+    status = Column(String(16), nullable=False, default="pending")
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'),
+                     index=True)
+    created_at = Column(DateTime, nullable=False)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    decided_at = Column(DateTime)
+    claimed_at = Column(DateTime)
+    last_poll_at = Column(DateTime)
+    app_password_id = Column(Integer, ForeignKey('user_app_password.id',
+                                                 ondelete='SET NULL'))
 
 
 # Baseclass representing Shelfs in calibre-web in app.db
@@ -565,6 +675,14 @@ class MagicShelf(Base):
 
     def __repr__(self):
         return '<MagicShelf %d:%r>' % (self.id, self.name)
+
+
+class MagicShelfRelativeDateMigration(Base):
+    """Per-database marker committed atomically with the frozen-rule upgrade."""
+    __tablename__ = 'magic_shelf_relative_date_migration'
+
+    id = Column(Integer, primary_key=True)
+    migrated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class MagicShelfCache(Base):
@@ -663,7 +781,8 @@ class MyLibraryAdminIntro(Base):
     administrator and must survive sessions, so it lives in app.db rather than
     per-user rows or browser storage. ``snapshot_json`` holds the pre-enable
     restore point — {user_id: {"browse_global": bool, "has_own_library": bool}}
-    for every account the enable action touched — so Undo is a true restore
+    for every account the enable action touched, plus a completion receipt and
+    any last error for resumable setup — so Undo is a true restore
     rather than a re-derivation. Membership rows and the seed-once fence are
     deliberately NOT part of the snapshot: undo leaves each selection dormant
     (the keep-dormant guarantee), exactly like a per-user mode switch back to
@@ -672,6 +791,7 @@ class MyLibraryAdminIntro(Base):
     __tablename__ = 'my_library_admin_intro'
 
     STATUS_NOT_ENABLED = 'not_enabled'
+    STATUS_INCOMPLETE = 'incomplete'
     STATUS_ENABLED = 'enabled'
 
     id = Column(Integer, primary_key=True)
@@ -716,6 +836,8 @@ class ReadBook(Base):
     STATUS_UNREAD = 0
     STATUS_FINISHED = 1
     STATUS_IN_PROGRESS = 2
+    STATUS_DID_NOT_FINISH = 3
+    STATUS_ON_HOLD = 4
 
     id = Column(Integer, primary_key=True)
     book_id = Column(Integer, unique=False)
@@ -730,6 +852,13 @@ class ReadBook(Base):
     last_modified = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     last_time_started_reading = Column(DateTime, nullable=True)
     times_started_reading = Column(Integer, default=0, nullable=False)
+    # Explicit user intent is independent of device/status observation clocks.
+    # Automatic-created rows have no choice; migration snapshots legacy clocks
+    # once as an inferred historical baseline, never as a runtime fallback.
+    read_status_choice_at = Column(DateTime, nullable=True)
+    # The last transition into FINISHED, independent of explicit intent and
+    # later device/progress updates. Legacy finishes are snapshotted at upgrade.
+    read_finished_at = Column(DateTime, nullable=True)
 
     # Audit 2026-05-11: enforce per-(user, book) uniqueness so concurrent
     # Kobo PUTs can't produce duplicate rows. The Kobo state handler reads
@@ -747,6 +876,15 @@ class Bookmark(Base):
     book_id = Column(Integer)
     format = Column(String(collation='NOCASE'))
     bookmark_key = Column(String)
+    updated_at = Column(DateTime)
+
+    # Every read of this table is "this user, this book" — the reader opening a
+    # book, the reader saving a position, and the "Recent" order asking when the
+    # user last read each book on the page. Without it that last one is a full
+    # scan per book listed. Not unique: one row per format.
+    __table_args__ = (
+        Index('ix_bookmark_user_book', 'user_id', 'book_id'),
+    )
 
 
 class BookCoverLock(Base):
@@ -765,6 +903,69 @@ class BookCoverLock(Base):
     locked = Column(Boolean, nullable=False, default=False)
     locked_by = Column(Integer)
     locked_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class MetadataValueRule(Base):
+    """One rule of the admin-managed value map (#2438, Discussion #2481).
+
+    ``incoming`` is the value as the admin typed it; ``incoming_key`` is its
+    case- and accent-folded form, which is what incoming values are matched
+    on. ``targets`` is a JSON list: one entry renames, several split, none
+    drops the value. One stored map serves every list field it is used for;
+    ``field`` says which (``tags`` or ``publishers``).
+    """
+    __tablename__ = 'metadata_value_rule'
+    __table_args__ = (
+        UniqueConstraint('field', 'incoming_key', name='uq_metadata_value_rule_field_key'),
+    )
+
+    id = Column(Integer, primary_key=True)
+    field = Column(String(32), nullable=False)
+    incoming = Column(String, nullable=False)
+    incoming_key = Column(String, nullable=False)
+    targets = Column(JSON, nullable=False, default=list)
+    updated_by = Column(Integer)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class MetadataChangeSet(Base):
+    """A reviewed batch of metadata changes: preview, apply, results, undo.
+
+    ``source`` is what proposed it: ``cleanup``, ``ingest``, ``auto_fetch``,
+    ``manual_fetch`` or ``batch``. ``status`` is ``proposed``, ``applied`` or
+    ``undone``. Rows live in ``metadata_change``.
+    """
+    __tablename__ = 'metadata_change_set'
+
+    id = Column(Integer, primary_key=True)
+    source = Column(String(64), nullable=False)
+    created_by = Column(Integer)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    status = Column(String(16), nullable=False, default='proposed')
+    applied_at = Column(DateTime)
+
+
+class MetadataChange(Base):
+    """One book's change to one field inside a change set.
+
+    ``old_value``/``new_value`` are JSON (a list for list fields). ``status``
+    is ``proposed``, ``applied``, ``failed`` (``error`` says why), ``skipped``
+    (excluded or changed since the preview), ``undone``, ``rejected`` (the
+    allow list refused ``old_value`` at ingest or fetch; ``new_value`` null)
+    or ``dismissed``. Keyed by the
+    Calibre book id, like ``BookCoverLock``: metadata.db is never extended.
+    """
+    __tablename__ = 'metadata_change'
+    __table_args__ = (Index('ix_metadata_change_set', 'set_id'),)
+
+    id = Column(Integer, primary_key=True)
+    set_id = Column(Integer, ForeignKey('metadata_change_set.id', ondelete='CASCADE'), nullable=False)
+    book_id = Column(Integer, nullable=False)
+    field = Column(String(32), nullable=False)
+    old_value = Column(JSON)
+    new_value = Column(JSON)
+    status = Column(String(16), nullable=False, default='proposed')
+    error = Column(Text)
 
 
 class BookCoverPreview(Base):
@@ -878,6 +1079,50 @@ class UserLibraryBook(Base):
     )
 
 
+class BookRating(Base):
+    """An account's score, independent of Calibre's shared metadata.
+
+    Zero records an explicit clear. Keeping its clock prevents an older score
+    from reappearing when duplicate books are merged.
+    """
+    __tablename__ = 'book_rating'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'),
+                     nullable=False, index=True)
+    book_id = Column(Integer, nullable=False, index=True)
+    rating = Column(Integer, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+    __table_args__ = (
+        UniqueConstraint('user_id', 'book_id', name='uq_book_rating_user_book'),
+        CheckConstraint('rating >= 0 AND rating <= 10', name='ck_book_rating_range'),
+    )
+
+
+class BookReview(Base):
+    """A private plain-text review/note owned by one account for one book.
+
+    ``book_id`` belongs to metadata.db, so it intentionally has no cross-db
+    foreign key.  The unique pair makes concurrent creation safe and keeps a
+    user's private note separate from Calibre's shared description.
+    """
+    __tablename__ = 'book_review'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'),
+                     nullable=False, index=True)
+    book_id = Column(Integer, nullable=False, index=True)
+    text = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint('user_id', 'book_id', name='uq_book_review_user_book'),
+    )
+
+
 class UserBookCover(Base):
     """One viewer's cover choice for one global Calibre book.
 
@@ -892,6 +1137,61 @@ class UserBookCover(Base):
     book_id = Column(Integer, primary_key=True)
     updated_at = Column(DateTime, nullable=False,
                         default=lambda: datetime.now(timezone.utc))
+
+
+class CoverDesignPreset(Base):
+    """A named cover design somebody saved.
+
+    Presets are only useful if a reader can add and remove their own, so the
+    shipped ones are a starting point rather than the whole vocabulary. A row is
+    owned by the user who saved it; an admin can additionally save one with
+    ``scope='library'``, which offers it to everybody on the instance without
+    taking away their ability to hide it again (see
+    :class:`HiddenCoverDesignPreset`).
+
+    The design is stored as JSON rather than as columns because it *is* a
+    document — five styles' worth of colours, per-slot fonts and templates — and
+    nothing here ever queries inside it. It is re-validated on the way out, so a
+    design saved before a font was uninstalled still opens.
+    """
+    __tablename__ = 'cover_design_preset'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+    scope = Column(String, nullable=False, default='user')
+    name = Column(String, nullable=False)
+    design = Column(String, nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint('user_id', 'scope', 'name', name='uq_cover_design_preset_name'),
+    )
+
+
+class HiddenCoverDesignPreset(Base):
+    """One user's decision not to see one preset they cannot delete.
+
+    Deleting a builtin preset, or a library preset somebody else saved, must not
+    remove it for everyone — but a dropdown full of designs a reader will never
+    use is exactly the complaint that made presets worth fixing. So a delete of
+    something they do not own hides it for them alone, and the restore route
+    brings it back.
+    """
+    __tablename__ = 'hidden_cover_design_preset'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+    preset_key = Column(String, nullable=False)
+    hidden_at = Column(DateTime, nullable=False,
+                       default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint('user_id', 'preset_key', name='uq_hidden_cover_design_preset'),
+    )
 
 
 class KoboSyncedBooks(Base):
@@ -931,9 +1231,16 @@ class KoboDeviceBookEntitlement(Base):
     # Canonical, constituent-preserving book/archive clock encoding that
     # justified the delivered entitlement. A declared renderer-schema
     # transition may replace the fingerprint only while this entire non-null
-    # tuple is byte-identical. NULL is retained for #1925 rows and deliberately
-    # fails open on a changed payload.
+    # tuple is byte-identical. The one-time classification audit stamps it on
+    # a kept #1925 row only when neither clock moved after the row was
+    # written; any other NULL fails open on a changed payload.
     change_basis = Column(Text, nullable=True)
+    # Set once, when this row is first written by a delivery that the Kobo's own
+    # sync token shows was of a book newer than anything the Kobo knew of (the
+    # book was created after the token's books_last_created, which was not the
+    # reset value). Never changed by a later delivery. NULL means CWNG cannot
+    # show the Kobo did not already hold the book (#3035).
+    new_after_cursor_at = Column(DateTime, nullable=True)
     updated_at = Column(
         DateTime, nullable=False, default=lambda: datetime.now(timezone.utc),
     )
@@ -944,6 +1251,64 @@ class KoboDeviceBookEntitlement(Base):
             name='uq_kobo_device_book_entitlement_device_book',
         ),
         Index('ix_kobo_device_book_entitlement_book', 'book_id'),
+    )
+
+
+class KoboDeviceBookDownload(Base):
+    """Latest file download of one book by one physical Kobo (#1925 follow-up).
+
+    Nickel discards a book's local annotations and reading position when it
+    re-downloads the file, then asks ``/annotations`` for the replacement set.
+    This row is the server-side memory that such a request is the first one
+    after a download, so CWNG can answer it from its own rows instead of
+    proxying to a Kobo cloud that never held them (OBSERVED 2026-09-11: the
+    proxied answer was an empty set and the reader's 22 highlights vanished).
+    ``restore_state`` is ``pending`` until that first request is answered.
+    """
+    __tablename__ = 'kobo_device_book_download'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    device_id = Column(
+        Integer, ForeignKey('device.id', ondelete='CASCADE'), nullable=False,
+    )
+    # calibre's Books row lives in metadata.db: no cross-database foreign key.
+    book_id = Column(Integer, nullable=False)
+    book_format = Column(String(16), nullable=True)
+    downloaded_at = Column(
+        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc),
+    )
+    restore_state = Column(
+        String(16), nullable=False, default='pending', server_default='pending',
+    )
+    restored_at = Column(DateTime, nullable=True)
+    restored_count = Column(Integer, nullable=True)
+    # Share-place proof belongs to record_download, never restore arming.
+    completed_at = Column(DateTime, nullable=True)
+    kepub_file_identity = Column(String, nullable=True)
+    # Set once, when this row is created by the first download CWNG ever sees
+    # of this book on this Kobo (#3035): the Kobo's annotation set for the book
+    # was empty then, so CWNG's own rows are its complete set from that point,
+    # given every later upload and deletion is stored. Never set on a row that
+    # already existed (a re-download, or a book re-sent to a Kobo that held it)
+    # and never cleared by a later download.
+    annotation_empty_start_at = Column(DateTime, nullable=True)
+    # Set when the annotation GET that follows a download of this book found
+    # evidence that CWNG's rows are the Kobo's set (#3035): the Kobo presented
+    # no validator and CWNG had never served it a set, or it presented exactly
+    # the ETag CWNG last served to it. Cleared whenever a download is staged
+    # again or the book is re-sent, because Nickel replaces its set at download.
+    annotation_set_proven_at = Column(DateTime, nullable=True)
+    # The ``downloaded_at`` of the download that proof was earned for. Proof only
+    # counts while it equals the row's current ``downloaded_at``, so a download
+    # that starts while an earlier download's GET is still being answered cannot
+    # inherit that GET's proof when it completes (#3035).
+    annotation_set_proven_for = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint(
+            'device_id', 'book_id', name='uq_kobo_device_book_download_device_book',
+        ),
+        Index('ix_kobo_device_book_download_book', 'book_id'),
     )
 
 
@@ -996,9 +1361,12 @@ class KoboDeviceEntitlementSeed(Base):
     seeded_at = Column(
         DateTime, nullable=False, default=lambda: datetime.now(timezone.utc),
     )
-    # Version 1 means the per-device rows were audited against the legacy
-    # New/Changed classifier.  Version 0 rows predate #1735 and may include
-    # fingerprints for ChangedEntitlements a device could not apply.
+    # Version 1 means the one-time pre-#2025 audit has run for this device.
+    # Version 0 rows were written by the shipped v4.1.43 seed, which copied
+    # the user-wide flat history onto every Kobo it sealed, and by v4.1.43's
+    # deliveries, recorded when sent.  The audit keeps the rows whose books
+    # the account took delivery of, stamps the change basis each kept row can
+    # vouch for, and clears every recorded tombstone.
     classification_version = Column(
         Integer, nullable=False, default=0, server_default="0",
     )
@@ -1230,6 +1598,32 @@ class KoboBookmark(Base):
     location_value = Column(String)
     progress_percent = Column(Float)
     content_source_progress_percent = Column(Float)
+    # When the server received the place this row holds (Share my place
+    # arbitration). ``last_modified`` is the reporting device's clock and is
+    # never a receipt; this is stamped by the server on every write.
+    server_modified_at = Column(DateTime, nullable=True,
+                                default=lambda: datetime.now(timezone.utc),
+                                onupdate=lambda: datetime.now(timezone.utc))
+
+    # PR 3b: a KOReader-derived span is usable only for this KEPUB identity.
+    shared_from_koreader = Column(Boolean, nullable=False, default=False, server_default='0')
+    span_kepub_identity = Column(String, nullable=True)
+    # Retain the native fallback before a converted span replaces Location.
+    native_location_value = Column(String)
+    native_location_source = Column(String)
+    native_location_type = Column(String)
+    native_progress_percent = Column(Float)
+    native_content_source_progress_percent = Column(Float)
+
+    # The parent FK is how every reader of this table reaches it. Unindexed,
+    # SQLite reports "AUTOMATIC PARTIAL COVERING INDEX" — it rebuilds a
+    # throwaway index on each statement (measured on the "Recent" order).
+    # One place per reading state (#2783): ``current_bookmark`` is
+    # ``uselist=False``, so a second row makes every reader pick one at random.
+    __table_args__ = (
+        Index('ix_kobo_bookmark_state', 'kobo_reading_state_id'),
+        Index('uq_kobo_bookmark_state', 'kobo_reading_state_id', unique=True),
+    )
 
 
 class KoboStatistics(Base):
@@ -1240,6 +1634,10 @@ class KoboStatistics(Base):
     last_modified = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     remaining_time_minutes = Column(Integer)
     spent_reading_minutes = Column(Integer)
+
+    __table_args__ = (
+        Index('uq_kobo_statistics_state', 'kobo_reading_state_id', unique=True),
+    )
 
 
 class Device(Base):
@@ -1259,16 +1657,92 @@ class Device(Base):
     last_metadata_at = Column(DateTime, nullable=True)
     active = Column(Boolean, nullable=False, default=True)
     created_by = Column(String(32), nullable=False, default="auto")
+    share_place = Column(Boolean, nullable=False, default=False, server_default='0')
+    share_place_enabled_at = Column(DateTime, nullable=True)
+    # Opt-in, Kobo only: share this Kobo's place with the percentage that
+    # CrossPoint computes at its span, not the device's whole number. It
+    # changes the value that KOSync, Hardcover and the book page get.
+    align_percent = Column(Boolean, nullable=False, default=False, server_default='0')
+    cwng_header_seen_at = Column(DateTime, nullable=True)
+    # NULL is the account setting. JSON retains deleted selection ids for the
+    # fallback notice; it holds no foreign keys or reading state.
+    book_scope = Column(Text, nullable=True)
+    # Capability observations exist even before a reader chooses an image.
+    sleep_screen_capability = Column(JSON, nullable=True)
 
     identities = relationship("DeviceIdentity", back_populates="device", cascade="all, delete-orphan")
     __table_args__ = (
         Index('ix_device_user_active_last_seen', 'user_id', 'active', 'last_seen_at'),
         Index('ix_device_user_display_name', 'user_id', 'display_name'),
+        Index('uq_device_account_browser', 'user_id', unique=True,
+              sqlite_where=text("kind = 'webreader' AND created_by = 'account-browser'")),
+    )
+
+
+class DeviceSleepScreen(Base):
+    """One device's private image intent and revision-scoped receipt.
+
+    Bounded source/rendition bytes publish and purge in the same transaction.
+    Removal keeps a byte-free tombstone until the device restores its settings.
+    """
+    __tablename__ = 'device_sleep_screen'
+    device_id = Column(Integer, ForeignKey('device.id', ondelete='CASCADE'), primary_key=True)
+    desired_revision = Column(String(36), nullable=False, default=lambda: str(uuid.uuid4()))
+    state = Column(String(24), nullable=False, default='waiting_for_device')
+    source_png = Column(LargeBinary, nullable=True)
+    prepared_png = Column(LargeBinary, nullable=True)
+    fit = Column(String(8), nullable=True)
+    updated_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    applied_revision = Column(String(36), nullable=True)
+    applied_status = Column(String(16), nullable=True)
+    applied_at = Column(DateTime, nullable=True)
+    last_error = Column(String(64), nullable=True)
+    error_revision = Column(String(36), nullable=True)
+
+
+class KoboPlaceEchoGuard(Base):
+    """An inexact delivery's held place, independent of the mutable journal."""
+    __tablename__ = 'kobo_place_echo_guard'
+    id = Column(Integer, primary_key=True)
+    device_id = Column(Integer, ForeignKey('device.id', ondelete='CASCADE'), nullable=False)
+    book_id = Column(Integer, nullable=False)
+    location_value = Column(String)
+    location_source = Column(String)
+    progress_percent = Column(Float)
+    content_source_progress_percent = Column(Float)
+    shared_received_at = Column(DateTime)
+    armed_at = Column(DateTime, nullable=False)
+    __table_args__ = (UniqueConstraint('device_id', 'book_id'),)
+
+
+class KoboSharePlaceNudge(Base):
+    """Share my place turn-on nudge: send this book's shared reading state to
+    this Kobo once, because the shared place won the arbiter against the
+    device's own row when its box was turned on. Kept apart from the
+    rehydrate latch so neither the confirmation echo nor the latch's PUT
+    rules apply to it. Deleted when the page that carried it is acknowledged.
+    """
+    __tablename__ = 'kobo_share_place_nudge'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    device_id = Column(
+        Integer, ForeignKey('device.id', ondelete='CASCADE'), nullable=False,
+    )
+    book_id = Column(Integer, nullable=False)
+    armed_at = Column(DateTime, nullable=False,
+                      default=lambda: datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint('device_id', 'book_id',
+                         name='uq_kobo_share_place_nudge_device_book'),
+        # Ids are never reused, so acknowledging an old page cannot delete a
+        # nudge armed after it (the page names the ids it carried).
+        {'sqlite_autoincrement': True},
     )
 
 
 class DeviceReadingPosition(Base):
-    """One device's last reported position for a Calibre book.
+    """One device's last reported position and read status for a Calibre book.
 
     ``book_id`` deliberately has no foreign key because the book lives in
     metadata.db while this journal lives in app.db. ``KoboReadingState`` stays
@@ -1292,9 +1766,28 @@ class DeviceReadingPosition(Base):
     server_modified_at = Column(
         DateTime, nullable=False, default=lambda: datetime.now(timezone.utc),
     )
+    reading_status = Column(Integer, nullable=True)
+    # The status observation's ordering key is (status_modified_at, the raw
+    # client clock; status_received_at, its own receipt). The place's is
+    # (client_modified_at, server_modified_at). Every status writer sets
+    # status_received_at; migrate_device_share_place freezes one onto older
+    # status rows (spec section 13a). A status row still without one reads
+    # as main's key, (status_modified_at, status_modified_at).
+    status_modified_at = Column(DateTime, nullable=True)
+    status_received_at = Column(DateTime, nullable=True)
     rehydrate_needed = Column(
         Boolean, nullable=False, default=False, server_default='0',
     )
+
+    # Delivery work has its own clock; it is never a reading observation.
+    rehydrate_armed_at = deferred(Column(DateTime, nullable=True))
+    # #2783: the receipt of the shared place last sent to this Kobo. A report
+    # repeating the Kobo's own last place cannot replace a shared place it
+    # was never sent. Delivery bookkeeping, never a reading observation.
+    served_shared_received_at = deferred(Column(DateTime, nullable=True))
+    # When (server clock) that place was sent. Only a report the Kobo clocked
+    # after it can have seen it; an earlier-clocked one was queued before.
+    served_shared_at = deferred(Column(DateTime, nullable=True))
 
     __table_args__ = (
         UniqueConstraint(
@@ -1307,6 +1800,34 @@ class DeviceReadingPosition(Base):
             'device_id', 'rehydrate_needed',
         ),
     )
+
+
+class KoboDeviceBookRemoval(Base):
+    """Capture hold and post-download own-place work, separate from observations."""
+    __tablename__ = 'kobo_device_book_removal'
+    device_id = Column(Integer, ForeignKey('device.id', ondelete='CASCADE'), primary_key=True)
+    book_id = Column(Integer, primary_key=True)
+    activity_received_at = Column(DateTime, nullable=True)
+    annotation_uploaded_at = Column(DateTime, nullable=True)
+    hold_syncs = Column(Integer, nullable=False, default=0, server_default='0')
+    own_restore_until = Column(DateTime, nullable=True)
+    legacy_marker_delivery = Column(Boolean, nullable=False, default=False, server_default='0')
+    removal_acknowledged = Column(Boolean, nullable=False, default=False, server_default='0')
+
+
+class KoboDeviceDeletionCapture(Base):
+    """Minimal UUID-bound hold evidence surviving a permanent book purge.
+
+    No retained reading content and no live book-id ownership: an unrelated
+    book reusing the numeric id cannot inherit this deletion work.
+    """
+    __tablename__ = 'kobo_device_deletion_capture'
+    device_id = Column(Integer, ForeignKey('device.id', ondelete='CASCADE'), primary_key=True)
+    book_uuid = Column(String, primary_key=True)
+    book_id = Column(Integer, nullable=False)  # diagnostic only
+    activity_received_at = Column(DateTime, nullable=True)
+    annotation_uploaded_at = Column(DateTime, nullable=True)
+    hold_syncs = Column(Integer, nullable=False, default=0, server_default='0')
 
 
 class DeviceIdentity(Base):
@@ -1531,6 +2052,11 @@ class Annotation(Base):
     # not safe to present to epub.js as CFIs.
     start_xpointer = Column(Text, nullable=True)
     end_xpointer = Column(Text, nullable=True)
+    # The passage as a word-based client named it: JSON
+    # ``{"exact", "prefix", "suffix"}`` (services/text_anchor). Kept after the
+    # server places it, so the words go back to that client unchanged and an
+    # unplaced one (``position_type`` 'text_quote') can be placed later.
+    text_quote = Column(Text, nullable=True)
     # Phase 2 (KOReader bridge) — opaque per-device id of the row a device last
     # wrote/saw for this annotation (e.g. the KoboReader.sqlite Bookmark.BookmarkID
     # the plugin created). Lets the plugin dedup + suppress feedback loops without
@@ -1570,6 +2096,10 @@ class Annotation(Base):
         "KoboAnnotationMaterialization", back_populates="annotation",
         cascade="all, delete-orphan", uselist=False, single_parent=True,
     )
+    crosspoint_clipping = relationship(
+        "CrossPointClipping", back_populates="annotation",
+        cascade="all, delete-orphan", uselist=False, single_parent=True,
+    )
 
     __table_args__ = (
         Index('ix_annotation_user_annotation', 'user_id', 'annotation_id'),
@@ -1581,9 +2111,10 @@ class Annotation(Base):
         ),
     )
 
-    _VALID_SOURCES = {"kobo", "webreader", "koreader"}
+    _VALID_SOURCES = {"kobo", "webreader", "koreader", "textquote", "crosspoint"}
     _VALID_POSITION_TYPES = {
         "cfi", "pdf_quad", "comic_page", "koreader_xpointer", "unanchored",
+        "text_quote",
     }
 
     @validates("source")
@@ -1656,6 +2187,64 @@ class KoboAnnotationMaterialization(Base):
     )
 
 
+class CrossPointClipping(Base):
+    """The CrossPoint layout of one ``crosspoint`` annotation row, exactly as
+    the reader sent it.
+
+    The firmware replaces its own record with the server copy on the first
+    pull after an upload, so every field here goes back unchanged, or the
+    highlight moves. ``deleted`` is the tombstone the reader pulls; it is
+    never undone. ``sync_revision`` comes from the owner's
+    ``CrossPointClippingClock``. See notes/CROSSPOINT-CLIPPINGS-DESIGN.md.
+    """
+    __tablename__ = 'crosspoint_clipping'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    annotation_id = Column(
+        Integer, ForeignKey('annotation.id', ondelete='CASCADE'),
+        nullable=False, unique=True,
+    )
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+    # The document hash of the last upload: for logs only, the book is the key.
+    document = Column(String(255), nullable=False)
+    spine = Column(Integer, nullable=False)
+    start_page = Column(Integer, nullable=False)
+    end_page = Column(Integer, nullable=False)
+    pages = Column(Integer, nullable=False)
+    start_word = Column(Integer, nullable=False)
+    end_word = Column(Integer, nullable=False)
+    words = Column(Integer, nullable=False)
+    para = Column(Integer, nullable=True)
+    chapter = Column(String(64), nullable=False, default='')
+    text = Column(Text, nullable=False)
+    # The reader's own ``created_at``, in Unix seconds.
+    created_epoch = Column(Integer, nullable=False)
+    layout_signature = Column(Integer, nullable=False)
+    start_offset = Column(Integer, nullable=True)
+    end_offset = Column(Integer, nullable=True)
+    deleted = Column(Boolean, nullable=False, default=False)
+    sync_revision = Column(BigInteger, nullable=False)
+    updated_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    annotation = relationship("Annotation", back_populates="crosspoint_clipping")
+
+    __table_args__ = (
+        UniqueConstraint('user_id', 'sync_revision', name='uq_crosspoint_clipping_revision'),
+    )
+
+
+class CrossPointClippingClock(Base):
+    """Each account's CrossPoint clipping revision counter.
+
+    The firmware pages one item at a time with ``revision > cursor``, so two
+    items with one revision would make it skip one. A counter row, not
+    ``MAX()+1``, so that a value is never given out again after a hard delete.
+    """
+    __tablename__ = 'crosspoint_clipping_clock'
+
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), primary_key=True)
+    revision = Column(BigInteger, nullable=False, default=0)
+
+
 class KoboAnnotationBookState(Base):
     """Completeness and authoring-safety state for one user's Kobo book."""
     __tablename__ = 'kobo_annotation_book_state'
@@ -1676,6 +2265,10 @@ class KoboAnnotationBookState(Base):
     # treat an empty/error annotations GET as authoritative deletion, so this
     # is the durable fallback when both live render queries fail after Kobo's
     # cloud copy has become stale.
+    # Snapshot scope is durable provenance, not a live Device relation: a
+    # deleted device must not turn its private snapshot into an account set.
+    # NULL identifies pre-upgrade/unresolved all-origin snapshot bytes.
+    last_served_device_id = Column(Integer, nullable=True)
     last_served_body_gzip = Column(BLOB, nullable=True)
     last_served_body_sha256 = Column(String(64), nullable=True)
     last_served_etag = Column(Text, nullable=True)
@@ -2105,6 +2698,12 @@ class HardcoverBookBlacklist(Base):
 class HardcoverMatchQueue(Base):
     """Queue for ambiguous Hardcover metadata matches requiring manual review."""
     __tablename__ = 'hardcover_match_queue'
+    __table_args__ = (
+        Index(
+            'ix_hardcover_match_queue_review_state_book',
+            'reviewed', 'review_action', 'book_id',
+        ),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     book_id = Column(Integer, nullable=False)
@@ -2142,6 +2741,19 @@ def receive_before_flush(session, flush_context, instances):
                 change.kobo_reading_state.priority_timestamp = ts
             if isinstance(change, KoboBookmark) and not change.created_at and (change.progress_percent or 0) > 0:
                 change.created_at = ts
+            if isinstance(change, ReadBook):
+                attrs = inspect(change).attrs
+                if attrs.read_status.history.has_changes():
+                    if change.read_status != ReadBook.STATUS_FINISHED:
+                        change.read_finished_at = None
+                    elif not attrs.read_finished_at.history.has_changes():
+                        clocks = [getattr(change, field) for field in
+                                  ("last_modified", "read_status_choice_at")
+                                  if getattr(attrs, field).history.has_changes()
+                                  and getattr(change, field) is not None]
+                        change.read_finished_at = max(
+                            clocks, key=lambda stamp: stamp.replace(tzinfo=None),
+                        ) if clocks else datetime.now(timezone.utc)
 
     # Maintain the last_modified_bit for the Shelf table.
     for change in itertools.chain(session.new, session.deleted):
@@ -2299,6 +2911,7 @@ def add_missing_tables(engine, _session):
         ("kosync_progress", KOSyncProgress.__table__),
         ("magic_shelf", MagicShelf.__table__),
         ("magic_shelf_cache", MagicShelfCache.__table__),
+        ("magic_shelf_relative_date_migration", MagicShelfRelativeDateMigration.__table__),
         ("opds_shelf_exposure", OpdsShelfExposure.__table__),
         ("book_original_filename", BookOriginalFilename.__table__),
         ("opds_magic_shelf_exposure", OpdsMagicShelfExposure.__table__),
@@ -2319,6 +2932,7 @@ def add_missing_tables(engine, _session):
         ("kobo_device_deleted_entitlement", KoboDeviceDeletedEntitlement.__table__),
         ("kobo_device_entitlement_seed", KoboDeviceEntitlementSeed.__table__),
         ("kobo_device_pending_sync_page", KoboDevicePendingSyncPage.__table__),
+        ("kobo_device_book_download", KoboDeviceBookDownload.__table__),
     )
     for table_name, table in tables + kobo_entitlement_tables:
         # Explicit transaction control means even schema inspection begins a
@@ -2355,6 +2969,13 @@ def migrate_kobo_entitlement_ledger_columns(engine, _session):
             "change_basis",
             "change_basis TEXT",
         )
+    # #3035: when a delivery showed the Kobo could not have held the book.
+    _add_column_if_missing(
+        engine,
+        "kobo_device_book_entitlement",
+        "new_after_cursor_at",
+        "new_after_cursor_at DATETIME",
+    )
     _add_column_if_missing(
         engine,
         "kobo_device_entitlement_seed",
@@ -2609,6 +3230,17 @@ def migrate_user_table(engine, _session):
         _safe_session_rollback(_session, "user.kindle_mail_subject")
         _run_ddl_with_retry(engine, "ALTER TABLE user ADD column 'kindle_mail_subject' String DEFAULT ''")
 
+    # Blank emails are stored as NULL, not '' (#2153): the UNIQUE constraint
+    # would otherwise allow only one account without an address. Because of
+    # that same constraint at most one row can hold '', and this is a no-op
+    # once it has run.
+    try:
+        _session.execute(text("UPDATE user SET email = NULL WHERE email = ''"))
+        _session.commit()
+    except exc.OperationalError as e:
+        _safe_session_rollback(_session, "user.email blank-to-NULL")
+        log.error("Failed to convert blank user emails to NULL in app.db: %s", e)
+
     # Migration for cover-preview per-user preference columns (Phase 2 of
     # cover-normalization — see notes/COVER-NORMALIZATION-DESIGN.md).
     # Existing users default to False on upgrade so the rollout is silent;
@@ -2701,6 +3333,19 @@ def migrate_user_table(engine, _session):
             "NOT NULL DEFAULT 0",
         )
 
+    # #2791 — adding new books to My Library automatically; off for everyone.
+    try:
+        _session.query(exists().where(User.library_auto_add_after)).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "user.library_auto_add_after")
+        _run_ddl_with_retry(
+            engine, "ALTER TABLE user ADD column 'library_auto_add_after' Integer")
+
+    # #1734 — publishing a user's own shelves is independent of the existing
+    # edit-public-shelves role. Preserve current behavior for existing users.
+    migrate_user_share_shelfs(engine)
+
     # Keep full User entity loads below every additive User-column migration.
     # SQLAlchemy selects every mapped column for query(User), so loading rows
     # before a later ALTER makes populated older schemas fail on undeclared
@@ -2788,6 +3433,7 @@ def rollback_user_library_schema(engine):
         )
         user_columns = {column["name"] for column in inspector.get_columns("user")}
         for column_name in (
+            "library_auto_add_after",
             "my_library_intro_dismissed",
             "user_library_seeded",
             "has_own_library",
@@ -2919,6 +3565,19 @@ def migrate_config_table(engine, _session):
             log.error("Failed to add config_custom_css column: %s", e)
             pass
 
+    # Issue #1402: support destinations must retain the current project-link
+    # behavior on upgrade. The PRAGMA-guarded helper makes startup re-entry safe
+    # and ensures legacy rows receive the same default as newly-created settings.
+    for column_name, ddl in (
+        ("config_show_project_support", "config_show_project_support BOOLEAN NOT NULL DEFAULT 1"),
+        ("config_support_url", "config_support_url VARCHAR DEFAULT ''"),
+        ("config_support_label", "config_support_label VARCHAR DEFAULT ''"),
+    ):
+        try:
+            _add_column_if_missing(engine, "settings", column_name, ddl)
+        except Exception as error:
+            log.error("Failed to add %s column: %s", column_name, error)
+
     # Add LDAP auto-create users configuration
     try:
         # Test if the new column exists
@@ -2954,6 +3613,84 @@ def migrate_magic_shelf_table(engine, _session):
     except exc.OperationalError:
         _safe_session_rollback(_session, "magic_shelf.kobo_sync")
         _run_ddl_with_retry(engine, "ALTER TABLE magic_shelf ADD column 'kobo_sync' Boolean DEFAULT 0")
+
+
+def _magic_shelf_utc_naive(value):
+    """Compare stored timestamps as naive UTC whether or not tzinfo survived."""
+    if value is None or value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def migrate_magic_shelf_relative_dates(_session):
+    """Upgrade only recognizable, unchanged frozen system rules, once per DB."""
+    try:
+        if _session.get(MagicShelfRelativeDateMigration, 1) is not None:
+            _session.commit()  # Release the read transaction before later DDL.
+            return
+
+        # The frozen legacy shape, deliberately not read from
+        # SYSTEM_SHELF_TEMPLATES: later template edits must not change what
+        # this one-shot upgrade recognises.
+        legacy_templates = {
+            'Recently Added': ('timestamp', 30),
+            'Recent Publications': ('pubdate', 730),
+        }
+        shelves = _session.query(MagicShelf).filter(
+            MagicShelf.is_system.is_(True),
+            MagicShelf.name.in_(legacy_templates),
+        ).all()
+        updated = 0
+        for shelf in shelves:
+            created = _magic_shelf_utc_naive(shelf.created)
+            # A Kobo-synced shelf has been delivering every book since its
+            # frozen date. Narrowing it would archive those books off the
+            # device on the next sync, so its owner opts in by editing it.
+            if created is None or shelf.kobo_sync:
+                continue
+            field, days = legacy_templates[shelf.name]
+            expected = {'condition': 'AND', 'rules': [{
+                'id': field, 'field': field, 'type': 'date', 'input': 'text',
+                'operator': 'greater', 'value': None,
+            }]}
+            rules = shelf.rules
+            try:
+                rule = rules['rules'][0]
+                frozen = datetime.strptime(rule['value'], '%Y-%m-%d').date()
+                creation_cutoff = (created - timedelta(days=days)).date()
+            except (KeyError, IndexError, TypeError, ValueError, OverflowError):
+                continue
+            # Saving unchanged through the classic editor adds valid=true and
+            # reports the field's schema type, datetime; the rule is the same.
+            expected['rules'][0].update(value=rule['value'], type=rule.get('type'))
+            if rule.get('type') not in ('date', 'datetime'):
+                continue
+            if {key: value for key, value in rules.items() if key != 'valid'} != expected:
+                continue
+            # The old default froze its date when the server process imported
+            # the template, which is at or before the shelf was created. A
+            # shelf created during a startup migration carries exactly
+            # created - days; one created for an account added days later
+            # carries an earlier date. That earlier date is only trusted when
+            # the row was never modified after insert: an owner may have typed
+            # their own date into the editor, and that must not be overwritten.
+            modified = _magic_shelf_utc_naive(shelf.last_modified)
+            untouched = modified is not None and abs(modified - created) <= timedelta(seconds=5)
+            if frozen != creation_cutoff and not (frozen < creation_cutoff and untouched):
+                continue
+            expected['rules'][0].update(
+                type='datetime', operator='in_last_days', value=str(days),
+            )
+            shelf.rules = expected
+            updated += 1
+            # The cache needs no reset: shelf reads re-run the live query.
+
+        _session.add(MagicShelfRelativeDateMigration(id=1))
+        _session.commit()
+        log.info("Updated %d frozen system magic shelves to rolling dates", updated)
+    except (exc.SQLAlchemyError, ValueError, TypeError):
+        _session.rollback()
+        log.exception("Rolling system magic shelf migration failed; will retry next startup")
 
 
 def migrate_kobo_synced_book_uuid(engine, _session):
@@ -3171,24 +3908,42 @@ def _merge_kobo_statistics(_session, winner, loser):
 
 
 def _dedupe_book_read_link(_session):
-    """ReadBook winner: prefer rows with the highest read_status (FINISHED
-    > IN_PROGRESS > UNREAD), tiebreak by newest last_modified, then by
-    highest times_started_reading. Sum times_started_reading from losers
-    into the winner so the user doesn't lose their read-counter total.
+    """Preserve legacy status ordering unless a paused choice is involved.
+
+    When any duplicate is paused, the newest explicit choice clock wins, so neither a
+    paused choice nor a later explicit resume is lost. Sum start counters from
+    losers into the winner so the user doesn't lose their read-counter total.
     """
     dup_groups = _find_duplicate_groups(_session, ReadBook)
     deleted = 0
     for (user_id, book_id), rows in dup_groups.items():
+        has_paused = any(r.read_status in (ReadBook.STATUS_DID_NOT_FINISH,
+                                           ReadBook.STATUS_ON_HOLD) for r in rows)
         rows.sort(
             key=lambda r: (
-                r.read_status or 0,
-                r.last_modified or datetime.min.replace(tzinfo=timezone.utc),
+                # Paused states are choices, not ordinal progress. A newer
+                # explicit resume must also survive duplicate recovery.
+                (0 if has_paused else r.read_status or 0),
+                ((r.read_status_choice_at if has_paused else r.last_modified)
+                 or datetime.min).replace(tzinfo=None),
+                (r.read_status in (ReadBook.STATUS_DID_NOT_FINISH,
+                                   ReadBook.STATUS_ON_HOLD)) if has_paused else False,
                 r.times_started_reading or 0,
                 r.id,
             ),
             reverse=True,
         )
         winner, losers = rows[0], rows[1:]
+        chosen_clock = winner.last_modified
+        if winner.read_status == ReadBook.STATUS_FINISHED:
+            finishes = [r.read_finished_at for r in rows
+                        if r.read_status == ReadBook.STATUS_FINISHED and r.read_finished_at is not None]
+            if finishes:
+                winner.read_finished_at = max(finishes, key=lambda stamp: stamp.replace(tzinfo=None))
+        if not has_paused:
+            known_choices = [r.read_status_choice_at for r in rows if r.read_status_choice_at is not None]
+            if known_choices:
+                winner.read_status_choice_at = max(known_choices, key=lambda stamp: stamp.replace(tzinfo=None))
         for loser in losers:
             winner.times_started_reading = (
                 (winner.times_started_reading or 0)
@@ -3200,6 +3955,9 @@ def _dedupe_book_read_link(_session):
                 winner.last_time_started_reading = loser.last_time_started_reading
             _session.delete(loser)
             deleted += 1
+        if has_paused:
+            winner.last_modified = chosen_clock
+            flag_modified(winner, "last_modified")
     if deleted:
         _session.flush()
     return deleted
@@ -3482,6 +4240,55 @@ def migrate_dismissed_duplicate_groups_table(engine, _session):
         print(f"[dup-dismiss-migration] Failed to add duplicate_key column: {e}", flush=True)
 
 
+def migrate_hardcover_match_queue_dedup(engine, _session):
+    """Keep only the newest pending Hardcover review row for each book.
+
+    Reviewed history is never selected by the DELETE. The set-based aggregate
+    is bounded by the queue table rather than issuing one query per book, and
+    the indexes make both runtime exclusion and pending-row upserts efficient.
+    Re-running performs no deletes and both index statements are no-ops.
+    """
+    with engine.begin() as connection:
+        table_exists = connection.execute(text(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'hardcover_match_queue'"
+        )).first()
+        if not table_exists:
+            return
+        deleted = connection.execute(text("""
+            DELETE FROM hardcover_match_queue
+            WHERE reviewed = 0
+              AND id NOT IN (
+                  SELECT MAX(queue.id)
+                  FROM hardcover_match_queue AS queue
+                  JOIN (
+                      SELECT book_id, MAX(created_at) AS newest_created_at
+                      FROM hardcover_match_queue
+                      WHERE reviewed = 0
+                      GROUP BY book_id
+                  ) AS newest
+                    ON newest.book_id = queue.book_id
+                   AND newest.newest_created_at = queue.created_at
+                  WHERE queue.reviewed = 0
+                  GROUP BY queue.book_id
+              )
+        """)).rowcount
+
+    _run_ddl_with_retry(engine, (
+        "CREATE INDEX IF NOT EXISTS "
+        "ix_hardcover_match_queue_review_state_book "
+        "ON hardcover_match_queue(reviewed, review_action, book_id)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS "
+        "uq_hardcover_match_queue_pending_book "
+        "ON hardcover_match_queue(book_id) WHERE reviewed = 0",
+    ))
+    if deleted:
+        log.info(
+            "[hardcover-match-queue-migration] removed %d duplicate pending row(s)",
+            deleted,
+        )
+
+
 def migrate_my_library_admin_intro_table(engine, _session):
     """Create the single-row my_library_admin_intro table idempotently.
 
@@ -3519,10 +4326,93 @@ def migrate_book_cover_preview_table(engine, _session):
             print(f"[cover-preview-migration] Could not create idx_bcp_user_locked: {e}", flush=True)
 
 
+def migrate_metadata_value_rule_table(engine, _session):
+    """Create the value-map and change-set tables on upgraded app.db files."""
+    Base.metadata.create_all(
+        engine,
+        tables=[MetadataValueRule.__table__, MetadataChangeSet.__table__, MetadataChange.__table__],
+        checkfirst=True,
+    )
+
+
 def migrate_user_book_cover_table(engine, _session):
     """Create per-user cover metadata on upgraded app.db files."""
     Base.metadata.create_all(
         engine, tables=[UserBookCover.__table__], checkfirst=True,
+    )
+
+
+def migrate_koreader_pairing_table(engine, _session):
+    """Create the e-reader pairing (device grant) table on upgraded app.db
+    files, and give one made by an earlier build the columns it lacks.
+
+    Rows already there get NULL in the new columns; they live ten minutes.
+    """
+    Base.metadata.create_all(
+        engine, tables=[KOReaderPairing.__table__], checkfirst=True,
+    )
+    with engine.connect() as connection:
+        columns = {row[1] for row in connection.execute(
+            text("PRAGMA table_info(koreader_pairing)"))}
+    for name, kind in (("device_id", "VARCHAR(100)"), ("requester_net", "VARCHAR(64)")):
+        if name in columns:
+            continue
+        try:
+            _run_ddl_with_retry(
+                engine, "ALTER TABLE koreader_pairing ADD COLUMN %s %s" % (name, kind))
+        except exc.OperationalError as error:
+            if "duplicate column" not in str(error).lower():
+                raise
+    _run_ddl_with_retry(
+        engine,
+        "CREATE INDEX IF NOT EXISTS ix_koreader_pairing_requester_net "
+        "ON koreader_pairing (requester_net)",
+    )
+
+
+def migrate_service_token_table(engine, _session):
+    """Create the service-token table (#548) on upgraded app.db files."""
+    Base.metadata.create_all(
+        engine, tables=[ServiceToken.__table__], checkfirst=True,
+    )
+
+
+def migrate_user_app_password_digest(engine, _session):
+    """Give app passwords the digests sign-in looks them up by, on upgraded app.db files.
+
+    Rows already there keep NULL digests; the first sign-in with each fills
+    them in (``cps/services/app_passwords.py``). ``IF NOT EXISTS`` and the
+    duplicate-column tolerance make this safe on every boot.
+    """
+    with engine.connect() as connection:
+        columns = {row[1] for row in connection.execute(
+            text("PRAGMA table_info(user_app_password)"))}
+    if not columns:
+        return
+    for column in ("token_digest", "kosync_key_digest"):
+        if column in columns:
+            continue
+        try:
+            _run_ddl_with_retry(
+                engine,
+                "ALTER TABLE user_app_password ADD COLUMN %s VARCHAR(64)" % column,
+            )
+        except exc.OperationalError as error:
+            if "duplicate column" not in str(error).lower():
+                raise
+    _run_ddl_with_retry(
+        engine,
+        "CREATE INDEX IF NOT EXISTS ix_user_app_password_token_digest "
+        "ON user_app_password (token_digest)",
+    )
+
+
+def migrate_cover_design_preset_tables(engine, _session):
+    """Create the saved-cover-design tables on upgraded app.db files."""
+    Base.metadata.create_all(
+        engine,
+        tables=[CoverDesignPreset.__table__, HiddenCoverDesignPreset.__table__],
+        checkfirst=True,
     )
 
 
@@ -3778,7 +4668,7 @@ def migrate_annotation_polymorphic_position(engine, _session):
     Runs AFTER the decouple migration. We query the live SQLite catalog
     via `PRAGMA table_info` (NOT SQLAlchemy's inspector) because the
     inspector's reflection cache can be stale after the preceding
-    decouple migration's RENAME — observed on v4.0.130 teenyverse deploy
+    decouple migration's RENAME — observed on v4.0.130 household host deployment
     where the inspector still saw the dropped `annotation` placeholder
     columns and incorrectly reported `position_type` as already present
     OR (more likely) reported the old kobo_annotation_sync columns
@@ -4051,6 +4941,132 @@ def migrate_device_reading_position_slice(engine, _session):
         ))
 
 
+def migrate_kobo_device_removal(engine, _session):
+    from .migrations.versions.kobo_device_removal import upgrade
+    with engine.begin() as connection:
+        upgrade(connection)
+
+
+def migrate_device_sleep_screen(engine, _session):
+    """Add a capability observation without changing existing devices."""
+    _add_column_if_missing(engine, "device", "sleep_screen_capability",
+                           "sleep_screen_capability JSON")
+    DeviceSleepScreen.__table__.create(engine, checkfirst=True)
+    _add_column_if_missing(engine, "device_sleep_screen", "fit", "fit VARCHAR(8)")
+
+
+def migrate_device_share_place(engine, _session):
+    """Add opt-in sharing and nullable device status without rewriting rows.
+
+    SQLite's column default makes every existing device (and future raw SQL
+    insert) start off. Only missing columns are added, so repeated or partial
+    upgrades preserve subsequent sharing choices and recorded status.
+    """
+    # Keep this legacy device-upgrade entry point compatible with the current
+    # Device model, including callers upgrading an old schema directly.
+    if _table_columns(engine, "device"):
+        from .migrations.versions.device_book_scope import upgrade as upgrade_device_scope
+        with engine.begin() as connection:
+            upgrade_device_scope(connection)
+    for table, name, ddl in (
+        ("device", "share_place", "share_place BOOLEAN NOT NULL DEFAULT 0"),
+        ("device", "share_place_enabled_at", "share_place_enabled_at DATETIME"),
+        ("device", "align_percent", "align_percent BOOLEAN NOT NULL DEFAULT 0"),
+        ("device", "cwng_header_seen_at", "cwng_header_seen_at DATETIME"),
+        ("device_reading_position", "reading_status", "reading_status INTEGER"),
+        ("device_reading_position", "status_modified_at", "status_modified_at DATETIME"),
+        # Spec section 13: the status observation's own receipt (PR 3a).
+        ("device_reading_position", "status_received_at", "status_received_at DATETIME"),
+    ):
+        _add_column_if_missing(engine, table, name, ddl)
+    # Spec section 13a: freeze a receipt onto status rows written before
+    # status_received_at existed (PR 2, unreleased main). Their own clock keeps
+    # main's key exactly; a clockless status takes the row's receipt once, so a
+    # later place write cannot re-time it. Idempotent: only NULL receipts move.
+    columns = _table_columns(engine, "device_reading_position")
+    if columns and {"reading_status", "status_modified_at",
+                    "status_received_at"} <= columns:
+        _run_ddl_with_retry(engine, (
+            "UPDATE device_reading_position SET status_received_at = "
+            "COALESCE(status_modified_at, server_modified_at) "
+            "WHERE reading_status IS NOT NULL AND status_received_at IS NULL"))
+
+
+def migrate_kosync_web_place(engine, _session):
+    """Bind web exactness additively, without guessing a historical shared CFI."""
+    _add_column_if_missing(engine, "kosync_progress", "web_cfi", "web_cfi TEXT")
+
+
+def migrate_kobo_place_delivery(engine, _session):
+    """PR 3b additive, idempotent provenance and inexact-delivery guard."""
+    for name, ddl in (
+        ("shared_from_koreader", "shared_from_koreader BOOLEAN NOT NULL DEFAULT 0"),
+        ("span_kepub_identity", "span_kepub_identity TEXT"),
+        ("native_location_value", "native_location_value TEXT"),
+        ("native_location_source", "native_location_source TEXT"),
+        ("native_location_type", "native_location_type TEXT"),
+        ("native_progress_percent", "native_progress_percent FLOAT"),
+        ("native_content_source_progress_percent", "native_content_source_progress_percent FLOAT"),
+    ):
+        _add_column_if_missing(engine, "kobo_bookmark", name, ddl)
+    for name, ddl in (
+        ("completed_at", "completed_at DATETIME"),
+        ("kepub_file_identity", "kepub_file_identity TEXT"),
+        ("annotation_empty_start_at", "annotation_empty_start_at DATETIME"),
+        ("annotation_set_proven_at", "annotation_set_proven_at DATETIME"),
+        ("annotation_set_proven_for", "annotation_set_proven_for DATETIME"),
+    ):
+        _add_column_if_missing(engine, "kobo_device_book_download", name, ddl)
+    _add_column_if_missing(engine, "device_reading_position",
+                           "served_shared_received_at",
+                           "served_shared_received_at DATETIME")
+    _add_column_if_missing(engine, "device_reading_position",
+                           "served_shared_at", "served_shared_at DATETIME")
+    _run_ddl_with_retry(engine, (
+        "CREATE TABLE IF NOT EXISTS kobo_place_echo_guard ("
+        "id INTEGER NOT NULL PRIMARY KEY, "
+        "device_id INTEGER NOT NULL REFERENCES device (id) ON DELETE CASCADE, "
+        "book_id INTEGER NOT NULL, location_value TEXT, location_source TEXT, "
+        "progress_percent FLOAT, content_source_progress_percent FLOAT, "
+        "shared_received_at DATETIME, armed_at DATETIME NOT NULL, "
+        "UNIQUE (device_id, book_id))"))
+
+
+def migrate_kobo_bookmark_receipt(engine, _session):
+    """Add the shared Kobo bookmark's receipt clock and the turn-on nudges.
+
+    Additive, idempotent and resumable. Every writer stamps a receipt, so a
+    NULL receipt only ever means a row from before the column existed; each
+    startup gives those rows their stored clock capped at that startup's
+    instant (no report can have been received later), and leaves every
+    receipt already written alone. A startup interrupted after ADD COLUMN is
+    therefore completed by the next one. The nudge table is created with
+    IF NOT EXISTS so two workers migrating at once both succeed.
+    """
+    _add_column_if_missing(
+        engine, "kobo_bookmark", "server_modified_at",
+        "server_modified_at DATETIME")
+    _run_ddl_with_retry(engine, (
+        "CREATE TABLE IF NOT EXISTS kobo_share_place_nudge ("
+        "id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "
+        "device_id INTEGER NOT NULL REFERENCES device (id) ON DELETE CASCADE, "
+        "book_id INTEGER NOT NULL, "
+        "armed_at DATETIME NOT NULL, "
+        "CONSTRAINT uq_kobo_share_place_nudge_device_book "
+        "UNIQUE (device_id, book_id))"))
+    columns = _table_columns(engine, "kobo_bookmark")
+    if not columns or "server_modified_at" not in columns:
+        return
+    startup_at = datetime.now(timezone.utc).replace(tzinfo=None).strftime(
+        "%Y-%m-%d %H:%M:%S.%f")
+    # ``startup_at`` is formatted here from the clock, never from input.
+    _run_ddl_with_retry(engine, (
+        "UPDATE kobo_bookmark SET server_modified_at = CASE "
+        f"WHEN last_modified IS NULL OR last_modified > '{startup_at}' "
+        f"THEN '{startup_at}' ELSE last_modified END "
+        "WHERE server_modified_at IS NULL"))
+
+
 def migrate_kobo_annotation_seed_pipeline(engine, _session):
     """Install M2's sticky-authority and capture-kind columns before ORM use."""
     Base.metadata.create_all(
@@ -4075,6 +5091,11 @@ def migrate_kobo_annotation_seed_pipeline(engine, _session):
                 "kobo_annotation_book_state",
                 "ever_authoritative",
                 "ever_authoritative BOOLEAN NOT NULL DEFAULT 0",
+            ),
+            (
+                "kobo_annotation_book_state",
+                "last_served_device_id",
+                "last_served_device_id INTEGER",
             ),
             (
                 "kobo_annotation_book_state",
@@ -4223,6 +5244,18 @@ def _add_column_if_missing(engine, table_name, column_name, ddl):
             table_name, column_name,
         )
     return True
+
+
+def migrate_user_share_shelfs(engine):
+    """Add the independent own-shelf sharing capability, defaulting on."""
+    if engine is None:
+        return False
+    return _add_column_if_missing(
+        engine,
+        "user",
+        "share_shelfs",
+        "share_shelfs BOOLEAN NOT NULL DEFAULT 1",
+    )
 
 
 def _ensure_kobo_two_way_gate_columns(engine):
@@ -4592,6 +5625,12 @@ def migrate_kobo_two_way_annotation_sync(engine, _session):
     # erases both records; ordinary state deletion leaves the knowledge guard.
     _ensure_kobo_opaque_present_guards(engine)
 
+    # Drop any memoised Stage 0 capability verdict for this engine. (The cache
+    # also revalidates against SQLite's schema_version, so this is belt and
+    # braces for the explicit "migration ran" signal.)
+    from .services import kobo_annotation_stage0
+    kobo_annotation_stage0.invalidate_schema_capable_cache(engine)
+
     log.info("[kobo-two-way-stage0] additive schema ready; runtime ownership unchanged")
 
 
@@ -4670,6 +5709,33 @@ def migrate_annotation_koreader_identity(engine, _session):
             "CREATE UNIQUE INDEX IF NOT EXISTS uq_annotation_user_book_annotation "
             "ON annotation(user_id, book_id, annotation_id)"
         ))
+
+
+def migrate_annotation_text_quote(engine, _session):
+    """Add the nullable ``text_quote`` column to ``annotation``. Idempotent."""
+    with engine.begin() as conn:
+        if not conn.execute(text(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='annotation'"
+        )).first():
+            return
+        existing = {row[1] for row in conn.execute(text("PRAGMA table_info(annotation)"))}
+        if "text_quote" in existing:
+            return
+        try:
+            conn.execute(text("ALTER TABLE annotation ADD COLUMN text_quote TEXT"))
+        except exc.OperationalError as e:
+            if "duplicate column" not in str(e).lower():
+                raise
+
+
+def migrate_crosspoint_clippings(engine, _session):
+    """Create the CrossPoint clipping sidecar and clock tables on upgraded
+    app.db files. Idempotent."""
+    Base.metadata.create_all(
+        engine,
+        tables=[CrossPointClipping.__table__, CrossPointClippingClock.__table__],
+        checkfirst=True,
+    )
 
 
 def migrate_annotation_decouple_source_target(engine, _session):
@@ -4777,6 +5843,19 @@ def migrate_kobo_bookmark_created_at(engine, _session):
             raise
 
 
+def migrate_bookmark_updated_at(engine, _session):
+    """Keep old CFI timestamps unknown; future saves record their own clock."""
+    with engine.begin() as conn:
+        columns = {row[1] for row in conn.execute(text("PRAGMA table_info(bookmark)"))}
+    if not columns or "updated_at" in columns:
+        return
+    try:
+        _run_ddl_with_retry(engine, "ALTER TABLE bookmark ADD COLUMN updated_at DATETIME")
+    except exc.OperationalError as error:
+        if "duplicate column" not in str(error).lower():
+            raise
+
+
 def migrate_bookmark_format_lowercase(engine, _session):
     """Normalize legacy Bookmark formats and merge case-only duplicates.
 
@@ -4835,11 +5914,182 @@ def migrate_thumbnail_lookup_index(engine, _session):
         )
 
 
+#: (table, survivor order, unique index) for :func:`migrate_kobo_bookmark_one_per_state`.
+_ONE_PER_STATE_TABLES = (
+    ("kobo_bookmark",
+     "server_modified_at IS NULL, server_modified_at DESC, "
+     "last_modified IS NULL, last_modified DESC, id DESC",
+     "uq_kobo_bookmark_state"),
+    ("kobo_statistics",
+     "last_modified IS NULL, last_modified DESC, id DESC",
+     "uq_kobo_statistics_state"),
+)
+
+
+def migrate_kobo_bookmark_one_per_state(engine, _session):
+    """Leave each Kobo reading state with one bookmark and one statistics row (#2783).
+
+    ``KoboReadingState.current_bookmark`` and ``.statistics`` are one-to-one in
+    the ORM, but nothing in the schema enforced it. With two bookmark rows for
+    one state SQLAlchemy returns whichever row SQLite yields first, so the
+    Share my place arbitration compared a new place against a stale one and a
+    Kobo was sent nothing.
+
+    The repair removes rows whose state is NULL or gone (a state created later
+    must not adopt them), keeps the bookmark the server received last
+    (``server_modified_at``; the device clock only breaks ties) while keeping the
+    earliest ``created_at`` of the group, keeps the newest statistics row, and
+    then adds a UNIQUE index so a second row is refused from now on.
+
+    Not gated on a CONFIG_DIR marker: a restored or swapped app.db under the
+    same config directory must be repaired too. Every step is a no-op on a
+    clean database, and ``IF NOT EXISTS`` guards the indexes.
+    """
+    from sqlalchemy import inspect as sa_inspect
+    try:
+        tables = set(sa_inspect(engine).get_table_names())
+    except Exception as error:
+        log.warning("[kobo-one-per-state] could not list tables: %s", error)
+        return
+    if "kobo_reading_state" not in tables:
+        return
+
+    for table, order, index_name in _ONE_PER_STATE_TABLES:
+        if table not in tables:
+            continue
+        orphan_sql = (
+            "DELETE FROM {t} WHERE kobo_reading_state_id IS NULL "
+            "OR kobo_reading_state_id NOT IN (SELECT id FROM kobo_reading_state)"
+        ).format(t=table)
+        duplicate_sql = (
+            "DELETE FROM {t} WHERE id IN (SELECT id FROM ("
+            "SELECT id, ROW_NUMBER() OVER (PARTITION BY kobo_reading_state_id "
+            "ORDER BY {o}) AS rn FROM {t}) WHERE rn > 1)"
+        ).format(t=table, o=order)
+        statements = [orphan_sql]
+        if table == "kobo_bookmark":
+            # The survivor keeps the group's first "started reading" date.
+            statements.append(
+                "UPDATE kobo_bookmark SET created_at = ("
+                "SELECT MIN(b2.created_at) FROM kobo_bookmark b2 "
+                "WHERE b2.kobo_reading_state_id = kobo_bookmark.kobo_reading_state_id) "
+                "WHERE kobo_reading_state_id IN (SELECT kobo_reading_state_id "
+                "FROM kobo_bookmark GROUP BY kobo_reading_state_id HAVING COUNT(*) > 1)"
+            )
+        statements.append(duplicate_sql)
+        statements.append(
+            "CREATE UNIQUE INDEX IF NOT EXISTS {i} ON {t}(kobo_reading_state_id)"
+            .format(i=index_name, t=table)
+        )
+        try:
+            with engine.connect() as conn:
+                before = conn.execute(text("SELECT COUNT(*) FROM %s" % table)).scalar()
+            _run_ddl_with_retry(engine, statements)
+            with engine.connect() as conn:
+                after = conn.execute(text("SELECT COUNT(*) FROM %s" % table)).scalar()
+        except Exception as error:
+            log.error("[kobo-one-per-state] %s repair failed: %s", table, error)
+            _safe_session_rollback(_session, "kobo_one_per_state")
+            continue
+        if before != after:
+            log.info(
+                "[kobo-one-per-state] %s: removed %d orphaned or duplicate row(s)",
+                table, before - after,
+            )
+
+
+def migrate_reading_activity_indexes(engine, _session):
+    """Index the two reading-position tables by how they are actually read.
+
+    ``book_read_link`` and ``kobo_reading_state`` already carry UNIQUE(user_id,
+    book_id); these two never carried anything. Every lookup of a position is
+    "this user, this book" (the reader) or "this reading state" (the Kobo sync
+    and the "Recent" order), so unindexed they cost a scan of the whole table
+    per book — and the "Recent" order evaluates them once per book on the page.
+
+    Not gated on a CONFIG_DIR marker, for the same reason
+    :func:`migrate_thumbnail_lookup_index` is not: a different app.db can be
+    selected or restored under the same config directory. ``IF NOT EXISTS`` is
+    the idempotency guard.
+    """
+    try:
+        _run_ddl_with_retry(
+            engine,
+            [
+                "CREATE INDEX IF NOT EXISTS ix_bookmark_user_book "
+                "ON bookmark(user_id, book_id)",
+                "CREATE INDEX IF NOT EXISTS ix_kobo_bookmark_state "
+                "ON kobo_bookmark(kobo_reading_state_id)",
+            ],
+        )
+    except Exception as error:
+        log.warning(
+            "[reading-activity-index-migration] index creation failed: %s",
+            error,
+        )
+
+
+def migrate_acquisition_schema(engine, metadata=None):
+    # Keep services initialization out of ub's module import: cps imports ub
+    # before app/config globals exist. Bootstrap invokes this before create_all.
+    from .services.acquisition.migration import migrate_acquisition_schema as migrate
+    return migrate(engine, metadata if metadata is not None else Base.metadata)
+
+
+def migrate_read_status_choice_at(engine, _session):
+    """Snapshot legacy activity clocks once, without inventing later choices.
+
+    Legacy app.db cannot recover which old status timestamps came from user
+    intent. Preserve them as an inferred upgrade baseline. New automatic rows
+    remain NULL, and subsequent boots never backfill those unknown choices.
+    The explicit SQLite transaction makes ADD and snapshot one atomic step.
+    """
+    with engine.connect() as connection:
+        columns = {row[1] for row in connection.execute(
+            text("PRAGMA table_info(book_read_link)"))}
+    if not columns or "read_status_choice_at" in columns:
+        return
+    try:
+        _run_ddl_with_retry(engine, [
+            "BEGIN IMMEDIATE",
+            "ALTER TABLE book_read_link ADD COLUMN read_status_choice_at DATETIME",
+            "UPDATE book_read_link SET read_status_choice_at = last_modified",
+        ])
+    except exc.OperationalError as error:
+        if "duplicate column" not in str(error).lower():
+            raise
+    log.info("[read-status-choice] added independent choice clock with historical baseline")
+
+
+def migrate_read_finished_at(engine, _session):
+    """Freeze the best available legacy finish date once, atomically."""
+    with engine.connect() as connection:
+        columns = {row[1] for row in connection.execute(
+            text("PRAGMA table_info(book_read_link)"))}
+    if not columns or "read_finished_at" in columns:
+        return
+    try:
+        _run_ddl_with_retry(engine, [
+            "BEGIN IMMEDIATE",
+            "ALTER TABLE book_read_link ADD COLUMN read_finished_at DATETIME",
+            "UPDATE book_read_link SET read_finished_at = last_modified WHERE read_status = 1",
+        ])
+    except exc.OperationalError as error:
+        if "duplicate column" not in str(error).lower():
+            raise
+    log.info("[read-finished-at] preserved historical finish dates")
+
+
 def migrate_Database(_session):
     engine = _session.bind
+    migrate_acquisition_schema(engine, Base.metadata)
     add_missing_tables(engine, _session)
+    migrate_read_status_choice_at(engine, _session)
+    migrate_read_finished_at(engine, _session)
     migrate_kobo_entitlement_ledger_columns(engine, _session)
     migrate_thumbnail_lookup_index(engine, _session)
+    migrate_reading_activity_indexes(engine, _session)
+    migrate_hardcover_match_queue_dedup(engine, _session)
     migrate_registration_table(engine, _session)
     migrate_user_session_table(engine, _session)
     migrate_user_table(engine, _session)
@@ -4850,10 +6100,12 @@ def migrate_Database(_session):
     migrate_oauth_provider_table(engine, _session)
     migrate_config_table(engine, _session)
     migrate_magic_shelf_table(engine, _session)
+    migrate_magic_shelf_relative_dates(_session)
     migrate_kobo_synced_book_uuid(engine, _session)
     migrate_kobo_unique_constraints(engine, _session)
     migrate_kobo_deleted_book(engine, _session)
     migrate_kobo_bookmark_created_at(engine, _session)
+    migrate_bookmark_updated_at(engine, _session)
     migrate_bookmark_format_lowercase(engine, _session)
     # Must run before config_sql.load_configuration (it does — ub.init_db
     # precedes config load in cps/__init__.py) so the flipped value is live
@@ -4868,14 +6120,31 @@ def migrate_Database(_session):
     migrate_device_management_slice(engine, _session)
     migrate_webreader_device_identity_slice(engine, _session)
     migrate_device_reading_position_slice(engine, _session)
+    migrate_kobo_device_removal(engine, _session)
+    migrate_device_share_place(engine, _session)
+    migrate_device_sleep_screen(engine, _session)
+    migrate_kobo_bookmark_receipt(engine, _session)
+    # After the created_at/server_modified_at columns exist: it reads both (#2783).
+    migrate_kobo_bookmark_one_per_state(engine, _session)
+    migrate_kobo_place_delivery(engine, _session)
+    migrate_kosync_web_place(engine, _session)
     migrate_kobo_annotation_seed_pipeline(engine, _session)
     migrate_kobo_two_way_annotation_sync(engine, _session)
+    migrate_annotation_text_quote(engine, _session)
+    migrate_crosspoint_clippings(engine, _session)
+    from .services.browser_source import migrate_account_browser_source
+    migrate_account_browser_source(engine)
     migrate_book_cover_preview_table(engine, _session)
     migrate_user_book_cover_table(engine, _session)
+    migrate_koreader_pairing_table(engine, _session)
+    migrate_user_app_password_digest(engine, _session)
+    migrate_service_token_table(engine, _session)
+    migrate_cover_design_preset_tables(engine, _session)
     migrate_notice_tables(engine, _session)
     migrate_kepub_package_repair_disposition(engine, _session)
     migrate_dismissed_duplicate_groups_table(engine, _session)
     migrate_my_library_admin_intro_table(engine, _session)
+    migrate_metadata_value_rule_table(engine, _session)
 
     # Ensure progress syncing tables in app.db (user-related tables).
     # Schema invariant — must not be gated on KOReader sync being enabled.
@@ -4962,23 +6231,40 @@ def clean_database(_session):
     try:
         _session.query(RemoteAuthToken).filter(now > RemoteAuthToken.expiration).\
             filter(RemoteAuthToken.token_type != 1).delete()
+        # Pairing requests are useless once expired; stored times are UTC.
+        _session.query(KOReaderPairing).filter(
+            KOReaderPairing.expires_at
+            < datetime.now(timezone.utc).replace(tzinfo=None)).delete()
         _session.commit()
     except exc.OperationalError:  # Database is not writeable
         print('Settings database is not writeable. Exiting...')
         sys.exit(2)
 
 
+def purge_orphaned_accounts(_session):
+    # Accounts deleted before #2314 left their devices, KOReader positions,
+    # magic shelves and more behind, with no user row (#2563).
+    from . import user_account_data
+    try:
+        user_account_data.purge_orphaned_accounts(_session)
+        _session.commit()
+    except Exception as e:  # leftover rows are inert; never block startup
+        _session.rollback()
+        log.error("Could not remove data left by deleted accounts: %s", e)
+
+
 # Save downloaded books per user in calibre-web's own database
-def update_download(book_id, user_id):
-    check = session.query(Downloads).filter(Downloads.user_id == user_id).filter(Downloads.book_id == book_id).first()
+def update_download(book_id, user_id, _session=None):
+    s = _session if _session else session
+    check = s.query(Downloads).filter(Downloads.user_id == user_id).filter(Downloads.book_id == book_id).first()
 
     if not check:
         new_download = Downloads(user_id=user_id, book_id=book_id)
-        session.add(new_download)
+        s.add(new_download)
         try:
-            session.commit()
+            s.commit()
         except exc.OperationalError:
-            session.rollback()
+            s.rollback()
 
 
 # Delete non existing downloaded books in calibre-web's own database
@@ -4993,6 +6279,7 @@ def delete_download(book_id):
 def create_anonymous_user(_session):
     user = User()
     user.name = "Guest"
+    user.kobo_only_shelves_sync = 0
     user.email = 'no@email'
     user.role = constants.ROLE_ANONYMOUS
     user.password = ''
@@ -5076,7 +6363,7 @@ def begin_contained_nested(db_session):
     return db_session.begin_nested()
 
 
-def _create_app_db_engine(app_db_path):
+def _create_app_db_engine(app_db_path, **engine_options):
     """Create an app.db engine with WAL and legacy sqlite3 transactions.
 
     Python's sqlite3 legacy transaction mode emits BEGIN for DML only. A
@@ -5094,6 +6381,7 @@ def _create_app_db_engine(app_db_path):
         'sqlite:///{0}'.format(app_db_path),
         echo=False,
         connect_args={'timeout': 30},
+        **engine_options,
     )
     wal_mode = {'configured': False}
     wal_mode_lock = threading.Lock()
@@ -5133,7 +6421,38 @@ def _create_app_db_engine(app_db_path):
 
 
 def init_db_thread():
-    global app_DB_path
+    return sessionmaker(bind=_shared_app_db_engine())()
+
+
+def owned_session():
+    """Return a new Session on app.db's engine for code off the serving thread.
+
+    ``session`` belongs to the web requests: every request greenlet shares that
+    one object on the thread that serves HTTP, and a SQLAlchemy Session is not
+    thread-safe.  WorkerThread and scheduler code that reads or writes app.db
+    through it can fail a request mid-query ("This session is in 'prepared'
+    state") or commit a request's unfinished changes.  The caller owns the
+    returned Session and closes it (it is a context manager).  It shares the
+    task engine instead of building one per call as ``init_db_thread()`` once
+    did.
+    """
+    return sessionmaker(bind=_shared_app_db_engine())()
+
+
+_task_engine = None
+_task_engine_lock = threading.Lock()
+
+
+def _shared_app_db_engine():
+    """The one app.db engine for sessions opened off the serving thread.
+
+    An engine per session kept each connection it opened (and its WAL files)
+    until the process exited. This engine does not pool: closing a session
+    closes its connection. It is also not the web requests' engine, so a task
+    stuck in an image library while holding a connection takes nothing from
+    the pool every request draws on.
+    """
+    global _task_engine
     if not app_DB_path:
         # Without this guard, 'sqlite:///{}'.format(None) builds the URL
         # 'sqlite:///None' and SQLite silently creates (and writes real
@@ -5142,13 +6461,36 @@ def init_db_thread():
         # committed in #440 (the annotation-backup worker fires this in
         # contexts where init_db() was never called, e.g. unit tests).
         raise RuntimeError(
-            "ub.init_db_thread() called before ub.init_db(); app_DB_path "
-            "is unset, refusing to create a stray 'None' SQLite file")
-    engine = _create_app_db_engine(app_DB_path)
+            "an app.db task session was requested before ub.init_db(); "
+            "app_DB_path is unset, refusing to create a stray 'None' SQLite file")
+    with _task_engine_lock:
+        if _task_engine is None or _task_engine.url.database != app_DB_path:
+            if _task_engine is not None:
+                _task_engine.dispose()
+            _task_engine = _create_app_db_engine(app_DB_path, poolclass=NullPool)
+        return _task_engine
 
-    Session = scoped_session(sessionmaker())
-    Session.configure(bind=engine)
-    return Session()
+
+def _track_search_settings_file(engine):
+    """Record the file opened by each request connection for search validation."""
+    @event.listens_for(engine, 'do_connect')
+    def _identify_settings_open(dialect, record, args, kwargs):
+        settings = CatalogFile.at_path(args[0])
+        if settings.identity is None:
+            return None  # Let SQLite create app.db during initialization.
+
+        connection = None
+        try:
+            with guard_catalog_open((settings,), watch=True, allow_unwatched=True) as watched:
+                if watched:
+                    connection = dialect.connect(settings.resolved, *args[1:], **kwargs)
+        except CatalogOpenChanged:
+            # Keep the regular app connection usable but withhold proof from search.
+            pass
+        else:
+            if connection is not None:
+                record.info['search_settings_file'] = settings
+        return connection
 
 
 def init_db(app_db_path):
@@ -5157,7 +6499,11 @@ def init_db(app_db_path):
     global app_DB_path
 
     app_DB_path = app_db_path
+    database_exists = os.path.exists(app_db_path)
     engine = _create_app_db_engine(app_db_path)
+    track_search_settings = search_worker_enabled() and local_catalog_paths(app_db_path)
+    if track_search_settings:
+        _track_search_settings_file(engine)
 
     Session = scoped_session(sessionmaker())
     Session.configure(bind=engine)
@@ -5165,15 +6511,24 @@ def init_db(app_db_path):
 
     _healthcheck_app_db(app_db_path)
 
-    if os.path.exists(app_db_path):
+    # Must precede create_all: it creates user_library_book, erasing whether
+    # bit9 meant legacy Store access or the current Global Library capability.
+    migrate_acquisition_schema(engine, Base.metadata)
+    if database_exists:
         Base.metadata.create_all(engine)
         migrate_Database(session)
         clean_database(session)
+        purge_orphaned_accounts(session)
     else:
         Base.metadata.create_all(engine)
+        migrate_hardcover_match_queue_dedup(engine, session)
         _ensure_kobo_opaque_present_guards(engine)
         create_admin_user(session)
         create_anonymous_user(session)
+        if track_search_settings:
+            # The first connection created app.db. Requests need an observed open.
+            session.close()
+            engine.dispose()
 
 
 def _healthcheck_app_db(app_db_path: str) -> None:
@@ -5231,18 +6586,16 @@ def password_change(user_credentials=None):
 
 
 def get_new_session_instance():
-    new_engine = _create_app_db_engine(app_DB_path)
-    new_session = scoped_session(sessionmaker())
-    new_session.configure(bind=new_engine)
-
-    atexit.register(lambda: new_session.remove() if new_session else True)
-
-    return new_session
+    return scoped_session(sessionmaker(bind=_shared_app_db_engine()))
 
 
 def dispose():
-    global session
+    global session, _task_engine
 
+    with _task_engine_lock:
+        if _task_engine is not None:
+            _task_engine.dispose()
+            _task_engine = None
     old_session = session
     session = None
     if old_session:

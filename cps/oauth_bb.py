@@ -41,7 +41,7 @@ from urllib.parse import urlsplit
 # This fixes Issue #715 where missing 'groups' scope causes 500 Internal Server Error
 os.environ['OAUTHLIB_RELAX_TOKEN_SCOPE'] = '1'
 
-from flask import session, request, make_response, abort
+from flask import current_app, has_app_context, session, request, make_response, abort
 from flask import Blueprint, flash, redirect, url_for
 from flask_babel import gettext as _
 from flask_dance.consumer import (
@@ -58,7 +58,10 @@ from sqlalchemy.orm.exc import NoResultFound
 from .usermanagement import user_login_required
 
 from . import app, config, constants, logger, oauth_auto_redirect, ub
+from . import oauth_config
+from .oauth_config import effective_default_role as _oauth_effective_default_role
 from .ui_themes import config_theme_code
+from .ui_font_preferences import seed_new_user_ui_font_defaults
 
 try:
     from .oauth import OAuthBackend, backend_resultcode
@@ -75,23 +78,6 @@ def _oauth_role_enabled(role_value, role_flag):
         return constants.has_flag(int(role_value or 0), role_flag)
     except (TypeError, ValueError):
         return False
-
-
-def _oauth_effective_default_role(provider_role, config_default_role):
-    """Resolve the role assigned to a newly created Generic OAuth user.
-
-    ``provider_role`` is the per-provider ``oauth_default_role`` column. NULL
-    (None) means the admin never configured a per-provider role, so we fall
-    back to the global ``config_default_role`` — preserving the pre-feature
-    behavior and avoiding a silent permission-strip on upgrade. An explicitly
-    stored value (including 0 = no extra permissions) is honored as configured.
-    """
-    if provider_role is None:
-        return config_default_role
-    try:
-        return int(provider_role)
-    except (TypeError, ValueError):
-        return config_default_role
 
 
 class GenericOIDCSession(BaseOAuth2Session):
@@ -200,6 +186,14 @@ oauth_check = {}
 oauthblueprints = []
 oauth = Blueprint('oauth', __name__)
 log = logger.create()
+_APP_OAUTH_BLUEPRINTS = "cps_oauth_blueprints"
+
+
+def get_oauth_blueprints():
+    """Return providers for the active app, with the legacy global as fallback."""
+    if has_app_context():
+        return current_app.extensions.get(_APP_OAUTH_BLUEPRINTS, oauthblueprints)
+    return oauthblueprints
 
 
 def _normalize_oauth_claim_values(value):
@@ -275,7 +269,7 @@ def generic_oauth_login_button():
     provider is present, so callers never need their own fallback string.
     """
     try:
-        for bp in oauthblueprints:
+        for bp in get_oauth_blueprints():
             if bp.get('provider_name') == 'generic':
                 return bp.get('login_button') or GENERIC_OAUTH_FALLBACK_LABEL
     except Exception:
@@ -326,7 +320,7 @@ def fetch_metadata_from_url(metadata_url):
 
 
 def register_user_from_generic_oauth(token=None):
-    generic = oauthblueprints[2]
+    generic = get_oauth_blueprints()[2]
     blueprint = generic['blueprint']
 
     try:
@@ -399,6 +393,7 @@ def register_user_from_generic_oauth(token=None):
     )
 
     user = None
+    is_linked = is_linking
     if is_linking:
         if provider_email:
             existing_email_user = (
@@ -414,10 +409,19 @@ def register_user_from_generic_oauth(token=None):
                 return redirect(url_for('web.profile'))
         user = current_user
     else:
-        user = (
-            ub.session.query(ub.User)
-            .filter(ub.User.name == provider_username)
+        # The account this identity signed in to before. Names and email
+        # addresses can change or be reused; the stored link does not.
+        linked = ub.session.query(ub.OAuth).filter_by(
+            provider=str(generic['id']),
+            provider_user_id=provider_user_id,
         ).first()
+        user = linked.user if linked else None
+        is_linked = user is not None
+        if not user:
+            user = (
+                ub.session.query(ub.User)
+                .filter(ub.User.name == provider_username)
+            ).first()
         if not user and provider_email:
             user = (
                 ub.session.query(ub.User)
@@ -446,6 +450,21 @@ def register_user_from_generic_oauth(token=None):
 
     admin_group = generic.get('oauth_admin_group', 'admin')
     should_be_admin = bool(admin_group and _oauth_claim_contains_any(user_groups, [admin_group]))
+
+    if (user and not is_linked and should_be_admin and not user.role_admin()
+            and config.config_enable_oauth_group_admin_management):
+        # Only the name or email matches. Linking would make this account an
+        # administrator, so its owner has to link it from their profile first.
+        log.warning(
+            "OAuth login rejected for '%s': account '%s' has the same name or email but is "
+            "not linked, and group '%s' would make it an administrator. Sign in to that "
+            "account and link it from the profile page, or make it an administrator first.",
+            provider_username, user.name, admin_group,
+        )
+        flash(_("Login failed: No user account is linked to your %(provider)s account. "
+               "Please contact your administrator to create an account or link your existing account.",
+               provider=generic.get('provider_name', 'generic')), category="error")
+        return _oauth_failure_redirect("generic")
 
     if not user:
         user = ub.User()
@@ -482,9 +501,10 @@ def register_user_from_generic_oauth(token=None):
         # This used to hardcode dark, from when light was deprecated; #845
         # brought six themes back, so honour whatever the admin configured.
         user.theme = config_theme_code(getattr(config, 'config_theme', None))
+        seed_new_user_ui_font_defaults(user, config)
             
-        # Kobo sync setting defaults to 0 (disabled) for new users
-        user.kobo_only_shelves_sync = 0
+        # Match other new accounts: send only selected shelves.
+        user.kobo_only_shelves_sync = 1
         user.opds_only_shelves_sync = 0
         
         try:    
@@ -728,7 +748,8 @@ def unlink_oauth(provider):
     return redirect(url_for('web.profile'))
 
 
-def generate_oauth_blueprints():
+def generate_oauth_blueprints(application):
+    generated = []
     if not ub.session.query(ub.OAuthProvider).count():
         for provider in ("github", "google"):
             oauthProvider = ub.OAuthProvider()
@@ -762,8 +783,8 @@ def generate_oauth_blueprints():
                 oauth_client_id=google_provider.oauth_client_id,
                 oauth_client_secret=google_provider.oauth_client_secret,
                 obtain_link='https://console.developers.google.com/apis/credentials')
-    oauthblueprints.append(ele1)
-    oauthblueprints.append(ele2)
+    generated.append(ele1)
+    generated.append(ele2)
 
     generic = ub.session.query(ub.OAuthProvider).filter_by(provider_name='generic').first()
     # Create generic provider if missing
@@ -774,8 +795,15 @@ def generate_oauth_blueprints():
         ub.session.add(generic)
         ub.session_commit()
     
-    # Update endpoints from metadata URL if available
-    if generic.metadata_url:
+    environment = application.extensions.get(oauth_config.ENVIRONMENT_EXTENSION)
+    if environment is None:
+        environment = oauth_config.resolve_environment_provider()
+    environment_managed = bool(environment.get("managed"))
+    environment_settings = environment.get("settings") or {}
+
+    # The database path keeps its existing discovery-and-persist behavior.
+    # Deployment-owned settings must never write discovered values to app.db.
+    if not environment_managed and generic.metadata_url:
         metadata = fetch_metadata_from_url(generic.metadata_url)
         if metadata:
             # Update from metadata (takes precedence over manual settings)
@@ -792,7 +820,52 @@ def generate_oauth_blueprints():
     
     # Normalize scope: OAuth2Session expects space-separated string, not list
     # Clean up extra whitespace and sort alphabetically to prevent scope mismatch warnings (Issue #715)
-    scope_value = generic.scope or 'openid profile email'
+    provider_values = {
+        "active": generic.active,
+        "scope": generic.scope,
+        "oauth_client_id": generic.oauth_client_id,
+        "oauth_client_secret": generic.oauth_client_secret,
+        "oauth_base_url": generic.oauth_base_url,
+        "oauth_authorize_url": generic.oauth_authorize_url,
+        "oauth_token_url": generic.oauth_token_url,
+        "oauth_userinfo_url": generic.oauth_userinfo_url,
+        "metadata_url": generic.metadata_url,
+        "username_mapper": generic.username_mapper,
+        "email_mapper": generic.email_mapper,
+        "login_button": generic.login_button or 'OpenID Connect',
+        "oauth_admin_group": generic.oauth_admin_group or 'admin',
+        "oauth_group_claim": generic.oauth_group_claim or 'groups',
+        "oauth_allowed_groups": generic.oauth_allowed_groups or '',
+        "oauth_require_group": bool(generic.oauth_require_group),
+        "oauth_default_role": generic.oauth_default_role,
+    }
+    if environment_managed:
+        # Missing/invalid environment configuration deliberately produces an
+        # inactive empty provider. No old DB credential, endpoint, mapper or
+        # role policy can complete a partial deployment declaration.
+        provider_values.update({
+            "active": False,
+            "scope": oauth_config.DEFAULT_SCOPE,
+            "oauth_client_id": "",
+            "oauth_client_secret": "",
+            "oauth_base_url": "",
+            "oauth_authorize_url": "",
+            "oauth_token_url": "",
+            "oauth_userinfo_url": "",
+            "metadata_url": "",
+            "username_mapper": "preferred_username",
+            "email_mapper": "email",
+            "login_button": "OpenID Connect",
+            "oauth_admin_group": "admin",
+            "oauth_group_claim": "groups",
+            "oauth_allowed_groups": "",
+            "oauth_require_group": False,
+            "oauth_default_role": None,
+        })
+        provider_values.update(environment_settings)
+        provider_values["active"] = bool(environment.get("active"))
+
+    scope_value = provider_values["scope"] or 'openid profile email'
     if isinstance(scope_value, str):
         # Clean, sort, and normalize: split then rejoin to remove extra whitespace
         scopes = [s.strip() for s in scope_value.split() if s.strip()]
@@ -812,36 +885,33 @@ def generate_oauth_blueprints():
     # role if configured, else the global default), so opening the form shows the
     # real current behavior and saving it unchanged is a no-op.
     effective_default_role = _oauth_effective_default_role(
-        generic.oauth_default_role, config.config_default_role)
+        provider_values["oauth_default_role"], config.config_default_role)
     ele3 = dict(provider_name='generic',
                 id=generic.id,
-                active=generic.active,
+                active=provider_values["active"],
                 scope=scope_value,
-                oauth_client_id=generic.oauth_client_id,
-                oauth_client_secret=generic.oauth_client_secret,
-                oauth_base_url=generic.oauth_base_url,
-                oauth_authorize_url=generic.oauth_authorize_url,
-                oauth_token_url=generic.oauth_token_url,
-                oauth_userinfo_url=generic.oauth_userinfo_url,
-                metadata_url=generic.metadata_url,
-                username_mapper=generic.username_mapper,
-                email_mapper=generic.email_mapper,
-                login_button=generic.login_button or 'OpenID Connect',
-                oauth_admin_group=generic.oauth_admin_group or 'admin',
-                oauth_group_claim=generic.oauth_group_claim or 'groups',
-                oauth_allowed_groups=generic.oauth_allowed_groups or '',
-                oauth_require_group=bool(generic.oauth_require_group),
-                oauth_default_role=generic.oauth_default_role,
-                oauth_default_role_download=_oauth_role_enabled(effective_default_role, constants.ROLE_DOWNLOAD),
-                oauth_default_role_viewer=_oauth_role_enabled(effective_default_role, constants.ROLE_VIEWER),
-                oauth_default_role_upload=_oauth_role_enabled(effective_default_role, constants.ROLE_UPLOAD),
-                oauth_default_role_edit=_oauth_role_enabled(effective_default_role, constants.ROLE_EDIT),
-                oauth_default_role_delete=_oauth_role_enabled(effective_default_role, constants.ROLE_DELETE_BOOKS),
-                oauth_default_role_passwd=_oauth_role_enabled(effective_default_role, constants.ROLE_PASSWD),
-                oauth_default_role_edit_shelf=_oauth_role_enabled(effective_default_role, constants.ROLE_EDIT_SHELFS))
-    oauthblueprints.append(ele3)
+                oauth_client_id=provider_values["oauth_client_id"],
+                oauth_client_secret=provider_values["oauth_client_secret"],
+                oauth_base_url=provider_values["oauth_base_url"],
+                oauth_authorize_url=provider_values["oauth_authorize_url"],
+                oauth_token_url=provider_values["oauth_token_url"],
+                oauth_userinfo_url=provider_values["oauth_userinfo_url"],
+                metadata_url=provider_values["metadata_url"],
+                username_mapper=provider_values["username_mapper"],
+                email_mapper=provider_values["email_mapper"],
+                login_button=provider_values["login_button"],
+                oauth_admin_group=provider_values["oauth_admin_group"],
+                oauth_group_claim=provider_values["oauth_group_claim"],
+                oauth_allowed_groups=provider_values["oauth_allowed_groups"],
+                oauth_require_group=provider_values["oauth_require_group"],
+                oauth_default_role=provider_values["oauth_default_role"],
+                environment_managed=environment_managed,
+                environment_error=environment.get("error"),
+                **{f"oauth_default_role_{key}": _oauth_role_enabled(effective_default_role, bit)
+                   for key, bit in oauth_config.ADMIN_DEFAULT_ROLE_BITS.items()})
+    generated.append(ele3)
 
-    for element in oauthblueprints:
+    for element in generated:
         redirect_uri = None
         if hasattr(config, 'config_oauth_redirect_host') and config.config_oauth_redirect_host and config.config_oauth_redirect_host.strip():
             # Build absolute redirect URI for consistent OAuth flows
@@ -908,7 +978,11 @@ def generate_oauth_blueprints():
                     **blueprint_params
                 )
             except Exception as e:
-                log.error("Failed to create generic OAuth blueprint: %s", e)
+                if element.get("environment_managed"):
+                    log.error("Failed to create environment-managed generic OAuth blueprint (%s)",
+                              type(e).__name__)
+                else:
+                    log.error("Failed to create generic OAuth blueprint: %s", e)
                 # Fallback without redirect_url if it fails
                 blueprint_params.pop('redirect_url', None)
                 blueprint = OAuth2ConsumerBlueprint(
@@ -919,10 +993,10 @@ def generate_oauth_blueprints():
         element['blueprint'] = blueprint
         element['blueprint'].backend = OAuthBackend(ub.OAuth, ub.session, str(element['id']),
                                                     user=current_user, user_required=True)
-        app.register_blueprint(blueprint, url_prefix="/login")
+        application.register_blueprint(blueprint, url_prefix="/login")
         if element['active']:
             register_oauth_blueprint(element['id'], element['provider_name'])
-    return oauthblueprints
+    return generated
 
 
 _AUTHORIZED_ENDPOINT_PROVIDERS = {
@@ -1009,20 +1083,21 @@ def _oauth_success_redirect(provider_name):
     return next_url
 
 
-def _register_auto_redirect_hooks(blueprints):
+def _register_auto_redirect_hooks(blueprints, application=None):
     """Attach state tracking and callback recovery to OAuth blueprints."""
+    application = application or app
     for element in blueprints:
         oauth_before_login.connect_via(element['blueprint'])(
             _remember_auto_redirect_state
         )
 
     guard_key = "cwa_oauth_auto_redirect_callback_guard"
-    if not app.extensions.get(guard_key):
-        app.before_request(_prepare_oauth_callback)
-        app.extensions[guard_key] = True
+    if not application.extensions.get(guard_key):
+        application.before_request(_prepare_oauth_callback)
+        application.extensions[guard_key] = True
 
 
-def init_oauth_blueprints():
+def init_oauth_blueprints(application=None):
     """
     Initialize OAuth blueprints and register signal handlers.
     
@@ -1035,13 +1110,25 @@ def init_oauth_blueprints():
     """
     if not ub.oauth_support:
         return []
-    
+
+    if application is None:
+        # Compatibility for callers predating the factory seam.
+        application = app
+
     global oauthblueprints
-    oauthblueprints = generate_oauth_blueprints()
+    # Each app needs fresh Flask-Dance blueprint objects. The compatibility
+    # global keeps the first initialized set until the stable singleton itself
+    # is initialized; explicit app B must not replace app A's fallback state.
+    providers = generate_oauth_blueprints(application)
+    if not oauthblueprints or application is app:
+        oauthblueprints = providers
+    application.extensions[_APP_OAUTH_BLUEPRINTS] = providers
 
-    _register_auto_redirect_hooks(oauthblueprints)
+    _register_auto_redirect_hooks(providers, application)
 
-    @oauth_authorized.connect_via(oauthblueprints[0]['blueprint'])
+    github_provider, google_provider, generic_provider = providers
+
+    @oauth_authorized.connect_via(github_provider['blueprint'])
     def github_logged_in(blueprint, token):
         if not token:
             flash(_("Failed to log in with GitHub."), category="error")
@@ -1058,17 +1145,17 @@ def init_oauth_blueprints():
         github_user_id = str(github_info["id"])
         
         # Save token to DB
-        oauth_update_token(str(oauthblueprints[0]['id']), token, github_user_id)
+        oauth_update_token(str(github_provider['id']), token, github_user_id)
         
         # DIRECT LOGIN: Hijack flow to prevent redirect loop
-        response = bind_oauth_or_register(oauthblueprints[0]['id'], github_user_id, 'github.login', 'github')
+        response = bind_oauth_or_register(github_provider['id'], github_user_id, 'github.login', 'github')
         if response:
             abort(response)
             
         return False
 
 
-    @oauth_authorized.connect_via(oauthblueprints[1]['blueprint'])
+    @oauth_authorized.connect_via(google_provider['blueprint'])
     def google_logged_in(blueprint, token):
         if not token:
             flash(_("Failed to log in with Google."), category="error")
@@ -1088,11 +1175,11 @@ def init_oauth_blueprints():
         google_user_id = str(google_info["id"])
         
         # Save token to DB
-        oauth_update_token(str(oauthblueprints[1]['id']), token, google_user_id)
+        oauth_update_token(str(google_provider['id']), token, google_user_id)
         
         # DIRECT LOGIN: Hijack flow to prevent redirect loop
         # We perform the binding/login logic right here
-        response = bind_oauth_or_register(oauthblueprints[1]['id'], google_user_id, 'google.login', 'google')
+        response = bind_oauth_or_register(google_provider['id'], google_user_id, 'google.login', 'google')
         
         # If we got a response (redirect), abort the current request and send it immediately
         # This stops Flask-Dance from doing its own redirect to /link/google
@@ -1102,7 +1189,7 @@ def init_oauth_blueprints():
         return False
 
 
-    @oauth_authorized.connect_via(oauthblueprints[2]['blueprint'])
+    @oauth_authorized.connect_via(generic_provider['blueprint'])
     def generic_logged_in(blueprint, token):
         if not token:
             flash(_("Failed to log in with Generic OAuth."), category="error")
@@ -1130,7 +1217,7 @@ def init_oauth_blueprints():
 
 
     # notify on OAuth provider error
-    @oauth_error.connect_via(oauthblueprints[0]['blueprint'])
+    @oauth_error.connect_via(github_provider['blueprint'])
     def github_error(blueprint, error, error_description=None, error_uri=None):
         if error and 'redirect_uri' in str(error).lower():
             msg = _("OAuth error: Invalid redirect URI. If you're experiencing this error repeatedly, "
@@ -1149,7 +1236,7 @@ def init_oauth_blueprints():
         log.error("GitHub OAuth error: %s", msg)
         return _oauth_failure_redirect(blueprint.name)
 
-    @oauth_error.connect_via(oauthblueprints[1]['blueprint'])
+    @oauth_error.connect_via(google_provider['blueprint'])
     def google_error(blueprint, error, error_description=None, error_uri=None):
         if error and 'redirect_uri' in str(error).lower():
             msg = _("OAuth error: Invalid redirect URI. If you're experiencing this error repeatedly, "
@@ -1168,7 +1255,7 @@ def init_oauth_blueprints():
         log.error("Google OAuth error: %s", msg)
         return _oauth_failure_redirect(blueprint.name)
 
-    @oauth_error.connect_via(oauthblueprints[2]['blueprint'])
+    @oauth_error.connect_via(generic_provider['blueprint'])
     def generic_error(blueprint, error, error_description=None, error_uri=None):
         if error and 'redirect_uri' in str(error).lower():
             msg = _("OAuth error: Invalid redirect URI. If you're experiencing this error repeatedly, "
@@ -1187,17 +1274,13 @@ def init_oauth_blueprints():
         log.error("Generic OAuth error: %s", msg)
         return _oauth_failure_redirect(blueprint.name)
 
-    return oauthblueprints
-
-
-# Initialize empty oauthblueprints list at module level
-# This will be populated when init_oauth_blueprints() is called
-oauthblueprints = []
+    return providers
 
 
 @oauth.route('/link/github')
 @oauth_required
 def github_login():
+    providers = get_oauth_blueprints()
     # This route is now only a fallback if the direct login hijack fails
     # or if the user navigates here manually.
     log.warning("Fallback OAuth route '/link/github' accessed - direct login may have failed")
@@ -1207,7 +1290,7 @@ def github_login():
         account_info = github.get('/user')
         if account_info.ok:
             account_info_json = account_info.json()
-            return bind_oauth_or_register(oauthblueprints[0]['id'], account_info_json['id'], 'github.login', 'github')
+            return bind_oauth_or_register(providers[0]['id'], account_info_json['id'], 'github.login', 'github')
         flash(_("GitHub Oauth error, please retry later."), category="error")
         log.error("GitHub Oauth error, please retry later")
     except (InvalidGrantError, TokenExpiredError) as e:
@@ -1224,15 +1307,16 @@ def github_login():
 @oauth.route('/unlink/github', methods=["GET"])
 @user_login_required
 def github_login_unlink():
-    return unlink_oauth(oauthblueprints[0]['id'])
+    return unlink_oauth(get_oauth_blueprints()[0]['id'])
 
 
 @oauth.route('/link/google')
 @oauth_required
 def google_login():
+    providers = get_oauth_blueprints()
     log.warning("Fallback OAuth route '/link/google' accessed - direct login may have failed")
     # Try to find token in session using the provider ID key
-    provider_id = str(oauthblueprints[1]['id'])
+    provider_id = str(providers[1]['id'])
     user_id_key = provider_id + "_oauth_user_id"
     
     # 1. Try to get User ID from session (Small cookie!)
@@ -1250,7 +1334,7 @@ def google_login():
             google.token = oauth_entry.token
             
             # 4. Proceed directly to login
-            return bind_oauth_or_register(oauthblueprints[1]['id'], provider_user_id, 'google.login', 'google')
+            return bind_oauth_or_register(providers[1]['id'], provider_user_id, 'google.login', 'google')
 
     if not google.authorized:
         return redirect(url_for("google.login"))
@@ -1263,7 +1347,7 @@ def google_login():
         resp = google.get("/oauth2/v2/userinfo")
         if resp.ok:
             account_info_json = resp.json()
-            return bind_oauth_or_register(oauthblueprints[1]['id'], account_info_json['id'], 'google.login', 'google')
+            return bind_oauth_or_register(providers[1]['id'], account_info_json['id'], 'google.login', 'google')
         
         flash(_("Google Oauth error, please retry later."), category="error")
         log.error("Google Oauth error, please retry later")
@@ -1284,19 +1368,20 @@ def google_login():
 @oauth.route('/unlink/google', methods=["GET"])
 @user_login_required
 def google_login_unlink():
-    return unlink_oauth(oauthblueprints[1]['id'])
+    return unlink_oauth(get_oauth_blueprints()[1]['id'])
 
 
 @oauth.route('/link/generic')
 @oauth_required
 def generic_login():
+    providers = get_oauth_blueprints()
     log.warning("Fallback OAuth route '/link/generic' accessed - direct login may have failed")
     # This route is now only a fallback if the direct login hijack fails
     # or if the user navigates here manually.
     if current_user and current_user.is_authenticated:
-        session['oauth_linking_provider'] = str(oauthblueprints[2]['id'])
+        session['oauth_linking_provider'] = str(providers[2]['id'])
         session.modified = True
-    if not oauthblueprints[2]['blueprint'].session.authorized:
+    if not providers[2]['blueprint'].session.authorized:
         return redirect(url_for("generic.login"))
     try:
         # Here we rely on the stored token since we don't have it in args
@@ -1305,7 +1390,7 @@ def generic_login():
         return register_user_from_generic_oauth()
     except (TokenExpiredError) as e:
         try:
-            del oauthblueprints[2]['blueprint'].token
+            del providers[2]['blueprint'].token
         except Exception:
             pass
         flash(_("OAuth error: {}").format(e), category="error")
@@ -1313,7 +1398,7 @@ def generic_login():
         return redirect(url_for("generic.login"))
     except (InvalidGrantError) as e:
         try:
-            del oauthblueprints[2]['blueprint'].token
+            del providers[2]['blueprint'].token
         except Exception:
             pass
         flash(_("OAuth error: {}").format(e), category="error")
@@ -1325,4 +1410,4 @@ def generic_login():
 @oauth.route('/unlink/generic', methods=["GET"])
 @user_login_required
 def generic_login_unlink():
-    return unlink_oauth(oauthblueprints[2]['id'])
+    return unlink_oauth(get_oauth_blueprints()[2]['id'])

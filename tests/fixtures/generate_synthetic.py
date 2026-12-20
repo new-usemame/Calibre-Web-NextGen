@@ -415,6 +415,304 @@ def create_epub_with_metadata(output_path: Path) -> None:
     print(f"  ✓ Created ({size:,} bytes)")
 
 
+def create_footnotes_epub(output_path: Path) -> None:
+    """
+    Build an EPUB 3 shaped like a converted novel: files in a subfolder (one
+    with a space in its name), chapters several pages long, and notes that are
+    pages away from their markers, in the same file and in another one.
+    """
+    print(f"Creating long-chapter footnotes EPUB: {output_path.name}")
+    filler = '<p>' + 'Filler words that push the rest of this chapter onto later pages. ' * 12 + '</p>'
+
+    def page(body):
+        return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n'
+                '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">'
+                f'<head><title>Footnotes</title></head><body>{body}</body></html>')
+
+    with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED) as epub:
+        epub.writestr('mimetype', 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
+        epub.writestr('META-INF/container.xml', '''<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>''')
+        epub.writestr('OEBPS/content.opf', '''<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">test-footnotes-long-001</dc:identifier>
+    <dc:title>Long Footnotes Sample</dc:title>
+    <dc:language>en</dc:language>
+    <meta property="dcterms:modified">2025-01-01T00:00:00Z</meta>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="ch1" href="text/ch%201.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch2" href="text/ch2.xhtml" media-type="application/xhtml+xml"/>
+    <item id="notes" href="text/notes.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine><itemref idref="ch1"/><itemref idref="ch2"/><itemref idref="notes"/></spine>
+</package>''')
+        epub.writestr('OEBPS/nav.xhtml', page(
+            '<nav epub:type="toc"><ol><li><a href="text/ch%201.xhtml">One</a></li>'
+            '<li><a href="text/ch2.xhtml">Two</a></li><li><a href="text/notes.xhtml">Notes</a></li></ol></nav>'))
+        epub.writestr('OEBPS/text/ch 1.xhtml', page('<h1 id="top-1">FOOTNOTES-ONE</h1>' + filler * 8))
+        epub.writestr('OEBPS/text/ch2.xhtml', page(
+            '<h1>FOOTNOTES-TWO</h1>'
+            '<p>Same file<a id="r-same" epub:type="noteref" href="#fn-same">1</a></p>'
+            '<p>Other file<a id="r-other" epub:type="noteref" href="notes.xhtml#fn-other">2</a></p>'
+            '<p><a id="l-space" href="ch%201.xhtml">Chapter one</a></p>'
+            '<p><a id="l-web" href="https://example.org/cwng-external">Web page</a></p>'
+            '<p><a id="l-script" href="javascript:window.parent.LINK_SCRIPT_RAN=true">Script</a></p>'
+            + filler * 8 +
+            '<aside epub:type="footnote" id="fn-same"><p><a id="b-same" href="#r-same">Back</a> NOTE-SAME</p></aside>'
+            + filler * 3))
+        epub.writestr('OEBPS/text/notes.xhtml', page(
+            '<h1>FOOTNOTES-NOTES</h1>' + filler * 8 +
+            '<p id="fn-other"><a id="b-other" href="ch2.xhtml#r-other">Back</a> NOTE-OTHER</p>' + filler * 3))
+
+
+def create_noteref_epub(output_path: Path) -> None:
+    """
+    Build an EPUB 3 whose links exercise every in-book link class a reader has
+    to route (footnote markers, cross-document links, external links).
+
+    The markup is the shape real converted books ship and the shape the EPUB 3
+    structural-semantics vocabulary prescribes: `epub:type="noteref"` on the
+    marker, `epub:type="footnote"` on an `<aside>` in a
+    `<section epub:type="footnotes">` at the end of the SAME document, and a
+    backlink from the note to its marker. A second marker carries only the
+    DPUB-ARIA equivalents (`role="doc-noteref"` / `role="doc-footnote"`), which
+    is what an HTML-first toolchain emits, so a reader that only understands one
+    of the two vocabularies cannot pass.
+
+    Every assertable string is a distinct ASCII marker so a test can say WHICH
+    note it is looking at rather than that some popup appeared.
+    """
+    print(f"Creating noteref/link EPUB: {output_path.name}")
+
+    with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED) as epub:
+        epub.writestr('mimetype', 'application/epub+zip',
+                      compress_type=zipfile.ZIP_STORED)
+
+        epub.writestr('META-INF/container.xml', '''<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>''')
+
+        epub.writestr('content.opf', '''<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">test-noteref-links-001</dc:identifier>
+    <dc:title>Noteref Link Sample</dc:title>
+    <dc:creator>CWA Test Suite</dc:creator>
+    <dc:language>en</dc:language>
+    <dc:date>2025-01-01</dc:date>
+    <meta property="dcterms:modified">2025-01-01T00:00:00Z</meta>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine>
+    <itemref idref="ch1"/>
+    <itemref idref="ch2"/>
+  </spine>
+</package>''')
+
+        epub.writestr('nav.xhtml', '''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>Contents</title></head>
+<body>
+  <nav epub:type="toc" id="toc">
+    <ol>
+      <li><a href="ch1.xhtml">Noteref Chapter</a></li>
+      <li><a href="ch2.xhtml">Target Chapter</a></li>
+    </ol>
+  </nav>
+</body>
+</html>''')
+
+        epub.writestr('ch1.xhtml', '''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">
+<head><title>Noteref Chapter</title></head>
+<body>
+  <h1>NOTEREF-SECTION-1</h1>
+  <p id="para-epub">An EPUB 3 footnote marker<sup class="noteref" id="fnref-80-2"><a epub:type="noteref" href="#fn-80-2">2</a></sup> sits in this sentence.</p>
+  <p id="para-aria">A DPUB-ARIA footnote marker<sup class="noteref" id="fnref-aria"><a role="doc-noteref" href="#fn-aria">3</a></sup> sits in this one.</p>
+  <p id="para-cross">A note that lives in the next document<sup class="noteref" id="fnref-cross"><a epub:type="noteref" href="ch2.xhtml#fn-cross">4</a></sup> sits here.</p>
+  <p id="para-plain"><a id="plain-link" href="ch2.xhtml">PLAIN-CROSS-DOCUMENT-LINK</a></p>
+  <p id="para-external"><a id="external-link" href="https://example.org/cwng-external">EXTERNAL-LINK</a></p>
+  <section class="footnotes" epub:type="footnotes">
+    <aside epub:type="footnote" id="fn-80-2"><p><a href="#fnref-80-2">2</a> NOTE-EPUB-TEXT-ALPHA</p></aside>
+    <aside role="doc-footnote" id="fn-aria"><p><a href="#fnref-aria">3</a> NOTE-ARIA-TEXT-BETA <em>emphasised</em></p><script>window.parent.NOTE_SCRIPT_RAN = true;</script><img src="data:," onerror="window.parent.NOTE_IMG_ONERROR_RAN = true" alt="NOTE-IMG-SHOULD-BE-DROPPED"/><p onclick="window.parent.NOTE_HANDLER_RAN = true">NOTE-HANDLER-PARAGRAPH</p></aside>
+  </section>
+</body>
+</html>''')
+
+        epub.writestr('ch2.xhtml', '''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">
+<head><title>Target Chapter</title></head>
+<body>
+  <h1>NOTEREF-SECTION-2</h1>
+  <p>The second document of the fixture.</p>
+  <section class="footnotes" epub:type="footnotes">
+    <aside epub:type="footnote" id="fn-cross"><p><a href="ch1.xhtml#fnref-cross">4</a> NOTE-CROSS-TEXT-GAMMA</p></aside>
+  </section>
+</body>
+</html>''')
+
+    size = output_path.stat().st_size
+    print(f"  \u2713 Created ({size:,} bytes)")
+
+
+def create_nested_toc_epub(output_path: Path, *, ncx_only: bool = False,
+                           nav_outside_package: bool = False) -> None:
+    """
+    Build a book whose table of contents is three levels deep (#2253).
+
+    Part One holds Chapter One and Chapter Two; Chapter One holds Late Section,
+    which is a fragment (`ch1.xhtml#late-section`) placed several pages into
+    its chapter, so a reader that opens the chapter instead of the fragment
+    lands on the wrong page. Afterword is a second top-level entry.
+
+    `ncx_only=False` ships an EPUB 3 nav document; `ncx_only=True` ships the
+    same outline as an EPUB 2 NCX, the other TOC shape epub.js parses.
+
+    `nav_outside_package=True` puts the package in OEBPS/ and the nav document
+    at the root (manifest href `../nav.xhtml`, entries `OEBPS/ch1.xhtml`), the
+    layout of the converted Gutenberg books in the local-dev library, where
+    TOC hrefs are not relative to the package document the spine is keyed by.
+    """
+    print(f"Creating nested-TOC EPUB: {output_path.name}")
+
+    variant = 'ncx' if ncx_only else ('nav-outside' if nav_outside_package else 'nav')
+    pkg = 'OEBPS/' if nav_outside_package else ''
+    nav_href = '../nav.xhtml' if nav_outside_package else 'nav.xhtml'
+    filler = ''.join(
+        f'  <p>Filler paragraph {n} of chapter one. It exists only to push the late '
+        f'section several pages further into the chapter, so opening the chapter at '
+        f'its first page cannot also show the late section.</p>\n'
+        for n in range(1, 61)
+    )
+
+    def doc(title: str, body: str) -> str:
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n'
+            '<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">\n'
+            f'<head><title>{title}</title></head>\n<body>\n{body}</body>\n</html>'
+        )
+
+    if ncx_only:
+        toc_item = '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
+        spine_open = '<spine toc="ncx">'
+        version, modified = '2.0', ''
+    else:
+        toc_item = f'<item id="nav" href="{nav_href}" media-type="application/xhtml+xml" properties="nav"/>'
+        spine_open = '<spine>'
+        version = '3.0'
+        modified = '<meta property="dcterms:modified">2025-01-01T00:00:00Z</meta>'
+
+    with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED) as epub:
+        epub.writestr('mimetype', 'application/epub+zip',
+                      compress_type=zipfile.ZIP_STORED)
+
+        epub.writestr('META-INF/container.xml', '''<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="PKGcontent.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>'''.replace('PKG', pkg))
+
+        epub.writestr(f'{pkg}content.opf', f'''<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="{version}" unique-identifier="bookid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">test-nested-toc-{variant}</dc:identifier>
+    <dc:title>Nested TOC Sample</dc:title>
+    <dc:creator>CWA Test Suite</dc:creator>
+    <dc:language>en</dc:language>
+    {modified}
+  </metadata>
+  <manifest>
+    {toc_item}
+    <item id="part1" href="part1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/>
+    <item id="after" href="after.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  {spine_open}
+    <itemref idref="part1"/>
+    <itemref idref="ch1"/>
+    <itemref idref="ch2"/>
+    <itemref idref="after"/>
+  </spine>
+</package>''')
+
+        if ncx_only:
+            epub.writestr('toc.ncx', '''<?xml version="1.0" encoding="UTF-8"?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head><meta name="dtb:uid" content="test-nested-toc-ncx"/></head>
+  <docTitle><text>Nested TOC Sample</text></docTitle>
+  <navMap>
+    <navPoint id="np-part1" playOrder="1">
+      <navLabel><text>Part One</text></navLabel><content src="part1.xhtml"/>
+      <navPoint id="np-ch1" playOrder="2">
+        <navLabel><text>Chapter One</text></navLabel><content src="ch1.xhtml"/>
+        <navPoint id="np-late" playOrder="3">
+          <navLabel><text>Late Section</text></navLabel><content src="ch1.xhtml#late-section"/>
+        </navPoint>
+      </navPoint>
+      <navPoint id="np-ch2" playOrder="4">
+        <navLabel><text>Chapter Two</text></navLabel><content src="ch2.xhtml"/>
+      </navPoint>
+    </navPoint>
+    <navPoint id="np-after" playOrder="5">
+      <navLabel><text>Afterword</text></navLabel><content src="after.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>''')
+        else:
+            epub.writestr('nav.xhtml', ('''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>Contents</title></head>
+<body>
+  <nav epub:type="toc" id="toc">
+    <ol>
+      <li><a href="part1.xhtml">Part One</a>
+        <ol>
+          <li><a href="ch1.xhtml">Chapter One</a>
+            <ol>
+              <li><a href="ch1.xhtml#late-section">Late Section</a></li>
+            </ol>
+          </li>
+          <li><a href="ch2.xhtml">Chapter Two</a></li>
+        </ol>
+      </li>
+      <li><a href="after.xhtml">Afterword</a></li>
+    </ol>
+  </nav>
+</body>
+</html>''').replace('href="', f'href="{pkg}'))
+
+        epub.writestr(f'{pkg}part1.xhtml', doc('Part One', '  <h1>PART-ONE-OPENING</h1>\n'))
+        epub.writestr(f'{pkg}ch1.xhtml', doc('Chapter One', (
+            '  <h1 id="chapter-one">CHAPTER-ONE-OPENING</h1>\n' + filler +
+            '  <h2 id="late-section">LATE-SECTION-HEADING</h2>\n'
+            '  <p>The late section of chapter one.</p>\n')))
+        epub.writestr(f'{pkg}ch2.xhtml', doc('Chapter Two', '  <h1>CHAPTER-TWO-OPENING</h1>\n'))
+        epub.writestr(f'{pkg}after.xhtml', doc('Afterword', '  <h1>AFTERWORD-OPENING</h1>\n'))
+
+    size = output_path.stat().st_size
+    print(f"  ✓ Created ({size:,} bytes)")
+
+
 def main():
     """Main entry point."""
     print("=" * 70)
@@ -478,6 +776,27 @@ def main():
         # 10. Left-to-right control for the same test (#1303)
         path = output_dir / "test_ltr_horizontal.epub"
         create_ltr_epub(path)
+        files_created.append(path)
+
+        # 11. In-book links: noteref markers, cross-document and external links
+        path = output_dir / "test_noteref_links.epub"
+        create_noteref_epub(path)
+        files_created.append(path)
+
+        # 11b. Notes pages away from their markers, files in a subfolder (#2607)
+        path = output_dir / "test_long_footnotes.epub"
+        create_footnotes_epub(path)
+        files_created.append(path)
+
+        # 12. Multi-level table of contents, EPUB 3 nav and EPUB 2 NCX (#2253)
+        path = output_dir / "test_nested_toc.epub"
+        create_nested_toc_epub(path)
+        files_created.append(path)
+        path = output_dir / "test_nested_toc_ncx.epub"
+        create_nested_toc_epub(path, ncx_only=True)
+        files_created.append(path)
+        path = output_dir / "test_nested_toc_nav_outside.epub"
+        create_nested_toc_epub(path, nav_outside_package=True)
         files_created.append(path)
 
     except Exception as e:

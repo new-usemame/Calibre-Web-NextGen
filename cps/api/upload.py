@@ -28,6 +28,7 @@ from ..editbooks import (
     _get_ingest_path,
     _save_to_ingest_atomic_rename,
     _ensure_ingest_dir_writable,
+    _import_manifest,
 )
 
 
@@ -70,6 +71,15 @@ def upload_books():
     if disabled:
         return disabled
 
+    kindle_owner = request.form.get("kindle_owner_id")
+    if kindle_owner is not None:
+        if kindle_owner != str(current_user.id):
+            return _err("kindle_account_changed", "The account changed before Kindle import", 409)
+        if not current_user.role_download():
+            return _err("forbidden", "You don't have download permission", 403)
+        if not getattr(config, "config_kindle_usb_enabled", False):
+            return _err("kindle_usb_disabled", "Kindle USB is disabled", 404)
+
     files = [f for f in request.files.getlist("file") if f and f.filename]
     if not files:
         return _err("invalid_request", "No files were uploaded", 400)
@@ -95,13 +105,7 @@ def upload_books():
             # staging. Carry the browser-selected basename explicitly so ingest
             # never has to guess which part of that internal name is user data.
             with open(final_path + ".cwa.json", "w", encoding="utf-8") as mf:
-                json.dump({"action": "import",
-                           "original_filename": uploaded.filename,
-                           "uploader_user_id": int(current_user.id),
-                           "uploader_personal_library": bool(
-                               current_user.has_own_library
-                           )},
-                          mf, ensure_ascii=False)
+                json.dump(_import_manifest(uploaded.filename), mf, ensure_ascii=False)
             # The atomic rename into the watched ingest dir is what triggers import.
             os.replace(tmp_path, final_path)
             WorkerThread.add(current_user.name,

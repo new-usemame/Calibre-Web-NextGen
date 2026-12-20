@@ -1,17 +1,21 @@
-import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
-import { BookMarked, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud } from 'lucide-react';
+import { useState, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
+import { BookMarked, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud, LifeBuoy, FileArchive } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
 import { KofiMark, KOFI_URL } from './KofiMark';
 import { BrandName } from './BrandName';
 import { Avatar } from './Avatar';
+import { Spinner } from './Spinner';
 import { useMe } from '../lib/queries';
 import { AUTH_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
 import { collectContext, reportTarget } from '../lib/reportBuilder';
 import { useWhatsNewUnread } from '../lib/whatsNew';
 import styles from './TopBar.module.css';
-import { canUploadBooks } from '../lib/permissions';
+import { canDownloadSupportPack, canUploadBooks, showsProjectSupport, SUPPORT_PACK_URL } from '../lib/permissions';
+import { usePackDownload, type PackStatus } from '../lib/usePackDownload';
+import { apiUrl } from '../lib/api';
+import { useAnnouncer } from '../lib/a11y/announcer';
 
 interface TopBarProps {
   userName: string;
@@ -73,7 +77,8 @@ function useMenu() {
     closeTimer.current = setTimeout(() => setOpen(false), 140);
   };
   const onTriggerClick = () => {
-    const next = !open;
+    clearClose();
+    const next = !pinnedRef.current;
     pinnedRef.current = next;
     setOpen(next);
   };
@@ -104,8 +109,15 @@ interface MenuItemProps {
   label: string;
   /** Internal SPA route (wouter, relative to the /app base) — client-side nav. */
   to?: string;
-  /** External URL — opens in a new tab. */
+  /** Document URL outside the SPA. Opens in a new tab by default. */
   href?: string;
+  sameTab?: boolean;
+  /** With `href`: a same-origin file download. Saves in place instead of opening a tab. */
+  download?: boolean;
+  /** With `download`: take over a plain click (for progress feedback). The menu stays
+   *  open so the progress is visible; modified clicks keep the browser's behaviour. */
+  onDownload?: () => void;
+  busy?: boolean;
   danger?: boolean;
   /** Optional trailing element (e.g. an unread dot), pinned to the right. */
   trailing?: ReactNode;
@@ -113,7 +125,7 @@ interface MenuItemProps {
   onSelect: () => void;
 }
 
-function MenuItem({ icon, label, to, href, danger, trailing, onClick, onSelect }: MenuItemProps) {
+function MenuItem({ icon, label, to, href, sameTab, download, onDownload, busy, danger, trailing, onClick, onSelect }: MenuItemProps) {
   const cls = danger ? `${styles.menuItem} ${styles.menuItemDanger}` : styles.menuItem;
   const handle = () => { onClick?.(); onSelect(); };
   // Disclosure pattern (not an ARIA menu): plain links/buttons, icons decorative.
@@ -132,9 +144,36 @@ function MenuItem({ icon, label, to, href, danger, trailing, onClick, onSelect }
       </Link>
     );
   }
+  if (href && download) {
+    // File download from this server (the classic /admin/... endpoint): the
+    // browser saves it, so no new tab and no SPA navigation.
+    const activate = (event: MouseEvent<HTMLAnchorElement>) => {
+      if (busy) {
+        event.preventDefault();
+        return;
+      }
+      const modified = event.defaultPrevented || event.button > 0
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+      if (!onDownload || modified) {
+        onSelect();
+        return;
+      }
+      event.preventDefault(); // the hook runs the download and reports its progress
+      onDownload();
+    };
+    return (
+      <a className={cls} href={busy ? undefined : href} download
+        role={busy ? 'link' : undefined} tabIndex={busy ? 0 : undefined}
+        aria-busy={busy || undefined} aria-disabled={busy || undefined} onClick={activate}>
+        {inner}
+      </a>
+    );
+  }
   if (href) {
     return (
-      <a className={cls} href={href} target="_blank" rel="noopener noreferrer" onClick={onSelect}>
+      <a className={sameTab ? `${cls} ${styles.menuItemSameTab}` : cls} href={href}
+        target={sameTab ? undefined : "_blank"}
+        rel={sameTab ? undefined : "noopener noreferrer"} onClick={onSelect}>
         {inner}
       </a>
     );
@@ -146,53 +185,106 @@ function MenuItem({ icon, label, to, href, danger, trailing, onClick, onSelect }
   );
 }
 
+/** What to tell the person about a support pack download, in their language. */
+function packStatusMessage(status: PackStatus, t: (key: string) => string): string | null {
+  switch (status) {
+    case 'preparing': return t("Preparing the pack… this can take a little while. Please don't click again.");
+    case 'started': return t('Your download has started.');
+    case 'busy': return t('A pack is already being prepared. Please wait a few seconds, then try again.');
+    case 'failed': return t('The pack could not be created. Please try again, or check the logs.');
+    case 'timeout': return t('This is taking longer than expected. If nothing downloads, wait a minute and try again.');
+    default: return null;
+  }
+}
+
 function HelpMenu() {
   const t = useT();
+  const me = useMe().data;
+  const showProjectLinks = showsProjectSupport(me);
+  const hostSupport = !showProjectLinks && me?.support?.url;
   const { open, close, triggerRef, wrapperProps, onTriggerClick } = useMenu();
   const unread = useWhatsNewUnread();
+  const pack = usePackDownload(apiUrl(SUPPORT_PACK_URL));
+  const packMessage = packStatusMessage(pack.status, t);
+  const announce = useAnnouncer();
+  useEffect(() => {
+    if (packMessage) announce(packMessage);
+  }, [announce, packMessage]);
+  const packStatusStyle = pack.status === 'started' || pack.preparing ? styles.menuStatus : styles.menuStatusError;
   // Prefill the issue with the version, the route SHAPE and a coarse browser,
   // instead of handing over a blank form and asking the reporter to look all
-  // that up — which is what .github/ISSUE_TEMPLATE/bug_report.md does today.
+  // that up, which is what the .github/ISSUE_TEMPLATE/bug_report.yml form does.
   // Composed on open (so the route is the one the user is actually on) and
   // never sent: the user reviews and edits it in GitHub's own form.
   const reportHref = open
     ? reportTarget('bug', collectContext(), '').url
     : HELP_LINKS.issue;
   return (
-    <div className={styles.menu} {...wrapperProps}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={styles.triggerSquare}
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-label={unread ? t('Help — new updates available') : t('Help')}
-        onClick={onTriggerClick}
-      >
-        <span className={styles.qmark} aria-hidden="true">?</span>
-        {unread && <span className={styles.triggerDot} aria-hidden="true" />}
-      </button>
-      {open && (
-        <div className={`${styles.panel} ${styles.panelHelp}`}>
-          <p className={styles.panelHead}>{t('Help & support')}</p>
-          <MenuItem
-            icon={<Sparkles size={15} />}
-            label={t("What's new")}
-            to="/whats-new"
-            trailing={unread ? <span className={styles.itemDot} aria-hidden="true" /> : undefined}
-            onSelect={close} />
-          <MenuItem
-            icon={<IconWithBadge base={<Bug size={16} />} badge={<GithubMark />} />}
-            label={t('Report Issue on GitHub')} href={reportHref} onSelect={close} />
-          <MenuItem
-            icon={<IconWithBadge base={<Bug size={16} />} badge={<DiscordMark />} />}
-            label={t('Report Issue on Discord')} href={HELP_LINKS.discord} onSelect={close} />
-          <MenuItem icon={<DiscordMark size={15} />} label={t('Ask in Discord')} href={HELP_LINKS.discord} onSelect={close} />
-          <MenuItem icon={<BookOpen size={15} />} label={t('Documentation')} href={HELP_LINKS.docs} onSelect={close} />
-          <MenuItem icon={<KofiMark size={16} />} label={t('Support on Ko-fi →')} href={KOFI_URL} onSelect={close} />
+    <>
+      <div className={styles.menu} {...wrapperProps}>
+        <button
+          ref={triggerRef}
+          type="button"
+          className={styles.triggerSquare}
+          aria-haspopup="true"
+          aria-expanded={open}
+          aria-label={unread ? t('Help — new updates available') : t('Help')}
+          onClick={onTriggerClick}
+        >
+          <span className={styles.qmark} aria-hidden="true">?</span>
+          {unread && <span className={styles.triggerDot} aria-hidden="true" />}
+        </button>
+        {open && (
+          <div className={`${styles.panel} ${styles.panelHelp}`}>
+            <p className={styles.panelHead}>{t('Help & support')}</p>
+            <MenuItem
+              icon={<Sparkles size={15} />}
+              label={t("What's new")}
+              to="/whats-new"
+              trailing={unread ? <span className={styles.itemDot} aria-hidden="true" /> : undefined}
+              onSelect={close} />
+            <MenuItem
+              icon={<BookOpen size={15} />}
+              label={t('Switch to Classic')}
+              href={apiUrl('/root/stored/')}
+              sameTab
+              onSelect={close}
+            />
+            {showProjectLinks && <MenuItem
+              icon={<IconWithBadge base={<Bug size={16} />} badge={<GithubMark />} />}
+              label={t('Report Issue on GitHub')} href={reportHref} onSelect={close} />}
+            {showProjectLinks && <MenuItem
+              icon={<IconWithBadge base={<Bug size={16} />} badge={<DiscordMark />} />}
+              label={t('Report Issue on Discord')} href={HELP_LINKS.discord} onSelect={close} />}
+            {showProjectLinks && <MenuItem icon={<DiscordMark size={15} />} label={t('Ask in Discord')} href={HELP_LINKS.discord} onSelect={close} />}
+            {hostSupport && <MenuItem icon={<LifeBuoy size={15} />} label={me.support?.label || t('Contact support')} href={hostSupport} onSelect={close} />}
+            {canDownloadSupportPack(me) && <MenuItem
+              icon={<FileArchive size={15} />}
+              label={t('Get Support Pack')} href={apiUrl(SUPPORT_PACK_URL)} download
+              onDownload={pack.start} busy={pack.preparing}
+              trailing={pack.preparing ? <span aria-hidden="true"><Spinner size={14} /></span> : undefined}
+              onSelect={close} />}
+            {canDownloadSupportPack(me) && packMessage && (
+              <p className={packStatusStyle}>
+                {packMessage}
+              </p>
+            )}
+            <MenuItem icon={<BookOpen size={15} />} label={t('Documentation')} href={HELP_LINKS.docs} onSelect={close} />
+            {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support on Ko-fi →')} href={KOFI_URL} onSelect={close} />}
+          </div>
+        )}
+      </div>
+      {!open && canDownloadSupportPack(me) && packMessage && !pack.preparing && (
+        <div className={styles.packNotice}>
+          <p className={packStatusStyle}>{packMessage}</p>
+          {pack.status !== 'started' && (
+            <button type="button" onClick={() => { pack.dismiss(); triggerRef.current?.focus(); }}>
+              {t('Dismiss')}
+            </button>
+          )}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -259,9 +351,7 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
 
 export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps) {
   const t = useT();
-  const [location, setLocation] = useLocation();
-  const deviceRoute = location === '/account/devices'
-    || location.startsWith('/account/devices/');
+  const [, setLocation] = useLocation();
   const rawSearch = useSearch();
   const urlQ = new URLSearchParams(rawSearch).get('q') || '';
   const [q, setQ] = useState(urlQ);
@@ -284,7 +374,7 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
     });
   };
   return (
-    <header className={`${styles.bar} ${deviceRoute ? styles.barInFlow : ''}`}>
+    <header className={`${styles.bar} cwng-app-top-bar`}>
       <div className={styles.left}>
         {onMenu && (
           <button className={styles.menuBtn} onClick={onMenu} aria-label={t('Open navigation')}>

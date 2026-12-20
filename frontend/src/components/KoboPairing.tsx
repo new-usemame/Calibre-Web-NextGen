@@ -1,37 +1,31 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, Copy, RefreshCw, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Cable, CheckCircle2, Copy, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiUrl, ApiError } from '../lib/api';
 import {
-  useCreateKoboSyncToken, useDeleteKoboSyncToken, useKoboSyncToken,
+  useCreateKoboSyncToken, useDeleteKoboSyncToken, useForceKoboFullSync, useKoboSyncToken,
 } from '../lib/queries';
 import {
   koboConfigLine, latestPairingDevice, pairingVisibility,
 } from '../lib/koboPairing';
 import { relativeWhen } from '../lib/relativeTime';
+import { copyText } from '../lib/clipboard';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useT } from '../lib/i18n';
 import type { Device } from './DeviceInventory';
+import { KoreaderSetup } from './KoreaderSetup';
 import styles from '../pages/Devices.module.css';
 
-async function copyText(value: string): Promise<void> {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-  const input = document.createElement('textarea');
-  input.value = value;
-  input.setAttribute('readonly', '');
-  input.style.position = 'fixed';
-  input.style.opacity = '0';
-  document.body.appendChild(input);
-  input.select();
-  const copied = document.execCommand('copy');
-  input.remove();
-  if (!copied) throw new Error('copy failed');
-}
+// After a code is approved the device signs in within a poll or two and then
+// fetches its library, which registers it here; look again a few times.
+const DEVICE_RECHECK_DELAYS_MS = [8_000, 20_000, 45_000];
 
-export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: boolean }) {
+export function KoboPairing({ devices, enabled, koreaderEnabled, isAdmin }: {
+  devices: Device[];
+  enabled: boolean;
+  koreaderEnabled: boolean;
+  isAdmin: boolean;
+}) {
   const t = useT();
   const announce = useAnnouncer();
   const queryClient = useQueryClient();
@@ -40,12 +34,14 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
   const token = useKoboSyncToken();
   const createToken = useCreateKoboSyncToken();
   const deleteToken = useDeleteKoboSyncToken();
+  const fullSync = useForceKoboFullSync();
   const [copied, setCopied] = useState<'kobo' | 'koreader' | null>(null);
   const [copyError, setCopyError] = useState('');
+  const recheckTimers = useRef<number[]>([]);
   const seen = latestPairingDevice(devices);
-  const mutationError = createToken.error ?? deleteToken.error;
+  const mutationError = createToken.error ?? deleteToken.error ?? fullSync.error;
   const configured = !!token.data?.configured && !!token.data.sync_url;
-  const visibility = pairingVisibility(enabled, configured);
+  const visibility = pairingVisibility(enabled, configured, isAdmin);
   const serverUrl = token.data?.server_url
     ?? new URL(apiUrl('/'), window.location.origin).toString().replace(/\/$/, '');
 
@@ -59,6 +55,17 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => () => {
+    recheckTimers.current.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  const watchForApprovedDevice = () => {
+    recheckTimers.current.forEach((timer) => window.clearTimeout(timer));
+    recheckTimers.current = DEVICE_RECHECK_DELAYS_MS.map((delay) => window.setTimeout(() => {
+      void queryClient.refetchQueries({ queryKey: ['annotation-devices'], type: 'active' });
+    }, delay));
+  };
 
   const copy = async (kind: 'kobo' | 'koreader', value: string) => {
     setCopyError('');
@@ -80,6 +87,18 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
     });
   };
 
+  const forceFullSync = () => {
+    if (!window.confirm(
+      t('Send every book to your Kobo again on its next sync? Books already on it are sent again too.')
+      + ' '
+      + t('A large library then arrives about 100 books per sync, so it can take many syncs to finish. Forcing another full sync part-way through starts again from the beginning.'),
+    )) return;
+    fullSync.mutate(undefined, {
+      onSuccess: () => announce(t('Full sync requested. Sync your Kobo to receive your library again.')),
+      onError: () => announce(t('Could not request a full Kobo sync.'), { assertive: true }),
+    });
+  };
+
   const checkAgain = async () => {
     await queryClient.refetchQueries({ queryKey: ['annotation-devices'], type: 'active' });
     const refreshedDevices = queryClient
@@ -94,7 +113,9 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
 
   return (
     <section id="kobo-pairing" className={styles.pairing} aria-labelledby="kobo-pairing-title">
-      <h2 id="kobo-pairing-title">{t('Pair a Kobo or KOReader')}</h2>
+      <h2 id="kobo-pairing-title" className={styles.pairingTitle}>
+        <Cable size={18} aria-hidden="true" focusable={false} /> {t('Pair a Kobo or KOReader')}
+      </h2>
       <p className={styles.pairingIntro}>
         {t('Connect this account to an e-reader, then sync once to confirm it reached your library.')}
       </p>
@@ -113,6 +134,19 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
       <div className={styles.pairingColumns}>
         <div>
           <h3>{t('Stock Kobo')}</h3>
+          {token.data?.download_allowed === false && (
+            <p role="alert" className={styles.pairingAlert}>
+              {t("This account can't download books, so its Kobo will be refused when it syncs. An administrator can fix this by turning on Allow Downloads for the account.")}
+            </p>
+          )}
+          {!enabled && !token.isLoading && (!token.error || token.data) && (
+            <p role="status" className={styles.pairingStatus}>
+              {t('Kobo sync is not enabled on this server.')}{' '}
+              {visibility.disabledSettingsUrl ? (
+                <a href={visibility.disabledSettingsUrl}>{t('Enable Kobo sync in Basic settings')}</a>
+              ) : t('An administrator needs to enable Kobo sync.')}
+            </p>
+          )}
           {token.isLoading ? (
             <p role="status" className={styles.pairingStatus}>{t('Loading pairing details…')}</p>
           ) : token.error && !token.data ? (
@@ -126,9 +160,6 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
             </div>
           ) : visibility.showStockSetup && token.data?.sync_url ? (
             <>
-              {!enabled && (
-                <p role="status" className={styles.pairingStatus}>{t('Kobo sync is not enabled on this server.')}</p>
-              )}
               <div className={styles.pairingUrlBlock}>
                 <p className={styles.pairingLabel}>{t('Stock Kobo sync URL')}</p>
                 <div className={styles.pairingUrlRow}>
@@ -148,6 +179,17 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
                 <li>{t('Save the file, safely eject the Kobo, then restart it.')}</li>
                 <li>{t('Tap Sync on the Kobo. Your NextGen books should appear.')}</li>
               </ol>
+              <div className={styles.fullSyncRow}>
+                <button type="button" disabled={fullSync.isPending} onClick={forceFullSync}>
+                  <RotateCcw size={16} aria-hidden="true" focusable={false} />
+                  {t('Force full kobo sync')}
+                </button>
+                {fullSync.isSuccess && (
+                  <p role="status" className={styles.pairingStatus}>
+                    {t('Full sync requested. Sync your Kobo to receive your library again.')}
+                  </p>
+                )}
+              </div>
               <button type="button" className={styles.deleteTokenButton}
                 disabled={deleteToken.isPending} onClick={revoke}>
                 <Trash2 size={16} aria-hidden="true" focusable={false} />
@@ -164,31 +206,13 @@ export function KoboPairing({ devices, enabled }: { devices: Device[]; enabled: 
                 {createToken.isPending ? t('Generating…') : t('Generate sync URL')}
               </button>
             </div>
-          ) : (
-            <p role="status" className={styles.pairingStatus}>{t('Kobo sync is not enabled on this server.')}</p>
-          )}
+          ) : null}
         </div>
 
         {visibility.showKoreader && (
-          <div>
-            <h3>{t('KOReader')}</h3>
-            <ol>
-              <li><a href={apiUrl('/kosync')}>{t('Install or update the NextGen Sync plugin.')}</a></li>
-              <li>{t('In KOReader, open NextGen Progress Sync and choose Set NextGen Server.')}</li>
-              <li>{t('Paste this server address (the plugin adds /kosync itself):')}</li>
-            </ol>
-            <div className={styles.pairingUrlRow}>
-              <code>{serverUrl}</code>
-              <button type="button" onClick={() => void copy('koreader', serverUrl)}>
-                <Copy size={16} aria-hidden="true" focusable={false} />
-                {copied === 'koreader' ? t('Copied') : t('Copy server address')}
-              </button>
-            </div>
-            <ol start={4}>
-              <li>{t('Choose Login and sign in with this NextGen account or one of its app passwords.')}</li>
-              <li>{t('Run a sync from the plugin.')}</li>
-            </ol>
-          </div>
+          <KoreaderSetup enabled={koreaderEnabled} serverUrl={serverUrl}
+            copied={copied === 'koreader'} onCopy={(value) => void copy('koreader', value)}
+            onApproved={watchForApprovedDevice} />
         )}
       </div>
 

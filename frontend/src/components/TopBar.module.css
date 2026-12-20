@@ -13,15 +13,6 @@
   justify-content: space-between;
 }
 
-/* Device inventory pages can contain a bounded 200-row window. Keep the bar in
-   normal document flow there so its interactive search field cannot obscure a
-   row action when the page is scrolled; position:relative preserves the mobile
-   search overlay's containing block. */
-.barInFlow {
-  position: relative;
-  top: auto;
-}
-
 .left {
   display: flex;
   align-items: center;
@@ -257,7 +248,15 @@
 .menuItem:hover,
 .menuItem:focus-visible {
   background: var(--surface-3);
-  outline: none;
+}
+
+.menuItem:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .menuItemSameTab { min-block-size: 44px; }
 }
 
 .menuItemIcon {
@@ -310,7 +309,7 @@
 }
 
 .menuItemDanger {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .menuItemDanger:hover,
@@ -319,7 +318,7 @@
 }
 
 .menuItemDanger .menuItemIcon {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -329,6 +328,11 @@
 
 @media (max-width: 420px) {
   .triggerLabel { display: none; }
+}
+/* The narrowest phones: a bar wider than the screen makes the browser zoom the page out. */
+@media (max-width: 310px) {
+  .right { gap: var(--sp-1); }
+  .chevron { display: none; }
 }
 
 /* Persistent library search (center of the top bar). */
@@ -390,4 +394,38 @@
     background: var(--surface-2);
     box-shadow: var(--elev-2);
   }
+}
+
+/* Progress line under a menu item that runs a slow action (support pack download). */
+.menuStatus,
+.menuStatusError {
+  margin: 0;
+  padding: 0 var(--sp-2) var(--sp-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.menuStatusError {
+  color: var(--danger-text);
+}
+
+.packNotice {
+  position: fixed;
+  z-index: var(--z-overlay);
+  inset-block-start: calc(var(--topbar-h) + var(--sp-2));
+  inset-inline-end: var(--sp-2);
+  width: min(20rem, calc(100vw - 2 * var(--sp-2)));
+  padding: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: var(--elev-2);
+}
+
+.packNotice button {
+  min-height: 28px;
+  margin-inline-start: var(--sp-2);
+  color: var(--accent-text);
 }

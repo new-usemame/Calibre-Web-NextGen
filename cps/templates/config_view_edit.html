@@ -72,7 +72,39 @@
         <input type="text" class="form-control" name="config_columns_to_ignore" id="config_columns_to_ignore" value="{% if conf.config_columns_to_ignore != None %}{{ conf.config_columns_to_ignore }}{% endif %}" autocomplete="off">
         <p class="settings-explanation">{{_('Regex pattern to hide custom columns from being displayed in the UI.')}}</p>
       </div>
-      
+
+      <div class="form-group">
+        <label>{{_('Custom columns')}}</label>
+        <p class="settings-explanation">{{_('Magic Shelves')}} — {{_('Sort by')}}</p>
+        {% set selected_sort_columns = (conf.config_sortable_custom_columns or '').split(',') %}
+        {% for sortColumn in sortableColumns %}
+        <div class="checkbox">
+          <label>
+            <input type="checkbox" name="config_sortable_custom_columns" value="{{ sortColumn.id }}"
+                   {% if sortColumn.id|string in selected_sort_columns %}checked{% endif %}>
+            {{ sortColumn.name }} ({{ sortColumn.datatype }})
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if ccModes %}
+      <div class="form-group">
+        <label>{{_('Custom column hierarchy')}}</label>
+        <p class="settings-explanation">{{_('Automatic follows the hierarchy preference in Calibre. Older libraries without that preference infer the hierarchy from their values. Choose an explicit mode to override it for this website.')}}</p>
+        {% for mode in ccModes %}
+        <div class="form-group" style="margin-bottom: 8px;">
+          <label for="cc_hierarchy_mode_{{ mode.id }}" style="margin-bottom: 2px;">{{ mode.name }}</label>
+          <select name="cc_hierarchy_mode_{{ mode.id }}" id="cc_hierarchy_mode_{{ mode.id }}" class="form-control">
+            <option value="auto" {% if mode.mode == 'auto' %}selected{% endif %}>{{ _('Automatic') }}</option>
+            <option value="hierarchical" {% if mode.mode == 'hierarchical' %}selected{% endif %}>{{ _('Always a hierarchy') }}</option>
+            <option value="flat" {% if mode.mode == 'flat' %}selected{% endif %}>{{ _('Never a hierarchy') }}</option>
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
       <div class="form-group">
         <label for="config_read_column">{{_('Link Read/Unread Status to Calibre Column')}}</label>
         <select name="config_read_column" id="config_read_column" class="form-control">
@@ -83,6 +115,17 @@
         </select>
         <p class="settings-explanation">{{_('Sync read/unread status with a Calibre boolean custom column.')}}</p>
       </div>
+
+      <div class="form-group">
+        <label for="config_page_count_column">{{_('Save fetched page counts in')}}</label>
+        <select name="config_page_count_column" id="config_page_count_column" class="form-control">
+          <option value="0">{{ _('None') }}</option>
+          {% for column in pageCountColumns %}
+          <option value="{{ column.id }}" {% if column.id == conf.config_page_count_column %}selected{% endif %}>{{ column.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="settings-explanation">{{_('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}}</p>
+      </div>
       
       <div class="form-group">
         <label for="config_restricted_column">{{_('View Restrictions based on Calibre column')}}</label>
@@ -92,24 +135,62 @@
           <option value="{{ restrictColumn.id }}" {% if restrictColumn.id == conf.config_restricted_column %}selected{% endif %}>{{ restrictColumn.name }}</option>
           {% endfor %}
         </select>
-        <p class="settings-explanation">{{_('Restrict book visibility based on values in a Calibre text custom column.')}}</p>
+        <p class="settings-explanation">{{_('Restrict book visibility based on values in a Calibre text, enumeration, or Boolean custom column. Boolean columns distinguish Yes, No, and Undefined.')}}</p>
       </div>
       
       <div class="form-group">
         <label for="config_title_regex">{{_('Regular Expression for Title Sorting')}}</label>
         <input type="text" class="form-control" name="config_title_regex" id="config_title_regex" value="{% if conf.config_title_regex != None %}{{ conf.config_title_regex }}{% endif %}" autocomplete="off">
-        <p class="settings-explanation">{{_('Regex to strip prefixes from titles for proper sorting (e.g., "The", "A", "An").')}}</p>
+        <p class="settings-explanation">{{_('Regex to strip prefixes from titles for proper sorting (e.g., "The", "A", "An").')}} {{_('Leave empty to sort titles as written.')}}</p>
+      </div>
+      <input type="hidden" name="sort_settings_present" value="1">
+      <div class="form-group">
+        <input type="checkbox" name="config_author_sort_as_written" id="config_author_sort_as_written" {% if conf.config_author_sort_as_written %}checked{% endif %} style="accent-color: var(--color-secondary);">
+        <label for="config_author_sort_as_written">{{_('Sort authors by name as written')}}</label>
+        <p class="settings-explanation">{{_('Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author\'s other books too.')}}</p>
+      </div>
+      <div class="form-group">
+        <input type="checkbox" name="config_ignore_file_sort" id="config_ignore_file_sort" {% if conf.config_ignore_file_sort %}checked{% endif %} style="accent-color: var(--color-secondary);">
+        <label for="config_ignore_file_sort">{{_('Ignore sort names in imported files')}}</label>
+        <p class="settings-explanation">{{_('New books always use this library\'s sorting, even if the file has its own sort title or author.')}}</p>
       </div>
     </div>
 
     <!-- Site Customization Card (fork #463: moved here from Basic Configuration) -->
     <div class="settings-container">
       <h4 class="settings-section-header">{{_('Site Customization')}}</h4>
+      <input type="hidden" name="support_settings_present" value="1">
+      <div class="form-group">
+        <label>
+          <input type="checkbox" name="config_show_project_support" value="on"
+                 {% if conf.config_show_project_support is not defined or conf.config_show_project_support %}checked{% endif %}>
+          {{_('Show Calibre-Web NextGen support links to readers')}}
+        </label>
+        <p class="settings-explanation">{{_('When enabled, readers see the project support links. Administrators always see them.')}}</p>
+      </div>
+      <div class="form-group">
+        <label for="config_support_url">{{_('Your support URL')}}</label>
+        <input type="url" class="form-control" name="config_support_url" id="config_support_url"
+               maxlength="2048" value="{{ conf.config_support_url or '' }}" autocomplete="off">
+        <p class="settings-explanation">{{_('When project support links are hidden, readers can use this destination instead. Leave blank to hide those links without a replacement. Use an absolute HTTP or HTTPS URL without username or password.')}}</p>
+      </div>
+      <div class="form-group">
+        <label for="config_support_label">{{_('Your support link label')}}</label>
+        <input type="text" class="form-control" name="config_support_label" id="config_support_label"
+               maxlength="80" value="{{ conf.config_support_label or '' }}" autocomplete="off">
+        <p class="settings-explanation">{{_('Up to 80 characters. If left blank while a URL is set, the link says “Contact support”.')}}</p>
+      </div>
       {# Fork #225 (@froggybottomboys): admin-set server-wide announcement banner. #}
       <div class="form-group">
         <label for="config_server_announcement">{{_('Server announcement banner')}}</label>
         <textarea class="form-control" name="config_server_announcement" id="config_server_announcement" rows="2" maxlength="500" placeholder="{{_('Leave blank to hide the banner. Shown at the top of every page until each user dismisses it.')}}">{% if conf.config_server_announcement %}{{ conf.config_server_announcement }}{% endif %}</textarea>
         <small class="help-block">{{_('Up to 500 characters. HTML is escaped. Each user dismisses the banner independently; editing the text re-shows it for everyone.')}}</small>
+      </div>
+      {# #1785: admin-set links in everyone's sidebar, e.g. to Shelfmark. #}
+      <div class="form-group">
+        <label for="config_sidebar_links">{{_('Sidebar links')}}</label>
+        <textarea class="form-control" name="config_sidebar_links" id="config_sidebar_links" rows="3" spellcheck="false" placeholder="Shelfmark | https://shelfmark.example.com">{{ conf.config_sidebar_links or '' }}</textarea>
+        <small class="help-block">{{_('One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab.')}}</small>
       </div>
       {# Fork #323 (@olskar): admin-set custom CSS injected site-wide. #}
       <div class="form-group">
@@ -200,6 +281,26 @@
       </div>
 
       <div class="form-group">
+        <label for="config_default_ui_font_body">{{_('Default UI body font for new users')}}</label>
+        <select name="config_default_ui_font_body" id="config_default_ui_font_body" class="form-control" aria-describedby="default-ui-font-help">
+          <option value="" {% if not conf.config_default_ui_font_body %}selected{% endif %}>{{_('Default (System Sans-Serif)')}}</option>
+          <option value="system-sans" {% if conf.config_default_ui_font_body == "system-sans" %}selected{% endif %}>{{_('System Sans-Serif')}}</option>
+          <option value="serif" {% if conf.config_default_ui_font_body == "serif" %}selected{% endif %}>{{_('Bookish Serif')}}</option>
+          <option value="mono" {% if conf.config_default_ui_font_body == "mono" %}selected{% endif %}>{{_('Monospace')}}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="config_default_ui_font_display">{{_('Default UI display font for new users')}}</label>
+        <select name="config_default_ui_font_display" id="config_default_ui_font_display" class="form-control" aria-describedby="default-ui-font-help">
+          <option value="" {% if not conf.config_default_ui_font_display %}selected{% endif %}>{{_('Default (System Sans-Serif)')}}</option>
+          <option value="system-sans" {% if conf.config_default_ui_font_display == "system-sans" %}selected{% endif %}>{{_('System Sans-Serif')}}</option>
+          <option value="serif" {% if conf.config_default_ui_font_display == "serif" %}selected{% endif %}>{{_('Bookish Serif')}}</option>
+          <option value="mono" {% if conf.config_default_ui_font_display == "mono" %}selected{% endif %}>{{_('Monospace')}}</option>
+        </select>
+        <p id="default-ui-font-help" class="settings-explanation">{{_('Applies to accounts created from now on. Each user can change these fonts under Account settings.')}}</p>
+      </div>
+
+      <div class="form-group">
         <label for="config_opds_default_locale">{{_('OPDS Default Locale for Anonymous Clients')}}</label>
         <select name="config_opds_default_locale" id="config_opds_default_locale" class="form-control">
           <option value="" {% if not conf.config_opds_default_locale %}selected{% endif %}>{{_('(none — fall back to English)')}}</option>
@@ -211,11 +312,36 @@
       </div>
     </div>
     
+    <div class="settings-container">
+      <h4 class="settings-section-header">{{_('OPDS Downloads')}}</h4>
+      <div class="form-group">
+        <label for="config_opds_filename_template">{{_('OPDS download filename template')}}</label>
+        <input type="text" class="form-control" name="config_opds_filename_template" id="config_opds_filename_template"
+               value="{{ opds_filename_template if opds_filename_template is not none and opds_filename_template is defined else conf.config_opds_filename_template or '' }}" maxlength="1024" placeholder="{author_sort} - {title} ({id})"
+               aria-describedby="opds-filename-help{% if opds_filename_error %} opds-filename-error{% endif %}"{% if opds_filename_error %} aria-invalid="true"{% endif %}>
+        {% if opds_filename_error %}<p id="opds-filename-error" class="opds-filename-error" role="alert">{{ opds_filename_error }}</p>{% endif %}
+        <p id="opds-filename-help" class="settings-explanation">{{_('Leave blank to keep the current title and first-author filename. Do not include the file extension.')}}</p>
+        <p class="settings-explanation">{{_('Missing metadata becomes empty text. Title and series use their sort names. Slashes become underscores, not folders.')}}</p>
+        <details>
+          <summary>{{_('Filename template fields and examples')}}</summary>
+          <p><code>{author_sort}, {authors}, {id}, {isbn}, {languages}, {last_modified}, {pubdate}, {publisher}, {rating}, {series}, {series_index}, {tags}, {timestamp}, {title}, {{ '{#custom_field}' }}</code></p>
+          <p>{{_('First character:')}} <code>{author_sort[0]}</code>. {{_('Padded series number:')}} <code>{series_index:0&gt;3s}</code>.</p>
+          <p>{{_('Example:')}} <code>{series:|| - }{series_index:0&gt;3s|| - }{title}</code></p>
+          <p>{{_('In KOReader, enable Use server filenames for the OPDS catalog.')}}</p>
+        </details>
+      </div>
+      <div class="form-group">
+        <input type="checkbox" name="config_crosspoint_pictures" id="config_crosspoint_pictures" {% if conf.config_crosspoint_pictures %}checked{% endif %} aria-describedby="crosspoint-pictures-help" style="accent-color: var(--color-secondary);">
+        <label for="config_crosspoint_pictures">{{_('Shrink pictures for CrossPoint readers')}}</label>
+        <p id="crosspoint-pictures-help" class="settings-explanation">{{_('EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are.')}}</p>
+      </div>
+    </div>
+
     <!-- Default Visibilities for New Users Card -->
     <div class="settings-container">
       <h4 class="settings-section-header">{{_('Default Visibilities for New Users')}}</h4>
       <p class="settings-explanation">{{_('Choose which sidebar sections are visible by default for new users.')}}</p>
-      
+
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 20px; background: #202c34a3; padding: 2rem; border-radius: 4px;">
         {% for element in sidebar %}
           {% if element['config_show'] %}
@@ -230,7 +356,7 @@
           <label for="Show_detail_random">{{_('Show Random Books in Detail View')}}</label>
         </div>
       </div>
-      
+
       {% if not simple %}
       <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #5c6b74;">
         <a href="#" id="get_tags" data-id="0" class="btn btn-default" data-toggle="modal" data-target="#restrictModal">{{_('Add Allowed/Denied Tags')}}</a>
@@ -248,7 +374,7 @@
 </div>
 {% endblock %}
 {% block modal %}
-{{ restrict_modal() }}
+{{ restrict_modal(restriction_is_bool|default(false)) }}
 {% endblock %}
 {% block js %}
 <script src="{{ url_for('static', filename='js/libs/bootstrap-table/bootstrap-table.min.js') }}"></script>

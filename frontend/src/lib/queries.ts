@@ -1,30 +1,42 @@
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ReaderBookmark } from "./readerResume";
+import type { ReaderFontCatalog } from './readerFonts';
+import { keepPreviousData, queryOptions, useQuery, useInfiniteQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect } from 'react';
+import { refreshBookCoverViews } from './bookCoverCache';
 import {
-  apiGet, apiPost, apiPut, apiDelete, apiUpload, apiPostForm, ApiError,
-  navigateToLogout, noteSessionIdentity,
+  apiGet, apiPost, apiPut, apiDelete, apiUpload, apiPostForm, apiPostDownload, ApiError,
+  navigateToLogout, noteSessionIdentity, TASK_FINISHED,
   getMetadataProviders, setMetadataProviderActive,
 } from './api';
+import type { PickerBook } from './shelfPicker';
 import { removeBookFromCache, applyBookEditToCache } from './scrollCache';
 import { replaceCachedIdentity } from './identityCache';
+import { captureNamedPreferencesOwner, namedPreferencesMutationOptions } from './namedPreferencesMutation';
+import { advanceLibraryRevision, useLibraryRevision } from './libraryRevision';
+import { beginImportWatch, getImportWatch } from './uploadImportStore';
 import { settleByBatch, settleById, type BulkFailureDetail } from './bulkResults';
-import { createEntityListQueryOptions } from './entityListQueryOptions';
+import { addShelfBooks } from './shelfAdd';
+import { createEntityListQueryOptions, createPagedEntityListQueryOptions } from './entityListQueryOptions';
+import type { EntityListPage } from './entityListQueryOptions';
 import { dismissNoticeIdsInBatches } from './noticeDismissal';
-import type { MetadataProvider, MetaSearchResponse } from './api';
+import type { MetadataProvider, MetaSearchResponse, OtherEreader } from './api';
 import type {
-  Me, Book, BooksPage, BookDetail, EntityList, Shelf, ShelfDetail,
+  CcPickerValues,
+  Me, SidebarLink, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
-  BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, AuthConfig,
+  BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
   NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
   GlobalLibraryPage, LibraryModePayload, LibraryRemovalImpact, DeliveryDevice,
   DeviceDeliveryResult, MyLibraryIntroState,
-  KoboSyncToken,
+  KoboSyncToken, KoreaderPairRequest,
+  CcColumnsPage, CcTree, CcBooksPage, CcValueWriteResult,
 } from './api';
 
 /** Entity kinds the catalog can be filtered by. Singular here; the browse-list
  *  endpoints/routes use the plural (author -> authors). */
 export type EntityKind = 'author' | 'series' | 'tag' | 'publisher' | 'language' | 'rating' | 'format';
-export type ReadFilter = 'all' | 'read' | 'unread';
+export type ReadFilter = 'all' | 'read' | 'unread' | 'in_progress' | 'did_not_finish' | 'on_hold';
 /** Discovery "views" — server-side ?filter= categories beyond read/unread. */
 export type DiscoveryView = 'hot' | 'discover' | 'rated' | 'favorites' | 'archived';
 
@@ -40,6 +52,7 @@ export const ENTITY_PLURAL: Record<EntityKind, string> = {
 };
 
 export interface BooksQuery {
+  tagPath?: string;
   page: number;
   perPage?: number;
   search?: string;
@@ -99,31 +112,59 @@ export function useUpdateSidebar() {
  * the server with an older request winning the race. */
 export function useUpdateNamedPreferences() {
   const queryClient = useQueryClient();
+  const owner = captureNamedPreferencesOwner(queryClient);
+  const mutation = useMutation(namedPreferencesMutationOptions(queryClient, update =>
+    apiPost<{ preferences: Record<string, boolean | null> }>(
+      '/api/v1/account/preferences', { preferences: update.preferences, expected_user_id: update.ownerId })));
+  return {
+    ...mutation,
+    mutate: (preferences: Record<string, boolean>, options?: Parameters<typeof mutation.mutate>[1]) =>
+      mutation.mutate({ preferences, ...owner }, options),
+    mutateAsync: (preferences: Record<string, boolean>, options?: Parameters<typeof mutation.mutateAsync>[1]) =>
+      mutation.mutateAsync({ preferences, ...owner }, options),
+  };
+}
+
+export interface CatalogCustomFieldsUpdate {
+  expected_user_id: number;
+  known_custom_column_ids: number[];
+  custom_column_ids: number[];
+  custom_column_labels: Record<string, string>;
+}
+
+/** Persist the selected scalar Calibre fields and their display labels. */
+export function useUpdateCatalogCustomFields() {
+  const queryClient = useQueryClient();
   return useMutation({
-    scope: { id: 'named-user-preferences' },
-    mutationFn: (preferences: Record<string, boolean>) =>
-      apiPost<{ preferences: Record<string, boolean | null> }>(
-        '/api/v1/account/preferences', { preferences }),
-    onMutate: async (preferences) => {
-      await queryClient.cancelQueries({ queryKey: ['me'] });
-      const previous = queryClient.getQueryData<Me | null>(['me']);
-      queryClient.setQueryData<Me | null>(['me'], (current) => current ? {
+    // Each request writes the complete selection, so concurrent clicks must be
+    // serialized; otherwise an older snapshot may arrive last and erase a
+    // newer checkbox choice.
+    scope: { id: 'catalog-custom-fields' },
+    mutationFn: (update: CatalogCustomFieldsUpdate) => {
+      const currentId = queryClient.getQueryData<Me | null>(['me'])?.id;
+      if (currentId !== update.expected_user_id) {
+        throw new Error('Account changed before custom fields could be saved');
+      }
+      return apiPost<{
+        custom_field_ids: number[]; custom_field_labels: Record<string, string>;
+      }>('/api/v1/account/catalog-custom-fields', update);
+    },
+    onError: (error, update) => {
+      const ownerChanged = queryClient.getQueryData<Me | null>(['me'])?.id !== update.expected_user_id;
+      if (ownerChanged || (error instanceof ApiError && (error.status === 400 || error.status === 409))) {
+        void queryClient.invalidateQueries({ queryKey: ['me'] });
+        void queryClient.invalidateQueries({ queryKey: ['books'] });
+        void queryClient.invalidateQueries({ queryKey: ['adv-search'] });
+      }
+    },
+    onMutate: (update: CatalogCustomFieldsUpdate) => ({ userId: update.expected_user_id }),
+    onSuccess: (data, _update, savedFor) => {
+      queryClient.setQueryData<Me | null>(['me'], (current) => current && current.id === savedFor?.userId ? {
         ...current,
-        preferences: { ...(current.preferences ?? {}), ...preferences },
+        catalog: { ...current.catalog, default_filter: current.catalog?.default_filter ?? null,
+          custom_field_ids: data.custom_field_ids,
+          custom_field_labels: data.custom_field_labels },
       } : current);
-      return { previous };
-    },
-    onError: (_error, _preferences, context) => {
-      if (context) queryClient.setQueryData(['me'], context.previous);
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData<Me | null>(['me'], (current) => current ? {
-        ...current,
-        preferences: { ...(current.preferences ?? {}), ...data.preferences },
-      } : current);
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ['me'] });
     },
   });
 }
@@ -190,14 +231,66 @@ export function useMagicLinkPoll() {
 /** A short strip of random books for the library "Discover" section. `nonce`
  *  lets the caller reshuffle (bump it to refetch a fresh random set). Reuses the
  *  same server-side discover filter as the full /discover view. */
-export function useDiscover(count: number, nonce: number) {
-  return useQuery<BooksPage>({
-    queryKey: ['discover-strip', count, nonce],
-    queryFn: () => apiGet<BooksPage>(`/api/v1/books?filter=discover&per_page=${count}`),
+export interface DiscoverSourceSettings {
+  source: string;
+  available: boolean;
+  sources: { value: string; name: string; kind: 'library' | 'shelf' | 'smart' }[];
+}
+
+export function useDiscoverSource(enabled = true) {
+  const me = useMe().data;
+  return useQuery<DiscoverSourceSettings>({
+    queryKey: ['account', 'discover-source', me?.id],
+    queryFn: ({ signal }) => apiGet<DiscoverSourceSettings>('/api/v1/account/discover-source', { signal }),
+    enabled: enabled && !!me && !me.role.anonymous,
     staleTime: 0,
     refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
   });
+}
+
+export function useSaveDiscoverSource() {
+  const qc = useQueryClient();
+  const me = useMe().data;
+  return useMutation({
+    mutationKey: ['discover-source-save'],
+    mutationFn: (source: string) => apiPut<DiscoverSourceSettings>('/api/v1/account/discover-source', { source }),
+    onMutate: async () => {
+      await Promise.all([
+        qc.cancelQueries({ queryKey: ['discover-strip'] }),
+        qc.cancelQueries({ queryKey: ['books'] }),
+        qc.cancelQueries({ queryKey: ['account', 'discover-source', me?.id] }),
+      ]);
+    },
+    onSuccess: (settings) => {
+      qc.setQueryData(['account', 'discover-source', me?.id], settings);
+    },
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['discover-strip'] }),
+        qc.invalidateQueries({ queryKey: ['books'] }),
+      ]);
+    },
+  });
+}
+
+export function useDiscover(count: number, nonce: number) {
+  const me = useMe().data;
+  const source = useDiscoverSource();
+  const saving = useIsMutating({ mutationKey: ['discover-source-save'] }) > 0;
+  const query = useQuery<BooksPage>({
+    queryKey: ['discover-strip', me?.id, source.data?.source, source.data?.available, count, nonce],
+    queryFn: ({ signal }) => apiGet<BooksPage>(`/api/v1/books?filter=discover&per_page=${count}`, { signal }),
+    enabled: !!me && (me.role.anonymous || !!source.data) && !saving,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && previousQuery.queryKey[1] === me?.id && previousQuery.queryKey[2] === source.data?.source
+        && previousQuery.queryKey[3] === source.data?.available ? previous : undefined,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  return { ...query,
+    isLoading: query.isLoading || !me || (!me.role.anonymous && source.isPending),
+    error: query.error ?? source.error,
+  };
 }
 
 export function useAuthConfig() {
@@ -229,14 +322,19 @@ export function useLogout() {
 }
 
 export function useBooks(q: BooksQuery) {
+  const revision = useLibraryRevision();
+  const me = useMe().data;
+  const discoverSource = useDiscoverSource(q.view === 'discover');
+  const savingSource = useIsMutating({ mutationKey: ['discover-source-save'] }) > 0;
   const {
     page, perPage = 24, search = '', sort = 'new', readFilter = 'all',
-    entityKind, entityId, view, showHidden = false, enabled = true,
+    entityKind, entityId, tagPath, view, showHidden = false, enabled = true,
   } = q;
   const params = new URLSearchParams();
   params.set('page', String(page));
   params.set('per_page', String(perPage));
   params.set('sort', sort);
+  if (tagPath !== undefined) params.set('tag_path', tagPath);
   // The API's search path is separate from entity/read filtering, so `search`
   // is only sent in the unfiltered library view.
   //
@@ -258,15 +356,21 @@ export function useBooks(q: BooksQuery) {
   else if (readFilter !== 'all') params.set('filter', readFilter);
   if (showHidden && !entityKind && !view) params.set('show_hidden', '1');
   if (entityKind && entityId !== undefined && entityId !== '') {
-    params.set(entityKind, String(entityId));
+    params.set(entityKind === 'rating' && me && !me.role.anonymous ? 'personal_rating' : entityKind, String(entityId));
   }
-  return useQuery<BooksPage>({
+  const query = useQuery<BooksPage>({
     queryKey: ['books', page, perPage, search, sort, readFilter,
-      entityKind ?? '', entityId ?? '', view ?? '', showHidden],
-    queryFn: () => apiGet<BooksPage>(`/api/v1/books?${params.toString()}`),
-    placeholderData: (prev) => prev,
-    enabled,
+      entityKind ?? '', entityId ?? '', view ?? '', tagPath ?? '', showHidden, me?.id, me?.library_mode, revision,
+      view === 'discover' ? discoverSource.data?.source : '',
+      view === 'discover' ? discoverSource.data?.available : true],
+    queryFn: ({ signal }) => apiGet<BooksPage>(`/api/v1/books?${params.toString()}`, { signal }),
+    placeholderData: view === 'discover' ? undefined : (prev) => prev,
+    enabled: enabled && (view !== 'discover' || (!!me && (me.role.anonymous || !!discoverSource.data) && !savingSource)),
   });
+  return { ...query,
+    isLoading: query.isLoading || (view === 'discover' && (!me || (!me.role.anonymous && discoverSource.isPending))),
+    error: query.error ?? (view === 'discover' ? discoverSource.error : null),
+  };
 }
 
 export interface GlobalLibraryQuery {
@@ -291,6 +395,23 @@ export function useGlobalLibrary(q: GlobalLibraryQuery) {
   });
 }
 
+const LIBRARY_VIEW_QUERIES = new Set([
+  'books', 'adv-search', 'global-library', 'book', 'book-shelves',
+  'shelf', 'shelves', 'magicshelf', 'magicshelves', 'entities',
+  'discover-strip', 'account', 'me', 'about', 'tag-tree',
+]);
+
+export async function refreshLibraryViews(qc: QueryClient): Promise<void> {
+  const catalogQuery = (query: { queryKey: readonly unknown[] }) =>
+    query.queryKey[0] === 'books' || query.queryKey[0] === 'adv-search';
+  // Cancel before changing revision: an old request must not land beside the
+  // new membership. The next catalog render fetches page 1 under its new key.
+  await qc.cancelQueries({ predicate: catalogQuery });
+  advanceLibraryRevision();
+  await qc.invalidateQueries({ predicate: (query) =>
+    LIBRARY_VIEW_QUERIES.has(String(query.queryKey[0])) });
+}
+
 function setGlobalMembership(qc: QueryClient, bookId: number, owned: boolean) {
   qc.setQueriesData<GlobalLibraryPage>({ queryKey: ['global-library'] }, (page) => page ? {
     ...page,
@@ -303,6 +424,18 @@ function setBookMembership(qc: QueryClient, bookId: number, owned: boolean) {
     ...book,
     in_my_library: owned,
   } : book);
+}
+
+/** Refetch every view that lists or counts books through the per-user
+ *  visibility filter: the catalog, the global library, and each shelf and
+ *  smart-shelf listing and count — the sidebar badges included. Any mutation
+ *  that changes whether the current user can see a book (archive, hide,
+ *  delete, merge, My Library membership) calls this, so no badge keeps
+ *  counting a book its shelf no longer shows (#2235). */
+function invalidateBookVisibilityViews(qc: QueryClient) {
+  for (const key of ['books', 'global-library', 'shelves', 'shelf', 'magicshelf', 'magicshelves', 'tag-tree']) {
+    void qc.invalidateQueries({ queryKey: [key] });
+  }
 }
 
 export function useAddToMyLibrary() {
@@ -326,10 +459,9 @@ export function useAddToMyLibrary() {
         qc.setQueryData(['book', String(bookId)], context.previousDetail);
       }
     },
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: ['global-library'] });
-      void qc.invalidateQueries({ queryKey: ['books'] });
-    },
+    // A transport error may follow a committed write. Reconcile after the
+    // optimistic rollback too, including catalog scroll snapshots.
+    onSettled: () => refreshLibraryViews(qc),
   });
 }
 
@@ -365,12 +497,9 @@ export function useRemoveFromMyLibrary() {
         qc.setQueryData(['book', String(bookId)], context.previousDetail);
       }
     },
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: ['books'] });
-      void qc.invalidateQueries({ queryKey: ['global-library'] });
-      void qc.invalidateQueries({ queryKey: ['shelves'] });
-      void qc.invalidateQueries({ queryKey: ['shelf'] });
-    },
+    // Unknown outcomes still require a new catalog revision: the server
+    // may have removed the book before its response connection was lost.
+    onSettled: () => refreshLibraryViews(qc),
   });
 }
 
@@ -378,25 +507,19 @@ export function useClearMyCover(bookId: string | number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => apiDelete(`/api/v1/books/${bookId}/my-cover`),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['book', String(bookId)] });
-      void qc.invalidateQueries({ queryKey: ['books'] });
-      void qc.invalidateQueries({ queryKey: ['global-library'] });
-      void qc.invalidateQueries({ queryKey: ['cover-state', String(bookId)] });
-    },
+    onSuccess: () => refreshBookCoverViews(qc, bookId),
   });
 }
 
 export function useUpdateLibraryMode() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (mode: LibraryModePayload['library_mode']) =>
-      apiPost<LibraryModePayload>('/api/v1/account/library-mode', { mode }),
-    onSuccess: (payload) => {
+    mutationFn: (change: { mode: LibraryModePayload['library_mode'] } | { auto_add_new_books: boolean }) =>
+      apiPost<LibraryModePayload>('/api/v1/account/library-mode', change),
+    onSuccess: async (payload) => {
       qc.setQueryData<Me | null>(['me'], (me) => me ? { ...me, ...payload } : me);
       qc.setQueryData<Account>(['account'], (account) => account ? { ...account, ...payload } : account);
-      qc.removeQueries({ queryKey: ['books'] });
-      qc.removeQueries({ queryKey: ['global-library'] });
+      await refreshLibraryViews(qc);
       void qc.invalidateQueries({ queryKey: ['me'] });
     },
   });
@@ -413,13 +536,175 @@ export function useDismissMyLibraryIntro() {
   });
 }
 
+// ── Custom columns (browse by tag-like column) ───────────────────────────────
+
+/** Browsable custom columns (tag-like text/enumeration), with their hierarchy
+ *  status. Empty items = the library has no browsable columns (or the caller
+ *  hid every one on their profile page). */
+export function useColumns(enabled = true) {
+  return useQuery<CcColumnsPage>({
+    queryKey: ['cc-columns'],
+    queryFn: () => apiGet<CcColumnsPage>('/api/v1/columns'),
+    enabled,
+    staleTime: 60000,
+  });
+}
+
+/** The nodes of one custom column. For a hierarchical column that is the
+ *  nested tree; for a flat one a one-level list of whole values. The response's
+ *  `column.hierarchical` tells the caller which, so one renderer covers both. */
+export function useCcTree(colId: string | number, enabled = true) {
+  return useQuery<CcTree>({
+    queryKey: ['cc-tree', String(colId)],
+    queryFn: () => apiGet<CcTree>(`/api/v1/columns/${colId}/tree`),
+    enabled,
+    staleTime: 60000,
+  });
+}
+
+export function useCcPickerValues(colId: number) {
+  return useQuery<CcPickerValues>({
+    queryKey: ['cc-picker', colId],
+    queryFn: () => apiGet<CcPickerValues>(`/ajax/get_cc_tree/${colId}`),
+    staleTime: 0,
+  });
+}
+
+/** Editing a custom column's VALUES (rename/merge/delete/move/create).
+ *
+ *  Every mutation re-reads the tree: a value may change shape (a move can make
+ *  a flat column hierarchical), so the cached node list is the thing most
+ *  likely to be wrong afterwards. Books are invalidated too because a delete
+ *  removes the value from them.
+ *
+ *  `confirm_merges` is only ever sent as literal `true`. The value column is
+ *  UNIQUE, so landing on a taken spelling is a merge, and a merge cannot be
+ *  undone -- the same opt-in rule the tag editor follows. */
+function invalidateCcViews(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: ['cc-tree'] });
+  void qc.invalidateQueries({ queryKey: ['cc-books'] });
+  void qc.invalidateQueries({ queryKey: ['cc-columns'] });
+  void qc.invalidateQueries({ queryKey: ['entities'] });
+  void qc.invalidateQueries({ queryKey: ['books'] });
+}
+
+export interface RenameCcValueInput {
+  path: string;
+  newName: string;
+  confirmMerges?: boolean;
+}
+
+export function useRenameCcValue(colId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, newName, confirmMerges }: RenameCcValueInput) =>
+      apiPost<CcValueWriteResult>(
+        `/api/v1/columns/${colId}/values/rename`,
+        confirmMerges === true
+          ? { path, new_name: newName, confirm_merges: true }
+          : { path, new_name: newName },
+      ),
+    onSuccess: () => invalidateCcViews(qc),
+  });
+}
+
+export function useMergeCcValues(colId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ paths, into }: { paths: string[]; into: string }) =>
+      apiPost<CcValueWriteResult>(`/api/v1/columns/${colId}/values/merge`, { paths, into }),
+    onSuccess: () => invalidateCcViews(qc),
+  });
+}
+
+export function useDeleteCcValues(colId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (paths: string[]) =>
+      apiPost<CcValueWriteResult>(`/api/v1/columns/${colId}/values/delete`, { paths }),
+    onSuccess: () => invalidateCcViews(qc),
+  });
+}
+
+export function useMoveCcValue(colId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, newParent }: { path: string; newParent: string }) =>
+      apiPost<CcValueWriteResult>(`/api/v1/columns/${colId}/values/move`,
+        { path, new_parent: newParent }),
+    onSuccess: () => invalidateCcViews(qc),
+  });
+}
+
+/** Move one value one place up or down among its own siblings.
+ *
+ *  The only value operation that changes no stored value: no book is touched
+ *  and no value is rewritten, so there is no merge to confirm and nothing to
+ *  undo. A move cannot cross a level -- the server orders it against the node's
+ *  own sibling list -- and it answers 409 if the value is already at the end it
+ *  was asked to reach, which is what a stale tree looks like. */
+export function useReorderCcValue(colId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, direction }: { path: string; direction: 'up' | 'down' }) =>
+      apiPost<CcValueWriteResult>(`/api/v1/columns/${colId}/values/reorder`,
+        { path, direction }),
+    onSuccess: () => invalidateCcViews(qc),
+  });
+}
+
+export function useCreateCcValue(colId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    /* `after` places the new value immediately below that sibling -- the same
+     * level, not under it. Sent by the per-row create button; the bottom
+     * Create-new omits it and the value sorts alphabetically among its peers,
+     * which is the predictable default when the user has said nothing about
+     * where it should go. */
+    mutationFn: ({ path, after }: { path: string; after?: string }) =>
+      apiPost<CcValueWriteResult>(`/api/v1/columns/${colId}/values/create`,
+        after ? { path, after } : { path }),
+    onSuccess: () => invalidateCcViews(qc),
+  });
+}
+
+/** One page of books under a node of a custom column. An empty `path` lists
+ *  every book carrying any value in the column. */
+export function useCcBooks(
+  colId: string | number, path: string, page: number, enabled = true,
+) {
+  return useQuery<CcBooksPage>({
+    queryKey: ['cc-books', String(colId), path, page],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page) });
+      if (path) params.set('path', path);
+      return apiGet<CcBooksPage>(`/api/v1/columns/${colId}/books?${params.toString()}`);
+    },
+    enabled,
+    staleTime: 60000,
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** Fetch an entity-browse list (authors/series/tags/publishers/languages).
  *  `plural` is the endpoint segment (e.g. "authors"). */
 export function useEntityList(plural: string) {
-  return useQuery<EntityList>(createEntityListQueryOptions(
-    plural,
-    () => apiGet<EntityList>(`/api/v1/${plural}`),
-  ));
+  const me = useMe().data;
+  const endpoint = plural === 'ratings' && me && !me.role.anonymous ? 'personal-ratings' : plural;
+  const options = createEntityListQueryOptions(endpoint,
+    () => apiGet<EntityList>(`/api/v1/${endpoint}`));
+  return useQuery<EntityList>({ ...options, queryKey: [...options.queryKey, me?.id] });
+}
+
+/** Authors, series and publishers browse in pages; other useEntityList callers stay full-list. */
+export function usePagedEntityList(plural: string, q: string, minimum: number | null, enabled: boolean) {
+  const me = useMe().data;
+  return useInfiniteQuery({
+    ...createPagedEntityListQueryOptions(plural, q, minimum, me?.id,
+      (url, signal) => apiGet<EntityListPage>(url, { signal }), enabled),
+    // Keep the filter controls mounted while a new filter's first page loads.
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** The tag a rename collided with, carried on the 409 so the caller can offer
@@ -444,6 +729,7 @@ export function tagConflictOf(error: unknown): TagConflict | null {
 }
 
 function invalidateTagViews(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ['tag-tree'] });
   // 'entities' un-suffixed: a merge or delete REMOVES a row from the all-tags
   // browse list, so that list must refetch too — not just the tag's own page.
   void qc.invalidateQueries({ queryKey: ['entities'] });
@@ -478,14 +764,80 @@ export function useBook(id: string | number) {
   });
 }
 
+function invalidateBookCardViews(qc: QueryClient) {
+  // Read/favorite changes can remove a row from a filtered result and shift
+  // every subsequent page. Rebuild the accumulated catalog from page 1 instead
+  // of appending a refreshed single page onto stale membership. This also
+  // refreshes advanced-search/default-filter cards through the shared seam.
+  return refreshLibraryViews(qc);
+}
+
+export function useSetReadingStatus(id: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (status: ReadingStatus) =>
+      apiPost<{ status: ReadingStatus }>(`/api/v1/books/${id}/read-status`, { status }),
+    onSuccess: () => {
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ['book', String(id)] }),
+        invalidateBookCardViews(qc),
+      ]);
+    },
+  });
+}
+
 export function useToggleRead(id: string | number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (read: boolean) =>
       apiPost<{ read: boolean }>(`/api/v1/books/${id}/read`, { read }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['book', String(id)] });
-      void queryClient.invalidateQueries({ queryKey: ['books'] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['book', String(id)] }),
+        invalidateBookCardViews(queryClient),
+      ]);
+    },
+  });
+}
+
+/** Remove the local Reading marker while retaining every saved position. */
+export function useStopReading(id: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<{ ok: boolean; changed: boolean }>(`/api/v1/books/${id}/stop-reading`),
+    onSuccess: () => {
+      for (const queryKey of [['book', String(id)], ['reading-sources', String(id)], ['books'], ['magicshelves'], ['magicshelf']]) {
+        void qc.invalidateQueries({ queryKey });
+      }
+    },
+  });
+}
+
+/** Clear this user's saved reading position for a book on the web reader, Kobo
+ *  and KOReader together (#2831). The read status is left as it is. */
+export function useClearReadingPosition(id: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<{ ok: boolean; cleared: number }>(`/api/v1/books/${id}/clear-position`),
+    onSuccess: () => {
+      for (const queryKey of [['book', String(id)], ['reading-sources', String(id)], ['books'], ['magicshelves'], ['magicshelf']]) {
+        void qc.invalidateQueries({ queryKey });
+      }
+    },
+  });
+}
+
+/** Record a new-UI reader open, as the classic /read route does (#2750): the
+ *  server moves the book onto Currently Reading (a finished book stays
+ *  finished) and counts a session only on that transition. */
+export function useRecordReaderOpen(id: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<{ ok: boolean }>(`/api/v1/books/${id}/reader-open`),
+    onSuccess: () => {
+      for (const queryKey of [['book', String(id)], ['reading-sources', String(id)], ['books'], ['magicshelves'], ['magicshelf']]) {
+        void qc.invalidateQueries({ queryKey });
+      }
     },
   });
 }
@@ -496,7 +848,12 @@ export function useToggleFavorite(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost<{ favorited: boolean }>(`/api/v1/books/${id}/favorite`),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['book', String(id)] }),
+    onSuccess: () => {
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ['book', String(id)] }),
+        invalidateBookCardViews(qc),
+      ]);
+    },
   });
 }
 
@@ -507,7 +864,7 @@ export function useToggleArchived(id: string | number) {
     mutationFn: () => apiPost<{ archived: boolean }>(`/api/v1/books/${id}/archived`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['book', String(id)] });
-      void qc.invalidateQueries({ queryKey: ['books'] });
+      invalidateBookVisibilityViews(qc);
     },
   });
 }
@@ -520,7 +877,7 @@ export function useToggleHidden(id: string | number) {
       apiPost<{ hidden: boolean }>(`/api/v1/books/${id}/hidden`, { hidden }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['book', String(id)] });
-      void qc.invalidateQueries({ queryKey: ['books'] });
+      invalidateBookVisibilityViews(qc);
     },
   });
 }
@@ -530,6 +887,17 @@ export function useSendToEreader(id: string | number) {
   return useMutation({
     mutationFn: (v: { format: string; convert?: boolean; emails?: string }) =>
       apiPost<{ ok: boolean; message: string }>(`/api/v1/books/${id}/send`, v),
+  });
+}
+
+/** Other users' eReaders the send panel can offer. The server only lists them
+ *  for an admin; everyone else gets an empty list (#2296). */
+export function useOtherEreaders(enabled: boolean) {
+  return useQuery<{ others: OtherEreader[] }>({
+    queryKey: ['send-recipients'],
+    queryFn: () => apiGet<{ others: OtherEreader[] }>('/api/v1/send-recipients'),
+    enabled,
+    staleTime: 60000,
   });
 }
 
@@ -555,6 +923,34 @@ export function useQueueDeviceDelivery(id: string | number) {
   });
 }
 
+/** Queue a selection for one of this user's readers. Books that are already on
+ *  it, or already waiting for it, count as done and are tallied apart. */
+export function useSendBooksToDevice() {
+  return useMutation({
+    mutationFn: async ({ ids, device }: { ids: number[]; device: string }) => {
+      let alreadyThere = 0;
+      // 200 is cps.api.actions.BATCH_MEMBERSHIP_LIMIT.
+      const result = await settleByBatch(ids, 200, async (bookIds) => {
+        const { results } = await apiPost<{ results: Array<{
+          book_id: number; status: 'succeeded' | 'failed'; state?: string;
+          error?: { code: string; message: string };
+        }> }>('/api/v1/device-deliveries/batch', { device, book_ids: bookIds });
+        const done = results.filter((item) => item.status === 'succeeded');
+        const failed = results.filter((item) => item.status === 'failed');
+        alreadyThere += done.filter((item) => item.state === 'already_on_device').length;
+        return {
+          succeededIds: done.map((item) => item.book_id),
+          failedIds: failed.map((item) => item.book_id),
+          failureDetails: failed.map((item) => ({
+            id: item.book_id, code: item.error?.code, message: item.error?.message ?? '',
+          })),
+        };
+      });
+      return { ...result, alreadyThere };
+    },
+  });
+}
+
 // ── Shelves ──────────────────────────────────────────────────────────────────
 
 export function useShelves(options?: { enabled?: boolean }) {
@@ -566,16 +962,64 @@ export function useShelves(options?: { enabled?: boolean }) {
   });
 }
 
-export function useShelf(id: string | number | undefined, page = 1) {
+// A new revision starts a fresh result set after bulk changes. Do not reuse
+// pre-mutation pages in the local accumulator; pages already skip placeholders.
+export function useShelf(
+  id: string | number | undefined,
+  page = 1,
+  sort = 'stored',
+  revision = 0,
+  perPage = 24,
+  /** Lets a caller hold the first request until it knows its page size (#980). */
+  ready = true,
+) {
   return useQuery<ShelfDetail>({
-    queryKey: ['shelf', String(id), page],
-    queryFn: () => apiGet<ShelfDetail>(`/api/v1/shelves/${id}?page=${page}&per_page=24`),
-    enabled: id !== undefined && id !== '',
-    // Keep the previous page's rows only while paging within the SAME shelf —
-    // never carry one shelf's rows across an id change, where they'd render
-    // under the next shelf's key and mix both shelves' books (#612).
+    // perPage stays LAST: placeholderData reads positions 1 and 2, and the
+    // invalidations elsewhere match on the ['shelf', id] prefix.
+    queryKey: ['shelf', String(id), sort, page, revision, perPage],
+    queryFn: () => {
+      const params = new URLSearchParams({
+        page: String(page),
+        per_page: String(perPage),
+        sort,
+      });
+      return apiGet<ShelfDetail>(`/api/v1/shelves/${id}?${params.toString()}`);
+    },
+    enabled: id !== undefined && id !== '' && ready,
+    // Keep the previous page's rows only while paging within the SAME shelf and
+    // sort. Never carry rows across either identity change (#612/#2059).
     placeholderData: (prev, prevQuery) =>
-      prevQuery && String(prevQuery.queryKey[1]) === String(id) ? prev : undefined,
+      prevQuery
+      && String(prevQuery.queryKey[1]) === String(id)
+      && prevQuery.queryKey[2] === sort
+        ? prev
+        : undefined,
+  });
+}
+
+interface ShelfAvailableBooksPage {
+  items: PickerBook[];
+  page: number;
+  total: number;
+  has_more: boolean;
+}
+
+/** Paged, searchable library list for the shelf "Add books" picker. */
+export function useShelfAvailableBooks(shelfId: string | number, query: string, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: ['shelf-available-books', String(shelfId), query],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }): Promise<ShelfAvailableBooksPage> => {
+      const params = new URLSearchParams({ page: String(pageParam) });
+      if (query) params.set('query', query);
+      return apiGet<ShelfAvailableBooksPage>(
+        `/api/v1/shelves/${shelfId}/available-books?${params.toString()}`, { signal });
+    },
+    getNextPageParam: (last) => (last.has_more ? last.page + 1 : undefined),
+    enabled,
+    // Always re-check shelf membership when the picker is reopened.
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 
@@ -591,7 +1035,7 @@ export function useBookShelves(bookId: string | number, options?: { enabled?: bo
 export function useCreateShelf() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { name: string; is_public?: boolean }) =>
+    mutationFn: (vars: { name: string; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
       apiPost<Shelf>('/api/v1/shelves', vars),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['shelves'] }),
   });
@@ -600,7 +1044,7 @@ export function useCreateShelf() {
 export function useUpdateShelf(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { name?: string; is_public?: boolean; kobo_sync?: boolean }) =>
+    mutationFn: (vars: { name?: string; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
       apiPost<Shelf>(`/api/v1/shelves/${id}`, vars),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['shelves'] });
@@ -641,9 +1085,10 @@ export function useAddSeriesToShelf() {
 
 // ── Admin (user management) ──────────────────────────────────────────────────
 
-export function useAdminUsers() {
+export function useAdminUsers(enabled = true) {
   return useQuery<{ items: AdminUser[] }>({
     queryKey: ['admin-users'],
+    enabled,
     queryFn: () => apiGet<{ items: AdminUser[] }>('/api/v1/admin/users'),
   });
 }
@@ -682,7 +1127,21 @@ export interface AdminConfig {
   config_theme: string;
   config_default_language: string;
   config_default_locale: string;
+  config_default_ui_font_body: string;
+  config_default_ui_font_display: string;
+  config_author_sort_as_written: boolean;
+  config_ignore_file_sort: boolean;
   config_server_announcement: string;
+  config_opds_filename_template: string;
+  config_crosspoint_pictures: boolean;
+  config_kindle_usb_enabled: boolean;
+  config_upload_user_tag: boolean;
+  config_upload_tags: string;
+  /** Absent on older servers. */
+  sidebar_links?: SidebarLink[];
+  /** Custom column that fetched page counts are saved in; 0 is none. */
+  config_page_count_column: number;
+  page_count_columns: { id: number; name: string }[];
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
 }
@@ -712,8 +1171,22 @@ export interface MailConfig {
   mail_login: string;
   mail_from: string;
   mail_size_mb: number;
+  mail_filename_template: string;
   mail_server_type: number;
   has_password: boolean;
+  /** Whether the saved settings are enough for the app to send mail (#2771). */
+  mail_configured: boolean;
+  /** Whether Gmail OAuth (classic page only) has been authorised. */
+  gmail_authorised: boolean;
+}
+
+export interface MailTestResult { ok: boolean; email: string; message: string }
+
+/** Queue a test email to the signed-in admin's own address (#2771). */
+export function useSendTestMail() {
+  return useMutation({
+    mutationFn: () => apiPost<MailTestResult>('/api/v1/admin/mailsettings/test', {}),
+  });
 }
 
 export function useMailConfig() {
@@ -754,6 +1227,7 @@ export interface SecurityOauthGeneric {
   // Group-based access control (#494/#495).
   group_claim: string; require_group: boolean; allowed_groups: string;
   default_roles: Record<string, boolean>;
+  default_roles_managed: boolean;
 }
 export interface SecurityConfig {
   login_type: number;
@@ -805,7 +1279,7 @@ export function useUpdateSecurityConfig() {
 export function useUpdateAdminUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: number; roles?: Record<string, boolean>; email?: string; library_mode?: LibraryModePayload['library_mode'] }) => {
+    mutationFn: (v: { id: number; roles?: Record<string, boolean>; email?: string; library_mode?: LibraryModePayload['library_mode']; start_empty?: boolean; auto_add_new_books?: boolean }) => {
       const { id, ...body } = v;
       return apiPost<AdminUser>(`/api/v1/admin/users/${id}`, body);
     },
@@ -838,22 +1312,26 @@ export function useMyLibraryIntro() {
   });
 }
 
-function useIntroMutation<TExtra extends object>(path: string) {
+function useIntroMutation<TExtra extends object>(path: string, changesLibrary = true) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost<MyLibraryIntroState & TExtra>(path, {}),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       // Store only the state shape; the action summaries (results, counts)
       // travel to the caller through the mutation's own onSuccess data.
       qc.setQueryData<MyLibraryIntroState>(['admin-my-library-intro'], {
         status: data.status,
         dismissed: data.dismissed,
         snapshot_accounts: data.snapshot_accounts,
+        pending_accounts: data.pending_accounts,
+        failed_accounts: data.failed_accounts,
       });
       // Enable/undo change every account's roles + mode; the user cards and
       // the caller's own mode (sidebar My Library/Global Library split) move.
-      void qc.invalidateQueries({ queryKey: ['admin-users'] });
-      void qc.invalidateQueries({ queryKey: ['me'] });
+      if (changesLibrary) {
+        void qc.invalidateQueries({ queryKey: ['admin-users'] });
+        await refreshLibraryViews(qc);
+      }
     },
   });
 }
@@ -879,18 +1357,42 @@ export function useUndoMyLibraryIntro() {
 
 export function useDismissMyLibraryAdminIntro() {
   return useIntroMutation<Record<string, never>>(
-    '/api/v1/admin/my-library/intro/dismiss',
+    '/api/v1/admin/my-library/intro/dismiss', false,
   );
 }
 
-export function useAdminAddBookToLibrary() {
+export interface ManagedLibraryQuery {
+  scope: 'chosen' | 'available';
+  search: string;
+  sort: string;
+}
+
+const managedLibraryUrl = (userId: number, q: ManagedLibraryQuery, extra: Record<string, string>) =>
+  `/api/v1/admin/users/${userId}/my-library?${new URLSearchParams({ ...q, ...extra }).toString()}`;
+
+/** Another account's My Library, for an administrator (#2352). */
+export function useManagedLibrary(userId: number, q: ManagedLibraryQuery) {
+  return useInfiniteQuery({
+    queryKey: ['managed-library', userId, q.scope, q.search, q.sort],
+    queryFn: ({ pageParam }) =>
+      apiGet<BooksPage & { user: { id: number; name: string } }>(
+        managedLibraryUrl(userId, q, { page: String(pageParam), per_page: '48' })),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.page * last.per_page < last.total ? last.page + 1 : undefined,
+    retry: false,
+  });
+}
+
+export async function managedLibraryIds(userId: number, q: ManagedLibraryQuery) {
+  return (await apiGet<{ ids: number[] }>(managedLibraryUrl(userId, q, { select_all: '1' }))).ids;
+}
+
+export function useChangeManagedLibrary() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, bookId }: { userId: number; bookId: number }) =>
-      apiPut<{ in_my_library: true; user_id: number; book_id: number; book_title: string; membership_count: number }>(
-        `/api/v1/admin/users/${userId}/my-library/${bookId}`,
-      ),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-users'] }),
+    mutationFn: (v: { userId: number; operation: 'add' | 'remove'; ids: number[] }) =>
+      changeLibrary(`/api/v1/admin/users/${v.userId}/my-library/batch`, v.operation, v.ids),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['managed-library'] }),
   });
 }
 
@@ -904,16 +1406,43 @@ export function useDeleteAdminUser() {
 
 // ── Bulk operations ──────────────────────────────────────────────────────────
 
+const MY_LIBRARY_BATCH = '/api/v1/books/my-library/batch';
+
+/** Add books to, or remove them from, a personal library in bounded batches.
+ *  Keep the size synchronized with cps.api.actions.BATCH_MEMBERSHIP_LIMIT; the
+ *  server still validates it and answers batch_too_large, which settleByBatch
+ *  preserves for the UI. */
+function changeLibrary(url: string, operation: 'add' | 'remove', ids: number[]) {
+  return settleByBatch(ids, 200, async (bookIds) => {
+    const result = await apiPost<{
+      succeeded_ids: number[];
+      failed_ids: number[];
+      results: Array<{
+        book_id: number;
+        status: 'succeeded' | 'failed';
+        error?: { code?: unknown; message?: unknown };
+      }>;
+    }>(url, { operation, book_ids: bookIds });
+    const failureDetails: BulkFailureDetail[] = result.results.flatMap((item) => {
+      if (item.status !== 'failed' || typeof item.error?.message !== 'string') return [];
+      return [{
+        id: item.book_id,
+        ...(typeof item.error.code === 'string' ? { code: item.error.code } : {}),
+        message: item.error.message,
+      }];
+    });
+    return { succeededIds: result.succeeded_ids, failedIds: result.failed_ids, failureDetails };
+  });
+}
+
 /** Bulk actions over a set of book ids, each implemented as a fan-out over the
  *  existing per-book endpoints (settle-all so one failure doesn't abort the
  *  batch). Suitable for the moderate selections the catalog allows. */
 export function useBulkActions() {
   const qc = useQueryClient();
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ['books'] });
-    void qc.invalidateQueries({ queryKey: ['global-library'] });
-    void qc.invalidateQueries({ queryKey: ['shelves'] });
-    void qc.invalidateQueries({ queryKey: ['shelf'] });
+    invalidateBookVisibilityViews(qc);
+    void qc.invalidateQueries({ queryKey: ['adv-search'] });
   };
   const markRead = useMutation({
     mutationFn: (v: { ids: number[]; read: boolean }) =>
@@ -922,11 +1451,7 @@ export function useBulkActions() {
   });
   const addToShelf = useMutation({
     mutationFn: (v: { ids: number[]; shelfId: number }) =>
-      // tolerate 409 (already on shelf) per book
-      settleById(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}`).catch((err) => {
-        if (err instanceof ApiError && err.status === 409) return null;
-        throw err;
-      })),
+      addShelfBooks(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}`)),
     onSuccess: refresh,
   });
   const deleteBooks = useMutation({
@@ -948,47 +1473,32 @@ export function useBulkActions() {
       refresh();
     },
   });
+  // Both ways share one bounded request. A lost response can hide a committed
+  // change, so refresh even when every outcome is unknown; the result still
+  // preserves the failed selection ids.
   const removeFromMyLibrary = useMutation({
-    // Keep this synchronized with cps.api.actions.BATCH_MEMBERSHIP_LIMIT. The
-    // server still validates the request and returns a structured
-    // batch_too_large error, which settleByBatch preserves for the UI.
-    mutationFn: (ids: number[]) => settleByBatch(ids, 200, async (bookIds) => {
-      const result = await apiPost<{
-        succeeded_ids: number[];
-        failed_ids: number[];
-        results: Array<{
-          book_id: number;
-          status: 'succeeded' | 'failed';
-          error?: { code?: unknown; message?: unknown };
-        }>;
-      }>(
-        '/api/v1/books/my-library/batch',
-        { operation: 'remove', book_ids: bookIds },
-      );
-      const failureDetails: BulkFailureDetail[] = result.results.flatMap((item) => {
-        if (item.status !== 'failed' || typeof item.error?.message !== 'string') return [];
-        return [{
-          id: item.book_id,
-          ...(typeof item.error.code === 'string' ? { code: item.error.code } : {}),
-          message: item.error.message,
-        }];
-      });
-      return {
-        succeededIds: result.succeeded_ids,
-        failedIds: result.failed_ids,
-        failureDetails,
-      };
-    }),
-    onSuccess: refresh,
+    mutationFn: (ids: number[]) => changeLibrary(MY_LIBRARY_BATCH, 'remove', ids),
+    onSuccess: () => refreshLibraryViews(qc),
+  });
+  const addToMyLibrary = useMutation({
+    mutationFn: (ids: number[]) => changeLibrary(MY_LIBRARY_BATCH, 'add', ids),
+    onSuccess: () => refreshLibraryViews(qc),
   });
   // Bulk metadata: apply the same partial field set and explicit relationship
   // mode to every selected book via the per-book metadata endpoint.
   const setMetadata = useMutation({
     mutationFn: (v: { ids: number[]; fields: MetadataUpdate }) =>
-      settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/metadata`, v.fields)),
+      settleById(v.ids, async (id) => {
+        // The endpoint answers 200 even when a field was rejected, naming it in
+        // `errors`; a bulk edit must count that book as failed, not applied.
+        const result = await apiPost<BookMetadata>(`/api/v1/books/${id}/metadata`, v.fields);
+        const fieldErrors = Object.values(result?.errors ?? {});
+        if (fieldErrors.length) throw new Error(fieldErrors.join('; '));
+        return result;
+      }),
     onSuccess: refresh,
   });
-  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, setMetadata };
+  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
 }
 
 /** Merge books: the first id is the target (kept); the rest are merged into it
@@ -997,34 +1507,57 @@ export function useMergeBooks() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (ids: number[]) => apiPost('/ajax/mergebooks', { Merge_books: ids }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['books'] }),
+    onSuccess: () => {
+      invalidateBookVisibilityViews(qc);
+      // The merged-away copies are deleted, so their duplicate group shrinks or
+      // goes; the list reads live book rows and is right on the next fetch.
+      void qc.invalidateQueries({ queryKey: ['duplicates'] });
+    },
   });
 }
 
 // ── Upload ───────────────────────────────────────────────────────────────────
 
+/** The library's current book total, or null if it cannot be read. One row is
+ *  requested; only the total is wanted. */
+async function readLibraryTotal(): Promise<number | null> {
+  try {
+    const page = await apiGet<BooksPage>('/api/v1/books?page=1&per_page=1&sort=new');
+    return typeof page.total === 'number' ? page.total : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useUploadBooks() {
-  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (files: File[]) => {
+    // The total before the files are queued is what later arrivals are counted
+    // against (#1044).
+    onMutate: async () => ({ watch: getImportWatch(), baseline: await readLibraryTotal() }),
+    mutationFn: (input: File[] | { files: File[]; kindleOwnerId: number }) => {
       const fd = new FormData();
-      for (const f of files) fd.append('file', f);
+      if (!Array.isArray(input)) fd.set('kindle_owner_id', String(input.kindleOwnerId));
+      for (const file of Array.isArray(input) ? input : input.files) fd.append('file', file);
       return apiUpload<UploadResult>('/api/v1/upload', fd);
     },
-    onSuccess: () => {
-      // The library will populate as ingest processes; nudge the catalog.
-      void qc.invalidateQueries({ queryKey: ['books'] });
+    onSuccess: (result, _files, context) => {
+      // Ingest runs after this request returns, so refetching the catalog now
+      // would still show the old list. Follow the books in instead; the
+      // library views refresh as they arrive (UploadImportWatcher).
+      beginImportWatch(result.queued.length, context?.baseline ?? null, context?.watch);
     },
   });
 }
 
 // ── Edit metadata ────────────────────────────────────────────────────────────
 
+const bookMetadataQuery = (id: string | number) => queryOptions({
+  queryKey: ['metadata', String(id)],
+  queryFn: () => apiGet<BookMetadata>(`/api/v1/books/${id}/metadata`),
+});
+
 export function useBookMetadata(id: string | number) {
-  return useQuery<BookMetadata>({
-    queryKey: ['metadata', String(id)],
-    queryFn: () => apiGet<BookMetadata>(`/api/v1/books/${id}/metadata`),
-  });
+  return useQuery(bookMetadataQuery(id));
 }
 
 /** The list-item fields a metadata edit can change, in the shape the catalog
@@ -1074,6 +1607,7 @@ export function useUpdateMetadata(id: string | number) {
       // page, whose membership an edit can equally change.
       qc.removeQueries({ queryKey: ['books'] });
       qc.removeQueries({ queryKey: ['adv-search'] });
+      void qc.invalidateQueries({ queryKey: ['tag-tree'] });
     },
   });
 }
@@ -1101,11 +1635,8 @@ export function useDeleteBook(id: string | number) {
       // there), and shelf views/counts. Otherwise the book lingers as a ghost
       // card that 404s on click (#578).
       qc.removeQueries({ queryKey: ['book', String(id)] });
-      void qc.invalidateQueries({ queryKey: ['books'] });
       void qc.invalidateQueries({ queryKey: ['discover-strip'] });
-      void qc.invalidateQueries({ queryKey: ['shelves'] });
-      void qc.invalidateQueries({ queryKey: ['shelf'] });
-      void qc.invalidateQueries({ queryKey: ['magicshelf'] });
+      invalidateBookVisibilityViews(qc);
     },
   });
 }
@@ -1154,24 +1685,83 @@ export function useAddFormat(id: string | number) {
   });
 }
 
-/** Queue a format conversion (from -> to). */
+/** Queue a format conversion (from -> to). `task_id` names the queued task
+ *  in /api/v1/tasks (#1110). */
 export function useConvertFormat(id: string | number) {
   return useMutation({
     mutationFn: (v: { from: string; to: string }) =>
-      apiPost<{ ok: boolean; message: string }>(`/api/v1/books/${id}/convert`, v),
+      apiPost<{ ok: boolean; message: string; task_id?: string | null }>(`/api/v1/books/${id}/convert`, v),
   });
 }
+
+/** Follow one queued conversion until it ends (#1110: a finished conversion
+ *  used to look stalled until the reader refreshed the page). Returns the
+ *  task's row while it is listed; when it finishes, the book is refetched so
+ *  the new format appears in the file list. */
+export function useConversionTask(bookId: string | number, taskId: string | null, queuedAt = 0) {
+  const qc = useQueryClient();
+  const query = useQuery<{ items: TaskItem[] }>({
+    queryKey: ['tasks'],
+    queryFn: () => apiGet<{ items: TaskItem[] }>('/api/v1/tasks'),
+    enabled: !!taskId,
+    refetchInterval: 3000,
+  });
+  const task = taskId ? query.data?.items.find((it) => String(it.task_id) === taskId) : undefined;
+  // A list fetched after the task was queued that no longer holds it means the
+  // worker already pruned it; stop following it rather than polling forever.
+  const gone = !!taskId && !task && query.isSuccess && query.dataUpdatedAt > queuedAt;
+  const finished = task?.stat === TASK_FINISHED || gone;
+  useEffect(() => {
+    if (finished) void qc.invalidateQueries({ queryKey: ['book', String(bookId)] });
+  }, [finished, bookId, qc]);
+  return { task, gone };
+}
+
+/** What the edit form knows besides the title: "A & B" authors, and every ISBN
+ *  comma-separated. The server asks each source by ISBN, then title and author. */
+export interface KnownBook { authors: string; isbn: string }
 
 /** Search online metadata providers (reuses the legacy /metadata/search).
  *  `providers` restricts the run to specific provider ids — used by the
  *  editions drill-down, whose query is one provider's own identifier syntax
  *  and means nothing to the rest (#303). Omit it for a normal search. */
 export function useMetadataSearch() {
-  return useMutation({
-    mutationFn: ({ query, providers }: { query: string; providers?: string[] }) =>
-      apiPostForm<MetaSearchResponse>('/metadata/search',
-        providers?.length ? { query, providers: providers.join(',') } : { query }),
+  return useMutation({ mutationFn: searchMetadata });
+}
+
+function searchMetadata({ query, providers, known }:
+  { query: string; providers?: string[]; known?: KnownBook }) {
+  return apiPostForm<MetaSearchResponse>('/metadata/search', {
+    query,
+    ...(providers?.length ? { providers: providers.join(',') } : {}),
+    ...known,
   });
+}
+
+const bookSearchQueryKey = ['metadata-book-search'] as const;
+
+export function knownBook(authors: string, identifiers: { type: string; val: string }[]): KnownBook {
+  return { authors, isbn: identifiers
+    .filter((i) => /^isbn(_?1[03])?$/i.test(i.type.trim())).map((i) => i.val).join(',') };
+}
+
+/** The search for a book by what the library knows of it. A metadata review asks
+ *  for the next book's while the current one is on screen, then finds it here. */
+export function useBookSearch() {
+  const qc = useQueryClient();
+  return useCallback(async (id: string | number) => {
+    const book = await qc.ensureQueryData(bookMetadataQuery(id));
+    if (!book.title.trim()) return { results: [], providers: [] } as MetaSearchResponse;
+    return qc.fetchQuery({
+      queryKey: [...bookSearchQueryKey, String(id)],
+      queryFn: () => searchMetadata({
+        query: book.title.trim(), known: knownBook(book.authors, book.identifiers || []),
+      }),
+      staleTime: 30 * 60_000,
+      gcTime: 30 * 60_000,
+      retry: false,
+    });
+  }, [qc]);
 }
 
 const metadataProviderQueryKey = ['metadata-providers'] as const;
@@ -1201,7 +1791,11 @@ export function useSetMetadataProviderActive() {
     onError: (_error, _vars, context) => {
       if (context?.previous) qc.setQueryData(metadataProviderQueryKey, context.previous);
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: metadataProviderQueryKey }),
+    onSettled: () => {
+      // A search already made for a book was made with the old choice of sources.
+      qc.removeQueries({ queryKey: bookSearchQueryKey });
+      void qc.invalidateQueries({ queryKey: metadataProviderQueryKey });
+    },
   });
 }
 
@@ -1217,10 +1811,7 @@ export function useSetCover(id: string | number) {
       }
       return apiPost<{ ok: boolean; cover_url: string }>(`/api/v1/books/${id}/cover`, { url: v.url });
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['book', String(id)] });
-      void qc.invalidateQueries({ queryKey: ['books'] });
-    },
+    onSuccess: () => refreshBookCoverViews(qc, id),
   });
 }
 
@@ -1228,7 +1819,8 @@ export function useSetCover(id: string | number) {
 
 export interface ReaderSettings {
   theme: 'lightTheme' | 'sepiaTheme' | 'darkTheme' | 'blackTheme';
-  font: 'default' | 'Yahei' | 'SimSun' | 'KaiTi' | 'Arial';
+  /** Built-in IDs and server-validated custom:<uuid> catalog entries. */
+  font: string;
   fontSize: number;
   margin: number;
   lineHeight: number;
@@ -1262,6 +1854,15 @@ export function useReaderSettings() {
   });
 }
 
+export function useReaderFonts() {
+  return useQuery<ReaderFontCatalog>({
+    queryKey: ['reader-fonts'],
+    queryFn: () => apiGet<ReaderFontCatalog>('/api/v1/reader/fonts'),
+    staleTime: 0,
+    retry: retryUnlessUnauthorized,
+  });
+}
+
 export function useSaveReaderSettings() {
   return useMutation({
     mutationFn: (patch: Partial<ReaderSettings>) =>
@@ -1270,11 +1871,54 @@ export function useSaveReaderSettings() {
 }
 
 export function useBookmark(bookId: string | number, format = 'epub') {
-  return useQuery<{ bookmark: string | null }>({
+  return useQuery<ReaderBookmark>({
     queryKey: ['bookmark', String(bookId), format],
-    queryFn: () => apiGet<{ bookmark: string | null }>(
+    queryFn: () => apiGet<ReaderBookmark>(
       `/api/v1/books/${bookId}/bookmark?format=${encodeURIComponent(format)}`),
     staleTime: 0,
+    retry: retryUnlessUnauthorized,
+  });
+}
+
+export interface ReadingSource {
+  id: string;
+  label: string;
+  kind: string;
+  observation: 'last_reported' | 'resolved';
+  provenance?: 'unknown';
+  progress_percent: number | null;
+  chapter_progress_percent?: number | null;
+  observed_at: string | null;
+  received_at?: string | null;
+  locator_type?: string | null;
+  resume: {
+    percentage: number | null;
+    cfi?: string;
+    href?: string;
+    chapter_href?: string;
+    chapter_progression?: number;
+    epub_sha256?: string;
+    exact: boolean;
+  };
+  writeback: 'read_only';
+  rehydrate_needed?: boolean;
+  edition?: { match: 'sha256' | 'different' };
+}
+
+export interface ReadingSourcesPayload {
+  book_id: number;
+  sources: ReadingSource[];
+  integrations: {
+    storyteller: { configured: boolean; reachable: boolean | null };
+  };
+}
+
+export function useReadingSources(bookId: string | number, enabled = true) {
+  return useQuery<ReadingSourcesPayload>({
+    queryKey: ['reading-sources', String(bookId)],
+    queryFn: () => apiGet<ReadingSourcesPayload>(`/api/v1/books/${bookId}/reading-sources`),
+    staleTime: 30_000,
+    enabled,
     retry: retryUnlessUnauthorized,
   });
 }
@@ -1284,8 +1928,13 @@ export function useSaveBookmark(bookId: string | number) {
     // `percentage` (#324) is the portable half of the position: the server hands
     // it to the shared Kobo/KOReader carrier so browser reading reaches the
     // user's devices. Omitted until epub.js has generated locations.
-    mutationFn: (vars: { format: string; bookmark: string; percentage?: number }) =>
-      apiPost(`/api/v1/books/${bookId}/bookmark`, vars, { webreaderDevice: true }),
+    mutationFn: (vars: {
+      format: string;
+      bookmark: string;
+      percentage?: number;
+      share_with_devices?: boolean;
+    }) =>
+      apiPost(`/api/v1/books/${bookId}/bookmark`, vars),
     // #1318: deliberately NO react-query `retry` here. The route now answers
     // 5xx when the write did not land, which is worth re-sending — but a
     // built-in retry re-sends the SAME variables, and the reader fires a save
@@ -1303,6 +1952,17 @@ export function useAccount(options?: { enabled?: boolean }) {
     queryKey: ['account'],
     queryFn: () => apiGet<Account>('/api/v1/account'),
     enabled: options?.enabled ?? true,
+  });
+}
+
+/** The code sent to a new email address; the answer holds the new address. */
+export function useConfirmNewEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => apiPost<Account>('/api/v1/account/email-code', { code }),
+    onSuccess: (data) => { qc.setQueryData(['account'], data); },
+    // After too many wrong codes the address no longer waits for one.
+    onError: () => { void qc.invalidateQueries({ queryKey: ['account'] }); },
   });
 }
 
@@ -1327,6 +1987,16 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: (vars: { current_password: string; new_password: string }) =>
       apiPost('/api/v1/account/password', vars),
+  });
+}
+
+/** Save this user's own Hardcover API key; an empty key removes it. */
+export function useUpdateHardcoverKey() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (key: string) =>
+      apiPost<{ key_saved: boolean; checked: boolean }>('/api/v1/account/hardcover-key', { key }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['account'] }),
   });
 }
 
@@ -1376,6 +2046,55 @@ export function useDeleteKoboSyncToken() {
     onSuccess: () => qc.setQueryData<KoboSyncToken>(KOBO_SYNC_TOKEN_KEY, (old) => (
       old ? { ...old, configured: false, sync_url: null } : old
     )),
+  });
+}
+
+/** Forget what this account's Kobos were sent, so the next sync delivers the
+ *  whole library again as New (#2334; the classic profile's "Force full kobo
+ *  sync"). Nothing cached on this page describes that ledger. */
+export function useForceKoboFullSync() {
+  return useMutation({
+    mutationFn: () => apiPost<{ user_id: number; sync_entries_deleted: number }>(
+      '/api/v1/account/kobo-full-sync',
+    ),
+  });
+}
+
+// ── KOReader: pairing by code and the ready-made plugin ──
+
+const koreaderPairPath = (code: string) =>
+  `/api/v1/devices/koreader/pair/${encodeURIComponent(code)}`;
+
+/** Who is behind a typed pairing code. A lookup, run when the reader submits. */
+export function useLookupKoreaderPair() {
+  return useMutation({
+    mutationFn: (code: string) => apiGet<KoreaderPairRequest>(koreaderPairPath(code)),
+  });
+}
+
+/** Approve or decline a waiting KOReader device. An approved device collects
+ *  its own app password on its next poll, then shows up as an e-reader, so
+ *  both lists are refreshed. */
+export function useAnswerKoreaderPair() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, approve }: { code: string; approve: boolean }) =>
+      apiPost<KoreaderPairRequest>(`${koreaderPairPath(code)}/${approve ? 'approve' : 'deny'}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['account'] });
+      void qc.invalidateQueries({ queryKey: ['annotation-devices'] });
+    },
+  });
+}
+
+/** The ready-made plugin: the plugin with this account's sign-in inside. */
+export function useKoreaderSetupBundle() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (server: string) => apiPostDownload(
+      '/api/v1/devices/koreader/setup-bundle', { server },
+    ),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['account'] }); },
   });
 }
 
@@ -1439,8 +2158,10 @@ export function useSearchOptions() {
  *  library passes its measured grid size when a saved default view drives it
  *  (#928), so filtered rows fill the grid exactly like unfiltered ones. */
 export function useAdvancedSearch(params: AdvancedSearchParams | null, page: number, perPage = 24) {
+  const revision = useLibraryRevision();
+  const me = useMe().data;
   return useQuery<AdvSearchResult>({
-    queryKey: ['adv-search', params, page, perPage],
+    queryKey: ['adv-search', params, page, perPage, me?.id, me?.library_mode, revision],
     queryFn: () => apiPost<AdvSearchResult>('/api/v1/search/advanced', { ...params, page, per_page: perPage }),
     enabled: params !== null,
     placeholderData: (prev) => prev,
@@ -1470,8 +2191,11 @@ export function useShelfMembership() {
 
 // ── Magic shelves (smart collections) ────────────────────────────────────────
 
-export interface MagicRule { id: string; operator: string; value: string | string[] }
-export interface MagicRuleSet { condition: 'AND' | 'OR'; rules: MagicRule[] }
+export type MagicRuleValue = string | number | boolean | null | MagicRuleValue[] | { [key: string]: MagicRuleValue };
+export interface MagicRule { id: string; operator: string; value: MagicRuleValue }
+export interface MagicRuleSet { condition: 'AND' | 'OR'; rules: MagicRuleNode[] }
+/** A rule set may nest groups: the classic builder's "Add group" writes them. */
+export type MagicRuleNode = MagicRule | MagicRuleSet;
 export interface MagicRuleField {
   id: string;
   label: string;
@@ -1507,16 +2231,18 @@ export function useMagicShelfPreview() {
 }
 
 export function useCreateMagicShelf() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
       apiPost<{ success: boolean; shelf_id?: number; message?: string }>('/magicshelf', v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['magicshelves'] }),
   });
 }
 
 export function useEditMagicShelf(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
       apiPost<{ success: boolean; message?: string }>(`/magicshelf/${id}/edit`, v),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['magicshelves'] });
@@ -1548,6 +2274,7 @@ export function useToggleMagicShelfKoboSync(id: string | number) {
 }
 
 export interface MagicShelfItem {
+  rules?: MagicRuleSet;
   id: number;
   name: string;
   icon: string;
@@ -1559,24 +2286,53 @@ export interface MagicShelfItem {
   can_delete: boolean;
   can_duplicate: boolean;
   can_kobo_sync: boolean;
+  opds_expose?: boolean;
+  can_hide?: boolean;
+  is_hidden?: boolean;
 }
 
-export function useMagicShelves() {
+export function useMagicShelves(manage = false) {
   return useQuery<{ items: MagicShelfItem[] }>({
-    queryKey: ['magicshelves'],
-    queryFn: () => apiGet<{ items: MagicShelfItem[] }>('/api/v1/magicshelves'),
+    queryKey: ['magicshelves', { manage }],
+    queryFn: () => apiGet<{ items: MagicShelfItem[] }>(`/api/v1/magicshelves${manage ? '?manage=1' : ''}`),
     staleTime: 30000,
   });
 }
 
-export function useMagicShelfBooks(id: string | number, page = 1) {
-  return useQuery<MagicShelfItem & BooksPage>({
-    queryKey: ['magicshelf', String(id), page],
-    queryFn: () => apiGet(`/api/v1/magicshelf/${id}?page=${page}`),
-    enabled: String(id).length > 0,
-    // Same-shelf paging only — see useShelf (#612).
+export interface MagicShelfSortOption {
+  value: string;
+  label: string;
+}
+
+export function useMagicShelfBooks(
+  id: string | number,
+  page = 1,
+  sort = 'new',
+  revision = 0,
+  /** Books per request; leave out to use the server's configured page size. */
+  perPage?: number,
+  /** Lets a caller hold the first request until it knows its page size (#980). */
+  ready = true,
+) {
+  return useQuery<MagicShelfItem & BooksPage & {
+    sort: string;
+    sort_persistable?: boolean;
+    custom_sort_options?: MagicShelfSortOption[];
+  }>({
+    // perPage stays LAST: placeholderData reads positions 1 and 3, and the
+    // invalidations elsewhere match on the ['magicshelf', id] prefix.
+    queryKey: ['magicshelf', String(id), page, sort, revision, perPage],
+    queryFn: () => apiGet(
+      `/api/v1/magicshelf/${id}?page=${page}&sort=${encodeURIComponent(sort)}`
+        + (perPage ? `&per_page=${perPage}` : ''),
+    ),
+    enabled: String(id).length > 0 && ready,
+    // Same-shelf, same-order paging only — see useShelf (#612).
     placeholderData: (prev, prevQuery) =>
-      prevQuery && String(prevQuery.queryKey[1]) === String(id) ? prev : undefined,
+      prevQuery
+        && String(prevQuery.queryKey[1]) === String(id)
+        && prevQuery.queryKey[3] === sort
+        ? prev : undefined,
   });
 }
 
@@ -1627,6 +2383,67 @@ export function useDismissDuplicate() {
     mutationFn: (groupHash: string) =>
       apiPost(`/duplicates/dismiss/${encodeURIComponent(groupHash)}`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['duplicates'] }),
+  });
+}
+
+export type DuplicateStrategy =
+  | 'newest' | 'oldest' | 'merge'
+  | 'highest_quality_format' | 'most_metadata' | 'largest_file_size';
+
+export interface DuplicateResolutionPreviewGroup {
+  group_hash: string;
+  title: string;
+  author: string;
+  kept_book_id: number;
+  kept_book_formats: string[];
+  /** Publisher and year, so different editions in one group stand out (#1902). */
+  kept_book_edition?: { publisher: string | null; year: number | null };
+  deleted_book_ids: number[];
+  deleted_books_info: {
+    id: number; formats: string[]; publisher?: string | null; year?: number | null;
+  }[];
+}
+
+/** Shared by the dry run and the real run: the backend answers both with the
+ *  same counters and only adds `preview` for the dry run. */
+export interface DuplicateResolutionResult {
+  success: boolean;
+  resolved_count?: number;
+  kept_count?: number;
+  deleted_count?: number;
+  errors?: string[];
+  message?: string;
+  error?: string;
+  preview?: DuplicateResolutionPreviewGroup[] | null;
+}
+
+/** Dry run of the classic "Auto-Resolve Duplicates" panel (#1902). Admin only
+ *  on the server; nothing is deleted. */
+export function usePreviewDuplicateResolution() {
+  return useMutation<DuplicateResolutionResult, Error, DuplicateStrategy>({
+    mutationFn: (strategy) =>
+      apiPost<DuplicateResolutionResult>('/duplicates/preview-resolution', { strategy }),
+  });
+}
+
+/** Real run: keeps one book per group and deletes the rest. */
+export function useExecuteDuplicateResolution() {
+  const qc = useQueryClient();
+  return useMutation<DuplicateResolutionResult, Error, {
+    strategy: DuplicateStrategy; expected_preview: DuplicateResolutionPreviewGroup[];
+  }>({
+    mutationFn: (plan) =>
+      apiPost<DuplicateResolutionResult>('/duplicates/execute-resolution', plan),
+    // Books were deleted, so every list that can show them is stale -- not just
+    // the duplicates view. Refresh on either outcome: a partial failure still
+    // deletes some groups before it reports its errors.
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['duplicates'] });
+      invalidateBookVisibilityViews(qc);
+      void qc.invalidateQueries({ queryKey: ['book'] });
+      void qc.invalidateQueries({ queryKey: ['adv-search'] });
+      void qc.invalidateQueries({ queryKey: ['discover-strip'] });
+    },
   });
 }
 
@@ -1692,11 +2509,30 @@ export function useTasks() {
   });
 }
 
+/** What became of the files this person uploaded; for an admin, every import. */
+export function useIngestResults() {
+  return useQuery<{ items: IngestResult[] }>({
+    queryKey: ['ingest-results'],
+    queryFn: () => apiGet<{ items: IngestResult[] }>('/api/v1/ingest-results'),
+    refetchInterval: 10000,
+  });
+}
+
 export function useCancelTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (taskId: number | string) =>
       apiPost(`/api/v1/tasks/${encodeURIComponent(String(taskId))}/cancel`),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+}
+
+
+export function useMagicShelfVisibility() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; visible: boolean }) =>
+      apiPost(`/api/v1/magicshelves/${v.id}/visibility`, { visible: v.visible }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['magicshelves'] }),
   });
 }

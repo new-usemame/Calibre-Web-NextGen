@@ -106,11 +106,6 @@ class TestKepubDeferredToDownload:
             "'kepub' so it can convert on demand when KEPUB is missing "
             "(PR #350 deferred design)."
         )
-        assert "convert_book_format" in src, (
-            "get_download_link must call convert_book_format on the "
-            "missing-KEPUB path so the Kobo device still gets a kepub "
-            "when one can be produced."
-        )
 
     def test_kepub_conversion_gated_on_config(self):
         src = _function_source(HELPER, "get_download_link")

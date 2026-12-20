@@ -10,20 +10,27 @@ import importlib
 import inspect
 import json
 import os
+import re
 import sys
 
+import requests
 from flask import Blueprint, request, url_for, make_response, jsonify, copy_current_request_context
 from .cw_login import current_user
 from flask_babel import get_locale
 from sqlalchemy.exc import InvalidRequestError, OperationalError
 from sqlalchemy.orm.attributes import flag_modified
 
-from cps.services import parallel
-from cps.services.Metadata import Metadata
+from cps.services import book_lookup, page_counts, parallel
+from cps.services import value_map
+from cps.services.isbn import normalize as normalize_isbn
+from cps.services.Metadata import Metadata, ProviderRefused
+from cps.services.cover_picker import format_provider_summary
 from cps.services.cover_booster import boost_covers
-from . import config, constants, logger, ub, web_server
+from .clean_html import clean_string
+from . import calibre_db, config, constants, db, logger, search_trace, ub, web_server
+from .helper import tags_filters
 from .usermanagement import user_login_required
-from .metadata_constants import metadata_provider_enabled
+from .metadata_constants import metadata_provider_enabled, ORDER_OPT_IN_METADATA_PROVIDERS
 
 
 meta = Blueprint("metadata", __name__)
@@ -264,6 +271,7 @@ def metadata_keys_save(prov_id):
 def metadata_provider():
     active = current_user.view_settings.get("metadata", {})
     global_enabled = _get_global_provider_enabled_map()
+    hierarchy = _get_provider_hierarchy()
     provider = list()
     for c in cl:
         ac = metadata_provider_enabled(c.__id__, active)
@@ -276,6 +284,11 @@ def metadata_provider():
                 # Global omission means available; best-effort defaults are a
                 # per-user/ingest opt-in, not hidden from the SPA toggle list.
                 "globally_enabled": bool(global_enabled.get(c.__id__, True)),
+                "requires_ingest_opt_in": c.__id__ in ORDER_OPT_IN_METADATA_PROVIDERS,
+                # The settings page lists new providers in its reorder control.
+                # Saving that page must not opt into a new service implicitly.
+                "default_ingest_enabled": (c.__id__ not in ORDER_OPT_IN_METADATA_PROVIDERS or
+                                           c.__id__ in hierarchy),
             }
         )
     return make_response(jsonify(provider))
@@ -304,7 +317,9 @@ def metadata_change_active_provider(prov_name):
         # Respect global disablement for preview search as well
         global_enabled = _get_global_provider_enabled_map()
         if provider is not None:
-            if bool(global_enabled.get(provider.__id__, True)):
+            selected = (provider.__id__ not in ORDER_OPT_IN_METADATA_PROVIDERS
+                        or metadata_provider_enabled(provider.__id__, active))
+            if selected and bool(global_enabled.get(provider.__id__, True)):
                 try:
                     # parallel.run_blocking, not a bare call: this runs on the
                     # request greenlet and the provider blocks on its own
@@ -322,8 +337,60 @@ def metadata_change_active_provider(prov_name):
                 data = []
         if not data:
             return make_response(jsonify([]))
-        return make_response(jsonify([asdict(x) for x in data if x]))
+        rules = _tag_rules()
+        return make_response(jsonify([_result_for_browser(x, rules) for x in data if x]))
     return ""
+
+
+def _tag_rules():
+    """The clean-up rules for fetched tags (#2438), read once per search. None when off."""
+    try:
+        return value_map.incoming_rules("tags", calibre_db.session)
+    except Exception:
+        log.exception("Could not load the tag clean-up rules; showing tags as the sources sent them")
+        return None
+
+
+def _mark_library_tags(results) -> None:
+    """Give each result the tags of its own that the library already has (#1403).
+
+    They are spelled the library's way, so choosing one reuses that tag. A tag
+    this user may not see isn't given away: it counts as new, like in the
+    editor's suggestions.
+    """
+    if not any(result.get("tags") for result in results) or not current_user.role_edit():
+        return
+    try:
+        names = [name for (name,) in calibre_db.session.query(db.Tags.name).filter(tags_filters())]
+    except Exception:
+        log.exception("Could not look up which fetched tags the library has")
+        return
+    by_key = {name.casefold(): name for name in names}
+    for result in results:
+        # Saving splits a tag at its commas, so each part is looked up.
+        parts = (part.strip() for part in ",".join(result.get("tags") or []).split(","))
+        result["library_tags"] = list(dict.fromkeys(
+            by_key[part.casefold()] for part in parts if part.casefold() in by_key))
+
+
+def _result_for_browser(record, tag_rules=None) -> dict:
+    """A provider's record as JSON, safe to show in either editor.
+
+    Its tags are already what the admin's clean-up rules make of them, so the
+    editor offers what an automatic fetch would have written.
+
+    Sources such as Open Library can be edited by anyone. A description may hold
+    HTML, so it goes through the filter a saved description does, and a link
+    that isn't a web address is dropped.
+    """
+    result = asdict(record)
+    if result.get("description"):
+        result["description"] = clean_string(str(result["description"]))
+    if tag_rules is not None and result.get("tags"):
+        result["tags"] = tag_rules.apply(result["tags"])[0]
+    if not re.match(r"https?://", str(result.get("url") or ""), re.IGNORECASE):
+        result["url"] = ""
+    return result
 
 
 def _classify_empty_provider(provider) -> tuple:
@@ -341,29 +408,7 @@ def _classify_empty_provider(provider) -> tuple:
         token = config.resolved_hardcover_token()
         if not token:
             return ("missing_key",
-                    "Set a Hardcover API key in Admin → Configuration → "
-                    "Feature Configuration to enable this source.")
-    if pid == "google":
-        # Google returns [] both for no-results and for 429. We can't tell
-        # from the wire, but if the user has no key configured then a 429 is
-        # the dominant cause on shared IPs.
-        if not getattr(config, "config_google_books_api_key", None):
-            return ("empty",
-                    "No matches. If this happens consistently, Google Books "
-                    "may be rate-limiting your IP — set a Google Books API key "
-                    "in Configuration to lift the quota.")
-    if pid == "comicvine":
-        # Same shape as Google: ComicVine works without a key, on one shared
-        # key that every install sends, so a consistently-empty ComicVine is
-        # usually that shared quota rather than a genuine no-match. Resolve
-        # like the provider does so an env/file key suppresses the hint —
-        # fork #1242.
-        if not config.resolved_comicvine_api_key():
-            return ("empty",
-                    "No matches. If this happens consistently, ComicVine may "
-                    "be rate-limiting the shared key every install uses — add "
-                    "your own free ComicVine key in the 🔑 Keys panel to get a "
-                    "separate quota.")
+                    "Add a free Hardcover key under API keys to use this source.")
     return ("empty", "No results for this query")
 
 
@@ -384,11 +429,18 @@ def _classify_provider_failure(exc: Exception, provider=None) -> tuple:
     a "go set an API key" hint sends the user after one that does not exist.
     PROVIDER_KEY_REGISTRY is the single source of truth for which take one.
     """
+    if isinstance(exc, ProviderRefused):
+        # The provider already knows what happened and what to do about it.
+        return (exc.status, str(exc))
     text = str(exc) or exc.__class__.__name__
-    lowered = text.lower()
     pid = getattr(provider, "__id__", None)
     takes_key = pid is None or pid in PROVIDER_KEY_REGISTRY
     code = getattr(getattr(exc, "response", None), "status_code", None)
+    if code is None and isinstance(exc, (requests.ConnectionError, requests.Timeout)):
+        return ("error", "Could not reach this source. Try again shortly.")
+    # HTTP error strings contain the request URL, including the search query.
+    # Only use words from the error as hints when there is no HTTP status.
+    lowered = text.lower() if code is None else ""
 
     def is_status(*codes: int) -> bool:
         # Prefer the real status code. str(HTTPError) carries the request URL,
@@ -407,17 +459,22 @@ def _classify_provider_failure(exc: Exception, provider=None) -> tuple:
         return ("blocked", "This source is temporarily unavailable. Try again shortly.")
     if is_status(401, 403) or "forbidden" in lowered or "unauthorized" in lowered:
         if takes_key:
-            return ("missing_key", text)
+            return ("missing_key", text if code is None else
+                    "This source refused the request (HTTP %d). Check its API key." % code)
         return ("blocked",
                 "This source refused the request, usually short-lived "
                 "throttling. Wait a minute and search again.")
     if "token missing" in lowered or "api key" in lowered:
         return ("missing_key", text)
-    return ("error", text)
+    if code is not None:
+        return ("error", "This source returned HTTP %d. Try again shortly." % code)
+    # A bare Python error means nothing to a reader; the caller logs it.
+    return ("error", "This source sent an answer that could not be read. Try again later.")
 
 
 @meta.route("/metadata/search", methods=["POST"])
 @user_login_required
+@search_trace.traced
 def metadata_search():
     """Run all enabled providers in parallel and return a structured response.
 
@@ -431,11 +488,17 @@ def metadata_search():
               "message": "<short, user-facing reason>",
               "duration_ms": <int> },
             ...
-          ]
+          ],
+          "log": { "id": "<search ID>", "lines": ["<log line>", ...] }   # admins only
         }
     """
     form = request.form.to_dict()
     query = form.get("query")
+    # What the library already knows about the book being edited. The edit pages
+    # send these while the query is still the book's own title; once the user
+    # types something else, only their words count (#3024).
+    isbn = book_lookup.first_isbn(form.get("isbn")) or normalize_isbn(query)
+    author = book_lookup.first_author(form.get("authors"))
     # Optional comma-separated provider allowlist. The editions drill-down asks
     # for one provider's own identifier syntax (`hardcover-id:<id>`); without
     # this every other enabled provider was handed that literal string, searched
@@ -485,6 +548,8 @@ def metadata_search():
         return make_response(jsonify({"results": results, "providers": provider_status}))
 
     static_cover = url_for("static", filename="generic_cover.svg")
+    title = None if normalize_isbn(query) else query
+    exact_editions = set()
 
     # parallel.fan_out, not concurrent.futures: gevent runs unpatched, so a
     # stdlib as_completed() wait here blocks the hub and makes the whole app
@@ -492,9 +557,11 @@ def metadata_search():
     # cover picker's fork #954, reached through the "Search metadata" button.
     jobs = [
         (provider, functools.partial(
-            copy_current_request_context(provider.search), query, static_cover, locale))
+            search_trace.carry(copy_current_request_context(book_lookup.search)),
+            provider, query, static_cover, locale, author, isbn))
         for provider in runnable.values()
     ]
+    tag_rules = _tag_rules()
     for provider, result in parallel.fan_out(jobs, max_workers=5):
         # Stamped in the worker when this provider returned, not read here:
         # a consumer-side clock collapses a whole completion wave onto one
@@ -516,7 +583,11 @@ def metadata_search():
             })
             continue
         provider_results = result.value or []
-        results.extend([asdict(x) for x in provider_results if x])
+        for record in provider_results:
+            if record:
+                results.append(_result_for_browser(record, tag_rules))
+                if isbn and book_lookup.closeness(record, title, author, isbn) == book_lookup.EXACT_EDITION:
+                    exact_editions.add(id(results[-1]))
         count = len(provider_results)
         status, message = ("ok", "") if count else _classify_empty_provider(provider)
         provider_status.append({
@@ -527,6 +598,7 @@ def metadata_search():
             "message": message,
             "duration_ms": elapsed_ms,
         })
+    log.info("metadata search query=%r author=%r isbn=%r: %s", query, author, isbn, format_provider_summary(provider_status, len(results)))
     # Order provider rows by the configured hierarchy (fork #405) so the modal
     # presents providers in the order the user set — the same order the ingest
     # auto-fetch obeys — with alphabetical fallback for providers not listed.
@@ -534,10 +606,12 @@ def metadata_search():
     _hkey = _hierarchy_sort_key(_hierarchy)
     provider_status.sort(key=lambda p: _hkey(p["id"], p["name"]))
     # Same ordering for the flattened results so the preferred provider's
-    # matches lead; stable sort preserves each provider's internal order.
+    # matches lead; stable sort preserves each provider's internal order. The
+    # exact edition comes before everything, whichever source has it.
     _rank = {pid: idx for idx, pid in enumerate(_hierarchy)}
     _big = len(_rank)
-    results.sort(key=lambda r: _rank.get((r.get("source") or {}).get("id"), _big))
+    results.sort(key=lambda r: (id(r) not in exact_editions,
+                                _rank.get((r.get("source") or {}).get("id"), _big)))
 
     # Upgrade thumbnail-sized covers to high-DPI variants (Kobo Libra Color
     # etc.) by ISBN/title lookup against iTunes Search API. No-op when the
@@ -547,4 +621,14 @@ def metadata_search():
     except Exception as exc:  # pragma: no cover - defensive: never break search
         log.warning("cover boost pass failed: %s", exc)
 
-    return make_response(jsonify({"results": results, "providers": provider_status}))
+    _mark_library_tags(results)
+    if not page_counts.editor_key(calibre_db):
+        # Nowhere to save one, so the editors don't offer it (#2605).
+        for result in results:
+            result.pop("page_count", None)
+    answer = {"results": results, "providers": provider_status}
+    trace = search_trace.current()
+    if trace and _is_admin_user():
+        # The log itself is admin-only, so its lines are too.
+        answer["log"] = {"id": trace.id, "lines": trace.lines()}
+    return make_response(jsonify(answer))

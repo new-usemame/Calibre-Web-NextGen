@@ -13,6 +13,7 @@ import hashlib
 import io
 import os
 import posixpath
+from typing import BinaryIO
 import uuid
 import zipfile
 
@@ -123,11 +124,11 @@ def overrides_for_user(user_id, book_ids, *, session=None):
 def kobo_resource_version_for_user(user_id, *, session=None) -> str | None:
     """Version Kobo's image URL template without versioning entitlements.
 
-    Kobo uses ``CoverImageId`` in both its local image cache and the book
-    metadata that CWNG fingerprints for replay suppression. A digest of this
-    user's usable preferences belongs on the image *template* instead: set or
-    clear changes the fetched URL, while the held book's entitlement remains
-    byte-identical and its device ledger stays intact.
+    Kobo keys its local image cache on ``CoverImageId``, which is book
+    metadata: a held book is not re-sent when only its cover id changes. A
+    digest of this user's usable preferences belongs on the image *template*
+    instead: set or clear changes the fetched URL, while the held book's
+    entitlement and its device ledger stay as they are.
     """
     if user_id is None:
         return None
@@ -219,8 +220,10 @@ def stage_url(user_id: int, book_id: int, updated_at: datetime, url: str):
     max_bytes, _max_mb = helper._get_cover_download_limit()
     response = None
     try:
+        from .cover_url_validator import cover_fetch_headers
         response = cw_advocate.get(
-            url, timeout=(10, 30), allow_redirects=True, stream=True)
+            url, timeout=(10, 30), allow_redirects=True, stream=True,
+            headers=cover_fetch_headers())
         response.raise_for_status()
         content_type = (response.headers.get("content-type") or "").split(";", 1)[0].lower()
         if content_type and content_type not in _SUPPORTED_UPLOAD_TYPES:
@@ -271,7 +274,7 @@ def remove_file(user_id: int, book_id: int, row=None, *, version=None) -> None:
         log.warning("Could not remove unreferenced personal cover: %s", error)
 
 
-def _cover_member(source_path: str):
+def _cover_member(source_path: str | BinaryIO):
     """Return (member path, extension) for an EPUB/KEPUB manifest cover."""
     with zipfile.ZipFile(source_path, "r") as archive:
         container = archive.read("META-INF/container.xml")
@@ -307,14 +310,17 @@ def _encode_for_member(jpeg_path: str, extension: str) -> bytes | None:
         return output.getvalue()
 
 
-def materialize_delivery_copy(user_id, book_id, source_path: str, book_format: str):
+def materialize_delivery_copy(user_id, book_id, source_path: str | BinaryIO, book_format: str,
+                              *, session=None):
     """Return a private EPUB/KEPUB copy with this user's cover embedded.
 
     The shared library archive is opened read-only.  Replacing exactly the
     manifest-declared cover image preserves KEPUB KoboSpan anchors and every
-    other package member byte-for-byte.
+    other package member byte-for-byte.  A caller off the serving thread (the
+    e-mail task) passes a ``session`` of its own; ``ub.session`` belongs to
+    the web requests.
     """
-    row = override_for_user(user_id, book_id)
+    row = override_for_user(user_id, book_id, session=session)
     if row is None or (book_format or "").lower() not in ("epub", "kepub"):
         return None
     try:
@@ -332,16 +338,12 @@ def materialize_delivery_copy(user_id, book_id, source_path: str, book_format: s
         os.makedirs(destination_dir, exist_ok=True)
         stem = str(uuid.uuid4())
         destination = os.path.join(destination_dir, stem + "." + book_format.lower())
-        with zipfile.ZipFile(source_path, "r") as source, zipfile.ZipFile(destination, "w") as target:
-            target.comment = source.comment
-            for info in source.infolist():
-                target.writestr(
-                    info,
-                    replacement if info.filename == member_name else source.read(info.filename),
-                )
+        from ..epub_helper import rewrite_zip_members
+        rewrite_zip_members(source_path, destination, {member_name: replacement})
         with zipfile.ZipFile(destination, "r") as check:
-            if check.testzip() is not None:
-                raise ValueError("personal-cover delivery copy failed CRC validation")
+            # Validate what changed, without inflating every unchanged image.
+            if check.read(member_name) != replacement:
+                raise ValueError("personal-cover delivery copy failed cover validation")
         return destination_dir, stem
     except Exception as error:
         log.warning("Could not embed personal cover for book %s: %s", book_id, error)

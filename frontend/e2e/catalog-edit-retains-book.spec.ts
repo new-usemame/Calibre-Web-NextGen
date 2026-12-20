@@ -117,6 +117,24 @@ async function mockLibrary(page: Page, currentTitle: () => string) {
 /** The edit form's own endpoints. The POST is what the fix hangs off, so it
  *  returns the renamed metadata the way the server would. */
 async function mockEditEndpoints(page: Page, setTitle: (t: string) => void, currentTitle: () => string) {
+  // This fixture book exists only in the mocked library/detail responses, not
+  // in the private E2E database. Model its persisted review state explicitly so
+  // the signed-in detail page sees the same empty-review state as a real book.
+  await page.route(`**/api/v1/books/${TARGET_ID}/review`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    await route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ review: null }),
+    });
+  });
+  // Its personal score is also fixture state: the synthetic book has no row
+  // in the server database. Keep real mutation/error paths outside this mock.
+  await page.route(`**/api/v1/books/${TARGET_ID}/rating`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ personal_rating: null, household_rating: null }),
+    });
+  });
   await page.route(`**/api/v1/books/${TARGET_ID}/metadata`, async (route) => {
     if (route.request().method() === 'POST') {
       const sent = route.request().postDataJSON() as Partial<BookMetadata>;
@@ -145,20 +163,35 @@ function targetCard(page: Page) {
   return page.locator(`main a[href$="/book/${TARGET_ID}"]`);
 }
 
-/** Enter the edit flow through the control exposed by the active pointer
- * contract. Fine pointers retain the hover pencil; coarse pointers expose the
- * same edit destination as a labelled item in the card disclosure. */
+/** Enter quick edit through the cover disclosure on both pointer types. */
 async function openQuickEdit(page: Page) {
   const card = targetCard(page).first().locator('..');
-  if (test.info().project.use.hasTouch === true) {
-    await card.getByRole('button', { name: /^More actions for / }).click();
-    const actions = card.getByRole('group', { name: /^Actions for / });
-    await actions.getByRole('link', { name: /^Edit / }).click();
-    return;
-  }
+  const trigger = card.getByRole('button', { name: /^Actions for / });
+  if (test.info().project.use.hasTouch === true) await trigger.tap();
+  else { await card.hover(); await trigger.click(); }
+  await page.getByRole('dialog').getByRole('link', { name: 'Edit', exact: true }).click();
+}
 
-  await card.hover();
-  await card.locator(`a[href$="/book/${TARGET_ID}/edit"]`).click();
+/** Walk client-side back to the library.
+ *
+ * The edit flow's history depth is pointer-dependent now: a fine pointer goes
+ * /app -> /book/N/edit, a coarse one /app -> /book/N -> /book/N/edit. Pinning a
+ * fixed number of goBack() calls would make this spec assert the route shape
+ * rather than the thing it is about — that the listing survives the round trip.
+ */
+async function returnToLibrary(page: Page) {
+  for (let step = 0; step < 4; step += 1) {
+    // wouter updates the URL from popstate, so the library route is what has to
+    // be waited for; goBack() alone resolves before the SPA has re-rendered.
+    await page.goBack();
+    try {
+      await page.waitForURL((u) => !/\/book\//.test(u.pathname), { timeout: 5_000 });
+      return;
+    } catch {
+      // Still on a book route: this pointer's flow has another entry to unwind.
+    }
+  }
+  throw new Error('client-side back navigation never returned to the library');
 }
 
 /** Where the book under test sits among the loaded cards — the thing the
@@ -215,7 +248,7 @@ test.describe('#1169 an edited book stays in the library listing', () => {
     expect(indexBefore, 'the book under test starts at the top of the grid').toBe(0);
 
     // Client-side into the edit form via the card's own quick-edit control,
-    // using the hover row on fine pointers and its touch disclosure equivalent.
+    // using the cover disclosure on both fine and touch pointers.
     await openQuickEdit(page);
     await page.waitForURL(`**/book/${TARGET_ID}/edit`);
 
@@ -227,10 +260,7 @@ test.describe('#1169 an edited book stays in the library listing', () => {
 
     // Back to the library the way the reporter does — a client-side return, not
     // a reload. history: /app → /book/N/edit → /book/N.
-    await page.goBack();
-    await page.waitForURL(`**/book/${TARGET_ID}/edit`);
-    await page.goBack();
-    await page.waitForURL((u) => !/\/book\//.test(u.pathname));
+    await returnToLibrary(page);
 
     // The whole listing is still there and the book is still in it…
     await expect(gridBookLinks(page)).toHaveCount(firstPageCount * 2);
@@ -276,10 +306,7 @@ test.describe('#1169 an edited book stays in the library listing', () => {
     await page.getByRole('button', { name: /save changes/i }).click();
     await page.waitForURL(`**/book/${TARGET_ID}`, { timeout: 15_000 });
 
-    await page.goBack();
-    await page.waitForURL(`**/book/${TARGET_ID}/edit`);
-    await page.goBack();
-    await page.waitForURL((u) => !/\/book\//.test(u.pathname));
+    await returnToLibrary(page);
 
     // The snapshot is gone, so the library starts again from page 1 rather
     // than restoring an accumulation the rename has invalidated the order of.

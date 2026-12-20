@@ -16,6 +16,7 @@ from .. import logger
 
 
 log = logger.create()
+_UNSET_CURSOR = datetime.min
 
 
 def b64encode_json(json_data):
@@ -32,7 +33,7 @@ def get_datetime_from_json(json_object, field_name):
         return datetime.utcfromtimestamp(json_object[field_name])
     except (KeyError, OSError, OverflowError):
         # OSError is thrown on Windows if timestamp is <1970 or >2038
-        return datetime.min
+        return _UNSET_CURSOR
 
 
 class SyncToken:
@@ -112,7 +113,7 @@ class SyncToken:
     def __init__(
         self,
         raw_kobo_store_token="",
-        books_last_created=datetime.min,
+        books_last_created=_UNSET_CURSOR,
         books_last_modified=datetime.min,
         archive_last_modified=datetime.min,
         reading_state_last_modified=datetime.min,
@@ -142,6 +143,13 @@ class SyncToken:
         # useful for pending-page chain handling, but an acknowledged
         # same-device entitlement fingerprint does not depend on token shape.
         self.is_cwng_token = is_cwng_token
+
+    @property
+    def book_creation_cursor(self):
+        """Return the newest known book timestamp, or None after a cursor reset."""
+        if self.books_last_created == _UNSET_CURSOR:
+            return None
+        return self.books_last_created
 
     @staticmethod
     def from_headers(headers):

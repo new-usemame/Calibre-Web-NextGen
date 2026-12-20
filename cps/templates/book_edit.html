@@ -97,7 +97,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="book_id" value="{{ book.id }}">
           <div role="group" aria-label="Upload new book format">
-            <label style="padding: 1.3rem; padding-inline: 2rem;" class="btn btn-primary btn-file" for="btn-upload-format"><span style="margin-right: 1rem;" class="glyphicon glyphicon-arrow-up"></span>{{ _('Upload Format') }}</label>
+            <label style="padding: 1.3rem; padding-inline: 2rem;" class="btn btn-primary btn-file" for="btn-upload-format"><span style="margin-right: 1rem;" class="glyphicon glyphicon-arrow-up" aria-hidden="true"></span>{{ _('Upload Format') }}</label>
             <div class="upload-format-input-text" id="upload-format"></div>
             <input id="btn-upload-format" name="btn-upload-format" type="file" accept="{% for format in accept %}.{% if format != ''%}{{format}}{% else %}*{% endif %}{{ ',' if not loop.last }}{% endfor %}" multiple>
           </div>
@@ -130,10 +130,10 @@
       {% endif %}
     </div>
     <div class="text-center">
-        <button type="button" class="btn btn-default" id="xchange" ><span class="glyphicon glyphicon-arrow-up"></span><span class="glyphicon glyphicon-arrow-down"></span></button>
+        <button type="button" class="btn btn-default" id="xchange" aria-label="{{ _(' Exchange author & title') }}"><span class="glyphicon glyphicon-arrow-up" aria-hidden="true"></span><span class="glyphicon glyphicon-arrow-down" aria-hidden="true"></span></button>
     </div>
     <div id="author_div" class="form-group">
-      <label for="bookAuthor">{{_('Author')}}</label>
+      <label for="authors">{{_('Author')}}</label>
       <input type="text" class="form-control typeahead" autocomplete="off" name="authors" id="authors" value="{{' & '.join(authors)}}">
     </div>
     <div class="form-group">
@@ -146,14 +146,14 @@
     </div>
     <div class="form-group">
       <label for="series_index">{{_('Series ID')}}</label>
-      <input type="number" step="0.01" min="0" placeholder="1" class="form-control" name="series_index" id="series_index" value="{{book.series_index|formatfloat(2)}}">
+      <input type="number" step="any" min="0" placeholder="1" class="form-control" name="series_index" id="series_index" value="{{ book.series_index|formatfloat(6) }}">
     </div>
     <label for="pubdate">{{_('Published Date')}}</label>
     <div class="form-group input-group">
        <input type="text" class="datepicker form-control" name="pubdate" id="pubdate" value="{% if book.pubdate %}{{book.pubdate|formatdateinput}}{% endif %}">
-       <input type="text" class="form-control fake-input hidden" id="fake_pubdate" value="{% if book.pubdate %}{{book.pubdate|formatdate}}{% endif %}">
+       <input type="text" class="form-control fake-input hidden" id="fake_pubdate" aria-hidden="true" tabindex="-1" readonly value="{% if book.pubdate %}{{book.pubdate|formatdate}}{% endif %}">
       <span class="input-group-btn">
-        <button type="button" id="pubdate_delete" class="datepicker_delete btn btn-default"><span class="glyphicon glyphicon-remove-circle"></span></button>
+        <button type="button" id="pubdate_delete" aria-label="{{ _('Remove {name}').format(name=_('Published Date')) }}" class="datepicker_delete btn btn-default"><span class="glyphicon glyphicon-remove-circle" aria-hidden="true"></span></button>
       </span>
     </div>
     <div class="form-group">
@@ -186,6 +186,30 @@
       </table>
       <a id="add-identifier-line" class="btn btn-default">{{_('Add Identifier')}}</a>
     </div>
+    {% if current_user.role_edit() %}
+    <section id="file-isbn-suggestions" class="form-group" aria-label="{{ _('ISBN suggestions from book files') }}"
+      data-url="{{ url_for('api_v1.extract_isbn_candidates', book_id=book.id) }}"
+      data-loading="{{ _('Scanning book files…') }}"
+      data-found="{{ _('ISBN suggestions found: {n}.') }}"
+      data-empty="{{ _('No valid ISBN found in the scanned text.') }}"
+      data-unavailable="{{ _('No supported book file could be scanned.') }}"
+      data-error="{{ _('Could not scan book files. Please try again.') }}"
+      data-storage="{{ _('ISBN extraction is unavailable for Google Drive books.') }}"
+      data-platform="{{ _('ISBN extraction is unavailable on this server platform.') }}"
+      data-use="{{ _('Use ISBN {isbn}') }}"
+      data-added="{{ _('ISBN added to the form. Save changes to keep it.') }}"
+      data-scanned="{{ _('Scanned formats: {formats}') }}"
+      data-unsupported="{{ _('Formats not scanned: {formats}') }}"
+      data-missing="{{ _('Unavailable files: {formats}') }}"
+      data-failed="{{ _('Files that could not be parsed: {formats}') }}"
+      data-truncated="{{ _('The scan reached its limit. More ISBNs may be present in the file.') }}">
+      <button type="button" class="btn btn-default file-isbn-scan">{{ _('Find ISBN in book files') }}</button>
+      <p class="help-block">{{ _('Scan EPUB, PDF or text files for ISBNs. Check the edition before using a suggestion.') }}</p>
+      <p class="help-block">{{ _('Using a suggestion replaces only ISBN identifiers in this form. Save changes to keep it.') }}</p>
+      <p class="file-isbn-status" role="status"></p>
+      <div class="file-isbn-results"></div>
+    </section>
+    {% endif %}
     {# Decouple cover changes from global uploads: allow users with edit rights to change covers #}
     {% if current_user.role_edit() %}
     <div class="form-group">
@@ -214,7 +238,13 @@
       {% if cc|length > 0 %}
         {% for c in cc %}
           <div class="form-group">
-            <label for="{{ 'custom_column_' ~ c.id }}">{{ c.name }}</label>
+            <label for="{{ 'custom_column_' ~ c.id }}">
+              {% if c.datatype == 'text' and c.is_multiple %}
+                {{ _('{field} (comma separated)').format(field=c.name) }}
+              {% else %}
+                {{ c.name }}
+              {% endif %}
+            </label>
             {% if c.datatype == 'bool' %}
               <select name="{{ 'custom_column_' ~ c.id }}" id="{{ 'custom_column_' ~ c.id }}" class="form-control">
                 <option value="None" {% if book['custom_column_' ~ c.id]|length == 0 %} selected {% endif %}></option>
@@ -228,9 +258,28 @@
             {% endif %}
 
             {% if c.datatype == 'text' %}
-              <input type="text" class="form-control" name="{{ 'custom_column_' ~ c.id }}" id="{{ 'custom_column_' ~ c.id }}"
-              {% if book['custom_column_' ~ c.id]|length > 0 %}
-              value="{% for column in book['custom_column_' ~ c.id] %}{{ column.value.strip() }}{% if not loop.last %}, {% endif %}{% endfor %}"{% endif %}>
+              {% set field_id = 'custom_column_' ~ c.id %}
+              {% set field_values = book[field_id]|map(attribute='value')|list %}
+              {% set field_value = field_values|map('trim')|join(',\n') %}
+              {% if c.cc_picker_mode %}<div class="input-group">{% endif %}
+              {# Match the SPA: a multiline editor only when the column holds
+                 several values or is a configured hierarchy. A flat single
+                 value (Dewey 778.3, LCC QA76.76.C68) stays one-line. #}
+              {% if c.is_multiple or c.cc_picker_mode == 'hierarchical' %}
+                <textarea class="form-control" rows="3" name="{{ field_id }}" id="{{ field_id }}" data-custom-column-text data-cc-values='{{ field_values|tojson }}'>{{ field_value }}</textarea>
+              {% else %}
+                <input type="text" class="form-control" name="{{ field_id }}" id="{{ field_id }}" value="{{ field_value }}" data-custom-column-text data-cc-values='{{ field_values|tojson }}'>
+              {% endif %}
+              {% if c.cc_picker_mode %}
+                <span class="input-group-btn">
+                  {% set picker_label = _('Choose from the existing hierarchy') if c.cc_picker_mode == 'hierarchical' else _('Choose from the existing values') %}
+                  <button type="button" class="btn btn-default btn-cc-picker" data-column-id="{{ c.id }}" data-column-name="{{ c.name }}"
+                          aria-label="{{ picker_label }}" title="{{ picker_label }}">
+                    <span class="glyphicon glyphicon-list" aria-hidden="true"></span>
+                  </button>
+                </span>
+              </div>
+              {% endif %}
             {% endif %}
 
             {% if c.datatype == 'series' %}
@@ -246,12 +295,12 @@
                   {% if book['custom_column_' ~ c.id]|length > 0 %}
                     value="{% if book['custom_column_' ~ c.id][0].value  %}{{ book['custom_column_' ~ c.id][0].value|formatdateinput}}{% endif %}"
                   {% endif %}>
-                <input type="text" class="fake_custom_column_{{ c.id }} form-control fake-input hidden" id="fake_pubdate_{{ c.id }}"
+                <input type="text" class="fake_custom_column_{{ c.id }} form-control fake-input hidden" id="fake_pubdate_{{ c.id }}" aria-hidden="true" tabindex="-1" readonly
                   {% if book['custom_column_' ~ c.id]|length > 0 %}
                     value="{% if book['custom_column_' ~ c.id][0].value %}{{book['custom_column_' ~ c.id][0].value|formatdate}}{% endif %}"
                   {% endif %}>
                 <span class="input-group-btn">
-                  <button type="button" id="{{ 'custom_column_' ~ c.id }}_delete" class="datepicker_delete btn btn-default"><span class="glyphicon glyphicon-remove-circle"></span></button>
+                  <button type="button" id="{{ 'custom_column_' ~ c.id }}_delete" aria-label="{{ _('Remove {name}').format(name=c.name) }}" class="datepicker_delete btn btn-default"><span class="glyphicon glyphicon-remove-circle" aria-hidden="true"></span></button>
                 </span>
               </div>
             {% endif %}
@@ -282,20 +331,20 @@
         {% endfor %}
       {% endif %}
 
-      {% if config.config_kobo_sync and (config.hardcover_sync_enabled() or config.config_hardcover_annotations_sync) %}
+      {% if hardcover_exclusions %}
       <div class="form-group">
         <label>{{_('Hardcover Sync Blacklist')}}</label>
-        {% if config.config_hardcover_annotations_sync %}
+        {% if 'annotations' in hardcover_exclusions %}
         <div class="checkbox">
           <label>
-            <input name="blacklist_annotations" type="checkbox" {% if hardcover_blacklist and hardcover_blacklist.blacklist_annotations %}checked{% endif %}> {{_('Blacklist annotations from syncing to Hardcover')}}
+            <input name="blacklist_annotations" type="checkbox" {% if hardcover_exclusions['annotations'] %}checked{% endif %}> {{_('Blacklist annotations from syncing to Hardcover')}}
           </label>
         </div>
         {% endif %}
-        {% if config.hardcover_sync_enabled() %}
+        {% if 'reading_progress' in hardcover_exclusions %}
         <div class="checkbox">
           <label>
-            <input name="blacklist_reading_progress" type="checkbox" {% if hardcover_blacklist and hardcover_blacklist.blacklist_reading_progress %}checked{% endif %}> {{_('Blacklist reading progress from syncing to Hardcover')}}
+            <input name="blacklist_reading_progress" type="checkbox" {% if hardcover_exclusions['reading_progress'] %}checked{% endif %}> {{_('Blacklist reading progress from syncing to Hardcover')}}
           </label>
         </div>
         {% endif %}
@@ -339,6 +388,7 @@
               <button type="submit" class="btn btn-primary" id="do-search">{{_("Search")}}</button>
             </span>
           </div>
+          <p class="help-block text-center" id="known-book-hint" style="display:none;">{{_("The author and ISBN of this book are used too. Change the text to search only for what you type.")}}</p>
         </form>
       </div>
       <div class="modal-body">
@@ -352,6 +402,10 @@
             <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
             {{_('API Keys')}}
           </button>
+          <button type="button" class="btn btn-default btn-xs" id="meta-log-toggle" aria-expanded="false" aria-controls="meta-log-panel" style="display:none;">
+            <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span>
+            {{_('Search log')}}
+          </button>
         </div>
         <div id="meta-keys-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-keys-toggle">
           <div class="panel-body">
@@ -359,6 +413,13 @@
               {{_('Some metadata sources need an API key. Adding a key here improves cover quality and unblocks rate-limited services. Keys are stored once for the whole instance — admins only.')}}
             </p>
             <div id="meta-keys-list">{{_("Loading...")}}</div>
+          </div>
+        </div>
+
+        <div id="meta-log-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-log-toggle">
+          <div class="panel-body">
+            <p class="text-muted" id="meta-log-hint" data-text="{{_('These lines are marked [search {id}] in the server log.')}}"></p>
+            <pre id="meta-log-lines" tabindex="0" aria-labelledby="meta-log-toggle" style="max-height:260px; overflow:auto; margin:0; font-size:85%; white-space:pre-wrap; overflow-wrap:anywhere;"></pre>
           </div>
         </div>
 
@@ -384,66 +445,72 @@
 {% endblock %}
 
 {% block js %}
+{# Everything here comes from outside, so it is escaped with <%- %>. The description
+   is HTML, already cleaned by the server. #}
 <script type="text/template" id="template-book-result">
-  <li class="media" data-related="<%= book.source.id %>" data-meta-index="<%= index %>">
+  <li class="media" data-related="<%- book.source.id %>" data-meta-index="<%- index %>">
     <div class="media-image">
       <div class="media-image-wrapper">
         <img
           onload="coverDimensions(this)"
           onerror="this.onerror=null; this.src='{{ url_for('static', filename='generic_cover.svg') }}'; this.classList.add('cover-fallback');"
-          src="<%= book.cover || "{{ url_for('static', filename='img/academicpaper.svg') }}" %>"
+          src="<%- book.cover || "{{ url_for('static', filename='img/academicpaper.svg') }}" %>"
           alt="Cover"
           loading="lazy"
         >
         <div class="image-dimensions"></div>
-        <input type="checkbox" data-meta-index="<%= index %>" data-meta-value="cover" checked>
+        <input type="checkbox" data-meta-index="<%- index %>" data-meta-value="cover" checked>
       </div>
       <button class="btn btn-default">{{_("Apply")}}</button>
-      <div><a class="meta_source" href="<%= book.source.link %>" target="_blank" rel="noopener"><%= book.source.description %></a></div>
+      <div><a class="meta_source" href="<%- book.source.link %>" target="_blank" rel="noopener"><%- book.source.description %></a></div>
       <% if(book.format) { %>
-      <div>Format: <%= book.format %></div>
+      <div>Format: <%- book.format %></div>
       <% } %>
     </div>
     <dl class="media-body">
-      <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="title" checked>Title:</dt>
-      <dd><a class="meta_title" href="<%= book.url %>" target="_blank" rel="noopener"><%= book.title %></a></dd>
-      <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="authors" checked>Author:</dt>
-      <dd class="meta_author"><%= (book.authors || []).join(" & ") %></dd>
+      <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="title" checked>Title:</dt>
+      <dd><a class="meta_title" href="<%- book.url %>" target="_blank" rel="noopener"><%- book.title %></a></dd>
+      <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="authors" checked>Author:</dt>
+      <dd class="meta_author"><%- (book.authors || []).join(" & ") %></dd>
       <% if (book.publisher) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="publisher" checked>Publisher:</dt>
-        <dd class="meta_publisher"><%= book.publisher %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="publisher" checked>Publisher:</dt>
+        <dd class="meta_publisher"><%- book.publisher %></dd>
       <% } %>
       <% if (book.publishedDate) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="pubDate" checked>Published Date:</dt>
-        <dd class="meta_publishedDate"><%= book.publishedDate %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pubDate" checked>Published Date:</dt>
+        <dd class="meta_publishedDate"><%- book.publishedDate %></dd>
+      <% } %>
+      <% if (book.page_count) { %>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="pageCount" data-field="{{ page_count_column or '' }}" checked>{{_('Page count')}}:</dt>
+        <dd class="meta_page_count"><%- book.page_count %></dd>
       <% } %>
       <% if (book.series) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="series" checked>Series:</dt>
-        <dd class="meta_publishedDate"><%= book.series %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="series" checked>Series:</dt>
+        <dd class="meta_publishedDate"><%- book.series %></dd>
       <% } %>
       <% if (book.series_index) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="seriesIndex" checked>Series Index:</dt>
-        <dd class="meta_publishedDate"><%= book.series_index %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="seriesIndex" checked>Series Index:</dt>
+        <dd class="meta_publishedDate"><%- book.series_index %></dd>
       <% } %>
 			<% if (book.rating) { %>
-				<dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="rating" checked>Rating:</dt>
-				<dd class="meta_rating"><%= book.rating %> / 5</dd>
+				<dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="rating" checked>Rating:</dt>
+				<dd class="meta_rating"><%- book.rating %> / 5</dd>
 			<% } %>
       <% if (book.description) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="description" checked>Description:</dt>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="description" checked>Description:</dt>
         <dd class="meta_description"><%= book.description %></dd>
       <% } %>
       <% if (book.tags && book.tags.length !== 0) { %>
-        <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="tags" checked>Tags:</dt>
-        <dd class="meta_author"><%= book.tags.join(", ") %></dd>
+        <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="tags" checked>{{_('Tags')}}:</dt>
+        <dd class="meta_author"><%- book.tags.join(", ") %></dd>
       <% } %>
       <% if (book.identifiers && Object.keys(book.identifiers).length !== 0 ) { %>
         <% for (const key in book.identifiers) { %>
           <% if (book.identifiers[key] !== "") { %>
-            <dt><input type="checkbox" data-meta-index="<%= index %>" data-meta-value="<%= key %>" checked>Identifier</dt>
-            <dd class="meta_identifier"><%= key %>:<%= book.identifiers[key] %>
+            <dt><input type="checkbox" data-meta-index="<%- index %>" data-meta-value="<%- key %>" checked>Identifier</dt>
+            <dd class="meta_identifier"><%- key %>:<%- book.identifiers[key] %>
               <% if (key === "hardcover-id" && !document.getElementById("keyword").value.includes("hardcover-id")) { %>
-                <a href="#" data-hardcover-id="<%= book.identifiers[key] %>" ><span class="glyphicon glyphicon-search" style="padding-left: 10px; padding-right: 6px;"></span>Editions</a>
+                <a href="#" data-hardcover-id="<%- book.identifiers[key] %>" ><span class="glyphicon glyphicon-search" style="padding-left: 10px; padding-right: 6px;"></span>Editions</a>
               <% } %>
             </dd>
           <% } %>
@@ -470,7 +537,7 @@
     var line = '<tr>';
     line += '<td><input type="text" class="form-control identifier-type" name="identifier-type-'+ rand_id +'" required="required" placeholder={{_('Identifier Type')|safe|tojson}}></td>';
     line += '<td><input type="text" class="form-control identifier-val" name="identifier-val-'+ rand_id +'" required="required" placeholder={{_('Identifier Value')|safe|tojson}}></td>';
-    line += '<td><button type="button" class="btn btn-default identifier-remove">{{_("Remove")}}</button></td>';
+    line += '<td><button type="button" class="btn btn-default identifier-remove">' + {{_("Remove")|tojson}} + '</button></td>';
     line += '</tr>';
     $("#identifier-table").append(line);
   });
@@ -531,6 +598,10 @@
 </script>
 <script src="{{ url_for('static', filename='js/libs/typeahead.bundle.js') }}"></script>
 <script src="{{ url_for('static', filename='js/libs/bootstrap-rating-input.min.js') }}"></script>
+{# Custom-column value picker modal. The markup must be in THIS page:
+   get_cc_tree.js calls $('#ccValueModal').modal('show'), so without the
+   include the button has nothing to open and appears dead. #}
+{% include 'custom_column_modal.html' %}
 <script src="{{ url_for('static', filename='js/get_meta.js') }}"></script>
 <script src="{{ url_for('static', filename='js/libs/tinymce/tinymce.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/libs/bootstrap-datepicker/bootstrap-datepicker.min.js') }}"></script>
@@ -538,9 +609,17 @@
 <script src="{{ url_for('static', filename='js/libs/bootstrap-datepicker/locales/bootstrap-datepicker.' + current_user.locale + '.min.js') }}" charset="UTF-8"></script>
 {% endif %}
 <script src="{{ url_for('static', filename='js/edit_books.js') }}"></script>
+<script src="{{ url_for('static', filename='js/file-isbn-suggestions.js') }}"></script>
 <script src="{{ url_for('static', filename='js/fullscreen.js') }}"></script>
+<script src="{{ url_for('static', filename='js/get_cc_tree.js') }}"></script>
 {% endblock %}
 {% block header %}
+<style>
+#file-isbn-suggestions { padding: 12px; border: 1px solid #aaa; border-radius: 4px; }
+#file-isbn-suggestions button { min-height: 44px; white-space: normal; }
+#file-isbn-suggestions .file-isbn-candidate { padding: 12px 0; border-top: 1px solid #aaa; overflow-wrap: anywhere; }
+#file-isbn-suggestions .file-isbn-status { min-height: 20px; }
+</style>
 <meta name="referrer" content="never">
 <link href="{{ url_for('static', filename='css/libs/typeahead.css') }}" rel="stylesheet" media="screen">
 <link href="{{ url_for('static', filename='css/libs/bootstrap-datepicker3.min.css') }}" rel="stylesheet" media="screen">

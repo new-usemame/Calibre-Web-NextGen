@@ -57,90 +57,6 @@
   display: block;
 }
 
-/* "Change cover" affordance overlaid on the cover — discoverable for editors
-   without a trip through the edit page. Always present but quiet; lifts on
-   hover/focus. Visible on touch (no hover needed) and reachable by keyboard
-   (it's a focusable link, with a focus-visible ring). */
-.changeCover {
-  position: absolute;
-  left: 50%;
-  bottom: var(--sp-3);
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-full);
-  background: rgba(20, 28, 36, .82);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  border: 1px solid var(--border-strong);
-  /* The chip is a fixed dark glass scrim (readable over any cover art), so its
-     text must be a fixed light — var(--text) is dark in Light/Sepia and fails
-     contrast on the scrim (1.4:1). The hover state flips to --on-accent/--accent. */
-  color: #f2efe9;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow: var(--elev-2);
-  opacity: .92;
-  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
-}
-.coverWrap:hover .changeCover,
-.changeCover:hover,
-.changeCover:focus-visible {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-  opacity: 1;
-  transform: translateX(-50%) translateY(-2px);
-}
-.changeCover:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
-@media (prefers-reduced-motion: reduce) { .changeCover { transition: none; } }
-
-.coverPreferences {
-  margin-top: var(--sp-3);
-  display: grid;
-  gap: var(--sp-2);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-normal);
-}
-
-.coverPreferences p { margin: 0; }
-
-.coverPreferenceActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.coverPreferenceActions a,
-.coverPreferenceActions button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  min-height: 44px;
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-md);
-  background: var(--surface-1);
-  color: var(--text);
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.coverPreferenceActions a:hover,
-.coverPreferenceActions button:hover { border-color: var(--accent); }
-.coverPreferenceActions button:disabled { opacity: .6; cursor: wait; }
-.coverPreferenceActions a:focus-visible,
-.coverPreferenceActions button:focus-visible {
-  outline: 3px solid var(--accent-ring);
-  outline-offset: 2px;
-}
-
 /* Coverless detail cover — a themed typographic cover (mirrors BookCover's
    card fallback, larger). Tokens only, so it adapts to every theme; never a
    dark logo on a light theme. */
@@ -264,6 +180,22 @@
   line-height: 1.6;
 }
 
+/* Passive "already read" badge — sits beside the currently-reading marker. */
+.readState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: var(--sp-2) 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
 .readProgressWrap { max-width: 360px; }
 .readProgress {
   height: 8px;
@@ -306,6 +238,12 @@
   font-size: var(--fs-sm, 0.85rem);
 }
 .tagChipLink {
+  /* SC 2.5.8: the smallest hit targets in a chip row must clear 24px — the
+     chips are packed too close to use the spacing exception instead. */
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
   color: var(--text);
   text-decoration: none;
 }
@@ -316,8 +254,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border-radius: var(--r-full);
   border: none;
   background: transparent;
@@ -366,12 +304,41 @@
 }
 
 
-/* Actions row */
+/* Actions row — leads the page under the back link, above the cover/title
+   block (operator ruling 2026-09-14), spanning the container width. */
 .actions {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
+  flex-wrap: nowrap;
+  margin-bottom: var(--sp-5);
+}
+
+/* The three buttons wrap beneath themselves at narrow widths… */
+.actionsGroup {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+/* …while the gear stays pinned to the top-right of the FIRST row — never a
+   row of its own with an empty band under the buttons. */
+.gearWrap {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-left: auto;
+  display: inline-flex;
+}
+
+/* The TopBar is sticky: focus/anchor scrolling must never park a row control
+   half under it (scroll-margin is honoured by scrollIntoView, which browsers
+   run for keyboard focus and hit-test probes alike). Controls nest (AddToShelf
+   wraps its trigger), so this targets every actionable descendant. */
+.actions :is(a, button) {
+  scroll-margin-top: calc(56px + var(--sp-2));
 }
 
 .actionStatus {
@@ -407,6 +374,104 @@
 
 .actionPrimary:active {
   background: var(--accent-press);
+}
+
+/* Split "Read now": the main link keeps .actionPrimary and the chevron toggle
+   (the Menu trigger) joins it as one pill. Shown only when a book has more
+   than one readable format. */
+.readSplit {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+}
+
+.actionsGroup:has(.readSplit) {
+  align-items: flex-start;
+}
+
+.readSplitMain {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.readSplitToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--accent-press);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.readSplitToggle:hover,
+.readSplitToggle[aria-expanded='true'] {
+  background: var(--accent-hover);
+}
+
+.readSplitToggle:active {
+  background: var(--accent-press);
+}
+
+.readSplitToggle:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+/* Send can be disabled (no recipient ticked or typed, #1763): make that visible. */
+.actionPrimary:disabled,
+.actionPrimary[aria-disabled='true'] {
+  background: var(--accent);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Secondary text action in the ordered book row. */
+.actionSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  height: 38px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semi);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.actionSecondary:hover { background: var(--surface-2); }
+
+/* Icon-only personal controls retain a 38px target, a native tooltip, and a
+   full accessible name. `BookX` is deliberately not the trash/delete symbol:
+   it means remove this book from this reader's collection. */
+.actionIcon, .actionIconOn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.actionIcon:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); }
+.actionIconOn { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-soft); }
+.actionIcon:disabled, .actionIconOn:disabled { opacity: .5; cursor: not-allowed; }
+.actionIcon:focus-visible, .actionIconOn:focus-visible, .actionSecondary:focus-visible {
+  outline: 2px solid var(--accent-ring); outline-offset: 2px;
 }
 
 /* Read-toggle button variants */
@@ -455,8 +520,8 @@
   background: var(--surface-2);
 }
 
-/* Download button — ghost link styled as button */
-.downloadBtn {
+/* Download/button ghost style for file rows and small section actions */
+.fileAction {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
@@ -464,19 +529,34 @@
   font-weight: var(--fw-semi);
   font-family: var(--font-body);
   padding: var(--sp-2) var(--sp-3);
-  height: 38px;
+  min-height: 38px;
   border-radius: var(--r-md);
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text);
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   transition: background var(--dur-fast) var(--ease);
 }
 
-.downloadBtn:hover {
+.fileAction:hover {
   background: var(--surface-2);
 }
+
+.fileAction:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.uuid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.uuidValue { overflow-wrap: anywhere; }
 
 .highlightCount {
   display: inline-flex;
@@ -493,74 +573,12 @@
   line-height: 1;
 }
 
-/* Whole-book deletion stays separate from the ordinary-actions row (#1046),
-   but the region itself is intentionally quiet; danger emphasis belongs to
-   the control that performs the destructive action (#1862). */
-.dangerZone {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  flex-wrap: wrap;
-  padding: var(--sp-4) 0 0;
-  border-top: 1px solid var(--border);
-  background: transparent;
-}
-
-.actionDanger {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semi);
-  font-family: var(--font-body);
-  padding: var(--sp-2) var(--sp-3);
-  height: 38px;
-  border-radius: var(--r-md);
-  background: var(--surface-1);
-  border: 1px solid var(--danger);
-  color: var(--danger);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease);
-}
-
-.actionDanger:hover:not(:disabled) {
-  background: var(--danger-soft);
-}
-
-.actionDanger:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .deleteErr {
   flex-basis: 100%;
   color: var(--danger);
   font-size: var(--fs-sm);
   margin: 0;
 }
-
-/* Narrow-layout icon-level delete (#1828). The component renders this button
-   only at ≤700px (useMediaQuery — the bordered dangerZone region renders at
-   wider widths instead), so this rule styles an element that only exists in
-   the narrow layout; no display toggling lives here on purpose: a hidden
-   interactive element in the DOM is an a11y/sweep hazard, not a solution. */
-.deleteIconButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--danger);
-  background: transparent;
-  color: var(--danger);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease);
-}
-.deleteIconButton:hover:not(:disabled) { background: var(--danger-soft); }
-.deleteIconButton:disabled { opacity: 0.6; cursor: default; }
 
 /* Tags row */
 .tags {
@@ -611,14 +629,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Description prose. Since #1828 this sits directly under the title/author
-   header IN THE DOM — the correct reading order, and the mobile visual order.
-   Desktop keeps its historical arrangement (actions and metadata first,
-   description last) by ordering it after the other info-column items; the
-   mobile media query below resets that to 0 so the grid's auto-placement
-   follows the DOM. */
+/* Description prose. */
 .description {
-  order: 10;
   color: var(--text);
   line-height: var(--lh-base);
   max-width: 70ch;
@@ -633,6 +645,55 @@
   margin-bottom: 0;
 }
 
+/* Long descriptions clamp to five lines, with a gradient fade over the last
+   visible line. The fade ends at the page's own background token, so it reads
+   as the text dissolving in both light and dark themes. */
+.descriptionClamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  position: relative;
+}
+
+.descriptionClamped::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.7em;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+  pointer-events: none;
+}
+
+/* The clamp toggle — a quiet text button (accent colour, no border), directly
+   under the text, left-aligned. */
+.showMore {
+  display: inline-block;
+  margin-top: var(--sp-1);
+  padding: var(--sp-1) 0;
+  min-height: 32px;
+  background: none;
+  border: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  text-align: left;
+}
+
+.showMore:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.showMore:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
 /* Mobile adjustments */
 @media (max-width: 700px) {
   .container { padding: var(--sp-4) var(--sp-3); }
@@ -644,34 +705,26 @@
     font-size: var(--fs-xl);
   }
 
-  /* #1828 reading order: the description's desktop `order: 10` must not carry
-     into the grid, where every item keeps order 0 and auto-placement follows
-     the DOM — header beside the cover, then description, then everything else. */
-  .description { order: 0; }
-
-  /* #1828: whole-book deletion trades its bordered region for an icon-level
-     button at the end of the action row (both are conditionally rendered in
-     the component — the region never exists in the narrow DOM). The confirm
-     dialog is the guard; the region's box was the loudest element between the
-     reader and the book. */
-
-  /* #1828 chip compression: the action row was a wall of 38px chips with wide
-     gaps, pushing the description off the first two screens. 34px keeps the
-     SC 2.5.8 24px floor with margin; labels shrink one step. */
-  .actions { gap: var(--sp-2); }
+  /* #1828 chip compression: the action row keeps 34px chips with tighter gaps
+     so the description stays near the first screen. 34px keeps the SC 2.5.8
+     24px floor with margin; labels shrink one step. */
+  .actions,
+  .actionsGroup { gap: var(--sp-2); }
+  .actionsGroup:has(.readSplit) { column-gap: var(--sp-1); }
   .actionPrimary,
+  .actionSecondary,
   .readToggleActive,
   .readToggleGhost {
     height: 34px;
     padding: var(--sp-2) var(--sp-3);
     font-size: var(--fs-sm);
   }
-  .downloadBtn {
-    height: 34px;
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--fs-xs);
+  /* Send and Edit keep only their icon here; the text stays for screen readers. */
+  .phoneIcon { width: 38px; height: 38px; padding: 0; }
+  .phoneIcon > span {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
   }
-  .twoWayChip { min-height: 34px; padding: var(--sp-1) var(--sp-3); }
   .tags { gap: var(--sp-1); }
 
   .coverCol {
@@ -690,6 +743,12 @@
 }
 
 /* Send-to-e-reader panel */
+.sendPanelWrap {
+  /* Clears the sticky TopBar when scrollIntoView pulls an opened panel to the
+     top of the viewport (56px bar + breathing room). */
+  scroll-margin-top: calc(56px + var(--sp-3));
+}
+
 .sendPanel {
   margin-top: var(--sp-3);
   background: var(--surface-1);
@@ -754,19 +813,169 @@
   color: var(--text-muted);
 }
 
+/* An admin's other-users eReader checkboxes (#2296), under the recipients. */
+.sendOthers {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.sendOthers legend {
+  padding: 0;
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.sendOthers label {
+  flex-wrap: wrap;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.sendAddress {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+}
+
 .sendOk { color: var(--success); font-size: var(--fs-sm); }
 .sendErr { color: var(--danger); font-size: var(--fs-sm); }
 .sendHint { color: var(--text-muted); font-size: var(--fs-xs); }
 
-/* Stage 0 Kobo two-way sync state chip (read-only; managed on Account) */
-.twoWayChip {
-  display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2);
-  font-size: var(--fs-sm); color: var(--text-muted);
-  padding: var(--sp-2) var(--sp-3); min-height: 38px;
-  text-decoration: none; white-space: nowrap;
-}
+/* Stage 0 Kobo two-way sync state badge (in the metadata list; managed on
+   Account) */
 .twoWayBlocked {
   font-size: var(--fs-xs); color: var(--text);
   background: var(--danger-soft); border: 1px solid var(--danger-border);
   border-radius: var(--r-full); padding: 2px var(--sp-2);
+  margin-left: var(--sp-2);
 }
+
+/* Files section — per-format download/delete, convert, add-a-format. Sits at
+   the very bottom of the page, full width. */
+.filesSection {
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
+}
+
+.filesTitle {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  color: var(--text);
+  margin: 0 0 var(--sp-3);
+}
+
+.fileList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  max-width: 560px;
+}
+
+.fileItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.fileName { font-weight: 600; color: var(--text); font-size: var(--fs-sm); }
+.fileSize { flex: 1; color: var(--text-muted); font-size: var(--fs-sm); }
+
+.fileDelete { color: var(--danger); border-color: var(--danger); }
+.fileDelete:hover:not(:disabled) { background: var(--danger-soft); }
+
+.fileNote {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-4);
+  max-width: 70ch;
+}
+
+.convertForm {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+
+.fileField { display: flex; flex-direction: column; gap: var(--sp-2); }
+
+.fileFieldLabel {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted);
+}
+
+.fileSelect {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-family: var(--font-body);
+  outline: none;
+  width: 160px;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+.fileSelect:focus { border-color: var(--accent); }
+
+.convertToLabel {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  padding-bottom: calc(var(--sp-2) + 1px);
+}
+
+.fileAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  cursor: pointer;
+  /* --accent-text (not --accent): accent-as-text must clear 4.5:1 on the light
+     surface; the raw --accent fill is only ~3:1 on Light. */
+  font-size: var(--fs-sm);
+  color: var(--accent-text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 38px;
+  width: fit-content;
+}
+
+/* C3: the file input is visually hidden but stays focusable + in the tab order
+   (unlike hidden/display:none). The label mirrors the input's focus with a ring. */
+.fileInput {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.fileAddBtn:focus-within {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.fileMsgOk { color: var(--success); font-size: var(--fs-sm); }
+.fileMsgErr { color: var(--danger); font-size: var(--fs-sm); }
+
+.readingStatusControl { display:flex; flex-direction:column; gap:6px; margin-block:12px; max-width:26rem; }
+.readingStatusControl select { height:44px; min-height:44px; max-width:100%; padding:8px; color:var(--text); background:var(--surface-1); border:1px solid var(--border); border-radius:6px; font:inherit; }
+.readingStatusControl select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.readingStatusControl p { margin:0; font-size:var(--fs-sm); }

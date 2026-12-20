@@ -3,12 +3,12 @@
 """Self-service account endpoints for /api/v1 (the logged-in user's own profile).
 
 Reuses the same validators the legacy /me form uses (valid_password applies the
-configured password policy; valid_email/check_email validate + dedupe), so the
+configured password policy; valid_email/change_own_email validate + dedupe), so the
 rules can't drift. Unlike the legacy form, the password change requires the
 current password (defence against a hijacked session silently changing it) —
 flag for /security-review before this branch merges.
 """
-import secrets
+import re
 
 from flask import jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -18,22 +18,18 @@ from .. import config, constants, logger, ub, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write, effective_locale
 from .options import locale_options, book_language_options
-from ..helper import valid_password, valid_email, check_email
+from ..helper import valid_password, valid_email
+from ..email_change import address_to_confirm, apply_code, change_own_email, send_code
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
+from ..services import app_passwords, hardcover, parallel
 from ..ui_themes import ALLOWED_THEME_SLUGS, theme_slug, theme_code
+from ..ui_font_preferences import ALLOWED_UI_FONT_BODY, ALLOWED_UI_FONT_DISPLAY
 from ..user_preferences import (NAMED_BOOLEAN_PREFERENCE_PATHS,
                                 serialize_named_preferences,
                                 set_named_preferences)
+from ..custom_column_sort import load_configured_columns, visible_columns
 from .serializers import (SIDEBAR_VISIBILITY_BITS, ORDERABLE_SIDEBAR_KEYS,
                           serialize_sidebar_visibility, serialize_sidebar_order)
-
-# #701 — allowed UI font preset KEYS. The keys (not CSS stacks) are stored;
-# the stacks live in the SPA (frontend/src/lib/fonts.ts). These sets MUST match
-# the keys in that module (UI_BODY_FONTS / UI_DISPLAY_FONTS). "" = theme default.
-ALLOWED_UI_FONT_BODY = frozenset({"", "system-sans", "serif", "mono"})
-# #641 — 'serif' is now a valid DISPLAY preset too: once the display default
-# flipped from bookish serif to System sans, serif has to stay reachable here.
-ALLOWED_UI_FONT_DISPLAY = frozenset({"", "system-sans", "serif", "mono"})
 
 log = logger.create()
 
@@ -55,6 +51,22 @@ def _app_passwords():
             for r in rows]
 
 
+def _password_policy():
+    """Snapshot of the settings valid_password() enforces (see helper.py)."""
+    def _get(name, default):
+        return getattr(config, "config_password_" + name, default)
+
+    return {
+        "enabled": bool(_get("policy", False)),
+        "min_length": int(_get("min_length", 0) or 0),
+        "number": bool(_get("number", False)),
+        "lower": bool(_get("lower", False)),
+        "upper": bool(_get("upper", False)),
+        "letter": bool(_get("character", False)),
+        "special": bool(_get("special", False)),
+    }
+
+
 def _err(code, message, status):
     return jsonify({"error": {"code": code, "message": message}}), status
 
@@ -74,6 +86,7 @@ def _serialize_account():
     payload = {
         "name": current_user.name,
         "email": current_user.email or "",
+        "email_to_confirm": address_to_confirm(current_user),
         "kindle_mail": current_user.kindle_mail or "",
         "kindle_mail_subject": current_user.kindle_mail_subject or "",
         # Classic parity: the message body is a global mail setting, so expose
@@ -103,10 +116,19 @@ def _serialize_account():
             "passwd": current_user.role_passwd(),
         },
         "can_change_password": bool(current_user.role_passwd() or current_user.role_admin()),
+        # Same settings valid_password() enforces, so the SPA can show the rules
+        # up front instead of only after a rejected save (#2632).
+        "password_policy": _password_policy(),
         # Picker options for the settings form.
         "locales": locales,
         "languages": lang_options,
         "app_passwords": _app_passwords(),
+        # The key itself never leaves the server; the form only needs to know
+        # that one is saved. None when this install has no Hardcover support.
+        "hardcover": {
+            "key_saved": bool(getattr(current_user, "hardcover_token", None)),
+            "sends_progress": bool(config.hardcover_sync_enabled()),
+        } if hardcover else None,
     }
     payload.update(user_library.mode_payload(current_user))
     return payload
@@ -123,12 +145,15 @@ def get_account():
 
 @api_v1.route("/account/library-mode", methods=["POST"])
 def update_library_mode():
-    """Switch this account between monolibrary and personal-library modes."""
+    """Switch this account's library mode, or whether new books join My Library."""
     guard = _require_real_user()
     if guard:
         return guard
     data = request.get_json(silent=True) or {}
-    mode = data.get("mode")
+    auto_add = data.get("auto_add_new_books")
+    if auto_add is not None and not isinstance(auto_add, bool):
+        return _err("invalid_request", "auto_add_new_books must be true or false", 400)
+    mode = data.get("mode", None if auto_add is None else user_library.mode_for_user(current_user))
     if mode not in constants.LIBRARY_MODES:
         return _err(
             "invalid_library_mode",
@@ -142,7 +167,10 @@ def update_library_mode():
             403,
         )
     try:
-        user_library.set_library_mode(current_user, mode)
+        user_library.set_library_mode(current_user, mode, commit=False)
+        if auto_add is not None:
+            user_library.set_auto_add(current_user, auto_add)
+        ub.session.commit()
     except user_library.UserLibraryError as ex:
         ub.session.rollback()
         return _err("library_mode_rejected", str(ex), 409)
@@ -170,14 +198,15 @@ def update_profile():
     # on a real 0 -> 1 transition (classic /me form parity, cps/web.py).
     kobo_shelves_was_on = bool(getattr(current_user, "kobo_only_shelves_sync", 0))
 
+    email_to_confirm = None
     try:
         if "email" in data:
             new_email = valid_email(data.get("email") or "")
             if not new_email:
                 return _err("invalid_request", "Email can't be empty", 400)
-            if new_email != current_user.email:
-                # check_email raises if the address is already taken
-                current_user.email = check_email(new_email)
+            # Raises if the address is already taken. Returns it when the new
+            # address has to be confirmed first (#3048).
+            email_to_confirm = change_own_email(current_user, new_email)
         if "kindle_mail" in data:
             current_user.kindle_mail = valid_email(data.get("kindle_mail") or "")
         if "kindle_mail_subject" in data:
@@ -240,7 +269,63 @@ def update_profile():
     if needs_shelf_reconciliation(kobo_shelves_was_on, current_user.kobo_only_shelves_sync):
         reconcile_shelves_safely(current_user.id)
 
+    if email_to_confirm:
+        send_code(current_user, email_to_confirm)
     return jsonify(_serialize_account())
+
+
+@api_v1.route("/account/email-code", methods=["POST"])
+def confirm_new_email():
+    """Switch to the new address once its emailed code is typed (#3048)."""
+    guard = _require_real_user()
+    if guard:
+        return guard
+    code = (request.get_json(silent=True) or {}).get("code")
+    if not isinstance(code, str):
+        return _err("invalid_request", "The code must be text", 400)
+    try:
+        apply_code(current_user, code)
+    except Exception as ex:  # validators raise generic Exception with a message
+        ub.session.rollback()
+        return _err("invalid_request", str(ex), 400)
+    try:
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not save profile: %s" % ex, 500)
+    return jsonify(_serialize_account())
+
+
+@api_v1.route("/account/hardcover-key", methods=["POST"])
+def update_hardcover_key():
+    """Save this user's own Hardcover API key, or remove it when empty.
+
+    Hardcover is asked first, so a mistyped or expired key is refused here
+    rather than failing silently at the next sync. If Hardcover can't be
+    reached the key is kept and ``checked`` is false.
+    """
+    guard = _require_real_user()
+    if guard:
+        return guard
+    if not hardcover:
+        return _err("unavailable", "Hardcover is not available on this server", 409)
+    key = (request.get_json(silent=True) or {}).get("key")
+    if not isinstance(key, str) or len(key) > 4096:
+        return _err("invalid_request", "The key must be text", 400)
+    # Hardcover's page copies it as "Bearer ey...".
+    key = re.sub(r"^bearer\s+", "", key.strip(), flags=re.IGNORECASE)
+    checked = None
+    if key:
+        checked = parallel.run_blocking(lambda: hardcover.token_status(key))["valid"]
+        if checked is False:
+            return _err("key_rejected", "Hardcover did not accept this key", 400)
+    current_user.hardcover_token = key or None
+    try:
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not save the key: %s" % ex, 500)
+    return jsonify({"key_saved": bool(key), "checked": bool(checked)})
 
 
 @api_v1.route("/account/password", methods=["POST"])
@@ -285,10 +370,7 @@ def create_app_password():
     label = (data.get("label") or "").strip()
     if not label or len(label) > 64:
         return _err("invalid_request", "Label must be 1-64 characters", 400)
-    cleartext = secrets.token_urlsafe(32)
-    row = ub.UserAppPassword(user_id=current_user.id, label=label,
-                             password_hash=generate_password_hash(cleartext))
-    ub.session.add(row)
+    row, cleartext = app_passwords.mint(current_user.id, label)
     try:
         ub.session.commit()
     except Exception as ex:
@@ -407,6 +489,11 @@ def update_named_preferences():
         return guard
 
     data = request.get_json(silent=True) or {}
+    if "expected_user_id" in data:
+        if type(data["expected_user_id"]) is not int:
+            return _err("invalid_request", "expected_user_id must be an integer", 400)
+        if data["expected_user_id"] != current_user.id:
+            return _err("account_changed", "The signed-in account changed. Reload your preferences.", 409)
     updates = data.get("preferences")
     if not isinstance(updates, dict) or not updates:
         return _err(
@@ -433,3 +520,85 @@ def update_named_preferences():
         return _err("db_error", "Could not save preferences: %s" % ex, 500)
 
     return jsonify({"preferences": serialize_named_preferences(current_user)})
+
+
+@api_v1.route("/account/catalog-custom-fields", methods=["POST"])
+def update_catalog_custom_fields():
+    """Persist the signed-in reader's selected grid/table custom fields."""
+    guard = _require_real_user()
+    if guard:
+        return guard
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _err("invalid_request", "Custom fields must be an object", 400)
+    if "expected_user_id" in data:
+        if type(data["expected_user_id"]) is not int:
+            return _err("invalid_request", "expected_user_id must be an integer", 400)
+        if data["expected_user_id"] != current_user.id:
+            return _err("account_changed", "The signed-in account changed. Reload your preferences.", 409)
+    selected = data.get("custom_column_ids")
+    labels = data.get("custom_column_labels", {})
+    if (not isinstance(selected, list)
+            or any(type(column_id) is not int for column_id in selected)):
+        return _err("invalid_request", "custom_column_ids must be an array of integers", 400)
+    if not isinstance(labels, dict):
+        return _err("invalid_request", "custom_column_labels must be an object", 400)
+    known = data.get("known_custom_column_ids")
+    if "known_custom_column_ids" in data and (not isinstance(known, list)
+            or any(type(column_id) is not int for column_id in known)):
+        return _err("invalid_request", "known_custom_column_ids must be an array of integers", 400)
+    columns = load_configured_columns(config, include_hidden=True)
+    if columns is None:
+        return _err("unavailable", "Custom columns are currently unavailable", 503)
+    live_ids = {column.id for column in columns}
+    allowed = {column.id for column in visible_columns(columns, config)}
+    if known is not None:
+        if len(known) > len(live_ids) or any(column_id not in live_ids for column_id in known):
+            return _err("invalid_request", "Unknown custom column snapshot", 400)
+        allowed.intersection_update(known)
+    if len(selected) > len(live_ids) or len(labels) > len(allowed):
+        return _err("invalid_request", "Too many custom fields", 400)
+    if any(column_id not in allowed for column_id in selected):
+        return _err("invalid_request", "Unknown custom column", 400)
+    selected = list(dict.fromkeys(selected))
+    cleaned_labels = {}
+    for raw_id, raw_label in labels.items():
+        try:
+            column_id = int(raw_id)
+        except (TypeError, ValueError):
+            return _err("invalid_request", "Invalid custom column label", 400)
+        if (str(column_id) != str(raw_id) or column_id not in allowed
+                or not isinstance(raw_label, str)):
+            return _err("invalid_request", "Invalid custom column label", 400)
+        label = raw_label.strip()
+        if len(label) > 80:
+            return _err("invalid_request", "Custom column labels may not exceed 80 characters", 400)
+        if label:
+            cleaned_labels[str(column_id)] = label
+    # Only visible fields the client knew about can be changed. Preserve this
+    # reader's existing choices outside that scope, including fields unhidden
+    # since the page loaded. Hidden fields still cannot be submitted.
+    retained_scope = live_ids - allowed
+    previous_ids = current_user.get_view_property("catalog", "custom_field_ids")
+    previous_labels = current_user.get_view_property("catalog", "custom_field_labels")
+    # /me reports malformed selections as null, meaning default-all.
+    if not isinstance(previous_ids, list) or any(type(column_id) is not int for column_id in previous_ids):
+        previous_ids = None
+    if previous_ids is None:
+        retained_ids = retained_scope
+    else:
+        retained_ids = retained_scope.intersection(previous_ids)
+    selected.extend(sorted(retained_ids))
+    if isinstance(previous_labels, dict):
+        for column_id in retained_scope:
+            label = previous_labels.get(str(column_id))
+            if isinstance(label, str) and label.strip() and len(label.strip()) <= 80:
+                cleaned_labels[str(column_id)] = label.strip()
+    try:
+        current_user.set_view_property("catalog", "custom_field_ids", selected, commit=False)
+        current_user.set_view_property("catalog", "custom_field_labels", cleaned_labels, commit=False)
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not save custom fields: %s" % ex, 500)
+    return jsonify({"custom_field_ids": selected, "custom_field_labels": cleaned_labels})

@@ -5,9 +5,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See CONTRIBUTORS for full list of authors.
 
-from datetime import datetime, timezone
 from functools import wraps
 
+from sqlalchemy import inspect
 from sqlalchemy.sql.expression import func
 from .cw_login import login_required
 
@@ -16,8 +16,10 @@ from flask_httpauth import HTTPBasicAuth
 from werkzeug.datastructures import Authorization
 from werkzeug.security import check_password_hash
 
-from . import lm, ub, config, logger, limiter, constants, services
+from . import lm, ub, config, logger, limiter, constants, services, rate_limits
+from .services import app_passwords
 from .ui_themes import config_theme_code
+from .ui_font_preferences import seed_new_user_ui_font_defaults
 
 
 log = logger.create()
@@ -57,33 +59,107 @@ def _http_basic_auth_error(status=401):
     return response
 
 
-def _verify_app_password(user, password):
-    """Check the supplied password against any of the user's non-revoked
-    app passwords. Returns True on match (and stamps `last_used_at`),
-    False otherwise.
+def _used(row):
+    if row is None:
+        return False
+    app_passwords.note_use(row, session=ub.session)
+    return True
 
-    Constant-time per-row comparison via werkzeug; constant-time across
-    rows is best-effort (we still iterate, but the failure path takes
-    similar work as the success path).
 
-    See fork issue #95 and `notes/oauth-opds-app-passwords-DESIGN.md`.
+def _verify_app_password_digest(user, password):
+    """True when ``password`` is one of ``user``'s live app passwords, found by
+    its digest: one indexed lookup, no slow hash, so sign-in tries it first.
+    Stamps ``last_used_at`` (to the minute) on a match.
+
+    See fork issue #95, ``notes/oauth-opds-app-passwords-DESIGN.md`` and
+    ``cps/services/app_passwords.py``.
     """
     if not user or not password:
         return False
-    rows = ub.session.query(ub.UserAppPassword).filter(
-        ub.UserAppPassword.user_id == user.id,
-        ub.UserAppPassword.revoked == False,  # noqa: E712 — SQLAlchemy idiom
-    ).all()
-    for row in rows:
-        if check_password_hash(row.password_hash, password):
-            row.last_used_at = datetime.now(timezone.utc)
-            try:
-                ub.session.commit()
-            except Exception as ex:
-                log.debug("Failed to stamp UserAppPassword last_used_at: %s", ex)
-                ub.session.rollback()
-            return True
-    return False
+    return _used(app_passwords.find(user, password, session=ub.session))
+
+
+def _verify_app_password_kosync_key(user, key):
+    """True when ``key`` is the MD5 of one of ``user``'s live app passwords,
+    which is what stock KOSync clients send."""
+    return _used(app_passwords.find_by_kosync_key(user, key, session=ub.session))
+
+
+def _verify_app_password_older(user, password):
+    """True when ``password`` is one of ``user``'s live app passwords saved
+    before digests existed. Costs a werkzeug hash per such row, so sign-in
+    tries it after the account password; the match gets its digest and takes
+    :func:`_verify_app_password_digest` from then on.
+    """
+    if not user or not password:
+        return False
+    return _used(app_passwords.find_older(user, password, session=ub.session))
+
+
+def _verify_app_password(user, password):
+    """True when ``password`` is any of ``user``'s live app passwords."""
+    return (_verify_app_password_digest(user, password)
+            or _verify_app_password_older(user, password))
+
+
+def _email_taken(email):
+    return ub.session.query(ub.User).filter(func.lower(ub.User.email) == email.lower()).first() is not None
+
+
+def _auto_create_email(username, offered=None):
+    """Pick the email for a user auto-created from proxy headers.
+
+    Uses the username when it is an email address. Header-auth proxies such as
+    Cloudflare Access, Authelia and authentik put the address in the username
+    header. A separate Remote-Email style header is deliberately not used: the proxy
+    does not always set it, so a client can send any value. Profile emails do not
+    prove identity and are never used to select an account for proxy login.
+    The username is skipped if it isn't a single valid address or another account
+    already has it: User.email is unique, so a clash would fail the insert on every
+    login attempt and the person could never get in. Falls back to a placeholder,
+    <username>@localhost, with any @ in the username turned into a dot: a double-@
+    fails valid_email() on the next profile save, and the user could never set a
+    password.
+
+    ``offered`` is an address a trusted caller already knows (an OIDC claim, an
+    admin import). It is tried first, with the same checks; the reverse-proxy
+    login never passes one.
+    """
+    from .helper import valid_email
+    for candidate in ((offered or "").strip(), (username or "").strip()):
+        if "@" not in candidate or "," in candidate:
+            continue
+        try:
+            candidate = valid_email(candidate)
+        except Exception:
+            candidate = None
+        if candidate and _email_taken(candidate):
+            log.warning("Email %s already belongs to another account, not using it for new user '%s'",
+                        candidate, username)
+        elif candidate:
+            return candidate
+    return f"{username.replace('@', '.')}@localhost"
+
+
+def _fresh_user(user):
+    """The same User with its columns re-read from app.db, or None if the row is gone.
+
+    The app.db session is long-lived, so a User loaded by an earlier request kept
+    the values it had then. A password, role or account change written by another
+    process (an admin script, a second worker) was not seen: after a browser visit
+    a disabled reader could still download over OPDS, and a newly set password was
+    refused while the old one still worked. The Basic-auth, reverse-proxy and
+    signed-in-session lookups below go through this.
+    """
+    state = inspect(user, raiseerr=False)
+    if state is None or not state.persistent or state.session is not ub.session:
+        return user  # An unattached test stand-in has nothing to re-read.
+    # Re-populate only this User, retaining its identity. Unlike refresh(), a
+    # missing row returns None rather than raising InvalidRequestError, which
+    # can also mean a broken session and must not return cached credentials.
+    return (ub.session.query(ub.User)
+            .populate_existing()
+            .filter(ub.User.id == state.identity[0]).first())
 
 
 def create_authenticated_user(username, email=None, auth_source="unknown"):
@@ -109,10 +185,8 @@ def create_authenticated_user(username, email=None, auth_source="unknown"):
             log.warning("User '%s' already exists, returning existing user", username)
             return existing_user
             
-        # Generate email if not provided
-        if not email:
-            email = f"{username}@localhost"
-        
+        email = _auto_create_email(username, email)
+
         # Create user with same defaults as OAuth users
         user = ub.User()
         user.name = username
@@ -135,9 +209,10 @@ def create_authenticated_user(username, email=None, auth_source="unknown"):
         # This used to hardcode dark, from when light was deprecated; #845
         # brought six themes back, so honour whatever the admin configured.
         user.theme = config_theme_code(getattr(config, 'config_theme', None))
+        seed_new_user_ui_font_defaults(user, config)
             
-        # Kobo sync setting defaults to 0 (disabled) for new users
-        user.kobo_only_shelves_sync = 0
+        # Match every other new account: send only selected shelves.
+        user.kobo_only_shelves_sync = 1
         user.opds_only_shelves_sync = 0
         
         ub.session.add(user)
@@ -151,46 +226,34 @@ def create_authenticated_user(username, email=None, auth_source="unknown"):
         return None
 
 
-@auth.verify_password
-def verify_password(username, password):
-    # Issue #121: OPDS clients (Readest, etc.) commonly issue an
-    # unauthenticated probe before sending credentials, which lands here as
-    # ``verify_password("", "")`` and used to log a WARN per request — log
-    # spam without any signal. Short-circuit cleanly: an empty username is
-    # "no credentials submitted," not a login failure. The decorator
-    # ``requires_basic_auth_if_no_ano`` will fall back to Guest if anonymous
-    # browsing is enabled, otherwise return 401.
-    if not username:
-        return None
-    user = ub.session.query(ub.User).filter(func.lower(ub.User.name) == username.lower()).first()
+def _verify_slower_credentials(user, username, password):
+    """The account's directory or local password, then pre-digest app passwords.
 
-    # Handle existing users
+    With no account yet, a directory sign-in may create one (OPDS/API access).
+    Returns (user or None, wrong): wrong is True only when the checks said
+    the password is wrong. It is False when the directory could not be
+    asked, or accepted the password but the account could not be created.
+    """
     if user:
-        if user.name.lower() == "guest":
-            if config.config_anonbrowse == 1:
-                return user
-        # OAuth users have no usable local password and cannot pass through
-        # an OAuth redirect flow on OPDS / KOSync; LDAP users may prefer not
-        # to expose their directory password to those clients. Try app
-        # passwords first — see fork issue #95.
-        if _verify_app_password(user, password):
-            [limiter.limiter.storage.clear(k.key) for k in limiter.current_limits]
-            return user
+        wrong = True
         if config.config_login_type == constants.LOGIN_LDAP and services.ldap:
             login_result, error = services.ldap.bind_user(user.name, password)
             if login_result:
-                [limiter.limiter.storage.clear(k.key) for k in limiter.current_limits]
-                return user
+                return user, True
             if error is not None:
                 log.error(error)
+                wrong = False
         else:
-            limiter.check()
             if check_password_hash(str(user.password), password):
-                [limiter.limiter.storage.clear(k.key) for k in limiter.current_limits]
-                return user
-    
+                return user, True
+        # App passwords saved before digests existed cost a slow hash each,
+        # so they come after the account password; each is slow only once.
+        if _verify_app_password_older(user, password):
+            return user, True
+        return None, wrong
+
     # Handle new LDAP users (auto-creation for OPDS/API access)
-    elif config.config_login_type == constants.LOGIN_LDAP and services.ldap and getattr(config, 'config_ldap_auto_create_users', True):
+    if config.config_login_type == constants.LOGIN_LDAP and services.ldap and getattr(config, 'config_ldap_auto_create_users', True):
         try:
             # Try LDAP authentication for new user
             login_result, error = services.ldap.bind_user(username, password)
@@ -205,15 +268,65 @@ def verify_password(username, password):
                         user = ub.session.query(ub.User).filter(func.lower(ub.User.name) == username.lower()).first()
                         if user:
                             log.info("LDAP auto-created user for OPDS/API: '%s'", username)
-                            [limiter.limiter.storage.clear(k.key) for k in limiter.current_limits]
-                            return user
-                
+                            return user, True
+
                 log.warning("LDAP authentication succeeded but user creation failed for '%s'", username)
+                return None, False
             elif error:
                 log.debug("LDAP authentication failed for new user '%s': %s", username, error)
+                return None, False
         except Exception as ex:
             log.error("LDAP auto-creation error for OPDS user '%s': %s", username, ex)
-    
+            return None, False
+    return None, True
+
+
+@auth.verify_password
+def verify_password(username, password):
+    # Issue #121: OPDS clients (Readest, etc.) commonly issue an
+    # unauthenticated probe before sending credentials, which lands here as
+    # ``verify_password("", "")`` and used to log a WARN per request — log
+    # spam without any signal. Short-circuit cleanly: an empty username is
+    # "no credentials submitted," not a login failure. The decorator
+    # ``requires_basic_auth_if_no_ano`` will fall back to Guest if anonymous
+    # browsing is enabled, otherwise return 401.
+    if not username:
+        return None
+    user = _fresh_user(ub.session.query(ub.User).filter(func.lower(ub.User.name) == username.lower()).first())
+
+    # Handle existing users
+    if user:
+        if user.name.lower() == "guest":
+            if config.config_anonbrowse == 1:
+                return user
+        # OAuth users have no usable local password and cannot pass through
+        # an OAuth redirect flow on OPDS / KOSync; LDAP users may prefer not
+        # to expose their directory password to those clients. Try app
+        # passwords first — see fork issue #95. This is the digest lookup:
+        # no slow hash, and an app password never reaches LDAP as a bind.
+        if _verify_app_password_digest(user, password):
+            return user
+
+    # Every slower check is a password guess. This client's new wrong
+    # passwords for this account are counted, and too many are refused with
+    # 429 before their password is looked at (rate_limits.BasicAuthPacing).
+    # A right password clears the count.
+    pacing = rate_limits.BasicAuthPacing(limiter, "opds")
+    pacing.refuse_if_paced(username)
+    if pacing.already_refused(username, password):
+        return None
+    user, wrong = _verify_slower_credentials(user, username, password)
+    if user:
+        pacing.succeeded(username)
+        return user
+    if not wrong:
+        # The directory could not say, or said yes but the account could not
+        # be created: remembering the password as wrong would refuse it once
+        # the directory or the import works again.
+        log.warning('OPDS Login for user "%s" could not be completed', username)
+        return None
+    pacing.failed(username, password)
+
     # Issue #121: only warn when a non-empty username actually failed to
     # authenticate. The empty-username probe case is filtered out at the
     # top of this function, so reaching here means real credentials were
@@ -222,6 +335,12 @@ def verify_password(username, password):
     ip_address = request.remote_addr
     log.warning('OPDS Login failed for user "%s" IP-address: %s', username, ip_address)
     return None
+
+
+def _names_an_account(authorisation):
+    """True when Basic credentials name an account other than Guest."""
+    username = ((authorisation or {}).get("username") or "").strip()
+    return bool(username) and username.lower() != "guest"
 
 
 def requires_basic_auth_if_no_ano(f):
@@ -244,11 +363,15 @@ def requires_basic_auth_if_no_ano(f):
                 b"Basic", {'username': "Guest", 'password': ""})
         if not user:
             user = auth.authenticate(authorisation, "")
-        # Issue #121 part 2: graceful fallback to Guest when auth was
-        # attempted but failed and anonymous browsing is on. Without this
-        # the OPDS client never sees the anon catalog whenever it has a
-        # bad/empty credential cached.
-        if user in (False, None) and config.config_anonbrowse == 1:
+        # Issue #121 part 2: with anonymous browsing on, a request that named
+        # no account (an empty-username probe such as Readest's) still gets
+        # the Guest catalog. #2844: credentials that name an account and are
+        # wrong get 401 instead, as KOSync answers and as the web sign-in
+        # form does, so a client learns its password is wrong rather than
+        # silently browsing as the guest. Unknown and known names get the
+        # same 401, so the status reveals nothing about which accounts exist.
+        if (user in (False, None) and config.config_anonbrowse == 1
+                and not _names_an_account(authorisation)):
             guest_auth = Authorization(
                 b"Basic", {'username': "Guest", 'password': ""})
             user = auth.authenticate(guest_auth, "")
@@ -268,6 +391,15 @@ def requires_basic_auth_if_no_ano(f):
 def login_required_if_no_ano(func):
     @wraps(func)
     def decorated_view(*args, **kwargs):
+        # An /api/v1 write the API already authenticated by Basic (#2842) runs
+        # as that user. Explicit credentials win over a proxy header, as they
+        # do on OPDS (requires_basic_auth_if_no_ano).
+        if g.get("api_basic_auth_user") is not None:
+            return func(*args, **kwargs)
+        # An /api/v1 request the API already authenticated by service token
+        # (#548) signs in as nobody; the route checks the token's limits itself.
+        if g.get("api_service_token") is not None:
+            return func(*args, **kwargs)
         if config.config_allow_reverse_proxy_header_login:
             user = load_user_from_reverse_proxy_header(request)
             if user:
@@ -311,22 +443,22 @@ def load_user_from_reverse_proxy_header(req):
         return None
     
     # Look for existing user first
-    user = ub.session.query(ub.User).filter(func.lower(ub.User.name) == rp_header_username.lower()).first()
+    user = _fresh_user(ub.session.query(ub.User).filter(func.lower(ub.User.name) == rp_header_username.lower()).first())
     if user:
-        [limiter.limiter.storage.clear(k.key) for k in limiter.current_limits]
+        rate_limits.clear_current_limits(limiter)
         log.debug("Reverse proxy authentication: found existing user '%s'", user.name)
         return user
-    
+
     # If user not found and auto-creation is enabled, create new user
     if getattr(config, 'config_reverse_proxy_auto_create_users', False):
+        # Profile emails are editable without ownership verification, so only a
+        # username match may select an existing account. Separate email headers
+        # may be client-controlled and must not populate the new account either.
         log.info("Reverse proxy authentication: attempting to create user '%s'", rp_header_username)
-        
-        # Get additional headers for user info (common reverse proxy headers)
-        email = req.headers.get('Remote-Email') or req.headers.get('X-Remote-Email')
-        
-        user = create_authenticated_user(rp_header_username, email, "reverse proxy")
+
+        user = create_authenticated_user(rp_header_username, auth_source="reverse proxy")
         if user:
-            [limiter.limiter.storage.clear(k.key) for k in limiter.current_limits]
+            rate_limits.clear_current_limits(limiter)
             log.info("Reverse proxy authentication: successfully created user '%s'", user.name)
             return user
         else:
@@ -343,7 +475,7 @@ def load_user(user_id, random, session_key):
         # Handle potential invalid user_id
         if not user_id:
             return None
-        user = ub.session.query(ub.User).filter(ub.User.id == int(user_id)).first()
+        user = _fresh_user(ub.session.query(ub.User).filter(ub.User.id == int(user_id)).first())
         if not user:
             return None
             

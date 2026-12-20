@@ -93,8 +93,16 @@ $(function () {
     if (presentArray.length === 1 && presentArray[0] === "") {
       presentArray = [];
     }
+    // Calibre treats "Music" and "music" as one value, so compare without case.
+    var seen = $.map(presentArray, function (el) {
+      return el.toLowerCase();
+    });
     $.each(book[attribute_name] || [], function (i, el) {
-      if ($.inArray(el, presentArray) === -1) presentArray.push(el);
+      var key = String(el).toLowerCase();
+      if ($.inArray(key, seen) === -1) {
+        seen.push(key);
+        presentArray.push(el);
+      }
     });
     return presentArray;
   }
@@ -142,6 +150,10 @@ $(function () {
     }
     if (updateItems.pubDate) {
       $("#pubdate").val(book.publishedDate).trigger("change");
+    }
+    if (updateItems.pageCount) {
+      var pageCountField = document.querySelector(`[data-meta-index="${idx}"][data-meta-value="pageCount"]`).dataset.field;
+      $(document.getElementById(pageCountField)).val(book.page_count).trigger("change");
     }
     if (updateItems.publisher) {
       $("#publisher").val(book.publisher);
@@ -216,7 +228,7 @@ $(function () {
       '" required="required" placeholder="' +
       _("Identifier Type") +
       '" value="' +
-      name +
+      _.escape(name) +
       '"></td>';
     line +=
       '<td><input type="text" class="form-control identifier-val" name="identifier-val-' +
@@ -224,7 +236,7 @@ $(function () {
       '" required="required" placeholder="' +
       _("Identifier Value") +
       '" value="' +
-      value +
+      _.escape(value) +
       '"></td>';
     line +=
       '<td><button type="button" class="btn btn-default identifier-remove">' +
@@ -269,16 +281,58 @@ $(function () {
     return html;
   }
 
+  // The author and ISBN in the form belong to the book's own title. Once the
+  // user types something else, they are looking for what they typed.
+  function knownBook(keyword) {
+    if (keyword.trim() !== ($("#title").val() || "").trim()) {
+      return {};
+    }
+    var isbns = $("#identifier-table tr").filter(function () {
+      return /^isbn(_?1[03])?$/i.test(($(this).find(".identifier-type").val() || "").trim());
+    }).map(function () {
+      return $(this).find(".identifier-val").val();
+    }).get();
+    return { authors: $("#authors").val() || "", isbn: isbns.join(",") };
+  }
+
+  function showKnownBookHint() {
+    var known = knownBook($("#keyword").val() || "");
+    $("#known-book-hint").toggle(Boolean(known.authors || known.isbn));
+  }
+  $("#keyword").on("input", showKnownBookHint);
+
+  // What the server logged during this search. Only an admin is sent it.
+  function showSearchLog(log) {
+    var has = Boolean(log && log.lines && log.lines.length);
+    $("#meta-log-toggle").toggle(has);
+    if (!has) {
+      $("#meta-log-toggle").attr("aria-expanded", "false");
+      $("#meta-log-panel").hide();
+      return;
+    }
+    var $hint = $("#meta-log-hint");
+    $hint.text($hint.data("text").replace("{id}", log.id));
+    $("#meta-log-lines").text(log.lines.join("\n"));
+  }
+
+  $(document).on("click", "#meta-log-toggle", function () {
+    var $panel = $("#meta-log-panel");
+    var willShow = $panel.is(":hidden");
+    $(this).attr("aria-expanded", willShow ? "true" : "false");
+    $panel.toggle(willShow);
+  });
+
   function doSearch(keyword) {
     if (keyword) {
+      showSearchLog(null);
       $("#meta-info").text(msg.loading);
       $.ajax({
         url: getPath() + "/metadata/search",
         type: "POST",
-        data: {
+        data: $.extend({
           query: keyword,
           csrf_token: $("input[name='csrf_token']").first().val(),
-        },
+        }, knownBook(keyword)),
         dataType: "json",
         success: function success(data) {
           // Tolerate both the new {results, providers} shape and the older
@@ -286,6 +340,7 @@ $(function () {
           var results  = (data && data.results)   ? data.results   : (Array.isArray(data) ? data : []);
           var providers = (data && data.providers) ? data.providers : [];
           var providerHtml = renderProviderStatus(providers);
+          showSearchLog(data && data.log);
 
           if (results.length) {
             $("#meta-info").html(providerHtml + '<ul id="book-list" class="media-list"></ul>');
@@ -509,6 +564,7 @@ $(function () {
     populate_provider();
     var bookTitle = $("#title").val();
     $("#keyword").val(bookTitle);
+    showKnownBookHint();
     keyword = bookTitle;
     doSearch(bookTitle);
   });

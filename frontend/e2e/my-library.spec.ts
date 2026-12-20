@@ -4,6 +4,7 @@ import { test, expect, type SecondaryUserSession } from './my-library-fixtures';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
+import { libraryCard } from './utils';
 
 interface MePayload {
   id: number;
@@ -268,15 +269,32 @@ test.describe('My Library', () => {
       await page.getByRole('link', { name: `Open details for ${book!.title}` }).click();
       await expect(page).toHaveURL(new RegExp(`/app/book/${book!.id}$`));
       await expect(page.getByRole('heading', { level: 1, name: book!.title })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Add to my library' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Delete from the global library' })).toBeVisible();
 
-      await expect(page.getByRole('button', { name: 'Remove from my library' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Add to shelf' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /Mark as (?:un)?read/ })).toHaveCount(0);
+      // A non-member's visible row carries none of the member controls — every
+      // action lives in the "More actions" gear menu.
+      const actions = page.getByTestId('book-actions');
+      await expect(actions.getByRole('link', { name: 'Read now' })).toHaveCount(0);
+      await expect(actions.getByRole('button', { name: /^(Add to favorites|Remove from favorites)$/ }))
+        .toHaveCount(0);
+      await expect(actions.getByRole('button', { name: 'Add to shelf' })).toHaveCount(0);
+      await expect(actions.getByTestId('book-actions-menu')).toBeVisible();
+
+      await actions.getByTestId('book-actions-menu').click();
+      const menu = page.getByTestId('book-actions-menu-list');
+      await expect(menu.getByRole('menuitem', { name: 'Add to library' })).toBeVisible();
+      await expect(menu.getByRole('menuitem', { name: 'Edit metadata' })).toBeVisible();
+      // This account has delete_books but is NOT an admin: whole-book deletion
+      // in the SPA menu is admin-only, so the section stays absent for it.
+      await expect(menu.getByRole('menuitem', { name: 'Delete from the global library' })).toHaveCount(0);
+
+      // Member-only controls are absent from the menu, not just the row.
+      await expect(menu.getByRole('menuitem', { name: 'Remove from library' })).toHaveCount(0);
+      await expect(menu.getByRole('menuitem', { name: /Mark as (?:un)?read/ })).toHaveCount(0);
+      await expect(menu.getByRole('menuitem', { name: /^View highlights/ })).toHaveCount(0);
       await expect(page.getByRole('progressbar', { name: 'Reading progress' })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: /^Highlights/ })).toHaveCount(0);
+      // Settle back to the plain page before the accessibility sweep.
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
 
       const detailResponse = await page.request.get(`/api/v1/books/${book!.id}`);
       expect(detailResponse.ok(), await detailResponse.text()).toBeTruthy();
@@ -347,17 +365,30 @@ test.describe('My Library', () => {
       expect(secondaryIds).toContain(secondaryBook.id);
       expect(secondaryIds).not.toContain(adminBook.id);
 
-      await adminPage.goto('/app');
+      // Sort-immune UI proof: the Recent default sort (#2238) can push the pair
+      // off page 1 of the grid, so search inside each library — the server-side
+      // membership filter decides what the grid can show. Absence is asserted
+      // on the id-scoped link, not the "No results" copy: the seed carries two
+      // different "Alice's Adventures in Wonderland" books, and owning one must
+      // not mask the other's absence.
+      await adminPage.goto(`/app/?q=${encodeURIComponent(adminBook.title)}`);
       const adminGrid = adminPage.getByTestId('catalog-grid');
-      await expect(adminGrid.getByRole('link', { name: `Open details for ${adminBook.title}` })).toBeVisible();
-      await expect(adminGrid.getByRole('link', { name: `Open details for ${secondaryBook.title}` })).toHaveCount(0);
+      await expect(adminGrid.locator(`a[href$="/book/${adminBook.id}"]`)).toBeVisible();
+      await adminPage.goto(`/app/?q=${encodeURIComponent(secondaryBook.title)}`);
+      await expect(adminGrid.locator(`a[href$="/book/${secondaryBook.id}"]`)).toHaveCount(0);
 
-      await secondaryPage.goto('/app');
+      await secondaryPage.goto(`/app/?q=${encodeURIComponent(secondaryBook.title)}`);
       const secondaryGrid = secondaryPage.getByTestId('catalog-grid');
-      await expect(secondaryGrid.getByRole('link', { name: `Open details for ${secondaryBook.title}` })).toBeVisible();
-      await expect(secondaryGrid.getByRole('link', { name: `Open details for ${adminBook.title}` })).toHaveCount(0);
+      await expect(secondaryGrid.locator(`a[href$="/book/${secondaryBook.id}"]`)).toBeVisible();
+      await secondaryPage.goto(`/app/?q=${encodeURIComponent(adminBook.title)}`);
+      await expect(secondaryGrid.locator(`a[href$="/book/${adminBook.id}"]`)).toHaveCount(0);
 
-      await expect(adminPage.getByRole('link', { name: 'Global Library', includeHidden: true }))
+      // The searched page carries a "Search the global library for …" link
+      // whose name also matches /Global Library/ — leave it before the sidebar
+      // link assertion. Exact name: the empty-library recovery link ("Browse
+      // the global library") must not match either.
+      await adminPage.goto('/app');
+      await expect(adminPage.getByRole('link', { name: 'Global Library', exact: true, includeHidden: true }))
         .toHaveAttribute('href', '/app/global');
       await adminPage.goto('/app/global');
       await expect(adminPage).toHaveURL(/\/app\/global/);
@@ -369,10 +400,11 @@ test.describe('My Library', () => {
 
       await adminPage.getByRole('button', { name: `Add ${secondaryBook.title} to my library` }).click();
       await expect(adminPage.getByText('Added to your library', { exact: true })).toBeAttached();
-      await adminPage.goto('/app');
-      await expect(adminPage.getByTestId('catalog-grid').getByRole('link', {
-        name: `Open details for ${secondaryBook.title}`,
-      })).toBeVisible();
+      // Search rather than page-1 position: the Recent default sort (#2238)
+      // decides where the freshly added book lands in the grid. The link is
+      // id-scoped: the seed carries two books with this exact title.
+      await adminPage.goto(`/app/?q=${encodeURIComponent(secondaryBook.title)}`);
+      await expect(adminPage.getByTestId('catalog-grid').locator(`a[href$="/book/${secondaryBook.id}"]`)).toBeVisible();
 
       await secondaryPage.goto('/app/account');
       await expect(secondaryPage.getByRole('radio', { name: /My Library/ })).toBeChecked();
@@ -395,14 +427,72 @@ test.describe('My Library', () => {
         secondaryPage.getByRole('radio', { name: /My Library/ }).click(),
       ]);
       await secondaryPage.goto('/app');
-      await expect(secondaryPage.getByTestId('catalog-grid').getByRole('link', {
-        name: `Open details for ${adminBook.title}`,
-      })).toHaveCount(0);
+      await expect(libraryCard(secondaryPage, adminBook.title)).toHaveCount(0);
     } finally {
       if (books[0]) await addMembership(secondaryPage, books[0].id).catch(() => undefined);
       if (books[1]) await addMembership(adminPage, books[1].id).catch(() => undefined);
       await setManagedMode(adminPage, adminMe.id, originalMode, originalBrowseGlobal);
     }
+  });
+
+  test('books found across the whole archive are picked together, edited and added to the library', async ({
+    page: adminPage,
+    secondaryUser,
+  }: { page: Page; secondaryUser: SecondaryUserSession }, testInfo) => {
+    const page = secondaryUser.page;
+    await setManagedMode(adminPage, secondaryUser.id, 'personal_library', true, { edit: true });
+    const all = await firstGlobalBooks(page);
+    test.skip(all.length < 3, 'seed library needs three books');
+    await addMembership(page, all[0].id);
+    await keepOnlyMembership(page, all[0].id);
+
+    // Advanced search reaches the archive only once asked to.
+    await page.goto('/app/global');
+    await page.getByRole('link', { name: 'Advanced search', exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Global Library', exact: true }))
+      .toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Not in your library', exact: true }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('button', { name: `Add ${all[1].title} to my library` }).first()).toBeVisible();
+    await expect(page.locator(`a[href$="/book/${all[0].id}"]`)).toHaveCount(0);
+
+    // Two books at once: tag them, with the new tag suggested the second time.
+    const tag = `pick-${testInfo.project.name}`;
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Select', exact: true }).click();
+    for (const book of all.slice(1, 3)) {
+      await main.getByRole('button', { name: `Select ${book.title}`, exact: true }).first().click();
+    }
+    await page.getByRole('button', { name: 'Add to my library', exact: true }).click();
+    await expect.poll(async () => (await currentLibraryBooks(page)).map((book) => book.id).sort())
+      .toEqual(all.slice(0, 3).map((book) => book.id).sort());
+    await expect(main.locator(`a[href$="/book/${all[1].id}"]`)).toHaveCount(0);
+
+    // The same choice on the Global Library page now offers the way back out.
+    await page.goto('/app/global');
+    await main.getByRole('button', { name: 'Select', exact: true }).click();
+    await main.getByRole('button', { name: `Select ${all[1].title}`, exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Remove from my library', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit metadata' }).click();
+    await page.getByRole('combobox', { name: 'Tags' }).fill(tag);
+    await page.getByRole('button', { name: /^Apply/ }).click();
+    await expect.poll(async () => {
+      const detail = await page.request.get(`/api/v1/books/${all[1].id}`).then((r) => r.json());
+      return JSON.stringify(detail.tags);
+    }).toContain(tag);
+    await main.getByRole('button', { name: `Select ${all[1].title}`, exact: true }).first().click();
+    await page.getByRole('button', { name: 'Edit metadata' }).click();
+    await page.getByRole('combobox', { name: 'Tags' }).fill(tag.slice(0, -1));
+    await expect(page.getByRole('option', { name: tag, exact: true })).toBeInViewport();
+
+    // The seed library is shared: take the tag off again, the same way.
+    await page.getByText('Remove these', { exact: true }).click();
+    await page.getByRole('combobox', { name: 'Tags' }).fill(tag);
+    await page.getByRole('button', { name: /^Apply/ }).click();
+    await expect.poll(async () => {
+      const detail = await page.request.get(`/api/v1/books/${all[1].id}`).then((r) => r.json());
+      return JSON.stringify(detail.tags);
+    }).not.toContain(tag);
   });
 
   test('intro dismissal is server-side and survives a fresh browser page', async ({
@@ -443,10 +533,12 @@ test.describe('My Library', () => {
     try {
       await page.goto(`/app/book/${book.id}`);
       const shelfTrigger = page.getByRole('button', { name: 'Add to shelf' });
-      const addButton = page.getByRole('button', { name: 'Add to my library' });
-      await expect(addButton).toBeVisible();
       await expect(shelfTrigger).toHaveCount(0);
-      await addButton.click();
+      // Adding from the book page is the gear menu's "Add to library" item.
+      await page.getByTestId('book-actions-menu').click();
+      const addItem = page.getByRole('menuitem', { name: 'Add to library' });
+      await expect(addItem).toBeVisible();
+      await addItem.click();
       await expect.poll(async () => {
         const response = await page.request.get(`/api/v1/books/${book.id}`);
         return ((await response.json()) as BookDetailPayload).in_my_library;
@@ -491,18 +583,20 @@ test.describe('My Library', () => {
 
     try {
       await adminPage.goto('/app/admin');
-      const card = adminPage.locator('section').filter({
-        has: adminPage.getByText(secondaryUser.username, { exact: true }),
-      }).first();
-      await expect(card.getByText(
-        "Without the global-browse role, only an administrator can add books to this user's library.",
-      )).toBeVisible();
-      await card.getByRole('spinbutton', { name: 'Book ID' }).fill(String(book.id));
-      await card.getByRole('button', { name: 'Add book to this library' }).click();
+      await adminPage.getByRole('link', {
+        name: `View and change ${secondaryUser.username}'s library`,
+      }).click();
+      await expect(adminPage.getByRole('heading', {
+        level: 1, name: `${secondaryUser.username}'s library`,
+      })).toBeVisible();
+      await adminPage.getByRole('button', { name: 'Not in this library' }).click();
+      await adminPage.getByRole('searchbox', { name: 'Search', exact: true }).fill(String(book.id));
+      await adminPage.getByRole('searchbox', { name: 'Search', exact: true }).press('Enter');
+      await adminPage.getByRole('button', { name: book.title }).first().click();
+      await adminPage.getByRole('button', { name: 'Add to this library' }).click();
       await expect(adminPage.getByText(
-        `Added book ${book.title} to ${secondaryUser.username}.`,
-        { exact: true },
-      )).toBeVisible();
+        `1 book(s) added to ${secondaryUser.username}'s library.`,
+      ).first()).toBeVisible();
 
       const library = (await secondaryUser.page.request.get(
         '/api/v1/books?per_page=200',
@@ -529,7 +623,8 @@ test.describe('My Library', () => {
     try {
       annotationId = await createBrowserHighlight(page, book.id, marker);
 
-      // Drive the same confirmation and membership mutation a person uses.
+      // Drive the same confirmation and membership mutation a person uses; the
+      // control is the visible "Remove from my library" action.
       await page.goto(`/app/book/${book.id}`);
       const confirmation = page.waitForEvent('dialog').then(async (dialog) => {
         expect(dialog.message()).toContain(`Remove "${book.title}" from your library?`);
@@ -538,7 +633,7 @@ test.describe('My Library', () => {
       });
       await Promise.all([
         confirmation,
-        page.getByRole('button', { name: 'Remove from my library' }).click(),
+        page.getByRole('button', { name: 'Remove from my library', exact: true }).click(),
       ]);
       await expect(page.getByText('Removed from your library', { exact: true })).toBeAttached();
       await expect.poll(async () => {
@@ -549,7 +644,9 @@ test.describe('My Library', () => {
       // The retained highlight's origin device is the real recovery route to
       // a removed book: device view -> book annotations -> browser downloads.
       await page.goto('/app/account/devices');
-      await page.getByRole('link', { name: /^Web reader(?: \d+)?$/ }).first().click();
+      const browserSource = page.getByRole('link', { name: 'Web reader', exact: true });
+      await expect(browserSource).toHaveCount(1);
+      await browserSource.click();
       const deviceRow = page.getByRole('listitem').filter({ hasText: marker });
       await expect(deviceRow).toBeVisible();
       await expect(deviceRow).toContainText(`${marker} note`);
@@ -642,7 +739,7 @@ test.describe('My Library', () => {
       });
       await Promise.all([
         confirmation,
-        page.getByRole('button', { name: 'Remove from my library' }).click(),
+        page.getByRole('button', { name: 'Remove from my library', exact: true }).click(),
       ]);
       await expect(page.getByText('Removed from your library', { exact: true })).toBeAttached();
 
@@ -674,7 +771,7 @@ test.describe('My Library', () => {
     expect(me.role.browse_global).toBe(false);
     await page.goto('/app');
     await expect(page.getByRole('link', { name: 'Global Library', includeHidden: true })).toHaveCount(0);
-    await expect(page.getByTestId('catalog-count')).toHaveText('1 books');
+    await expect(page.getByTestId('catalog-count')).toHaveText('1 book');
 
     // Use the structured bulk lane: it presents the backend policy reason to
     // the user instead of collapsing the rejection into a generic error.
@@ -691,7 +788,7 @@ test.describe('My Library', () => {
     await expect(page.locator('[aria-live="assertive"]')).toHaveText(
       '0 book(s) removed from your library; 1 failed. '
       + 'The last book cannot be removed unless you can browse the global library. '
-      + `Failed: Book ${book.id}. The failed books remain selected; choose the action again to retry.`,
+      + `Failed: ${book.title}. The failed books remain selected; choose the action again to retry.`,
     );
     expect((await currentLibraryBooks(page)).map((item) => item.id)).toEqual([book.id]);
     await expect(page.getByRole('button', { name: `Deselect ${book.title}`, exact: true })).toBeVisible();
@@ -709,17 +806,18 @@ test.describe('My Library', () => {
     await keepOnlyMembership(page, book.id);
     await page.goto(`/app/book/${book.id}`);
 
-    // The detail action is identical for mouse, keyboard and touch. The card's
-    // compact remove affordance is intentionally hover/disclosure-driven on
-    // some viewports and is not the right cross-modality oracle for this cell.
-    const removeButton = page.getByRole('button', { name: 'Remove from my library' });
+    // The detail action is the same visible button for mouse, keyboard and
+    // touch. The card's compact remove affordance is intentionally
+    // hover/disclosure-driven on some viewports and is not the right
+    // cross-modality oracle for this cell.
+    const removeItem = page.getByRole('button', { name: 'Remove from my library', exact: true });
     const confirmation = page.waitForEvent('dialog').then(async (dialog) => {
       expect(dialog.message()).toContain(`Remove "${book.title}" from your library?`);
       expect(dialog.message()).toContain('the book stays in the global library');
       expect(dialog.message()).toContain('You can add it back any time from the global library.');
       await dialog.accept();
     });
-    await Promise.all([confirmation, removeButton.click()]);
+    await Promise.all([confirmation, removeItem.click()]);
     await expect(page.getByText('Removed from your library', { exact: true })).toBeAttached();
     await page.getByRole('link', { name: '← Library', exact: true }).click();
 
@@ -742,9 +840,7 @@ test.describe('My Library', () => {
     await addButton.click();
     await expect(page.getByText('Added to your library', { exact: true })).toBeAttached();
     await page.goto('/app');
-    await expect(page.getByTestId('catalog-grid').getByRole('link', {
-      name: `Open details for ${book.title}`,
-    })).toBeVisible();
+    await expect(libraryCard(page, book.title)).toBeVisible();
   });
 
   test('classic theme exposes the same library, global, add, and remove surfaces', async ({

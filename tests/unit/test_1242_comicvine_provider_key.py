@@ -43,6 +43,8 @@ from pathlib import Path
 
 import pytest
 
+from cps.services.Metadata import ProviderRefused
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 SHARED_KEY = "57558043c53943d5d1e96a9ad425b0eb85532ee6"
@@ -239,25 +241,6 @@ class TestRegistryIntegration:
         assert sm._provider_configured(spec) is False
         cfg.config_comicvine_api_key = "own-key"
         assert sm._provider_configured(spec) is True
-
-    def test_empty_result_hint_points_at_the_shared_quota(self, monkeypatch):
-        """A consistently-empty ComicVine on a stock install is usually the
-        shared rate limit, not a genuine no-match. Mirrors Google's branch."""
-        import cps.search_metadata as sm
-
-        provider = types.SimpleNamespace(__id__="comicvine")
-        cfg = _bare_config()
-        monkeypatch.setattr(sm, "config", cfg)
-
-        status, message = sm._classify_empty_provider(provider)
-        assert status == "empty"
-        assert "Keys panel" in message and "shared key" in message
-
-        cfg.config_comicvine_api_key = "own-key"
-        _, own_key_message = sm._classify_empty_provider(provider)
-        assert own_key_message == "No results for this query", (
-            "An install with its own key must not be told to go get one."
-        )
 
 
 # --------------------------------------------------------------------------
@@ -508,10 +491,11 @@ class TestErrorState:
         )
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused):
+            _provider().search("Batman")
         assert len(seen) == 1
         assert "Rate Limit Exceeded" in seen[0]
-        assert "Keys panel" in seen[0], (
+        assert "API keys" in seen[0], (
             "An install on the shared key needs to be told how to get its own "
             "quota, not just that something failed."
         )
@@ -525,10 +509,11 @@ class TestErrorState:
         )
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused):
+            _provider().search("Batman")
         assert len(seen) == 1
         assert "Invalid API Key" in seen[0]
-        assert "Keys panel" not in seen[0], (
+        assert "API keys" not in seen[0], (
             "This install already has its own key; telling it to add one is "
             "the wrong remedy."
         )
@@ -557,14 +542,16 @@ class TestErrorState:
 
         assert len(_provider().search("Batman")) == 1
 
-    def test_transport_failure_still_degrades_quietly(self, monkeypatch):
+    def test_transport_failure_is_reported_as_one(self, monkeypatch):
         _set_resolved_key(monkeypatch, "")
 
         def boom(*_a, **_k):
             raise RuntimeError("connection reset")
 
         monkeypatch.setattr(comicvine.requests, "get", boom)
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused) as refused:
+            _provider().search("Batman")
+        assert refused.value.status == "error"
 
 
 @pytest.mark.unit
@@ -600,9 +587,10 @@ class TestHttpRefusalChannel:
         self._http_error(monkeypatch, status)
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused):
+            _provider().search("Batman")
         assert len(seen) == 1
-        assert "Keys panel" in seen[0], (
+        assert "API keys" in seen[0], (
             f"HTTP {status} is how ComicVine actually refuses; without this "
             "the user gets a bare status line and no remedy (#1242)."
         )
@@ -612,20 +600,23 @@ class TestHttpRefusalChannel:
         self._http_error(monkeypatch, 401)
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused):
+            _provider().search("Batman")
         assert "Check the ComicVine API key" in seen[0]
-        assert "Keys panel" not in seen[0]
+        assert "API keys" not in seen[0]
 
-    def test_ordinary_http_failure_stays_a_bare_warning(self, monkeypatch):
+    def test_ordinary_http_failure_does_not_mention_the_key(self, monkeypatch):
         """A 500 is not a key problem; telling the user to go get a key would
         be a wrong remedy."""
         _set_resolved_key(monkeypatch, "")
         self._http_error(monkeypatch, 500)
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused) as refused:
+            _provider().search("Batman")
+        assert refused.value.status == "error" and "key" not in str(refused.value)
         assert len(seen) == 1
-        assert "Keys panel" not in seen[0]
+        assert "API keys" not in seen[0]
 
     def test_the_configured_key_is_never_written_to_the_log(self, monkeypatch):
         """The key travels in the query string and requests puts the full URL
@@ -649,10 +640,11 @@ class TestHttpRefusalChannel:
         monkeypatch.setattr(comicvine.requests, "get", fake_get)
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused):
+            _provider().search("Batman")
         assert len(seen) == 1
         assert secret not in seen[0], "the install's API key leaked into the log"
-        assert "api_key=***" in seen[0]
+        assert "HTTP 401" in seen[0]
         assert "401" in seen[0], "redaction must not swallow the diagnosis"
 
     def test_a_key_echoed_back_by_the_api_is_redacted(self, monkeypatch):
@@ -669,7 +661,8 @@ class TestHttpRefusalChannel:
         )
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
+        with pytest.raises(ProviderRefused):
+            _provider().search("Batman")
         assert secret not in seen[0], "the key leaked via the upstream error text"
         assert "***" in seen[0]
 
@@ -689,8 +682,9 @@ class TestHttpRefusalChannel:
         monkeypatch.setattr(comicvine.requests, "get", fake_get)
         seen = self._warnings(monkeypatch)
 
-        assert _provider().search("Batman") == []
-        assert SHARED_KEY not in seen[0]
+        with pytest.raises(ProviderRefused) as refused:
+            _provider().search("Batman")
+        assert SHARED_KEY not in seen[0] and SHARED_KEY not in str(refused.value)
 
     def test_canonical_url_avoids_the_redirect_hop(self, monkeypatch):
         """ComicVine 301s /api/search to /api/search/ — observed on the wire,

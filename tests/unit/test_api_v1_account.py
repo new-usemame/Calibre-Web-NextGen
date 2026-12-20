@@ -31,7 +31,8 @@ def _user(**kw):
         role_admin=lambda: False, role_passwd=lambda: True,
         role_upload=lambda: False, role_edit=lambda: False,
         role_download=lambda: True, role_delete_books=lambda: False,
-        role_edit_shelfs=lambda: True, role_viewer=lambda: True,
+        role_edit_shelfs=lambda: True, role_share_shelfs=lambda: True,
+        role_viewer=lambda: True,
     )
     defaults.update(kw)
     return SimpleNamespace(**defaults)
@@ -156,29 +157,25 @@ def test_create_app_password_empty_label_400():
 
 
 @pytest.mark.unit
-def test_create_app_password_returns_token_once():
-    from cps.api import account as mod
-    mock_ub = MagicMock()
-    created = {}
-
-    class _Row:
-        def __init__(self, **kw):
-            self.id = 9
-            self.created_at = None
-            self.__dict__.update(kw)
-            created.update(kw)
-    mock_ub.UserAppPassword = _Row
-    with _ctx("/api/v1/account/app-passwords", body={"label": "KOReader"}):
-        with patch.object(mod, "current_user", _user(id=1)), \
-             patch.object(mod, "ub", mock_ub), \
-             patch.object(mod, "generate_password_hash", side_effect=lambda p: "H:" + p):
-            resp = inspect.unwrap(mod.create_app_password)()
-    body = json.loads(resp[0].get_data())
-    assert resp[1] == 201
-    assert body["label"] == "KOReader"
-    assert len(body["token"]) > 20            # cleartext returned once
-    assert created["password_hash"].startswith("H:")  # only the hash is stored
-    mock_ub.session.add.assert_called_once()
+def test_create_app_password_returns_a_working_token_once(monkeypatch, tmp_path):
+    """The token signs in where app passwords are accepted; app.db keeps only its hash."""
+    from cps import ub
+    from tests.unit.koreader_library_world import LibraryWorld
+    world = LibraryWorld(monkeypatch, tmp_path)
+    world.enable_web()
+    try:
+        world.add_user("alice")
+        created = world.browser("alice").post("/api/v1/account/app-passwords",
+                                              json={"label": "KOReader"})
+        assert created.status_code == 201
+        body = created.get_json()
+        assert body["label"] == "KOReader"
+        assert world.client.get("/kosync/users/auth",
+                                headers=world.basic("alice", body["token"])).status_code == 200
+        row = world.session.query(ub.UserAppPassword).one()
+        assert body["token"] not in (row.password_hash, row.label)
+    finally:
+        world.close()
 
 
 @pytest.mark.unit
@@ -514,3 +511,68 @@ def test_me_payload_kobo_flag_survives_missing_attribute_866():
     bare = _user(check_visibility=lambda _bit: True, role_anonymous=lambda: False)
     del bare.kobo_only_shelves_sync
     assert serialize_user(bare)["kobo_only_shelves_sync"] is False
+
+
+# ── password policy exposure (#2632) ─────────────────────────────────────────
+
+@pytest.mark.unit
+def test_password_policy_mirrors_config():
+    from cps.api import account as mod
+    cfg = SimpleNamespace(
+        config_password_policy=True, config_password_min_length=10,
+        config_password_number=True, config_password_lower=False,
+        config_password_upper=True, config_password_character=False,
+        config_password_special=True,
+    )
+    with patch.object(mod, "config", cfg):
+        assert mod._password_policy() == {
+            "enabled": True, "min_length": 10, "number": True, "lower": False,
+            "upper": True, "letter": False, "special": True,
+        }
+    cfg.config_password_policy = False
+    cfg.config_password_min_length = None
+    with patch.object(mod, "config", cfg):
+        out = mod._password_policy()
+    assert out["enabled"] is False and out["min_length"] == 0
+
+
+# ── own Hardcover key (#3086) ────────────────────────────────────────────────
+
+@pytest.mark.unit
+def test_hardcover_key_is_checked_saved_and_never_sent_back(monkeypatch, tmp_path):
+    from cps import ub
+    from cps.services import hardcover
+    from tests.unit.koreader_library_world import LibraryWorld
+    verdicts = {"good": True, "old": False, "offline": None}
+    monkeypatch.setattr(hardcover, "token_status", lambda token: {"valid": verdicts[token]})
+    world = LibraryWorld(monkeypatch, tmp_path)
+    world.enable_web()
+    try:
+        world.add_user("alice")
+        world.add_user("bob")
+        alice = world.browser("alice")
+
+        def save(key):
+            return alice.post("/api/v1/account/hardcover-key", json={"key": key})
+
+        def stored(name="alice"):
+            world.session.expire_all()
+            return world.session.query(ub.User).filter_by(name=name).one().hardcover_token
+
+        assert alice.get("/api/v1/account").get_json()["hardcover"]["key_saved"] is False
+        assert save("Bearer good ").get_json() == {"key_saved": True, "checked": True}
+        assert stored() == "good" and not stored("bob")
+        page = alice.get("/api/v1/account")
+        assert page.get_json()["hardcover"]["key_saved"] is True
+        assert "good" not in page.get_data(as_text=True)
+
+        # A refused key leaves the working one in place.
+        refused = save("old")
+        assert refused.status_code == 400 and refused.get_json()["error"]["code"] == "key_rejected"
+        assert stored() == "good"
+
+        assert save("offline").get_json() == {"key_saved": True, "checked": False}
+        assert save("").get_json() == {"key_saved": False, "checked": False}
+        assert not stored()
+    finally:
+        world.close()

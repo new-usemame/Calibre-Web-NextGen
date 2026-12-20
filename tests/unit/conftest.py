@@ -36,6 +36,8 @@ import tempfile
 import types
 from pathlib import Path
 
+import pytest
+
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -100,13 +102,10 @@ def _preload_real_cps_package() -> None:
     `from cps.editbooks import ...` or `from cps import config, db, app, lm,
     cli_param, calibre_db` fail with ImportError (unknown location).
 
-    cps/__init__.py is heavyweight (Flask app, blueprints, SQLAlchemy
-    engines, scheduler) but only ~0.5s — acceptable as a one-time pytest
-    collection cost so the rest of tests/unit/ can collect cleanly.
-
-    Skips silently if anything goes wrong (cwa_db not on path in some
-    minimal test runs, etc.) so this doesn't itself become a collection
-    blocker."""
+    cps/__init__.py is heavyweight (Flask app, SQLAlchemy objects) but only
+    ~0.5s — acceptable as a one-time pytest collection cost so the rest of
+    tests/unit/ can collect cleanly. A failed preload is deliberately fatal:
+    continuing would let later files grade hand-built stubs as the real app."""
     cps_pkg = sys.modules.get("cps")
     if cps_pkg is not None and hasattr(cps_pkg, "cli_param") and hasattr(cps_pkg, "app"):
         return  # already fully loaded
@@ -119,18 +118,12 @@ def _preload_real_cps_package() -> None:
                 mod = sys.modules[name]
                 if not hasattr(mod, "__file__") or mod.__file__ is None:
                     sys.modules.pop(name, None)
-        try:
-            import cps as _real_cps  # noqa: F401
-            if stashed_constants is not None and not hasattr(_real_cps, "constants"):
-                _real_cps.constants = stashed_constants
-        except Exception:
-            pass
+        import cps as _real_cps  # noqa: F401
+        if stashed_constants is not None and not hasattr(_real_cps, "constants"):
+            _real_cps.constants = stashed_constants
         return
 
-    try:
-        import cps as _real_cps  # noqa: F401
-    except Exception:
-        pass
+    import cps as _real_cps  # noqa: F401
 
 
 def _preload_cps_services() -> None:
@@ -152,3 +145,60 @@ def _preload_cps_services() -> None:
 _preload_real_constants()
 _preload_real_cps_package()
 _preload_cps_services()
+
+
+@pytest.fixture(scope="module")
+def babel_request_app():
+    """Provide a request context for unit tests that call translated views."""
+    from flask import Flask
+    from flask_babel import Babel
+
+    app = Flask(__name__)
+    Babel(app)
+    return app
+
+
+@pytest.fixture(autouse=True)
+def _no_annotation_backup_worker(monkeypatch):
+    """Unit tests never start the annotation-backup worker thread.
+
+    The worker is a daemon that outlives the test which queued it, and its
+    sessions open whatever app.db is current when it next wakes, so it would
+    query, and race the teardown of, another test's database. Tests of backups
+    call ``run_backup_now`` or inspect the queue instead.
+    """
+    try:
+        from cps.services import annotation_backup
+    except Exception:  # a stubbed cps in this process: nothing to start
+        return
+    monkeypatch.setattr(annotation_backup, "WORKER_AUTOSTART", False)
+
+
+@pytest.fixture(autouse=True)
+def _limiter_back_on_its_own_store():
+    """Put the process limiter back on its own store after each test.
+
+    A test that makes the limiter's store raise switches ``cps.limiter`` to
+    its in-memory fallback, and that switch is process state: a later app's
+    ``init_app`` keeps it, and only the limiter's own recovery check, a second
+    or more later, switches back. A test starting inside that window counts
+    some requests in each store and sees its limits drift.
+
+    Both stores are emptied too. Sign-in pacing remembers a client's wrong
+    passwords per address and account, and every test client signs in from
+    the same address, so without this one test's typo is the next test's
+    repeated password.
+    """
+    yield
+    cps = sys.modules.get("cps")
+    limiter = getattr(cps, "limiter", None)
+    if limiter is None:
+        return
+    # flask-limiter's own flag; if an upgrade renames it, say so rather than
+    # let this reset silently stop working.
+    assert hasattr(limiter, "_storage_dead"), \
+        "flask-limiter no longer has _storage_dead: update this fixture"
+    limiter._storage_dead = False
+    for store in (getattr(limiter, "_storage", None), getattr(limiter, "_fallback_storage", None)):
+        if store is not None:
+            store.reset()

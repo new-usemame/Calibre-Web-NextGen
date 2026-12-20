@@ -89,6 +89,7 @@ def test_serialize_book_detail_empty():
     )
     out = serialize_book_detail(book, read=False, archived=False)
 
+    assert out["uuid"] is None
     assert out["cover_url"] is None
     assert out["cover_srcset"] is None
     assert out["pubdate"] is None
@@ -174,6 +175,80 @@ def test_custom_columns_empty_none_and_hostile_comments():
     assert "<b>Safe</b>" in value["value_html"]
 
 
+@pytest.mark.unit
+def test_hierarchical_custom_column_serializes_a_trail_per_value():
+    """Separation and order survive; hierarchy.py owns the path interpretation."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=1, label="genre", name="Genre", datatype="text", is_multiple=True),
+    ]
+    book = _make_book(custom_column_1=[
+        SimpleNamespace(value="Computers.DB.Oracle", extra=None),
+        SimpleNamespace(value="Software Development.DBMS", extra=None),
+        SimpleNamespace(value="Computers..", extra=None),
+        SimpleNamespace(value="Computers", extra=None),
+    ])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids={1},
+        browsable_custom_column_ids={1})
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is True
+    assert column["browsable"] is True
+    trails = [[(node["name"], node["path"]) for node in value["breadcrumbs"]]
+              for value in column["values"]]
+    assert trails == [
+        [("Computers", "Computers"), ("DB", "Computers.DB"),
+         ("Oracle", "Computers.DB.Oracle")],
+        [("Software Development", "Software Development"),
+         ("DBMS", "Software Development.DBMS")],
+        # Established split_path semantics: empty segments are dropped.
+        [("Computers", "Computers")],
+        # Independently assigned parent and child both remain.
+        [("Computers", "Computers")],
+    ]
+
+
+@pytest.mark.unit
+def test_hierarchical_but_not_browsable_keeps_metadata_without_links():
+    """Hierarchy mode and browse permission are separate properties."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=1, label="genre", name="Genre", datatype="text", is_multiple=True),
+    ]
+    book = _make_book(custom_column_1=[
+        SimpleNamespace(value="Computers.DB", extra=None),
+    ])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids={1},
+        browsable_custom_column_ids=set())
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is True
+    assert column["browsable"] is False
+    assert [node["path"] for node in column["values"][0]["breadcrumbs"]] == [
+        "Computers", "Computers.DB"]
+
+
+@pytest.mark.unit
+def test_flat_custom_column_with_dots_has_no_breadcrumbs():
+    """Dewey-style dots are part of one atomic value, not a hierarchy."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=2, label="dewey", name="Dewey", datatype="text", is_multiple=False),
+    ]
+    book = _make_book(custom_column_2=[SimpleNamespace(value="778.3", extra=None)])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids=set())
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is False
+    assert "breadcrumbs" not in column["values"][0]
+
+
 # ---------------------------------------------------------------------------
 # GET /api/v1/books/<id> — detail endpoint
 # ---------------------------------------------------------------------------
@@ -184,7 +259,7 @@ def test_detail_endpoint_found():
     from cps import ub
 
     STATUS_FINISHED = ub.ReadBook.STATUS_FINISHED
-    fake_book = _make_book()
+    fake_book = _make_book(uuid="9a3a1ad2-693f-4aee-a007-a88008810011")
 
     app = flask.Flask(__name__)
     app.config["WTF_CSRF_ENABLED"] = False
@@ -205,6 +280,7 @@ def test_detail_endpoint_found():
     data = json.loads(resp.get_data(as_text=True))
     assert resp.status_code == 200
     assert data["id"] == 42
+    assert data["uuid"] == fake_book.uuid
     assert data["read"] is True
     assert data["archived"] is False
     assert data["title"] == "Dune"
@@ -242,7 +318,7 @@ def test_global_detail_hides_member_state_for_non_member():
         patch.object(books_mod, "current_user", editor), \
         patch.object(books_mod, "count_user_annotations") as annotations, \
         patch.object(books_mod, "get_kosync_progress_display") as progress, \
-        patch.object(books_mod, "book_is_in_progress") as in_progress, \
+        patch.object(books_mod, "read_statuses_for_books") as statuses, \
         patch.object(books_mod, "_original_filename", return_value=None), \
         patch.object(books_mod, "get_convert_options", return_value=([], [])), \
         patch.object(books_mod.user_cover, "override_for_user", return_value=None), \
@@ -259,19 +335,21 @@ def test_global_detail_hides_member_state_for_non_member():
     assert body["favorited"] is False
     assert body["hidden"] is False
     assert body["in_progress"] is False
+    assert body["read_status"] == "unread"
     assert body["annotation_count"] == 0
     assert body["kosync_progress"] is None
     assert body["kosync_progress_timestamp"] is None
     assert body["kosync_progress_created_at"] is None
     annotations.assert_not_called()
     progress.assert_not_called()
-    in_progress.assert_not_called()
+    statuses.assert_not_called()
     get_book.assert_called_once_with(
         42,
         0,
         allow_show_archived=True,
         allow_show_hidden=True,
         allow_show_global=True,
+        allow_public_shelf_books=True,
     )
 
 
@@ -328,6 +406,7 @@ def test_non_global_viewer_cannot_open_an_unowned_global_detail():
         allow_show_archived=True,
         allow_show_hidden=True,
         allow_show_global=False,
+        allow_public_shelf_books=True,
     )
 
 
@@ -428,3 +507,18 @@ def test_read_toggle_default_is_true():
     mock_toggle.assert_called_once_with(42, True)
     data = json.loads(resp.get_data(as_text=True))
     assert data["read"] is True
+
+
+@pytest.fixture(autouse=True)
+def no_public_shelf_in_presentation_fixture(monkeypatch):
+    """These detail fixtures model unshared books; SQL authorization is covered
+    by test_1939_public_shelf_listing and test_shared_book_continuation.
+    Keep the new Calibre access lookup separate from the app-state query mocks.
+    """
+    from cps.api import books
+    from sqlalchemy import false
+
+    monkeypatch.setattr(books.db, "public_shelf_book_filter", lambda *_: false())
+    session = MagicMock()
+    session.query.return_value.filter.return_value.first.return_value = None
+    monkeypatch.setattr(books.calibre_db, "session", session)

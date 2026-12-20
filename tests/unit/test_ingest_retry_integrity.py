@@ -13,7 +13,8 @@ import pytest
 pytestmark = pytest.mark.unit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RUN_SCRIPT = REPO_ROOT / "root/etc/s6-overlay/s6-rc.d/cwa-ingest-service/run"
+# The service body; its s6 run file only execs it (#2094).
+RUN_SCRIPT = REPO_ROOT / "scripts" / "services" / "cwa-ingest-service.sh"
 HELPER = REPO_ROOT / "scripts/calibre_ingest_transaction.py"
 
 
@@ -77,15 +78,18 @@ def test_calibre_helper_rechecks_and_marks_inside_one_transaction():
     transaction = source.index("with cache.write_lock, cache.backend.conn:")
     recheck = source.index("existing = marker_book_ids(cache, source_digest)", transaction)
     add = source.index("add_with_automerge(", recheck)
-    marker = source.index("attach_marker(cache, marker_targets, digest)")
+    marker = source.index("attach_marker(cache, marked, digest)")
     assert transaction < recheck < add
-    assert marker < source.index("cache.dump_metadata(book_ids=marker_targets)")
+    assert marker < source.index("cache.dump_metadata(book_ids=marked)")
     assert "MARKER_PREFIX = \"cwng_ingest_sha256_\"" in source
 
 
 def test_transaction_prose_limits_atomicity_to_database_state():
     helper = HELPER.read_text()
-    changelog = (REPO_ROOT / "changelog.d/ingest-integrity-retry-stable-overwrite.md").read_text()
+    # The fragment is folded into CHANGELOG.md when a release is cut, so read
+    # whichever holds the entry now.
+    fragment = REPO_ROOT / "changelog.d/ingest-integrity-retry-stable-overwrite.md"
+    changelog = fragment.read_text() if fragment.exists() else (REPO_ROOT / "CHANGELOG.md").read_text()
     retry_finding = (REPO_ROOT / "findings/items/F-1fdb7c.json").read_text()
     overwrite_finding = (REPO_ROOT / "findings/items/F-1b2fdd.json").read_text()
 

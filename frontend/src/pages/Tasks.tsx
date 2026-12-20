@@ -2,7 +2,9 @@ import { ListChecks, X } from 'lucide-react';
 import { useTasks, useCancelTask } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
+import { RecentImports } from '../components/RecentImports';
 import { useT } from '../lib/i18n';
+import { taskText } from '../lib/taskText';
 import styles from './Tasks.module.css';
 
 export function Tasks() {
@@ -30,6 +32,7 @@ export function Tasks() {
       {data.items.length === 0 ? (
         <EmptyState message={t('No tasks running.')} />
       ) : (
+        <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
             <tr>
@@ -44,8 +47,8 @@ export function Tasks() {
           <tbody>
             {data.items.map((task) => (
               <tr key={String(task.task_id)}>
-                <td className={styles.taskMsg}>{task.taskMessage}</td>
-                <td>{task.user}</td>
+                <td className={styles.taskMsg}>{taskText(task.taskMessage)}</td>
+                <td>{taskText(task.user)}</td>
                 <td>{task.status ?? '—'}</td>
                 <td>{task.progress}</td>
                 <td>{task.runtime ?? '—'}</td>
@@ -54,7 +57,7 @@ export function Tasks() {
                     <button className={styles.cancelBtn}
                       onClick={() => cancel.mutate(task.task_id)}
                       disabled={cancel.isPending}
-                      aria-label={t('Cancel {task}', { task: task.taskMessage })}>
+                      aria-label={t('Cancel {task}', { task: taskText(task.taskMessage) })}>
                       <X size={15} />
                     </button>
                   )}
@@ -63,7 +66,9 @@ export function Tasks() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
+      <RecentImports />
     </main>
   );
 }

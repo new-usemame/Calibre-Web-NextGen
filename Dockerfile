@@ -11,14 +11,21 @@
 # See notes/PYTHON-BUILD-MIRROR.md.
 ARG PYTHON_VERSION=3.13.14
 ARG PYTHON_BUILD_STANDALONE_RELEASE=20260623
-ARG CALIBRE_RELEASE=9.11.0
+ARG CALIBRE_RELEASE=9.20.0
 ARG KEPUBIFY_RELEASE=v4.0.4
+# kepubify is built from source: its last release was built with Go 1.17 and
+# libraries that have known vulnerabilities since (#3090). KEPUBIFY_COMMIT is
+# the commit KEPUBIFY_RELEASE points at. KEPUBIFY_BUILD is part of the mirror's
+# tag and carries a hash of everything kepubify is built from; after a change,
+# test_dockerfile_contributor_build.py says what to set it to.
+ARG KEPUBIFY_COMMIT=8e959eda11d783041fc03c1a8109275a27f2f2dc
+ARG KEPUBIFY_BUILD=go1.27.5-128a5b77
 
 # Where the Python tarball and the kepubify binary come from. Two sources, same
 # artifacts:
 #
-#   upstream (default) — download them from the public GitHub release CDN. Works
-#     for anyone with a checkout and no credentials, which is what a contributor
+#   upstream (default) — download Python from the public GitHub release CDN and
+#     build kepubify from its public source. Works for anyone with a checkout and no credentials, which is what a contributor
 #     running `docker build .` has.
 #   ghcr — COPY them from ghcr.io/new-usemame/pbs-cache, our own mirror of those
 #     exact artifacts. That CDN intermittently 404s the Actions egress and broke
@@ -38,7 +45,7 @@ ARG KEPUBIFY_RELEASE=v4.0.4
 ARG PBS_SOURCE=upstream
 
 FROM ghcr.io/new-usemame/pbs-cache:cpython-${PYTHON_VERSION}-${PYTHON_BUILD_STANDALONE_RELEASE} AS pbs_ghcr
-FROM ghcr.io/new-usemame/pbs-cache:kepubify-${KEPUBIFY_RELEASE} AS kepubify_ghcr
+FROM ghcr.io/new-usemame/pbs-cache:kepubify-${KEPUBIFY_RELEASE}-${KEPUBIFY_BUILD} AS kepubify_ghcr
 
 FROM ghcr.io/linuxserver/baseimage-ubuntu:noble AS pbs_upstream
 ARG PYTHON_VERSION
@@ -55,20 +62,27 @@ RUN \
   curl -fL --connect-timeout 30 --retry 8 --retry-delay 5 --retry-all-errors -o /python.tar.gz \
     "https://github.com/astral-sh/python-build-standalone/releases/download/${PYTHON_BUILD_STANDALONE_RELEASE}/cpython-${PYTHON_VERSION}+${PYTHON_BUILD_STANDALONE_RELEASE}-${pbs_arch}-unknown-linux-gnu-install_only.tar.gz"
 
-FROM ghcr.io/linuxserver/baseimage-ubuntu:noble AS kepubify_upstream
+# Runs on the build machine and cross-compiles, so the other architecture needs
+# no emulation. -mod=readonly keeps it to the versions in docker/kepubify.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS kepubify_upstream
 ARG KEPUBIFY_RELEASE
+ARG KEPUBIFY_COMMIT
 ARG TARGETARCH
+WORKDIR /src
 RUN \
-  apt-get update && \
-  apt-get install -y --no-install-recommends curl ca-certificates && \
-  case "${TARGETARCH}" in \
-    amd64) kep_arch=64bit ;; \
-    arm64) kep_arch=arm64 ;; \
-    *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
-  esac && \
-  curl -fL --connect-timeout 30 --retry 8 --retry-delay 5 --retry-all-errors -o /kepubify \
-    "https://github.com/pgaskin/kepubify/releases/download/${KEPUBIFY_RELEASE}/kepubify-linux-${kep_arch}" && \
+  git clone -q --depth 1 --branch "${KEPUBIFY_RELEASE}" https://github.com/pgaskin/kepubify . && \
+  if [ "$(git rev-parse HEAD)" != "${KEPUBIFY_COMMIT}" ]; then \
+    echo "kepubify ${KEPUBIFY_RELEASE} is not at KEPUBIFY_COMMIT; check the tag and update the pin" >&2; exit 1; \
+  fi
+COPY docker/kepubify/go.mod docker/kepubify/go.sum ./
+RUN \
+  CGO_ENABLED=0 GOOS=linux GOARCH="${TARGETARCH}" go build -mod=readonly -buildvcs=false -trimpath \
+    -ldflags="-s -w -X main.version=${KEPUBIFY_RELEASE}" -o /kepubify ./cmd/kepubify && \
   chmod 755 /kepubify
+
+# What scripts/ensure-python-mirror.sh publishes as the GHCR mirror.
+FROM scratch AS kepubify_image
+COPY --from=kepubify_upstream /kepubify /kepubify
 
 # Selector stages. Everything downstream COPYs from pbs_mirror / kepubify_mirror
 # and does not care which source won.
@@ -111,6 +125,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 
 # Then build. vite.config.ts outDir is ../cps/static/app => /build/cps/static/app.
 COPY frontend/ ./
+# The classic and SPA readers share the sandbox-safe selection bridge.
+COPY cps/static/js/reading/selection-observer.* /build/cps/static/js/reading/
 RUN npm run build
 
 # ==========================================================================
@@ -225,7 +241,7 @@ RUN \
     --only-deps /app/calibre-web-automated
 
 # STEP 4 - Install kepubify from the kepubify_mirror stage (GHCR mirror in CI,
-# public release CDN by default). Either way /kepubify arrives mode 0755 for the
+# built from source by default). Either way /kepubify arrives mode 0755 for the
 # build platform.
 COPY --from=kepubify_mirror /kepubify /usr/bin/kepubify
 
@@ -235,7 +251,9 @@ RUN \
   /linux-installer.sh \
   https://download.calibre-ebook.com/linux-installer.sh && \
   sh /linux-installer.sh version=${CALIBRE_RELEASE} && \
-  rm /linux-installer.sh
+  rm /linux-installer.sh && \
+  # 245 MB of grammar-checking data that only the desktop book editor reads.
+  rm -rf /opt/calibre/resources/langtool
 
 # ============================================================================
 # STAGE 2: Final - Build the final runtime image
@@ -369,6 +387,11 @@ RUN \
   # STEP 7.1 - Move contents of /app/calibre-web-automated/root to / and delete the /app/calibre-web-automated/root directory
   cp -R /app/calibre-web-automated/root/* / && \
   rm -R /app/calibre-web-automated/root/ && \
+  # Install the intended ImageMagick policy while building the image. Runtime
+  # cwa-init repeats this for the root/PUID path; arbitrary non-root users
+  # cannot mutate /etc and should already see the same policy.
+  rm -f /etc/ImageMagick-6/policy.xml && \
+  ln -s /defaults/policy.xml /etc/ImageMagick-6/policy.xml && \
   # STEP 7.2 - Run CWA install script to make required dirs, set script permissions and add aliases for CLI commands  ect.
   chmod +x /app/calibre-web-automated/scripts/setup-cwa.sh && \
   /app/calibre-web-automated/scripts/setup-cwa.sh && \
@@ -378,14 +401,15 @@ RUN \
   cd /app/calibre-web-automated/koreader/plugins && \
   # Calculate digest of all files in the plugin for debugging purposes
   echo "Calculating digest of plugin files..." && \
-  PLUGIN_DIGEST=$(find cwngsync.koplugin -type f -name "*.lua" -o -name "*.json" | sort | xargs sha256sum | sha256sum | cut -d' ' -f1) && \
+  PLUGIN_DIGEST=$(find cwngsync.koplugin -path cwngsync.koplugin/tests -prune -o -type f \( -name "*.lua" -o -name "*.json" \) -print | sort | xargs sha256sum | sha256sum | cut -d' ' -f1) && \
   echo "Plugin digest: $PLUGIN_DIGEST" && \
   # Create a file named after the digest inside the plugin folder
   echo "Plugin files digest: $PLUGIN_DIGEST" > cwngsync.koplugin/${PLUGIN_DIGEST}.digest && \
   echo "Build date: $(date)" >> cwngsync.koplugin/${PLUGIN_DIGEST}.digest && \
   echo "Files included:" >> cwngsync.koplugin/${PLUGIN_DIGEST}.digest && \
-  find cwngsync.koplugin -type f -name "*.lua" -o -name "*.json" | sort >> cwngsync.koplugin/${PLUGIN_DIGEST}.digest && \
-  zip -r koplugin.zip cwngsync.koplugin/ && \
+  find cwngsync.koplugin -path cwngsync.koplugin/tests -prune -o -type f \( -name "*.lua" -o -name "*.json" \) -print | sort >> cwngsync.koplugin/${PLUGIN_DIGEST}.digest && \
+  # The plugin's tests stay out of the zip users install.
+  zip -r koplugin.zip cwngsync.koplugin/ -x 'cwngsync.koplugin/tests/*' && \
   echo "Created koplugin.zip from cwngsync.koplugin folder with digest file: ${PLUGIN_DIGEST}.digest"; \
   else \
   echo "Warning: cwngsync.koplugin folder not found, skipping zip creation"; \

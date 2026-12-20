@@ -135,22 +135,27 @@ def test_shared_logout_cleanup_deletes_session_and_oauth_state():
 
 
 @pytest.mark.unit
-def test_classic_logout_redirects_and_uses_shared_cleanup():
+@pytest.mark.parametrize(
+    ("anonbrowse", "request_path", "location"),
+    [(False, "/logout", "/login"), (True, "/logout?next=/", "/")],
+)
+def test_classic_logout_redirects_and_uses_shared_cleanup(anonbrowse, request_path, location):
     import cps.web
 
     app = flask.Flask(__name__)
     app.config["SECRET_KEY"] = "test"
     app.register_blueprint(cps.web.web)
-    with app.test_request_context("/logout"):
+    with app.test_request_context(request_path):
         with patch("cps.web.cleanup_local_logout") as cleanup, \
-             patch("cps.web.config.config_anonbrowse", False, create=True):
+             patch("cps.web.config.config_login_type", cps.web.constants.LOGIN_STANDARD, create=True), \
+             patch("cps.web.config.config_anonbrowse", anonbrowse, create=True):
             # Bypass only the authentication decorator; this directly exercises
             # the classic route's cleanup + redirect behavior.
             response = cps.web.logout.__wrapped__()
 
     cleanup.assert_called_once_with()
     assert response.status_code == 302
-    assert response.location.endswith("/login")
+    assert response.location == location
 
 
 # ── Regression: I1 — rate-limit decorator is present on auth_login ────────────
@@ -449,10 +454,14 @@ def test_auth_login_fails_open_when_limiter_extension_is_unavailable():
 
 @pytest.mark.unit
 def test_login_standard_login_disabled_returns_403():
-    """When config_disable_standard_login is True, auth_login must return 403
-    with code='standard_login_disabled' and must NOT call login_user."""
+    """When standard login is disabled on an OAuth instance with a provider to
+    sign in with, auth_login must return 403 with code='standard_login_disabled'
+    and must NOT call login_user. (#2272 covers the settings where it may not.)"""
+    from cps import constants
     app = _app()
     with patch("cps.api.auth.config.config_disable_standard_login", True, create=True), \
+         patch("cps.api.auth.config.config_login_type", constants.LOGIN_OAUTH, create=True), \
+         patch.dict("cps.oauth_bb.oauth_check", {3: "generic"}, clear=True), \
          patch("cps.api.auth.login_user") as lu:
         resp = app.test_client().post(
             "/api/v1/auth/login",
@@ -474,7 +483,7 @@ def test_auth_config_is_public_and_shaped():
         cfg.config_public_reg = True
         cfg.config_register_email = False
         cfg.get_mail_server_configured.return_value = True
-        cfg.config_disable_standard_login = False
+        cfg.standard_login_disabled.return_value = False
         cfg.config_calibre_web_title = "Calibre-Web NextGen"
         resp = app.test_client().get("/api/v1/auth/config")
     assert resp.status_code == 200
@@ -627,7 +636,7 @@ def test_auth_config_endpoint_never_leaks_oauth_secrets():
         cfg.get_mail_server_configured.return_value = False
         cfg.config_public_reg = False
         cfg.config_register_email = False
-        cfg.config_disable_standard_login = False
+        cfg.standard_login_disabled.return_value = False
         cfg.config_remote_login = False
         cfg.config_calibre_web_title = "Calibre-Web NextGen"
         with app.test_client() as c:
@@ -790,7 +799,7 @@ def test_auth_config_exposes_remote_login():
         cfg.config_public_reg = False
         cfg.config_register_email = False
         cfg.get_mail_server_configured.return_value = True
-        cfg.config_disable_standard_login = False
+        cfg.standard_login_disabled.return_value = False
         cfg.config_remote_login = True
         cfg.config_calibre_web_title = "Calibre-Web NextGen"
         d = app.test_client().get("/api/v1/auth/config").get_json()

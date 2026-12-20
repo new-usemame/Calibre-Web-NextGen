@@ -9,6 +9,11 @@
   padding: var(--sp-6) var(--sp-5);
 }
 
+/* Room to scroll the last row out from under the floating bulk bar. */
+.containerBulkActive {
+  padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
+}
+
 .title {
   font-family: var(--font-display);
   font-size: var(--fs-xl);
@@ -78,7 +83,11 @@
   flex-shrink: 0;
 }
 
+.fieldWide { grid-column: 1 / -1; justify-self: start; }
+
 .segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
   display: inline-flex;
   background: var(--surface-3);
   border: 1px solid var(--border);
@@ -94,6 +103,8 @@
   color: var(--text-muted);
   font-family: var(--font-body);
   font-size: var(--fs-sm);
+  min-height: 44px;
+  min-width: 44px;
   padding: calc(var(--sp-2) - 2px) var(--sp-3);
   border-radius: calc(var(--r-md) - 3px);
   cursor: pointer;
@@ -117,15 +128,30 @@
   border-top: 1px solid var(--border);
 }
 
+.actions > button {
+  max-width: 100%;
+  min-height: 38px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Results */
 .results {
   margin-top: var(--sp-6);
 }
 
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
 .resultCount {
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  margin-bottom: var(--sp-4);
 }
 
 .resultsGrid {

@@ -8,6 +8,9 @@ import { AnnouncerProvider } from './lib/a11y/announcer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthTransitionError, navigateToLogout, BASE_PREFIX } from './lib/api';
 import { createQueryClient } from './lib/queryClient';
+import { followThemeColor } from './lib/themeColor';
+
+followThemeColor();
 
 // Protected wrappers normalize every auth-loss shape and start the canonical
 // top-level logout navigation. Keep the cache transition here so no stale

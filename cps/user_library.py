@@ -2,20 +2,30 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Per-user membership over the one global Calibre library (#1939)."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+import os
+import threading
+from weakref import WeakKeyDictionary
+from datetime import datetime, timezone
 import json as _json
 
-from sqlalchemy import delete, exists, false
+from sqlalchemy import delete, exists, false, func
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from . import calibre_db, constants, db, ub
+from . import calibre_db, constants, db, logger, ub
+
+log = logger.create()
 
 SEED_CHUNK_SIZE = 500
 
 
 class UserLibraryError(Exception):
     """A user-visible membership validation failure."""
+
+
+class UserLibraryBusy(UserLibraryError):
+    """Another administrator owns the resumable introduction operation."""
 
 
 class UserLibraryBookNotFound(UserLibraryError):
@@ -88,6 +98,7 @@ def mode_payload(user):
         "my_library_seeded": bool(
             getattr(user, "user_library_seeded", False)
         ),
+        "auto_add_new_books": auto_adds_new_books(user),
         "show_my_library_intro": (
             not bool(getattr(user, "is_anonymous", False))
             and not bool(getattr(user, "my_library_intro_dismissed", False))
@@ -99,6 +110,90 @@ def membership_count(user_id, session=None):
     app_session = _session(session)
     return (app_session.query(ub.UserLibraryBook)
             .filter(ub.UserLibraryBook.user_id == int(user_id)).count())
+
+
+def contains_book(user, book_id, session=None):
+    """Whether ``book_id`` is in ``user``'s own library.
+
+    A monolibrary account holds the whole library. A personal-library account
+    holds only its own rows, so a book it reaches through a public shelf is
+    not contained, and neither is any book for a guest session.
+    """
+    if mode_for_user(user) != constants.LIBRARY_MODE_PERSONAL:
+        return True
+    if (not getattr(user, "is_authenticated", False)
+            or getattr(user, "is_anonymous", False)):
+        return False
+    return (_session(session).query(ub.UserLibraryBook.id)
+            .filter(ub.UserLibraryBook.user_id == int(user.id),
+                    ub.UserLibraryBook.book_id == int(book_id))
+            .first() is not None)
+
+
+def auto_adds_new_books(user):
+    """Whether every new book joins this account's My Library (#2791)."""
+    return getattr(user, "library_auto_add_after", None) is not None
+
+
+def _highest_book_id(cdb=None):
+    return int((cdb or calibre_db).session.query(func.max(db.Books.id)).scalar() or 0)
+
+
+def set_auto_add(user, enabled, *, cdb=None):
+    """Turn the option on from now, or off. The caller commits."""
+    if bool(enabled) != auto_adds_new_books(user):
+        user.library_auto_add_after = _highest_book_id(cdb) if enabled else None
+
+
+def add_new_books(*, app_session=None, cdb=None):
+    """Add books that arrived since the last call for everyone who asked for it.
+
+    Called after an import and where a person or an e-reader asks for their
+    library, so a book added directly in Calibre is picked up too. Books an
+    account's restrictions hide are added as well: the restrictions still hide
+    them, and a tag or language set after the import then shows the book
+    without another step. Never raises, because the page matters more.
+    """
+    app_session = _session(app_session)
+    try:
+        waiting = (app_session.query(ub.User.id, ub.User.library_auto_add_after)
+                   .filter(ub.User.has_own_library.is_(True),
+                           ub.User.library_auto_add_after.isnot(None)).all())
+        if not waiting:
+            return 0
+        cdb = cdb or calibre_db
+        highest = _highest_book_id(cdb)
+        added = 0
+        for user_id, after in waiting:
+            if after >= highest:
+                continue
+            book_ids = [book_id for (book_id,) in cdb.session.query(db.Books.id).filter(
+                db.Books.id > after, db.Books.id <= highest).order_by(db.Books.id)]
+            # Claiming the range first keeps a second caller that read the same
+            # state from adding a book its owner has removed in the meantime.
+            claimed = (app_session.query(ub.User)
+                       .filter(ub.User.id == user_id, ub.User.library_auto_add_after == after)
+                       .update({"library_auto_add_after": highest}, synchronize_session=False))
+            if claimed:
+                now = datetime.now(timezone.utc)
+                for start in range(0, len(book_ids), SEED_CHUNK_SIZE):
+                    result = app_session.execute(
+                        sqlite_insert(ub.UserLibraryBook)
+                        .values([{"user_id": user_id, "book_id": book_id, "added_at": now}
+                                 for book_id in book_ids[start:start + SEED_CHUNK_SIZE]])
+                        .on_conflict_do_nothing(index_elements=["user_id", "book_id"]))
+                    added += max(0, result.rowcount or 0)
+            app_session.commit()
+            invalidate_request_cache(user_id)
+        return added
+    except Exception:
+        log.warning("Could not add new books to My Library; trying again later", exc_info=True)
+        try:
+            app_session.rollback()
+        except Exception:
+            # With the settings database itself out of reach, undoing fails too.
+            log.warning("Could not undo the unfinished My Library change", exc_info=True)
+        return 0
 
 
 def prepare_user_library_seed(user, *, chunk_size=SEED_CHUNK_SIZE,
@@ -164,18 +259,69 @@ def prepare_user_library_seed(user, *, chunk_size=SEED_CHUNK_SIZE,
     return inserted
 
 
+def _validate_start_empty(user, desired, *, app_session):
+    """Reject an empty start that would strand or strip the account.
+
+    An empty start is an administrator's explicit choice at the moment My
+    Library is first enabled, so it is checked against everything the default
+    seed exists to protect.
+    """
+    if not desired:
+        raise UserLibraryError(
+            "An empty start only applies when switching to My Library."
+        )
+    if bool(getattr(user, "user_library_seeded", False)):
+        raise UserLibraryError(
+            "An empty start only applies the first time My Library is "
+            "enabled; this account already has its own selection."
+        )
+    if membership_count(user.id, app_session):
+        # An interrupted or rejected seed can leave durable rows before the
+        # seed fence is set. Never promise an empty library while keeping them,
+        # or delete an existing selection to fulfil that promise.
+        raise UserLibraryError(
+            "An empty start is unavailable because this account already has "
+            "My Library books."
+        )
+    if not user.role_browse_global():
+        # Without the browse role the account cannot add anything itself, so
+        # an empty set would leave it with no books at all.
+        raise UserLibraryError(
+            "Starting My Library empty needs the global-browse role, "
+            "otherwise this user would see no books and could not add any."
+        )
+    already_synced = (_session(app_session).query(ub.KoboSyncedBooks.id)
+                      .filter(ub.KoboSyncedBooks.user_id == int(user.id))
+                      .first()) is not None
+    if already_synced:
+        # The same reason the default seed is mandatory: an empty set reads
+        # to a Kobo as every book removed at the next sync.
+        raise UserLibraryError(
+            "This account already syncs books to a Kobo; starting empty "
+            "would remove them from the device at the next sync."
+        )
+
+
 def set_library_mode(user, mode, *, app_session=None, cdb=None,
                      chunk_size=SEED_CHUNK_SIZE, seed_rows_prepared=False,
-                     commit=True):
-    """Switch modes; commit the seed fence and personal mode atomically."""
+                     commit=True, start_empty=False):
+    """Switch modes; commit the seed fence and personal mode atomically.
+
+    ``start_empty`` skips the first-time seed so the account begins with no
+    books and adds its own from the global library. It is an administrator
+    choice made before the seed fence exists, never a way to clear an
+    existing selection.
+    """
     app_session = _session(app_session)
     if mode not in constants.LIBRARY_MODES:
         raise UserLibraryError(
             "Library mode must be 'monolibrary' or 'personal_library'."
         )
     desired = mode == constants.LIBRARY_MODE_PERSONAL
+    if start_empty:
+        _validate_start_empty(user, desired, app_session=app_session)
     if desired and not bool(getattr(user, "user_library_seeded", False)):
-        if not seed_rows_prepared:
+        if not seed_rows_prepared and not start_empty:
             prepare_user_library_seed(
                 user,
                 chunk_size=chunk_size,
@@ -193,6 +339,10 @@ def set_library_mode(user, mode, *, app_session=None, cdb=None,
         # committed in bounded, idempotent chunks, but a rejected switch must
         # leave this false so the next attempt cannot skip the seed.
         user.user_library_seeded = True
+        if auto_adds_new_books(user) and not bool(user.has_own_library):
+            # Switching back restores the selection as it was left; only books
+            # that arrive from here on are added.
+            user.library_auto_add_after = _highest_book_id(cdb)
     user.has_own_library = desired
     if commit:
         app_session.commit()
@@ -298,27 +448,83 @@ def dismiss_intro(user, *, app_session=None):
 # intact and dormant — the same keep-dormant guarantee as a per-user switch.
 
 
-def _intro_row(*, app_session=None):
-    """Fetch-or-create the single intro state row."""
-    app_session = _session(app_session)
-    row = app_session.query(ub.MyLibraryAdminIntro).order_by(
-        ub.MyLibraryAdminIntro.id.asc()).first()
-    if row is None:
-        row = ub.MyLibraryAdminIntro(
-            id=1, status=ub.MyLibraryAdminIntro.STATUS_NOT_ENABLED)
-        app_session.add(row)
+_memory_intro_locks = WeakKeyDictionary()
+
+
+@contextmanager
+def _intro_operation(app_session):
+    """Serialize enable/undo across chunk commits, releasing on process exit.
+
+    A database transaction cannot cover the whole operation: seeding deliberately
+    commits bounded chunks so ordinary reading activity can continue. A sibling
+    lock file supplies process ownership without a lease that could strand a
+    crashed operation or expire underneath a slow, healthy seed.
+    """
+    from .services import file_lock
+
+    engine = app_session.get_bind()
+    database = engine.url.database
+    handle = None
+    memory_lock = None
+    acquired = False
+    try:
+        if not database or database == ':memory:':
+            memory_lock = _memory_intro_locks.setdefault(engine, threading.Lock())
+            acquired = memory_lock.acquire(blocking=False)
+        else:
+            if file_lock.fcntl is None and file_lock.msvcrt is None:
+                raise UserLibraryError('This platform cannot safely lock the My Library setup operation.')
+            lock_path = os.path.realpath(database) + '.my-library-intro.lock'
+            handle = open(lock_path, 'a+b')
+            acquired = file_lock.acquire(handle.fileno(), blocking=False)
+        if not acquired:
+            raise UserLibraryBusy('My Library setup or undo is already running. Please try again when it finishes.')
+        # Authentication may already have read through this session. Drop its
+        # old snapshot before loading operation state under the exclusive lock.
         app_session.commit()
+        app_session.expire_all()
+        yield
+    finally:
+        if acquired:
+            if handle is not None:
+                file_lock.release(handle.fileno())
+            else:
+                memory_lock.release()
+        if handle is not None:
+            handle.close()
+
+
+def _intro_row(*, app_session=None):
+    """Fetch-or-create the shared state; simultaneous first GETs are harmless."""
+    app_session = _session(app_session)
+    row = app_session.get(ub.MyLibraryAdminIntro, 1)
+    if row is None:
+        app_session.execute(sqlite_insert(ub.MyLibraryAdminIntro).values(
+            id=1, status=ub.MyLibraryAdminIntro.STATUS_NOT_ENABLED,
+        ).on_conflict_do_nothing(index_elements=['id']))
+        app_session.commit()
+        row = app_session.get(ub.MyLibraryAdminIntro, 1)
     return row
 
 
 def intro_state_payload(*, app_session=None):
-    """Stable API contract for the admin intro card."""
+    """Stable state, including durable failed/pending accounts after restart."""
     row = _intro_row(app_session=app_session)
     snapshot = _json.loads(row.snapshot_json) if row.snapshot_json else {}
+    pending = {
+        uid: snap for uid, snap in snapshot.items()
+        if row.status == ub.MyLibraryAdminIntro.STATUS_INCOMPLETE
+        and not snap.get('complete', False)
+    }
     return {
-        "status": row.status,
-        "dismissed": bool(row.dismissed),
-        "snapshot_accounts": len(snapshot),
+        'status': row.status,
+        'dismissed': bool(row.dismissed),
+        'snapshot_accounts': len(snapshot),
+        'pending_accounts': len(pending),
+        'failed_accounts': [
+            {'user_id': int(uid), 'name': snap.get('name', uid), 'error': snap['error']}
+            for uid, snap in pending.items() if snap.get('error')
+        ],
     }
 
 
@@ -331,70 +537,92 @@ def _non_anonymous_users(app_session):
 
 def enable_my_library_for_all(*, app_session=None, cdb=None,
                               chunk_size=SEED_CHUNK_SIZE):
-    """Grant browse-global + personal mode to every non-anonymous account.
-
-    Idempotent at the state level: a second enable while already enabled is a
-    no-op that reports the current payload, so the snapshot is never clobbered
-    by a rerun. Per-account failures roll back only that account (the same
-    batch policy as the seed-once migration); the snapshot was taken before
-    any mutation, so undo remains a correct restore regardless.
-    """
+    """Start or resume one durable all-account setup with a stable restore point."""
     app_session = _session(app_session)
-    cdb = cdb or calibre_db
+    with _intro_operation(app_session):
+        return _enable_my_library_for_all(app_session, cdb or calibre_db, chunk_size)
+
+
+def _enable_my_library_for_all(app_session, cdb, chunk_size):
     row = _intro_row(app_session=app_session)
     if row.status == ub.MyLibraryAdminIntro.STATUS_ENABLED:
         return intro_state_payload(app_session=app_session), []
 
-    users = _non_anonymous_users(app_session)
-    snapshot = {
-        int(user.id): {
-            "browse_global": bool(user.role_browse_global()),
-            "has_own_library": bool(getattr(user, "has_own_library", False)),
+    if row.status != ub.MyLibraryAdminIntro.STATUS_INCOMPLETE:
+        snapshot = {
+            str(user.id): {
+                'browse_global': bool(user.role_browse_global()),
+                'has_own_library': bool(user.has_own_library),
+                'name': user.name,
+                'complete': False,
+            }
+            for user in _non_anonymous_users(app_session)
         }
-        for user in users
-    }
+        # This MUST commit before the seed's first bounded commit (which can
+        # also persist a role grant). A restarted attempt resumes this exact
+        # account set and never snapshots partially changed flags as originals.
+        row.snapshot_json = _json.dumps(snapshot)
+        row.status = ub.MyLibraryAdminIntro.STATUS_INCOMPLETE
+        row.dismissed = False
+        app_session.commit()
+    else:
+        snapshot = _json.loads(row.snapshot_json)
+
     report = []
-    for user in users:
-        was_seeded = bool(getattr(user, "user_library_seeded", False))
+    for user_id, snap in snapshot.items():
+        if snap.get('complete'):
+            continue
+        user = app_session.get(ub.User, int(user_id))
+        if user is None or user.role & constants.ROLE_ANONYMOUS:
+            # Deleted accounts and accounts converted to Guest are not setup
+            # targets. Never grant the anonymous role access during a resume.
+            snap['complete'] = True
+            snap.pop('error', None)
+            row.snapshot_json = _json.dumps(snapshot)
+            app_session.commit()
+            continue
+        was_seeded = bool(user.user_library_seeded)
         previous_mode = mode_for_user(user)
         try:
             if not user.role_browse_global():
                 user.role |= constants.ROLE_BROWSE_GLOBAL
             if not was_seeded:
                 prepare_user_library_seed(
-                    user, chunk_size=chunk_size,
-                    app_session=app_session, cdb=cdb,
+                    user, chunk_size=chunk_size, app_session=app_session, cdb=cdb,
                 )
             set_library_mode(
                 user, constants.LIBRARY_MODE_PERSONAL,
                 app_session=app_session, cdb=cdb, chunk_size=chunk_size,
-                seed_rows_prepared=not was_seeded,
+                seed_rows_prepared=not was_seeded, commit=False,
             )
+            seeded_books = membership_count(user.id, app_session) if not was_seeded else 0
+            snap['complete'] = True
+            snap.pop('error', None)
+            row.snapshot_json = _json.dumps(snapshot)
+            # The account's seed fence/mode and completion receipt are atomic.
+            # A crash can leave committed seed chunks, but cannot claim a
+            # completed account whose mode/fence were rolled back.
+            app_session.commit()
             report.append({
-                "user_id": int(user.id),
-                "name": user.name,
-                "status": ("already_personal"
-                           if previous_mode == constants.LIBRARY_MODE_PERSONAL
-                           else "switched"),
-                "seeded_books": (
-                    membership_count(user.id, app_session)
-                    if not was_seeded else 0
-                ),
-                "library_mode": mode_for_user(user),
+                'user_id': int(user.id), 'name': user.name,
+                'status': ('already_personal' if previous_mode == constants.LIBRARY_MODE_PERSONAL else 'switched'),
+                'seeded_books': seeded_books, 'library_mode': mode_for_user(user),
             })
-        except Exception as ex:  # one account must not abort the batch
+        except Exception as ex:
             app_session.rollback()
+            snap['complete'] = False
+            snap['error'] = str(ex)
+            row.snapshot_json = _json.dumps(snapshot)
+            app_session.commit()
             report.append({
-                "user_id": int(user.id),
-                "name": user.name,
-                "status": "error",
-                "seeded_books": 0,
-                "library_mode": mode_for_user(user),
-                "error": str(ex),
+                'user_id': int(user_id), 'name': snap['name'], 'status': 'error',
+                'seeded_books': 0, 'library_mode': mode_for_user(user), 'error': str(ex),
             })
 
+    row.status = (ub.MyLibraryAdminIntro.STATUS_ENABLED
+                  if all(snap.get('complete') for snap in snapshot.values())
+                  else ub.MyLibraryAdminIntro.STATUS_INCOMPLETE)
     row.snapshot_json = _json.dumps(snapshot)
-    row.status = ub.MyLibraryAdminIntro.STATUS_ENABLED
     row.dismissed = False
     app_session.commit()
     invalidate_request_cache()
@@ -402,54 +630,44 @@ def enable_my_library_for_all(*, app_session=None, cdb=None,
 
 
 def undo_my_library_for_all(*, app_session=None):
-    """Restore the exact pre-enable roles and modes from the snapshot.
-
-    Selections are untouched: user_library_seeded and membership rows stay, so
-    the account's set lies dormant and is restored verbatim by a later enable.
-    Accounts deleted since the snapshot are skipped. Restoring the snapshot's
-    browse_global value in BOTH directions is deliberate — undo means "as if
-    the enable never happened", not "never strip a role".
-    """
+    """Restore the original roles/modes, including a partially completed setup."""
     app_session = _session(app_session)
-    row = _intro_row(app_session=app_session)
-    if row.status != ub.MyLibraryAdminIntro.STATUS_ENABLED \
-            or not row.snapshot_json:
-        raise UserLibraryError(
-            "Nothing to undo: My Library has not been enabled from this card."
-        )
-    snapshot = _json.loads(row.snapshot_json)
-    restored = 0
-    for user_id_text, snap in snapshot.items():
-        user = app_session.query(ub.User).filter(
-            ub.User.id == int(user_id_text)).first()
-        if user is None:
-            continue
-        if snap.get("browse_global"):
-            user.role |= constants.ROLE_BROWSE_GLOBAL
-        else:
-            user.role &= ~constants.ROLE_BROWSE_GLOBAL
-        user.has_own_library = bool(snap.get("has_own_library"))
-        restored += 1
-    row.status = ub.MyLibraryAdminIntro.STATUS_NOT_ENABLED
-    row.dismissed = False
-    row.snapshot_json = None
-    app_session.commit()
-    invalidate_request_cache()
-    return intro_state_payload(app_session=app_session), restored
+    with _intro_operation(app_session):
+        row = _intro_row(app_session=app_session)
+        if row.status not in (ub.MyLibraryAdminIntro.STATUS_ENABLED,
+                              ub.MyLibraryAdminIntro.STATUS_INCOMPLETE) or not row.snapshot_json:
+            raise UserLibraryError('Nothing to undo: My Library has not been enabled from this card.')
+        snapshot = _json.loads(row.snapshot_json)
+        restored = 0
+        for user_id, snap in snapshot.items():
+            user = app_session.get(ub.User, int(user_id))
+            if user is None or user.role & constants.ROLE_ANONYMOUS:
+                continue
+            if snap.get('browse_global'):
+                user.role |= constants.ROLE_BROWSE_GLOBAL
+            else:
+                user.role &= ~constants.ROLE_BROWSE_GLOBAL
+            user.has_own_library = bool(snap.get('has_own_library'))
+            restored += 1
+        row.status = ub.MyLibraryAdminIntro.STATUS_NOT_ENABLED
+        row.dismissed = False
+        row.snapshot_json = None
+        app_session.commit()
+        invalidate_request_cache()
+        return intro_state_payload(app_session=app_session), restored
 
 
 def dismiss_my_library_admin_intro(*, app_session=None):
-    """Permanently dismiss the card; only the enabled state offers dismiss."""
+    """Only completed setup can be dismissed; unresolved failures stay visible."""
     app_session = _session(app_session)
-    row = _intro_row(app_session=app_session)
-    if row.status != ub.MyLibraryAdminIntro.STATUS_ENABLED:
-        raise UserLibraryError(
-            "The introduction can only be dismissed once My Library is on."
-        )
-    row.dismissed = True
-    app_session.commit()
-    mark_response_user_specific()
-    return intro_state_payload(app_session=app_session)
+    with _intro_operation(app_session):
+        row = _intro_row(app_session=app_session)
+        if row.status != ub.MyLibraryAdminIntro.STATUS_ENABLED:
+            raise UserLibraryError('The introduction can only be dismissed once My Library is on.')
+        row.dismissed = True
+        app_session.commit()
+        mark_response_user_specific()
+        return intro_state_payload(app_session=app_session)
 
 
 def _require_enabled_library(user):
@@ -509,7 +727,7 @@ def add_book(user, book_id, *, app_session=None, cdb=None,
     return bool(book)
 
 
-def admin_add_book(user, book_id, *, app_session=None, cdb=None):
+def admin_add_book(user, book_id, *, app_session=None, cdb=None, return_result=False):
     """Admin-managed addition for a target that cannot browse the archive.
 
     The administrator supplies the book, but the target user's ordinary
@@ -517,11 +735,11 @@ def admin_add_book(user, book_id, *, app_session=None, cdb=None):
     global book for that account. The browse-global role is intentionally not
     required: this is the recovery path promised to managed users.
     """
-    book, _changed = _add_visible_book(
+    book, changed = _add_visible_book(
         user, book_id, require_global_browse=False,
         app_session=app_session, cdb=cdb,
     )
-    return book
+    return MembershipMutationResult(changed=changed) if return_result else book
 
 
 def remove_book(user, book_id, *, app_session=None, return_result=False):

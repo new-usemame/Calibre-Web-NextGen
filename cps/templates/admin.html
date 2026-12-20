@@ -31,7 +31,7 @@
             {% if not user.role_anonymous() or config.config_anonbrowse %}
             <tr>
               <td><a class="session" href="{{url_for('admin.edit_user', user_id=user.id)}}">{{user.name}}</a></td>
-              <td>{{user.email}}</td>
+              <td>{{ user.email or '' }}</td>
               <td>{{user.kindle_mail}}</td>
               <td>{{user.kindle_mail_subject}}</td>
               <td>{{user.downloads.count()}}</td>
@@ -166,6 +166,9 @@
       <a class="btn btn-default" id="basic_config" href="{{url_for('admin.configuration')}}">{{_('Edit Basic Configuration')}}</a>
       <a class="btn btn-default" id="view_config" href="{{url_for('admin.view_configuration')}}">{{_('Edit UI Configuration')}}</a>
       <a class="btn btn-default" id="db_config" href="{{url_for('admin.db_configuration')}}">{{_('Edit Calibre Database Configuration')}}</a>
+      {% if cwng_spa_enabled %}
+      <a class="btn btn-default" id="reader-fonts-admin" href="{{ url_for('spa.spa_shell', path='admin') }}#reader-fonts">{{_('Manage reader fonts')}}</a>
+      {% endif %}
     </div>
   </div>
 {%  if feature_support['scheduler'] %}
@@ -201,6 +204,7 @@
         </div>
       <a class="btn btn-default scheduledtasks" id="admin_edit_scheduled_tasks" href="{{url_for('admin.edit_scheduledtasks')}}">{{_('Edit Scheduled Tasks Settings')}}</a>
       <a class="btn btn-default" id="admin_refresh_cover_cache">{{_('Refresh Thumbnail Cache')}}</a>
+      <a class="btn btn-default" id="admin_restore_missing_covers" href="{{url_for('admin.cover_flag_repair_scan')}}">{{_('Restore missing covers')}}</a>
     </div>
   </div>
 {%  endif %}
@@ -223,13 +227,24 @@
   <div class="row form-group">
     <div class="btn btn-primary" id="hardcover_auto_fetch" data-toggle="modal" data-target="#StatusDialog" style="background-color: var(--color-primary); border-color: var(--color-primary); margin-left: 8px;">🔖 {{_('Run Hardcover Auto-Fetch')}}</div>
     <a href="{{url_for('admin.hardcover_review_matches')}}" class="btn btn-info" style="margin-left: 10px; background-color: #17a2b8; border-color: #17a2b8;">📋 {{_('Review Hardcover Matches')}}</a>
+    <a href="{{url_for('admin.hardcover_missing_ids')}}" class="btn btn-default" style="margin-left: 10px;">🔍 {{_('Books without a Hardcover ID')}}</a>
   </div>
 
   <div class="row form-group">
     <h2>{{_('Administration&nbsp;&nbsp;🚀')}}</h2>
-    <a class="btn btn-primary" id="support_pack" href="{{url_for('admin.download_support_pack')}}" title="{{_('Sanitized: safe to attach to a public GitHub issue. Passwords, tokens, IPs, and install paths are scrubbed.')}}">{{_('Get Support Pack')}}</a>
-    <a class="btn btn-default" id="debug" href="{{url_for('admin.download_debug')}}" title="{{_('Full unredacted pack. Admin/private use only — contains secrets and IPs.')}}">{{_('Download Debug Package')}}</a>
+    <a class="btn btn-default" id="support_pack" data-pack-download href="{{url_for('admin.download_support_pack')}}" title="{{_('Sanitized: safe to attach to a public GitHub issue. Passwords, tokens, IPs, and install paths are scrubbed.')}}">{{_('Get Support Pack')}}</a>
     <a class="btn btn-default" id="logfile" href="{{url_for('admin.view_logfile')}}">{{_('View Logs')}}</a>
+    <span id="pack_status" class="pack-status" role="status" aria-live="polite" style="margin-left: 10px;"
+          data-mount-prefix="{{ request.script_root }}"
+          data-preparing="{{_('Preparing the pack… this can take a little while. Please don\'t click again.')}}"
+          data-done="{{_('Your download has started.')}}"
+          data-busy="{{_('A pack is already being prepared. Please wait a few seconds, then try again.')}}"
+          data-failed="{{_('The pack could not be created. Please try again, or check the logs.')}}"
+          data-timeout="{{_('This is taking longer than expected. If nothing downloads, wait a minute and try again.')}}"></span>
+  </div>
+  <div class="row form-group">
+    <a class="btn btn-default" id="debug" data-pack-download href="{{url_for('admin.download_debug')}}" aria-describedby="debug_pack_note">{{_('Download Debug Package')}}</a>
+    <p id="debug_pack_note">{{_('Full unredacted pack. Admin/private use only — contains secrets and IPs.')}}</p>
   </div>
   <div class="row form-group">
     <div class="btn btn-default" id="restart_database" data-toggle="modal" data-target="#StatusDialog">{{_('Reconnect Calibre Database')}}</div>
@@ -340,6 +355,9 @@
     </div>
   </div>
 </div>
+{% endblock %}
+{% block js %}
+<script src="{{ url_for('static', filename='js/support_pack_download.js') }}"></script>
 {% endblock %}
 {% block modal %}
 {{ change_confirm_modal() }}

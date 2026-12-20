@@ -5,6 +5,7 @@ import {
   Database,
   FileText,
   Files,
+  Globe,
   Mail,
   Server,
   Settings,
@@ -13,6 +14,7 @@ import {
   Smartphone,
   Table2,
   Users,
+  Wand2,
 } from 'lucide-react';
 
 export interface ContextSidebarItem {
@@ -26,6 +28,8 @@ export interface ContextSidebarItem {
   classic?: boolean;
   /** Marks the landing item active when no named section hash is selected. */
   defaultForPath?: boolean;
+  /** Also active on the pages under this path. */
+  under?: string;
 }
 
 export interface ContextSidebarGroup {
@@ -57,6 +61,7 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           icon: Users,
           spa: true,
           defaultForPath: true,
+          under: '/admin/users/',
         },
         {
           key: 'devices',
@@ -72,9 +77,30 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       label: 'Configuration',
       items: [
         {
+          key: 'ingest-folder-labels',
+          href: '/admin#ingest-folder-labels',
+          label: 'Ingest folder labels',
+          icon: Settings,
+          spa: true,
+        },
+        {
           key: 'library-settings',
           href: '/admin#library-settings',
           label: 'Library',
+          icon: Settings,
+          spa: true,
+        },
+        {
+          key: 'reader-fonts',
+          href: '/admin#reader-fonts',
+          label: 'Reader fonts',
+          icon: Settings,
+          spa: true,
+        },
+        {
+          key: 'cover-flag-repair',
+          href: '/admin#cover-flag-repair',
+          label: 'Restore missing covers',
           icon: Settings,
           spa: true,
         },
@@ -90,6 +116,20 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           href: '/admin#security-settings',
           label: 'Security',
           icon: Shield,
+          spa: true,
+        },
+        {
+          key: 'acquisition-settings',
+          href: '/admin/acquisition',
+          label: 'Book sources',
+          icon: Globe,
+          spa: true,
+        },
+        {
+          key: 'metadata-cleanup',
+          href: '/admin/metadata-cleanup',
+          label: 'Metadata clean-up',
+          icon: Wand2,
           spa: true,
         },
       ],

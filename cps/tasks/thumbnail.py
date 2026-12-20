@@ -187,7 +187,8 @@ class TaskGenerateCoverThumbnails(CalibreTask):
             books_with_covers = self.get_cover_sources()
             total = len(books_with_covers)
             started = True
-            self.log.info(
+            log_start = self.log.info if self.book_id == -1 else self.log.debug
+            log_start(
                 "Cover thumbnail generation started: total=%d, per-cover timeout=%.1fs",
                 total,
                 _COVER_TIMEOUT_SECONDS,
@@ -265,7 +266,10 @@ class TaskGenerateCoverThumbnails(CalibreTask):
             self._handleError(
                 "Cover thumbnail generation failed; {}".format(self.message))
         finally:
-            self.log.info(
+            log_finish = self.log.info
+            if self.book_id != -1 and self.stat == STAT_FINISH_SUCCESS:
+                log_finish = self.log.debug
+            log_finish(
                 "Cover thumbnail generation finished: status=%s, total=%d, "
                 "processed=%d, generated=%d, skipped=%d, failed=%d%s",
                 self._terminal_label(self.stat),
@@ -721,23 +725,27 @@ class TaskClearCoverThumbnailCache(CalibreTask):
         self.cache = fs.FileSystem()
 
     def run(self, worker_thread):
-        if self.app_db_session:
-            if self.book_id == 0:  # delete superfluous thumbnails
-                calibre_db = db.CalibreDB(expire_on_commit=False, init=True)
-                thumbnails = (calibre_db.session.query(ub.Thumbnail)
-                              .join(db.Books, ub.Thumbnail.entity_id == db.Books.id, isouter=True)
-                              .filter(db.Books.id==None)
-                              .all())
-                calibre_db.session.close()
-            elif self.book_id > 0:  # make sure single book is selected
-                thumbnails = self.get_thumbnails_for_book(self.book_id)
-            if self.book_id < 0:
-                self.delete_all_thumbnails()
-            else:
-                for thumbnail in thumbnails:
-                    self.delete_thumbnail(thumbnail)
-        self._handleSuccess()
-        self.app_db_session.remove()
+        try:
+            if self.app_db_session:
+                if self.book_id == 0:  # delete superfluous thumbnails
+                    calibre_db = db.CalibreDB(expire_on_commit=False, init=True)
+                    thumbnails = (calibre_db.session.query(ub.Thumbnail)
+                                  .join(db.Books, ub.Thumbnail.entity_id == db.Books.id, isouter=True)
+                                  .filter(db.Books.id==None)
+                                  .all())
+                    calibre_db.session.close()
+                elif self.book_id > 0:  # make sure single book is selected
+                    thumbnails = self.get_thumbnails_for_book(self.book_id)
+                if self.book_id < 0:
+                    self.delete_all_thumbnails()
+                else:
+                    for thumbnail in thumbnails:
+                        self.delete_thumbnail(thumbnail)
+            self._handleSuccess()
+        finally:
+            # The worker keeps finished tasks; an escaping error must not
+            # keep this one's app.db connection open with it.
+            self.app_db_session.remove()
 
     def get_thumbnails_for_book(self, book_id):
         return self.app_db_session \

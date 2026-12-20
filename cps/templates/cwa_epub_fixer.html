@@ -36,8 +36,8 @@
             </div>
             <h3>Bulk Proccessing</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; margin-bottom: 1rem;">
-              <a class="btn btn-default" href="{{ url_for('epub_fixer.start_epub_fixer') }}" style="width: 100px;">{{_('Start')}}</a>
-              <a class="btn btn-default" href="{{ url_for('epub_fixer.cancel_epub_fixer') }}" style="width: 100px;">{{_('Cancel')}}</a>
+              <button type="button" class="btn btn-default" onclick="startJob('{{ url_for('epub_fixer.start_epub_fixer') }}')" style="width: 100px;">{{_('Start')}}</button>
+              <button type="button" class="btn btn-default" onclick="cancelJob('{{ url_for('epub_fixer.cancel_epub_fixer') }}')" style="width: 100px;">{{_('Cancel')}}</button>
             </div>
             {% if current_user.role_admin() %}
             <div class="btn-group" role="group" aria-label="schedule" style="display: flex; justify-content: flex-start; flex-wrap: wrap; flex-direction: row; gap: 1rem; margin-bottom: 8px;">
@@ -50,6 +50,7 @@
       <div class="progress-container" style="margin: 20px 0;">
         <div id="progress-bar" style="width: 0%; height: 25px; background-color: green; text-align: center; color: white;"></div>
       </div>
+      <p id="pollMessage" role="status" aria-live="polite" style="font-size: 11px; min-height: 1em;"></p>
       <div class="row">
         <div class="logging_window" style="padding-left: 15px;
                                           padding-right: 15px;
@@ -58,7 +59,11 @@
                                           padding-bottom: 1px;
                                           max-height: calc(100vh - 40rem);
                                           overflow-y: scroll;">
-          <p id="innerStatus" style="color: whitesmoke; font-size: small;">No current or previous run to display. Press the Start button above to initiate a run.</p>
+          {# white-space: pre-wrap renders the log's own newlines, so the status is set
+             with textContent instead of innerHTML. The log echoes text from inside the
+             library's books (EPUB metadata, archive member names, converter output),
+             and anyone who can upload a book controls that text. #}
+          <p id="innerStatus" style="color: whitesmoke; font-size: small; white-space: pre-wrap;">No current or previous run to display. Press the Start button above to initiate a run.</p>
         </div>
       </div>
     </div>
@@ -68,6 +73,7 @@
 {% block js %}
 <script>
   var timeout;
+  var pollFailures = 0;
   
   // Notification helper - creates a dismissible Bootstrap alert
   function showNotification(message, type) {
@@ -102,25 +108,37 @@
     }, 4000);
   }
 
-  function scheduleEpubFixer(delayMinutes) {
-    cwaFetch('/cwa-internal/schedule-epub-fixer', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ delay_minutes: delayMinutes, username: '{{ current_user.name }}' })
-    })
-    .then(r => {
-      if (!r.ok) {
-        return r.json().then(err => {
-          throw new Error(err.error || 'Failed to schedule');
-        });
+  // Start, Cancel and Schedule are CSRF-protected POSTs (cwaFetch adds the token).
+  // A refused action (409: a run is already active, or none is) carries its reason.
+  async function postJobAction(url, onSuccess) {
+    try {
+      const res = await cwaFetch(url, { method: 'POST' });
+      let payload = {};
+      try { payload = await res.json(); } catch (e) { /* non-JSON error page */ }
+      if (!res.ok) {
+        showNotification(payload.message || {{ _("The request failed.")|tojson }}, 'warning');
+        return;
       }
-      return r.json();
-    })
-    .then(data => {
-      showNotification('{{ _("EPUB Fixer scheduled successfully") }}', 'success');
-    })
-    .catch(err => {
-      showNotification('{{ _("Error scheduling EPUB Fixer") }}: ' + err.message, 'danger');
+      onSuccess(payload);
+    } catch (e) {
+      console.error("Error: ", e);
+      showNotification({{ _("The request failed.")|tojson }}, 'danger');
+    }
+  }
+
+  function startJob(url) {
+    // Reload so the page polls the new run from its first line.
+    postJobAction(url, function () { window.location.reload(); });
+  }
+
+  function cancelJob(url) {
+    postJobAction(url, function () { window.location.reload(); });
+  }
+
+  function scheduleEpubFixer(delayMinutes) {
+    const url = "{{ url_for('epub_fixer.schedule_epub_fixer', delay=0) }}".replace(/0$/, delayMinutes);
+    postJobAction(url, function () {
+      showNotification({{ _("EPUB Fixer scheduled successfully")|tojson }}, 'success');
     });
   }
 
@@ -129,7 +147,7 @@
     container.innerHTML = '';
     if (!rows || !rows.length) {
       container.style.display = 'block';
-      container.innerHTML = '<div style="padding: 8px; color: #bbb;">{{ _("No matches found") }}</div>';
+      container.innerHTML = '<div style="padding: 8px; color: #bbb;">' + {{ _("No matches found")|tojson }} + '</div>';
       return;
     }
 
@@ -164,7 +182,7 @@
   async function searchEpubFixerBooks() {
     const query = document.getElementById('epub_fixer_book_search').value.trim();
     if (!query) {
-      showNotification('{{ _("Enter a search term") }}', 'warning');
+      showNotification({{ _("Enter a search term")|tojson }}, 'warning');
       return;
     }
     try {
@@ -172,14 +190,14 @@
       const data = await res.json();
       renderEpubFixerSearchResults((data && data.rows) ? data.rows : []);
     } catch (e) {
-      showNotification('{{ _("Failed to search library") }}', 'danger');
+      showNotification({{ _("Failed to search library")|tojson }}, 'danger');
     }
   }
 
   async function runEpubFixerForSelectedBook() {
     const bookId = document.getElementById('epub_fixer_selected_book_id').value;
     if (!bookId) {
-      showNotification('{{ _("Select a book first") }}', 'warning');
+      showNotification({{ _("Select a book first")|tojson }}, 'warning');
       return;
     }
     try {
@@ -192,12 +210,12 @@
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to start');
       }
-      showNotification('{{ _("EPUB Fixer started for selected book") }}', 'success');
+      showNotification({{ _("EPUB Fixer started for selected book")|tojson }}, 'success');
         setTimeout(function() {
           window.location.reload();
         }, 500);
     } catch (e) {
-      showNotification('{{ _("Error starting EPUB Fixer") }}: ' + e.message, 'danger');
+      showNotification({{ _("Error starting EPUB Fixer")|tojson }} + ': ' + e.message, 'danger');
     }
   }
   
@@ -207,14 +225,28 @@
     
     try {
       const res = await cwaFetch("{{ url_for('epub_fixer.get_status')}}");
+      if (!res.ok) throw new Error("HTTP " + res.status);
       get = await res.json();
     } catch (e) {
+      // Falling through to get.status on an undefined `get` threw before the
+      // setTimeout at the bottom, so one failed poll stopped the page updating for
+      // the rest of the run. Back off and keep trying instead.
       console.error("Error: ", e);
+      pollFailures += 1;
+      document.getElementById("pollMessage").textContent = {{ _("Lost contact with the server, retrying...")|tojson }};
+      timeout = setTimeout(getStatus, Math.min(30000, 1000 * Math.pow(2, pollFailures)));
+      return;
     }
-    
-    // Check if get.status is a non-empty string
-    if (get.status && get.status.trim() !== "") {
-      document.getElementById("innerStatus").innerHTML = get.status.replace(/\n/g, "<br>");
+    if (pollFailures > 0) {
+      pollFailures = 0;
+      document.getElementById("pollMessage").textContent = "";
+    }
+
+    const status = get.status || "";
+
+    // textContent, not innerHTML: this is subprocess output containing library metadata.
+    if (status.trim() !== "") {
+      document.getElementById("innerStatus").textContent = status;
     }
 
     if (get.progress) {
@@ -227,9 +259,7 @@
       }
     }
 
-    if (get.status.includes("NextGen EPUB FIXER PROCESS TERMINATED BY USER AT")){
-      // Add finished log
-      document.getElementById("innerStatus").innerHTML;
+    if (status.includes("NextGen EPUB FIXER PROCESS TERMINATED BY USER AT")){
       // Check if run was cancelled, make progress bar red if so
       const progressBar = document.getElementById("progress-bar");
       progressBar.style.backgroundColor = "#D22B2B"; // Cadmium Red
@@ -238,9 +268,7 @@
       return false;
     }
     
-    if (get.status.includes("NextGen Kindle EPUB Fixer Service - Run Ended:")){
-      // Add finished log
-      document.getElementById("innerStatus").innerHTML;
+    if (status.includes("NextGen Kindle EPUB Fixer Service - Run Ended:")){
       // Set the progress bar to 100%
       const percentage = 100;
       const progressBar = document.getElementById("progress-bar");

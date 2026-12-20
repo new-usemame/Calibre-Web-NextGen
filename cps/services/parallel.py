@@ -149,7 +149,7 @@ def fan_out(
         yield from _fan_out_stdlib(jobs, workers, fanout_started)
 
 
-def run_blocking(fn: Callable[[], Any]) -> Any:
+def run_blocking(fn: Callable[[], Any], *, timeout: Optional[float] = None) -> Any:
     """Run ONE blocking callable without stalling the gevent hub.
 
     ``fan_out`` covers the many-jobs case. This is the single-job one, and it
@@ -178,6 +178,11 @@ def run_blocking(fn: Callable[[], Any]) -> Any:
     296ms worst-case hub gap against a 211ms idle baseline while six 1s jobs
     queued through two slots. The submitting request queues; everyone else is
     still served. That is backpressure, which is what we want under load.
+
+    With ``timeout`` the caller stops waiting after that many seconds and gets
+    ``TimeoutError``. A job that has started is not interrupted: it runs to its
+    end in the worker, so whatever it caches is there for the next caller.
+    Where there is no hub to protect, ``fn`` runs inline and is not timed.
     """
     if not _HAVE_GEVENT_POOL:
         # gevent is not installed at all, so there is no hub to protect and
@@ -191,7 +196,17 @@ def run_blocking(fn: Callable[[], Any]) -> Any:
         # nobody, and hopping again would only add a thread.
         return fn()
 
-    return pool.spawn(fn).get()
+    import gevent
+
+    outcome = None
+    with gevent.Timeout(timeout, False):
+        outcome = pool.spawn(_capture_outcome(fn)).get()
+    if outcome is None:
+        raise TimeoutError("still running after %s seconds" % timeout)
+    if isinstance(outcome, _JobFailure):
+        raise outcome.exception
+    payload, _elapsed = outcome
+    return payload
 
 
 # Bound on concurrent offloaded blocking calls. These are network waits, so
@@ -221,17 +236,45 @@ def _offload_pool():
     return _OFFLOAD_POOL if _OFFLOAD_POOL_THREAD == threading.get_ident() else None
 
 
-def _timed(fn, fanout_started):
-    """Wrap ``fn`` so the finish time is captured in the worker, the instant
-    the job returns — see FanOutResult.elapsed_ms for why the consumer's
-    clock is not good enough."""
+class _JobFailure:
+    """A job's exception, carried out of the worker as a return value.
+
+    A job that RAISES inside a gevent threadpool worker makes gevent print
+    the full traceback and a "<ThreadPoolWorker ...> failed with <Error>" line
+    to stderr, even though ``fan_out`` captures the exception and hands it to
+    the caller. Providers that refuse on purpose (bol.com 403, Goodreads 429,
+    see #303) raise by design so the search layer can name the failure, which
+    left one scary traceback in the log per refusal. Returning the exception
+    instead keeps the contract and removes the noise. The caller still gets the
+    very same exception object on ``FanOutResult.exception``.
+    """
+
+    __slots__ = ("exception", "elapsed_ms")
+
+    def __init__(self, exception: BaseException, elapsed_ms: int) -> None:
+        self.exception = exception
+        self.elapsed_ms = elapsed_ms
+
+
+def _capture_outcome(fn, fanout_started=None):
+    """Wrap ``fn`` to transport its outcome out of the worker.
+
+    Fan-out passes a start time so completion is measured in the worker.
+    Single jobs do not need elapsed time.
+
+    Return ordinary failures to the caller without logging them in gevent.
+    Leave interpreter-level errors and exits to the executor's existing
+    exception handling, with their completion time captured in the worker."""
     def _run():
         try:
-            return fn(), _elapsed_ms(fanout_started)
+            value = fn()
+            return value, _elapsed_ms(fanout_started) if fanout_started is not None else 0
         except BaseException as exc:
-            # Carry the elapsed time out with the failure: callers report a
-            # duration for failed providers too.
-            exc._fan_out_elapsed_ms = _elapsed_ms(fanout_started)
+            elapsed_ms = _elapsed_ms(fanout_started) if fanout_started is not None else 0
+            if isinstance(exc, Exception) and not isinstance(exc, SystemError):
+                return _JobFailure(exc, elapsed_ms)
+            if fanout_started is not None:
+                exc._fan_out_elapsed_ms = elapsed_ms
             raise
     return _run
 
@@ -241,6 +284,8 @@ def _elapsed_ms(since: float) -> int:
 
 
 def _result_from(key, value, exception, fanout_started) -> FanOutResult:
+    if isinstance(value, _JobFailure):
+        return FanOutResult(key=key, exception=value.exception, elapsed_ms=value.elapsed_ms)
     if exception is not None:
         return FanOutResult(
             key=key,
@@ -261,7 +306,7 @@ def _fan_out_gevent(jobs, workers, fanout_started) -> Iterator[Tuple[Any, FanOut
     try:
         greenlets = {}
         for key, fn in jobs:
-            greenlets[pool.spawn(_timed(fn, fanout_started))] = key
+            greenlets[pool.spawn(_capture_outcome(fn, fanout_started))] = key
 
         for greenlet in gevent.iwait(list(greenlets)):
             key = greenlets[greenlet]
@@ -279,7 +324,7 @@ def _fan_out_stdlib(jobs, workers, fanout_started) -> Iterator[Tuple[Any, FanOut
     executor is safe and semantically identical."""
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
     try:
-        futures = {pool.submit(_timed(fn, fanout_started)): key for key, fn in jobs}
+        futures = {pool.submit(_capture_outcome(fn, fanout_started)): key for key, fn in jobs}
         for future in concurrent.futures.as_completed(futures):
             key = futures[future]
             yield key, _result_from(

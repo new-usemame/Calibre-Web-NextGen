@@ -96,7 +96,10 @@ def test_cold_download_keeps_flask_context_while_conversion_is_prepared(monkeypa
         kepub_lookups += 1
         return None if kepub_lookups == 1 else kepub
 
-    def context_sensitive_conversion(*_args, **kwargs):
+    converted = []
+
+    def context_sensitive_conversion(book_id, *_args, **kwargs):
+        converted.append(book_id)
         assert has_app_context()
         assert has_request_context()
         assert kwargs["blocking"] is True
@@ -116,6 +119,8 @@ def test_cold_download_keeps_flask_context_while_conversion_is_prepared(monkeypa
     app = Flask(__name__)
     with app.test_request_context("/kobo/token/download/7/kepub"):
         assert helper.get_download_link(7, "kepub", "kobo") == "served"
+    # One download converts its own book, never a shelf (#350, CWA #817).
+    assert converted == [7]
 
 
 def test_backfill_is_composite_idempotent_preserves_sync_rows_and_skips_gdrive(monkeypatch):
@@ -153,7 +158,7 @@ def test_backfill_is_composite_idempotent_preserves_sync_rows_and_skips_gdrive(m
     monkeypatch.setattr(kepub_backfill.config, "config_use_google_drive", False, raising=False)
     monkeypatch.setattr(kepub_backfill.config, "config_kepubifypath", "/bin/kepubify", raising=False)
     monkeypatch.setattr(kepub_backfill.config, "get_book_path", lambda: "/books", raising=False)
-    monkeypatch.setattr(kepub_backfill.config, "save", lambda: None, raising=False)
+    monkeypatch.setattr(kepub_backfill.config, "save_fields", lambda **_values: None, raising=False)
 
     kepub_backfill.TaskKepubBackfill().run(None)
     kepub_backfill.TaskKepubBackfill().run(None)
@@ -205,13 +210,12 @@ def test_backfill_continues_after_per_book_oserror_and_completes(monkeypatch):
     monkeypatch.setattr(kepub_backfill.config, "config_kepubifypath", "/bin/kepubify", raising=False)
     monkeypatch.setattr(kepub_backfill.config, "config_kobo_kepub_backfill_completed", False, raising=False)
     monkeypatch.setattr(kepub_backfill.config, "get_book_path", lambda: "/books", raising=False)
-    monkeypatch.setattr(
-        kepub_backfill.config,
-        "save",
-        lambda: saved.append(
-            kepub_backfill.config.config_kobo_kepub_backfill_completed),
-        raising=False,
-    )
+    def save_fields(**values):
+        # Like ConfigSQL.save_fields: record the write, then publish it.
+        saved.append(values["config_kobo_kepub_backfill_completed"])
+        kepub_backfill.config.__dict__.update(values)
+
+    monkeypatch.setattr(kepub_backfill.config, "save_fields", save_fields, raising=False)
 
     task = kepub_backfill.TaskKepubBackfill()
     task.run(None)

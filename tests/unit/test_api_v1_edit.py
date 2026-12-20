@@ -4,6 +4,7 @@
 per-field dispatch to the shared edit_book_param core (mocked)."""
 import inspect
 import json
+import uuid
 import flask
 import pytest
 from pathlib import Path
@@ -267,18 +268,6 @@ def test_delete_api_never_treats_a_missing_core_success_as_204(core_result):
 
 
 @pytest.mark.unit
-def test_spa_surfaces_delete_warnings_and_format_failures():
-    from pathlib import Path
-    root = Path(__file__).parents[2]
-    queries = (root / "frontend" / "src" / "lib" / "queries.ts").read_text()
-    detail = (root / "frontend" / "src" / "pages" / "BookDetail.tsx").read_text()
-    edit = (root / "frontend" / "src" / "pages" / "EditBook.tsx").read_text()
-    assert "export interface DeleteResult" in queries
-    assert "result?.warning" in detail and "window.alert(result.warning.message)" in detail
-    assert "onError: (err) => setMsg" in edit
-
-
-@pytest.mark.unit
 def test_update_metadata_collects_field_errors():
     from cps.api import edit as mod
     fake_book = SimpleNamespace(
@@ -337,6 +326,27 @@ def test_convert_success_calls_core():
 
 
 @pytest.mark.unit
+def test_convert_returns_the_queued_task_id():
+    """#1110: the book page watches this id in /api/v1/tasks to say when the
+    new format is ready, so it must be the queued task's own id."""
+    from cps.api import edit as mod
+    task = SimpleNamespace(id=uuid.UUID("12345678-1234-5678-1234-567812345678"))
+
+    def queue(*_args, queued_tasks=None, **_kwargs):
+        queued_tasks.append(task)
+        return None
+
+    with _ctx("/api/v1/books/5/convert", body={"from": "pdf", "to": "epub"}):
+        with patch.object(mod, "current_user", _editor()), \
+             patch.object(mod.calibre_db, "get_filtered_book", return_value=SimpleNamespace(id=5)), \
+             patch.object(mod, "config", SimpleNamespace(get_book_path=lambda: "/books")), \
+             patch.object(mod, "get_convert_options", return_value=(["pdf"], ["epub"])), \
+             patch.object(mod, "convert_book_format", side_effect=queue):
+            resp = inspect.unwrap(mod.convert_format)(5)
+    assert json.loads(resp.get_data())["task_id"] == "12345678-1234-5678-1234-567812345678"
+
+
+@pytest.mark.unit
 def test_delete_format_requires_delete_role():
     from cps.api import edit as mod
     with _ctx("/api/v1/books/5/formats/epub/delete"):
@@ -387,13 +397,6 @@ def test_delete_format_allows_removing_the_last_format():
 
 
 @pytest.mark.unit
-def test_edit_book_explains_that_deleting_the_last_format_keeps_the_book():
-    component = (Path(__file__).parents[2] / "frontend" / "src" / "pages" / "EditBook.tsx").read_text()
-    assert "disabled={deleteFormat.isPending}" in component
-    assert "The book record, metadata, shelves, and reading state stay available." in component
-
-
-@pytest.mark.unit
 def test_classic_route_allows_removing_a_single_format():
     """Drive POST /delete/<id>/<format> directly for the reporter's case."""
     from cps import editbooks as mod
@@ -426,13 +429,6 @@ def test_classic_edit_explains_metadata_only_result_and_renders_single_format_co
     template = (Path(__file__).parents[2] / "cps" / "templates" / "book_edit.html").read_text()
     assert "book.data|length > 1" not in template
     assert "The book record, metadata, shelves, and reading state stay available." in template
-
-
-@pytest.mark.unit
-def test_metadata_only_detail_hides_all_file_delivery_controls():
-    component = (Path(__file__).parents[2] / "frontend" / "src" / "pages" / "BookDetail.tsx").read_text()
-    assert "book.formats.map((fmt) =>" in component
-    assert "book.formats.length > 0 && (deliveryDevices.data?.devices.length ?? 0) > 0" in component
 
 
 @pytest.mark.unit

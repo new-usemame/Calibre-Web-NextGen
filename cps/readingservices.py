@@ -10,7 +10,8 @@
 Reading Services API for Kobo Annotations/Highlights
 Handles annotation sync from Kobo devices
 
-These routes are at the root level: /api/v3/..., /api/UserStorage/...
+These routes are at the root level: /api/v3/..., /api/UserStorage/...,
+/api/v1/overdrive/...
 """
 
 import json
@@ -21,7 +22,7 @@ import zipfile
 import re
 from functools import wraps
 from typing import TypedDict, NotRequired
-from flask import Blueprint, request, make_response, jsonify, g, after_this_request
+from flask import Blueprint, abort, request, make_response, jsonify, g, after_this_request
 from sqlalchemy import func
 from werkzeug.datastructures import Headers
 import requests
@@ -29,12 +30,14 @@ from lxml import etree
 
 from . import logger, calibre_db, db, config, ub, csrf
 from .cw_login import current_user
+from .services import parallel
 
 log = logger.create()
 
 # Create blueprints to handle the relevant reading services API routes
 readingservices_api_v3 = Blueprint("readingservices_api_v3", __name__, url_prefix="/api/v3")
 readingservices_userstorage = Blueprint("readingservices_userstorage", __name__, url_prefix="/api/UserStorage")
+readingservices_overdrive = Blueprint("readingservices_overdrive", __name__, url_prefix="/api/v1/overdrive")
 
 KOBO_READING_SERVICES_URL = "https://readingservices.kobo.com"
 
@@ -87,8 +90,14 @@ def redact_headers(headers):
     return redacted
 
 
-def proxy_to_kobo_reading_services(data=None, capture_session=None):
-    """Proxy the request to Kobo's reading services API."""
+def proxy_to_kobo_reading_services(data=None, capture_session=None,
+                                   drop_request_headers=()):
+    """Proxy the request to Kobo's reading services API.
+
+    ``drop_request_headers`` withholds named request headers from the upstream
+    leg. It exists for conditional-request headers on a CWNG-owned book, where
+    a 304 from Kobo is destructive rather than merely uninformative.
+    """
     try:
         kobo_url = KOBO_READING_SERVICES_URL + request.path
         if request.query_string:
@@ -103,6 +112,8 @@ def proxy_to_kobo_reading_services(data=None, capture_session=None):
         outgoing_headers.remove("Host")
         # Remove CWA session cookie - Kobo doesn't need it and it causes issues
         outgoing_headers.pop("Cookie", None)
+        for header_name in drop_request_headers:
+            outgoing_headers.pop(header_name, None)
         if data is not None:
             # requests must calculate this again for a filtered request body.
             outgoing_headers.pop("Content-Length", None)
@@ -117,14 +128,20 @@ def proxy_to_kobo_reading_services(data=None, capture_session=None):
                 body=outgoing_body,
             )
 
-        readingservices_response = requests.request(
-            method=request.method,
+        # Only an owned annotation GET initializes this trace flag.
+        if "annotation_get_proxied" in g:
+            g.annotation_get_proxied = True
+        # A real thread: gevent runs unpatched, so waiting on Kobo here would
+        # freeze every other user's request. The request context stays behind.
+        method = request.method
+        readingservices_response = parallel.run_blocking(lambda: requests.request(
+            method=method,
             url=kobo_url,
             headers=outgoing_headers,
             data=outgoing_body,
             allow_redirects=False,
             timeout=REQUEST_TIMEOUT
-        )
+        ))
         
         if capture_session is not None:
             capture_session.record_upstream_response(
@@ -219,6 +236,16 @@ def requires_reading_services_auth_and_config(f):
                     g.annotation_origin_device_id = register_kobo_device_best_effort(
                         user_id=current_user.id, headers=request.headers, return_internal=True,
                     )
+                    if request.method == "PATCH" and _is_annotation_path(request.path):
+                        # Authority gates use the header-only identity above. A
+                        # cookie may attribute an upload without changing which
+                        # replacement set or acknowledgement the device receives.
+                        g.annotation_upload_device_id = g.annotation_origin_device_id
+                        if request.headers.get("x-kobo-deviceid") is None:
+                            g.annotation_upload_device_id = register_kobo_device_best_effort(
+                                user_id=current_user.id, headers=request.headers,
+                                return_internal=True, allow_session_fallback=True,
+                            )
                 except KoboDeviceLimitReached as error:
                     return make_response(jsonify({"error": str(error)}), 409)
                 except Exception:
@@ -365,6 +392,7 @@ def _annotation_snapshot_or_503(
         )
         rendered = load_last_served_complete_set(
             user_id=user_id, book_id=book_id, log=log,
+            device_id=getattr(g, "annotation_origin_device_id", None),
         )
     except Exception:
         rendered = None
@@ -645,13 +673,112 @@ def _record_annotation_decision(capture_session, ownership, action, entitlement_
     )
 
 
-def _proxy_annotation_request(capture_session, ownership, entitlement_id):
+def _proxy_annotation_request(capture_session, ownership, entitlement_id,
+                              drop_request_headers=()):
     _record_annotation_decision(
         capture_session, ownership, "proxied", entitlement_id,
     )
-    if capture_session is None:
-        return proxy_to_kobo_reading_services()
-    return proxy_to_kobo_reading_services(capture_session=capture_session)
+    # Keep the call shape byte-identical when there is nothing to withhold, so
+    # the unowned-book proxy contract is untouched by this option.
+    kwargs = {}
+    if capture_session is not None:
+        kwargs["capture_session"] = capture_session
+    if drop_request_headers:
+        kwargs["drop_request_headers"] = tuple(drop_request_headers)
+    return proxy_to_kobo_reading_services(**kwargs)
+
+
+def _store_proxy_off_tracked_book(book_id):
+    """True when, with the store proxy off, CWNG answers this book locally.
+
+    Both the annotation PATCH and the GET key on this one test, and must: a
+    PATCH acknowledged alone makes the Kobo start asking for the book's set,
+    and a forwarded GET is refused (Kobo rejects every CWNG token) and empties
+    it (#3035). It holds only for a book whose first download CWNG recorded on
+    this Kobo and whose post-download GET found evidence that CWNG's rows are
+    the Kobo's set, so CWNG has stored every upload and deletion since. Any
+    other book keeps the existing behaviour.
+    """
+    if getattr(config, "config_kobo_proxy", True):
+        return False
+    from .services.kobo_post_download_restore import annotation_set_is_proven
+    return annotation_set_is_proven(
+        getattr(g, "annotation_origin_device_id", None), book_id,
+    )
+
+
+def _store_proxy_off_get_candidate(book_id):
+    """Proxy off and the book's first download was recorded and completed on
+    this Kobo: the GET may be answered locally if it finds the evidence.
+
+    Returns that download's identity (``downloaded_at``), read once here so the
+    proof saved after the answer is rendered goes to the same download (#3035),
+    or ``None``.
+    """
+    if getattr(config, "config_kobo_proxy", True):
+        return None
+    from .services.kobo_post_download_restore import annotation_download_identity
+    return annotation_download_identity(
+        getattr(g, "annotation_origin_device_id", None), book_id,
+    )
+
+
+def _proxy_off_get_waits_for_download(book_id):
+    """Proxy off, this Kobo's download is still arriving, and CWNG would answer
+    from its rows once it finished: send no replacement set yet (#3035).
+
+    Without the evidence nothing would be sent anyway, so that case keeps the
+    existing behaviour.
+    """
+    if getattr(config, "config_kobo_proxy", True):
+        return False
+    from .services.kobo_post_download_restore import (
+        annotation_baseline_evidence, download_in_flight,
+    )
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    if not download_in_flight(device_id, book_id):
+        return False
+    ok, reason = annotation_baseline_evidence(
+        user_id=current_user.id, device_id=device_id, book_id=book_id,
+        device_etag=request.headers.get("If-None-Match"),
+    )
+    if not ok:
+        return False
+    log.info(
+        "Kobo store proxy is off; the annotation GET waits for the download "
+        "to finish (503, no replacement set) evidence=%s user_id=%s book_id=%s "
+        "device_id=%s", reason, current_user.id, book_id, device_id,
+    )
+    return True
+
+
+def _proxy_off_local_get_gate(book_id):
+    """Decide whether this GET may be answered from CWNG's rows (#3035).
+
+    Returns ``"proven"`` when an earlier GET of this download already found the
+    evidence, the reason string when this GET does, or ``None`` (logged) when
+    CWNG cannot show its rows are the Kobo's set, so the existing behaviour
+    stays. Nickel replaces its set at every download, so a set CWNG never
+    served could hold highlights CWNG never received.
+    """
+    from .services.kobo_post_download_restore import (
+        annotation_baseline_evidence, annotation_set_is_proven,
+    )
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    if annotation_set_is_proven(device_id, book_id):
+        return "proven"
+    ok, reason = annotation_baseline_evidence(
+        user_id=current_user.id, device_id=device_id, book_id=book_id,
+        device_etag=request.headers.get("If-None-Match"),
+    )
+    if ok:
+        return reason
+    log.info(
+        "Kobo store proxy is off but not answering the annotation GET from "
+        "CWNG rows: no evidence the Kobo's set is CWNG's (%s) user_id=%s "
+        "book_id=%s device_id=%s", reason, current_user.id, book_id, device_id,
+    )
+    return None
 
 
 def _owned_annotation_patch_ack(capture_session, ownership, entitlement_id):
@@ -732,6 +859,25 @@ def _owned_annotation_page_limit():
         return None
 
 
+# Preconditions that let Kobo answer a proxied owned GET without a usable body:
+# 304 from either cache validator, 412 from either precondition -- all bodyless.
+# Nickel repopulates a book's annotation rows from this response, so any of them
+# destroys the book's device annotations.  MEASURED 2026-09-06 across 52 captured
+# annotation exchanges with a Kobo Clara: If-None-Match appears in 49 of them and
+# none of the other four appears at all.  They are withheld anyway, so a firmware
+# that starts sending a date validator cannot reopen the same wipe -- and note
+# RFC 9110 has a server ignore If-Modified-Since while If-None-Match is present,
+# so dropping only the ETag validator would have UNMASKED the date one.  Range/If-Range
+# are deliberately absent: a range is a request for content, not a revalidation,
+# and withholding it would change the reply shape the device asked for.
+_OWNED_GET_WITHHELD_VALIDATORS = (
+    "If-None-Match",
+    "If-Modified-Since",
+    "If-Match",
+    "If-Unmodified-Since",
+)
+
+
 def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
     """Proxy one owned GET and best-effort feed its response to M2 seeding."""
     seed_capture_id = None
@@ -755,8 +901,18 @@ def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
             exc_info=True,
         )
 
+    # MEASURED 2026-09-06 on a Kobo Clara: forwarding the device's
+    # If-None-Match here made Kobo answer 304 with a zero-length body. Nickel
+    # empties a book's rows for the download and repopulates them from this
+    # response, so it lost all 8 of that book's device annotations; and seeding
+    # rejects a non-2xx status outright, so the capture failed
+    # seed_response_invalid, leaving the book unseeded and exposed to the very
+    # same wipe on the next re-download. A proxied owned GET is a request for
+    # content, not a cache revalidation: CWNG is this book's authority and the
+    # device's validators belong to Kobo, so they are not ours to forward.
     response = _proxy_annotation_request(
         capture_session, ownership, entitlement_id,
+        drop_request_headers=_OWNED_GET_WITHHELD_VALIDATORS,
     )
     if seed_capture_id is not None:
         try:
@@ -782,9 +938,50 @@ def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
 
 
 def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
-    """Return one complete eligible local page, otherwise proxy unchanged."""
+    """Serve an owned book's annotation GET and trace it at DEBUG.
+
+    Mirrors the "ANNOTATION method=PATCH" line, in two parts: ``arrived`` is
+    logged before the authority lookup, ``answered`` once the response is
+    chosen. What the pair proves: ``status`` is what CWNG returned to the
+    device. ``proxied`` tracks whether CWNG attempted an upstream request.
+    When ``proxied=False``, check ``status`` for success or failure.
+    ``sticky=unknown`` means the authority lookup failed before it was known. A request that raises logs
+    only ``arrived``.
+    """
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    has_cursor = request.args.get("pageOffsetToken") is not None
+    log.debug(
+        "ANNOTATION method=GET arrived user_id=%s book_id=%s device_id=%s "
+        "has_cursor=%s",
+        current_user.id, ownership.id, device_id, has_cursor,
+    )
+    g.annotation_get_sticky = None
+    g.annotation_get_proxied = False
+    response = _serve_owned_annotation_get(
+        capture_session, ownership, entitlement_id,
+    )
+    sticky = g.annotation_get_sticky
+    log.debug(
+        "ANNOTATION method=GET answered user_id=%s book_id=%s device_id=%s "
+        "status=%s sticky=%s proxied=%s",
+        current_user.id, ownership.id, device_id,
+        getattr(response, "status_code", None),
+        "unknown" if sticky is None else sticky,
+        g.annotation_get_proxied,
+    )
+    return response
+
+
+def _serve_owned_annotation_get(capture_session, ownership, entitlement_id):
+    """Return one complete eligible local page, otherwise proxy upstream.
+
+    The proxy leg is deliberately not byte-transparent: an owned book's GET
+    withholds the device's cache validators, because a bodyless Kobo reply
+    empties that book's annotations on the device.
+    """
     sticky = False
     authority_history_known = False
+    proxy_off_gate = None
     page_limit = _owned_annotation_page_limit()
     try:
         from cps.services.kobo_annotation_authority import (
@@ -816,7 +1013,21 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
         authority_history_known = True
         sticky = history == AUTHORITY_EVER
         has_cursor = request.args.get("pageOffsetToken") is not None
+        g.annotation_get_sticky = sticky
         if sticky:
+            from cps.services.kobo_annotation_authority import (
+                reanchor_after_download,
+            )
+            from cps.services.kobo_annotation_reanchor import reanchor_for_book
+            reanchor_after_download(
+                user_id=current_user.id,
+                book_id=ownership.id,
+                device_id=getattr(g, "annotation_origin_device_id", None),
+                log=log,
+                reanchor=lambda rows: reanchor_for_book(
+                    ownership, entitlement_id, rows, log=log,
+                ),
+            )
             pre_serve = prepare_authoritative_device_get(
                 user_id=current_user.id,
                 book_id=ownership.id,
@@ -828,6 +1039,7 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                     user_id=current_user.id,
                     book_id=ownership.id,
                     log=log,
+                    device_id=getattr(g, "annotation_origin_device_id", None),
                 )
                 if rendered is None:
                     log.critical(
@@ -851,6 +1063,99 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
             page_limit = sticky_render_page_limit(
                 current_user.id, ownership.id, page_limit,
             )
+        if not sticky and not has_cursor:
+            # First GET after this device downloaded the file: Nickel has just
+            # emptied the book's local set, so CWNG's own rows are the best
+            # answer regardless of the seeding gates (see
+            # services/kobo_post_download_restore.py).
+            from cps.services.kobo_annotation_authority import (
+                DOWNLOAD_IN_FLIGHT, render_post_download_restore,
+            )
+            from cps.services.kobo_annotation_reanchor import reanchor_for_book
+            restored = render_post_download_restore(
+                user_id=current_user.id,
+                book_id=ownership.id,
+                entitlement_id=entitlement_id,
+                device_id=getattr(g, "annotation_origin_device_id", None),
+                log=log,
+                reanchor=lambda rows: reanchor_for_book(
+                    ownership, entitlement_id, rows, log=log,
+                ),
+                defer_while_downloading=True,
+            )
+            if restored == DOWNLOAD_IN_FLIGHT:
+                return _annotation_get_temporarily_unavailable()
+            if restored is not None:
+                body, etag = restored
+                # Same evidence trace as the proxy-off local answer (#3035):
+                # the validator the Kobo presented, and the ETag CWNG sends.
+                log.info(
+                    "Kobo post-download restore answered the annotation GET "
+                    "user_id=%s book_id=%s device_id=%s device_etag=%s "
+                    "served_etag=%s",
+                    current_user.id, ownership.id,
+                    getattr(g, "annotation_origin_device_id", None),
+                    (request.headers.get("If-None-Match") or "").strip() or "none",
+                    etag,
+                )
+                _record_annotation_decision(
+                    capture_session, ownership, "restored_after_download",
+                    entitlement_id,
+                )
+                response = make_response(body, 200)
+                response.headers["Content-Type"] = "application/json"
+                response.headers["Content-Length"] = str(len(body))
+                response.headers["ETag"] = etag
+                return response
+        if not sticky and _proxy_off_get_waits_for_download(ownership.id):
+            return _annotation_get_temporarily_unavailable()
+        download_identity = (
+            None if sticky else _store_proxy_off_get_candidate(ownership.id)
+        )
+        proxy_off_gate = (
+            _proxy_off_local_get_gate(ownership.id)
+            if download_identity is not None else None
+        )
+        if proxy_off_gate:
+            # A newer transfer can start after the evidence check, even on a
+            # repeat GET for a previously proven download. Commit the selected
+            # download's proof and response validator together before replying.
+            rendered_off = render_authoritative_complete_set(
+                user_id=current_user.id,
+                book_id=ownership.id,
+                entitlement_id=entitlement_id,
+                page_limit=max(page_limit or 100, 2 ** 31 - 1),
+                device_id=getattr(g, "annotation_origin_device_id", None),
+                log=log,
+                reason="store_proxy_off_local_answer_3035",
+                expected=True,
+                download_identity=download_identity,
+            )
+            if rendered_off is None:
+                return _annotation_get_temporarily_unavailable()
+            body, etag = rendered_off
+            # Trace for the evidence question (#3035): does the Kobo present a
+            # validator, i.e. a set it already holds for this book, and is it
+            # the ETag CWNG last sent? Whole values: the ETag is generation,
+            # revision and a digest, and only the full string tells sets apart.
+            device_etag = (request.headers.get("If-None-Match") or "").strip()
+            log.info(
+                "Kobo store proxy is off; answering the annotation GET from "
+                "CWNG rows for user_id=%s book_id=%s device_id=%s "
+                "device_etag=%s served_etag=%s evidence=%s",
+                current_user.id, ownership.id,
+                getattr(g, "annotation_origin_device_id", None),
+                device_etag or "none", etag, proxy_off_gate,
+            )
+            _record_annotation_decision(
+                capture_session, ownership, "answered_locally_proxy_off",
+                entitlement_id,
+            )
+            response = make_response(body, 200)
+            response.headers["Content-Type"] = "application/json"
+            response.headers["Content-Length"] = str(len(body))
+            response.headers["ETag"] = etag
+            return response
         if not sticky and (has_cursor or not local_get_is_eligible(
             settings=config,
             user=current_user,
@@ -909,6 +1214,8 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
             "Owned Kobo annotation GET local authority failed entitlement=%s",
             entitlement_id,
         )
+        if proxy_off_gate:
+            return _annotation_get_temporarily_unavailable()
         if sticky:
             from cps.services.kobo_annotation_authority import (
                 load_last_served_complete_set,
@@ -919,6 +1226,7 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
                 user_id=current_user.id,
                 book_id=ownership.id,
                 log=log,
+                device_id=getattr(g, "annotation_origin_device_id", None),
             )
             emergency_limit = sticky_render_page_limit(
                 current_user.id, ownership.id, page_limit,
@@ -967,7 +1275,9 @@ def _stage_patch_for_recovery(raw_body, entitlement_id):
             raw_body=raw_body,
             entitlement_id=entitlement_id,
             user_id=getattr(current_user, "id", None),
-            origin_device_id=getattr(g, "annotation_origin_device_id", None),
+            origin_device_id=getattr(
+                g, "annotation_upload_device_id", getattr(g, "annotation_origin_device_id", None),
+            ),
         )
     except Exception:
         log.error(
@@ -1129,15 +1439,17 @@ class EpubProgressCalculator:
             return None
 
         normalized_chapter = chapter_filename.replace('\\', '/')
-        target_chapter_index = None
-        
-        for idx, spine_item in enumerate(self.spine_items):
-            if normalized_chapter in spine_item or spine_item.endswith(normalized_chapter):
-                target_chapter_index = idx
-                break
-        
-        if target_chapter_index is None:
+        matches = [idx for idx, item in enumerate(self.spine_items)
+                   if item == normalized_chapter]
+        if not matches:
+            # Kobo may omit the OPF directory. Match complete path components;
+            # c1.html must not match intro-c1.html, and an ambiguous basename
+            # supplies no trustworthy position.
+            matches = [idx for idx, item in enumerate(self.spine_items)
+                       if item.endswith('/' + normalized_chapter)]
+        if len(matches) != 1:
             return None
+        target_chapter_index = matches[0]
         
         chars_before = sum(self.chapter_lengths[:target_chapter_index])
         chars_in_chapter = self.chapter_lengths[target_chapter_index]
@@ -1246,6 +1558,9 @@ def _persist_owned_patch_atomically(
                 current_user.id, book.id, log=log, commit=False,
             ):
                 raise _AtomicOwnedPatchRefused("authority watermark refused")
+            from .services.kobo_removal import record_upload
+            if not deterministic_update_rejection:
+                record_upload(dispatch_kwargs.get('origin_device_id'), book.id)
             ub.session.flush()
         if ub.session_commit() is False:
             raise _AtomicOwnedPatchRefused("combined request commit failed")
@@ -1271,7 +1586,9 @@ def handle_annotations(entitlement_id):
     """Handle annotation requests for a specific book.
 
     GET: fully seeded owned books are answered from CWNG's complete visible
-    set; unseeded and unowned books retain the byte-transparent Kobo proxy.
+    set; unowned books retain the byte-transparent Kobo proxy.  An unseeded
+    owned book is proxied too, but without the device's cache validators: a
+    bodyless reply would empty that book's annotations on the device.
     PATCH: persist locally (source='kobo'), then dispatch through
     each registered + enabled annotation_sync handler (Hardcover today; future
     Readwise / Notion / etc.). All DB writes happen in the dispatcher; this
@@ -1421,7 +1738,9 @@ def handle_annotations(entitlement_id):
                                 annotation_count=len(updated),
                             )
                 dispatch_kwargs = {
-                    "origin_device_id": getattr(g, "annotation_origin_device_id", None),
+                    "origin_device_id": getattr(
+                        g, "annotation_upload_device_id", getattr(g, "annotation_origin_device_id", None),
+                    ),
                 }
                 if raw_materializations is not None:
                     dispatch_kwargs.update(
@@ -1488,8 +1807,30 @@ def handle_annotations(entitlement_id):
                                 jsonify({"error": "Annotation capture temporarily unavailable"}),
                                 503,
                             )
+            if book is not None and not local_authority and not deterministic_update_rejection:
+                from .services.kobo_removal import record_upload
+                record_upload(dispatch_kwargs.get('origin_device_id'), book.id)
+                if not ub.session_commit():
+                    return make_response(jsonify({'error': 'Annotation capture temporarily unavailable'}), 503)
             patch_spool_outcome = "dispatch_completed"
             if book is not None and local_authority:
+                return _owned_annotation_patch_ack(
+                    capture_session, book, entitlement_id,
+                )
+            if (book is not None and not deterministic_update_rejection
+                    and _store_proxy_off_tracked_book(book.id)):
+                # Store proxy off, book new to this Kobo at its first download:
+                # every token CWNG issues is refused by Kobo (#2958, #3035), so
+                # forwarding a PATCH that is already saved only adds a 401 and
+                # a token refresh. Answer it here with the same 204 an
+                # authoritative book gets, once it is stored. Paired with the
+                # GET above: acknowledging the PATCH alone would make the Kobo
+                # start asking for the set.
+                log.debug(
+                    "Kobo store proxy is off; acknowledging the annotation "
+                    "PATCH locally for user_id=%s book_id=%s",
+                    getattr(current_user, "id", None), book.id,
+                )
                 return _owned_annotation_patch_ack(
                     capture_session, book, entitlement_id,
                 )
@@ -1520,6 +1861,7 @@ def _handle_check_for_changes():
         log.warning("Not proxying an unrecognized Kobo checkforchanges request")
         return jsonify([])
 
+    proxy_enabled = config.config_kobo_proxy
     filtered_ids = set()
     for index, entry in enumerate(entries):
         content_id = entry["ContentId"]
@@ -1534,10 +1876,21 @@ def _handle_check_for_changes():
                 content_id=content_id,
                 ownership=_capture_ownership_label(ownership),
                 authority_status=_capture_authority_status(ownership),
-                action="suppressed" if is_filtered else "proxied",
+                action="suppressed" if is_filtered or not proxy_enabled else "proxied",
             )
     outbound_entries = _filter_check_for_changes_entries(entries, filtered_ids)
     if not outbound_entries:
+        return jsonify([])
+    if not proxy_enabled:
+        # With the store proxy off the device's bearer token is one CWNG issued
+        # on /oauth/token, which readingservices.kobo.com always rejects with
+        # 401 (#2958), and a 401 surfaces on the device as a sync error. "[]"
+        # is the answer measured safe on hardware: Nickel then sends no
+        # annotations GET and keeps its local highlights for these books.
+        log.debug(
+            "Kobo store proxy is off; answering checkforchanges locally for "
+            "%d non-library content id(s)", len(outbound_entries),
+        )
         return jsonify([])
 
     outbound_body = json.dumps(
@@ -1578,6 +1931,18 @@ def _handle_check_for_changes():
 
 
 @csrf.exempt
+@readingservices_userstorage.route("/Metadata", methods=["GET"])
+def handle_user_storage_metadata():
+    if config.config_kobo_sync and not config.config_kobo_proxy:
+        # After local OAuth, Kobo refuses CWNG's bearer token. An empty metadata
+        # object lets the device continue syncing without consulting Kobo.
+        response = jsonify({})
+        response.cache_control.no_store = True
+        return response
+    return handle_user_storage("Metadata")
+
+
+@csrf.exempt
 @readingservices_userstorage.route("/<path:subpath>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 @requires_reading_services_auth_and_config
 def handle_user_storage(subpath):
@@ -1587,6 +1952,17 @@ def handle_user_storage(subpath):
     """
     
     # Proxy to Kobo reading services
+    return proxy_to_kobo_reading_services()
+
+
+@csrf.exempt
+@readingservices_overdrive.route("/<path:subpath>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+def handle_overdrive_request(subpath):
+    """The Kobo's Libby pages. The Kobo asks for them at ``reading_services_host``,
+    which CWNG sets to itself to receive highlights (#2962)."""
+    if config.config_kobo_sync and not config.config_kobo_proxy:
+        # Kobo refuses the bearer token CWNG issues when the store proxy is off.
+        abort(404)
     return proxy_to_kobo_reading_services()
 
 

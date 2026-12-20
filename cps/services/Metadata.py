@@ -9,7 +9,7 @@ import abc
 import dataclasses
 import os
 import re
-from typing import Dict, Generator, List, Optional, Union
+from typing import Dict, Generator, Iterable, List, Optional, Union
 
 from cps import constants
 
@@ -41,11 +41,43 @@ class MetaRecord:
     format: Optional[str] = None
     confidence_score: Optional[float] = None
     match_reason: Optional[str] = ""
+    page_count: Optional[int] = None
+
+
+def parse_page_count(value) -> Optional[int]:
+    """A source's page count, or None when it isn't a believable one."""
+    try:
+        pages = int(str(value).strip())
+    except ValueError:
+        return None
+    return pages if 0 < pages < 100000 else None
+
+
+class ProviderRefused(Exception):
+    """The source refused to answer: a rejected key, an exhausted quota or an
+    outright block, as opposed to "no such book".
+
+    ``status`` is one of the provider-status values the UI already renders
+    (``missing_key`` / ``rate_limited`` / ``blocked`` / ``error``); the message
+    is the remedy shown to the user. A provider raises this instead of logging
+    and returning ``[]`` so the search surfaces can tell a misconfigured source
+    from an empty one (household instance, 2026-09-10: four sources refused
+    every search and all four showed "No results for this query").
+    """
+
+    def __init__(self, status: str, message: str):
+        super().__init__(message)
+        self.status = status
 
 
 class Metadata:
     __name__ = "Generic"
     __id__ = "generic"
+
+    #: search() answers "isbn:<isbn>" with that edition, or with nothing.
+    SUPPORTS_ISBN_QUERY = False
+    #: search() finds a book by "title author" as well as by its title.
+    AUTHOR_IN_QUERY = True
 
     def __init__(self):
         self.active = True
@@ -58,6 +90,29 @@ class Metadata:
         self, query: str, generic_cover: str = "", locale: str = "en"
     ) -> Optional[List[MetaRecord]]:
         pass
+
+    @staticmethod
+    def isbn_lookup(query: str) -> Optional[str]:
+        """The ISBN in an "isbn:<isbn>" query, or None for an ordinary search."""
+        prefix, colon, isbn = (query or "").partition(":")
+        return isbn.strip() if colon and prefix.strip().lower() == "isbn" else None
+
+    @staticmethod
+    def category_tags(categories: Iterable[str]) -> List[str]:
+        """A store's category names as tags, each listed once.
+
+        A tag can't hold a comma, so "Comics, Graphic Novels, & Manga" becomes
+        three tags. The shop's own sections ("Books") say nothing about a book.
+        """
+        tags: Dict[str, str] = {}
+        for category in categories:
+            # Amazon marks the section on some names: "Music Techniques (Books)".
+            name = re.sub(r"\s*\((?:Books|Kindle Store)\)\s*$", "", category or "")
+            for part in name.split(","):
+                part = re.sub(r"^(?:&|and\b)\s*", "", " ".join(part.split()))
+                if part and part.lower() not in ("books", "ebooks", "kindle store", "kindle ebooks"):
+                    tags.setdefault(part.lower(), part)
+        return list(tags.values())
 
     @staticmethod
     def get_title_tokens(

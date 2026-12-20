@@ -19,9 +19,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from flask_babel import lazy_gettext as N_
 
 from cps.services.worker import CalibreTask
+from cps import content_server
+from ..calibre_library_target import calibredb_command
 from cps import db
 from cps import ub
-from cps import logger, config
+from cps import logger, config, constants
 from cps.subproc_wrapper import process_open, stream_process_output
 from flask_babel import gettext as _
 from cps.file_helper import get_temp_dir
@@ -33,6 +35,7 @@ from cps.services.kepub_package_normalizer import (
 from cps.tasks.mail import TaskEmail
 from cps import gdriveutils, helper
 from cps.constants import SUPPORTED_CALIBRE_BINARIES
+from cps.services import pdf_scan
 from cps.string_helper import strip_whitespaces
 
 log = logger.create()
@@ -136,7 +139,8 @@ class TaskConvert(CalibreTask):
                                                                self.settings['body'],
                                                                id=self.book_id,
                                                                internal=True,
-                                                               cover_user_id=self.cover_user_id)
+                                                               cover_user_id=self.cover_user_id,
+                                                               attachment_name=self.settings.get("attachment_name"))
                                           )
                 except Exception as ex:
                     return self._handleError(str(ex))
@@ -180,7 +184,8 @@ class TaskConvert(CalibreTask):
                         # Recovery adopted a Kobo-visible file that existed on
                         # disk without a Data row; mirror the ordinary
                         # conversion path's cursor provenance update below.
-                        helper.mark_book_modified(cur_book, set_dirty=False)
+                        helper.mark_book_format_materialised(
+                            cur_book, self.settings['new_book_format'])
                     local_db.session.commit()
                 except SQLAlchemyError as e:
                     local_db.session.rollback()
@@ -222,7 +227,11 @@ class TaskConvert(CalibreTask):
                     try:
                         local_db.session.merge(new_format)
                         if self.settings['new_book_format'].upper() in ['KEPUB', 'EPUB', 'EPUB3']:
-                            helper.mark_book_modified(cur_book, set_dirty=False)
+                            # A derived sibling format (EPUB -> KEPUB) must not
+                            # advance the Kobo entitlement clock: the device
+                            # already holds these bytes (see helper docstring).
+                            helper.mark_book_format_materialised(
+                                cur_book, self.settings['new_book_format'])
                         local_db.session.commit()
                     except SQLAlchemyError as e:
                         local_db.session.rollback()
@@ -233,6 +242,10 @@ class TaskConvert(CalibreTask):
                 self.results['path'] = cur_book.path
                 self.title = cur_book.title
                 self.results['title'] = self.title
+                # #1110: the start of a conversion was logged but its success
+                # was not, so a finished conversion looked like a stalled one.
+                log.info("Book id %d converted from %s to %s.",
+                         book_id, format_old_ext, format_new_ext)
                 if not config.config_use_google_drive:
                     self._handleSuccess()
                 return os.path.basename(file_path + format_new_ext)
@@ -392,11 +405,27 @@ class TaskConvert(CalibreTask):
         return check, None
 
     def _convert_calibre(self, file_path, format_old_ext, format_new_ext, has_cover):
+        source = file_path + format_old_ext
+        if format_old_ext.lower() != '.pdf':
+            return self._run_calibre(source, file_path, format_new_ext, has_cover)
+        text_copy = os.path.join(get_temp_dir(), "text_" + str(uuid4()) + ".pdf")
+        try:
+            verdict = pdf_scan.check(source, text_copy)
+            if verdict == pdf_scan.NO_TEXT:
+                return 1, N_("This PDF is a scan without text, and its page images are too large to convert.")
+            if verdict == pdf_scan.TEXT_ONLY:
+                log.info("Book %s is a scan with very large page images, converting only its text", self.book_id)
+                source = text_copy
+            return self._run_calibre(source, file_path, format_new_ext, has_cover)
+        finally:
+            if os.path.exists(text_copy):
+                os.remove(text_copy)
+
+    def _run_calibre(self, source, file_path, format_new_ext, has_cover):
         path_tmp_opf = None
         try:
             # path_tmp_opf = self._embed_metadata()
             if config.config_embed_metadata:
-                quotes = [5]
                 tmp_dir = get_temp_dir()
                 calibredb_binarypath = os.path.join(config.config_binariesdir, SUPPORTED_CALIBRE_BINARIES["calibredb"])
                 my_env = os.environ.copy()
@@ -406,11 +435,13 @@ class TaskConvert(CalibreTask):
                 else:
                     library_path = config.config_calibre_dir
 
-                opf_command = [calibredb_binarypath, 'show_metadata', '--as-opf', str(self.book_id),
-                               '--with-library', library_path]
-                p = process_open(opf_command, quotes, my_env, newlines=False)
-                lines = list()
-                calibre_traceback = stream_process_output(p, lines.append)
+                with content_server.ownership.operation(constants.CONFIG_DIR):
+                    target = content_server.library_target()
+                    opf_command = ([calibredb_binarypath, 'show_metadata', '--as-opf', str(self.book_id)]
+                                   + (target.args or ['--with-library', library_path]))
+                    p = process_open(calibredb_command(opf_command, target), env=my_env, newlines=False, stdin_payload=target.stdin)
+                    lines = list()
+                    calibre_traceback = stream_process_output(p, lines.append)
                 check = p.returncode
                 if check == 0:
                     path_tmp_opf = os.path.join(tmp_dir, "metadata_" + str(uuid4()) + ".opf")
@@ -430,7 +461,7 @@ class TaskConvert(CalibreTask):
                     return check, error_message
             quotes = [1, 2]
             quotes_index = 3
-            command = [config.config_converterpath, (file_path + format_old_ext),
+            command = [config.config_converterpath, source,
                        (file_path + format_new_ext)]
             if config.config_embed_metadata:
                 quotes.append(4)

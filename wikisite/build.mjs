@@ -308,7 +308,7 @@ function transformCallouts(html) {
 // ourselves. If a referenced file is missing from the checkout, fall back to a
 // linked placeholder figure — never an external <img>.
 function transformContentImages(html, register, warn) {
-  return html.replace(
+  const out = html.replace(
     /<p><img src="(https:\/\/github\.com\/new-usemame\/Calibre-Web-NextGen\/raw\/main\/([^"]+))" alt="([^"]*)"(?:\s+title="[^"]*")?\s*>\s*<\/p>/g,
     (m, full, repoRel, alt) => {
       const local = register(repoRel);
@@ -320,6 +320,22 @@ function transformContentImages(html, register, warn) {
       return `<figure class="remote-shot">${ICONS.camera}<figcaption>${alt} `
         + `— <a href="${full}" class="ext">view the full screenshot on GitHub</a>.</figcaption></figure>`;
     },
+  );
+  // Raw HTML from the README (the progress charts' <picture> blocks) keeps its own
+  // attributes, which the paragraph pattern above never sees. A file missing from
+  // the checkout stays external and the third-party self-check reports it.
+  return out.replace(
+    /\s(src|srcset)="https:\/\/github\.com\/new-usemame\/Calibre-Web-NextGen\/raw\/main\/([^"\s]+)"/g,
+    (m, attr, repoRel) => {
+      const local = register(repoRel);
+      return local ? ` ${attr}="~ROOT~/${local.rel}"` : m;
+    },
+  // A <picture> that switches on prefers-color-scheme follows the OS, but this
+  // site has its own theme toggle: emit both variants and let data-theme pick.
+  ).replace(
+    /<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="([^"]+)">\s*<img([^>]*?) src="([^"]+)"([^>]*)>\s*<\/picture>/g,
+    (m, dark, pre, light, post) => `<img${pre} src="${light}"${post} class="theme-light-only">`
+      + `<img${pre} src="${dark}"${post} class="theme-dark-only">`,
   );
 }
 
@@ -870,32 +886,17 @@ ${sitemapUrls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${BUILD_DATE}</last
 </urlset>
 `;
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap);
-  // robots.txt must carry the SAME policy Cloudflare's managed robots.txt currently
-  // injects zone-wide, because this file is what serves once that injection is turned
-  // off — and the injection is the only thing expressing the opt-out today. Turning it
-  // off before this file matched would silently drop the operator's ai-train=no.
-  //
-  // The policy is "search=yes, ai-train=no": every AI *search / answer* crawler
-  // (OAI-SearchBot, PerplexityBot, Claude-SearchBot, DuckAssistBot, ChatGPT-User,
-  // Perplexity-User, Googlebot, Bingbot) is deliberately absent below, so it falls under
-  // `*` and is allowed. Only *training* crawlers get a named group. Per the robots.txt
-  // spec a crawler that finds a group naming it ignores `*` entirely, which is exactly
-  // the mechanism relied on here — so do not add a search crawler to this list, and do
-  // not "tidy" it into a single `*` group.
-  const AI_TRAINING_CRAWLERS = [
-    'Amazonbot', 'Applebot-Extended', 'Bytespider', 'CCBot', 'ClaudeBot',
-    'CloudflareBrowserRenderingCrawler', 'Google-Extended', 'GPTBot', 'meta-externalagent',
-  ];
+  // Training policy (operator, 2026-12-07: "train on my stuff pls if it gets in th
+  // emodels heads !"; fleet-wide since then). Every crawler, training ones included,
+  // falls through to `*`, and the Content-Signal says ai-train=yes. The apex worker
+  // (homepage/src/worker.js) serves the same policy. A crawler that finds a group
+  // naming it ignores `*` entirely, so a named Disallow group is how one would be
+  // opted out again; never name a search crawler.
   const robots = [
-    '# Search and AI-answer crawlers are welcome: this is documentation, and people',
-    '# finding it through search or an assistant is the point.',
-    '# Model *training* crawlers are opted out below, matching the Content-Signal.',
-    '',
     'User-agent: *',
-    'Content-Signal: search=yes,ai-train=no,use=reference',
+    'Content-Signal: search=yes,ai-train=yes,use=reference',
     'Allow: /',
     '',
-    ...AI_TRAINING_CRAWLERS.flatMap((ua) => [`User-agent: ${ua}`, 'Disallow: /', '']),
     `Sitemap: ${SITE_URL}/sitemap.xml`,
     '',
   ].join('\n');
@@ -914,6 +915,7 @@ ${sitemapUrls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${BUILD_DATE}</last
   // ----- self-checks on emitted pages -----
   const thirdParty = new RegExp(
     '<(?:script|img)[^>]+src="https?://'
+    + '|<(?:img|source)[^>]+srcset="[^"]*https?://'
     + '|<link[^>]+rel="(?:stylesheet|icon|apple-touch-icon|preconnect|dns-prefetch|preload)"[^>]*href="https?://'
     + '|url\\(\\s*[\'"]?https?://',
   );

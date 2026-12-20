@@ -1,0 +1,9 @@
+.back { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 32px; margin-bottom: var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
+.back:hover { color: var(--accent); }
+
+/* The only action on the bar, so a phone has room for its words too. */
+.action.action { gap: var(--sp-2); font-size: var(--fs-sm); }
+.action svg { flex: none; }
+
+/* A user name can be one long word. */
+.title { min-width: 0; overflow-wrap: anywhere; }

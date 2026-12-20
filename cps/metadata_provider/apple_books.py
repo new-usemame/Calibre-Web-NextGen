@@ -24,6 +24,7 @@ import requests
 
 from cps import constants, logger
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
+from cps.services.isbn import normalize as normalize_isbn
 
 
 log = logger.create()
@@ -32,6 +33,7 @@ log = logger.create()
 class AppleBooks(Metadata):
     __name__ = "Apple Books"
     __id__ = "applebooks"
+    SUPPORTS_ISBN_QUERY = True
     DESCRIPTION = "Apple Books"
     META_URL = "https://books.apple.com/"
 
@@ -45,7 +47,6 @@ class AppleBooks(Metadata):
     _ARTWORK_SIZE_RE = re.compile(r"/\d+x\d+bb\.(jpg|png)$")
     _ARTWORK_SIZE_REPL = r"/1500x1500bb.\1"
 
-    _ISBN_DIGITS_RE = re.compile(r"[^0-9Xx]")
 
     def search(
         self, query: str, generic_cover: str = "", locale: str = "en"
@@ -58,7 +59,7 @@ class AppleBooks(Metadata):
             return []
 
         items = self._lookup_isbn(query) if self._looks_like_isbn(query) else None
-        if not items:
+        if not items and not self.isbn_lookup(query):
             items = self._search(query)
         if not items:
             return []
@@ -71,11 +72,12 @@ class AppleBooks(Metadata):
         return records
 
     def _looks_like_isbn(self, query: str) -> bool:
-        digits = self._ISBN_DIGITS_RE.sub("", query)
-        return len(digits) in (10, 13)
+        return normalize_isbn(query) is not None
 
     def _lookup_isbn(self, query: str) -> List[Dict]:
-        isbn = self._ISBN_DIGITS_RE.sub("", query)
+        isbn = normalize_isbn(query)
+        if not isbn:
+            return []
         params = {"isbn": isbn, "country": "us", "media": "ebook"}
         return self._call(self.LOOKUP_URL, params)
 
@@ -90,21 +92,14 @@ class AppleBooks(Metadata):
         return self._call(self.SEARCH_URL, params)
 
     def _call(self, url: str, params: Dict) -> List[Dict]:
-        try:
-            response = requests.get(
-                url,
-                params=params,
-                headers={"User-Agent": getattr(constants, "USER_AGENT", "Calibre-Web")},
-                timeout=AppleBooks.REQUEST_TIMEOUT,
-            )
-            response.raise_for_status()
-            payload = response.json() or {}
-        except requests.RequestException as exc:
-            log.warning("Apple Books request to %s failed: %s", url, exc)
-            return []
-        except ValueError as exc:
-            log.warning("Apple Books returned invalid JSON: %s", exc)
-            return []
+        response = requests.get(
+            url,
+            params=params,
+            headers={"User-Agent": getattr(constants, "USER_AGENT", "Calibre-Web")},
+            timeout=AppleBooks.REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        payload = response.json() or {}
         return [r for r in payload.get("results", []) if isinstance(r, dict)]
 
     def _parse_item(self, item: Dict, generic_cover: str) -> Optional[MetaRecord]:

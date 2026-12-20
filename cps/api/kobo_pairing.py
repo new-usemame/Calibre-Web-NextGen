@@ -36,6 +36,11 @@ def _is_localhost():
             or host.startswith("::ffff:7f") or host == "::1")
 
 
+def _download_allowed(user_id):
+    user = ub.session.query(ub.User).filter(ub.User.id == user_id).first()
+    return bool(user is not None and user.role_download())
+
+
 def _payload(user_id, auth_token):
     sync_url = None
     if auth_token is not None:
@@ -53,6 +58,10 @@ def _payload(user_id, auth_token):
         # tokenized Kobo endpoint there would produce a broken nested URL.
         "server_url": request.url_root.rstrip("/"),
         "is_localhost": _is_localhost(),
+        # HandleSyncRequest refuses /v1/library/sync with a 403 for an account
+        # without download permission, and the Kobo only says the sync failed
+        # (#2807). Report the same check so the setup screen can say why.
+        "download_allowed": _download_allowed(user_id),
     }
 
 
@@ -104,3 +113,21 @@ def delete_kobo_sync_token(user_id=None):
     if not ub.session_commit():
         return _err("db_error", "Could not delete the Kobo sync URL", 500)
     return "", 204
+
+
+@api_v1.route("/account/kobo-full-sync", methods=["POST"])
+@api_v1.route("/admin/users/<int:user_id>/kobo-full-sync", methods=["POST"])
+def force_kobo_full_sync(user_id=None):
+    """The SPA's "Force full sync" (#2334): same reset as the classic button.
+
+    Deliberately not gated on config_kobo_sync, like revocation: forgetting
+    what a Kobo was sent only ever makes the next sync send more.
+    """
+    target_id, error = _target_user_id(user_id)
+    if error:
+        return error
+    from ..admin import reset_kobo_sync_state
+    count, committed = reset_kobo_sync_state(target_id)
+    if not committed:
+        return _err("db_error", "Could not reset Kobo sync", 500)
+    return jsonify({"user_id": target_id, "sync_entries_deleted": count})

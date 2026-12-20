@@ -10,9 +10,12 @@ import shutil
 import stat
 import sys
 import json
+import threading
 
 from sqlalchemy import Column, String, Integer, SmallInteger, Boolean, BLOB, JSON
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import text
 from sqlalchemy import exists
 from cryptography.fernet import Fernet
@@ -64,6 +67,8 @@ class _Settings(_Base):
     # shipped default. Named with the mail_ prefix so it auto-migrates and
     # flows through get_mail_settings() into the settings page.
     mail_body_text = Column(String, default="")
+    # Empty keeps the stored Calibre basename for emailed book attachments.
+    mail_filename_template = Column(String(1024), default="")
 
     config_calibre_dir = Column(String)
     config_calibre_uuid = Column(String)
@@ -78,9 +83,14 @@ class _Settings(_Base):
     config_random_books = Column(Integer, default=4)
     config_authors_max = Column(Integer, default=0)
     config_read_column = Column(Integer, default=0)
+    config_page_count_column = Column(Integer, default=0)
     config_title_regex = Column(String,
                                 default=r'^(A|The|An|Der|Die|Das|Den|Ein|Eine'
                                         r'|Einen|Dem|Des|Einem|Eines|Le|La|Les|L\'|Un|Une)\s+')
+    # #3062: file authors under "Jane Austen" instead of "Austen, Jane".
+    config_author_sort_as_written = Column(Boolean, default=False)
+    # #3062: sort new books by the library's rules, not the file's sort names.
+    config_ignore_file_sort = Column(Boolean, default=False)
     config_theme = Column(Integer, default=1)
 
     config_log_level = Column(SmallInteger, default=logger.DEFAULT_LOG_LEVEL)
@@ -119,16 +129,53 @@ class _Settings(_Base):
     # Sync annotations to Hardcover
     config_hardcover_annotations_sync = Column(Boolean, default=False)
 
+    # Experimental acquisition remains dormant until explicit admin enablement.
+    #
+    # server_default is load-bearing, not decoration. SQLAlchemy's `default=` is
+    # client-side: it only fills the value when this mapper performs the INSERT.
+    # A settings row created any other way -- an older database being migrated, a
+    # fixture, any raw `INSERT INTO settings (...)` that does not name this column
+    # -- got no value at all and died on "NOT NULL constraint failed:
+    # settings.config_acquisition_enabled". services/acquisition/migration.py
+    # already adds the column with `DEFAULT 0`, so omitting it here also made a
+    # freshly created table and an upgraded one disagree about the schema.
+    config_acquisition_enabled = Column(
+        Boolean, nullable=False, default=False, server_default=text("0"),
+    )
+    config_kindle_usb_enabled = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # Tag each web upload "user/<name>" so a shared library shows who added it (#3028).
+    config_upload_user_tag = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # Tags every new web upload gets, separated by commas, e.g. "To review" (#3104).
+    config_upload_tags = Column(String(1024), default="")
+    # Links in everyone's sidebar, one "Name | address" per line (#1785).
+    config_sidebar_links = Column(String, default="")
     config_default_role = Column(SmallInteger, default=0)
     config_default_show = Column(SmallInteger, default=constants.ADMIN_USER_SIDEBAR)
     config_default_language = Column(String(3), default="all")
     config_default_locale = Column(String(2), default="en")
+    # Seed only newly created accounts; an account's own Account-page choice
+    # remains independent after creation.
+    config_default_ui_font_body = Column(String, default="")
+    config_default_ui_font_display = Column(String, default="")
     # Fork issue #160: locale fallback for anonymous OPDS clients (Readest,
     # KOReader, Aldiko) that don't send Accept-Language. Empty string keeps
     # the existing 'en' fallback; setting a value pins anon OPDS responses
     # to that locale unless the client overrides via ?lang= or Accept-Language.
     config_opds_default_locale = Column(String(8), default="")
+    # Empty preserves legacy title/first-author naming. Only OPDS uses this.
+    config_opds_filename_template = Column(String(1024), default="")
+    # Catalog downloads by a CrossPoint reader get pictures its screen can show.
+    config_crosspoint_pictures = Column(Boolean, default=True)
     config_columns_to_ignore = Column(String)
+    # Comma-separated Calibre custom-column IDs selected by an administrator.
+    # Request-time use is revalidated against the live Calibre schema.
+    config_sortable_custom_columns = Column(String, default="")
+    # One-time compatibility upgrade preserves previously visible hierarchical
+    # custom columns without freezing hidden defaults for empty/flat columns.
+    config_cc_visibility_seeded = Column(Boolean, default=False)
+    # Freeze the pre-upgrade account boundary before the service can create
+    # users. A delayed library read must not stamp newly created profiles.
+    config_cc_visibility_legacy_user_id = Column(Integer, default=None)
 
     config_denied_tags = Column(String, default="")
     config_allowed_tags = Column(String, default="")
@@ -150,6 +197,13 @@ class _Settings(_Base):
     config_login_type = Column(Integer, default=0)
 
     config_kobo_proxy = Column(Boolean, default=False)
+
+    # "Design a cover" — the generated-cover renderer (cps/services/
+    # cover_generator.py). The default preset is what the designer panel opens
+    # on and what automatic generation uses; auto-generation is off by default
+    # because it writes a cover file into a book folder without being asked.
+    config_cover_generator_default_preset = Column(String, default="classic")
+    config_cover_generator_auto_enabled = Column(Boolean, default=False)
 
     # Kobo cover aspect-ratio padding. Pads server-side so the device shows
     # full-screen artwork instead of letterboxing tall publisher covers.
@@ -187,6 +241,15 @@ class _Settings(_Base):
     # neutralizing </style> breakout at render time (see render_template.py).
     config_custom_css = Column(String, default="")
 
+    # Issue #1402: let hosted instances hide project-specific support links and
+    # point readers to their own support destination. Defaults preserve today's
+    # links for every existing installation.
+    config_show_project_support = Column(
+        Boolean, nullable=False, default=True, server_default=text("1"),
+    )
+    config_support_url = Column(String, default="")
+    config_support_label = Column(String, default="")
+
     config_ldap_provider_url = Column(String, default='example.org')
     config_ldap_port = Column(SmallInteger, default=389)
     config_ldap_authentication = Column(SmallInteger, default=constants.LDAP_AUTH_SIMPLE)
@@ -214,6 +277,11 @@ class _Settings(_Base):
     # One-time append of the fork #1608 LCPL default to existing rows. A
     # dedicated marker preserves any later user removal of lcpl.
     config_upload_formats_lcpl_migrated = Column(Boolean, default=False)
+    # One-time append of FBZ to existing rows: FBZ is FB2 in a Zip container —
+    # the form Calibre itself writes on export ("Title.fb2.zip") — so an FB2
+    # entry demonstrates the administrator wants those books. A dedicated
+    # marker preserves any later user removal of fbz.
+    config_upload_formats_fbz_migrated = Column(Boolean, default=False)
     config_unicode_filename = Column(Boolean, default=False)
     config_embed_metadata = Column(Boolean, default=True)
 
@@ -248,6 +316,14 @@ class _Settings(_Base):
     config_limiter_uri = Column(String, default="")
     config_limiter_options = Column(String, default="")
     config_check_extensions = Column(Boolean, default=True)
+
+    config_calibre_server_enabled = Column(Boolean, default=False)
+    config_calibre_server_port = Column(Integer, default=8080)
+    config_calibre_server_listen = Column(String, default="127.0.0.1")
+    config_calibre_server_anonymous_writes = Column(Boolean, default=False)
+    config_calibre_server_trusted_ips = Column(String, default="")
+    config_calibre_server_username = Column(String, default="")
+    config_calibre_server_password_e = Column(String)
 
     def __repr__(self):
         return self.__class__.__name__
@@ -308,9 +384,16 @@ class ConfigSQL(object):
     # pylint: disable=no-member
     def __init__(self):
         self.__dict__["dirty"] = list()
+        # The thread that serves web requests; see _require_serving_thread().
+        self.__dict__["_serving_thread"] = None
         self.cli = None
 
     def init_config(self, session, secret_key, cli):
+        # create_app() runs this on the thread that goes on to serve requests
+        # (gevent's hub, without monkey-patching, so every request greenlet
+        # shares it).  The native id is used because it stays the OS thread's
+        # even if gevent ever patches threading.get_ident().
+        self.__dict__["_serving_thread"] = threading.get_native_id()
         self._session = session
         self._settings = None
         self.db_configured = None
@@ -319,14 +402,14 @@ class ConfigSQL(object):
         self.cli = cli
         self.load()
         self.reconcile_lcpl_upload_format()
+        self.reconcile_fbz_upload_format()
 
         change = False
 
         # Fallback auto-detect: if calibre library not configured but default metadata.db exists, set it
         if (not self.config_calibre_dir or not os.path.isfile(os.path.join(self.config_calibre_dir, 'metadata.db'))):
-            fallback_db = '/calibre-library/metadata.db'
-            if os.path.isfile(fallback_db):
-                detected_dir = os.path.dirname(fallback_db)
+            detected_dir = constants.detected_calibre_library_dir()
+            if detected_dir:
                 if not self.config_calibre_dir:
                     log.info("[autoconfig] Detected calibre library at %s (fallback)", detected_dir)
                 else:
@@ -437,6 +520,24 @@ class ConfigSQL(object):
 
     def get_mail_settings(self):
         return {k: v for k, v in self.__dict__.items() if k.startswith('mail_')}
+
+    def standard_login_disabled(self):
+        """Whether the username/password login is actually withheld.
+
+        "Disable Standard Login" only takes effect while OAuth is the login type
+        and a provider is registered to sign in with instead. The flag survives
+        a switch back to standard or LDAP login and every provider being turned
+        off; honouring it then hides the only way in (discussion #2272).
+        """
+        if not self.config_disable_standard_login:
+            return False
+        if self.config_login_type != constants.LOGIN_OAUTH:
+            return False
+        try:
+            from .oauth_bb import oauth_check
+        except ImportError:
+            return False
+        return bool(oauth_check)
 
     def get_mail_server_configured(self):
         return bool((self.mail_server != constants.DEFAULT_MAIL_SERVER and self.mail_server_type == 0)
@@ -614,6 +715,31 @@ class ConfigSQL(object):
             self.save()
         return self.config_upload_formats
 
+    def reconcile_fbz_upload_format(self):
+        """Inherit FBZ once when an existing allowlist accepts FB2."""
+        if not bool(getattr(
+                self, "config_upload_formats_fbz_migrated", False)):
+            raw_formats = getattr(self, "config_upload_formats", "") or ""
+            normalized = []
+            for raw_format in str(raw_formats).split(','):
+                upload_format = raw_format.strip().lower()
+                if upload_format not in normalized:
+                    normalized.append(upload_format)
+
+            # FBZ is FB2 in a Zip container — the form Calibre itself writes
+            # on export ("Title.fb2.zip") — so an existing FB2 entry shows the
+            # administrator wants FB2 books. If FB2 was removed or never
+            # allowed, preserve the list byte-for-byte; FBZ can still be added
+            # in Basic Configuration. The empty allow-all sentinel also stays
+            # unchanged.
+            if "fb2" in normalized and "fbz" not in normalized:
+                normalized.append("fbz")
+                self.config_upload_formats = ','.join(normalized)
+
+            self.config_upload_formats_fbz_migrated = True
+            self.save()
+        return self.config_upload_formats
+
     def resolved_comicvine_api_key(self):
         """The install's OWN ComicVine API key, or "" when none is set.
 
@@ -639,9 +765,47 @@ class ConfigSQL(object):
                 return raw.strip()
         return _read_secret_file(os.environ.get("COMICVINE_API_KEY_FILE"))
 
+    def _on_serving_thread(self):
+        serving = self.__dict__.get("_serving_thread")
+        return serving is None or serving == threading.get_native_id()
+
+    def _require_serving_thread(self, operation):
+        """Refuse to touch the session that web requests share from any other thread.
+
+        ``self._session`` is ``ub.session``: one SQLAlchemy Session used by every
+        request greenlet, and a Session is not thread-safe.  Committing it from
+        WorkerThread or the scheduler fails a request that is using it at that
+        moment with "This session is in 'prepared' state", and it writes
+        whatever a request has assigned but not yet validated.  Failing here
+        makes such a caller visible in tests instead of intermittent in
+        production.
+        """
+        if not self._on_serving_thread():
+            raise RuntimeError(
+                "ConfigSQL.{}() must run on the thread that serves web requests; "
+                "background code persists settings with save_fields()".format(operation))
+
+    def _metadata_db_present(self):
+        if not self.config_calibre_dir:
+            return False
+        return os.path.isfile(os.path.join(self.config_calibre_dir, 'metadata.db'))
+
     def load(self):
         """Load all configuration values from the underlying storage."""
+        self._require_serving_thread("load")
         s = self._read_from_storage()  # type: _Settings
+        # save_fields() commits from a task on a session of its own, which
+        # leaves this session's copy of the row as it was; read it afresh.
+        # A new query also recovers a row the session has let go of. If the
+        # database cannot answer now (locked, or a transaction awaiting its
+        # rollback), the copy already held is what a reload has always used.
+        try:
+            fresh = self._session.query(_Settings).populate_existing().first()
+        except SQLAlchemyError as ex:
+            log.warning("Settings reload kept the loaded values: %s", ex)
+        else:
+            if fresh is not None:
+                s = self._settings = fresh
         for k, v in s.__dict__.items():
             if k[0] != '_':
                 if v is None:
@@ -656,6 +820,19 @@ class ConfigSQL(object):
                         setattr(self, k, "")
                 else:
                     setattr(self, k, v)
+
+        env_port = os.environ.get("CALIBRE_SERVER_PORT")
+        env_username = os.environ.get("CALIBRE_SERVER_USERNAME")
+        env_password = os.environ.get("CALIBRE_SERVER_PASSWORD")
+        if env_port and env_port.isdigit() and 1 <= int(env_port) <= 65535:
+            self.config_calibre_server_port = int(env_port)
+        if env_username:
+            self.config_calibre_server_username = env_username
+        if env_password:
+            self.config_calibre_server_password_e = env_password
+        self.config_calibre_server_env = {"port": bool(env_port),
+                                          "username": bool(env_username),
+                                          "password": bool(env_password)}
 
         # Fork issue #312: the prior force-reset-to-/dev/stdout block
         # silently broke admin → View Logs for every install — the on-disk
@@ -674,11 +851,7 @@ class ConfigSQL(object):
                 log.error('Database error: %s', e)
                 self._session.rollback()
 
-        have_metadata_db = bool(self.config_calibre_dir)
-        if have_metadata_db:
-            db_file = os.path.join(self.config_calibre_dir, 'metadata.db')
-            have_metadata_db = os.path.isfile(db_file)
-        self.db_configured = have_metadata_db
+        self.db_configured = self._metadata_db_present()
         
         from . import cli_param
         if os.environ.get('FLASK_DEBUG'):
@@ -703,11 +876,23 @@ class ConfigSQL(object):
             except OperationalError as e:
                 log.error('Database error: %s', e)
                 self._session.rollback()
+        runtime_login_type = self.__dict__.get("_runtime_login_type_override")
+        if runtime_login_type is not None:
+            # Environment-managed OIDC selects OAuth for this process without
+            # changing the stored login type. Preserve that startup decision
+            # across admin saves/reloads; the value is private runtime state,
+            # so bypass ConfigSQL.__setattr__ and never add it to app.db.
+            self.__dict__["config_login_type"] = runtime_login_type
         self.__dict__["dirty"] = list()
 
     def save(self):
         """Apply all configuration values to the underlying storage."""
+        self._require_serving_thread("save")
         s = self._read_from_storage()  # type: _Settings
+        if sa_inspect(s).detached:
+            # The requests' session let go of the row (closed after a failed
+            # rollback); an expired detached row cannot even be assigned to.
+            s = self._settings = self._session.query(_Settings).first()
 
         for k in self.dirty:
             if k[0] == '_':
@@ -727,10 +912,49 @@ class ConfigSQL(object):
             self._session.rollback()
         self.load()
 
+    def save_fields(self, **values):
+        """Persist exactly ``values`` from a thread that does not serve requests.
+
+        ``save()`` commits the session web requests share and writes every field
+        anyone has assigned (see ``_require_serving_thread``).  This writes only
+        the named settings, through a session of its own on the same database,
+        and applies them to this process after the commit succeeds, so a failed
+        write raises and leaves memory agreeing with app.db.
+
+        Only plain stored settings are accepted: SQLAlchemy would keep a
+        misspelt name on the row object without ever writing it, and an
+        encrypted (``*_e``) setting needs the encryption ``save()`` applies.
+        """
+        stored = sa_inspect(_Settings).column_attrs.keys()
+        for name in values:
+            if name.startswith("_") or name.endswith("_e") or name not in stored:
+                raise AttributeError("{!r} is not a plain stored setting".format(name))
+        session = Session(bind=self._session.get_bind())
+        try:
+            settings = session.query(_Settings).first()
+            if settings is None:
+                raise RuntimeError("app.db has no settings row")
+            for name, value in values.items():
+                setattr(settings, name, value)
+            session.commit()
+        finally:
+            session.close()
+        # Not through __setattr__: that would queue these fields in ``dirty``
+        # as if a request had edited them, for its next save() to write again.
+        self.__dict__.update(values)
+
     def invalidate(self, error=None):
         if error:
             log.error(error)
         log.warning("invalidating configuration")
+        if not self._on_serving_thread():
+            # setup_db() failed during a Calibre DB reconnect on WorkerThread or
+            # the scheduler.  db_configured is not a stored setting, so there is
+            # nothing to save (save() would commit the requests' session and a
+            # request's pending edits).  Leave it as save() -> load() does on
+            # the serving thread: configured exactly when metadata.db exists.
+            self.__dict__["db_configured"] = self._metadata_db_present()
+            return
         self.db_configured = False
         self.save()
 
@@ -930,7 +1154,15 @@ def _migrate_database(session, secret_key):
 def load_configuration(session, secret_key):
     _migrate_database(session, secret_key)
     if not session.query(_Settings).count():
-        session.add(_Settings())
+        session.add(_Settings(config_cc_visibility_seeded=True, config_cc_visibility_legacy_user_id=0))
+        session.commit()
+    settings = session.query(_Settings).first()
+    if not settings.config_cc_visibility_seeded and settings.config_cc_visibility_legacy_user_id is None:
+        tables = sa_inspect(session.get_bind()).get_table_names()
+        settings.config_cc_visibility_legacy_user_id = (session.execute(text(
+            "SELECT coalesce(max(id), 0) FROM user")).scalar() if "user" in tables else 0)
+        # Raise on failure: startup must not serve account creation before the
+        # compatibility boundary is durably captured.
         session.commit()
 
 

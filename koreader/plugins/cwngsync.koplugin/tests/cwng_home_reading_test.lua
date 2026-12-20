@@ -105,5 +105,37 @@ local function testResetBookLeavesReadingAndAReadBookStays()
         "a reset book the server says is being read stays")
 end
 
+-- #2530: the menu offers to download the books of the list on screen that are
+-- not on the device yet, and only those.
+local function testTheMenuDownloadsTheCloudBooksOfTheList()
+    local dialog, asked, started
+    package.loaded["ui/widget/buttondialog"].new = function(_, o) dialog = o return o end
+    local cloud = { [ROOT .. "/B.epub"] = true, [ROOT .. "/C.epub"] = true }
+    local plugin = { settings = { username = "ann" } }
+    function plugin:libraryPlaceholdersIn(paths)
+        asked = table.concat(paths, "|")
+        local out = {}
+        for _, p in ipairs(paths) do if cloud[p] then out[#out + 1] = { path = p } end end
+        return out
+    end
+    function plugin:downloadLibraryBooks(books) started = #books end
+    local home = setmetatable({ plugin = plugin, item_table = {
+        { text = "A", path = ROOT .. "/A.epub", book = {} },
+        { text = "Shelf", path = nil },
+        { text = "B", path = ROOT .. "/B.epub", book = {} },
+        { text = "C", path = ROOT .. "/C.epub", book = {} },
+    } }, { __index = Home })
+    home:showHomeMenu()
+    assertEqual(asked, ROOT .. "/A.epub|" .. ROOT .. "/B.epub|" .. ROOT .. "/C.epub", "every book of the list is considered")
+    local row = dialog.buttons[2][1]
+    assertEqual(#dialog.buttons, 5, "a row is added for the two not on the device") -- its text is checked on KOReader
+    row.callback()
+    assertEqual(started, 2, "and downloaded together")
+    cloud = {}
+    home:showHomeMenu()
+    assertEqual(#dialog.buttons, 4, "with nothing to download there is no row")
+end
+
 testResetBookLeavesReadingAndAReadBookStays()
+testTheMenuDownloadsTheCloudBooksOfTheList()
 print("cwng_home_reading_test.lua: all tests passed")

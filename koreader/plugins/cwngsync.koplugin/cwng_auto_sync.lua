@@ -426,6 +426,46 @@ function AutoSync:installStatusHook()
     end
 end
 
+-- PocketBook's KOReader handles sleep and waking by itself and tells no
+-- plugin (its device.lua replaces UIManager's Suspend and Resume handlers), so
+-- the place read before the power button was pressed was never sent (#2972).
+-- Wrap those two handlers to tell the plugin as well.
+function AutoSync:installSleepHook()
+    shared.plugin = self
+    if not (Device.isPocketBook and Device:isPocketBook()) then return end
+    local handlers = UIManager.event_handlers
+    if type(handlers) ~= "table" or shared.sleep_hooked == handlers then return end
+    local suspend, resume = handlers.Suspend, handlers.Resume
+    if type(suspend) ~= "function" or type(resume) ~= "function" then return end
+    shared.sleep_hooked = handlers
+    handlers.Suspend = function(...)
+        local plugin = shared.plugin
+        if plugin then
+            local ok, err = pcall(plugin.onSleepUnannounced, plugin)
+            if not ok then logger.warn("CWNGSync: sleep hook failed", err) end
+        end
+        return suspend(...)
+    end
+    handlers.Resume = function(...)
+        local result = resume(...)
+        local plugin = shared.plugin
+        if plugin and plugin.onResume then
+            local ok, err = pcall(plugin.onResume, plugin)
+            if not ok then logger.warn("CWNGSync: wake hook failed", err) end
+        end
+        return result
+    end
+end
+
+-- The device is going to sleep and only this hook knows. Unlike KOReader's own
+-- Suspend, nothing here turns Wi-Fi off afterwards, so the place can be sent the
+-- way it is when a book closes.
+function AutoSync:onSleepUnannounced()
+    if not self.onSuspend then return end -- automatic sync is off
+    self:pauseAutomaticSync()
+    self:sendOpenBookOnClose()
+end
+
 function AutoSync:bookIdFor(file)
     for id, known in pairs(self:getLibraryState().books or {}) do
         if known.path == file then return tonumber(id) end
@@ -556,7 +596,10 @@ end
 function AutoSync:sendOpenBookOnClose()
     local _, _, document = self:recordOpenBook(true)
     if not NetworkMgr:isConnected() then
-        if not (document and self:readPending()[document] and self:mayTurnOnWifi()) then return end
+        if not (document and self:readPending()[document]) then return end
+        -- A connection still coming up from a few pages ago is waited for, not
+        -- taken for a failed one: this may be the last chance (#2972).
+        if not (self:connectionUnderway() or self:mayTurnOnWifi()) then return end
         self:connectAndWait()
         if not NetworkMgr:isConnected() then return end
         shared.wifi_tried_at = nil
@@ -584,6 +627,12 @@ function AutoSync:mayTurnOnWifi()
     if tried_at and now >= tried_at and now - tried_at < WIFI_RETRY_INTERVAL then return false end
     shared.wifi_tried_at = now
     return true
+end
+
+-- KOReader is still bringing a connection up.
+function AutoSync:connectionUnderway()
+    return self.settings.wifi_to_send == true and self:canTurnOnWifi()
+        and (NetworkMgr.pending_connection == true or NetworkMgr.pending_connectivity_check == true)
 end
 
 -- Android only opens its own settings screen, so there is nothing to offer.
@@ -785,6 +834,13 @@ function AutoSync:onlineSoon(attempt)
             self:onDeviceOnline()
         elseif attempt < #ONLINE_RETRY_DELAYS then
             self:onlineSoon(attempt + 1)
+        elseif self.settings.auto_sync and next(self:readPending()) ~= nil and self:mayTurnOnWifi() then
+            -- The device did not rejoin by itself and a place is still waiting:
+            -- the reader asked for Wi-Fi to be turned on to send it.
+            NetworkMgr:enableWifi(function()
+                shared.wifi_tried_at = nil
+                self:flushPending()
+            end)
         end
     end
     UIManager:scheduleIn(ONLINE_RETRY_DELAYS[attempt], self.online_retry_task)

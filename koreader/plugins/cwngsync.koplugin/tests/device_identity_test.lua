@@ -103,7 +103,7 @@ local function loadPlugin(settings, device, files)
     local function newInstance()
         local instance = setmetatable({ ui = { menu = stub(), document = true } }, { __index = plugin })
         -- Only the part of init that reads the ID and shows the notice matters here.
-        for _, name in ipairs({ "registerToMainMenu", "installOpenHook", "installStatusHook",
+        for _, name in ipairs({ "registerToMainMenu", "installOpenHook", "installStatusHook", "installSleepHook",
                 "installHomeButton", "onDispatcherRegisterActions", "registerEvents" }) do
             instance[name] = function() end
         end

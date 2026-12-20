@@ -1151,8 +1151,9 @@ msgstr ""
 "törlődött."
 
 #: cps/annotations.py cps/templates/annotations_import.html
-msgid "Import Kobo annotations"
-msgstr "Kobo-megjegyzések importálása"
+#: cps/templates/annotations_view.html
+msgid "Import highlights and notes"
+msgstr ""
 
 #: cps/annotations.py
 msgid "No file uploaded."
@@ -4396,7 +4397,7 @@ msgstr "Segítség"
 msgid "Highlight color"
 msgstr "Kiemelés színe"
 
-#: cps/spa_strings.py cps/templates/annotations_view.html
+#: cps/spa_strings.py
 msgid "Import from Kobo"
 msgstr "Importálás Kobo-ról"
 
@@ -6435,6 +6436,10 @@ msgstr ""
 "NZBGetnek olyan hitelesítő adatokra van szüksége, amelyekkel olvasható a "
 "konfiguráció, a várólista és az előzmények. A qBittorrenthez már létező "
 "kategória szükséges. A Transmission a beállított mappát és címkét használja."
+
+#: cps/spa_strings.py
+msgid "Calibre"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Can browse and request"
@@ -15537,6 +15542,47 @@ msgid "Updating, please do not reload this page"
 msgstr "Frissítés folyamatban, ne töltse újra az oldalt"
 
 #: cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"This library holds highlights made in Calibre's own e-book viewer. Import "
+"them to see them here and on your devices. They go into your account only, "
+"and nothing in the library changes."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Made by"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(name)s in Calibre's content server"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(highlights)s highlights in %(books)s books"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Import summary"
+msgstr "Importálási összefoglaló"
+
+#: cps/templates/annotations_import.html
+msgid "This library holds no highlights made in Calibre's own e-book viewer."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr ""
+
+#: cps/templates/annotations_import.html
 #, python-format
 msgid ""
 "Upload your Kobo device's %(filename)s file to import every highlight and "
@@ -15559,10 +15605,6 @@ msgstr ""
 #: cps/templates/annotations_import.html cps/templates/kobo_reconcile.html
 msgid "KoboReader.sqlite"
 msgstr "KoboReader.sqlite"
-
-#: cps/templates/annotations_import.html
-msgid "Import summary"
-msgstr "Importálási összefoglaló"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
@@ -15623,6 +15665,58 @@ msgstr "Az import sikertelen."
 #: cps/templates/annotations_import.html
 msgid "Network error."
 msgstr "Hálózati hiba."
+
+#: cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"of these not found in the book's EPUB, so listed without a place in the text"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Importing..."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "Importing... %(count)s books left"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"The import stopped before it was done. Start it again to continue; nothing "
+"is imported twice."
+msgstr ""
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -22343,6 +22437,9 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "Import Kobo annotations"
+#~ msgstr "Kobo-megjegyzések importálása"
 
 #~ msgid "Auto Metadata Fetch Provider Hierarchy"
 #~ msgstr "Szolgáltatók rangsora automatikus metaadat letöltéshez"

@@ -1149,8 +1149,9 @@ msgstr ""
 "Информация о ссылках на книги сброшена."
 
 #: cps/annotations.py cps/templates/annotations_import.html
-msgid "Import Kobo annotations"
-msgstr "Импортировать аннотации Kobo"
+#: cps/templates/annotations_view.html
+msgid "Import highlights and notes"
+msgstr ""
 
 #: cps/annotations.py
 msgid "No file uploaded."
@@ -4384,7 +4385,7 @@ msgstr "Справка"
 msgid "Highlight color"
 msgstr "Цвет выделения"
 
-#: cps/spa_strings.py cps/templates/annotations_view.html
+#: cps/spa_strings.py
 msgid "Import from Kobo"
 msgstr "Импорт из Kobo"
 
@@ -6399,6 +6400,10 @@ msgstr ""
 "которые могут читать конфигурацию, очередь и историю. Для qBittorrent "
 "требуется существующая категория. Transmission использует настроенную папку "
 "и метку."
+
+#: cps/spa_strings.py
+msgid "Calibre"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Can browse and request"
@@ -15424,6 +15429,47 @@ msgid "Updating, please do not reload this page"
 msgstr "Обновление, пожалуйста, не перезагружайте эту страницу"
 
 #: cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"This library holds highlights made in Calibre's own e-book viewer. Import "
+"them to see them here and on your devices. They go into your account only, "
+"and nothing in the library changes."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Made by"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(name)s in Calibre's content server"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(highlights)s highlights in %(books)s books"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Import summary"
+msgstr "Сводка импорта"
+
+#: cps/templates/annotations_import.html
+msgid "This library holds no highlights made in Calibre's own e-book viewer."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr ""
+
+#: cps/templates/annotations_import.html
 #, python-format
 msgid ""
 "Upload your Kobo device's %(filename)s file to import every highlight and "
@@ -15447,10 +15493,6 @@ msgstr ""
 #: cps/templates/annotations_import.html cps/templates/kobo_reconcile.html
 msgid "KoboReader.sqlite"
 msgstr "KoboReader.sqlite"
-
-#: cps/templates/annotations_import.html
-msgid "Import summary"
-msgstr "Сводка импорта"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
@@ -15510,6 +15552,58 @@ msgstr "Сбой импорта."
 #: cps/templates/annotations_import.html
 msgid "Network error."
 msgstr "Ошибка соединения."
+
+#: cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr "импортированы новые выделения"
+
+#: cps/templates/annotations_import.html
+msgid ""
+"of these not found in the book's EPUB, so listed without a place in the text"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Importing..."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "Importing... %(count)s books left"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"The import stopped before it was done. Start it again to continue; nothing "
+"is imported twice."
+msgstr ""
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -22173,6 +22267,9 @@ msgstr "Показывать выбранные полки в OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Показать раздел прочитанного/непрочитанного"
 
+#~ msgid "Import Kobo annotations"
+#~ msgstr "Импортировать аннотации Kobo"
+
 #~ msgid "Auto Metadata Fetch Provider Hierarchy"
 #~ msgstr "Иерархия провайдеров для автоматического получения метаданных"
 
@@ -22654,9 +22751,6 @@ msgstr "Показать раздел прочитанного/непрочит�
 #~ "Эта книга была исправлена после того, как уже была отправлена на Kobo. "
 #~ "Скачайте обновлённую книгу; выделения, созданные до исправления, могут "
 #~ "оставаться невидимыми и, возможно, их придётся создать заново."
-
-#~ msgid "new highlights imported"
-#~ msgstr "импортированы новые выделения"
 
 #~ msgid "hidden on device (skipped)"
 #~ msgstr "скрыто на устройстве (пропущено)"

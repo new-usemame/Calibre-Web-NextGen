@@ -2111,7 +2111,7 @@ class Annotation(Base):
         ),
     )
 
-    _VALID_SOURCES = {"kobo", "webreader", "koreader", "textquote", "crosspoint"}
+    _VALID_SOURCES = {"kobo", "webreader", "koreader", "textquote", "crosspoint", "calibre"}
     _VALID_POSITION_TYPES = {
         "cfi", "pdf_quad", "comic_page", "koreader_xpointer", "unanchored",
         "text_quote",

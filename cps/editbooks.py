@@ -31,7 +31,7 @@ from .clean_html import clean_string
 from . import config, ub, db, calibre_db
 from .config_sql import uploads_enabled
 from .services.worker import WorkerThread
-from .services import hardcover_exclusions, parallel
+from .services import hardcover_exclusions, page_counts, parallel
 from .tasks.upload import TaskUpload
 from .render_template import render_title_template
 from .kobo_sync_status import change_archived_books
@@ -2194,6 +2194,7 @@ def render_edit_book(book_id):
     original_filename_row = ub.session.query(ub.BookOriginalFilename).filter(
         ub.BookOriginalFilename.book_id == book.id).first()
     return render_title_template('book_edit.html', book=book, authors=author_names, cc=cc,
+                                 page_count_column=page_counts.editor_key(calibre_db),
                                  original_filename=(original_filename_row.filename
                                                     if original_filename_row else None),
                                  title=_("edit metadata"), page="editbook",

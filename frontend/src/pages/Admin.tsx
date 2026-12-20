@@ -20,6 +20,7 @@ import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
+import { ServiceTokensAdmin } from '../components/ServiceTokensAdmin';
 import type { AdminUser, SidebarLink } from '../lib/api';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
@@ -358,6 +359,7 @@ export function Admin() {
       <CoverFlagRepairAdmin />
       <MailConfigForm />
       <SecurityConfigForm />
+      <ServiceTokensAdmin />
     </div>
   );
 }
@@ -396,6 +398,7 @@ function AdminConfigForm() {
       config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
       config_upload_user_tag: cfg.config_upload_user_tag === true,
       config_upload_tags: cfg.config_upload_tags,
+      config_page_count_column: cfg.config_page_count_column,
     });
     setLinks(cfg.sidebar_links ?? []);
   }, [cfg]);
@@ -555,6 +558,20 @@ function AdminConfigForm() {
       </label>
       <SidebarLinksField links={links} error={linksError}
         onChange={(next) => { setLinks(next); setLinksError(false); }} />
+      <div className={styles.field}>
+        <label htmlFor="page-count-column">{t('Save fetched page counts in')}</label>
+        <select id="page-count-column" value={Number(form.config_page_count_column ?? 0)}
+          aria-describedby="page-count-help"
+          onChange={(e) => set('config_page_count_column', Number(e.target.value))}>
+          <option value={0}>{t('None')}</option>
+          {(cfg.page_count_columns ?? []).map((column) => (
+            <option key={column.id} value={column.id}>{column.name}</option>
+          ))}
+        </select>
+        <p id="page-count-help" className={styles.fieldHint}>
+          {t('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}
+        </p>
+      </div>
       <div className={styles.field}>
         <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
         <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}

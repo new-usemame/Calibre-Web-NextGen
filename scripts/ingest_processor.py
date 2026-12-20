@@ -1244,6 +1244,22 @@ def conversion_failure_guidance(input_format, filename, converter_output=None):
     return template.format(filename=filename)
 
 
+def _unused_copy_path(folder, name, source) -> Path:
+    """Where to keep a copy of ``source`` under ``name``.
+
+    Two different files can share a name, and the copy may be the only one left
+    of the first, so a later one gets a number. The same bytes again share one
+    copy (#3177).
+    """
+    name = Path(name)
+    target = Path(folder) / name.name
+    number = 2
+    while target.exists() and not filecmp.cmp(source, target, shallow=False):
+        target = Path(folder) / f"{name.stem} ({number}){name.suffix}"
+        number += 1
+    return target
+
+
 def _fail_not_a_book_input(processor, filepath) -> None:
     """Preserve a ticket/licence and explain why it was not imported."""
     guidance = conversion_failure_guidance(
@@ -1251,14 +1267,23 @@ def _fail_not_a_book_input(processor, filepath) -> None:
     )
     if guidance:
         print(f"\n[ingest-processor]: {guidance}\n", flush=True)
-    if not processor.backup(filepath, backup_type="failed"):
+    saved_to = processor.backup(filepath, backup_type="failed")
+    if not saved_to:
         raise PreserveIngestSourceError(
             f"{processor.filename} is not a book and no copy could be saved; original retained")
     _remove_completed_import_manifest(filepath)
     processor.ingest_result = {
-        "result": ingest_results.FAILED, "detail": guidance,
-        "saved_to": os.path.join(failed_backup_dir(), os.path.basename(filepath)),
+        "result": ingest_results.FAILED, "detail": guidance, "saved_to": saved_to,
     }
+
+
+def _unsupported_reason(filename: str) -> str:
+    """Name the format, unless what follows the last dot is just part of the
+    title, as in "A. Author - Titlepdf" (#3177)."""
+    extension = Path(filename).suffix[1:]
+    if not extension.isalnum():
+        return "The file name has no extension, such as .epub or .pdf, so its format is unknown"
+    return f"{extension.upper()} files are not supported"
 
 
 def _set_aside_as_failed(processor, reason: str) -> None:
@@ -1267,12 +1292,13 @@ def _set_aside_as_failed(processor, reason: str) -> None:
     main() deletes the dropped file when this returns, so a copy that could
     not be made has to stop that (#2802).
     """
-    if not processor.backup(processor.filepath, backup_type="failed"):
+    saved_to = processor.backup(processor.filepath, backup_type="failed")
+    if not saved_to:
         raise PreserveIngestSourceError(f"{reason}; no copy could be saved, so the original is retained")
     processor.ingest_result = {
         "result": ingest_results.FAILED,
         "detail": reason,
-        "saved_to": os.path.join(failed_backup_dir(), os.path.basename(processor.filepath)),
+        "saved_to": saved_to,
     }
 
 
@@ -1283,7 +1309,7 @@ def _keep_unconverted_input(processor) -> None:
     licence this is the end, so the copy is its result.
     """
     if is_a_book_format(processor.input_format):
-        processor.backup(processor.filepath, backup_type="failed")
+        processor.unconverted_copy = processor.backup(processor.filepath, backup_type="failed") or None
         return
     _set_aside_as_failed(processor, f"The {processor.input_format.upper()} file could not be turned into a book")
     _remove_completed_import_manifest(processor.filepath)
@@ -1889,13 +1915,9 @@ class NewBookProcessor:
             # name may be a different edition, so it is not overwritten.
             folder = backup_destinations.get("not_added") or str(app_paths.processed_books_dir() / "not_added")
             presented = Path(self._presented_name(self.filepath))
-            target = Path(folder) / presented.name
-            number = 2
-            while target.exists() and not filecmp.cmp(self.filepath, target, shallow=False):
-                target = Path(folder) / f"{presented.stem} ({number}){presented.suffix}"
-                number += 1
             try:
                 os.makedirs(folder, exist_ok=True)
+                target = _unused_copy_path(folder, presented.name, self.filepath)
                 if not target.exists():
                     _copy_file(self.filepath, target)
                 saved_to = str(target)
@@ -1911,19 +1933,30 @@ class NewBookProcessor:
               flush=True)
 
     def backup(self, input_file, backup_type):
-        output_path = None
+        """Copy a file to one of the processed_books folders.
+
+        Returns the path of the copy, or False when there is none.
+        """
+        output_path = destination = None
         try:
             output_path = backup_destinations.get(backup_type)
             if not output_path:
                 raise KeyError(f"No backup destination for type '{backup_type}'")
             # Ensure destination directory exists
             os.makedirs(output_path, exist_ok=True)
-            destination = shutil.copy(input_file, output_path)
+            destination = _unused_copy_path(output_path, os.path.basename(input_file), input_file)
+            if not destination.exists():
+                try:
+                    shutil.copy(input_file, destination)
+                except BaseException:
+                    # Half a copy is no copy, and would look like a different file.
+                    destination.unlink(missing_ok=True)
+                    raise
             os.utime(destination, None)
             # Name the absolute directory: "moved to failed backup" on its own
             # left users with nowhere to look (#1094).
-            print(f"[ingest-processor]: Saved a copy of {os.path.basename(input_file)} to {output_path}", flush=True)
-            return True
+            print(f"[ingest-processor]: Saved a copy of {os.path.basename(input_file)} to {destination}", flush=True)
+            return str(destination)
         except Exception as e:
             # Never let backups crash ingest; just log the problem
             print(f"[ingest-processor]: ERROR - Failed to backup '{input_file}' to '{output_path}': {e}")
@@ -1984,7 +2017,8 @@ class NewBookProcessor:
                 converter_output=getattr(error, "output", None))
             if guidance:
                 print(guidance, flush=True)
-            if not self.backup(str(ticket), backup_type="failed"):
+            saved_to = self.backup(str(ticket), backup_type="failed")
+            if not saved_to:
                 raise PreserveIngestSourceError("ACSM fulfillment failed; original retained")
             if acquisition:
                 raise PreserveIngestSourceError("ACSM fulfillment failed; acquisition original retained")
@@ -1992,7 +2026,7 @@ class NewBookProcessor:
             self.ingest_result = {
                 "result": ingest_results.FAILED,
                 "detail": guidance or "The ACSM ticket could not be turned into a book",
-                "saved_to": os.path.join(failed_backup_dir(), ticket.name),
+                "saved_to": saved_to,
             }
             return
 
@@ -2593,10 +2627,11 @@ class NewBookProcessor:
 
     def _quarantine_or_preserve_source(self, staged_path: Path, reason: str) -> bool:
         print(f"[ingest-processor] ERROR: {reason}", flush=True)
-        if self.backup(str(staged_path), backup_type="failed"):
+        saved_to = self.backup(str(staged_path), backup_type="failed")
+        if saved_to:
             self.ingest_result = {
                 "result": ingest_results.FAILED, "detail": reason,
-                "saved_to": os.path.join(failed_backup_dir(), staged_path.name),
+                "saved_to": saved_to,
             }
             return False
         raise PreserveIngestSourceError(
@@ -3866,12 +3901,14 @@ def main(filepath=None):
 
                 elif conversion_attempted and is_rescuable_on_conversion_failure(nbp.input_format): # Conversion failed. Import the original anyway — a failed conversion is no reason to drop the book (#1094)
                     print(f"\n[ingest-processor]: {nbp.filename} could not be converted to {nbp.target_format}, importing the original {nbp.input_format} instead so the book still lands in your library...", flush=True)
-                    print(f"[ingest-processor]: The file that failed to convert was also copied to {failed_backup_dir()} if you want to retry it by hand.", flush=True)
+                    unconverted_copy = getattr(nbp, "unconverted_copy", None)
+                    if unconverted_copy:
+                        print(f"[ingest-processor]: The file that failed to convert was also copied to {unconverted_copy} if you want to retry it by hand.", flush=True)
                     nbp.add_book_to_library(filepath)
                     if getattr(nbp, "ingest_result", None) is None and getattr(nbp, "last_added_book_ids", None):
                         nbp.ingest_result = {
                             "result": ingest_results.IMPORTED_UNCONVERTED, "book_id": nbp.last_added_book_ids[-1],
-                            "saved_to": os.path.join(failed_backup_dir(), os.path.basename(nbp.filepath)),
+                            "saved_to": unconverted_copy,
                         }
 
             elif nbp.can_convert and not nbp.auto_convert_on: # Books not in target format but Auto-Converter is off so files are imported anyway
@@ -3883,7 +3920,7 @@ def main(filepath=None):
             else:
                 if is_a_book_format(nbp.input_format):
                     print(f"[ingest-processor]: Cannot convert {nbp.filepath}. {nbp.input_format} is currently unsupported / is not a known ebook format.", flush=True)
-                    _set_aside_as_failed(nbp, f"{nbp.input_format.upper()} files are not supported")
+                    _set_aside_as_failed(nbp, _unsupported_reason(nbp.filename))
                 else:
                     _fail_not_a_book_input(nbp, filepath)
 

@@ -842,7 +842,7 @@ process_retry_queue() {
                                         set_aside_timed_out_file "$queued_file" retry_timeout
                                         mark_recent_path "$queued_file"
                                 elif [ $retry_exit -eq 0 ]; then
-                                        echo "[cwa-ingest-service] Successfully processed retry: $queued_file"
+                                        echo "[cwa-ingest-service] Finished with retry: $queued_file"
                                         succeeded=1
                                         mark_recent_path "$queued_file"
                                         touch "$INGEST_BATCH_LAST_SUCCESS_FILE" 2>/dev/null || true
@@ -1067,7 +1067,8 @@ handle_event() {
                 queue_retry_file "$filepath" || \
                         echo "[cwa-ingest-service] ERROR: failed to persist retry entry: $filepath" >&2
         else
-                echo "[cwa-ingest-service] Successfully processed: $filepath"
+                # The importer's own lines say whether the library took it.
+                echo "[cwa-ingest-service] Finished with: $filepath"
                 echo "completed:$filename:$(date '+%Y-%m-%d %H:%M:%S')" > "$STATUS_FILE"
                 mark_recent_path "$filepath"
                 touch "$INGEST_BATCH_LAST_SUCCESS_FILE" 2>/dev/null || true

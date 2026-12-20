@@ -20,7 +20,7 @@ from flask_babel import get_locale
 from sqlalchemy.exc import InvalidRequestError, OperationalError
 from sqlalchemy.orm.attributes import flag_modified
 
-from cps.services import book_lookup, parallel
+from cps.services import book_lookup, page_counts, parallel
 from cps.services import value_map
 from cps.services.isbn import normalize as normalize_isbn
 from cps.services.Metadata import Metadata, ProviderRefused
@@ -621,6 +621,10 @@ def metadata_search():
         log.warning("cover boost pass failed: %s", exc)
 
     _mark_library_tags(results)
+    if not page_counts.editor_key(calibre_db):
+        # Nowhere to save one, so the editors don't offer it (#2605).
+        for result in results:
+            result.pop("page_count", None)
     answer = {"results": results, "providers": provider_status}
     trace = search_trace.current()
     if trace and _is_admin_user():

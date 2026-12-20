@@ -46,7 +46,7 @@ from .embed_helper import get_calibre_binarypath
 from .gdriveutils import is_gdrive_ready, gdrive_support
 from .render_template import render_title_template, get_sidebar_config, get_custom_column_visibility_options
 from .custom_column_visibility import load_browsable_columns, save_cc_visibility
-from .services import file_lock
+from .services import file_lock, page_counts
 from .services.worker import WorkerThread
 from .services.opds_filename import validate_template as validate_opds_filename_template
 from .services.mail_filename import validate_mail_filename_template
@@ -997,6 +997,7 @@ def view_configuration(opds_filename_template=None, opds_filename_error=None, dr
     return render_title_template("config_view_edit.html", conf=draft_config or config,
                                  opds_filename_template=opds_filename_template,
                                  opds_filename_error=opds_filename_error, readColumns=read_column,
+                                 pageCountColumns=page_counts.whole_number_columns(calibre_db),
                                  restrictColumns=restrict_columns, sortableColumns=sortable_columns,
                                  ccModes=cc_modes,
                                  restriction_is_bool=(restricted_column_datatype(
@@ -1445,6 +1446,11 @@ def update_view_configuration():
         log.debug("Invalid Read column")
         return view_configuration(draft_config=_view_configuration_draft(request.form))
 
+    page_count_column = to_save.get("config_page_count_column", "0")
+    if not page_count_column.isdecimal() or not page_counts.is_choice(calibre_db, int(page_count_column)):
+        flash(_("Invalid page count column"), category="error")
+        return view_configuration(draft_config=_view_configuration_draft(request.form))
+
     if not check_valid_restricted_column(to_save.get("config_restricted_column", "0")):
         flash(_("Invalid Restricted Column"), category="error")
         log.debug("Invalid Restricted Column")
@@ -1482,6 +1488,7 @@ def update_view_configuration():
         _config_checkbox(to_save, "config_ignore_file_sort")
 
     _config_int(to_save, "config_read_column")
+    _config_int(to_save, "config_page_count_column")
     _config_int(to_save, "config_restricted_column")
 
     _config_int(to_save, "config_theme")
@@ -3472,6 +3479,7 @@ def _db_configuration_update_helper():
             config.config_denied_column_value = ""
             config.config_allowed_column_value = ""
             config.config_read_column = 0
+            config.config_page_count_column = 0
         _config_string(to_save, "config_calibre_dir")
         calibre_db.update_config(config)
         if not os.access(os.path.join(config.config_calibre_dir, "metadata.db"), os.W_OK):

@@ -339,9 +339,17 @@ def change_password():
     if not (current_user.role_passwd() or current_user.role_admin()):
         return _err("forbidden", "You are not allowed to change your password", 403)
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _err("invalid_request", "Expected a JSON object", 400)
     current_password = data.get("current_password") or ""
-    new_password = data.get("new_password") or ""
+    new_password = data.get("new_password")
+    # Even with the optional complexity policy off, a first password must
+    # be a real credential. Never hash a missing field as an empty password.
+    if not isinstance(new_password, str) or not new_password.strip():
+        return _err("invalid_request", "A new password is required", 400)
+    if not isinstance(current_password, str):
+        return _err("invalid_request", "Invalid current password", 400)
 
     # Verify the current password — never let a session change the password blind.
     # An account with no password at all (reverse-proxy auto-create, #2572) has

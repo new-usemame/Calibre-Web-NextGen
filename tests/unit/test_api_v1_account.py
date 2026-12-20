@@ -600,6 +600,11 @@ def test_an_account_without_a_password_can_set_its_first_one(monkeypatch, tmp_pa
 
         proxy = world.browser("proxy")
         assert proxy.get("/api/v1/account").get_json()["has_password"] is False
+        # Policy off must not turn a missing value into a working password.
+        for payload in ({}, {"new_password": ""}, {"new_password": None},
+                        {"new_password": ["not a string"]}):
+            assert proxy.post("/api/v1/account/password", json=payload).status_code == 400
+            assert proxy.get("/api/v1/account").get_json()["has_password"] is False
         resp = proxy.post("/api/v1/account/password",
                           json={"current_password": "", "new_password": "Newpass123!"})
         assert resp.status_code == 204, resp.get_data(as_text=True)

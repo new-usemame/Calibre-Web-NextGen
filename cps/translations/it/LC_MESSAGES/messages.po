@@ -10837,8 +10837,12 @@ msgid "Series index"
 msgstr "Numero nella serie"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Vista serie"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -22146,6 +22150,9 @@ msgstr "Sincronizza gli scaffali selezionati con OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra sezione Libri letti e Libri da leggere"
+
+#~ msgid "Series view"
+#~ msgstr "Vista serie"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "Importa le annotazioni del Kobo"

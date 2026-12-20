@@ -10962,8 +10962,12 @@ msgid "Series index"
 msgstr "Poradie v sérii"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Zobrazenie sérií"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -22361,6 +22365,9 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid "Series view"
+#~ msgstr "Zobrazenie sérií"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "Importovať anotácie z Kobo"

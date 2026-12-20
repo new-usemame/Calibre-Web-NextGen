@@ -10452,8 +10452,12 @@ msgid "Series index"
 msgstr "叢書目錄"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "系列檢視"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -21139,6 +21143,9 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "Series view"
+#~ msgstr "系列檢視"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "匯入 Kobo 註釋"

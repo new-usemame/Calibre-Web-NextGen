@@ -11184,8 +11184,12 @@ msgid "Series index"
 msgstr "Índice da série"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Vista da série"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -22946,6 +22950,9 @@ msgstr "Sincronizar com Kobo as estantes selecionadas"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção de lidos/não lidos"
+
+#~ msgid "Series view"
+#~ msgstr "Vista da série"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "Importar anotações do Kobo"

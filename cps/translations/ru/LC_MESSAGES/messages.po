@@ -10963,8 +10963,12 @@ msgid "Series index"
 msgstr "Номер в серии"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Просмотр серий"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -22369,6 +22373,9 @@ msgstr "Показывать выбранные полки в OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Показать раздел прочитанного/непрочитанного"
+
+#~ msgid "Series view"
+#~ msgstr "Просмотр серий"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "Импортировать аннотации Kobo"

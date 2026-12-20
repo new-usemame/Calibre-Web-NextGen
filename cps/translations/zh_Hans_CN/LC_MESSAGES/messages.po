@@ -10614,8 +10614,12 @@ msgid "Series index"
 msgstr "丛书序号"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "丛书视图"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -21524,6 +21528,9 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "Series view"
+#~ msgstr "丛书视图"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "导入 Kobo 批注"

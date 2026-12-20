@@ -10663,8 +10663,12 @@ msgid "Series index"
 msgstr "Indeks w cyklu"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Widok cykli"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -21732,6 +21736,9 @@ msgstr "Udostępniaj wybrane półki przez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Pokaż sekcję przeczytane/nieprzeczytane"
+
+#~ msgid "Series view"
+#~ msgstr "Widok cykli"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "Importuj adnotacje z Kobo"

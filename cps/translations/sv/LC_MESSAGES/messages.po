@@ -10764,8 +10764,12 @@ msgid "Series index"
 msgstr "Serieindex"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Serievy"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -21921,6 +21925,9 @@ msgstr "Exponera valda hyllor via OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Visa avsnittet Läst/oläst"
+
+#~ msgid "Series view"
+#~ msgstr "Serievy"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "Importera Kobo-anteckningar"

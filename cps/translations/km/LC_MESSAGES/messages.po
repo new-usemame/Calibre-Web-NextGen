@@ -10479,7 +10479,11 @@ msgid "Series index"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Series view"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
 msgstr ""
 
 #: cps/spa_strings.py

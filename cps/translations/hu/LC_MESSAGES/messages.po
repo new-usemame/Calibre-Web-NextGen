@@ -11040,8 +11040,12 @@ msgid "Series index"
 msgstr "Sorozatindex"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Sorozatnézet"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -22540,6 +22544,9 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "Series view"
+#~ msgstr "Sorozatnézet"
 
 #~ msgid "Import Kobo annotations"
 #~ msgstr "Kobo-megjegyzések importálása"

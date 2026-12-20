@@ -7487,6 +7487,14 @@ msgstr "Bibliothèque actuelle"
 msgid "Current password"
 msgstr "Mot de passe actuel"
 
+#: cps/spa_strings.py
+msgid ""
+"Your account has no password yet. Set one to sign in from e-reader apps and "
+"OPDS clients."
+msgstr ""
+"Votre compte n’a pas encore de mot de passe. Définissez-en un pour vous "
+"connecter depuis les applications de liseuse et les clients OPDS."
+
 #: cps/spa_strings.py cps/templates/detail.html cps/templates/image.html
 #: cps/templates/index.html cps/templates/search_form.html
 msgid "Currently reading"
@@ -14342,10 +14350,6 @@ msgid ""
 msgstr ""
 "Avec votre propre clé API, votre progression de lecture est envoyée à votre "
 "compte Hardcover et vous pouvez y rechercher des livres."
-
-#: cps/spa_strings.py
-msgid "Your account has no password yet. Set one to sign in from e-reader apps and OPDS clients."
-msgstr "Votre compte n’a pas encore de mot de passe. Définissez-en un pour vous connecter depuis les applications de liseuse et les clients OPDS."
 
 #: cps/spa_strings.py
 msgid "Service tokens"

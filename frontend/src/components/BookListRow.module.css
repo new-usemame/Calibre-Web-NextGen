@@ -1,0 +1,85 @@
+.row {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-columns: auto;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+}
+button.row { grid-template-columns: auto auto minmax(0, 1fr); cursor: pointer; }
+.row:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.selected { border-color: var(--accent); background: var(--accent-soft); }
+button.row:focus-visible, .seriesLink:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+
+.cover { display: block; width: 40px; }
+.info { display: flex; min-width: 0; flex-direction: column; gap: var(--sp-1); }
+.info strong, .open, .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info strong, .open { font-weight: var(--fw-semi); }
+.open { color: var(--text); }
+/* The title's link covers the row; the series link and the menu sit above it. */
+.open::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-md); }
+.open:focus-visible { outline: none; }
+.open:focus-visible::after { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.line { color: var(--text-muted); font-size: var(--fs-sm); }
+
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
+.shelf {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.favorite { display: inline-flex; color: var(--accent); }
+
+.series {
+  max-width: 280px;
+  overflow: hidden;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  text-align: end;
+  text-overflow: ellipsis;
+}
+.seriesLink { position: relative; z-index: 1; padding-block: var(--sp-2); }
+.seriesLink:hover { text-decoration: underline; }
+.actions { position: relative; z-index: 1; display: inline-flex; }
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--r-sm);
+}
+.selected .check { border-color: var(--accent); background: var(--accent); color: var(--on-accent, #fff); }
+
+@media (max-width: 700px) {
+  /* The series goes under the title and author, or it would squeeze them. */
+  .row { grid-auto-flow: row; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--sp-1); }
+  .cover { grid-row: 1 / span 2; grid-column: 1; }
+  .info { grid-row: 1; grid-column: 2; }
+  .info:nth-last-child(2):not(:has(+ .series)), .info:last-child { grid-row: 1 / span 2; }
+  .series { grid-row: 2; grid-column: 2; max-width: 100%; justify-self: start; text-align: start; white-space: nowrap; }
+  .actions { grid-row: 1 / span 2; grid-column: 3; }
+  button.row { grid-template-columns: auto auto minmax(0, 1fr); }
+  button.row .check { grid-row: 1 / span 2; grid-column: 1; }
+  button.row .cover { grid-column: 2; }
+  button.row .info, button.row .series { grid-column: 3; }
+}

@@ -65,8 +65,10 @@ def test_state_owners_read_the_shared_hook():
 
 def test_no_book_card_surface_is_missing_from_the_preference_map():
     # CcBrowse has its own real browser preference oracle. ManagedLibrary's cards
-    # only select books, so they never have actions.
+    # only select books, so they never have actions. BookListRow is part
+    # of Catalog, which hands it the preference.
     known = {name for _, name in _CARD_SURFACES} | {"BookCard.tsx", "CcBrowse.tsx", "ManagedLibrary.tsx"}
+    known.add("BookListRow.tsx")
     renderers = {
         path.name for path in _FE.rglob("*.tsx")
         if not any(path.name.endswith(suffix)

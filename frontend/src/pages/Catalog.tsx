@@ -741,15 +741,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     filterActive ? JSON.stringify(defaultFilter) : '', libraryScope, discoverIdentity].join('|');
   const [pagingKey, setPagingKey] = useState(resetKey);
 
-  // Discover draws a new random sample when a layout change requests a
-  // different page size. Bulk actions must only target the current sample.
-  useLayoutEffect(() => {
-    if (view !== 'discover' || !selected.size) return;
-    const visibleIds = new Set(allBooks.map(book => book.id));
-    const remaining = [...selected].filter(id => visibleIds.has(id));
-    if (remaining.length !== selected.size) setSelected(new Set(remaining));
-  }, [view, allBooks, selected]);
-
   useLayoutEffect(() => {
     if (!changedDiscover) return;
     previousDiscoverIdentity.current = discoverIdentity;
@@ -903,6 +894,19 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     const ids = visibleCustomColumnIds ?? customColumnDefinitions.map((column) => column.id);
     saveCustomFields(ids, next);
   };
+
+  // Discover draws a new random sample when a layout change requests a
+  // different page size. Bulk actions must only target the current sample.
+  useLayoutEffect(() => {
+    if (view !== 'discover' || !selected.size) return;
+    if (error) {
+      setSelected(new Set());
+      return;
+    }
+    const visibleIds = new Set(allBooks.map(book => book.id));
+    const remaining = [...selected].filter(id => visibleIds.has(id));
+    if (remaining.length !== selected.size) setSelected(new Set(remaining));
+  }, [view, allBooks, selected, error]);
 
   // A saved custom sort can be removed by an administrator. Trust the server's
   // effective value so the controlled select never retains an absent option.

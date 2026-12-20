@@ -1050,8 +1050,9 @@ msgid ""
 msgstr "还原完成。备份和还原日志已保存到 %(dir)s。所有关联书籍的数据均已重置。"
 
 #: cps/annotations.py cps/templates/annotations_import.html
-msgid "Import Kobo annotations"
-msgstr "导入 Kobo 批注"
+#: cps/templates/annotations_view.html
+msgid "Import highlights and notes"
+msgstr ""
 
 #: cps/annotations.py
 msgid "No file uploaded."
@@ -4165,7 +4166,7 @@ msgstr "帮助"
 msgid "Highlight color"
 msgstr "高亮颜色"
 
-#: cps/spa_strings.py cps/templates/annotations_view.html
+#: cps/spa_strings.py
 msgid "Import from Kobo"
 msgstr "从 Kobo 导入"
 
@@ -6145,6 +6146,10 @@ msgstr ""
 "CWNG 会复制此连接及服务器格式设置所允许的已下载书籍，不会移动文件、删除客户端"
 "下载任务或更改做种限制。NZBGet 需要能够读取配置、队列和历史记录的凭据。"
 "qBittorrent 需要使用已有分类。Transmission 使用配置的文件夹和标签。"
+
+#: cps/spa_strings.py
+msgid "Calibre"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Can browse and request"
@@ -14927,6 +14932,47 @@ msgid "Updating, please do not reload this page"
 msgstr "正在更新，请不要刷新页面"
 
 #: cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"This library holds highlights made in Calibre's own e-book viewer. Import "
+"them to see them here and on your devices. They go into your account only, "
+"and nothing in the library changes."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Made by"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(name)s in Calibre's content server"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(highlights)s highlights in %(books)s books"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Import summary"
+msgstr "导入摘要"
+
+#: cps/templates/annotations_import.html
+msgid "This library holds no highlights made in Calibre's own e-book viewer."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr ""
+
+#: cps/templates/annotations_import.html
 #, python-format
 msgid ""
 "Upload your Kobo device's %(filename)s file to import every highlight and "
@@ -14945,10 +14991,6 @@ msgstr "该文件在内存中解析，导入完成后删除，绝不会存储到
 #: cps/templates/annotations_import.html cps/templates/kobo_reconcile.html
 msgid "KoboReader.sqlite"
 msgstr "KoboReader.sqlite"
-
-#: cps/templates/annotations_import.html
-msgid "Import summary"
-msgstr "导入摘要"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
@@ -15006,6 +15048,58 @@ msgstr "导入失败。"
 #: cps/templates/annotations_import.html
 msgid "Network error."
 msgstr "网络错误。"
+
+#: cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"of these not found in the book's EPUB, so listed without a place in the text"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Importing..."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "Importing... %(count)s books left"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"The import stopped before it was done. Start it again to continue; nothing "
+"is imported twice."
+msgstr ""
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -17848,29 +17942,29 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "范围：1-60 分钟（默认：5）"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr "自动获取元数据提供程序优先级"
+msgid "Metadata Providers"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
-"配置自动获取新书元数据时搜索元数据提供程序的顺序。拖放以重新排序提供程序。仅"
-"使用已启用的提供程序。"
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
-msgstr "提供程序按从上到下的顺序尝试。拖动以重新排序。"
+msgid "Most Preferred"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr "启用的元数据提供程序"
+msgid "Least Preferred"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
-msgstr "未选中的提供程序将被全局禁用。"
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "Hardcover Auto-Fetch Settings"
@@ -18527,6 +18621,17 @@ msgstr "将所有 CWA 设置恢复为默认值吗？您当前的所有 CWA 设�
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr "重置所有 CWA 设置"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr ""
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -21316,6 +21421,29 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "Import Kobo annotations"
+#~ msgstr "导入 Kobo 批注"
+
+#~ msgid "Auto Metadata Fetch Provider Hierarchy"
+#~ msgstr "自动获取元数据提供程序优先级"
+
+#~ msgid ""
+#~ "Configure the order in which metadata providers are searched when "
+#~ "automatically fetching metadata for new books. Drag and drop to reorder "
+#~ "providers. Only enabled providers will be used."
+#~ msgstr ""
+#~ "配置自动获取新书元数据时搜索元数据提供程序的顺序。拖放以重新排序提供程序。"
+#~ "仅使用已启用的提供程序。"
+
+#~ msgid "Providers are tried in order from top to bottom. Drag to reorder."
+#~ msgstr "提供程序按从上到下的顺序尝试。拖动以重新排序。"
+
+#~ msgid "Enabled Metadata Providers"
+#~ msgstr "启用的元数据提供程序"
+
+#~ msgid "Unchecked providers are disabled globally."
+#~ msgstr "未选中的提供程序将被全局禁用。"
 
 #~ msgid "Show the labelled Calibre score alongside your own rating."
 #~ msgstr "在个人评分旁显示 Calibre 评分，并标明来源。"

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { Book, BookDetail } from '../src/lib/api';
-import { collectPageErrors, assertNoPageErrors } from './utils';
+import { collectPageErrors, assertNoPageErrors, NOT_IN_DISCOVER } from './utils';
 import { libraryCards } from './utils';
 
 // #1126: the target is on an earlier accumulated page. A highest-page
@@ -24,7 +24,7 @@ const detail = (cover: string): BookDetail => ({
   kosync_progress_created_at: null,
 });
 const grid = (page: Page) => libraryCards(page);
-const target = (page: Page) => page.getByTestId('catalog-grid').locator(`a[href$="/book/${ID}"]`);
+const target = (page: Page) => page.getByTestId('catalog-grid').locator(`a[href$="/book/${ID}"]${NOT_IN_DISCOVER}`);
 
 for (const scenario of ['completed read', 'Back while read pending', 'failed read after page-one return'] as const) {
   test(`${scenario}: the committed cover reaches the restored catalogue`, async ({ page }) => {

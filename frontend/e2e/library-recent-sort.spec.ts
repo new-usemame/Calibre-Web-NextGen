@@ -1,5 +1,6 @@
 import { test, expect, type SecondaryUserSession } from './fixtures';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { NOT_IN_DISCOVER } from './utils';
 
 /*
  * "Recent" — the Library opens on what this reader has been reading, then the
@@ -274,7 +275,7 @@ test.describe('Recent library sort', () => {
     // actually sees. The catalog renders its cards through a measured row
     // window, so a card that carried the right link over another book's title
     // would satisfy the first assertion and fail this one.
-    await expect(page.getByTestId('catalog-grid').locator('a[href*="/book/"]').first())
+    await expect(page.getByTestId('catalog-grid').locator(`a[href*="/book/"]${NOT_IN_DISCOVER}`).first())
       .toContainText(readBookTitle);
     // The instrument check, in the browser: this book leads because it was
     // read, and it is the very last book the other order would show.

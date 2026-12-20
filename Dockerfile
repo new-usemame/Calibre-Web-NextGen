@@ -11,7 +11,7 @@
 # See notes/PYTHON-BUILD-MIRROR.md.
 ARG PYTHON_VERSION=3.13.14
 ARG PYTHON_BUILD_STANDALONE_RELEASE=20260623
-ARG CALIBRE_RELEASE=9.20.0
+ARG CALIBRE_RELEASE=9.21.0
 ARG KEPUBIFY_RELEASE=v4.0.4
 # kepubify is built from source: its last release was built with Go 1.17 and
 # libraries that have known vulnerabilities since (#3090). KEPUBIFY_COMMIT is

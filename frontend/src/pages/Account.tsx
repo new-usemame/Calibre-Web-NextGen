@@ -376,7 +376,14 @@ export function Account() {
               disabled={updateNamedPreferences.isPending}
               onChange={event => updateNamedPreferences.mutate({ show_library_rating: event.currentTarget.checked })} />
             <span className={styles.scopeText}><strong>{t('Show library rating')}</strong>
-              <small>{t('Show the labelled Calibre score alongside your own rating.')}</small></span>
+              <small>{t('Show the score stored in Calibre.')}</small></span>
+          </label>
+          <label className={styles.scopeOption}>
+            <input type="checkbox" checked={me?.preferences?.show_personal_rating_and_review !== false}
+              disabled={updateNamedPreferences.isPending}
+              onChange={event => updateNamedPreferences.mutate({ show_personal_rating_and_review: event.currentTarget.checked })} />
+            <span className={styles.scopeText}><strong>{t('Show my rating and review on book pages')}</strong>
+              <small>{t('Hiding these sections keeps your saved ratings, reviews and sharing settings intact.')}</small></span>
           </label>
           <label className={styles.scopeOption}>
             <input type="checkbox" checked={me?.preferences?.share_book_ratings === true}

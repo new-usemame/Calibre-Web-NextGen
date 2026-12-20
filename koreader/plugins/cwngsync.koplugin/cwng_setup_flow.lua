@@ -11,6 +11,7 @@ local InputDialog = require("ui/widget/inputdialog")
 local Json = require("json")
 local NetworkMgr = require("ui/network/manager")
 local PairingScreen = require("cwng_pairing_screen")
+local Reach = require("server_reach")
 local Setup = require("cwng_setup")
 local ServerCapabilities = require("server_capabilities")
 local UIManager = require("ui/uimanager")
@@ -30,6 +31,7 @@ local function hostOf(server)
 end
 
 local function newClient(plugin, server)
+    Reach.tryNow()
     return CWNGSyncClient:new{
         service_url = server .. "/kosync",
         service_spec = plugin.path .. "/api.json",

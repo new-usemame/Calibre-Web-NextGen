@@ -95,6 +95,7 @@ def get_device_entitlement_fingerprints(device_id, book_ids, *, _session=None):
 
 def stage_device_entitlement_fingerprints(
     device_id, fingerprints, change_bases=None, payload_schema_version=1,
+    *, new_after_cursor_book_ids=None, pending_page_created_at=None,
 ):
     """Upsert acknowledged entitlement hashes in the caller's transaction.
 
@@ -105,6 +106,7 @@ def stage_device_entitlement_fingerprints(
     if not device_id or not fingerprints:
         return
     change_bases = change_bases or {}
+    new_after_cursor_book_ids = set(new_after_cursor_book_ids or ())
     now = datetime.now(timezone.utc)
     items = list(fingerprints.items())
     for offset in range(0, len(items), _LEDGER_UPSERT_BATCH_SIZE):
@@ -115,6 +117,12 @@ def stage_device_entitlement_fingerprints(
                 "fingerprint": fingerprint,
                 "payload_schema_version": int(payload_schema_version),
                 "change_basis": change_bases.get(book_id),
+                # Use the acknowledged page's offer time: the file may have
+                # arrived before the device echoed the token. Later deliveries
+                # cannot stamp an existing row (#3035).
+                "new_after_cursor_at": (
+                    pending_page_created_at if book_id in new_after_cursor_book_ids else None
+                ),
                 "updated_at": now,
             }
             for book_id, fingerprint in items[

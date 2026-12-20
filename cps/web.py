@@ -3841,7 +3841,7 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
             current_user, to_save, "show_original_filename",
             "show_original_filename_present",
         )
-        for rating_preference in ('show_library_rating', 'share_book_ratings'):
+        for rating_preference in ('show_library_rating', 'show_personal_rating_and_review', 'share_book_ratings'):
             set_checkbox_preference_from_form(current_user, to_save, rating_preference,
                                               rating_preference + '_present')
         current_user.hardcover_token = to_save.get("hardcover_token","" ).replace("Bearer ","" ) or None
@@ -4073,7 +4073,8 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
 
     val = 0
     for key, __ in to_save.items():
-        if key.startswith('show') and not key.startswith('show_magic_shelf_') and not key.startswith('show_custom_shelf_'):
+        # Only show_<number> controls sidebar flags. Named preferences share the prefix.
+        if key.startswith('show_') and key[5:].isdecimal():
             try:
                 val += int(key[5:])
             except (ValueError, IndexError) as e:

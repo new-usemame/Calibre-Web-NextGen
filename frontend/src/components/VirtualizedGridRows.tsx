@@ -14,6 +14,9 @@ interface VirtualizedGridRowsProps<T> {
   layoutKey: string;
   estimatedRowHeight?: number;
   overscanViewports?: number;
+  /** Full-width content that closes one row and is measured with it. That row
+   *  stays mounted off screen, so the content keeps its own state. */
+  insert?: { row: number; node: ReactNode };
 }
 
 /** Window complete rows in a document-scrolling CSS grid.
@@ -41,6 +44,7 @@ export function VirtualizedGridRows<T>({
   layoutKey,
   estimatedRowHeight = 360,
   overscanViewports = 2,
+  insert,
 }: VirtualizedGridRowsProps<T>) {
   const safeColumnCount = Math.max(1, columnCount);
   const rowCount = Math.ceil(items.length / safeColumnCount);
@@ -78,11 +82,13 @@ export function VirtualizedGridRows<T>({
     };
   }, []);
 
+  const insertRow = insert && rowCount > 0 ? Math.min(insert.row, rowCount - 1) : -1;
   const averageMeasuredHeight = useMemo(() => {
-    const heights = [...measuredHeights.current.values()];
+    // The row with the insert is no guide to the height of the others.
+    const heights = [...measuredHeights.current].filter(([row]) => row !== insertRow).map(([, height]) => height);
     if (heights.length === 0) return estimatedRowHeight;
     return heights.reduce((sum, height) => sum + height, 0) / heights.length;
-  }, [estimatedRowHeight, measurementVersion]);
+  }, [estimatedRowHeight, measurementVersion, insertRow]);
 
   const offsets = useMemo(
     () => buildGridRowOffsets(rowCount, measuredHeights.current, averageMeasuredHeight),
@@ -123,11 +129,10 @@ export function VirtualizedGridRows<T>({
     return () => observer.disconnect();
   }, [gridNode, gridWindow.startRow, gridWindow.endRow, safeColumnCount, layoutKey]);
 
-  const rows: ReactNode[] = [];
-  for (let row = gridWindow.startRow; row < gridWindow.endRow; row += 1) {
+  const renderRow = (row: number) => {
     const first = row * safeColumnCount;
     const last = Math.min(items.length, first + safeColumnCount);
-    rows.push(
+    return (
       <div
         key={`row-${row}`}
         className={rowClassName}
@@ -139,8 +144,27 @@ export function VirtualizedGridRows<T>({
         {items.slice(first, last).map((item, offset) => (
           <Fragment key={itemKey(item)}>{renderItem(item, first + offset)}</Fragment>
         ))}
-      </div>,
+        {insert && row === insertRow && (
+          <div key="insert" style={{ gridColumn: '1 / -1' }}>{insert.node}</div>
+        )}
+      </div>
     );
+  };
+  const spacer = (key: string, height: number) => (
+    <div key={key} className={spacerClassName} aria-hidden="true" style={{ height: `${height}px` }} />
+  );
+
+  // One keyed list, so the insert's row is the same element in and out of the window.
+  const { startRow, endRow } = gridWindow;
+  const rows: ReactNode[] = [];
+  for (let row = startRow; row < endRow; row += 1) rows.push(renderRow(row));
+  let { topSpacer, bottomSpacer } = gridWindow;
+  if (insertRow >= 0 && insertRow < startRow) {
+    rows.unshift(renderRow(insertRow), spacer('after-insert', topSpacer - offsets[insertRow + 1]));
+    topSpacer = offsets[insertRow];
+  } else if (insertRow >= endRow) {
+    rows.push(spacer('before-insert', offsets[insertRow] - offsets[endRow]), renderRow(insertRow));
+    bottomSpacer = (offsets[rowCount] ?? 0) - offsets[insertRow + 1];
   }
 
   return (
@@ -149,14 +173,14 @@ export function VirtualizedGridRows<T>({
         className={spacerClassName}
         data-testid="catalog-grid-spacer-before"
         aria-hidden="true"
-        style={{ height: `${gridWindow.topSpacer}px` }}
+        style={{ height: `${topSpacer}px` }}
       />
       {rows}
       <div
         className={spacerClassName}
         data-testid="catalog-grid-spacer-after"
         aria-hidden="true"
-        style={{ height: `${gridWindow.bottomSpacer}px` }}
+        style={{ height: `${bottomSpacer}px` }}
       />
     </>
   );

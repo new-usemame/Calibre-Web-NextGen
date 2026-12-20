@@ -115,6 +115,17 @@
         </select>
         <p class="settings-explanation">{{_('Sync read/unread status with a Calibre boolean custom column.')}}</p>
       </div>
+
+      <div class="form-group">
+        <label for="config_page_count_column">{{_('Save fetched page counts in')}}</label>
+        <select name="config_page_count_column" id="config_page_count_column" class="form-control">
+          <option value="0">{{ _('None') }}</option>
+          {% for column in pageCountColumns %}
+          <option value="{{ column.id }}" {% if column.id == conf.config_page_count_column %}selected{% endif %}>{{ column.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="settings-explanation">{{_('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}}</p>
+      </div>
       
       <div class="form-group">
         <label for="config_restricted_column">{{_('View Restrictions based on Calibre column')}}</label>

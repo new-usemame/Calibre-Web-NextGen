@@ -393,6 +393,7 @@ def register_user_from_generic_oauth(token=None):
     )
 
     user = None
+    is_linked = is_linking
     if is_linking:
         if provider_email:
             existing_email_user = (
@@ -408,10 +409,19 @@ def register_user_from_generic_oauth(token=None):
                 return redirect(url_for('web.profile'))
         user = current_user
     else:
-        user = (
-            ub.session.query(ub.User)
-            .filter(ub.User.name == provider_username)
+        # The account this identity signed in to before. Names and email
+        # addresses can change or be reused; the stored link does not.
+        linked = ub.session.query(ub.OAuth).filter_by(
+            provider=str(generic['id']),
+            provider_user_id=provider_user_id,
         ).first()
+        user = linked.user if linked else None
+        is_linked = user is not None
+        if not user:
+            user = (
+                ub.session.query(ub.User)
+                .filter(ub.User.name == provider_username)
+            ).first()
         if not user and provider_email:
             user = (
                 ub.session.query(ub.User)
@@ -440,6 +450,21 @@ def register_user_from_generic_oauth(token=None):
 
     admin_group = generic.get('oauth_admin_group', 'admin')
     should_be_admin = bool(admin_group and _oauth_claim_contains_any(user_groups, [admin_group]))
+
+    if (user and not is_linked and should_be_admin and not user.role_admin()
+            and config.config_enable_oauth_group_admin_management):
+        # Only the name or email matches. Linking would make this account an
+        # administrator, so its owner has to link it from their profile first.
+        log.warning(
+            "OAuth login rejected for '%s': account '%s' has the same name or email but is "
+            "not linked, and group '%s' would make it an administrator. Sign in to that "
+            "account and link it from the profile page, or make it an administrator first.",
+            provider_username, user.name, admin_group,
+        )
+        flash(_("Login failed: No user account is linked to your %(provider)s account. "
+               "Please contact your administrator to create an account or link your existing account.",
+               provider=generic.get('provider_name', 'generic')), category="error")
+        return _oauth_failure_redirect("generic")
 
     if not user:
         user = ub.User()

@@ -15,7 +15,7 @@ import requests
 
 from cps import config
 from cps.isoLanguages import get_lang3, get_language_name
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused, parse_page_count
 
 class Google(Metadata):
     __name__ = "Google"
@@ -121,6 +121,7 @@ class Google(Metadata):
             match.publishedDate = volume_info.get("publishedDate", "")
         except ValueError:
             match.publishedDate = ""
+        match.page_count = parse_page_count(volume_info.get("pageCount"))
         match.rating = volume_info.get("averageRating", 0)
         match.series, match.series_index = "", 1
         match.tags = volume_info.get("categories", [])

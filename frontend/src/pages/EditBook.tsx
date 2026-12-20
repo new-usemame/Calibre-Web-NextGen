@@ -89,7 +89,7 @@ function RatingSelector({ value, onChange }: { value: string; onChange: (value: 
 /** Which fields a fetched result can contribute, in display order. `has` decides
  *  whether the result actually offers the field (so we only show applicable rows),
  *  and `preview` renders the incoming value in the per-field apply checklist. */
-type ApplyKey = 'title' | 'authors' | 'series' | 'tags' | 'publisher' | 'pubdate' | 'rating' | 'description' | 'identifiers' | 'cover';
+type ApplyKey = 'title' | 'authors' | 'series' | 'tags' | 'publisher' | 'pubdate' | 'pages' | 'rating' | 'description' | 'identifiers' | 'cover';
 
 const PUBLICATION_TIME = /^[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/;
 
@@ -116,6 +116,7 @@ const APPLY_FIELDS: { key: ApplyKey; label: string; has: (r: MetaResult) => bool
   { key: 'tags', label: 'Tags', has: (r) => !!r.tags?.length, preview: (r) => (r.tags || []).join(', ') },
   { key: 'publisher', label: 'Publisher', has: (r) => !!r.publisher, preview: (r) => r.publisher || '' },
   { key: 'pubdate', label: 'Published', has: (r) => !!normalizePublicationDate(r.publishedDate), preview: (r) => normalizePublicationDate(r.publishedDate)?.preview || '' },
+  { key: 'pages', label: 'Page count', has: (r) => !!r.page_count, preview: (r) => String(r.page_count) },
   { key: 'rating', label: 'Rating', has: (r) => !!r.rating, preview: (r) => `${Math.round(r.rating || 0)} ★` },
   { key: 'description', label: 'Description', has: (r) => !!r.description, preview: (r) => stripTags(r.description || '').slice(0, 140) },
   { key: 'identifiers', label: 'Identifiers', has: (r) => !!r.identifiers && Object.keys(r.identifiers).length > 0, preview: (r) => Object.entries(r.identifiers || {}).map(([k, v]) => `${k}:${v}`).join(', ') },
@@ -237,6 +238,8 @@ export function EditBook({ id }: { id: string }) {
         const date = normalizePublicationDate(r.publishedDate);
         if (date) next.pubdate = date.value;
       }
+      const pagesKey = meta?.page_count_column;
+      if (sel.has('pages') && r.page_count && pagesKey) next.custom = { ...f.custom, [pagesKey]: String(r.page_count) };
       if (sel.has('series') && r.series) {
         next.series = r.series;
         if (r.series_index) next.series_index = String(r.series_index);

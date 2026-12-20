@@ -211,6 +211,10 @@ test('viewer and download roles independently govern every book affordance (F-ed
           actionDialog.getByRole('link', { name: 'Read now', exact: true }),
           `${user.label}: New UI card Read affordance must match API role.viewer`,
         ).toHaveCount(me.role.viewer ? 1 : 0);
+        await expect(
+          actionDialog.getByRole('link', { name: /^Download / }),
+          `${user.label}: New UI card Download affordance must match API role.download`,
+        ).toHaveCount(me.role.download ? book.formats.length : 0);
 
         if (me.role.viewer) {
           expect(contentUrl, `${user.label}: reader must use the viewer-gated EPUB content URL`)

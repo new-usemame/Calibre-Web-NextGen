@@ -440,7 +440,8 @@ test('a metadata-only book shows no file delivery controls', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10_000 });
   // No Files section, no download links, no per-format delete buttons.
   await expect(page.getByTestId('book-files')).toHaveCount(0);
-  await expect(page.locator('a[href*="/download/"]')).toHaveCount(0);
+  // Only this book's links: cards for the author's other books carry their own Download.
+  await expect(page.locator(`a[href*="/download/${bookId}/"]`)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Delete [A-Z0-9]+/i })).toHaveCount(0);
   // The send routes gate on having files, so neither appears in the menu.
   const menu = await openGearMenu(page);

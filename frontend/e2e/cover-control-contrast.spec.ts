@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
+import { libraryCards } from './utils';
 
 /* Hover and press feedback on the cover buttons has to keep the icon visible
    in every theme, and a pressed chooser row has to keep its text readable. */
@@ -150,7 +151,7 @@ test.describe('cover control contrast', () => {
     for (const theme of THEMES) {
       await page.goto('/app');
       await setTheme(page, theme);
-      const details = page.getByTestId('catalog-grid').locator('a[aria-label^="Open details for"]').first();
+      const details = libraryCards(page).first();
       await expect(details).toBeVisible();
       const card = details.locator('..');
       await details.hover();
@@ -187,7 +188,7 @@ test.describe('cover control contrast', () => {
     for (const theme of THEMES) {
       await page.goto('/app');
       await setTheme(page, theme);
-      const details = page.getByTestId('catalog-grid').locator('a[aria-label^="Open details for"]').first();
+      const details = libraryCards(page).first();
       await expect(details).toBeVisible();
       const card = details.locator('..');
       await details.hover();

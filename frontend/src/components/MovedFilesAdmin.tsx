@@ -17,6 +17,7 @@ interface MovedBook {
   names: Record<string, string>;
   lost: string[];
   certain: boolean;
+  evidence: string | null;
 }
 interface ScanPart { books: MovedBook[]; checked: number; next_after: number | null }
 interface RepairResponse { fixed: number; skipped: number }
@@ -81,7 +82,7 @@ export function MovedFilesAdmin() {
       for (let start = 0; start < chosen.length; start += REPAIR_AT_ONCE) {
         const part = await apiPost<RepairResponse>('/api/v1/admin/moved-files/repair', {
           books: chosen.slice(start, start + REPAIR_AT_ONCE)
-            .map(({ id, folder, names }) => ({ id, folder, names })),
+            .map(({ id, folder, names, certain, evidence }) => ({ id, folder, names, certain, evidence })),
         });
         total.fixed += part.fixed;
         total.skipped += part.skipped;

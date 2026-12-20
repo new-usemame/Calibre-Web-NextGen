@@ -27,6 +27,7 @@ from __future__ import annotations
 import errno
 import os
 import re
+import stat
 import time
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Sequence
@@ -63,6 +64,7 @@ class Finding:
     names: Mapping[str, str] = field(default_factory=dict)  # format -> name on disk
     lost: tuple[str, ...] = ()  # formats with no file in that folder
     certain: bool = False
+    opf_uuid: str | None = None
 
 
 def _unavailable(ex: OSError) -> bool:
@@ -71,9 +73,23 @@ def _unavailable(ex: OSError) -> bool:
                             errno.ENAMETOOLONG, errno.EINVAL)
 
 
+def _directory(path: str) -> bool:
+    info = os.lstat(path)
+    # Windows junctions can redirect a directory without being symlinks.
+    return stat.S_ISDIR(info.st_mode) and not (
+        os.name == "nt" and info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def _folders(path: str) -> list[str]:
     with os.scandir(path) as entries:
-        return [entry.name for entry in entries if entry.is_dir()]
+        return [entry.name for entry in entries if entry.is_dir(follow_symlinks=False)
+                and (os.name != "nt" or _directory(entry.path))]
+
+
+def _component(name: str) -> bool:
+    """One name below the library root, including on Windows."""
+    return (name not in ("", ".", "..") and "/" not in name and "\\" not in name
+            and "\x00" not in name and not os.path.splitdrive(name)[0])
 
 
 def check_library(books_root: str) -> None:
@@ -83,7 +99,7 @@ def check_library(books_root: str) -> None:
     that every book looks lost.
     """
     try:
-        if _folders(books_root):
+        if _directory(os.path.normpath(books_root)) and _folders(books_root):
             return
     except OSError as ex:
         raise LibraryUnavailable(str(ex)) from ex
@@ -99,11 +115,23 @@ class _Disk:
 
     def files(self, folder: str) -> set[str] | None:
         """File names in a book folder, or None when there is no such folder."""
-        if not folder or os.path.isabs(folder) or ".." in folder.split("/"):
-            return None
         try:
-            with os.scandir(os.path.join(self.root, folder)) as entries:
-                return {entry.name for entry in entries if entry.is_file()}
+            # scandir follows links in its path, including intermediate folders.
+            path = self.root
+            for part in folder.split("/"):
+                if not _component(part):
+                    return None
+                path = os.path.join(path, part)
+                if not _directory(path):
+                    return None
+            with os.scandir(path) as entries:
+                files = set()
+                for entry in entries:
+                    if entry.is_symlink():
+                        return None
+                    if entry.is_file(follow_symlinks=False):
+                        files.add(entry.name)
+                return files
         except (FileNotFoundError, NotADirectoryError):
             return None
         except OSError as ex:
@@ -117,7 +145,10 @@ class _Disk:
         macOS and Windows drives don't tell upper from lower case, and macOS
         not one form of an accented letter from the other.
         """
-        return os.path.isfile(os.path.join(self.root, folder, file))
+        try:
+            return stat.S_ISREG(os.lstat(os.path.join(self.root, folder, file)).st_mode)
+        except OSError:
+            return False
 
     def folders_for(self, book_id: int) -> list[str]:
         if self._by_id is None:
@@ -140,11 +171,19 @@ class _Disk:
         return self._by_id.get(book_id, [])
 
     def uuid_in(self, folder: str) -> str | None:
+        path = os.path.join(self.root, folder, "metadata.opf")
         try:
-            with open(os.path.join(self.root, folder, "metadata.opf"), "rb") as opf:
-                match = _OPF_UUID.search(opf.read(_OPF_LIMIT))
-        except OSError:
+            info = os.lstat(path)
+        except FileNotFoundError:
             return None
+        if not stat.S_ISREG(info.st_mode):
+            raise OSError("metadata.opf is not a regular file")
+
+        def open_opf(path, flags):
+            return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+
+        with open(path, "rb", opener=open_opf) as opf:
+            match = _OPF_UUID.search(opf.read(_OPF_LIMIT))
         return match.group(1).decode("utf-8", "replace").lower() if match else None
 
 
@@ -172,17 +211,35 @@ def _match_files(book: CatalogBook, folder: str, files: set[str], disk: _Disk):
     return names, tuple(lost), several
 
 
+def _candidate(book: CatalogBook, disk: _Disk, folder: str, names, lost) -> Finding | None:
+    """Check identity only once a repair is possible, even for a rename in place."""
+    try:
+        uuid = disk.uuid_in(folder)
+    except OSError:
+        return Finding(book, UNREADABLE)
+    certain = bool(uuid and book.uuid and uuid == book.uuid.lower())
+    if uuid and book.uuid and not certain:
+        return None
+    return Finding(book, FOUND, folder, names, lost, certain=certain, opf_uuid=uuid)
+
+
 def examine(book: CatalogBook, disk: _Disk) -> Finding | None:
     """What is wrong with one book's place in the catalog, or None."""
     if not book.files:
         return None
+    if any(not _component(name + "." + fmt.lower()) for fmt, name in book.files):
+        return Finding(book, UNREADABLE)
+    unreadable = None
     try:
         here = disk.files(book.path)
         names, lost, several = _match_files(book, book.path, here or set(), disk)
         if names:
-            if any(names.get(file_format, name) != name for file_format, name in book.files):
-                return Finding(book, FOUND, book.path, names, lost, certain=True)
-            return Finding(book, SEVERAL if several else MISSING, book.path, {}, lost) if lost else None
+            if all(names.get(file_format, name) == name for file_format, name in book.files):
+                return Finding(book, SEVERAL if several else MISSING, book.path, {}, lost) if lost else None
+            candidate = _candidate(book, disk, book.path, names, lost)
+            if candidate and candidate.state == FOUND:
+                return candidate
+            unreadable = candidate
 
         candidates = []
         for folder in disk.folders_for(book.book_id):
@@ -191,10 +248,13 @@ def examine(book: CatalogBook, disk: _Disk) -> Finding | None:
             found, gone, __ = _match_files(book, folder, disk.files(folder) or set(), disk)
             if not found:
                 continue
-            uuid = disk.uuid_in(folder)
-            if uuid and book.uuid and uuid != book.uuid.lower():
+            candidate = _candidate(book, disk, folder, found, gone)
+            if candidate is None:
                 continue
-            candidates.append(Finding(book, FOUND, folder, found, gone, certain=bool(uuid and book.uuid)))
+            if candidate.state == UNREADABLE:
+                unreadable = candidate
+            else:
+                candidates.append(candidate)
     except PermissionError:
         return Finding(book, UNREADABLE)
     certain = [finding for finding in candidates if finding.certain]
@@ -203,7 +263,7 @@ def examine(book: CatalogBook, disk: _Disk) -> Finding | None:
         return candidates[0]
     if candidates or several:
         return Finding(book, SEVERAL)
-    return Finding(book, MISSING, lost=tuple(file_format for file_format, __ in book.files))
+    return unreadable or Finding(book, MISSING, lost=tuple(file_format for file_format, __ in book.files))
 
 
 def scan(books: Sequence[CatalogBook], books_root: str, *, seconds: float | None = None):
@@ -283,6 +343,8 @@ def apply(session, findings: Sequence[Finding], *, write_lock, on_fixed) -> list
                     continue
                 data = (session.query(db.Data).filter(db.Data.book == book.id)
                         .populate_existing().order_by(db.Data.id).all())
+                if (book.uuid or "") != finding.book.uuid:
+                    continue
                 if (book.path or "") != finding.book.path or tuple(
                         (row.format, row.name) for row in data) != finding.book.files:
                     continue

@@ -8,7 +8,10 @@ it finds what the admin was shown.
 """
 from __future__ import annotations
 
-from flask import jsonify, request
+import hmac
+import json
+
+from flask import current_app, jsonify, request
 
 from . import api_v1
 from .cover_flags import _err, _google_drive_guard, _require_admin
@@ -24,6 +27,19 @@ SCAN_SECONDS = 8
 SCAN_BOOKS = 5000
 
 
+def _evidence(finding: repair.Finding) -> str:
+    """Bind the confirmation to both the catalog row and the match on disk."""
+    book = finding.book
+    key = current_app.config["SECRET_KEY"]
+    if isinstance(key, str):
+        key = key.encode()
+    preview = json.dumps([
+        "moved-files", book.book_id, book.uuid, book.title, book.path, book.files,
+        finding.folder, dict(finding.names), finding.lost, finding.opf_uuid, finding.certain,
+    ], sort_keys=True)
+    return hmac.new(key, preview.encode(), "sha256").hexdigest()
+
+
 def _payload(finding: repair.Finding) -> dict:
     book = finding.book
     return {
@@ -35,6 +51,7 @@ def _payload(finding: repair.Finding) -> dict:
         "names": dict(finding.names),
         "lost": list(finding.lost),
         "certain": finding.certain,
+        "evidence": _evidence(finding) if finding.state == repair.FOUND else None,
     }
 
 
@@ -83,9 +100,12 @@ def admin_moved_files_repair():
     wanted = {}
     try:
         for item in data["books"]:
-            if type(item["id"]) is not int:
-                raise TypeError("id")
-            wanted[item["id"]] = (str(item["folder"]), dict(item["names"]))
+            if (type(item["id"]) is not int or type(item["certain"]) is not bool
+                    or not isinstance(item["folder"], str) or not isinstance(item["names"], dict)
+                    or not isinstance(item["evidence"], str) or len(item["evidence"]) != 64
+                    or not item["evidence"].isascii()):
+                raise TypeError("invalid preview")
+            wanted[item["id"]] = item
     except (KeyError, TypeError, ValueError):
         return _err("invalid_request", "Send the selected books as the scan listed them", 400)
     if not wanted or len(wanted) > 500:
@@ -96,8 +116,15 @@ def admin_moved_files_repair():
         findings, __ = run_blocking(lambda: repair.scan(books, books_root))
     except repair.LibraryUnavailable as ex:
         return _library_unavailable(ex)
+
+    def confirmed(finding: repair.Finding) -> bool:
+        item = wanted[finding.book.book_id]
+        return (finding.state == repair.FOUND and item["folder"] == finding.folder
+                and item["names"] == finding.names and item["certain"] == finding.certain
+                and hmac.compare_digest(item["evidence"], _evidence(finding)))
+
     findings = [finding for finding in repair.without_shared_folders(calibre_db.session, findings)
-                if wanted[finding.book.book_id] == (finding.folder, dict(finding.names))]
+                if confirmed(finding)]
     try:
         fixed = repair.apply(calibre_db.session, findings,
                              write_lock=metadata_db_write_lock,

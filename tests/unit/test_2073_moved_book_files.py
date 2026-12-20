@@ -46,7 +46,7 @@ def _scan(world):
 
 def _repair(world, *books):
     answer = _post(world, "repair", {"books": [
-        {key: book[key] for key in ("id", "folder", "names")} for book in books]})
+        {key: book[key] for key in ("id", "folder", "names", "certain", "evidence")} for book in books]})
     assert answer.status_code == 200, answer.get_data(as_text=True)
     world.session.expire_all()
     return answer.get_json()
@@ -233,3 +233,37 @@ def test_only_an_admin_may_scan_or_repair(world):
     assert _post(world, "scan", user="reader").status_code == 403
     assert _post(world, "repair", {"books": [found[7]]}, user="reader").status_code == 403
     assert world.session.get(db.Books, 7).path == "Ann Author/Dune (7)"
+
+
+def test_conflicting_opf_blocks_same_folder_repair(world):
+    book = world.add_book(7, "Dune")
+    folder = world.root / book.path
+    (folder / "Dune - Ann Author.epub").rename(folder / "Other.epub")
+    _opf(folder, "a-different-book")
+    assert _scan(world)[7]["state"] != "found"
+
+
+@pytest.mark.parametrize("part", ["author", "folder", "file", "metadata"])
+def test_repair_does_not_follow_external_symlinks(world, tmp_path, part):
+    book = world.add_book(7, "Dune")
+    world.add_book(8, "Untouched")
+    folder = _move(world, book, "Moved", author="New Author")
+    _opf(folder, book.uuid)
+    link = {"author": folder.parent, "folder": folder, "file": next(folder.glob("*.epub")),
+            "metadata": folder / "metadata.opf"}[part]
+    outside = tmp_path / "external"
+    link.rename(outside)
+    link.symlink_to(outside)
+    assert _scan(world)[7]["state"] != "found"
+
+
+def test_confirmation_cannot_lose_identity_evidence(world):
+    book = world.add_book(7, "Dune")
+    folder = _move(world, book, "Moved")
+    _opf(folder, book.uuid)
+    preview = _scan(world)[7]
+    assert preview["certain"]
+    (folder / "metadata.opf").unlink()
+    result = _post(world, "repair", {"books": [preview]})
+    assert result.get_json()["fixed"] == 0
+    assert result.get_json()["skipped"] == 1

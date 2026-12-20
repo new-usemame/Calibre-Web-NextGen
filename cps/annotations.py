@@ -14,6 +14,7 @@ Routes shipped so far:
 
     GET  /annotations/import                 -> upload form           (P3)
     POST /annotations/import                 -> ingest .sqlite        (P3)
+    POST /annotations/import/calibre         -> copy from the library's metadata.db (admin)
     GET  /annotations/<book_id>              -> per-book view         (P4)
     GET  /annotations/<book_id>/export.md    -> Markdown download     (P4)
     GET  /annotations/<book_id>/export.csv   -> CSV download          (P4)
@@ -61,7 +62,7 @@ from .services.annotation_colors import (
     to_display_name,
     to_storage_color,
 )
-from .services import device_capabilities, device_delivery, device_registry
+from .services import calibre_annotations, device_capabilities, device_delivery, device_registry
 from .services.kobo_import import (
     KoboUploadError,
     MAX_KOBO_DATABASE_UPLOAD_BYTES,
@@ -1543,9 +1544,37 @@ def annotations_import_form():
     """Render the upload form."""
     return render_title_template(
         "annotations_import.html",
-        title=_(u"Import Kobo annotations"),
+        title=_("Import highlights and notes"),
         page="annotations_import",
+        # Calibre's readers are not accounts here, and these are other
+        # people's highlights when several used its content server.
+        calibre_readers=(calibre_annotations.readers(calibre_db.session)
+                         if current_user.role_admin() else None),
     )
+
+
+@annotations_bp.route("/annotations/import/calibre", methods=["POST"])
+@user_login_required
+@admin_required
+def annotations_import_calibre():
+    """Copy one Calibre reader's highlights into this admin's account.
+
+    One call does a part; the page calls again with ``after`` until
+    ``next_after`` is null (see ``calibre_annotations.import_highlights``).
+    """
+    try:
+        summary = calibre_annotations.import_highlights(
+            library=calibre_db.session,
+            user_type=request.form.get("user_type", ""), user=request.form.get("user", ""),
+            user_id=current_user.id,
+            book_lookup=lambda book_id: calibre_db.get_filtered_book(
+                book_id, allow_show_archived=True, allow_show_hidden=True, allow_show_global=True),
+            epub_lookup=lambda book: _book_format_path(book, "EPUB"),
+            session=ub.session, commit=ub.session_commit,
+            after=request.form.get("after", 0, type=int))
+    except SQLAlchemyError:
+        return _database_error_response("Calibre import")
+    return jsonify(summary)
 
 
 @annotations_bp.route("/annotations/import", methods=["POST"])

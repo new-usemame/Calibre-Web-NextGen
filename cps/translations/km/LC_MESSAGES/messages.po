@@ -1050,7 +1050,8 @@ msgid ""
 msgstr ""
 
 #: cps/annotations.py cps/templates/annotations_import.html
-msgid "Import Kobo annotations"
+#: cps/templates/annotations_view.html
+msgid "Import highlights and notes"
 msgstr ""
 
 #: cps/annotations.py
@@ -4129,7 +4130,7 @@ msgstr ""
 msgid "Highlight color"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/annotations_view.html
+#: cps/spa_strings.py
 msgid "Import from Kobo"
 msgstr ""
 
@@ -6078,6 +6079,10 @@ msgid ""
 "limits. NZBGet needs credentials that can read configuration, queue and "
 "history. qBittorrent needs an existing category. Transmission uses the "
 "configured folder and label."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Calibre"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14763,6 +14768,47 @@ msgid "Updating, please do not reload this page"
 msgstr "កំពុងធ្វើបច្ចុប្បន្នភាព សូមកុំបើកទំព័រជាថ្មី"
 
 #: cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"This library holds highlights made in Calibre's own e-book viewer. Import "
+"them to see them here and on your devices. They go into your account only, "
+"and nothing in the library changes."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Made by"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(name)s in Calibre's content server"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "%(highlights)s highlights in %(books)s books"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Import summary"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "This library holds no highlights made in Calibre's own e-book viewer."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr ""
+
+#: cps/templates/annotations_import.html
 #, python-format
 msgid ""
 "Upload your Kobo device's %(filename)s file to import every highlight and "
@@ -14778,10 +14824,6 @@ msgstr ""
 
 #: cps/templates/annotations_import.html cps/templates/kobo_reconcile.html
 msgid "KoboReader.sqlite"
-msgstr ""
-
-#: cps/templates/annotations_import.html
-msgid "Import summary"
 msgstr ""
 
 #: cps/templates/annotations_import.html
@@ -14840,6 +14882,58 @@ msgstr ""
 
 #: cps/templates/annotations_import.html
 msgid "Network error."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"of these not found in the book's EPUB, so listed without a place in the text"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid "Importing..."
+msgstr ""
+
+#: cps/templates/annotations_import.html
+#, python-format
+msgid "Importing... %(count)s books left"
+msgstr ""
+
+#: cps/templates/annotations_import.html
+msgid ""
+"The import stopped before it was done. Start it again to continue; nothing "
+"is imported twice."
 msgstr ""
 
 #: cps/templates/annotations_view.html

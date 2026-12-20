@@ -119,6 +119,9 @@ def _serialize_account():
         # Same settings valid_password() enforces, so the SPA can show the rules
         # up front instead of only after a rejected save (#2632).
         "password_policy": _password_policy(),
+        # Accounts auto-created by reverse-proxy header login have no password
+        # yet (#2572); the form then asks only for the new one.
+        "has_password": bool(current_user.password),
         # Picker options for the settings form.
         "locales": locales,
         "languages": lang_options,
@@ -336,12 +339,23 @@ def change_password():
     if not (current_user.role_passwd() or current_user.role_admin()):
         return _err("forbidden", "You are not allowed to change your password", 403)
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _err("invalid_request", "Expected a JSON object", 400)
     current_password = data.get("current_password") or ""
-    new_password = data.get("new_password") or ""
+    new_password = data.get("new_password")
+    # Even with the optional complexity policy off, a first password must
+    # be a real credential. Never hash a missing field as an empty password.
+    if not isinstance(new_password, str) or not new_password.strip():
+        return _err("invalid_request", "A new password is required", 400)
+    if not isinstance(current_password, str):
+        return _err("invalid_request", "Invalid current password", 400)
 
     # Verify the current password — never let a session change the password blind.
-    if not current_user.password or not check_password_hash(current_user.password, current_password):
+    # An account with no password at all (reverse-proxy auto-create, #2572) has
+    # nothing to verify, so its signed-in session may set the first one, as the
+    # classic profile page already allows.
+    if current_user.password and not check_password_hash(current_user.password, current_password):
         return _err("invalid_credentials", "Current password is incorrect", 400)
 
     try:

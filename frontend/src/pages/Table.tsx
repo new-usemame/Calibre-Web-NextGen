@@ -21,7 +21,7 @@ interface Col { key: string; label: string; sortAsc?: string; sortDesc?: string;
 const COLUMNS: Col[] = [
   { key: 'title', label: 'Title', sortAsc: 'abc', sortDesc: 'zyx' },
   { key: 'authors', label: 'Authors', sortAsc: 'authaz', sortDesc: 'authza' },
-  { key: 'series', label: 'Series' },
+  { key: 'series', label: 'Series', sortAsc: 'seriesaz', sortDesc: 'seriesza' },
   // Tags has no server-side sort token, so it renders unsortable (#725).
   { key: 'tags', label: 'Tags' },
   { key: 'formats', label: 'Formats' },
@@ -335,7 +335,7 @@ function TableContents() {
                             row.id === b.id ? { ...row, title } : row))} />}
                         {c.key === 'authors' && formatAuthors(b.authors)}
                         {c.key === 'series' && (b.series ? `${b.series}${b.series_index ? ` #${b.series_index}` : ''}` : '—')}
-                        {c.key === 'tags' && ((b.tags || []).join(', ') || '—')}
+                        {c.key === 'tags' && (b.tags?.length ? <span className={styles.tags} title={b.tags.join(', ')}>{b.tags.join(', ')}</span> : '—')}
                         {c.key === 'formats' && (b.formats || []).join(', ')}
                         {c.key === 'date_added' && <time dateTime={b.date_added ?? undefined}>{formatLibraryDate(b.date_added)}</time>}
                         {c.key === 'last_modified' && <time dateTime={b.last_modified ?? undefined}>{formatLibraryDate(b.last_modified)}</time>}
@@ -365,7 +365,7 @@ function TableContents() {
           )}
         </>
       )}
-      {selecting && selected.size > 0 && <BulkBar ids={[...selected]}
+      {selecting && selected.size > 0 && <BulkBar ids={[...selected]} books={rows}
         personalLibrary={me?.library_mode === 'personal_library'} onClear={() => cancelSelection(true)}
         onRetryable={(failed) => setSelected(new Set(failed))}
         actionsDisabled={selectAllBusy} onBusyChange={setBulkBusy}

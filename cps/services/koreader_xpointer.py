@@ -321,6 +321,48 @@ def spine_solid_texts(epub_path) -> Optional[tuple]:
     return _resolve(epub_path, run)
 
 
+# Elements whose text CrossPoint does not count (VisibleTextUtils.h).
+_UNCOUNTED = frozenset({"head", "style", "script", "title", "rp"})
+
+
+def solid_index_of_visible_offset(epub_path, fragment: int,
+                                  offset: int) -> Optional[tuple]:
+    """``(member, solid index)`` of a CrossPoint text offset, or None.
+
+    ``offset`` is CrossPoint's position counter in DocFragment ``fragment``:
+    every code point of the <body> character data, whitespace-only text
+    included, outside the elements of ``_UNCOUNTED``
+    (ChapterHtmlSlimParser::characterData). The solid index is the number of
+    non-whitespace characters before that point, as ``spine_solid_texts``
+    counts them.
+    """
+    def run(book):
+        item = next((i for i in book.items if i.fragment == fragment), None)
+        chapter = _parsed_chapter(book, item) if item is not None else None
+        if chapter is None:
+            return None
+        seen = solid = 0
+
+        def walk(el, hidden):
+            nonlocal seen, solid
+            for child in _raw_children(el):
+                if isinstance(child, str):
+                    if not hidden and seen + len(child) > offset:
+                        return solid + len(child[:offset - seen].translate(_NO_SPACE))
+                    if not hidden:
+                        seen += len(child)
+                    solid += len(child.translate(_NO_SPACE))
+                elif isinstance(child.tag, str):
+                    found = walk(child, hidden or _local(child) in _UNCOUNTED)
+                    if found is not None:
+                        return found
+            return None
+
+        index = walk(chapter.body, False)
+        return None if index is None else (item.member, index)
+    return _resolve(epub_path, run)
+
+
 def xpointer_at_solid_index(epub_path, member: str, index: int,
                             expected: str, *, after: bool = False) -> Optional[str]:
     """XPointer of the ``index``-th non-whitespace character of ``member``.
@@ -400,18 +442,40 @@ def solid_index_of_xpointer(epub_path, xpointer: str) -> Optional[tuple[str, int
     None.
     """
     def run(book):
-        point = _point_from_xpointer(book, xpointer)
-        if point is None:
+        return _solid_index_of_point(_point_from_xpointer(book, xpointer))
+    return _resolve(epub_path, run)
+
+
+def _solid_index_of_point(point) -> Optional[tuple[str, int]]:
+    if point is None:
+        return None
+    _book, item, pos = point
+    if pos.text is None:
+        return None
+    solid = _solid(pos.chapter)
+    k = solid.position.get((pos.text.parent, pos.text.ordinal))
+    if k is None:
+        return None  # a whitespace-only node
+    index = solid.starts[k] + len(pos.text.value[:pos.offset].translate(_NO_SPACE))
+    return (item.member, index) if index < len(solid.text) else None
+
+
+def solid_index_of_document_cfi(epub_path, member: str, path: str) -> Optional[int]:
+    """Solid index of a CFI path that starts at ``member``'s own document.
+
+    Calibre's viewer names a place this way: the steps begin with the <html>
+    element, where epub.js begins below it, and the chapter is named apart.
+    None when the path doesn't fit this file.
+    """
+    below_html = re.sub(r"^/2(\[[^\]]*\])?(?=/)", "", path)
+
+    def run(book):
+        item = next((i for i in book.items if i.member == member), None)
+        parsed = item and _parse_cfi("epubcfi(%s!%s)" % (_cfi_base(book, item), below_html))
+        if not parsed or parsed.is_range:
             return None
-        _book, item, pos = point
-        if pos.text is None:
-            return None
-        solid = _solid(pos.chapter)
-        k = solid.position.get((pos.text.parent, pos.text.ordinal))
-        if k is None:
-            return None  # a whitespace-only node
-        index = solid.starts[k] + len(pos.text.value[:pos.offset].translate(_NO_SPACE))
-        return (item.member, index) if index < len(solid.text) else None
+        found = _solid_index_of_point(_point_from_cfi(book, parsed.base, parsed.common))
+        return found[1] if found else None
     return _resolve(epub_path, run)
 
 

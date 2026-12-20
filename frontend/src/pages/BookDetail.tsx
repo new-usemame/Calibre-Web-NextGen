@@ -2,15 +2,20 @@ import { BookReview } from '../components/BookReview';
 import { PersonalRating } from '../components/PersonalRating';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, Fragment } from 'react';
 import { Link, useParams, useLocation } from 'wouter';
-import { Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon, Plus, X, BookOpen, BookCheck, BookPlus, BookX, Glasses, Trash2, RefreshCw, TabletSmartphone, Settings, Upload as UploadIcon } from 'lucide-react';
 import {
-  useBook, useToggleRead, useStopReading, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
+  Copy, Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon,
+  Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw,
+  TabletSmartphone, Usb, Check, Settings, Upload as UploadIcon, ChevronDown,
+} from 'lucide-react';
+import {
+  useBook, useToggleRead, useStopReading, useClearReadingPosition, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
   useSendToEreader, useMe, useAccount, useUpdateMetadata, useDeleteBook, useReloadMetadata,
   useBookShelves, useShelves, useKoboTwoWayAnnotations, selectKoboTwoWayBook,
   useAddToMyLibrary, useMyLibraryRemovalImpact, useRemoveFromMyLibrary,
   useActiveDeliveryDevices, useQueueDeviceDelivery, useOtherEreaders,
   useDeleteFormat, useConvertFormat, useAddFormat, useConversionTask,
 } from '../lib/queries';
+import { useDevices, useDeviceSources } from '../lib/device';
 import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
 import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { Pill } from '../components/Pill';
@@ -18,15 +23,16 @@ import { AddToShelf } from '../components/AddToShelf';
 import { Menu, type MenuSectionDef } from '../components/Menu';
 import { StarRating } from '../components/StarRating';
 import { MoreByAuthor } from '../components/MoreByAuthor';
+import { HierarchicalMetadataValue } from '../components/HierarchicalMetadataValue';
 import { AUTHOR_SEPARATOR } from '../lib/authors';
 import { SpinnerCentered, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import type { ReadingStatus, CustomColumn, CustomColumnValue, EntityRef, DeliveryDevice, OtherEreader } from '../lib/api';
 import { ApiError, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
-import { formatCustomColumnDate } from '../lib/customColumnDisplay';
-import { getPrimaryReadTarget, withLookupMode } from '../lib/readerTarget';
-import { hasRecipients, toggleRecipients } from '../lib/sendRecipients';
+import { formatCustomColumnDate, formatPublishedDate } from '../lib/customColumnDisplay';
+import { getPrimaryReadTarget, getReadTargets, withLookupMode } from '../lib/readerTarget';
+import { hasRecipients, splitAddresses, toggleRecipients } from '../lib/sendRecipients';
 import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
 } from '../lib/permissions';
@@ -38,6 +44,7 @@ import { BookUserNotices } from '../components/UserNotices';
 import { backTarget } from '../lib/backLink';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { copyText } from '../lib/clipboard';
 
 /* `fetchpriority` is a plain DOM attribute. react-dom 18.3 has no knowledge of
    it, so the camelCase `fetchPriority` that @types/react declares would trip its
@@ -57,17 +64,9 @@ function formatBytes(bytes: number): string {
   return mb >= 0.1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
 }
 
-function formatDate(date: string, alwaysReturnFullDate = false): string {
-  // Try to parse as ISO date — return just the year if it looks like a date
+function formatDate(date: string): string {
   const d = new Date(date);
   if (!isNaN(d.getTime())) {
-    if (!alwaysReturnFullDate) {
-      // If the time portion is midnight UTC it's likely just a year+date, show full date
-      const year = d.getFullYear();
-      const month = d.getMonth();
-      const day = d.getDate();
-      if (month === 0 && day === 1) return String(year);
-    }
     return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   }
   return date;
@@ -112,6 +111,11 @@ function SendPanel({ formats, pending, banner, defaultEmail, otherEreaders, onSe
   const [convert, setConvert] = useState(false);
   const [emails, setEmails] = useState(defaultEmail);
   const dirty = useRef(false);
+  // Several saved addresses get a tickbox each (#1763), all ticked to start so
+  // the default is still "send to everything saved". With one address the
+  // field alone is enough, as before.
+  const savedAddresses = splitAddresses(defaultEmail);
+  const manySaved = savedAddresses.length > 1;
   // The account query (which serves kindle_mail) may resolve after the panel
   // first mounts; keep seeding the saved address until the user edits the field.
   useEffect(() => {
@@ -142,6 +146,26 @@ function SendPanel({ formats, pending, banner, defaultEmail, otherEreaders, onSe
           )}
         </label>
       </div>
+      {/* Each saved address as a tickbox, editing the recipient field above
+          (#1763); type into the field to also send to an address not saved. */}
+      {manySaved && (
+        <fieldset className={styles.sendOthers} data-testid="send-saved-ereaders">
+          <legend>{t('Saved e-reader addresses:')}</legend>
+          {savedAddresses.map((address) => (
+            <label key={address} className={styles.sendConvert}>
+              <input
+                type="checkbox"
+                checked={hasRecipients(emails, [address])}
+                onChange={(e) => {
+                  dirty.current = true;
+                  setEmails(toggleRecipients(emails, [address], e.target.checked));
+                }}
+              />
+              <span className={styles.sendAddress}>{address}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       {/* Admin-only (the server lists nobody for anyone else): tick another
           user's eReader to add it to the recipients above (#2296, fork #276). */}
       {otherEreaders.length > 0 && (
@@ -169,7 +193,10 @@ function SendPanel({ formats, pending, banner, defaultEmail, otherEreaders, onSe
         </label>
         <button
           className={styles.actionPrimary}
-          disabled={pending || !format}
+          // An empty field means "your saved address" to the server, which with
+          // several saved would send to all of them — not what unticking every
+          // box means, so nothing to send until one is ticked or typed.
+          disabled={pending || !format || (manySaved && !emails.trim())}
           onClick={() => onSend(format, convert, emails.trim())}
         >
           {pending ? t('Sending…') : t('Send')}
@@ -406,6 +433,32 @@ function DescriptionBlock({ html, bookId }: { html: string; bookId: number }) {
   );
 }
 
+function CopyBookUuid({ uuid }: { uuid: string }) {
+  const t = useT();
+  const announce = useAnnouncer();
+  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const copy = async () => {
+    setStatus('idle');
+    try {
+      await copyText(uuid);
+      setStatus('copied');
+      announce(t('Copied to clipboard.'));
+    } catch {
+      setStatus('error');
+    }
+  };
+  return (
+    <dd className={`${styles.metaValue} ${styles.uuid}`}>
+      <code className={styles.uuidValue}>{uuid}</code>
+      <button type="button" className={styles.fileAction} onClick={() => void copy()}>
+        <Copy size={16} aria-hidden="true" focusable={false} />
+        {status === 'copied' ? t('Copied') : t('Copy UUID')}
+      </button>
+      {status === 'error' && <span role="alert">{t('Could not copy. Select the UUID and copy it manually.')}</span>}
+    </dd>
+  );
+}
+
 export function BookDetail() {
   const [cardActionsHidden] = useCardActionsHidden();
   const [readingTagsHidden] = useReadingTagsHidden();
@@ -429,6 +482,7 @@ export function BookDetail() {
   const canEditCover = canEditBookCover(me, inLibrary);
   const toggleRead = useToggleRead(id);
   const stopReading = useStopReading(id);
+  const clearPosition = useClearReadingPosition(id);
   const setReadingStatus = useSetReadingStatus(id);
   const resetReadingStatus = setReadingStatus.reset;
   useEffect(() => { resetReadingStatus(); }, [id, resetReadingStatus]);
@@ -479,6 +533,40 @@ export function BookDetail() {
   };
   const [deviceSendOpen, setDeviceSendOpen] = useState(false);
   const [deviceSendBanner, setDeviceSendBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  // Send the book to a device plugged in over USB. The connections and the lists of what is on each
+  // device live in the app shell, so this page only asks "is it there?" and "send it".
+  const devices = useDevices();
+  // A kind with nothing connected yet still gets a button: it opens the browser's device chooser.
+  const unconnectedSources = useDeviceSources().filter((s) => !devices.some((d) => d.kind === s.kind));
+  const [usbSending, setUsbSending] = useState<{ key: string; label: string } | null>(null);
+  const [usbBanner, setUsbBanner] = useState<{ ok: boolean; text: string } | null>(null);
+  const usbPhaseLabels: Record<string, string> = {
+    connecting: t('Connecting…'), preparing: t('Preparing…'), downloading: t('Downloading…'), sending: t('Sending…'),
+  };
+  /** `key` names the button that is working; `go` connects the device when needed and sends to it. */
+  const sendOverUsb = async (
+    key: string,
+    go: (phase: (key: string) => void) => Promise<{ name: string; format: string } | null>,
+    describe: (err: unknown) => string | null,
+  ) => {
+    if (!book) return;
+    setUsbBanner(null);
+    const phase = (step: string) => setUsbSending({ key, label: usbPhaseLabels[step] ?? step });
+    try {
+      const result = await go(phase);
+      if (!result) return; // closed the device chooser
+      setUsbBanner({
+        ok: true,
+        text: t('Sent to {name} as {format}. Eject it here, then unplug it to see the book.', result),
+      });
+    } catch (err) {
+      const message = describe(err);
+      if (message === null) return; // closing the device chooser is a choice, not a failure
+      setUsbBanner({ ok: false, text: err instanceof ApiError ? err.message : message || t('Could not send to the device.') });
+    } finally {
+      setUsbSending(null);
+    }
+  };
   /* Panels opened from the gear menu need a scroll nudge: the menu item's click
      doesn't pull the page to the row the way the old in-row button's click did,
      so a panel could open under the sticky TopBar or below the fold. 'nearest'
@@ -508,11 +596,24 @@ export function BookDetail() {
     );
   }
 
-  const primaryReadTarget = getPrimaryReadTarget(
-    book.id,
-    book.formats.map((f) => f.format),
-    canReadBooks(me),
-  );
+  // Every format the browser can open. With more than one, "Read now" becomes
+  // a split button: the main part keeps opening the default target and the
+  // chevron lists the others. With one, the plain button below stays as is.
+  const readable = canReadBooks(me);
+  const formats = book.formats.map((file) => file.format);
+  const primaryReadTarget = getPrimaryReadTarget(book.id, formats, readable);
+  const readTargets = getReadTargets(book.id, formats, readable);
+  const hasOtherReadTarget = readTargets.some((target) => target.href !== primaryReadTarget);
+
+  const readFormatSections: MenuSectionDef[] = [{
+    id: 'read-formats',
+    items: readTargets.map((target) => ({
+      id: `read-${target.format}`,
+      label: target.format.toUpperCase(),
+      to: target.href,
+      testId: `read-format-${target.format}`,
+    })),
+  }];
 
   // The membership endpoint returns ids only, and both it and the shelf list
   // apply the same server-side visibility filter (own shelves + public ones),
@@ -587,6 +688,19 @@ export function BookDetail() {
       }), testId: 'menu-stop-reading',
     });
   }
+  if (canAccessBook && !me?.role?.anonymous) {
+    menuItems.push({
+      id: 'clear-position', label: t('Clear reading position'),
+      icon: <RotateCcw size={15} />, disabled: clearPosition.isPending,
+      onSelect: () => {
+        if (!window.confirm(t('Clear your saved reading position for "{title}" in the web reader, on your Kobo and in KOReader? Your read status is not changed. A device that still holds its own position can send it back the next time it syncs.', { title: book.title }))) return;
+        clearPosition.mutate(undefined, {
+          onSuccess: () => announce(t('Reading position cleared.')),
+          onError: () => announce(t('Could not clear the reading position.'), { assertive: true }),
+        });
+      }, testId: 'menu-clear-position',
+    });
+  }
   if (inLibrary) {
     menuItems.push({
       id: 'read-toggle',
@@ -631,6 +745,32 @@ export function BookDetail() {
       label: t('Send to device'),
       icon: <TabletSmartphone size={15} />,
       onSelect: () => { setDeviceSendOpen((v) => !v); setDeviceSendBanner(null); },
+    });
+  }
+  for (const device of devices) {
+    const matches = device.entries.filter((entry) => entry.book?.id === book.id);
+    if (matches.length !== 1) continue;
+    const [entry] = matches;
+    const name = device.name || device.label;
+    menuItems.push({
+      id: `remove-from-${device.id}`,
+      label: t('Remove from {name}', { name }),
+      icon: <Usb size={15} />,
+      danger: true,
+      disabled: usbSending !== null || device.busy !== null,
+      onSelect: () => {
+        const file = entry.folder ? `${entry.folder}/${entry.name}` : entry.name;
+        if (!window.confirm(t('Permanently delete "{file}" from {name}?', { file, name }))) return;
+        setUsbBanner(null);
+        device.remove(entry).then(
+          () => announce(t('Removed from {name}.', { name })),
+          (err) => {
+            const message = device.describeError(err);
+            if (message !== null) setUsbBanner({ ok: false, text: message || t('Could not remove this book from the device.') });
+          },
+        );
+      },
+      testId: `menu-remove-from-${device.kind}`,
     });
   }
   if (me?.role?.edit) {
@@ -729,28 +869,100 @@ export function BookDetail() {
       <div className={styles.actions} data-testid="book-actions">
         <div className={styles.actionsGroup}>
           {canAccessBook && primaryReadTarget ? (
-            <Link href={primaryReadTarget} className={styles.actionPrimary}>
-              {t('Read now')}
-            </Link>
+            hasOtherReadTarget ? (
+              <div className={styles.readSplit} data-testid="read-split">
+                <Link href={primaryReadTarget} className={`${styles.actionPrimary} ${styles.readSplitMain}`}>
+                  {t('Read now')}
+                </Link>
+                <Menu
+                  label={t('Choose a format to read')}
+                  title={t('Choose a format to read')}
+                  icon={<ChevronDown size={16} aria-hidden="true" focusable={false} />}
+                  sections={readFormatSections}
+                  inline
+                  triggerClassName={styles.readSplitToggle}
+                  triggerTestId="read-format-menu"
+                  menuTestId="read-format-menu-list"
+                />
+              </div>
+            ) : (
+              <Link href={primaryReadTarget} className={styles.actionPrimary}>
+                {t('Read now')}
+              </Link>
+            )
           ) : null}
 
           {/* Lookup reading sits beside Read now, not in the gear menu: people
               who use it open books this way often (#2223). */}
-          {canAccessBook && primaryReadTarget ? (
+          {canAccessBook && primaryReadTarget && (
             <Link href={withLookupMode(primaryReadTarget, true)} className={styles.actionIcon}
               aria-label={t('Open without saving progress')}
               title={t('Open without saving progress')}
               data-testid="open-lookup-action">
               <Glasses size={17} aria-hidden="true" focusable={false} />
             </Link>
-          ) : null}
+          )}
 
-          {canSend && <button type="button" className={styles.actionSecondary}
-            ref={sendTriggerRef} onClick={toggleSendPanel}
+          {canSend && <button type="button" className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+            title={t('Send to e-reader')} ref={sendTriggerRef} onClick={toggleSendPanel}
             aria-expanded={sendOpen} aria-controls="book-send-ereader">
             <Send size={15} aria-hidden="true" focusable={false} />
-            {t('Send to e-reader')}
+            <span>{t('Send to e-reader')}</span>
           </button>}
+
+          {inLibrary && !!me?.role?.download && !me.role.anonymous && book.formats.length > 0 && (
+            <>
+              {devices.map((device) => {
+                const entry = device.onDevice(book.id);
+                const name = device.name || device.label;
+                return (
+                  <button key={device.id} type="button" className={styles.actionSecondary}
+                    data-testid={`send-to-device-${device.id}`}
+                    disabled={usbSending !== null || device.status === 'connecting' || !!entry}
+                    onClick={() => {
+                      void sendOverUsb(device.id, async (phase) => {
+                        const r = await device.send(book.id, phase);
+                        return { name: device.name || device.label, format: r.format };
+                      }, device.describeError);
+                    }}
+                    title={entry
+                      ? t('This book is already on {name}.', { name })
+                      : t('Copy this book to a device connected by USB')}>
+                    {entry ? (
+                      <><Check size={15} aria-hidden="true" focusable={false} />{t('Already on device')}</>
+                    ) : (
+                      <><Usb size={15} aria-hidden="true" focusable={false} />
+                        {usbSending?.key === device.id ? usbSending.label
+                          : devices.length > 1 ? t('Send to {name}', { name }) : t('Send to device')}</>
+                    )}
+                  </button>
+                );
+              })}
+              {unconnectedSources.map((source) => {
+                const key = `source:${source.kind}`;
+                return (
+                  <button key={key} type="button" className={styles.actionSecondary}
+                    data-testid={`send-to-device-${source.kind}`}
+                    disabled={usbSending !== null}
+                    onClick={() => {
+                      void sendOverUsb(key, async (phase) => {
+                        phase('connecting');
+                        const device = await source.connect();
+                        if (!device) return null;
+                        const r = await device.send(book.id, phase);
+                        return { name: device.name || device.label, format: r.format };
+                      }, source.describeError);
+                    }}
+                    title={t('Copy this book to a device connected by USB')}>
+                    <Usb size={15} aria-hidden="true" focusable={false} />
+                    {usbSending?.key === key ? usbSending.label
+                      : devices.length + unconnectedSources.length > 1
+                        ? t('Send to {name}', { name: source.label }) : t('Send to device')}
+                  </button>
+                );
+              })}
+            </>
+          )}
 
           {/* One visible edit action: Edit metadata for anyone allowed to edit
               the book, since that is the edit people reach for most (#2338).
@@ -758,16 +970,16 @@ export function BookDetail() {
               here. Both stay in the gear menu, and the metadata editor links
               to the cover editor too. */}
           {me?.role?.edit ? (
-            <Link href={`/book/${book.id}/edit`} className={styles.actionSecondary}
-              data-testid="edit-metadata-action">
+            <Link href={`/book/${book.id}/edit`} className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+              title={t('Edit metadata')} data-testid="edit-metadata-action">
               <Pencil size={15} aria-hidden="true" focusable={false} />
-              {t('Edit metadata')}
+              <span>{t('Edit metadata')}</span>
             </Link>
           ) : canEditCover && (
-            <Link href={`/book/${book.id}/cover`} className={styles.actionSecondary}
-              data-testid="edit-cover-action">
+            <Link href={`/book/${book.id}/cover`} className={`${styles.actionSecondary} ${styles.phoneIcon}`}
+              title={t('Edit cover')} data-testid="edit-cover-action">
               <ImageIcon size={15} aria-hidden="true" focusable={false} />
-              {t('Edit cover')}
+              <span>{t('Edit cover')}</span>
             </Link>
           )}
 
@@ -822,6 +1034,11 @@ export function BookDetail() {
       {/* Send-to-e-reader / send-to-device panels (opened from the action row),
           directly under the row that opens them. */}
       <div ref={sendPanelWrapRef} className={styles.sendPanelWrap}>
+        {usbBanner && (
+          <p className={usbBanner.ok ? styles.sendOk : styles.sendErr} role="status" data-testid="send-to-device-status">
+            {usbBanner.text}
+          </p>
+        )}
         {sendOpen && (
         <SendPanel
           key={`${id}:${me?.id}:${formatsKey}`}
@@ -939,7 +1156,6 @@ export function BookDetail() {
             {/* Rating — star parity with the classic detail page. Calibre stores
                 0–10 (half-star granularity); null means unrated (no stars shown,
                 not zero stars). */}
-            {me && !me.role?.anonymous && <PersonalRating key={`${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />}
             {me?.preferences?.show_library_rating !== false && book.rating != null && book.rating > 0 && (
               <div className={styles.rating}>
                 <span>{t('Library rating')}</span>
@@ -998,21 +1214,21 @@ export function BookDetail() {
             )}
           </div>
 
-          {/* Description — in the DOM directly under the title/author header,
-              because on a phone that is where it belongs (#1828): the thing the
-              page is about comes before the controls and the attribute list.
-              Desktop keeps its long-standing in-column order (description last)
-              via `order` in the stylesheet; the visible action row leads the
-              whole page above the layout grid on both viewports. */}
+          {/* Description directly under the title and author, then tags, the
+              reader's own rating and review, and the attribute list last, on
+              every screen size (#1828). */}
           {book.description_html && (
             <DescriptionBlock html={book.description_html} bookId={book.id} />
           )}
 
-          {me && !me.role?.anonymous && <BookReview key={`${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />}
-
           {/* Tags — inline add/remove for editors (fork #572), read-only links
               otherwise. */}
           <TagEditor bookId={book.id} tags={book.tags} canEdit={!!me?.role?.edit} />
+
+          {me && !me.role?.anonymous && me.preferences?.show_personal_rating_and_review !== false && <>
+            <PersonalRating key={`rating:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
+            <BookReview key={`review:${me.id}:${book.id}`} bookId={book.id} accountId={me.id} />
+          </>}
 
           {/* Metadata definition list */}
           <dl className={styles.meta}>
@@ -1033,31 +1249,31 @@ export function BookDetail() {
                 <dt className={styles.metaLabel} title={t('When reading progress was first synced')}>
                   {t('Started reading')}
                 </dt>
-                <dd className={styles.metaValue}>{formatDate(book.kosync_progress_created_at, true)}</dd>
+                <dd className={styles.metaValue}>{formatDate(book.kosync_progress_created_at)}</dd>
               </>
             )}
             {canAccessBook && book.kosync_progress_timestamp !== null && (
               <>
                 <dt className={styles.metaLabel}>{t('Last synced')}</dt>
-                <dd className={styles.metaValue}>{formatDate(book.kosync_progress_timestamp, true)}</dd>
+                <dd className={styles.metaValue}>{formatDate(book.kosync_progress_timestamp)}</dd>
               </>
             )}
             {book.pubdate && (
               <>
                 <dt className={styles.metaLabel}>{t('Published')}</dt>
-                <dd className={styles.metaValue}>{formatDate(book.pubdate)}</dd>
+                <dd className={styles.metaValue}>{formatPublishedDate(book.pubdate, locale)}</dd>
               </>
             )}
             {book.date_added && (
               <>
                 <dt className={styles.metaLabel}>{t('Date added')}</dt>
-                <dd className={styles.metaValue}><time dateTime={book.date_added}>{formatDate(book.date_added, true)}</time></dd>
+                <dd className={styles.metaValue}><time dateTime={book.date_added}>{formatDate(book.date_added)}</time></dd>
               </>
             )}
             {book.last_modified && (
               <>
                 <dt className={styles.metaLabel}>{t('Last modified')}</dt>
-                <dd className={styles.metaValue}><time dateTime={book.last_modified}>{formatDate(book.last_modified, true)}</time></dd>
+                <dd className={styles.metaValue}><time dateTime={book.last_modified}>{formatDate(book.last_modified)}</time></dd>
               </>
             )}
             {book.languages.length > 0 && (
@@ -1132,6 +1348,10 @@ export function BookDetail() {
                 </dd>
               </Fragment>
             ))}
+            {book.uuid && <>
+              <dt className={styles.metaLabel}>{t('UUID')}</dt>
+              <CopyBookUuid key={book.uuid} uuid={book.uuid} />
+            </>}
             {(book.custom_columns ?? []).filter(column => column.datatype !== 'datetime'
               || column.values.some(entry => typeof entry.value === 'string'
                 && formatCustomColumnDate(entry.value, locale))).map((column) => (
@@ -1144,6 +1364,10 @@ export function BookDetail() {
                       // eslint-disable-next-line react/no-danger
                       dangerouslySetInnerHTML={{ __html: column.values[0].value_html }}
                     />
+                  ) : column.hierarchical
+                    && (column.datatype === 'text' || column.datatype === 'enumeration') ? (
+                    <HierarchicalMetadataValue column={column} linkClassName={styles.metaLink}
+                      browsable={column.browsable === true && inLibrary && !book.archived && !book.hidden} />
                   ) : column.values
                     .map((entry) => formatCustomValue(column, entry, t('Yes'), t('No'), locale))
                     .filter(Boolean)

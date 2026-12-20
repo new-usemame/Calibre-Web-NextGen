@@ -4,7 +4,7 @@
 
 from datetime import date, datetime
 
-from .. import constants, db
+from .. import constants, db, hierarchy
 from ..clean_html import clean_string
 from ..cover_version import COVER_VERSION_ARG, cover_version_token
 from ..cw_babel import effective_locale
@@ -230,16 +230,30 @@ def serialize_custom_column_value(value, datatype):
     return value.isoformat() if isinstance(value, (datetime, date)) else value
 
 
-def _serialize_custom_columns(book, definitions):
+def _serialize_custom_columns(book, definitions, hierarchical_ids=None,
+                              browsable_ids=None):
+    hierarchical_ids = hierarchical_ids or set()
+    browsable_ids = browsable_ids or set()
     result = []
     for column in definitions or []:
         values = getattr(book, "custom_column_{}".format(column.id), None) or []
         if not values:
             continue
+        # Only text/enumeration columns can be hierarchical; a flat column's
+        # dots (Dewey '778.3') are part of one atomic value, never a trail.
+        is_hierarchical = (column.id in hierarchical_ids
+                           and column.datatype in ("text", "enumeration"))
         serialized_values = []
         for entry in values:
             value = serialize_custom_column_value(getattr(entry, "value", None), column.datatype)
             item = {"value": value, "extra": getattr(entry, "extra", None)}
+            if is_hierarchical and isinstance(value, str):
+                # hierarchy.py owns the interpretation, including its
+                # established handling of empty segments ('Computers..').
+                item["breadcrumbs"] = [
+                    {"name": name, "path": path}
+                    for name, path in hierarchy.breadcrumb_trail(value)
+                ]
             if column.datatype == "comments" and isinstance(value, str):
                 item["value_html"] = clean_string(value, getattr(book, "id", None))
                 item["value"] = None
@@ -250,6 +264,11 @@ def _serialize_custom_columns(book, definitions):
             "name": column.name,
             "datatype": column.datatype,
             "is_multiple": bool(column.is_multiple),
+            "hierarchical": is_hierarchical,
+            # Whether this user may open the column's browse page. Separate
+            # from `hierarchical`: a column can be a hierarchy and still be
+            # hidden from this user. Clients must fail closed when absent.
+            "browsable": column.id in browsable_ids,
             "values": serialized_values,
         })
     return result
@@ -258,6 +277,8 @@ def _serialize_custom_columns(book, definitions):
 def serialize_book_detail(book, read=False, archived=False, favorited=False, hidden=False,
                           in_progress=False, read_status=None,
                           custom_column_definitions=None,
+                          hierarchical_custom_column_ids=None,
+                          browsable_custom_column_ids=None,
                           original_filename=None, annotation_count=0,
                           cover_override=None):
     """Full detail serializer — pure, no Flask/DB imports.
@@ -375,6 +396,7 @@ def serialize_book_detail(book, read=False, archived=False, favorited=False, hid
 
     return {
         "id": bid,
+        "uuid": getattr(book, "uuid", None) or None,
         "title": book.title,
         # Un-escape the Calibre '|' comma in author names (#730), same as the
         # list serializer above and every classic display path.
@@ -395,7 +417,9 @@ def serialize_book_detail(book, read=False, archived=False, favorited=False, hid
         "languages": languages,
         "publishers": publishers,
         "identifiers": identifiers,
-        "custom_columns": _serialize_custom_columns(book, custom_column_definitions),
+        "custom_columns": _serialize_custom_columns(
+            book, custom_column_definitions, hierarchical_custom_column_ids,
+            browsable_custom_column_ids),
         "formats": formats,
         # This diagnostic field remains in API data for edit/diagnostic screens;
         # the per-account preference controls presentation on book detail only.

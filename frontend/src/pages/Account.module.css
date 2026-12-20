@@ -122,6 +122,8 @@
 .retryButton:disabled { opacity: .6; cursor: default; }
 
 /* Identity */
+.identity + .field { margin-top: var(--sp-4); }
+
 .identity {
   display: flex;
   align-items: center;
@@ -198,9 +200,15 @@
   gap: var(--sp-3);
   margin-top: var(--sp-2);
 }
+/* A long message wraps; the button keeps its icon. */
+.actions > button { flex-shrink: 0; }
+
+.actionsWrap { flex-wrap: wrap; }
+.hintLink { color: var(--accent-text); text-decoration: underline; }
 
 .msgOk { color: var(--success); font-size: var(--fs-sm); }
 .msgErr { color: var(--danger); font-size: var(--fs-sm); }
+.field > [role="status"] { margin: 0; }
 
 /* Toggles + app passwords */
 .toggle {
@@ -255,6 +263,9 @@
 .revokeBtn::before { content: ''; position: absolute; inset: -1px; }
 .revokeBtn:hover:not(:disabled) { color: var(--danger); }
 
+.emailCodeHint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.emailCodeRow { display: flex; gap: var(--sp-2); align-items: stretch; }
+.emailCodeRow .input { flex: 1; min-width: 0; }
 .appPwForm { display: flex; gap: var(--sp-2); align-items: stretch; }
 .appPwForm .input { flex: 1; }
 
@@ -296,6 +307,8 @@
   background: var(--accent-soft);
 }
 .scopeOption input { margin-top: var(--sp-1); }
+/* A choice that only refines the option above it. */
+.scopeNested { margin-inline-start: var(--sp-6); }
 .scopeIcon { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
 .scopeText { display: flex; flex-direction: column; gap: 2px; }
 .scopeText strong { color: var(--text); font-size: var(--fs-sm); }

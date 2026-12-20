@@ -18,12 +18,13 @@ test('file ISBN candidates require an explicit choice and metadata save', async 
   });
   await page.route(`**/api/v1/books/${id}/isbn-candidates`, route => fail
     ? route.fulfill({ status: 422, json: { error: { code: 'scan_failed', message: 'failed' } } })
-    : route.fulfill({ json: { available: true, candidates: [{ isbn: '9780306406157', context: 'Copyright: <script>literal only</script> ISBN 978-0-306-40615-7', format: 'epub' }], scanned_formats: ['EPUB'], unsupported_formats: ['MOBI'], unavailable_formats: [], failed_formats: [], truncated: false } }));
+    : route.fulfill({ json: { available: true, candidates: [{ isbn: '9780306406157', type: 'isbn13', context: 'Copyright: <script>literal only</script> ISBN 978-0-306-40615-7', format: 'epub' }], scanned_formats: ['EPUB'], unsupported_formats: ['MOBI'], unavailable_formats: [], failed_formats: [], truncated: false } }));
   await page.goto(`/app/book/${id}/edit`);
   const box = page.getByRole('region', { name: 'ISBN suggestions from book files' });
   await box.getByRole('button', { name: 'Find ISBN in book files' }).click();
   await expect(box.getByRole('status')).toContainText('ISBN suggestions found: 1.');
   await expect(box).toContainText('<script>literal only</script>');
+  await expect(box).toContainText('ISBN-13');
   expect(writes).toBe(0);
   await expect(page.getByLabel('Identifier value', { exact: true }).first()).toHaveValue('0306406152');
   await box.getByRole('button', { name: 'Use ISBN 9780306406157' }).click();

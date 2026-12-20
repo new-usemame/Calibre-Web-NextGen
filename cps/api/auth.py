@@ -12,7 +12,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import api_v1
 from .serializers import serialize_user
-from .. import ub, config, constants, limiter, services, logger, rate_limits
+from .. import ub, config, constants, limiter, services, logger, rate_limits, user_library
 from ..config_sql import uploads_enabled
 from ..progress_syncing.settings import is_koreader_sync_enabled
 from ..cw_login import current_user, login_user
@@ -206,6 +206,7 @@ def _server_features():
         # Reports exactly what the enforcement gate will do — same predicate,
         # so the UI can never advertise an upload the endpoints would refuse.
         "uploading": uploads_enabled(config),
+        "kindle_usb": bool(getattr(config, "config_kindle_usb_enabled", False)),
     }
 
 
@@ -275,6 +276,8 @@ def _me_payload(user):
         is_admin=bool(role_admin()) if callable(role_admin) else False,
         contact_support_label=contact_support_label,
     )
+    from ..services.sidebar_links import links_for
+    payload["sidebar_links"] = links_for(user, config)
     return payload
 
 
@@ -294,6 +297,7 @@ def auth_me():
     # -- so the unconfigured case must fail closed to the 401, not to a fault.
     if not current_user.is_authenticated and getattr(config, "config_anonbrowse", 0) != 1:
         return jsonify({"error": {"code": "unauthenticated", "message": "Login required"}}), 401
+    user_library.add_new_books()
     return jsonify(_me_payload(current_user))
 
 

@@ -129,6 +129,7 @@ export function ContextSidebar({ context, open, onClose, onNavigate }: ContextSi
   );
   const isActive = (item: ContextSidebarItem) => {
     if (!item.spa) return false;
+    if (item.under && location.startsWith(item.under)) return true;
     const path = itemPath(item);
     const targetHash = itemHash(item);
     if (targetHash) {

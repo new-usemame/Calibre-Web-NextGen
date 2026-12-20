@@ -89,6 +89,7 @@ def test_serialize_book_detail_empty():
     )
     out = serialize_book_detail(book, read=False, archived=False)
 
+    assert out["uuid"] is None
     assert out["cover_url"] is None
     assert out["cover_srcset"] is None
     assert out["pubdate"] is None
@@ -174,6 +175,80 @@ def test_custom_columns_empty_none_and_hostile_comments():
     assert "<b>Safe</b>" in value["value_html"]
 
 
+@pytest.mark.unit
+def test_hierarchical_custom_column_serializes_a_trail_per_value():
+    """Separation and order survive; hierarchy.py owns the path interpretation."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=1, label="genre", name="Genre", datatype="text", is_multiple=True),
+    ]
+    book = _make_book(custom_column_1=[
+        SimpleNamespace(value="Computers.DB.Oracle", extra=None),
+        SimpleNamespace(value="Software Development.DBMS", extra=None),
+        SimpleNamespace(value="Computers..", extra=None),
+        SimpleNamespace(value="Computers", extra=None),
+    ])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids={1},
+        browsable_custom_column_ids={1})
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is True
+    assert column["browsable"] is True
+    trails = [[(node["name"], node["path"]) for node in value["breadcrumbs"]]
+              for value in column["values"]]
+    assert trails == [
+        [("Computers", "Computers"), ("DB", "Computers.DB"),
+         ("Oracle", "Computers.DB.Oracle")],
+        [("Software Development", "Software Development"),
+         ("DBMS", "Software Development.DBMS")],
+        # Established split_path semantics: empty segments are dropped.
+        [("Computers", "Computers")],
+        # Independently assigned parent and child both remain.
+        [("Computers", "Computers")],
+    ]
+
+
+@pytest.mark.unit
+def test_hierarchical_but_not_browsable_keeps_metadata_without_links():
+    """Hierarchy mode and browse permission are separate properties."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=1, label="genre", name="Genre", datatype="text", is_multiple=True),
+    ]
+    book = _make_book(custom_column_1=[
+        SimpleNamespace(value="Computers.DB", extra=None),
+    ])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids={1},
+        browsable_custom_column_ids=set())
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is True
+    assert column["browsable"] is False
+    assert [node["path"] for node in column["values"][0]["breadcrumbs"]] == [
+        "Computers", "Computers.DB"]
+
+
+@pytest.mark.unit
+def test_flat_custom_column_with_dots_has_no_breadcrumbs():
+    """Dewey-style dots are part of one atomic value, not a hierarchy."""
+    from cps.api.serializers import serialize_book_detail
+    definitions = [
+        SimpleNamespace(id=2, label="dewey", name="Dewey", datatype="text", is_multiple=False),
+    ]
+    book = _make_book(custom_column_2=[SimpleNamespace(value="778.3", extra=None)])
+    out = serialize_book_detail(
+        book, custom_column_definitions=definitions,
+        hierarchical_custom_column_ids=set())
+    column = out["custom_columns"][0]
+
+    assert column["hierarchical"] is False
+    assert "breadcrumbs" not in column["values"][0]
+
+
 # ---------------------------------------------------------------------------
 # GET /api/v1/books/<id> — detail endpoint
 # ---------------------------------------------------------------------------
@@ -184,7 +259,7 @@ def test_detail_endpoint_found():
     from cps import ub
 
     STATUS_FINISHED = ub.ReadBook.STATUS_FINISHED
-    fake_book = _make_book()
+    fake_book = _make_book(uuid="9a3a1ad2-693f-4aee-a007-a88008810011")
 
     app = flask.Flask(__name__)
     app.config["WTF_CSRF_ENABLED"] = False
@@ -205,6 +280,7 @@ def test_detail_endpoint_found():
     data = json.loads(resp.get_data(as_text=True))
     assert resp.status_code == 200
     assert data["id"] == 42
+    assert data["uuid"] == fake_book.uuid
     assert data["read"] is True
     assert data["archived"] is False
     assert data["title"] == "Dune"

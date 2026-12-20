@@ -57,6 +57,10 @@ def jpeg_bytes(size=(800, 1200), color=(20, 90, 160)):
 
 
 class LibraryWorld:
+    # In memory, every session shares one connection: nothing is ever locked,
+    # and closing one session rolls back another's work. True uses files.
+    on_disk = False
+
     def __init__(self, monkeypatch, tmp_path):
         import cps
         from cps import config, helper
@@ -72,11 +76,14 @@ class LibraryWorld:
                             koreader_placeholder._RecentBytes(32 * 1024 * 1024))
         # So are the manifests of syncs still reading pages.
         monkeypatch.setattr(koreader_library, "_WALKS", koreader_library._Walks())
-        self.engine = create_engine("sqlite://")
+        app_db, calibre = "", ":memory:"
+        if self.on_disk:
+            app_db, calibre = "/%s" % (tmp_path / "app.db"), str(tmp_path / "metadata.db")
+        self.engine = create_engine("sqlite://" + app_db)
         event.listen(
             self.engine, "connect",
             lambda connection, _record: connection.execute(
-                "ATTACH DATABASE ':memory:' AS calibre"),
+                "ATTACH DATABASE ? AS calibre", (calibre,)),
         )
         ub.Base.metadata.create_all(self.engine)
         db.Base.metadata.create_all(self.engine)
@@ -298,10 +305,10 @@ class LibraryWorld:
         if row is None:
             row = KOSyncProgress(user_id=user.id, document=str(book_id),
                                  progress="/body/DocFragment[3]/body/p[1]/text().0",
-                                 percentage=percent / 100.0, device=device,
+                                 percentage=percent, device=device,
                                  device_id="kindle-1")
             self.session.add(row)
-        row.percentage = percent / 100.0
+        row.percentage = percent
         row.timestamp = at
         self.session.commit()
 

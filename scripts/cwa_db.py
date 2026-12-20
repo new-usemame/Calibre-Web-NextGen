@@ -9,7 +9,7 @@ import sys
 import os
 from sqlite3 import Error as sqlError
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from tabulate import tabulate
 
@@ -338,18 +338,17 @@ class CWA_DB:
         # Fix for issue #903: Repair incorrectly parsed default values from older versions
         self.fix_malformed_setting_values()
         
-        # Delete any settings in the db but not in the schema file
-        for setting in cwa_setting_names:
-            if setting not in self.cwa_default_settings.keys():
-                try:
-                    print(f"[cwa-db] Deprecated setting found from previous version of CWA, removing setting '{setting}' from cwa.db...")
-                    self.cur.execute(f"ALTER TABLE cwa_settings DROP COLUMN {setting}")  
-                    self.con.commit()
-                    print(f"[cwa-db] Deprecated setting '{setting}' successfully removed from cwa.db!")
-                except Exception as e:
-                    print(f"[cwa-db] The following error occurred when trying to remove {setting} from cwa.db:\n{e}")
-    
-    
+        # Keep any settings in the db but not in the schema file (#2549). They
+        # belong to another version: a newer one wrote them before a downgrade,
+        # or an older one before a setting was retired. Dropping them destroyed
+        # that user's value on every version switch; an ignored column costs
+        # nothing, because nothing below reads, writes or normalises it.
+        unknown_settings = [s for s in cwa_setting_names if s not in self.cwa_default_settings]
+        if unknown_settings:
+            print(f"[cwa-db] Keeping {len(unknown_settings)} setting(s) this version does not use: "
+                  f"{', '.join(unknown_settings)}", flush=True)
+
+
     def sync_new_settings_with_defaults(self, newly_added_settings) -> None:
         """Sync newly added settings to match schema defaults
         
@@ -449,9 +448,12 @@ class CWA_DB:
 
                     self.cur.execute("PRAGMA table_info(cwa_settings)")
                     columns = self.cur.fetchall()
+                    # Only this version's own settings: an unknown column's
+                    # value is another version's to interpret (#2549).
                     text_columns = {
                         col[1] for col in columns
                         if isinstance(col[2], str) and col[2].upper().startswith("TEXT")
+                        and col[1] in self.cwa_default_settings
                     }
 
                     json_settings = {
@@ -693,10 +695,11 @@ class CWA_DB:
             return
 
         default_check = True
-        for setting in setting_names:
+        # Only this version's settings decide it; columns another version owns are ignored (#2549).
+        for setting in self.cwa_default_settings:
             if setting == "default_settings":
                 continue
-            elif current_settings[setting] != self.cwa_default_settings[setting]:
+            elif current_settings.get(setting) != self.cwa_default_settings[setting]:
                 default_check = False
                 self.cur.execute("UPDATE cwa_settings SET default_settings=0 WHERE default_settings=1;")
                 self.con.commit()
@@ -717,8 +720,11 @@ class CWA_DB:
             self.con.commit()
             
         self.cur.execute("SELECT * FROM cwa_settings")
-        headers = [header[0] for header in self.cur.description]
-        cwa_settings = [dict(zip(headers,row)) for row in self.cur.fetchall()][0]
+        # Columns another version owns stay in the table but out of the dict (#2549).
+        names = [header[0] for header in self.cur.description]
+        cwa_settings = {name: value for name, value in zip(names, self.cur.fetchone())
+                        if name in self.cwa_default_settings}
+        headers = list(cwa_settings)
 
         # Define default values for new columns (in case db doesn't have them yet)
         schema_defaults = {
@@ -891,6 +897,36 @@ class CWA_DB:
         timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         self.cur.execute("INSERT INTO cwa_import(timestamp, filename, original_backed_up) VALUES (?, ?, ?);", (timestamp, filename, original_backed_up))
         self.con.commit()
+
+
+    # Enough to look back over a large batch without growing for ever.
+    INGEST_RESULTS_KEPT = 2000
+
+    def ingest_result_add(self, *, ingest_path, filename, result, book_id=None,
+                          saved_to=None, detail=None, uploader_user_id=None):
+        timestamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        # A file that is tried again has one row: its latest result.
+        self.cur.execute("DELETE FROM cwa_ingest_results WHERE ingest_path = ? "
+                         "AND result IN ('retrying', 'retained');", (ingest_path,))
+        self.cur.execute(
+            "INSERT INTO cwa_ingest_results(timestamp, ingest_path, filename, result, book_id, "
+            "saved_to, detail, uploader_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
+            (timestamp, ingest_path, filename, result, book_id, saved_to, detail, uploader_user_id))
+        self.cur.execute("DELETE FROM cwa_ingest_results WHERE id <= ?;",
+                         (self.cur.lastrowid - self.INGEST_RESULTS_KEPT,))
+        self.con.commit()
+
+
+    def get_ingest_results(self, limit=50, uploader_user_id=None) -> list[dict]:
+        """Newest first; only one person's uploads when an uploader is given."""
+        where, params = "", [limit]
+        if uploader_user_id is not None:
+            where, params = "WHERE uploader_user_id = ? ", [uploader_user_id, limit]
+        columns = ("id", "timestamp", "filename", "result", "book_id", "saved_to", "detail")
+        rows = self.cur.execute(
+            f"SELECT {', '.join(columns)} FROM cwa_ingest_results {where}ORDER BY id DESC LIMIT ?;",
+            params).fetchall()
+        return [dict(zip(columns, row)) for row in rows]
 
 
     def conversion_add_entry(self, filename, original_format, end_format, original_backed_up): # TODO Add end_format - 22.11.2024 - Done?
@@ -1131,7 +1167,7 @@ class CWA_DB:
                     device_type = 'desktop'
                 
                 extra_data_dict['device_type'] = device_type
-            except:
+            except Exception:
                 # If flask context not available, skip device detection
                 pass
             

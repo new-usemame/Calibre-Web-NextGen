@@ -12,6 +12,7 @@ from flask import (
     Response,
     abort,
     current_app,
+    jsonify,
     redirect,
     has_request_context,
     session as flask_session,
@@ -21,6 +22,7 @@ from werkzeug.http import parse_accept_header
 
 from . import logger, constants, config
 from .cw_login.signals import user_loaded_from_cookie, user_logged_in
+from .render_template import _style_safe_css
 
 try:
     from flask_wtf.csrf import generate_csrf
@@ -87,7 +89,7 @@ def _inject_spa_flag():
 _SAFE_PREFIX_RE = re.compile(r"^(/[A-Za-z0-9._~-]+)+\Z")
 
 
-def _mount_prefix():
+def mount_prefix():
     """The reverse-proxy path prefix the app is mounted under (e.g. ``/cwa``),
     or ``""`` at the domain root. Sourced from ``request.script_root`` — set by
     ReverseProxied (X-Script-Name) / ProxyFix (X-Forwarded-Prefix) upstream, the
@@ -114,13 +116,20 @@ _SPA_CHOICE_PARAM = "cwng_switch"
 _SPA_CHOICE_VALUE = "spa"
 
 
+def mount_cookie_path():
+    """The ``Path`` for a cookie that belongs to this app: its (sanitised) mount
+    prefix (request.script_root), or '/' at the domain root. Two CWNG instances
+    on different subpaths of one host must not share a cookie, and the path must
+    match between set and delete or the browser keeps both — so both go through
+    here. Mirrors how Flask scopes the session cookie (which also follows
+    SCRIPT_NAME)."""
+    return mount_prefix() or "/"
+
+
 def prefer_spa_cookie_path():
-    """Scope the preference cookie to the app's mount prefix (request.script_root),
-    or '/' at the domain root. Two CWNG instances on different subpaths of one
-    host must not share the cookie, and the path must match between set and
-    delete or the browser keeps both — so both go through here. Mirrors how Flask
-    scopes the session cookie (which also follows SCRIPT_NAME)."""
-    return _mount_prefix() or "/"
+    """Scope the preference cookie to the app's mount prefix (see
+    ``mount_cookie_path``)."""
+    return mount_cookie_path()
 
 
 def stamp_prefer_spa_cookie(resp):
@@ -239,10 +248,13 @@ def classic_fallback_requested_from_next(next_url):
     """
     if not next_url:
         return False
-    candidate = urlsplit(next_url)
+    try:
+        candidate = urlsplit(next_url)
+    except ValueError:
+        return False
     if candidate.scheme or candidate.netloc or candidate.fragment:
         return False
-    expected_path = _mount_prefix() + "/"
+    expected_path = mount_prefix() + "/"
     if candidate.path != expected_path:
         return False
     return parse_qsl(candidate.query, keep_blank_values=True) == [
@@ -284,7 +296,7 @@ def spa_shell_url():
     destination.  Reuse the same strict prefix sanitizer that protects the SPA
     shell's asset and API URLs, then append the fixed app-owned route.
     """
-    return f"{_mount_prefix()}/app/"
+    return f"{mount_prefix()}/app/"
 
 
 def spa_shell_choice_url():
@@ -341,6 +353,48 @@ def _csrf_meta_tag():
         generate_csrf(), quote=True)
 
 
+_DEFAULT_APP_NAME = "Calibre-Web NextGen"
+
+
+def _app_names():
+    """(full name, home-screen name) of the installed app: the instance title."""
+    name = (getattr(config, "config_calibre_web_title", None) or "").strip() or _DEFAULT_APP_NAME
+    # Phones cut a label off after about 12 characters.
+    return name, "CW NextGen" if name == _DEFAULT_APP_NAME else name
+
+
+@spa.route("/app/manifest.webmanifest")
+def web_app_manifest():
+    """What a browser needs to install the web app (#2950).
+
+    There is deliberately no service worker: browsers no longer ask for one to
+    install an app, and one could keep serving a page from before an upgrade.
+    """
+    if not spa_available():
+        abort(404)
+    prefix = mount_prefix()
+    name, short_name = _app_names()
+    icons = [(192, "any", "app-icon-192"), (512, "any", "app-icon-512"),
+             (512, "maskable", "app-icon-maskable-512")]
+    resp = jsonify({
+        "id": prefix + "/app/",
+        "name": name,
+        "short_name": short_name,
+        "start_url": prefix + "/app/",
+        # The whole site, so the classic pages and readers stay in the window.
+        "scope": prefix + "/",
+        "display": "standalone",
+        "background_color": "#141c24",
+        "theme_color": "#141c24",
+        "icons": [{"src": "%s/static/img/%s.png" % (prefix, stem), "type": "image/png",
+                   "sizes": "%dx%d" % (size, size), "purpose": purpose}
+                  for size, purpose, stem in icons],
+    })
+    resp.mimetype = "application/manifest+json"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def _render_shell(index_path, prefix):
     """Serve the built index.html adapted to the current mount prefix.
 
@@ -382,18 +436,29 @@ def _render_shell(index_path, prefix):
     inject = (
         '<link rel="icon" href="%s/favicon.ico">'
         '<link rel="apple-touch-icon" sizes="180x180" href="%s/img/apple-touch-icon.png">'
+        # use-credentials: a login proxy in front of the server would otherwise
+        # answer the manifest request, which browsers send without cookies.
+        '<link rel="manifest" href="%s" crossorigin="use-credentials">'
+        '<meta name="mobile-web-app-capable" content="yes">'
+        '<meta name="apple-mobile-web-app-capable" content="yes">'
+        '<meta name="apple-mobile-web-app-title" content="%s">'
         '<noscript><meta http-equiv="refresh" content="0;url=%s"></noscript>'
         '<script nomodule>window.location.replace(%s);</script>'
         '<script>window.__CWNG_PREFIX__=%s;window.__CWNG_VERSION__=%s;</script>'
     ) % (
         escaped_static,
         escaped_static,
+        html_escape(prefix + "/app/manifest.webmanifest", quote=True),
+        html_escape(_app_names()[1], quote=True),
         escaped_classic_fallback,
         _inline_script_json(classic_fallback),
         _inline_script_json(prefix),
         _inline_script_json(constants.INSTALLED_VERSION),
     )
     inject += _csrf_meta_tag()
+    custom_css = _style_safe_css(getattr(config, "config_custom_css", ""))
+    if custom_css:
+        inject += f'<style id="cwng-custom-css">{custom_css}</style>'
     html = html.replace("</head>", inject + "</head>", 1)
     resp = Response(html, mimetype="text/html")
     # The shell NAMES the content-addressed bundle files, which are served
@@ -433,7 +498,7 @@ def spa_shell(path=""):
         stamp_prefer_spa_cookie(resp)
         return resp
 
-    resp = _render_shell(index_path, _mount_prefix())
+    resp = _render_shell(index_path, mount_prefix())
     # Every shell load retains the downgrade-compatible SPA cookie. An ordinary
     # deep link is not preference-mutating; only the marked Classic control above
     # clears the session escape hatch.

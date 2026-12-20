@@ -9,14 +9,17 @@ import os
 import re
 import json
 import threading
+from contextlib import closing
 from datetime import datetime, timezone
 from urllib.parse import quote
 import unidecode
+from pathlib import Path
 from weakref import WeakSet, WeakKeyDictionary
 from uuid import uuid4
 import time
 import sqlite3
-from sqlalchemy import create_engine, event
+from sqlalchemy import case, create_engine, event
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy import Table, Column, ForeignKey, CheckConstraint
 from sqlalchemy import String, Integer, Boolean, TIMESTAMP, Float
 from sqlalchemy.orm import relationship, sessionmaker, scoped_session, joinedload, object_session
@@ -45,6 +48,9 @@ from flask_babel import get_locale
 from flask import flash, url_for, has_request_context, g
 
 from . import logger, ub, isoLanguages, hierarchy
+from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
+                            local_catalog_paths, open_readers, search_worker_enabled,
+                            searches_stopped)
 from .pagination import Pagination
 from .string_helper import strip_whitespaces, title_sort_name
 from .sqlite_utils import network_share_mode_enabled
@@ -170,6 +176,35 @@ def _cross_database_book_id_filter(metadata_session, app_session, values, *, inc
     else:
         ids = values
     return Books.id.in_(ids) if include else Books.id.notin_(ids)
+
+
+def _attach_search_catalog(connection, metadata, settings):
+    """Attach validated paths and record worker proof only after a watched open."""
+    with guard_catalog_open((metadata, settings), watch=True, allow_unwatched=True) as watched:
+        for schema, file in (("calibre", metadata), ("app_settings", settings)):
+            mode = "rw" if os.access(file.resolved, os.W_OK) else "ro"
+            connection.exec_driver_sql(f"ATTACH DATABASE ? AS {schema}",
+                                       (Path(file.resolved).as_uri() + f"?mode={mode}",))
+    if watched:
+        connection.info["catalog_attachments"] = {"calibre": metadata, "app_settings": settings}
+
+
+def _search_catalog_opens(metadata):
+    """Check a replacement library while the current one stays open.
+
+    ``immutable`` keeps SQLite off metadata.db-wal and -shm. The open library
+    uses the same two paths, and closing it afterwards would drop the locks of
+    a second connection to them in this process.
+    """
+    try:
+        with guard_catalog_open((metadata,), watch=local_catalog_paths(metadata.resolved), allow_unwatched=True):
+            with closing(sqlite3.connect(Path(metadata.resolved).as_uri() + "?immutable=1", uri=True)) as connection:
+                connection.execute("SELECT id, datatype FROM custom_columns LIMIT 0")
+                connection.execute("SELECT id, title FROM books LIMIT 0")
+    except (CatalogOpenChanged, sqlite3.Error) as ex:
+        log.warning("The replaced metadata.db can't be opened yet: %s", ex)
+        return False
+    return True
 
 
 def _register_sqlite_udfs(dbapi_connection, _connection_record):
@@ -723,6 +758,44 @@ class Metadata_Dirtied(Base):
         self.book = book
 
 
+class BookMetadataEdit(Base):
+    """The latest uninterrupted run of metadata-only edits to a book."""
+
+    __tablename__ = "cwng_book_metadata_edit"
+    __table_args__ = {"schema": "calibre"}
+
+    book_id = Column(Integer, ForeignKey("books.id", ondelete="CASCADE"), primary_key=True)
+    book_uuid = Column(String, nullable=False)
+    first_modified = Column(TIMESTAMP, nullable=False)
+    last_modified = Column(TIMESTAMP, nullable=False)
+
+
+def record_book_metadata_edit(session, book, previous):
+    """Join contiguous metadata edits in the transaction that stamps the book."""
+    table = BookMetadataEdit.__table__
+    first_modified = previous.astimezone(timezone.utc).replace(tzinfo=None)
+    last_modified = book.last_modified.astimezone(timezone.utc).replace(tzinfo=None)
+    if not book.uuid or last_modified <= first_modified:
+        return
+    insert = sqlite_insert(table).values(
+        book_id=book.id, book_uuid=book.uuid,
+        first_modified=first_modified, last_modified=last_modified,
+    )
+    session.execute(insert.on_conflict_do_update(
+        index_elements=[table.c.book_id],
+        set_={
+            "book_uuid": insert.excluded.book_uuid,
+            "first_modified": case(
+                (and_(table.c.book_uuid == insert.excluded.book_uuid,
+                      table.c.last_modified == insert.excluded.first_modified),
+                 table.c.first_modified),
+                else_=insert.excluded.first_modified,
+            ),
+            "last_modified": insert.excluded.last_modified,
+        },
+    ))
+
+
 # Import BookFormatChecksum from progress_syncing.models to keep model definition centralized
 # Import directly from models module to avoid triggering progress_syncing/__init__.py chain
 # which would cause circular import (models needs Base from db, but progress_syncing imports kosync)
@@ -1020,6 +1093,7 @@ class CalibreDB:
     config = None
     session_factory = None
     _desktop_compat = False
+    book_metadata_edits_available = False
     # This is a WeakSet so that references here don't keep other CalibreDB
     # instances alive once they reach the end of their respective scopes
     instances = WeakSet()
@@ -1027,8 +1101,14 @@ class CalibreDB:
     # The metadata.db this process opened, as (path, (st_dev, st_ino)). A sync tool
     # that swaps in a new file leaves the open connection on the old one (#2291).
     _metadata_db_path = None
+    _guarded_catalog_file = None
     _metadata_db_identity = None
     _metadata_db_content = None
+    # The engine's one SQLite connection, the WAL path it writes to, and the last
+    # data_version it saw (SQLite changes it when another connection commits).
+    _catalog_handle = None
+    _catalog_data_version = None
+    _checkpointed_changes = None
     _replacement_checked_at = None
     _replacement_candidate = None
     _replacement_check_gate = threading.Lock()
@@ -1398,6 +1478,9 @@ class CalibreDB:
         with cls._reconnect_lock:
             # Always call dispose to clean up old sessions/connections
             cls.dispose()
+            cls._catalog_handle = None
+            cls._checkpointed_changes = None
+            cls.book_metadata_edits_available = False
 
             if not config_calibre_dir:
                 log.error("setup_db failed: config_calibre_dir is None or empty")
@@ -1416,6 +1499,12 @@ class CalibreDB:
             db_writable = os.access(dbpath, os.W_OK)
             nsm = network_share_mode_enabled()
             desktop_compat = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
+
+            catalog_paths = None
+            if search_worker_enabled():
+                metadata, settings = CatalogFile.at_path(dbpath), CatalogFile.at_path(app_db_path)
+                if local_catalog_paths(metadata.resolved, settings.resolved):
+                    catalog_paths = (metadata, settings)
 
             try:
                 if desktop_compat:
@@ -1496,12 +1585,16 @@ class CalibreDB:
                                                # factory: GIL↔sqlite-mutex deadlock
                                                # guard, see _SerializedSqliteConnection
                                                connect_args={'check_same_thread': False, 'timeout': 30,
-                                                             'factory': _SerializedSqliteConnection},
+                                                             'factory': _SerializedSqliteConnection,
+                                                             'uri': bool(catalog_paths)},
                                                poolclass=StaticPool)
                     event.listen(cls.engine, "connect", _register_sqlite_udfs)
                     with cls.engine.begin() as connection:
-                        connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
-                        connection.execute(text("attach database '{}' as app_settings;".format(app_db_path)))
+                        if catalog_paths:
+                            _attach_search_catalog(connection, *catalog_paths)
+                        else:
+                            connection.execute(text("attach database '{}' as calibre;".format(dbpath)))
+                            connection.execute(text("attach database '{}' as app_settings;".format(app_db_path)))
                         # Try enabling WAL to improve concurrency unless running on a network share
                         # Controlled by env var NETWORK_SHARE_MODE (default False)
                         try:
@@ -1562,13 +1655,23 @@ class CalibreDB:
             # (ingest_processor, cover_enforcer, kindle_epub_fixer) historically
             # fire on every ingest. The table is small and empty when sync is
             # off; the writers themselves are gated separately. See fork #219.
+            # A library shared with other programs (NETWORK_SHARE_MODE,
+            # DESKTOP_COMPAT_MODE) gets no table it didn't ask for, so there it
+            # waits for KOReader sync, which cannot match a push to a book
+            # without it (#3125).
             from .progress_syncing.models import ensure_calibre_db_tables
-            if (
-                db_writable
-                and not nsm
-                and not desktop_compat
-            ):
+            from .progress_syncing.settings import is_koreader_sync_enabled
+            shared_library = nsm or desktop_compat
+            if db_writable and (not shared_library or is_koreader_sync_enabled()):
                 ensure_calibre_db_tables(conn)
+            if db_writable and not shared_library:
+                try:
+                    BookMetadataEdit.__table__.create(conn, checkfirst=True)
+                    conn.commit()
+                    cls.book_metadata_edits_available = True
+                except SQLAlchemyError:
+                    conn.rollback()
+                    log.warning("Book metadata edit tracking is unavailable", exc_info=True)
 
             # With NullPool (DESKTOP_COMPAT_MODE) the setup connection is not the
             # shared persistent connection — close it so the file lock is released
@@ -1578,7 +1681,13 @@ class CalibreDB:
                     conn.close()
                 except Exception:
                     pass
+            elif conn.execute(text("PRAGMA calibre.journal_mode")).scalar() == "wal":
+                # Last, because switching to WAL changes data_version too.
+                cls._catalog_data_version = conn.execute(text("PRAGMA calibre.data_version")).scalar()
+                cls._catalog_handle = (conn.connection.dbapi_connection, os.path.realpath(dbpath) + "-wal")
 
+            attachments = conn.info.get("catalog_attachments", {}) if catalog_paths else {}
+            cls._guarded_catalog_file = attachments.get("calibre")
             try:
                 st = os.stat(dbpath)
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
@@ -1586,6 +1695,9 @@ class CalibreDB:
                 cls._metadata_db_path = dbpath
             except OSError:
                 cls._metadata_db_identity = None
+            if cls._guarded_catalog_file is not None:
+                cls._metadata_db_identity = cls._guarded_catalog_file.identity
+                cls._metadata_db_path = dbpath
             cls._replacement_candidate = None
 
             cls._init = True
@@ -1617,6 +1729,9 @@ class CalibreDB:
             return False
         try:
             cls._replacement_checked_at = now
+            # First, while the connection still belongs to whichever file it
+            # opened: what stays in the WAL overwrites a file synced over it.
+            wal_empty = cls._empty_catalog_wal()
             try:
                 st = os.stat(path)
             except OSError:
@@ -1624,27 +1739,56 @@ class CalibreDB:
                 cls._replacement_candidate = None
                 return False
             content = (st.st_size, st.st_mtime_ns)
-            if (st.st_dev, st.st_ino) == cls._metadata_db_identity:
+            search_source = cls._guarded_catalog_file if search_worker_enabled() else None
+            identity = (st.st_dev, st.st_ino)
+            resolved = os.path.realpath(path) if search_source else None
+            if identity == cls._metadata_db_identity and (not search_source or resolved == search_source.resolved):
                 cls._metadata_db_content = content
                 cls._replacement_candidate = None
                 return False
-            if content == cls._metadata_db_content:
+            if search_source and open_readers:
+                # These searches have the old file open and can only fail now.
+                with searches_stopped(closing=True):
+                    wal_empty = cls._empty_catalog_wal()
+            if not search_source and content == cls._metadata_db_content:
                 # Same bytes under a new inode number: SMB mounts with
-                # noserverino renumber files the client re-looks-up.
-                cls._metadata_db_identity = (st.st_dev, st.st_ino)
+                # noserverino renumber files the client re-looks-up. A copy that
+                # kept the size and time looks the same, so while the old WAL is
+                # in use the file stays unknown and a reconnect is still refused.
+                if wal_empty:
+                    cls._metadata_db_identity = (st.st_dev, st.st_ino)
                 return False
-            observation = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+            observation = (*identity, *content, resolved)
             settled = (observation == cls._replacement_candidate
                        or time.time() - st.st_mtime >= METADATA_DB_SETTLE_SECONDS)
             if not settled:
                 cls._replacement_candidate = observation
                 return False
+            if not wal_empty:
+                # Opening the new file now would replay the old WAL over it.
+                log.warning("metadata.db at %s was replaced on disk, but the previous file is "
+                            "still in use; reconnecting once it is free", path)
+                return False
+            if search_source:
+                if open_readers:
+                    # A search still has the old file open, and with it metadata.db-shm.
+                    # Closing it after we switch would drop the new library's locks
+                    # there. No search can open the old file now, so wait for this one.
+                    return False
+                replacement = CatalogFile.at_path(path, identity)
+                # SQLite applies a journal found beside the file to it. When the same
+                # file moved, the journals at its former name still belong to it.
+                if (replacement.has_journal() or not _search_catalog_opens(replacement)
+                        or (identity == search_source.identity and search_source.has_journal(wal=True))):
+                    return False
             log.info("metadata.db at %s was replaced on disk (e.g. by a sync tool); "
                      "reconnecting to the new file", path)
-            cls._reconnect(cls.config, app_db_path)
-            if cls._metadata_db_identity != observation[:2]:
+            if not cls._reconnect(cls.config, app_db_path):
+                return False
+            if cls._metadata_db_identity != observation[:2] and not search_source:
                 # setup_db could not open the new file and logged why. Stop
                 # retrying this file every interval; a later swap is new work.
+                # A worker's library opened a moment ago, so its path moved: retry.
                 cls._metadata_db_identity = observation[:2]
             return True
         finally:
@@ -1658,21 +1802,16 @@ class CalibreDB:
                           allow_show_hidden=False, allow_show_global=False,
                           user=None, allow_public_shelf_books=False):
         self.ensure_session()
-        # Eagerly load all relationships to prevent detached instance errors during editing
+        # Every relationship still loads eagerly, through the model's
+        # lazy='selectin' (one indexed `WHERE book IN (?)` query each), so a
+        # detached book stays readable. No joinedload here (#2699): SQLite
+        # materializes each `LEFT JOIN (link JOIN table)` by scanning the whole
+        # table first, which cost ~4s per cover on a 272k-book library.
         # allow_show_hidden=True: covers/read/edit/download flows for a user's
         # OWN hidden book must reach it (hidden is a listing exclusion, not an
         # access revocation — otherwise the detail page's action buttons all
         # error 'unavailable' and the listing shows no covers). See #319.
         return (self.session.query(Books)
-                .options(joinedload(Books.authors),
-                         joinedload(Books.tags),
-                         joinedload(Books.comments),
-                         joinedload(Books.data),
-                         joinedload(Books.series),
-                         joinedload(Books.ratings),
-                         joinedload(Books.languages),
-                         joinedload(Books.publishers),
-                         joinedload(Books.identifiers))
                 .filter(Books.id == book_id)
                 .filter(self.common_filters(
                     allow_show_archived,
@@ -1947,10 +2086,9 @@ class CalibreDB:
         # Per-user hidden books — fork issue #64. allow_show_hidden=True is the
         # /hidden listing's escape hatch (so users can see + unhide).
         if not allow_show_hidden and not filter_user.is_anonymous:
-            hidden_books = (ub.session.query(ub.UserHiddenBook)
-                            .filter(ub.UserHiddenBook.user_id == int(filter_user.id))
-                            .all())
-            hidden_book_ids = [h.book_id for h in hidden_books]
+            hidden_books = (ub.session.query(ub.UserHiddenBook.book_id)
+                            .filter(ub.UserHiddenBook.user_id == int(filter_user.id)))
+            hidden_book_ids = [book_id for (book_id,) in hidden_books]
             hidden_filter = _cross_database_book_id_filter(
                 self.session, ub.session, hidden_book_ids, include=False
             )
@@ -2134,16 +2272,9 @@ class CalibreDB:
                     discover_filter,
                     extra_filter if extra_filter is not None else true(),
                 )
-            # Eagerly load template relationships to prevent detached lazy-load
-            # failures if another request tears down the shared scoped session.
-            if database == Books:
-                random_query = random_query.options(
-                    joinedload(Books.authors),
-                    joinedload(Books.tags),
-                    joinedload(Books.data),
-                    joinedload(Books.series),
-                    joinedload(Books.ratings),
-                )
+            # Template relationships load eagerly through the model's
+            # lazy='selectin', so a torn-down scoped session cannot leave them
+            # unloaded. No joinedload: see get_filtered_book (#2699).
             randm = (random_query.filter(self.common_filters(allow_show_archived,
                                                              viewing_tag_id=viewing_tag_id,
                                                              allow_show_hidden=allow_show_hidden,
@@ -2159,16 +2290,12 @@ class CalibreDB:
         else:
             query = self.session.query(database)
         
-        # Eagerly load template relationships to prevent DetachedInstanceError
-        # during rendering under concurrent status/notification requests.
-        if database == Books and not ids_only:
-            query = query.options(
-                joinedload(Books.authors),
-                joinedload(Books.tags),
-                joinedload(Books.data),
-                joinedload(Books.series),
-                joinedload(Books.ratings),
-            )
+        # Template relationships load eagerly through the model's
+        # lazy='selectin' (one indexed `WHERE book IN (<page ids>)` query
+        # each), which prevents DetachedInstanceError during rendering under
+        # concurrent status/notification requests. A joinedload here made
+        # SQLite read the whole authors/tags/series tables for every page,
+        # about 3s per page on a 270k-book library (#2699).
         
         off = int(int(pagesize) * (page - 1))
 
@@ -2194,19 +2321,22 @@ class CalibreDB:
                                         allow_show_global=allow_show_global,
                                         allow_public_shelf_books=allow_public_shelf_books,
                                         extra_filter=extra_filter))
+        discover_series = kwargs.get('discover_series', False)
+        if discover_series:
+            from .services import discover_source
+            query = discover_source.prefer_next_volume(query)
         entries = list()
         pagination = list()
         try:
-            if database == Books:
-                total_count = query.with_entities(Books.id).distinct().count()
-            else:
-                total_count = query.count()
-            pagination = Pagination(page, pagesize, total_count)
+            if not discover_series:
+                total_count = (query.with_entities(Books.id).distinct().count()
+                               if database == Books else query.count())
+                pagination = Pagination(page, pagesize, total_count)
             if ids_only:
                 entries = [row[0] for row in query.with_entities(database.id).distinct()
                            .order_by(*order).offset(off).limit(pagesize).all()]
-                return entries, false(), pagination
-            entries = query.order_by(*order).offset(off).limit(pagesize).all()
+            else:
+                entries = query.order_by(*order).offset(off).limit(pagesize).all()
         except Exception as ex:
             log.error_or_exception(ex)
             # Selection is an all-or-nothing operation. Returning the empty
@@ -2219,6 +2349,11 @@ class CalibreDB:
                           str(ex.orig) == 'user-defined function raised exception')
             if ids_only or udf_failed:
                 raise
+        if discover_series:
+            # Discover returns one sample. Avoid ranking the same series again to count it.
+            pagination = Pagination(page, pagesize, len(entries))
+        if ids_only:
+            return entries, false(), pagination
         # display authors in right order
         entries = self.order_authors(entries, True, join_archive_read)
         return entries, randm, pagination
@@ -2365,11 +2500,41 @@ class CalibreDB:
     def search_query(self, term, config, *join, allow_show_hidden=False, user=None,
                      eager_data=True, viewing_tag_id=None):
         self.ensure_session()
-        strip_whitespaces(term).lower()
-        q = list()
-        author_terms = re.split("[, ]+", term)
-        for author_term in author_terms:
-            q.append(Books.authors.any(func.lower(Authors.name).ilike("%" + author_term + "%")))
+        # ``lower()`` on this connection is the Python ``lcase`` (lower case plus
+        # unidecode). Fold the term here once and match each name table in an
+        # uncorrelated subquery, then keep the books linked to a matching name
+        # (#2720). The old predicate was a correlated EXISTS per book that
+        # folded every linked name for every book, twice (``ilike`` wraps
+        # ``lower()`` in another ``lower()``), and probed each book against
+        # every matching name: 8.6 to 11.6 million ``lower()`` calls and 3 to
+        # 7 seconds per query on 270,000 books. ``lcase`` is idempotent, so
+        # ``lower(x) LIKE lcase(t)`` finds the rows ``lower(x) ILIKE t`` did.
+        def folded_like(column, needle):
+            return func.lower(column).like("%" + lcase(needle) + "%")
+
+        def names(table, column, needle):
+            return select(table.id).where(folded_like(column, needle)).scalar_subquery()
+
+        def linked(link_book, link_name, table, column, needle):
+            return Books.id.in_(
+                select(link_book).where(link_name.in_(names(table, column, needle))).scalar_subquery()
+            )
+
+        def custom_column_match(cc_id, needle):
+            value_table = cc_classes[cc_id]
+            prop = getattr(Books, 'custom_column_' + str(cc_id)).property
+            if prop.secondary is not None:  # text, enumeration: books_custom_column_N_link
+                link = prop.secondary
+                return linked(link.c.book, link.c.value, value_table, value_table.value, needle)
+            # comments: one value row per book (custom series columns are never mapped)
+            return Books.id.in_(
+                select(value_table.book).where(folded_like(value_table.value, needle)).scalar_subquery()
+            )
+
+        # Every word must match an author of the book (not necessarily the same one).
+        author_matches = [linked(books_authors_link.c.book, books_authors_link.c.author,
+                                 Authors, Authors.name, author_term)
+                          for author_term in re.split("[, ]+", term)]
         query = self.generate_linked_query(config.config_read_column, Books, user=user)
         if len(join) == 6:
             query = query.outerjoin(join[0], join[1]).outerjoin(join[2]).outerjoin(join[3], join[4]).outerjoin(join[5])
@@ -2383,17 +2548,15 @@ class CalibreDB:
             query = query.outerjoin(join[0])
 
         cc = self.get_cc_columns(config, filter_config_custom_read=True)
-        filter_expression = [Books.tags.any(func.lower(Tags.name).ilike("%" + term + "%")),
-                             Books.series.any(func.lower(Series.name).ilike("%" + term + "%")),
-                             Books.authors.any(and_(*q)),
-                             Books.publishers.any(func.lower(Publishers.name).ilike("%" + term + "%")),
-                             func.lower(Books.title).ilike("%" + term + "%")]
+        filter_expression = [linked(books_tags_link.c.book, books_tags_link.c.tag, Tags, Tags.name, term),
+                             linked(books_series_link.c.book, books_series_link.c.series, Series, Series.name, term),
+                             and_(*author_matches),
+                             linked(books_publishers_link.c.book, books_publishers_link.c.publisher,
+                                    Publishers, Publishers.name, term),
+                             folded_like(Books.title, term)]
         for c in cc:
             if c.datatype not in ["datetime", "rating", "bool", "int", "float"]:
-                filter_expression.append(
-                    getattr(Books,
-                            'custom_column_' + str(c.id)).any(
-                        func.lower(cc_classes[c.id].value).ilike("%" + term + "%")))
+                filter_expression.append(custom_column_match(c.id, term))
         # Eagerly load the data relationship to prevent session errors.
         # Bounded export iterators use selectinload instead: joinedload on a
         # collection requires result uniquing and is incompatible with yield_per.
@@ -2487,9 +2650,14 @@ class CalibreDB:
         return cc_classes[col_id].value == value
 
     def is_flat_cc_column(self, col_id, fail_on_error=False):
-        """Whether a registered tag-like column uses exact atomic values."""
-        return (col_id in cc_classes
-                and col_id not in self.get_hierarchical_column_ids(fail_on_error=fail_on_error))
+        """Resolve an explicit admin mode before Calibre's automatic mode."""
+        if col_id not in cc_classes:
+            return False
+        from . import cc_sidecar
+        verdict = cc_sidecar.hierarchy_verdict(col_id)
+        if verdict.value is not None:
+            return not verdict.value
+        return col_id not in self.get_hierarchical_column_ids(fail_on_error=fail_on_error)
 
     def get_hierarchical_column_ids(self, ttl=300, fail_on_error=False):
         """Resolve mode once per request, scoped to the active library engine."""
@@ -2499,7 +2667,14 @@ class CalibreDB:
         if engine in cache:
             return cache[engine]
         try:
-            ids = self._read_hierarchical_column_ids(ttl)
+            ids = set(self._read_hierarchical_column_ids(ttl))
+            from . import cc_sidecar
+            for col_id, hierarchical in cc_sidecar.hierarchy_overrides().items():
+                if col_id in cc_classes:
+                    if hierarchical:
+                        ids.add(col_id)
+                    else:
+                        ids.discard(col_id)
         except SQLAlchemyError:
             if fail_on_error:
                 raise
@@ -2589,22 +2764,57 @@ class CalibreDB:
         if cc is None:
             return []
         rel = getattr(Books, 'custom_column_' + str(col_id))
-        q = (self.session.query(Books.id, cc.value)
+        # A value nobody carries yet ("Create new" makes one deliberately) must
+        # still be listed, or it could not be found again to assign books to.
+        #
+        # This cannot be done with a join. Books.custom_column_<id> is a
+        # RELATIONSHIP, so `select_from(cc).join(rel)` emits
+        # `FROM books JOIN custom_column_<id>` -- the relationship decides the
+        # FROM and silently discards the select_from. A LEFT OUTER JOIN in that
+        # direction is still book-driven, so a bookless value never appears.
+        #
+        # So: two queries, merged here. Only genuinely unassigned values are added separately. Values attached
+        # exclusively to restricted books stay private, just as their counts do.
+        book_q = (self.session.query(Books.id, cc.value)
             .select_from(Books)
             .join(rel)
             .distinct())
         if book_filter is not None:
-            q = q.filter(book_filter)
+            book_q = book_q.filter(book_filter)
         elif apply_common_filters:
-            q = q.filter(self.common_filters())
+            book_q = book_q.filter(self.common_filters())
         try:
-            rows = q.all()
+            rows = book_q.all()
+            every_value = [r[0] for r in self.session.query(cc.value)
+                           .filter(~cc.books.any()).distinct().all()]
         except SQLAlchemyError:
             if fail_on_error:
                 raise
             log.error("Failed to read custom column %s for hierarchy tree", col_id)
             return []
-        return hierarchy.parse_tag_hierarchy([(r[0], r[1]) for r in rows])
+        seen = {value for _, value in rows if value}
+        # A value with no book still belongs in the tree, but must not
+        # inflate a count. parse_tag_hierarchy derives counts from distinct book
+        # keys, so an unmatched value needs a key -- and any key it is given
+        # counts as one book. They are therefore added AFTER parsing, as nodes
+        # with count 0, and their parents' totals are left alone: a subtree
+        # containing nothing visible must not report one visible book.
+        #
+        # `order` is the curated sibling order from the app.db sidecar. It is
+        # fetched once for the whole column rather than per parent: the tree is
+        # about to sort every level, and one query beats one query per level.
+        # Empty on any install where nobody has reordered, in which case the
+        # sort is the pre-sidecar alphabetical one and nothing moves.
+        #
+        # Imported here rather than at module scope: cps.cc_sidecar imports
+        # calibre_db and db, so a top-level import would close the cycle.
+        from . import cc_sidecar
+        order = cc_sidecar.stored_order(col_id)
+        nodes = hierarchy.parse_tag_hierarchy(rows, order)
+        hierarchy.add_bookless_nodes(nodes,
+                                     [v for v in every_value if v and v not in seen],
+                                     order)
+        return nodes
 
     def get_cc_flat_list(self, col_id, apply_common_filters=True, book_filter=None, fail_on_error=False):
         """Return the distinct ``(value, book_count)`` rows of a flat column.
@@ -2626,25 +2836,40 @@ class CalibreDB:
         if cc is None:
             return []
         rel = getattr(Books, 'custom_column_' + str(col_id))
-        q = (self.session.query(cc.value, func.count(func.distinct(Books.id)))
+        # Same two-query shape as get_hierarchical_tree, and for the same
+        # reason: `rel` is a relationship, so joining from the value side does
+        # not work -- SQLAlchemy puts books in the FROM regardless and a
+        # bookless value disappears. Counts and assigned values stay book-filtered; only genuinely unused
+        # values are added with zero counts.
+        count_q = (self.session.query(cc.value, func.count(func.distinct(Books.id)))
             .select_from(Books)
             .join(rel)
             .group_by(cc.value))
         if book_filter is not None:
-            q = q.filter(book_filter)
+            count_q = count_q.filter(book_filter)
         elif apply_common_filters:
-            q = q.filter(self.common_filters())
+            count_q = count_q.filter(self.common_filters())
         try:
-            rows = q.all()
+            counts = dict(count_q.all())
+            every_value = [r[0] for r in self.session.query(cc.value)
+                           .filter(~cc.books.any()).distinct().all()]
         except SQLAlchemyError:
             if fail_on_error:
                 raise
             log.error("Failed to read custom column %s for flat list", col_id)
             return []
-        entries = [{'name': r[0], 'path': r[0], 'count': r[1],
-                    'total_count': r[1], 'children': []}
-                   for r in rows if r[0] is not None and str(r[0]).strip()]
-        entries.sort(key=lambda e: e['name'].lower())
+        entries = []
+        for value in set(counts) | set(every_value):
+            if value is None or not str(value).strip():
+                continue
+            count = counts.get(value, 0)
+            entries.append({'name': value, 'path': value, 'count': count,
+                            'total_count': count, 'children': []})
+        # A flat column has one level, so a curated order still applies to it. Local
+        # import for the same reason as in get_hierarchical_tree.
+        from . import cc_sidecar
+        order = cc_sidecar.stored_order(col_id)
+        entries.sort(key=lambda e: hierarchy._order_key(order, e))
         return entries
 
     # read search results from calibre-database and return it (function is used for feed and simple search
@@ -2726,10 +2951,91 @@ class CalibreDB:
             type(self).config = config
 
     @classmethod
+    def _empty_catalog_wal(cls, wait_ms=0):
+        """Copy the catalog's WAL into the file we have open, then empty it.
+
+        SQLite names the WAL after the path (metadata.db-wal). When a sync tool
+        renames a new metadata.db over the open one, SQLite will not checkpoint
+        or delete that WAL on close, and the next open of metadata.db by any
+        program replays the old file's pages over the new one. An empty WAL
+        replays nothing.
+
+        Returns False when the library is in use, so this is no time to close
+        it: an edit is unfinished, or another program's reader kept the WAL from
+        being emptied within ``wait_ms``.
+        """
+        if cls._catalog_handle is None:
+            # Not in WAL mode: network share mode, desktop compatibility.
+            return True
+        if cls._checkpoint_catalog(wait_ms):
+            return True
+        handle = cls._catalog_handle[0]
+        if (handle.in_transaction or handle.total_changes == cls._checkpointed_changes
+                or not any(reader.reads for reader in tuple(open_readers))):
+            return False
+        # A search may read for seconds, and until it ends our edit is in the WAL.
+        with searches_stopped():
+            return cls._catalog_handle is None or cls._checkpoint_catalog(wait_ms)
+
+    @classmethod
+    def _checkpoint_catalog(cls, wait_ms):
+        handle, wal_path = cls._catalog_handle
+        # The raw handle, not engine.connect(): returning a pooled connection
+        # rolls it back, and every greenlet shares this one, so that would drop
+        # another request's uncommitted edit.
+        try:
+            with handle._cwa_sqlite_lock:
+                if handle.in_transaction:
+                    return False  # an edit on our own connection is unfinished
+                previous = handle.execute("PRAGMA busy_timeout").fetchone()[0]
+                handle.execute(f"PRAGMA busy_timeout = {int(wait_ms)}")
+                try:
+                    if cls._wal_is_for_the_new_file(handle, wal_path):
+                        return True
+                    busy = (os.path.getsize(wal_path)
+                            and handle.execute("PRAGMA calibre.wal_checkpoint(TRUNCATE)").fetchone()[0])
+                    if not busy:
+                        cls._checkpointed_changes = handle.total_changes
+                finally:
+                    handle.execute(f"PRAGMA busy_timeout = {int(previous)}")
+            return not busy
+        except sqlite3.OperationalError as ex:
+            if "locked" in str(ex):
+                return False  # a query on our own connection is unfinished
+            log.debug("metadata.db checkpoint skipped: %s", ex)
+        except FileNotFoundError:
+            pass  # no WAL
+        except (OSError, sqlite3.Error) as ex:
+            log.debug("metadata.db checkpoint skipped: %s", ex)
+        return True
+
+    @classmethod
+    def _wal_is_for_the_new_file(cls, handle, wal_path):
+        """Whether another program has already edited the metadata.db that replaced ours.
+
+        It writes to the same WAL path, so a checkpoint from our connection
+        would move its commits into the old file. They are its commits when
+        they came from another connection and after the rename, which is what
+        sets the new file's ctime.
+        """
+        version = handle.execute("PRAGMA calibre.data_version").fetchone()[0]
+        if version != cls._catalog_data_version:
+            try:
+                st = os.stat(cls._metadata_db_path)
+                if ((st.st_dev, st.st_ino) != cls._metadata_db_identity
+                        and os.stat(wal_path).st_mtime_ns >= st.st_ctime_ns):
+                    return True  # keep the old version, so the next check agrees
+            except (OSError, TypeError):
+                pass  # no library file or no WAL at the moment
+            cls._catalog_data_version = version
+        return False
+
+    @classmethod
     def dispose(cls):
         # global session
         # Use lock to prevent concurrent dispose/reconnect operations
-        with cls._reconnect_lock:
+        with searches_stopped(closing=True), cls._reconnect_lock:
+            binds = []
             for inst in cls.instances:
                 # _peek_session, not `inst.session`: reading the property would
                 # *create* a Session for this thread just so we could close it.
@@ -2741,10 +3047,18 @@ class CalibreDB:
                     except Exception:
                         pass
                     if old_session.bind:
-                        try:
-                            old_session.bind.dispose()
-                        except Exception:
-                            pass
+                        binds.append(old_session.bind)
+            # Before any connection closes: once it has, the checkpoint would
+            # open metadata.db again and could read a swapped-in file.
+            # Under gevent a wait blocks every request, so keep it short.
+            if not cls._empty_catalog_wal(wait_ms=1000):
+                log.warning("Could not empty the metadata.db write-ahead log before closing "
+                            "the library: it is still in use")
+            for bind in binds:
+                try:
+                    bind.dispose()
+                except Exception:
+                    pass
 
             for attr in list(Books.__dict__.keys()):
                 if attr.startswith("custom_column_"):
@@ -2761,12 +3075,29 @@ class CalibreDB:
                     Base.metadata.remove(table)
 
     def reconnect_db(self, config, app_db_path):
-        self._reconnect(config, app_db_path)
+        """Reopen the library. False means it stayed open, see _reconnect."""
+        return self._reconnect(config, app_db_path)
+
+    @classmethod
+    def _metadata_db_replaced(cls):
+        """Whether metadata.db on disk is another file than the one we have open."""
+        if not cls._metadata_db_path or cls._metadata_db_identity is None:
+            return False
+        try:
+            st = os.stat(cls._metadata_db_path)
+        except OSError:
+            return True  # mid-swap: deleted, not yet recreated
+        return (st.st_dev, st.st_ino) != cls._metadata_db_identity
 
     @classmethod
     def _reconnect(cls, config, app_db_path):
         # Use lock to ensure atomic reconnect operation
-        with cls._reconnect_lock:
+        with searches_stopped(closing=True), cls._reconnect_lock:
+            if cls._metadata_db_replaced() and not cls._empty_catalog_wal(wait_ms=1000):
+                # Opening the new file now would replay the old WAL over it.
+                log.warning("metadata.db at %s was replaced on disk, but the previous file is still "
+                            "in use; not reconnecting until it is free", cls._metadata_db_path)
+                return False
             # Be resilient if database wasn't initialized yet
             try:
                 cls.dispose()
@@ -2785,6 +3116,7 @@ class CalibreDB:
             # Rebuild engine/session factory and update config
             cls.setup_db(config.config_calibre_dir, app_db_path)
             cls.update_config(config)
+            return True
 
     @classmethod
     def refresh_for_new_data(cls):

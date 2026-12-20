@@ -47,7 +47,7 @@ def _failing_processor(tmp_path, input_format, filename):
     nbp.tmp_conversion_dir = str(tmp_path) + os.sep
     nbp.calibre_env = os.environ.copy()
     nbp.cwa_settings = {"auto_backup_conversions": False}
-    nbp.backup = lambda *args, **kwargs: None
+    nbp.backup = lambda *args, **kwargs: str(tmp_path / "failed" / filename)
     return nbp
 
 

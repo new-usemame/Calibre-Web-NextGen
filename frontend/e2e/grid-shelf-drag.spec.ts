@@ -29,7 +29,7 @@ async function settleAnimations(locator: import('@playwright/test').Locator) {
   });
 }
 
-test('a card offers an accessible shelf picker and persists membership', async ({ dragPage: page, secondaryUser }, info) => {
+test('a card menu offers an accessible shelf picker and persists membership', async ({ dragPage: page, secondaryUser }, info) => {
   const csrf = await page.request.get('/api/v1/auth/csrf');
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
   const books = await page.request.get('/api/v1/books?per_page=1');
@@ -41,20 +41,12 @@ test('a card offers an accessible shelf picker and persists membership', async (
   const shelf = await created.json();
   try {
     await page.goto(`/app?q=${encodeURIComponent(book.title)}`);
-    const handle = page.getByRole('button', { name: `Add ${book.title} to a shelf`, exact: true }).first();
-    await expect(handle).toBeVisible();
-    // A card's entrance animation translates its ancestor. Wait for its
-    // natural finish before measuring the rendered 44px target.
-    await handle.evaluate(async element => {
-      const animations: Animation[] = [];
-      for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
-        animations.push(...ancestor.getAnimations().filter(animation => animation.playState === 'running'));
-      }
-      await Promise.all(animations.map(animation => animation.finished));
-    });
-    expect((await handle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await handle.focus();
+    const card = page.getByTestId('catalog-grid').locator(`[data-book-id="${book.id}"]`);
+    const menu = card.getByRole('button', { name: `Actions for ${book.title}`, exact: true });
+    await menu.focus();
     await page.keyboard.press('Enter');
+    await page.getByRole('dialog', { name: `Actions for ${book.title}`, exact: true })
+      .getByRole('button', { name: 'Add to shelf', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Add to shelf', exact: true });
     await expect(dialog).toBeVisible();
     await info.attach('shelf-picker', { body: await page.screenshot({ path: info.outputPath('shelf-picker.jpeg'), type: 'jpeg', quality: 72 }), contentType: 'image/jpeg' });
@@ -62,6 +54,7 @@ test('a card offers an accessible shelf picker and persists membership', async (
     expect(axe.violations.filter(v => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
     await dialog.getByRole('button', { name, exact: true }).click();
     await expect(dialog).not.toBeVisible();
+    await expect(menu, 'focus returns to the book').toBeFocused();
     await expect.poll(async () => {
       const r = await page.request.get(`/api/v1/books/${book.id}/shelves`);
       return (await r.json()).shelf_ids as number[];
@@ -73,6 +66,7 @@ test('a card offers an accessible shelf picker and persists membership', async (
 });
 
 test('twenty selected books drag together onto a sidebar shelf', async ({ dragPage: page, secondaryUser }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'touch screens have no drag handle');
   const csrf = await page.request.get('/api/v1/auth/csrf');
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
   const response = await page.request.get('/api/v1/books?per_page=20&sort=new');
@@ -107,81 +101,26 @@ test('twenty selected books drag together onto a sidebar shelf', async ({ dragPa
     const selected = page.getByTestId('catalog-grid').locator(`[data-book-id="${books[0].id}"]`).getByRole('button', { name: `Deselect ${books[0].title}`, exact: true });
     await selected.scrollIntoViewIfNeeded();
     const target = page.locator(`[data-shelf-drop="${shelf.id}"]`);
-    if (info.project.use.hasTouch) {
-      // Chromium's input protocol produces trusted touchscreen events and
-      // touch PointerEvents; dispatchEvent would not establish native dragging.
-      const handle = page.getByTestId('catalog-grid').locator(`[data-book-id="${books[0].id}"]`).getByRole('button', { name: `Add ${books[0].title} to a shelf`, exact: true });
-      await handle.scrollIntoViewIfNeeded();
-      const box = (await handle.boundingBox())!;
-      const x = box.x + box.width / 2, y = box.y + box.height / 2;
-      const cdp = await page.context().newCDPSession(page);
-      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px = x, py = y) => cdp.send('Input.dispatchTouchEvent', {
-        type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py, id: 1 }],
-      });
-      const initialHit = await handle.evaluate((el, point) => el.contains(document.elementFromPoint(point.x, point.y)), {x,y});
-      expect(initialHit).toBe(true);
-      await touch('touchStart'); await touch('touchMove', x - 14, y);
-      await expect(page.locator('div[class*="ghost"]')).toHaveText('20 selected');
-      const drawer = page.locator('[data-shelf-drag-nav]');
-      await expect(drawer).not.toHaveAttribute('inert', '');
-      await expect(target).toHaveClass(/dropTarget/);
-      await settleAnimations(target);
-      // Park outside the drawer to stop its real held-touch edge scrolling.
-      const outside = await drawer.evaluate(el => {
-        const box=el.getBoundingClientRect(); return {x:box.right+16,y:box.top+box.height/2};
-      });
-      await touch('touchMove', outside.x, outside.y);
-      const overlap = await target.evaluate(el => {
-        const nav=document.querySelector<HTMLElement>('[data-shelf-drag-nav]')!;
-        const bar=document.querySelector<HTMLElement>('[role="region"][aria-label="20 selected"]')!;
-        const n=nav.getBoundingClientRect(), b=bar.getBoundingClientRect();
-        const desiredY=Math.min(n.bottom-56,b.bottom-8);
-        nav.scrollTop += el.getBoundingClientRect().top+el.getBoundingClientRect().height/2-desiredY;
-        const r=el.getBoundingClientRect();
-        const x=(Math.max(r.left,b.left)+Math.min(r.right,b.right))/2,y=r.top+r.height/2;
-        return {x,y,row:r.toJSON(),nav:n.toJSON(),bar:b.toJSON(),hit:document.elementFromPoint(x,y)?.closest('[data-shelf-drop]')?.getAttribute('data-shelf-drop')};
-      });
-      expect(overlap.x).toBeGreaterThan(overlap.bar.left);
-      expect(overlap.x).toBeLessThan(overlap.bar.right);
-      expect(overlap.y).toBeGreaterThan(overlap.bar.top);
-      expect(overlap.y).toBeLessThan(overlap.bar.bottom);
-      expect(overlap.y).toBeGreaterThan(overlap.nav.top+48);
-      expect(overlap.y).toBeLessThan(overlap.nav.bottom-48);
-      expect(overlap.hit).toBe(String(shelf.id));
-      await touch('touchMove', overlap.x, overlap.y);
-      await expect(target).toHaveClass(/dropOver/);
-      await info.attach('stable-overlap-geometry', {body:JSON.stringify(overlap),contentType:'application/json'});
-      await info.attach('shelf-drop-target', { body: await page.screenshot({ path: info.outputPath('shelf-drop-target.jpeg'), type: 'jpeg', quality: 72 }), contentType: 'image/jpeg' });
-      await expect(target).toHaveClass(/dropOver/);
-      // This lower target can lie in the drawer's edge-scroll zone. Keep the
-      // overlap hit above, then place the actual drop in the stable centre.
-      await target.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'nearest' }));
-      const drop = (await target.boundingBox())!;
-      await touch('touchMove', drop.x + drop.width / 2, drop.y + drop.height / 2);
-      await expect(target).toHaveClass(/dropOver/);
-      await touch('touchEnd'); await cdp.detach();
-    } else {
-      // The WebKit trace retained an off-viewport source box after scrolling.
-      // Native hover resolves an actionable hit target before measuring input.
-      await selected.hover();
-      await settleAnimations(selected);
-      const box = (await selected.boundingBox())!;
-      const viewport = page.viewportSize()!;
-      expect(box.x + box.width / 2).toBeGreaterThan(0);
-      expect(box.x + box.width / 2).toBeLessThan(viewport.width);
-      expect(box.y + box.height / 2).toBeGreaterThan(0);
-      expect(box.y + box.height / 2).toBeLessThan(viewport.height);
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 + 16, box.y + box.height / 2, { steps: 4 });
-      await expect(target).toBeVisible(); await target.scrollIntoViewIfNeeded();
-      const dest = (await target.boundingBox())!;
-      await page.mouse.move(dest.x + dest.width / 2, dest.y + dest.height / 2, { steps: 8 });
-      await page.mouse.move(dest.x + dest.width / 2, dest.y + dest.height / 2);
-      await expect(target).toHaveClass(/dropOver/);
-      await info.attach('shelf-drop-target', { body: await page.screenshot({ path: info.outputPath('shelf-drop-target.jpeg'), type: 'jpeg', quality: 72 }), contentType: 'image/jpeg' });
-      await page.mouse.up();
-    }
+    // The WebKit trace retained an off-viewport source box after scrolling.
+    // Native hover resolves an actionable hit target before measuring input.
+    await selected.hover();
+    await settleAnimations(selected);
+    const box = (await selected.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    expect(box.x + box.width / 2).toBeGreaterThan(0);
+    expect(box.x + box.width / 2).toBeLessThan(viewport.width);
+    expect(box.y + box.height / 2).toBeGreaterThan(0);
+    expect(box.y + box.height / 2).toBeLessThan(viewport.height);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 16, box.y + box.height / 2, { steps: 4 });
+    await expect(target).toBeVisible(); await target.scrollIntoViewIfNeeded();
+    const dest = (await target.boundingBox())!;
+    await page.mouse.move(dest.x + dest.width / 2, dest.y + dest.height / 2, { steps: 8 });
+    await page.mouse.move(dest.x + dest.width / 2, dest.y + dest.height / 2);
+    await expect(target).toHaveClass(/dropOver/);
+    await info.attach('shelf-drop-target', { body: await page.screenshot({ path: info.outputPath('shelf-drop-target.jpeg'), type: 'jpeg', quality: 72 }), contentType: 'image/jpeg' });
+    await page.mouse.up();
     await expect.poll(async () => {
       const r = await page.request.get(`/api/v1/shelves/${shelf.id}?per_page=200`);
       return (await r.json()).items.map((b: { id: number }) => b.id).sort((a: number, b: number) => a - b);
@@ -201,7 +140,8 @@ test('twenty selected books drag together onto a sidebar shelf', async ({ dragPa
   }
 });
 
-test('a partial shelf failure retains failed books and retries only those books', async ({ dragPage: page, secondaryUser }) => {
+test('a partial shelf failure retains failed books and retries only those books', async ({ dragPage: page, secondaryUser }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'touch screens have no drag handle');
   const csrf = await page.request.get('/api/v1/auth/csrf');
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
   const response = await page.request.get('/api/v1/books?per_page=2&sort=new');
@@ -248,7 +188,8 @@ test('a partial shelf failure retains failed books and retries only those books'
   }
 });
 
-test('Escape cancels a handle pointer drag without writing and restores keyboard access', async ({ dragPage: page, secondaryUser }) => {
+test('Escape cancels a handle pointer drag without writing and restores keyboard access', async ({ dragPage: page, secondaryUser }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'touch screens have no drag handle');
   const csrf = await page.request.get('/api/v1/auth/csrf');
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
   const response = await page.request.get('/api/v1/books?per_page=1');
@@ -265,8 +206,8 @@ test('Escape cancels a handle pointer drag without writing and restores keyboard
     const handle = page.getByRole('button', { name: `Add ${book.title} to a shelf`, exact: true }).first();
     await handle.scrollIntoViewIfNeeded();
     const box = (await handle.boundingBox())!;
-    await page.mouse.move(box.x + 22, box.y + 22); await page.mouse.down();
-    await page.mouse.move(box.x + 8, box.y + 22, { steps: 4 });
+    await page.mouse.move(box.x + 16, box.y + 16); await page.mouse.down();
+    await page.mouse.move(box.x - 8, box.y + 16, { steps: 4 });
     await expect(page.locator(`[data-shelf-drop="${shelf.id}"]`)).toBeVisible();
     await page.keyboard.press('Escape'); await page.mouse.up();
     expect(writes).toBe(0);
@@ -282,7 +223,8 @@ test('Escape cancels a handle pointer drag without writing and restores keyboard
   }
 });
 
-test('a pending shelf failure does not restore its picker or selection after search navigation', async ({ dragPage: page, secondaryUser }) => {
+test('a pending shelf failure does not restore its picker or selection after search navigation', async ({ dragPage: page, secondaryUser }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'touch screens have no drag handle');
   const csrf = await page.request.get('/api/v1/auth/csrf');
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
   const response = await page.request.get('/api/v1/books?per_page=2&sort=new');
@@ -321,7 +263,8 @@ test('a pending shelf failure does not restore its picker or selection after sea
   }
 });
 
-test('a pending catalog bulk action disables a second shelf action and selection changes', async ({ dragPage: page, secondaryUser }) => {
+test('a pending catalog bulk action disables a second shelf action and selection changes', async ({ dragPage: page, secondaryUser }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'touch screens have no drag handle');
   const csrf = await page.request.get('/api/v1/auth/csrf');
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
   const response = await page.request.get('/api/v1/books?per_page=1');
@@ -353,7 +296,8 @@ test('a pending catalog bulk action disables a second shelf action and selection
   }
 });
 
-test('View settings can hide the card grip while the card still drags (#2475)', async ({ dragPage: page, secondaryUser }) => {
+test('View settings can hide the card grip while the card still drags (#2475)', async ({ dragPage: page, secondaryUser }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'touch screens have no drag handle');
   const csrf = await page.request.get('/api/v1/auth/csrf');
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
   const created = await page.request.post('/api/v1/shelves', { headers, data: { name: `Grip ${secondaryUser.username}` } });
@@ -379,6 +323,41 @@ test('View settings can hide the card grip while the card still drags (#2475)', 
     await expect(page.locator('a[draggable="true"][href*="/book/"]').first(), 'cards keep native drag').toBeVisible();
   } finally {
     if (!await grips.count()) await toggleGrip().catch(() => {});
+    const removed = await secondaryUser.context.request.post(`/api/v1/shelves/${shelf.id}/delete`, { headers });
+    expect(removed.ok(), await removed.text()).toBeTruthy();
+  }
+});
+
+test('the drag handle takes no room in the grid (#2532)', async ({ dragPage: page, secondaryUser }, info) => {
+  const csrf = await page.request.get('/api/v1/auth/csrf');
+  const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token as string };
+  const card = page.getByTestId('catalog-grid').locator('[data-book-id]').first();
+  const height = async () => {
+    await page.goto('/app');
+    await expect(card).toBeVisible();
+    await settleAnimations(card);
+    return (await card.boundingBox())!.height;
+  };
+  const before = await height();
+  const created = await page.request.post('/api/v1/shelves', { headers, data: { name: `Room ${secondaryUser.username}` } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const shelf = await created.json();
+  try {
+    expect(await height(), 'a first shelf adds no row').toBeCloseTo(before, 0);
+    const grip = card.getByRole('button', { name: /^Add .+ to a shelf$/ });
+    if (info.project.use.hasTouch) {
+      await expect(card.getByRole('button', { name: /^Actions for / })).toBeVisible();
+      await expect(grip).toHaveCount(0);
+      return;
+    }
+    await card.hover();
+    const inside = await grip.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return { hit: element.contains(hit), opacity: getComputedStyle(element.parentElement!).opacity };
+    });
+    expect(inside).toEqual({ hit: true, opacity: '1' });
+  } finally {
     const removed = await secondaryUser.context.request.post(`/api/v1/shelves/${shelf.id}/delete`, { headers });
     expect(removed.ok(), await removed.text()).toBeTruthy();
   }

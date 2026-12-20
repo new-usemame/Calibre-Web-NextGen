@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advancedSearchFromQuery, advancedSearchToQuery } from '../src/lib/advancedSearchUrl.ts';
+import { advancedSearchFromQuery, advancedSearchScope, advancedSearchToQuery } from '../src/lib/advancedSearchUrl.ts';
 
 /* #2211: the submitted advanced search is carried in the URL so it survives
  * opening a result and coming back, and a reload. The URL is now the only
@@ -42,6 +42,15 @@ test('values the form cannot show are dropped instead of being searched for', ()
   );
 });
 
+test('a saved or bookmarked zero-shelf filter keeps zero and its comparison', () => {
+  for (const operator of ['exactly', 'at_least', 'at_most'] as const) {
+    const params = { shelf_count: { operator, count: 0 } };
+    assert.deepEqual(advancedSearchFromQuery(advancedSearchToQuery(params)), params);
+  }
+  assert.equal(advancedSearchFromQuery('shelf_count_operator=exactly&shelf_count=-1'), null);
+  assert.equal(advancedSearchFromQuery('shelf_count_operator=exactly&shelf_count='), null);
+});
+
 /* #2365: custom-column criteria ride the same URL, or a custom-column search
  * is lost on the first back-navigation or reload. */
 test('custom-column criteria survive the URL round trip on their own', () => {
@@ -80,4 +89,12 @@ test('exact reading statuses survive a bookmarked search and a remount', () => {
     assert.deepEqual(advancedSearchFromQuery(query), params);
     assert.equal(new URLSearchParams(query).get('read_status'), status);
   }
+});
+
+test('the searched library survives the round trip, and alone only opens the form on it', () => {
+  const params = { title: 'biology', scope: 'unowned' as const };
+  assert.deepEqual(advancedSearchFromQuery(advancedSearchToQuery(params)), params);
+  assert.equal(advancedSearchFromQuery('?scope=global'), null);
+  assert.equal(advancedSearchScope('?scope=global'), 'global');
+  assert.equal(advancedSearchScope('?scope=everything'), undefined);
 });

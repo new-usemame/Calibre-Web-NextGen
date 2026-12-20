@@ -18,7 +18,7 @@ from sqlalchemy.sql.expression import func, true
 
 from . import calibre_db, config, constants, db, logger, ub, user_library
 from .render_template import render_title_template
-from .sort_orders import BOOK_SORT_ORDERS
+from .sort_orders import BOOK_SORT_ORDERS, SERIES_NAME_SORTS, book_sort_order
 from .usermanagement import login_required_if_no_ano, user_login_required
 from .services import ereader_scope, hardcover
 from .services.worker import WorkerThread
@@ -923,39 +923,42 @@ def change_shelf_order(shelf_id, order):
     ub.session_commit("Shelf-id:{} - Order changed".format(shelf_id))
 
 
+def _shelf_order(sort_param):
+    """The ORDER BY for a choice in the shelf's sort menu, or None for its own order."""
+    if sort_param in SERIES_NAME_SORTS:
+        return book_sort_order(sort_param)
+    return {
+        'pubnew': [db.Books.pubdate.desc()],
+        'pubold': [db.Books.pubdate],
+        'shelfnew': [ub.BookShelf.date_added.desc()],
+        'shelfold': [ub.BookShelf.date_added],
+        'abc': [db.Books.sort],
+        'zyx': [db.Books.sort.desc()],
+        'new': BOOK_SORT_ORDERS["new"],
+        'old': BOOK_SORT_ORDERS["old"],
+        'authaz': [db.Books.author_sort.asc(), db.Series.name, db.Books.series_index],
+        'authza': [db.Books.author_sort.desc(), db.Series.name.desc(), db.Books.series_index.desc()],
+    }.get(sort_param)
+
+
 def render_show_shelf(shelf_type, shelf_id, page_no, sort_param):
     shelf = ub.session.query(ub.Shelf).filter(ub.Shelf.id == shelf_id).first()
     status = current_user.get_view_property("shelf", 'man')
     # check user is allowed to access shelf
     if shelf and check_shelf_view_permissions(shelf):
+        view_order = [ub.BookShelf.order.asc()]
         if shelf_type == 1:
             if status != 'on':
                 if sort_param == 'stored':
                     sort_param = current_user.get_view_property("shelf", 'stored')
                 else:
                     current_user.set_view_property("shelf", 'stored', sort_param)
-                if sort_param == 'pubnew':
-                    change_shelf_order(shelf_id, [db.Books.pubdate.desc()])
-                if sort_param == 'pubold':
-                    change_shelf_order(shelf_id, [db.Books.pubdate])
-                if sort_param == 'shelfnew':
-                    change_shelf_order(shelf_id, [ub.BookShelf.date_added.desc()])
-                if sort_param == 'shelfold':
-                    change_shelf_order(shelf_id, [ub.BookShelf.date_added])
-                if sort_param == 'abc':
-                    change_shelf_order(shelf_id, [db.Books.sort])
-                if sort_param == 'zyx':
-                    change_shelf_order(shelf_id, [db.Books.sort.desc()])
-                if sort_param == 'new':
-                    change_shelf_order(shelf_id, BOOK_SORT_ORDERS["new"])
-                if sort_param == 'old':
-                    change_shelf_order(shelf_id, BOOK_SORT_ORDERS["old"])
-                if sort_param == 'authaz':
-                    change_shelf_order(shelf_id, [db.Books.author_sort.asc(), db.Series.name, db.Books.series_index])
-                if sort_param == 'authza':
-                    change_shelf_order(shelf_id, [db.Books.author_sort.desc(),
-                                                  db.Series.name.desc(),
-                                                  db.Books.series_index.desc()])
+                chosen_order = _shelf_order(sort_param)
+                if chosen_order is not None:
+                    if check_shelf_edit_permissions(shelf):
+                        change_shelf_order(shelf_id, chosen_order)
+                    else:
+                        view_order = [*chosen_order, *view_order]
             page = "shelf.html"
             pagesize = 0
         else:
@@ -965,8 +968,11 @@ def render_show_shelf(shelf_type, shelf_id, page_no, sort_param):
         result, __, pagination = calibre_db.fill_indexpage(page_no, pagesize,
                                                            db.Books,
                                                            ub.BookShelf.shelf == shelf_id,
-                                                           [ub.BookShelf.order.asc()],
+                                                           view_order,
                                                            True, config.config_read_column,
+                                                           db.books_series_link,
+                                                           db.Books.id == db.books_series_link.c.book,
+                                                           db.Series,
                                                            ub.BookShelf, ub.BookShelf.book_id == db.Books.id,
                                                            allow_public_shelf_books=bool(shelf.is_public))
         # delete shelf entries where book is not existent anymore, can happen if book is deleted outside calibre-web

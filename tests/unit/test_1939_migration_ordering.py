@@ -118,6 +118,7 @@ def _build_populated_pre_feature_db(db_path):
         "has_own_library",
         "user_library_seeded",
         "my_library_intro_dismissed",
+        "library_auto_add_after",
     }.isdisjoint({column["name"] for column in schema.get_columns("user")})
     with engine.connect() as connection:
         assert connection.exec_driver_sql("SELECT count(*) FROM user").scalar_one() == 9

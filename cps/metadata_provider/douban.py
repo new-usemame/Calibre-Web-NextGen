@@ -13,8 +13,8 @@ import requests
 from html2text import HTML2Text
 from lxml import etree
 
-from cps import logger
-from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo
+from cps import logger, search_trace
+from cps.services.Metadata import Metadata, MetaRecord, MetaSourceInfo, ProviderRefused
 
 log = logger.create()
 
@@ -31,6 +31,7 @@ def html2text(html: str) -> str:
 class Douban(Metadata):
     __name__ = "豆瓣"
     __id__ = "douban"
+    SUPPORTS_ISBN_QUERY = True
     DESCRIPTION = "豆瓣"
     META_URL = "https://book.douban.com/"
     SEARCH_JSON_URL = "https://www.douban.com/j/search"
@@ -65,9 +66,12 @@ class Douban(Metadata):
         val = []
         if self.active:
             log.debug(f"start searching {query} on douban")
-            if title_tokens := list(
+            if isbn := self.isbn_lookup(query):
+                query = isbn
+            elif title_tokens := list(
                     self.get_title_tokens(query, strip_joiners=False)):
-                query = "+".join(title_tokens)
+                # requests encodes it: a "+" here would be searched for as a plus.
+                query = " ".join(title_tokens)
 
             book_id_list = self._get_book_id_list_from_html(query)
 
@@ -79,30 +83,27 @@ class Douban(Metadata):
                     max_workers=5, thread_name_prefix='douban') as executor:
 
                 fut = [
-                    executor.submit(self._parse_single_book, book_id,
-                                    generic_cover) for book_id in book_id_list
+                    executor.submit(search_trace.carry(self._parse_single_book),
+                                    book_id, generic_cover) for book_id in book_id_list
                 ]
 
                 val = [
                     future.result() for future in futures.as_completed(fut)
                     if future.result()
                 ]
+            if not val:
+                raise ProviderRefused("error", "Douban found books but did not send their details. Try again later.")
 
         return val
 
     def _get_book_id_list_from_html(self, query: str) -> List[str]:
-        try:
-            r = self.session.get(self.SEARCH_URL,
-                                 params={
-                                     "cat": 1001,
-                                     "q": query
-                                 },
-                                 timeout=15)
-            r.raise_for_status()
-
-        except Exception as e:
-            log.warning(e)
-            return []
+        r = self.session.get(self.SEARCH_URL,
+                             params={
+                                 "cat": 1001,
+                                 "q": query
+                             },
+                             timeout=15)
+        r.raise_for_status()
 
         html = etree.HTML(r.content.decode("utf8"))
         result_list = html.xpath(self.COVER_XPATH)
@@ -114,18 +115,13 @@ class Douban(Metadata):
         ]
 
     def _get_book_id_list_from_json(self, query: str) -> List[str]:
-        try:
-            r = self.session.get(self.SEARCH_JSON_URL,
-                                 params={
-                                     "cat": 1001,
-                                     "q": query
-                                 },
-                                 timeout=15)
-            r.raise_for_status()
-
-        except Exception as e:
-            log.warning(e)
-            return []
+        r = self.session.get(self.SEARCH_JSON_URL,
+                             params={
+                                 "cat": 1001,
+                                 "q": query
+                             },
+                             timeout=15)
+        r.raise_for_status()
 
         results = r.json()
         if results["total"] == 0:

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine } from 'lucide-react';
+import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine, Settings, Highlighter } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import {
-  useAccount, useMe, useUpdateProfile, useChangePassword,
+  useAccount, useMe, useConfirmNewEmail, useUpdateProfile, useChangePassword,
   useCreateAppPassword, useRevokeAppPassword,
   useKoboTwoWayAnnotations, useUpdateKoboTwoWayAnnotations, useSetKoboTwoWayBook,
   useUpdateLibraryMode,
@@ -14,10 +14,14 @@ import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
+import { PasswordInput } from '../components/PasswordInput';
+import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
+import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ApiError } from '../lib/api';
-import { apiGet } from '../lib/api';
+import { apiGet, apiUrl } from '../lib/api';
 import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
 import { THEMES, resolveTheme } from '../lib/themes';
+import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
 import { useT } from '../lib/i18n';
 import { authorityLabel, authorityTone, opaqueLabel } from '../lib/koboTwoWay';
 import { shelfMarkAudience } from '../lib/ereaderWording';
@@ -46,6 +50,7 @@ export function Account() {
   const me = useMe().data;
   const avatar = me?.avatar;
   const updateProfile = useUpdateProfile();
+  const confirmNewEmail = useConfirmNewEmail();
   const changePassword = useChangePassword();
   const createAppPw = useCreateAppPassword();
   const revokeAppPw = useRevokeAppPassword();
@@ -68,6 +73,8 @@ export function Account() {
 
   // Profile form
   const [email, setEmail] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeMsg, setEmailCodeMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [kindleMail, setKindleMail] = useState('');
   const [kindleSubject, setKindleSubject] = useState('');
   const [mailBody, setMailBody] = useState('');
@@ -129,11 +136,34 @@ export function Account() {
         ui_font_body: uiFontBody, ui_font_display: uiFontDisplay,
       },
       {
-        onSuccess: () => setProfileMsg({ ok: true, text: t('Profile saved.') }),
+        onSuccess: (saved) => {
+          setEmailCode('');
+          setEmailCodeMsg(null);
+          // A new address waits for its code: go to the field that explains it.
+          if (saved.email_to_confirm && email !== saved.email) {
+            requestAnimationFrame(() => document.getElementById('acc-email-code')?.focus());
+          } else {
+            setProfileMsg({ ok: true, text: t('Profile saved.') });
+          }
+        },
         onError: (err) =>
           setProfileMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') }),
       },
     );
+  };
+
+  const onConfirmEmail = () => {
+    if (!emailCode.trim() || confirmNewEmail.isPending) return;
+    setEmailCodeMsg(null);
+    confirmNewEmail.mutate(emailCode, {
+      onSuccess: () => {
+        setEmailCode('');
+        setProfileMsg(null);
+        setEmailCodeMsg({ ok: true, text: t('Your new email address is confirmed.') });
+      },
+      onError: (err) =>
+        setEmailCodeMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') }),
+    });
   };
 
   const onThemeChange = (slug: string) => {
@@ -215,6 +245,15 @@ export function Account() {
     });
   };
 
+  const chooseAutoAdd = (enabled: boolean) => {
+    setLibraryModeError('');
+    updateLibraryMode.mutate({ auto_add_new_books: enabled }, {
+      onSuccess: () => announce(enabled
+        ? t('New books will be added to your library.') : t('New books are no longer added to your library.')),
+      onError: (err) => setLibraryModeError(err instanceof ApiError ? err.message : t('Could not save.')),
+    });
+  };
+
   const chooseLibraryMode = (mode: 'monolibrary' | 'personal_library') => {
     if (mode === account.library_mode || updateLibraryMode.isPending) return;
     const confirmText = mode === 'monolibrary'
@@ -224,7 +263,7 @@ export function Account() {
         : t('Start My Library? It begins as everything you can see now, so nothing changes until you remove books yourself. Your e-reader keeps the same books at its next update.');
     if (!window.confirm(confirmText)) return;
     setLibraryModeError('');
-    updateLibraryMode.mutate(mode, {
+    updateLibraryMode.mutate({ mode }, {
       onSuccess: () => announce(t(mode === 'monolibrary'
         ? 'You now see the global library.' : 'Your library now shows your selection.')),
       onError: (err) => setLibraryModeError(err instanceof ApiError ? err.message : t('Could not save.')),
@@ -302,6 +341,15 @@ export function Account() {
                 <span className={styles.scopeText}><strong>{t('My Library')}</strong>
                   <small>{t('Only the books you choose. Add them from the global library; remove them any time.')}</small></span>
               </label>
+              {account.library_mode === 'personal_library' && (
+                <label className={`${styles.scopeOption} ${styles.scopeNested}`}>
+                  <input type="checkbox" checked={account.auto_add_new_books}
+                    disabled={updateLibraryMode.isPending}
+                    onChange={(event) => chooseAutoAdd(event.currentTarget.checked)} />
+                  <span className={styles.scopeText}><strong>{t('Add every new book automatically')}</strong>
+                    <small>{t('Each book added to the server from now on joins your library too. Books you remove stay removed.')}</small></span>
+                </label>
+              )}
             </>
           ) : <p className={styles.muted}>{t('Your library contents are managed by an administrator.')}</p>}
         </fieldset>
@@ -328,7 +376,14 @@ export function Account() {
               disabled={updateNamedPreferences.isPending}
               onChange={event => updateNamedPreferences.mutate({ show_library_rating: event.currentTarget.checked })} />
             <span className={styles.scopeText}><strong>{t('Show library rating')}</strong>
-              <small>{t('Show the labelled Calibre score alongside your own rating.')}</small></span>
+              <small>{t('Show the score stored in Calibre.')}</small></span>
+          </label>
+          <label className={styles.scopeOption}>
+            <input type="checkbox" checked={me?.preferences?.show_personal_rating_and_review !== false}
+              disabled={updateNamedPreferences.isPending}
+              onChange={event => updateNamedPreferences.mutate({ show_personal_rating_and_review: event.currentTarget.checked })} />
+            <span className={styles.scopeText}><strong>{t('Show my rating and review on book pages')}</strong>
+              <small>{t('Hiding these sections keeps your saved ratings, reviews and sharing settings intact.')}</small></span>
           </label>
           <label className={styles.scopeOption}>
             <input type="checkbox" checked={me?.preferences?.share_book_ratings === true}
@@ -507,6 +562,27 @@ export function Account() {
           <label className={styles.label} htmlFor="acc-email">{t('Email')}</label>
           <input id="acc-email" type="email" className={styles.input}
             value={email} onChange={(e) => setEmail(e.target.value)} />
+          {account.email_to_confirm && (
+            <>
+              <p id="acc-email-code-hint" className={styles.emailCodeHint}>
+                {t('We sent a code to {email}. Enter it here to change your email address.', { email: account.email_to_confirm })}
+              </p>
+              {/* Inside the profile form, so Enter must not save the profile. */}
+              <div className={styles.emailCodeRow}>
+                <input id="acc-email-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+                  className={styles.input} maxLength={20} value={emailCode}
+                  aria-label={t('Confirmation code')} aria-describedby="acc-email-code-hint"
+                  placeholder={t('Confirmation code')}
+                  onChange={(e) => setEmailCode(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onConfirmEmail(); } }} />
+                <Button type="button" onClick={onConfirmEmail}
+                  disabled={confirmNewEmail.isPending || !emailCode.trim()}>{t('Confirm address')}</Button>
+              </div>
+            </>
+          )}
+          <span className={emailCodeMsg ? (emailCodeMsg.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">
+            {emailCodeMsg?.text}
+          </span>
         </div>
 
         <div className={styles.row}>
@@ -624,20 +700,24 @@ export function Account() {
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor="acc-cur">{t('Current password')}</label>
-            <input id="acc-cur" type="password" autoComplete="current-password" className={styles.input}
+            <PasswordInput id="acc-cur" autoComplete="current-password" className={styles.input}
               value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} />
           </div>
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="acc-new">{t('New password')}</label>
-              <input id="acc-new" type="password" autoComplete="new-password" className={styles.input}
+              <PasswordInput id="acc-new" autoComplete="new-password" className={styles.input}
                 value={newPw} onChange={(e) => setNewPw(e.target.value)}
                 aria-invalid={pwMsg && !pwMsg.ok ? true : undefined}
-                aria-describedby={pwMsg && !pwMsg.ok ? 'acc-pw-msg' : undefined} />
+                aria-describedby={[
+                  passwordRequirementsText(account.password_policy, t) ? 'acc-pw-rules' : '',
+                  pwMsg && !pwMsg.ok ? 'acc-pw-msg' : '',
+                ].filter(Boolean).join(' ') || undefined} />
+              <PasswordPolicyHint policy={account.password_policy} id="acc-pw-rules" />
             </div>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="acc-confirm">{t('Confirm new password')}</label>
-              <input id="acc-confirm" type="password" autoComplete="new-password" className={styles.input}
+              <PasswordInput id="acc-confirm" autoComplete="new-password" className={styles.input}
                 value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)}
                 aria-invalid={pwMsg && !pwMsg.ok ? true : undefined}
                 aria-describedby={pwMsg && !pwMsg.ok ? 'acc-pw-msg' : undefined} />
@@ -659,6 +739,23 @@ export function Account() {
           </div>
         </form>
       )}
+
+      {account.hardcover && <HardcoverKeyCard state={account.hardcover} />}
+
+      <section className={styles.card} aria-labelledby="highlights-export-title">
+        <h2 id="highlights-export-title" className={styles.cardTitle}>
+          <Highlighter size={16} aria-hidden="true" focusable={false} /> {t('Highlights and notes')}
+        </h2>
+        <p className={styles.hint}>
+          {t('Download your highlights and notes from all your books in one file.')}
+        </p>
+        <div className={styles.deviceActions}>
+          <a href={apiUrl('/api/v1/annotations?format=markdown&download=1')} download className={styles.pairLink}>{t('Download Markdown')}</a>
+          <a href={apiUrl('/api/v1/annotations?download=1')} download className={styles.pairLink}>{t('Download JSON')}</a>
+          <a href="https://github.com/new-usemame/Calibre-Web-NextGen/blob/main/docs/highlights-export.md"
+            target="_blank" rel="noreferrer" className={styles.pairLink}>{t('Fetch them from a script')}</a>
+        </div>
+      </section>
 
       {/* App passwords (for OPDS readers / KOReader sync over HTTP Basic) */}
       <section className={styles.card}>
@@ -722,6 +819,18 @@ export function Account() {
         <span className={appPwMsg ? (appPwMsg.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">
           {appPwMsg?.text}
         </span>
+      </section>
+
+      <section className={styles.card} aria-labelledby="more-settings-title">
+        <h2 id="more-settings-title" className={styles.cardTitle}>
+          <Settings size={16} aria-hidden="true" focusable={false} /> {t('More settings')}
+        </h2>
+        <p className={styles.hint}>
+          {t('Some of your settings are still on the classic profile page, such as sending new books to your e-reader automatically, linked sign-ins and the order of the OPDS menu.')}
+        </p>
+        <div className={styles.deviceActions}>
+          <a href={apiUrl('/me')} className={styles.pairLink}>{t('Open the classic profile page')}</a>
+        </div>
       </section>
     </main>
   );

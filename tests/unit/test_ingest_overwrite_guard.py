@@ -120,21 +120,45 @@ def test_nonduplicate_overwrite_skips_sanity_validation(
     processor = _processor(ingest_processor, tmp_path)
     _disable_post_import_work(ingest_processor, processor, monkeypatch)
     sanity_calls = []
+    actions = []
 
     processor._incoming_file_is_sane = lambda *_args, **_kwargs: sanity_calls.append(True) or False
 
     def transaction(
         _staged, _staged_identity, _imported_digest, _source_digest, _metadata, action
     ):
-        if action == "inspect":
-            return {"status": "inspect", "formats": []}
+        actions.append(action)
         return {"status": "imported", "book_ids": [7]}
 
     processor._run_calibre_transaction = transaction
     processor.add_book_to_library(str(source))
 
+    assert actions == ["import-unless-replacing"]  # the library is opened once (#2907)
     assert sanity_calls == []
     assert processor.last_added_book_id == 7
+
+
+def test_failed_direct_import_is_judged_by_the_careful_path(
+    ingest_processor, monkeypatch, tmp_path
+):
+    """An unreadable file is still quarantined, not retried forever (#2907)."""
+    source = tmp_path / "unreadable.epub"
+    source.write_bytes(b"not an epub")
+    failed, _overwritten = _backup_dirs(ingest_processor, monkeypatch, tmp_path)
+    processor = _processor(ingest_processor, tmp_path)
+    _disable_post_import_work(ingest_processor, processor, monkeypatch)
+    actions = []
+
+    def transaction(_staged, _identity, _imported, _source, _metadata, action):
+        actions.append(action)
+        raise ingest_processor.subprocess.CalledProcessError(1, ["calibre-debug"])
+
+    processor._run_calibre_transaction = transaction
+    processor.add_book_to_library(str(source))
+
+    assert actions == ["import-unless-replacing", "inspect"]
+    assert [path.read_bytes() for path in failed.iterdir()] == [b"not an epub"]
+    assert processor.last_added_book_id is None
 
 
 def test_audiobook_sanity_uses_bounded_mutagen_probe_without_ffprobe(
@@ -175,14 +199,14 @@ def test_broken_incoming_duplicate_is_quarantined_before_overwrite(
 
     def transaction(_staged, _identity, _imported, _source, _metadata, action):
         transaction_calls.append(action)
-        assert action == "inspect"
-        return {"formats": [{"book_id": 7, "path": str(existing)}]}
+        assert action != "import"
+        return {"status": "inspect", "formats": [{"book_id": 7, "path": str(existing)}]}
 
     processor._run_calibre_transaction = transaction
 
     processor.add_book_to_library(str(source))
 
-    assert transaction_calls == ["inspect"]
+    assert transaction_calls == ["import-unless-replacing"]
     assert existing.read_bytes() == b"known good existing"
     assert [path.read_bytes() for path in failed.iterdir()] == [b"broken incoming"]
 
@@ -201,8 +225,8 @@ def test_sane_overwrite_preserves_previous_format_before_transaction(
     processor._incoming_file_is_sane = lambda *_args, **_kwargs: True
 
     def transaction(staged, _identity, _imported, _source, _metadata, action):
-        if action == "inspect":
-            return {"formats": [{"book_id": 7, "path": str(existing)}]}
+        if action != "import":
+            return {"status": "inspect", "formats": [{"book_id": 7, "path": str(existing)}]}
         preserved = [path for path in overwritten.rglob("*") if path.is_file()]
         assert [path.read_bytes() for path in preserved] == [b"known good existing"]
         shutil.copyfile(staged, existing)
@@ -230,8 +254,8 @@ def test_failed_database_transaction_restores_preserved_format(
     processor._incoming_file_is_sane = lambda *_args, **_kwargs: True
 
     def transaction(staged, _identity, _imported, _source, _metadata, action):
-        if action == "inspect":
-            return {"formats": [{"book_id": 7, "path": str(existing)}]}
+        if action != "import":
+            return {"status": "inspect", "formats": [{"book_id": 7, "path": str(existing)}]}
         shutil.copyfile(staged, existing)
         raise ingest_processor.subprocess.CalledProcessError(1, ["calibre-debug"])
 
@@ -269,8 +293,8 @@ def test_ambiguous_helper_failure_does_not_restore_after_marker_committed(
 
     def transaction(staged, _identity, _imported, _source, _metadata, action):
         nonlocal committed
-        if action == "inspect":
-            return {"formats": [{"book_id": 7, "path": str(existing)}]}
+        if action != "import":
+            return {"status": "inspect", "formats": [{"book_id": 7, "path": str(existing)}]}
         shutil.copyfile(staged, existing)
         committed = True
         raise ingest_processor.subprocess.CalledProcessError(1, ["calibre-debug"])
@@ -440,8 +464,8 @@ def test_sanity_check_finishes_before_metadata_write_lock(
     processor._incoming_file_is_sane = lambda *_args, **_kwargs: not lock_held
 
     def transaction(_staged, _identity, _imported, _source, _metadata, action):
-        if action == "inspect":
-            return {"formats": [{"book_id": 7, "path": str(existing)}]}
+        if action != "import":
+            return {"status": "inspect", "formats": [{"book_id": 7, "path": str(existing)}]}
         return {"status": "imported", "book_ids": [7]}
 
     processor._run_calibre_transaction = transaction

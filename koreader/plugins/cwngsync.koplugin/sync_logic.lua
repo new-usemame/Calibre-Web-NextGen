@@ -44,21 +44,21 @@ end
 -- position of its own to protect.
 --
 -- After KOReader's history is wiped (#2380: a Kobo whose library and history
--- were deleted before reinstalling the plugin) the book opens at 0% and the
--- server's copy of the device's own push is the only record of where the
--- reader was. Refusing it left them at the front of the book with "Latest
--- progress is coming from this device". An explicit "Pull progress" is also
--- never refused: the user asked for the server's position, and the caller
--- still reports "already synchronized" when it matches.
+-- were deleted before reinstalling the plugin), or in a copy downloaded again
+-- (#2501), the book opens on its first page and the server's copy of the
+-- device's own push is the only record of where the reader was. Refusing it
+-- left them at the front of the book with "Latest progress is coming from
+-- this device". An explicit "Pull progress" is also never refused: the user
+-- asked for the server's position, and the caller still reports "already
+-- synchronized" when it matches.
 --
--- `local_percentage` is the book's current position (0-1), or nil when the
--- device has none recorded.
-function SyncLogic.shouldIgnoreOwnRemoteProgress(body, device_model, device_id, interactive, local_percentage)
+-- `has_own_place`: whether this copy of the book was read here. A percentage
+-- can't tell: KOReader calls the first of 300 pages 0.33%, not 0.
+function SyncLogic.shouldIgnoreOwnRemoteProgress(body, device_model, device_id, interactive, has_own_place)
     if interactive or not SyncLogic.isRemoteProgressFromThisDevice(body, device_model, device_id) then
         return false
     end
-    local p = tonumber(local_percentage)
-    return p ~= nil and p > 0
+    return has_own_place == true
 end
 
 -- The digest the server matches a sync against is a partial MD5 of the book's

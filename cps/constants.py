@@ -131,6 +131,24 @@ def calibre_library_dir():
     )
 
 
+def detected_calibre_library_dir(_isfile=os.path.isfile):
+    """The configured library dir when it already holds ``metadata.db``.
+
+    This is the auto-detect fallback for an install whose Calibre database
+    location is not set yet. An unsafe configured value is logged and treated
+    as nothing detected, so a bad override cannot stop startup or the admin
+    database page; the user can still type a path there.
+    """
+    try:
+        library_dir = calibre_library_dir()
+    except RuntimePathError as exc:
+        _dirs_logger.warning("Not auto-detecting the Calibre library: %s", exc)
+        return None
+    if _isfile(posixpath.join(library_dir, 'metadata.db')):
+        return library_dir
+    return None
+
+
 AUTO_LIBRARY_UNIT_DIR = '/etc/s6-overlay/s6-rc.d/cwa-auto-library'
 
 
@@ -183,8 +201,45 @@ def config_path(*parts, _join=os.path.join):
 
 
 def processed_books_dir():
-    """Root for retained originals, failed conversions and backup archives."""
+    """Root for retained originals, failed conversions and backup archives.
+
+    ``CWA_PROCESSED_BOOKS_DIR`` places it apart from the config dir (#1883).
+    """
+    override = _dirs_environ.get('CWA_PROCESSED_BOOKS_DIR')
+    if override is not None and override.strip():
+        return _validated_runtime_dir(override, 'CWA_PROCESSED_BOOKS_DIR')
     return config_path("processed_books")
+
+
+def log_dir(_makedirs=os.makedirs, _usable=lambda path, _os=os: _os.access(path, _os.W_OK | _os.X_OK)):
+    """Folder for the log files: the config dir unless ``CWA_LOG_DIR`` moves them (#3121).
+
+    An unusable value falls back to the config dir instead of raising, because
+    a bad log setting must not stop the app. Mirrors scripts/app_paths.py: the
+    library scripts write the logs this app shows.
+    """
+    override = (_dirs_environ.get('CWA_LOG_DIR') or '').strip()
+    if override:
+        try:
+            folder = _validated_runtime_dir(override, 'CWA_LOG_DIR')
+            _makedirs(folder, exist_ok=True)
+            if _usable(folder):
+                return folder
+        except (RuntimePathError, OSError):
+            pass
+    return CONFIG_DIR
+
+
+def log_path(*parts, _join=os.path.join):
+    """Return a path beneath the folder that holds the log files."""
+    return _join(log_dir(), *parts)
+
+
+if (_dirs_environ.get('CWA_LOG_DIR') or '').strip() and log_dir() == CONFIG_DIR != \
+        posixpath.normpath(_dirs_environ['CWA_LOG_DIR'].strip()):
+    _dirs_logger.warning(
+        "CWA_LOG_DIR=%s is not a folder this app can write to; logs stay in %s",
+        _dirs_environ['CWA_LOG_DIR'], CONFIG_DIR)
 
 # Where the metadata/cover enforcer (scripts/cover_enforcer.py, driven by the
 # metadata-change-detector s6 service) watches for change logs. Env-overridable
@@ -198,7 +253,7 @@ CWA_METADATA_TEMP_DIR = os.environ.get(
     os.path.join(CONFIG_DIR, "metadata_temp"))
 
 # Folder where the log files are stored
-LOG_ARCHIVE = os.path.join(CONFIG_DIR, "log_archive")
+LOG_ARCHIVE = log_path("log_archive")
 
 # Where the "update available" banner remembers the date it last fired, so it
 # can hold itself to once per calendar day.
@@ -341,7 +396,7 @@ EXTENSIONS_CONVERT_FROM = ['pdf', 'epub', 'mobi', 'azw3', 'docx', 'rtf', 'fb2', 
 EXTENSIONS_CONVERT_TO = ['pdf', 'epub', 'mobi', 'azw3', 'docx', 'rtf', 'fb2',
                          'lit', 'lrf', 'txt', 'htmlz', 'rtf', 'odt']
 EXTENSIONS_UPLOAD = {'txt', 'pdf', 'epub', 'kepub', 'mobi', 'azw', 'azw3', 'cbr', 'cbz', 'cbt', 'cb7', 'djvu', 'djv',
-                     'prc', 'doc', 'docx', 'fb2', 'html', 'rtf', 'lit', 'odt', 'mp3', 'mp4', 'ogg',
+                     'prc', 'doc', 'docx', 'fb2', 'fbz', 'html', 'rtf', 'lit', 'odt', 'mp3', 'mp4', 'ogg',
                      'opus', 'wav', 'flac', 'm4a', 'm4b', 'acsm', 'lcpl', 'kfx', 'kfx-zip'}
 
 _extension = ""

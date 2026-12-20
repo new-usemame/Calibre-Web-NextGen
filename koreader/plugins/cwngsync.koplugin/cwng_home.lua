@@ -17,6 +17,7 @@ local Button = require("ui/widget/button")
 local ButtonDialog = require("ui/widget/buttondialog")
 local Catalog = require("cwng_catalog")
 local Device = require("device")
+local DocSettings = require("docsettings")
 local DocumentRegistry = require("document/documentregistry")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
@@ -29,12 +30,13 @@ local Size = require("ui/size")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local Library = require("cwng_library")
 local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local util = require("util")
 local T = require("ffi/util").template
-local _ = require("gettext")
+local _ = require("cwng_l10n")
 local N_ = _.ngettext
 local Screen = Device.screen
 
@@ -186,13 +188,16 @@ end
 -- books that left the chosen shelves, copies made over USB. (Another account's
 -- books are moved out of the folder when the account changes.) A stray placeholder
 -- (say, one an interrupted sync left) is not a book the reader has.
-local function untrackedFiles(plugin, root, tracked)
+-- `only_ours`: the folder is the reader's own, so only books the server named
+-- belong to the library.
+local function untrackedFiles(plugin, root, tracked, only_ours)
     local files = {}
     local ok, iterator, dir = pcall(lfs.dir, root)
     if not ok then return files end
     for name in iterator, dir do
         local path = root .. "/" .. name
         if not tracked[path] and name:sub(1, 1) ~= "." and not name:find("%.part$")
+                and (not only_ours or Library.isOurName(name))
                 and DocumentRegistry:hasProvider(path) then
             local attributes = lfs.attributes(path)
             if attributes and attributes.mode == "file" and not isPlaceholderFile(plugin, path, attributes) then
@@ -232,7 +237,14 @@ function Home:loadCatalog()
     for _, known in pairs(state.books or {}) do
         if known.path then tracked[known.path] = true end
     end
-    for _, entry in ipairs(Catalog.localEntries(untrackedFiles(self.plugin, root, tracked), tracked, cachedMetadata)) do
+    local untracked = untrackedFiles(self.plugin, root, tracked)
+    local books_folder = self.plugin:getBooksFolder()
+    if books_folder ~= root then
+        for _, file in ipairs(untrackedFiles(self.plugin, books_folder, tracked, true)) do
+            untracked[#untracked + 1] = file
+        end
+    end
+    for _, entry in ipairs(Catalog.localEntries(untracked, tracked, cachedMetadata)) do
         present[#present + 1] = entry
     end
     self.all_entries = present
@@ -244,26 +256,53 @@ function Home:entries()
     return self.all_entries
 end
 
-local function historyPaths(root)
+local function historyPaths(...)
     local paths = {}
-    local prefix = root .. "/"
+    local folders = {}
+    for _, folder in ipairs({ ... }) do folders[folder] = true end
     for _, item in ipairs(ReadHistory.hist or {}) do
-        if type(item.file) == "string" and item.file:sub(1, #prefix) == prefix then
+        if type(item.file) == "string" and folders[item.file:match("^(.*)/")] then
             paths[#paths + 1] = item.file
         end
     end
     return paths
 end
 
--- KOReader's own status for a book here, or nil when it has none.
+-- KOReader's own status for a book here, or nil when it has no progress here.
 local function localStatus(path)
+    if BookList.getBookInfo then
+        local cached = BookList.getBookInfo(path)
+        local info = {
+            been_opened = cached.been_opened,
+            status = cached.status,
+            percent_finished = cached.percent_finished,
+        }
+        -- BookList says "reading" both for a book read here and for one that
+        -- was Reset; only the sidecar tells them apart (#2732).
+        if info.been_opened and info.status == "reading" then
+            local ok, settings = pcall(DocSettings.open, DocSettings, path)
+            if ok and settings then
+                info.has_summary = settings:readSetting("summary") ~= nil
+                info.reset = settings:isTrue("docsettings_reset_done")
+            end
+        end
+        return Catalog.deviceStatus(info)
+    end
     local status = BookList.getBookStatus(path)
     if status == "new" then return nil end
     return status
 end
 
 function Home:readingNow()
-    return Catalog.continueReading(self:entries(), historyPaths(self.plugin:getLibraryRoot()), nil, localStatus)
+    -- localStatus may parse a sidecar, and continueReading asks about a book
+    -- more than once, so each book is read once per build.
+    local statuses = {}
+    local function status(path)
+        if statuses[path] == nil then statuses[path] = { localStatus(path) } end
+        return statuses[path][1]
+    end
+    return Catalog.continueReading(self:entries(), historyPaths(self.plugin:getLibraryRoot(), self.plugin:getBooksFolder()),
+        nil, status)
 end
 
 function Home:defaultTab()
@@ -437,7 +476,11 @@ function Home:onSwipe(arg, ges_ev)
         end
         return true
     end
-    return BookList.onSwipe(self, arg, ges_ev)
+    -- KOReader's Menu:onSwipe returns nothing. Report the swipe as handled, or a
+    -- plugin that wraps full-screen widgets (Simple UI) dispatches it a second
+    -- time and every swipe turns two pages (#2730).
+    BookList.onSwipe(self, arg, ges_ev)
+    return true
 end
 
 function Home:refresh()
@@ -480,6 +523,13 @@ end
 
 function Home:openBook(item)
     if lfs.attributes(item.path, "mode") ~= "file" then
+        if item.book and item.book.downloaded and self.plugin:booksFolderAway() then
+            UIManager:show(InfoMessage:new{
+                text = T(_("This book cannot be opened: %1."),
+                    self.plugin.missingFolderText(self.plugin:getBooksFolder())),
+            })
+            return
+        end
         UIManager:show(InfoMessage:new{
             text = _("This book is still being added to this device. Try again in a moment."),
             timeout = 3,

@@ -139,7 +139,7 @@ def get_sidebar_config(kwargs=None):
         if bool(getattr(current_user, 'has_own_library', False))
         else _('Library')
     )
-    sidebar.append({"glyph": "glyphicon-book", "text": library_label, "link": 'web.index', "id": "new",
+    sidebar.append({"glyph": "glyphicon-book", "text": library_label, "link": 'web.books_list', "id": "new",
                     "visibility": constants.SIDEBAR_RECENT, 'public': True, "page": "root",
                     "show_text": _('Show recent books'), "config_show":False})
     sidebar.append({"glyph": "glyphicon-fire", "text": _('Hot Books'), "link": 'web.books_list', "id": "hot",
@@ -427,6 +427,19 @@ def _format_update_banner_message(current_version: str, latest_version: str) -> 
     }
 
 
+def _count_missing_translations(po) -> int:
+    """Count the live entries a user of this language still sees in English.
+
+    Uses polib's ``translated()``, the definition
+    ``scripts/generate_translation_status.py`` publishes in the README table:
+    plural entries are judged by ``msgstr_plural`` (polib leaves ``msgstr``
+    empty for them), every plural form must be filled, and a fuzzy entry
+    counts as missing because msgfmt leaves it out of the compiled .mo.
+    Obsolete (``#~``) entries are not shown anywhere, so they never count.
+    """
+    return sum(1 for entry in po if not entry.obsolete and not entry.translated())
+
+
 def _format_translation_missing_message(language: str, count: int) -> str:
     # Static msgid with named placeholders (see _format_update_banner_message):
     # the old ``_(f"...{language}...{count}...")`` interpolated before gettext,
@@ -506,7 +519,7 @@ def translations_missing_notification() -> None:
     if os.path.isfile(po_path):
         try:
             po = polib.pofile(po_path)
-            missing_count = sum(1 for entry in po if not entry.msgstr.strip())
+            missing_count = _count_missing_translations(po)
         except Exception as e:
             print(f"[translation-notification-service] Error reading {po_path}: {e}", flush=True)
     if missing_count <= 0:
@@ -608,6 +621,7 @@ def render_title_template(*args, **kwargs):
         log.debug("[cwa-duplicates] Failed to build duplicate notification context: %s", str(e))
     try:
         from .services.support_policy import support_policy
+        from .services.sidebar_links import links_for
         return render_template(instance=config.config_calibre_web_title, sidebar=sidebar, simple=simple,
                        accept=config.config_upload_formats.split(','),
                        magic_shelf_routes=magic_shelf_routes,
@@ -618,6 +632,7 @@ def render_title_template(*args, **kwargs):
                        # Fork #323 (@olskar): admin-set custom CSS, injected as the last
                        # stylesheet in layout.html's <head> via |safe. See _style_safe_css.
                        custom_css=_style_safe_css(getattr(config, 'config_custom_css', '')),
+                       sidebar_links=links_for(current_user, config),
                        support_destinations=support_policy(
                            config,
                            is_admin=current_user.role_admin(),

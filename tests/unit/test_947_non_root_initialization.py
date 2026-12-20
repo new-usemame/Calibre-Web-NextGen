@@ -206,3 +206,106 @@ def test_nonroot_runtime_directory_failure_is_not_hidden_by_a_later_success(
 
     assert result.returncode != 0
     assert not later.exists()
+
+
+def _root_squash_path(tmp_path: Path, *, app_user_body: str) -> str:
+    """PATH for a root PID 1 whose `install` is refused, as on a root-squashed share."""
+    path = _fake_root_path(
+        tmp_path, "0", install_body='echo "install: Permission denied" >&2\nexit 1'
+    )
+    _command_stub(tmp_path / "bin", "cwa-as-abc", app_user_body)
+    return path
+
+
+def test_root_runtime_directories_fall_back_to_the_app_user_when_root_is_squashed(
+    tmp_path: Path,
+):
+    """Root-squashed NFS refuses `install -d -o abc`, but the app user can write.
+
+    The directories must still be created so cwa-init does not abort and stop the
+    whole container before any service starts.
+    """
+    paths = [tmp_path / "share" / "converted", tmp_path / "share" / "imported"]
+    env = dict(os.environ, PATH=_root_squash_path(tmp_path, app_user_body='exec "$@"'))
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), *(str(path) for path in paths)],
+        text=True,
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    for path in paths:
+        assert path.is_dir()
+    assert "retrying as the app user" in result.stdout
+
+
+def test_root_runtime_directory_failure_is_reported_when_the_app_user_is_refused_too(
+    tmp_path: Path,
+):
+    blocked = tmp_path / "share" / "converted"
+    later = tmp_path / "share" / "imported"
+    env = dict(os.environ, PATH=_root_squash_path(tmp_path, app_user_body="exit 1"))
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), str(blocked), str(later)],
+        text=True,
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "not writable by the app user" in result.stderr
+    assert not later.exists()
+
+
+def test_network_share_creation_avoids_a_leftover_dir_from_failed_root_chown(tmp_path: Path):
+    target = tmp_path / "share" / "converted"
+    path = _fake_root_path(
+        tmp_path,
+        "0",
+        install_body=(
+            'mkdir -p -- "$6"\n'
+            'touch "$6/.root-install-leftover"\n'
+            'echo "install: cannot change ownership" >&2\nexit 1'
+        ),
+    )
+    _command_stub(
+        tmp_path / "bin",
+        "cwa-as-abc",
+        'if [ "$1" = mkdir ] && [ -e "$4/.root-install-leftover" ]; then exit 1; fi\n'
+        'exec "$@"',
+    )
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), str(target)],
+        text=True,
+        capture_output=True,
+        env=dict(os.environ, PATH=path, NETWORK_SHARE_MODE="true"),
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert target.is_dir()
+    assert not (target / ".root-install-leftover").exists()
+
+
+def test_network_share_creation_fails_if_root_succeeds_but_app_cannot_use_it(tmp_path: Path):
+    target = tmp_path / "unsearchable" / "processed"
+    path = _fake_root_path(tmp_path, "0", install_body='exec mkdir -p -- "$6"')
+    _command_stub(tmp_path / "bin", "cwa-as-abc", "exit 1")
+
+    result = subprocess.run(
+        [str(RUNTIME_DIRS_HELPER), str(target)],
+        text=True,
+        capture_output=True,
+        env=dict(os.environ, PATH=path, NETWORK_SHARE_MODE="true"),
+        check=False,
+    )
+
+    assert target.is_dir(), "the root fallback must create the directory"
+    assert result.returncode != 0
+    assert "not writable by the app user" in result.stderr

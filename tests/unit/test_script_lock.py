@@ -31,7 +31,15 @@ import script_lock  # noqa: E402
 
 
 def _sleeper(*extra):
-    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", *extra])
+    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", *extra])
+    # Right after the fork /proc/<pid>/cmdline is empty or still the parent's.
+    cmdline = Path("/proc", str(process.pid), "cmdline")
+    deadline = time.monotonic() + 10
+    while (cmdline.parent.parent.joinpath("self").exists()
+           and b"time.sleep(30)" not in cmdline.read_bytes()
+           and time.monotonic() < deadline):
+        time.sleep(0.01)
+    return process
 
 
 @pytest.mark.skipif(not os.path.isdir("/proc"), reason="matching the owner's name needs /proc")

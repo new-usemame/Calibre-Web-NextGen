@@ -20,6 +20,7 @@ import { useSyncExternalStore } from 'react';
 export interface CatalogSnapshot {
   resetKey: string;      // filter/sort signature the pages were loaded under
   page: number;          // highest page loaded
+  total?: number;        // server count when these pages were accumulated (#2353)
   books: Book[];         // the accumulated grid
   scrollY: number;       // window scroll offset when the user left
   search: string;
@@ -31,6 +32,11 @@ export interface CatalogSnapshot {
    *  An edit can change membership there, so the snapshot is dropped rather
    *  than patched (see applyBookEditToCache). */
   membershipFiltered: boolean;
+  /** The page size the pages were loaded at, and the density|rows choice it came
+   *  from. Restoring at this size keeps resetKey matching even when the restored
+   *  grid measures a column fewer or more (#2903). */
+  perPage?: number;
+  layoutChoice?: string;
 }
 
 const _cache = new Map<string, CatalogSnapshot>();
@@ -158,6 +164,7 @@ export function applyBookEditToCache(id: number, patch: Partial<Book>): void {
 const SORT_KEY_FIELDS: Record<string, readonly (keyof Book)[]> = {
   abc: ['title'], zyx: ['title'],
   authaz: ['authors'], authza: ['authors'],
+  seriesaz: ['series', 'series_index', 'title'], seriesza: ['series', 'series_index', 'title'],
   seriesasc: ['series', 'series_index'], seriesdesc: ['series', 'series_index'],
 };
 

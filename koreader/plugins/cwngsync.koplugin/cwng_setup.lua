@@ -40,22 +40,12 @@ function Setup.normalizeServer(input)
     value = value:gsub("^[%a][%w+.-]*://[^/?#]*", string.lower)
     if not value:match("^https?://") then
         if value:match("^%a[%w+.-]*://") then return nil end
-        value = "http://" .. value
+        value = "https://" .. value
     end
     value = value:gsub("/+$", ""):gsub("/kosync$", ""):gsub("/+$", "")
     local host = value:match("^https?://([^/?#]+)")
     if not host or host == "" or host:match("^:") then return nil end
     return value
-end
-
--- Typed without a scheme, an address is tried as http first: a CWNG server's
--- own port. This is the https address to try when that fails, since a server
--- behind a proxy that speaks only https refuses http, and browsers hide the
--- https:// the reader used. Nil when the reader typed a scheme.
-function Setup.secureAlternative(input)
-    if type(input) ~= "string" or trim(input):match("^%a[%w+.-]*://") then return nil end
-    local server = Setup.normalizeServer(input)
-    return server and ("https://" .. server:sub(#"http://" + 1)) or nil
 end
 
 -- Which account a server address and username name. The library and the queued

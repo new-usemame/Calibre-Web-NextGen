@@ -4,6 +4,8 @@
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 import flask
 import pytest
@@ -298,6 +300,56 @@ def test_opds_public_shelf_feed_lists_out_of_membership_book(
         feed_entries = opds.feed_shelf.__wrapped__(public_shelf.id)
 
     assert [entry.Books.id for entry in feed_entries] == [2]
+
+
+def test_opds_shelf_can_page_through_newest_additions_first(opds_library, monkeypatch):
+    from cps import opds
+    from tests.unit.opds_feed_world import opds_route_app
+
+    session, cdb, user, public_shelf, _private_shelf = opds_library
+    old_entry = public_shelf.books[0]
+    old_entry.date_added = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    same_day = datetime(2025, 2, 1, tzinfo=timezone.utc)
+    public_shelf.books.extend([
+        ub.BookShelf(book_id=3, order=2, date_added=same_day),
+        ub.BookShelf(book_id=1, order=3, date_added=same_day),
+    ])
+    session.commit()
+
+    monkeypatch.setattr(db, "current_user", user)
+    monkeypatch.setattr(opds, "calibre_db", cdb)
+    monkeypatch.setattr(opds.auth, "current_user", lambda: user)
+    monkeypatch.setattr(opds.config, "config_books_per_page", 1, raising=False)
+    monkeypatch.setattr(opds.config, "config_read_column", 0, raising=False)
+    monkeypatch.setattr(opds.config, "config_calibre_web_title", "Test", raising=False)
+    monkeypatch.setattr(opds, "_entry_shared_places", lambda _entries: {})
+    app = opds_route_app()
+    client = app.test_client()
+    namespaces = {"atom": "http://www.w3.org/2005/Atom", "calibre": "http://calibre.kovidgoyal.net/2009/metadata"}
+    shelf_path = f"/opds/shelf/{public_shelf.id}"
+
+    def get_page(path):
+        response = client.get(path, environ_overrides={"SCRIPT_NAME": "/books"})
+        assert response.status_code == 200
+        return ElementTree.fromstring(response.data)
+
+    def book_id(page):
+        return int(page.findtext("atom:entry/calibre:id", namespaces=namespaces))
+
+    assert book_id(get_page(shelf_path)) == 2
+    assert book_id(get_page(f"{shelf_path}?sort=unknown")) == 2
+    first = get_page(f"{shelf_path}?sort=new")
+    assert book_id(first) == 1
+    next_href = first.find("atom:link[@rel='next']", namespaces).attrib["href"]
+    assert next_href == f"/books{shelf_path}?sort=new&offset=1"
+    assert book_id(get_page(f"{shelf_path}?{urlsplit(next_href).query}")) == 3
+
+    session.delete(old_entry)
+    session.flush()
+    public_shelf.books.append(ub.BookShelf(book_id=2, order=4))
+    session.commit()
+    assert book_id(get_page(f"{shelf_path}?sort=new")) == 2
+    assert book_id(get_page(shelf_path)) == 3
 
 
 # The former AST allowlist here asserted that only listing routes could opt in.

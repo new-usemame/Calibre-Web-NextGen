@@ -58,6 +58,21 @@ If you'd rather type, the e-reader also offers **Sign in with username and passw
 
 Each e-reader gets its own app password, which you can revoke on your account page.
 
+## Naming your e-reader
+
+Each e-reader appears on your account's **Devices** page, under **E-readers**, with a
+name based on the model KOReader reports. On a Kobo that can be an internal code such as `Kobo_spaBW`
+rather than the name on the box.
+
+To change it, tap the pencil beside the name, type the name you want and choose
+**Save**. The name stays: later syncs from the e-reader don't change it. The plugin has
+no name setting of its own, so the Devices page is the one place an e-reader is named,
+the same as for a Kobo or the web reader.
+
+A Kobo that syncs both through Kobo sync and through the KOReader plugin appears as two
+entries, one for each. Rename them separately, for example "Clara (KOReader)" and
+"Clara (stock)".
+
 ## Which books appear
 
 The same choice your Kobo uses. By default that's your whole library. To carry only some
@@ -77,7 +92,10 @@ send to the e-reader appear too, even if they aren't on those shelves.
   appear in the book when you open it, and the ones you make here appear in the web
   reader. Delete one here and it stays deleted.
 - **No Wi-Fi?** Nothing is lost. It's sent the next time the e-reader is online. The
-  plugin never turns Wi-Fi on by itself for this.
+  plugin doesn't turn Wi-Fi on for this unless you choose **Turn on Wi-Fi to send my
+  place**. That helps on e-readers that switch Wi-Fi off while you read, such as
+  PocketBook: your place is sent when you close a book or turn the e-reader off. Set
+  **Advanced → Periodically sync every # pages** to also send it as you read.
 - **Opening a book and closing it without turning a page sends nothing**, so glancing at
   a book never moves your place on your other devices.
 

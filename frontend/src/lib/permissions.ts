@@ -6,7 +6,7 @@
  * format) that each had to agree on the same two-part rule, and the server-side
  * half of that rule was missing entirely. One predicate, one place to fix.
  */
-import type { Me, Shelf } from './api';
+import type { Book, Me, Shelf } from './api';
 
 /** Menus and donation prompts share the account's instance support policy. */
 export function showsProjectSupport(me: Me | undefined | null): boolean {
@@ -14,6 +14,20 @@ export function showsProjectSupport(me: Me | undefined | null): boolean {
   // destinations once the account is available.
   return !!me && (!!me.role.admin || me.support?.show_project_links !== false);
 }
+
+/**
+ * May this user download the sanitised support pack?
+ *
+ * The pack is built by the classic `/admin/debug/support-pack` endpoint, which
+ * is admin-only on the server (`cps/admin.py`). This only decides whether the
+ * Help menu offers the link, so a non-admin never sees a dead end.
+ */
+export function canDownloadSupportPack(me: Me | undefined | null): boolean {
+  return !!me?.role.admin;
+}
+
+/** Classic endpoint that builds the sanitised support pack (same-origin download). */
+export const SUPPORT_PACK_URL = '/admin/debug/support-pack';
 
 /**
  * May this user add book files right now?
@@ -34,6 +48,10 @@ export function canUploadBooks(me: Me | undefined | null): boolean {
   return !!me?.role?.upload && me?.features?.uploading !== false;
 }
 
+export function canUseKindleUsb(me: Me | null | undefined): boolean {
+  return !!me?.id && !me.role?.anonymous && !!me.role?.download && me.features?.kindle_usb === true;
+}
+
 /** May this user open book content in a browser reader? Mirrors viewer_required. */
 export function canReadBooks(me: Me | undefined | null): boolean {
   return !!me?.role?.viewer;
@@ -42,6 +60,22 @@ export function canReadBooks(me: Me | undefined | null): boolean {
 /** May this user receive book files as downloads? Mirrors download_required. */
 export function canDownloadBooks(me: Me | undefined | null): boolean {
   return !!me?.role?.download;
+}
+
+/**
+ * The files a book card offers to download (#757, #1412).
+ *
+ * Same answer as the card menu's "Send to": the download role, a signed-in
+ * reader and a book in that reader's library. The download route checks the
+ * role and the book's visibility again; this only keeps a card from offering
+ * a link that would fail.
+ */
+export function cardDownloads(
+  me: Me | undefined | null,
+  book: Pick<Book, 'id' | 'formats' | 'in_my_library'>,
+): { format: string; href: string }[] {
+  if (!canDownloadBooks(me) || me?.role?.anonymous || book.in_my_library === false) return [];
+  return book.formats.map(format => ({ format, href: '/download/' + book.id + '/' + format.toLowerCase() }));
 }
 
 /**

@@ -27,6 +27,15 @@ def _utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc)
 
 
+def effective_observation_time(report: Report) -> datetime:
+    """Normalize the reading clock, falling back to receipt for invalid clocks."""
+    server_at = _utc(report.server_at)
+    client_at = _utc(report.client_at) if report.client_at is not None else None
+    if client_at is None or client_at > server_at + timedelta(minutes=5):
+        return server_at
+    return client_at
+
+
 def report_wins(candidate: Report, current: Optional[Report]) -> bool:
     """Return whether candidate is strictly newer, with receipt as tiebreak.
 
@@ -39,10 +48,6 @@ def report_wins(candidate: Report, current: Optional[Report]) -> bool:
         return True
 
     def key(report: Report):
-        server_at = _utc(report.server_at)
-        client_at = _utc(report.client_at) if report.client_at is not None else None
-        if client_at is None or client_at > server_at + timedelta(minutes=5):
-            client_at = server_at
-        return client_at, server_at
+        return effective_observation_time(report), _utc(report.server_at)
 
     return key(candidate) > key(current)

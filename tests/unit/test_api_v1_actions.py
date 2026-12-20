@@ -302,6 +302,37 @@ def test_device_send_inventory_hit_is_an_idempotent_success():
 
 
 @pytest.mark.unit
+def test_sending_a_selection_gives_every_book_its_own_outcome():
+    from cps.api import actions as mod
+    from cps.services import device_delivery
+    outcomes = {
+        1: device_delivery.QueueResult(
+            SimpleNamespace(id=9, state=device_delivery.QUEUED, format="EPUB"), True),
+        2: device_delivery.QueueResult(None, False, "already_on_device"),
+        3: device_delivery.QueueResult(
+            SimpleNamespace(id=10, state=device_delivery.FAILED, format=None), True, "no format"),
+        4: device_delivery.QueueResult(None, False, "insufficient_storage"),
+    }
+    mock_ub, calibre_db = MagicMock(), MagicMock()
+    visible = calibre_db.session.query.return_value.filter.return_value.filter.return_value.all
+    visible.return_value = [SimpleNamespace(id=n) for n in outcomes]
+    with _ctx("/api/v1/device-deliveries/batch",
+              body={"device": "public-device", "book_ids": [1, 2, 3, 4, 5, 1]}):
+        with patch.object(mod, "current_user", _user()), patch.object(mod, "ub", mock_ub), \
+             patch.object(mod, "calibre_db", calibre_db), \
+             patch.object(mod.device_delivery, "queue_book_for_device",
+                          side_effect=lambda **kw: outcomes[kw["book"].id]):
+            resp = inspect.unwrap(mod.queue_books_for_device)()
+
+    assert [(row["book_id"], row.get("state") or row["error"]["code"])
+            for row in _body(resp)["results"]] == [
+        (1, "queued"), (2, "already_on_device"), (3, "no_readable_format"),
+        (4, "insufficient_storage"), (5, "not_found"),
+    ]
+    mock_ub.session.commit.assert_called_once()
+
+
+@pytest.mark.unit
 def test_device_send_reports_latest_known_insufficient_storage_without_crashing():
     from cps.api import actions as mod
     from cps.services import device_delivery

@@ -152,6 +152,25 @@ def test_import_with_a_reported_id_still_runs_post_import_work_on_that_book(
     assert _unrelated_row(processor)[2] == UNRELATED_TIMESTAMP
 
 
+def test_overwriting_one_book_keeps_every_other_books_date(ingest_processor, monkeypatch, tmp_path):
+    """The overwritten book counts as new; one edited since the last import doesn't."""
+    processor, _touched = _processor(ingest_processor, tmp_path, monkeypatch)
+    processor.cwa_settings["auto_ingest_automerge"] = "overwrite"
+    processor._run_calibre_transaction = (
+        lambda _staged, _identity, _imported, _source, _metadata, action:
+        {"status": "inspect", "formats": []} if action == "inspect"
+        else {"status": "imported", "added_ids": [], "updated_ids": [1], "book_ids": [1]}
+    )
+    source = tmp_path / "incoming.epub"
+    source.write_bytes(b"a newer file for book 1")
+
+    processor.add_book_to_library(str(source))
+
+    assert _unrelated_row(processor)[2] == UNRELATED_TIMESTAMP
+    with sqlite3.connect(processor.metadata_db) as con:
+        assert con.execute("SELECT timestamp FROM books WHERE id = 1").fetchone()[0] > "2026"
+
+
 def test_metadata_fetch_and_auto_send_without_an_id_never_pick_the_newest_book(
     ingest_processor, monkeypatch, tmp_path
 ):

@@ -27,10 +27,11 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+import requests
 from flask import Flask, g, make_response
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -316,6 +317,56 @@ def test_post_download_restore_serves_only_the_devices_own_rows(downloaded_world
     assert (download.restore_state, download.restored_count) == ("served", len(A_OWN))
 
 
+def test_post_download_restore_waits_until_the_same_download_has_finished(
+        downloaded_world, monkeypatch):
+    """#3035: the restore replaces the Kobo's set, so it must not be sent while
+    the file is still arriving. The restore stays pending for the next GET."""
+    app, session = downloaded_world
+    _upstream_must_not_be_called(monkeypatch)
+    ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="kepub",
+                           log=logging.getLogger("test"), completed=False)
+    session.query(ub.KoboDeviceBookDownload).one().kepub_file_identity = "library-kepub"
+    session.commit()
+
+    response = _get(app, KOBO_A)
+
+    assert response.status_code == 503
+    assert "annotations" not in response.get_json()
+    assert "ETag" not in response.headers
+    session.expire_all()
+    download = session.query(ub.KoboDeviceBookDownload).one()
+    assert (download.restore_state, download.restored_count) == ("pending", None)
+
+    download.completed_at = download.downloaded_at  # the file finished
+    session.commit()
+    assert set(_ids(_get(app, KOBO_A))) == A_OWN
+
+
+def test_a_download_that_never_confirmed_is_not_waited_for_forever(
+        downloaded_world):
+    app, session = downloaded_world
+    ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="kepub",
+                           log=logging.getLogger("test"), completed=False)
+    download = session.query(ub.KoboDeviceBookDownload).one()
+    download.kepub_file_identity = "library-kepub"
+    download.downloaded_at = (
+        datetime.now(timezone.utc) - timedelta(seconds=ledger.DOWNLOAD_IN_FLIGHT_SECONDS + 60)
+    ).replace(tzinfo=None)
+    session.commit()
+
+    assert set(_ids(_get(app, KOBO_A))) == A_OWN  # served as it was before
+
+
+def test_a_download_that_can_never_be_confirmed_is_not_waited_for(downloaded_world):
+    """A plain EPUB has no library KEPUB to confirm against. Waiting would keep
+    the reader's highlights off the Kobo for 15 minutes after the download."""
+    app, session = downloaded_world
+    ledger.record_download(device_id=KOBO_A, book_id=BOOK_ID, book_format="epub",
+                           log=logging.getLogger("test"), completed=False)
+
+    assert set(_ids(_get(app, KOBO_A))) == A_OWN
+
+
 # == 17a.3 An identified Kobo never gets another device's rows ==============
 # Spec 17a.3, narrowed 2026-10-12: when CWNG's local set is proven complete
 # (authoritative, or a post-download restore), an identified Kobo gets only its
@@ -401,3 +452,109 @@ def test_an_unresolved_kobo_with_no_rows_of_its_own_still_proxies(app, session, 
     response = _get(app, None)
 
     assert response.get_data() == UPSTREAM
+
+
+# == 4. The DEBUG trace of an owned book's GET (#3035) ========================
+# "arrived" is logged before the authority lookup and "answered" once the
+# response is chosen, so a 503, a saved-snapshot answer and a proxied answer
+# are each told apart from a successful local answer.
+
+def _get_trace(caplog):
+    return [r.getMessage() for r in caplog.records
+            if r.getMessage().startswith("ANNOTATION method=GET")]
+
+
+def _trace_world(caplog):
+    caplog.set_level(logging.DEBUG, logger=rs.log.name)
+
+
+def test_a_local_owned_get_logs_arrival_then_a_200_answer(
+        sticky_world, monkeypatch, caplog):
+    app, _session = sticky_world
+    _trace_world(caplog)
+    _upstream_must_not_be_called(monkeypatch)
+
+    _ids(_get(app, KOBO_A))
+
+    arrived, answered = _get_trace(caplog)
+    assert arrived.startswith("ANNOTATION method=GET arrived ")
+    assert f"device_id={KOBO_A}" in arrived and "has_cursor=False" in arrived
+    assert answered.startswith("ANNOTATION method=GET answered ")
+    assert "status=200" in answered
+    assert "sticky=True" in answered and "proxied=False" in answered
+
+
+def test_a_503_is_logged_as_a_503_and_not_as_a_proxied_or_local_success(
+        sticky_world, monkeypatch, caplog):
+    app, _session = sticky_world
+    _trace_world(caplog)
+    monkeypatch.setattr(authority, "prepare_authoritative_device_get",
+                        lambda **_k: "not_local")
+    monkeypatch.setattr(authority, "load_last_served_complete_set",
+                        lambda **_k: None)
+    _upstream_must_not_be_called(monkeypatch)
+
+    assert _get(app, KOBO_A).status_code == 503
+
+    _arrived, answered = _get_trace(caplog)
+    assert "status=503" in answered and "proxied=False" in answered
+
+
+def test_a_failed_authority_lookup_still_logs_arrival_and_the_snapshot_answer(
+        sticky_world, monkeypatch, caplog):
+    app, _session = sticky_world
+    _trace_world(caplog)
+    monkeypatch.setattr(authority, "ever_authoritative",
+                        lambda *_a, **_k: authority.AUTHORITY_LOOKUP_FAILED)
+    monkeypatch.setattr(authority, "authority_evidence_for_route",
+                        lambda *_a, **_k: authority.AUTHORITY_LOOKUP_FAILED)
+    monkeypatch.setattr(rs, "_annotation_snapshot_or_503",
+                        lambda **_k: make_response(b'{"annotations":[]}', 200))
+
+    assert _get(app, KOBO_A).status_code == 200
+
+    arrived, answered = _get_trace(caplog)
+    assert arrived.startswith("ANNOTATION method=GET arrived ")
+    assert "status=200" in answered
+    assert "sticky=unknown" in answered and "proxied=False" in answered
+
+
+_REAL_PROXY = rs.proxy_to_kobo_reading_services
+
+
+def test_a_proxied_owned_get_is_logged_as_proxied(app, session, monkeypatch, caplog):
+    _book_state(session, sticky=False)
+    _rows(session)
+    _trace_world(caplog)
+    monkeypatch.setattr(rs, "proxy_to_kobo_reading_services", _REAL_PROXY)
+    upstream = requests.Response()
+    upstream.status_code = 200
+    upstream._content = UPSTREAM
+    monkeypatch.setattr(rs.requests, "request", lambda **_kw: upstream)
+
+    assert _get(app, KOBO_A).get_data() == UPSTREAM
+
+    _arrived, answered = _get_trace(caplog)
+    assert "status=200" in answered
+    assert "sticky=False" in answered and "proxied=True" in answered
+
+
+def test_a_get_that_fails_before_the_upstream_call_is_not_logged_as_proxied(
+        app, session, monkeypatch, caplog):
+    _book_state(session, sticky=False)
+    _trace_world(caplog)
+    monkeypatch.setattr(rs, "proxy_to_kobo_reading_services", _REAL_PROXY)
+
+    def fail_if_sent(**_kwargs):
+        pytest.fail("a request with an incomplete body reached Kobo")
+
+    def failed_body_read(*_args, **_kwargs):
+        raise OSError("request body unavailable")
+
+    monkeypatch.setattr(rs.requests, "request", fail_if_sent)
+    monkeypatch.setattr(app.request_class, "get_data", failed_body_read)
+    response = _get(app, KOBO_A)
+
+    assert response.status_code == 500
+    _arrived, answered = _get_trace(caplog)
+    assert "status=500" in answered and "proxied=False" in answered

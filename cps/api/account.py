@@ -3,11 +3,13 @@
 """Self-service account endpoints for /api/v1 (the logged-in user's own profile).
 
 Reuses the same validators the legacy /me form uses (valid_password applies the
-configured password policy; valid_email/check_email validate + dedupe), so the
+configured password policy; valid_email/change_own_email validate + dedupe), so the
 rules can't drift. Unlike the legacy form, the password change requires the
 current password (defence against a hijacked session silently changing it) —
 flag for /security-review before this branch merges.
 """
+import re
+
 from flask import jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -16,9 +18,10 @@ from .. import config, constants, logger, ub, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write, effective_locale
 from .options import locale_options, book_language_options
-from ..helper import valid_password, valid_email, check_email
+from ..helper import valid_password, valid_email
+from ..email_change import address_to_confirm, apply_code, change_own_email, send_code
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
-from ..services import app_passwords
+from ..services import app_passwords, hardcover, parallel
 from ..ui_themes import ALLOWED_THEME_SLUGS, theme_slug, theme_code
 from ..ui_font_preferences import ALLOWED_UI_FONT_BODY, ALLOWED_UI_FONT_DISPLAY
 from ..user_preferences import (NAMED_BOOLEAN_PREFERENCE_PATHS,
@@ -48,6 +51,22 @@ def _app_passwords():
             for r in rows]
 
 
+def _password_policy():
+    """Snapshot of the settings valid_password() enforces (see helper.py)."""
+    def _get(name, default):
+        return getattr(config, "config_password_" + name, default)
+
+    return {
+        "enabled": bool(_get("policy", False)),
+        "min_length": int(_get("min_length", 0) or 0),
+        "number": bool(_get("number", False)),
+        "lower": bool(_get("lower", False)),
+        "upper": bool(_get("upper", False)),
+        "letter": bool(_get("character", False)),
+        "special": bool(_get("special", False)),
+    }
+
+
 def _err(code, message, status):
     return jsonify({"error": {"code": code, "message": message}}), status
 
@@ -67,6 +86,7 @@ def _serialize_account():
     payload = {
         "name": current_user.name,
         "email": current_user.email or "",
+        "email_to_confirm": address_to_confirm(current_user),
         "kindle_mail": current_user.kindle_mail or "",
         "kindle_mail_subject": current_user.kindle_mail_subject or "",
         # Classic parity: the message body is a global mail setting, so expose
@@ -96,10 +116,19 @@ def _serialize_account():
             "passwd": current_user.role_passwd(),
         },
         "can_change_password": bool(current_user.role_passwd() or current_user.role_admin()),
+        # Same settings valid_password() enforces, so the SPA can show the rules
+        # up front instead of only after a rejected save (#2632).
+        "password_policy": _password_policy(),
         # Picker options for the settings form.
         "locales": locales,
         "languages": lang_options,
         "app_passwords": _app_passwords(),
+        # The key itself never leaves the server; the form only needs to know
+        # that one is saved. None when this install has no Hardcover support.
+        "hardcover": {
+            "key_saved": bool(getattr(current_user, "hardcover_token", None)),
+            "sends_progress": bool(config.hardcover_sync_enabled()),
+        } if hardcover else None,
     }
     payload.update(user_library.mode_payload(current_user))
     return payload
@@ -116,12 +145,15 @@ def get_account():
 
 @api_v1.route("/account/library-mode", methods=["POST"])
 def update_library_mode():
-    """Switch this account between monolibrary and personal-library modes."""
+    """Switch this account's library mode, or whether new books join My Library."""
     guard = _require_real_user()
     if guard:
         return guard
     data = request.get_json(silent=True) or {}
-    mode = data.get("mode")
+    auto_add = data.get("auto_add_new_books")
+    if auto_add is not None and not isinstance(auto_add, bool):
+        return _err("invalid_request", "auto_add_new_books must be true or false", 400)
+    mode = data.get("mode", None if auto_add is None else user_library.mode_for_user(current_user))
     if mode not in constants.LIBRARY_MODES:
         return _err(
             "invalid_library_mode",
@@ -135,7 +167,10 @@ def update_library_mode():
             403,
         )
     try:
-        user_library.set_library_mode(current_user, mode)
+        user_library.set_library_mode(current_user, mode, commit=False)
+        if auto_add is not None:
+            user_library.set_auto_add(current_user, auto_add)
+        ub.session.commit()
     except user_library.UserLibraryError as ex:
         ub.session.rollback()
         return _err("library_mode_rejected", str(ex), 409)
@@ -163,14 +198,15 @@ def update_profile():
     # on a real 0 -> 1 transition (classic /me form parity, cps/web.py).
     kobo_shelves_was_on = bool(getattr(current_user, "kobo_only_shelves_sync", 0))
 
+    email_to_confirm = None
     try:
         if "email" in data:
             new_email = valid_email(data.get("email") or "")
             if not new_email:
                 return _err("invalid_request", "Email can't be empty", 400)
-            if new_email != current_user.email:
-                # check_email raises if the address is already taken
-                current_user.email = check_email(new_email, current_user.id)
+            # Raises if the address is already taken. Returns it when the new
+            # address has to be confirmed first (#3048).
+            email_to_confirm = change_own_email(current_user, new_email)
         if "kindle_mail" in data:
             current_user.kindle_mail = valid_email(data.get("kindle_mail") or "")
         if "kindle_mail_subject" in data:
@@ -233,7 +269,63 @@ def update_profile():
     if needs_shelf_reconciliation(kobo_shelves_was_on, current_user.kobo_only_shelves_sync):
         reconcile_shelves_safely(current_user.id)
 
+    if email_to_confirm:
+        send_code(current_user, email_to_confirm)
     return jsonify(_serialize_account())
+
+
+@api_v1.route("/account/email-code", methods=["POST"])
+def confirm_new_email():
+    """Switch to the new address once its emailed code is typed (#3048)."""
+    guard = _require_real_user()
+    if guard:
+        return guard
+    code = (request.get_json(silent=True) or {}).get("code")
+    if not isinstance(code, str):
+        return _err("invalid_request", "The code must be text", 400)
+    try:
+        apply_code(current_user, code)
+    except Exception as ex:  # validators raise generic Exception with a message
+        ub.session.rollback()
+        return _err("invalid_request", str(ex), 400)
+    try:
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not save profile: %s" % ex, 500)
+    return jsonify(_serialize_account())
+
+
+@api_v1.route("/account/hardcover-key", methods=["POST"])
+def update_hardcover_key():
+    """Save this user's own Hardcover API key, or remove it when empty.
+
+    Hardcover is asked first, so a mistyped or expired key is refused here
+    rather than failing silently at the next sync. If Hardcover can't be
+    reached the key is kept and ``checked`` is false.
+    """
+    guard = _require_real_user()
+    if guard:
+        return guard
+    if not hardcover:
+        return _err("unavailable", "Hardcover is not available on this server", 409)
+    key = (request.get_json(silent=True) or {}).get("key")
+    if not isinstance(key, str) or len(key) > 4096:
+        return _err("invalid_request", "The key must be text", 400)
+    # Hardcover's page copies it as "Bearer ey...".
+    key = re.sub(r"^bearer\s+", "", key.strip(), flags=re.IGNORECASE)
+    checked = None
+    if key:
+        checked = parallel.run_blocking(lambda: hardcover.token_status(key))["valid"]
+        if checked is False:
+            return _err("key_rejected", "Hardcover did not accept this key", 400)
+    current_user.hardcover_token = key or None
+    try:
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not save the key: %s" % ex, 500)
+    return jsonify({"key_saved": bool(key), "checked": bool(checked)})
 
 
 @api_v1.route("/account/password", methods=["POST"])

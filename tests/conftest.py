@@ -431,7 +431,7 @@ import os
 import sys
 
 volume_root, external_base = sys.argv[1:3]
-if not (os.path.isdir(volume_root) and os.path.ismount(volume_root)):
+if not (os.path.isdir(volume_root) and os.path.ismount(os.path.realpath(volume_root))):
     raise SystemExit(3)
 
 os.makedirs(external_base, exist_ok=True)
@@ -627,6 +627,11 @@ def _reap_stale_pytest_tempdirs(base, max_age_seconds=6 * 3600):
 
     Never raises. Failing to tidy up is not a reason to fail someone's test run.
     """
+    # Windows kill(pid, 0) calls TerminateProcess; it is not a liveness probe.
+    # Leave these directories alone until there is a non-destructive Windows
+    # owner check. Cleanup is optional; another running suite must stay safe.
+    if os.name == "nt":
+        return
     try:
         entries = os.listdir(base)
     except OSError:
@@ -648,6 +653,8 @@ def _reap_stale_pytest_tempdirs(base, max_age_seconds=6 * 3600):
             os.kill(pid, 0)
         except ProcessLookupError:
             pass          # owner is gone: reapable
+        except SystemError:
+            continue      # liveness unknown; preserve the owner's directory
         except OSError:
             continue      # e.g. EPERM -- another user's live process; leave it
         else:
@@ -723,6 +730,7 @@ from tests.quarantine import QUARANTINED  # noqa: E402
 LANE_BY_DIRECTORY = {
     "unit": "unit",
     "smoke": "smoke",
+    "fitness": "unit",
 }
 
 #: A test declaring one of these has already chosen its lane; the directory

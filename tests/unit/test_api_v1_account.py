@@ -511,3 +511,68 @@ def test_me_payload_kobo_flag_survives_missing_attribute_866():
     bare = _user(check_visibility=lambda _bit: True, role_anonymous=lambda: False)
     del bare.kobo_only_shelves_sync
     assert serialize_user(bare)["kobo_only_shelves_sync"] is False
+
+
+# ── password policy exposure (#2632) ─────────────────────────────────────────
+
+@pytest.mark.unit
+def test_password_policy_mirrors_config():
+    from cps.api import account as mod
+    cfg = SimpleNamespace(
+        config_password_policy=True, config_password_min_length=10,
+        config_password_number=True, config_password_lower=False,
+        config_password_upper=True, config_password_character=False,
+        config_password_special=True,
+    )
+    with patch.object(mod, "config", cfg):
+        assert mod._password_policy() == {
+            "enabled": True, "min_length": 10, "number": True, "lower": False,
+            "upper": True, "letter": False, "special": True,
+        }
+    cfg.config_password_policy = False
+    cfg.config_password_min_length = None
+    with patch.object(mod, "config", cfg):
+        out = mod._password_policy()
+    assert out["enabled"] is False and out["min_length"] == 0
+
+
+# ── own Hardcover key (#3086) ────────────────────────────────────────────────
+
+@pytest.mark.unit
+def test_hardcover_key_is_checked_saved_and_never_sent_back(monkeypatch, tmp_path):
+    from cps import ub
+    from cps.services import hardcover
+    from tests.unit.koreader_library_world import LibraryWorld
+    verdicts = {"good": True, "old": False, "offline": None}
+    monkeypatch.setattr(hardcover, "token_status", lambda token: {"valid": verdicts[token]})
+    world = LibraryWorld(monkeypatch, tmp_path)
+    world.enable_web()
+    try:
+        world.add_user("alice")
+        world.add_user("bob")
+        alice = world.browser("alice")
+
+        def save(key):
+            return alice.post("/api/v1/account/hardcover-key", json={"key": key})
+
+        def stored(name="alice"):
+            world.session.expire_all()
+            return world.session.query(ub.User).filter_by(name=name).one().hardcover_token
+
+        assert alice.get("/api/v1/account").get_json()["hardcover"]["key_saved"] is False
+        assert save("Bearer good ").get_json() == {"key_saved": True, "checked": True}
+        assert stored() == "good" and not stored("bob")
+        page = alice.get("/api/v1/account")
+        assert page.get_json()["hardcover"]["key_saved"] is True
+        assert "good" not in page.get_data(as_text=True)
+
+        # A refused key leaves the working one in place.
+        refused = save("old")
+        assert refused.status_code == 400 and refused.get_json()["error"]["code"] == "key_rejected"
+        assert stored() == "good"
+
+        assert save("offline").get_json() == {"key_saved": True, "checked": False}
+        assert save("").get_json() == {"key_saved": False, "checked": False}
+        assert not stored()
+    finally:
+        world.close()

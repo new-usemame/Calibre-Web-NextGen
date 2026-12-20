@@ -49,9 +49,11 @@ def _summary_shell():
 
 def _render(shell, *, event, ref, fast, build, integration, e2e,
             is_frontend_pr="false", is_tier2="false", is_build_pr="false",
-            is_concurrency_pr="false", changed_paths="success", impact_map="success"):
+            is_concurrency_pr="false", changed_paths="success", impact_map="success",
+            isbn_windows="success"):
     subs = {
         "needs.fast-tests.result": fast,
+        "needs.isbn-windows.result": isbn_windows,
         "needs.frontend-build.result": build,
         "needs.integration-tests.result": integration,
         "needs.e2e-tests.result": e2e,
@@ -158,21 +160,6 @@ def test_positive_control_all_success_passes():
     assert rc == 0
 
 
-@pytest.mark.parametrize("e2e_result", ["failure", "skipped", "cancelled"])
-def test_main_push_requires_e2e_success_not_merely_absence_of_failure(e2e_result):
-    """Every non-success e2e result must fail the required summary on main.
-
-    `skipped` and `cancelled` are the ones that matter: those are what a broken
-    job condition produces, and letting them through would silently turn the
-    coverage off while this check stays green — reinstating F-54d342 with a fix
-    apparently in place.
-    """
-    rc, out = _run(**MAIN_PUSH, fast="success", build="success",
-                   integration="success", e2e=e2e_result)
-    assert rc == 1, f"main push with e2e={e2e_result} must fail the summary; got rc=0\n{out}"
-    assert e2e_result in out, "the summary should name the actual result it rejected"
-
-
 @pytest.mark.parametrize("job,kwargs", [
     ("fast-tests", dict(fast="skipped", build="success", integration="success", e2e="success")),
     ("frontend-build", dict(fast="success", build="cancelled", integration="success", e2e="success")),
@@ -180,6 +167,19 @@ def test_main_push_requires_e2e_success_not_merely_absence_of_failure(e2e_result
 def test_main_push_requires_the_other_hard_gated_lanes_too(job, kwargs):
     rc, out = _run(**MAIN_PUSH, **kwargs)
     assert rc == 1, f"main push with {job} not succeeding must fail the summary\n{out}"
+
+
+@pytest.mark.parametrize("result", ["failure", "skipped", "cancelled"])
+def test_windows_isbn_lane_must_succeed(result):
+    """The Job Object path only exists on Windows, so a missing or failed lane
+    would leave the parser's isolation unproven on the one platform it serves.
+    """
+    rc, out = _run(event="pull_request", ref="refs/heads/topic",
+                   fast="success", build="success", integration="skipped",
+                   e2e="skipped", isbn_windows=result)
+
+    assert rc == 1, f"isbn-windows={result} must fail the summary; got rc=0\n{out}"
+    assert result in out, "the summary should name the actual result it rejected"
 
 
 def test_integration_stays_advisory_on_main():

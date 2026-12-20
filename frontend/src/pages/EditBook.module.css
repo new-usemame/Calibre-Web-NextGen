@@ -106,11 +106,31 @@
   color: var(--text-muted);
   margin: var(--sp-2) 0 0;
 }
+/* One custom column per row. The built-in metadata grid above is untouched;
+   this only overrides the fields inside the custom-column section, where a
+   wrapped row squeezed three columns into unreadable widths. */
 .customGrid {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3) var(--sp-4);
+  flex-direction: column;
+  gap: var(--sp-4);
 }
+
+.customGrid > * {
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 32px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.checkRow input { flex: none; width: 16px; height: 16px; accent-color: var(--accent); }
 
 .hint {
   font-size: var(--fs-xs);
@@ -187,6 +207,7 @@
 .providerPill:disabled { cursor: wait; opacity: .7; }
 .providerIndicator { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; }
 .providerPill[aria-checked='true'] .providerIndicator { opacity: 1; }
+.sources { display: flex; flex-direction: column; gap: var(--sp-2); }
 .metaResults { list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 420px; overflow-y: auto; }
 .metaResult {
   display: flex; flex-direction: column; gap: var(--sp-2);
@@ -222,6 +243,28 @@
   padding: var(--sp-4); border-bottom: 1px solid var(--border);
 }
 .detailsTitle { font-family: var(--font-display); font-size: var(--fs-md); color: var(--text); font-weight: 600; }
+/* Text custom columns: the value input plus its picker button. The input keeps
+ * its own styling inside the flex row so the button lines up with it. */
+.inputWithButton { display: flex; align-items: center; gap: var(--sp-2); }
+.inputWithButton .input { flex: 1; min-width: 0; }
+/* Textarea variant: keep the picker button beside the first line instead of
+   vertically centring it against a tall box. */
+.multilineInput { align-items: flex-start; }
+.multilineInput .customTextarea { flex: 1; min-width: 0; }
+.customTextarea {
+  width: 100%;
+  /* Approximately three lines at the base size; `rows={3}` is the real
+     default and this only keeps it from being squeezed on narrow screens. */
+  min-height: 5.5rem;
+}
+.pickerBtn {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm);
+  color: var(--text-muted);
+}
+.pickerBtn:hover { color: var(--text); background: var(--surface-3); }
+
 .detailsClose {
   flex-shrink: 0; background: none; border: 0; color: var(--text-muted); cursor: pointer;
   display: inline-flex; padding: 4px; border-radius: var(--r-sm);
@@ -254,6 +297,19 @@
 .applyRow input { accent-color: var(--accent); }
 .applyLabel { color: var(--text); font-weight: 500; }
 .applyPreview { color: var(--text-muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tagMode { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); padding: 0 2px 4px 26px; font-size: var(--fs-sm); color: var(--text); }
+.tagMode label { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 4px 0; cursor: pointer; }
+.tagMode input { accent-color: var(--accent); }
+.tagGroup { display: flex; flex-direction: column; gap: 4px; padding: 2px 2px 4px 26px; font-size: var(--fs-sm); }
+.tagGroup input { accent-color: var(--accent); }
+.tagGroupHead { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--sp-2); min-height: 24px; color: var(--text); cursor: pointer; }
+.tagChoices { display: flex; flex-wrap: wrap; gap: 6px; }
+.tagChoice {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; max-width: 100%; padding: 2px 10px 2px 8px;
+  border: 1px solid var(--border); border-radius: 999px; color: var(--text); overflow-wrap: anywhere; cursor: pointer;
+}
+.tagChoice:not(:has(input:checked)) { border-style: dashed; color: var(--text-muted); }
+.tagChoice:focus-within { border-color: var(--accent); }
 .applyActions { display: flex; justify-content: flex-end; margin-top: var(--sp-2); }
 
 /* Identifiers table (fork #580) */
@@ -292,3 +348,44 @@
 .metaTitle { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
 .metaAuthors { color: var(--text-muted); font-size: var(--fs-xs); }
 .metaSource { color: var(--text-muted); font-size: var(--fs-xs); text-transform: uppercase; opacity: 0.7; }
+.metaCoverSize { color: var(--text-muted); font-size: var(--fs-xs); }
+.metaLowRes { color: var(--danger-text); }
+
+/* A metadata review walks a selection of books (#2382). */
+.reviewBar {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--sp-2));
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  margin-bottom: var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+}
+.reviewPlace { display: grid; flex: 1 1 12rem; min-width: 0; margin: 0; outline: none; }
+.reviewPlace span { color: var(--text-muted); font-size: var(--fs-sm); }
+.reviewPlace strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reviewActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.reviewActions .cancel { display: inline-flex; align-items: center; min-height: 40px; }
+.reviewNote { flex-basis: 100%; margin: 0; }
+.reviewNote:empty { display: none; }
+/* Two lines on a phone, edge to edge: it stays on screen over the results. */
+@media (max-width: 640px) {
+  .reviewBar {
+    top: var(--topbar-h);
+    margin-inline: calc(-1 * var(--sp-5));
+    padding: var(--sp-2) var(--sp-4);
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .reviewPlace { display: flex; flex-basis: 100%; align-items: baseline; gap: var(--sp-2); }
+  .reviewPlace span { flex-shrink: 0; }
+  .reviewActions { flex: 1; }
+  .reviewActions button[type='submit'] { margin-left: auto; }
+}

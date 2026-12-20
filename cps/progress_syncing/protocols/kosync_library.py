@@ -22,7 +22,7 @@ from flask import g, jsonify, make_response, request, send_from_directory
 from flask_babel import gettext as _
 from sqlalchemy.exc import SQLAlchemyError
 
-from ... import config, csrf, logger, ub
+from ... import config, csrf, logger, ub, user_library
 from ...services import device_registry, koreader_library, koreader_placeholder, kosync_place
 from ...services.place_arbiter import Report
 from ...services.share_place import gates_enforced
@@ -155,6 +155,7 @@ def get_library():
     resumed = manifest is not None
     try:
         if manifest is None:
+            user_library.add_new_books()
             manifest = koreader_library.build_manifest(
                 user, device=target if identified else None)
     except koreader_library.ScopeUnavailable as error:
@@ -273,6 +274,7 @@ def get_library_placeholder(book_id):
         authors=entry["authors"],
         series=entry["series"],
         series_index=entry["series_index"],
+        tags=koreader_library.tag_order(tag.name for tag in book.tags),
         cover_path=_cover_path(book),
         language=language,
         modified=koreader_library.iso_z(book.last_modified) or "2000-01-01T00:00:00Z",

@@ -10,7 +10,8 @@ const test = base.extend<{ ownedPage: Page }>({
 });
 const endpoint = '/api/v1/account/discover-source';
 for (const lateFailure of [false, true]) {
-test(lateFailure ? 'a late old-source shelf failure cannot restore hidden selection after a Discover source Save' : 'a held old-source shelf picker cancels when a real Discover source Save completes', async ({ ownedPage: page, secondaryUser }) => {
+test(lateFailure ? 'a late old-source shelf failure cannot restore hidden selection after a Discover source Save' : 'a held old-source shelf picker cancels when a real Discover source Save completes', async ({ ownedPage: page, secondaryUser }, info) => {
+  test.skip(!!info.project.use.hasTouch, 'touch screens have no drag handle');
   const csrf = await page.request.get('/api/v1/auth/csrf');
   expect(csrf.ok()).toBeTruthy();
   const headers = { 'X-CSRFToken': (await csrf.json()).csrf_token };

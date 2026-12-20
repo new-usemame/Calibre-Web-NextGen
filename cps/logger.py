@@ -14,22 +14,40 @@ import threading
 from logging import Formatter, StreamHandler
 from logging.handlers import RotatingFileHandler
 
-from .constants import CONFIG_DIR as _CONFIG_DIR
+from . import search_trace
+from .constants import CONFIG_DIR as _CONFIG_DIR, log_dir as _log_dir
 
 
 ACCESS_FORMATTER_GEVENT  = Formatter("%(message)s")
 ACCESS_FORMATTER_TORNADO = Formatter("[%(asctime)s] %(message)s")
 
-FORMATTER           = Formatter("[%(asctime)s] %(levelname)5s {%(name)s:%(lineno)d} %(message)s")
+FORMATTER           = search_trace.Formatter("[%(asctime)s] %(levelname)5s {%(name)s:%(lineno)d} %(message)s")
 DEFAULT_LOG_LEVEL   = logging.INFO
-DEFAULT_LOG_FILE    = os.path.join(_CONFIG_DIR, "calibre-web.log")
-DEFAULT_ACCESS_LOG  = os.path.join(_CONFIG_DIR, "access.log")
+_LOG_DIR            = _log_dir()
+DEFAULT_LOG_FILE    = os.path.join(_LOG_DIR, "calibre-web.log")
+DEFAULT_ACCESS_LOG  = os.path.join(_LOG_DIR, "access.log")
 LOG_TO_STDERR       = '/dev/stderr'
 LOG_TO_STDOUT       = '/dev/stdout'
 _SETUP_LOCK = threading.RLock()
 
 logging.addLevelName(logging.WARNING, "WARN")
 logging.addLevelName(logging.CRITICAL, "CRIT")
+
+
+class _SchedulerRunLevel(logging.Filter):
+    """Relabel APScheduler's routine per-run INFO records as DEBUG (#3043).
+
+    The executor logs "Running job" / "executed successfully" with logger.info(),
+    and logger.setup() only lets them through at DEBUG. Without this they print
+    as INFO even though they exist only at DEBUG, so level-based filtering and
+    counting get them wrong. WARNING and above (missed or failed runs) are kept.
+    """
+
+    def filter(self, record):
+        if record.levelno == logging.INFO:
+            record.levelno = logging.DEBUG
+            record.levelname = logging.getLevelName(logging.DEBUG)
+        return True
 
 
 class _Logger(logging.Logger):
@@ -99,8 +117,13 @@ def is_valid_logfile(file_path):
 def _absolute_log_file(log_file, default_log_file):
     if log_file:
         if not os.path.dirname(log_file):
-            log_file = os.path.join(_CONFIG_DIR, log_file)
-        return os.path.abspath(log_file)
+            log_file = os.path.join(_LOG_DIR, log_file)
+        log_file = os.path.abspath(log_file)
+        # Settings store the default as a full path, so an untouched setting
+        # still names the config dir after CWA_LOG_DIR moves the logs (#3121).
+        if log_file != os.path.abspath(
+                os.path.join(_CONFIG_DIR, os.path.basename(default_log_file))):
+            return log_file
     return default_log_file
 
 
@@ -254,6 +277,17 @@ def _setup(log_file, log_level=None):
         # avoid spamming the log with debug messages from libraries
         r.setLevel(log_level)
 
+    # APScheduler logs "Running job" / "executed successfully" at INFO on every
+    # run, and the acquisition queue runs every 5 seconds (#2673). Failed and
+    # missed runs log at ERROR/WARNING. At DEBUG the per-run lines come back,
+    # set on this logger itself because the root level is left alone below INFO.
+    # They are relabelled DEBUG so the label matches when they appear (#3043).
+    executor_logger = logging.getLogger('apscheduler.executors.default')
+    executor_logger.setLevel(
+        max(logging.WARNING, log_level) if log_level >= logging.INFO else log_level)
+    if not any(isinstance(f, _SchedulerRunLevel) for f in executor_logger.filters):
+        executor_logger.addFilter(_SchedulerRunLevel())
+
     # Decide whether to also attach a file handler. The legacy
     # stream-only tokens disable file logging; anything else resolves
     # to a real path (default: DEFAULT_LOG_FILE).
@@ -360,6 +394,8 @@ class StderrLogger(object):
         except Exception:
             self.log.debug("Logging Error")
 
+
+search_trace.install()
 
 # default configuration, before application settings are applied
 setup(LOG_TO_STDERR, logging.DEBUG if os.environ.get('FLASK_DEBUG') else DEFAULT_LOG_LEVEL)

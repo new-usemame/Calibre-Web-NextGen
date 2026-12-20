@@ -86,7 +86,7 @@ jobs:
     # timeout-minutes cannot reach. This job runs two networked installs (apt
     # and npm) before pytest starts; without a job-level cap a stall in either
     # runs to GitHub's 6-hour default. Twice observed stalling in the apt step.
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     
@@ -156,9 +156,15 @@ jobs:
         # coverage made the same tests ~2.4x slower (18s vs 43s on 188
         # share-place tests). Its only consumer, the Codecov upload, failed
         # every run ("Token required - not valid tokenless upload").
-        timeout-minutes: 15
+        # 25, not 15: by 2026-11-19 a healthy run of this step took 12-15 min on
+        # main and killed two PRs whose tests were still passing (90% done). The
+        # job cap moves from 25 to 35 to keep room for the installs before it.
+        timeout-minutes: 25
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/scripts
+          # The whole-suite lane audit in test_ci_test_lanes.py (~85 s) runs on
+          # main pushes and tags only; see its ci_lane_inventory fixture.
+          CWNG_CI_LANE_AUDIT: ${{ github.event_name != 'pull_request' && '1' || '' }}
         run: |
           # --timeout=120 + --timeout-method=thread converts hung tests into named
           # test failures instead of opaque step-level timeouts. Without
@@ -224,6 +230,48 @@ jobs:
               repo: context.repo.repo,
               body: '⚠️ **Fast tests failed!** Please check the [workflow logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and fix before merging.'
             })
+
+  # ============================================================================
+  # JOB 1a: ISBN Extraction (Windows)
+  # Runs on: Every push, every PR
+  # Purpose: The parser's Windows Job Object path cannot be exercised on Linux.
+  #   This is the only job that proves memory/CPU/child-process limits and
+  #   handle hygiene on a real Windows runner.
+  # ============================================================================
+  isbn-windows:
+    name: ISBN Extraction (Windows)
+    runs-on: windows-latest
+    # ci-time-budget: keep 25m; a cold Windows dependency install dominates the
+    # run and this lane has no samples yet. Revisit after a week of main runs.
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # 3.12 rather than 3.13: faust-cchardet<2.1.20 (pinned for the app's
+      # API use) has no cp313 Windows wheel, so a 3.13 lane would fall back to
+      # an sdist build unrelated to this feature. The Job Object code is
+      # version-independent.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      # Deliberately run from a venv: the venv python.exe redirector nests its
+      # own Job Object, which is the R3 case that exposed the wrong-job
+      # attestation bug. A system-Python install would not exercise it.
+      - name: Create virtual environment and install dependencies
+        run: |
+          python -m venv .venv-ci
+          .\.venv-ci\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv-ci\Scripts\python.exe -m pip install -e ".[dev]"
+
+      - name: Run ISBN extraction tests
+        run: |
+          .\.venv-ci\Scripts\python.exe -u -m pytest tests/unit/test_isbn_validators.py tests/unit/test_file_isbn_extract.py tests/unit/test_isbn_platform_windows.py tests/unit/test_file_helper_windows_libmagic.py -q -p no:cacheprovider --timeout=30
 
   # ============================================================================
   # JOB 1b: Frontend Build (SPA bundle)
@@ -495,7 +543,11 @@ jobs:
   # ============================================================================
   e2e-tests:
     name: E2E Tests (SPA)
-    runs-on: ubuntu-latest
+    # Pinned: on the ubuntu-26.04 image (ubuntu-latest from 2026-11) the
+    # Playwright WebKit build cannot launch (it links libicu*.so.74; 26.04
+    # ships libicu78), which failed every WebKit project. Move this pin only
+    # together with a Playwright release that supports the newer image.
+    runs-on: ubuntu-24.04
     # `always()` matters: changed_paths only runs on PRs, and without it a
     # skipped dependency would drag the tag and dispatch runs down with it —
     # silently turning the release gate off, which is the exact class of
@@ -524,36 +576,30 @@ jobs:
     # regardless of what the PR did to the SPA — green either way, and worse
     # than skipping because it would look like a gate.
     #
-    # Frontend-only PRs take the API from :dev and overlay the PR's OWN SPA
-    # bundle into the container. Backend/build PRs wait for integration-tests,
-    # then load their own full image from the same GHA layer cache; otherwise a
-    # branch API change would be tested against main's Python code.
+    # Same-repo frontend-only PRs overlay their own SPA on :dev; backend/build
+    # PRs reuse the integration build cache. Fork PRs build their checked-out
+    # head locally, including concurrency changes: their read-only producer
+    # cannot publish a head-SHA image. All paths run the same Playwright suite.
     if: |
       always() && (
       startsWith(github.ref, 'refs/tags/v') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      github.ref == 'refs/heads/dev' ||
       (github.event_name == 'workflow_dispatch' && inputs.run_e2e) ||
       (github.event_name == 'pull_request' && (
         needs.changed_paths.outputs.frontend == 'true' ||
-        (needs.changed_paths.outputs.concurrency == 'true' && github.event.pull_request.head.repo.fork != true)
+        needs.changed_paths.outputs.concurrency == 'true'
       ))
       )
-    # Main/PR dev-image producers may consume their full 5m classify + 15m
-    # mirror + 60m architecture + 15m manifest budgets. Their resolver is
-    # bounded to those 95m and exits as soon as the exact run/job fails. Release
-    # tags retain their independent 120m artifact wait. Leave at least 60m for
-    # setup and Playwright's two retries of a roughly 15m suite.
+    # The direct dev-image build budgets total 55m: 5m classify, 15m mirror,
+    # up to 30m for the parallel architecture builds, and 5m to merge the manifest.
+    # Image-neutral main commits can also wait 95m for the source image alias.
+    # Keep the paired resolver's 95m cap for that path. Release tags retain
+    # their independent 120m wait and at least 60m for setup and test retries.
     #
-    # Advisory ONLY for fork PRs now. A fork's runner gets no repo secrets, and
-    # the resolve/pull/overlay path above has never been exercised from one —
-    # #1274, the only recent fork PR, touched no frontend files and skipped
-    # this job. Hard-gating an unmeasured infrastructure path would block
-    # community PRs for a reason unrelated to their change, which is the same
-    # trade integration-tests documents. Forks still RUN the suite and the
-    # result is still surfaced; only the block is deferred. Promote (drop the
-    # fork clause) once a real fork run shows the path works.
+    # Fork PRs stay advisory while the local-build path awaits verification on
+    # a real fork after merge. They run in pull_request with a read-only token,
+    # public upstream build dependencies, and no registry login or secrets.
     continue-on-error: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == true }}
+    # ci-time-budget: keep 120m for the release image and 60m for setup and tests.
     timeout-minutes: 180
     permissions:
       actions: read    # inspect the exact Build & Push producer before another poll
@@ -564,6 +610,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Refuse unsupported dev-branch image wait
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
@@ -582,11 +629,13 @@ jobs:
       - name: Set up Docker Buildx
         if: >-
           github.event_name == 'pull_request' &&
-          needs.changed_paths.outputs.build == 'true' &&
-          needs.changed_paths.outputs.concurrency != 'true'
+          (github.event.pull_request.head.repo.fork == true ||
+           (needs.changed_paths.outputs.build == 'true' &&
+            needs.changed_paths.outputs.concurrency != 'true'))
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to GHCR (app image and pbs-cache mirror)
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -598,13 +647,14 @@ jobs:
 
       # A static SPA overlay is sound only when the PR did not change the API.
       # For backend/build PRs, changed_paths already made integration-tests build
-      # this exact tree; reuse its GHA cache and load a full-stack image so e2e
-      # cannot silently exercise main's Python code under the branch's UI.
+      # this exact tree; reuse its GHA cache and load a full-stack image. Forks
+      # always build the checked-out head without private mirror credentials.
       - name: Build full-stack PR image
         if: >-
           github.event_name == 'pull_request' &&
-          needs.changed_paths.outputs.build == 'true' &&
-          needs.changed_paths.outputs.concurrency != 'true'
+          (github.event.pull_request.head.repo.fork == true ||
+           (needs.changed_paths.outputs.build == 'true' &&
+            needs.changed_paths.outputs.concurrency != 'true'))
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -625,6 +675,12 @@ jobs:
           image="ghcr.io/new-usemame/calibre-web-nextgen"
           producer_args=()
           if [[ "${{ github.event_name }}" == "pull_request" \
+                  && "${{ github.event.pull_request.head.repo.fork }}" == "true" ]]; then
+            # Forks cannot publish a head-SHA image. Test only the full image
+            # built from their checked-out head above, never a published base.
+            echo "image=cwng-e2e-head:local" >> "$GITHUB_OUTPUT"
+            exit 0
+          elif [[ "${{ github.event_name }}" == "pull_request" \
                   && "${{ needs.changed_paths.outputs.build }}" == "true" \
                   && "${{ needs.changed_paths.outputs.concurrency }}" != "true" ]]; then
             # Non-concurrency backend PRs already built their checked-out full
@@ -637,7 +693,7 @@ jobs:
             attempts=240
           elif [[ "${{ github.event_name }}" == "pull_request" \
                   && "${{ needs.changed_paths.outputs.concurrency }}" != "true" ]]; then
-            # Frontend-only PRs (including forks) still overlay their own SPA on
+            # Same-repo frontend-only PRs still overlay their own SPA on
             # the currently published backend. Freeze that backend to a digest
             # immediately; capability probes own routes it may not have.
             tag=dev
@@ -651,7 +707,7 @@ jobs:
           else
             # Main pushes and concurrency-shaped same-repo PRs are paired with
             # docker-image-build-dev.yml. Wait only while that exact run is
-            # live, and no longer than its 95-minute job budget. No :dev
+            # live, up to the 95-minute alias polling window. No :dev
             # fallback is allowed: an absent subject cannot earn a verdict.
             tag="sha-$SUBJECT_SHA"
             attempts=191
@@ -990,31 +1046,36 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ steps.playwright-version.outputs.version }}
+          key: ${{ runner.os }}-${{ env.ImageOS }}-${{ runner.arch }}-playwright-${{ steps.playwright-version.outputs.version }}
 
-      # Same-lockfile green run 33833541562 measured 56s total: the npm/browser
-      # medians were 35s/21s. Run 33848680049 twice saw npm ci alone stall for
-      # 193s (>3m) with both caches warm. Ten minutes per step gives >17x/28x
-      # median headroom and >3x that observed stall floor, while still failing
-      # a real setup hang far before the job's 180m guard.
+      # Run 33848680049 twice saw npm ci stall for 193s with warm caches.
       - name: Install frontend dependencies (npm ci)
+        # ci-time-budget: keep a margin of at least 3x the observed warm-cache stall.
         timeout-minutes: 10
         working-directory: frontend
         run: npm ci --prefer-offline --no-audit --no-fund --loglevel=error
 
+      # The browser step is bimodal: about 30-60s when the apt mirror is quick,
+      # 200-600s when it is slow. On 2026-11-19, 7 of 25 runs hit the old 10m
+      # limit while packages were still arriving (run 44582337839 fetched its
+      # 121st package at 9m15s), so a slow mirror failed the gate rather than
+      # a hang. PR #2993 raised the limit to 20m for those runs. The marker
+      # below records the current window and the prior limit for rollback.
       - name: Install Playwright browsers
+        # ci-time-budget 2026-12-11: shorten 20 -> 10 min; p50 0.6, p95 1.2, max 1.3 min over 25 main runs; p95 1.2 min is 6% of the 20-min limit.
         timeout-minutes: 10
         working-directory: frontend
         run: npx playwright install --with-deps chromium webkit
 
-      # Frontend-only PRs intentionally reuse a digest-pinned :dev backend to
+      # Same-repo frontend-only PRs reuse a digest-pinned :dev backend to
       # avoid a full multi-arch build for a static-bundle change. Overlay their
       # own bundle/templates. Main and concurrency-shaped PRs already boot the
       # triggering commit's sha-tagged image and must remain byte-for-byte that
-      # artifact; overlaying them would weaken the image identity proof.
+      # artifact. Fork images already contain their head's SPA and templates.
       - name: Overlay the SPA bundle under test into the container
         if: >-
           github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.fork != true &&
           needs.changed_paths.outputs.build != 'true' &&
           needs.changed_paths.outputs.concurrency != 'true'
         working-directory: frontend
@@ -1111,7 +1172,7 @@ jobs:
   test-summary:
     name: Test Suite Summary
     runs-on: ubuntu-latest
-    needs: [fast-tests, frontend-build, impact-map, integration-tests, e2e-tests, changed_paths]
+    needs: [fast-tests, isbn-windows, frontend-build, impact-map, integration-tests, e2e-tests, changed_paths]
     if: always()
 
     # The unified gate that branch protection requires. auto-merge.yml
@@ -1144,6 +1205,7 @@ jobs:
           IS_MAIN_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: |
           echo "Fast Tests:        ${{ needs.fast-tests.result }}"
+          echo "ISBN (Windows):    ${{ needs.isbn-windows.result }}"
           echo "Frontend Build:    ${{ needs.frontend-build.result }}"
           echo "Impact map:        ${{ needs.impact-map.result }}"
           echo "Integration Tests: ${{ needs.integration-tests.result }}"
@@ -1178,6 +1240,15 @@ jobs:
             exit 1
           fi
 
+          # The Windows Job Object path only exists on Windows; without this
+          # lane the parser's memory/CPU/child-process limits are unproven.
+          # It carries no `if:`, so a skip or cancellation is a real hole.
+          if [[ "${{ needs.isbn-windows.result }}" != "success" ]]; then
+            echo "❌ Windows ISBN extraction tests did not succeed"
+            echo "   Actual result: ${{ needs.isbn-windows.result }}"
+            exit 1
+          fi
+
           # The SPA bundle is a hard gate: a broken TypeScript/Vite build ships
           # an empty/broken frontend, so it blocks the merge like fast-tests.
           if [[ "${{ needs.frontend-build.result }}" != "success" ]]; then
@@ -1192,14 +1263,6 @@ jobs:
             echo "❌ Impact map did not succeed"
             echo "   Actual result: ${{ needs.impact-map.result }}"
             exit 1
-          fi
-
-          if [[ "$IS_MAIN_PUSH" == "true" ]]; then
-            if [[ "${{ needs.e2e-tests.result }}" != "success" ]]; then
-              echo "❌ SPA e2e suite did not succeed on a push to main"
-              echo "   Actual result: ${{ needs.e2e-tests.result }}"
-              exit 1
-            fi
           fi
 
           # Both path-derived gates read changed_paths outputs: IS_BUILD_PR

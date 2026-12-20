@@ -57,6 +57,10 @@
 .table tr:last-child td { border-bottom: none; }
 .table tbody tr:hover { background: var(--surface-1); }
 
+/* A long tag list would set the height of the whole row, on a phone for a
+   column that is off screen. The full list is on the book page and the title. */
+.tags { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
 .coverCol { width: 56px; }
 /* 48x72 = true 2:3 book-cover aspect; anything narrower side-crops real covers (#608) */
 /* #987 — hairline edge so a cover matching the row surface stays visible. */
@@ -64,7 +68,7 @@
 .coverThumbEmpty { width: 48px; height: 72px; background: var(--surface-2, var(--surface-1)); border-radius: var(--r-sm); }
 .titleLink { color: var(--text); font-weight: 600; }
 .titleLink:hover { color: var(--accent); }
-.titleCell { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.titleCell { min-width: 140px; display: inline-flex; align-items: center; gap: var(--sp-2); }
 .inlineEdit { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; color: var(--text-muted); border-radius: var(--r-sm); }
 .inlineEdit:hover, .inlineEdit:focus-visible { color: var(--text); background: var(--surface-2); }
 .inlineForm { display: flex; align-items: center; gap: var(--sp-1); min-width: 280px; }

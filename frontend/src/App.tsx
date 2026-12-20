@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Router, Route, Switch, useLocation, useSearch } from 'wouter';
+import { Notice } from './lib/a11y/announcer';
 import { RouteA11y } from './lib/a11y/useRouteA11y';
 import { BASE_PREFIX, type AdvancedSearchParams } from './lib/api';
 import { bodyFontStack, displayFontStack } from './lib/fonts';
@@ -13,6 +14,8 @@ import { BrowseList } from './pages/BrowseList';
 import { TagsBrowse, TagGroup } from './pages/TagsBrowse';
 import { NotFound } from './pages/NotFound';
 import { Shelves } from './pages/Shelves';
+import { ConnectedDevice } from './pages/ConnectedDevice';
+import { canUseKindleUsb } from './lib/permissions';
 import { ShelfEditor } from './pages/ShelfEditor';
 import { MagicShelves } from './pages/MagicShelves';
 import { Shelf } from './pages/Shelf';
@@ -26,6 +29,8 @@ import { Upload } from './pages/Upload';
 import { Admin } from './pages/Admin';
 import { AdminDevices } from './pages/AdminDevices';
 import { AdminAcquisition } from './pages/AdminAcquisition';
+import { AdminValueMaps } from './pages/AdminValueMaps';
+import { ManagedLibrary } from './pages/ManagedLibrary';
 import { FindBooks } from './pages/FindBooks';
 import { About } from './pages/About';
 import { Tasks } from './pages/Tasks';
@@ -172,6 +177,7 @@ export function App() {
     <I18nProvider locale={me.locale}>
     <Router base={ROUTER_BASE}>
       <RouteA11y instanceName={me.instance_name} />
+      <Notice />
       <OriginTracker />
       <RouteBoundary>
       <Switch>
@@ -211,7 +217,7 @@ export function App() {
               with no way to sign in through the SPA at all. */}
           <Route path={AUTH_ROUTES.login}>{() => isGuest ? <Login /> : <AuthenticatedAuthLanding />}</Route>
           <Route path={AUTH_ROUTES.magicLink}>{() => isGuest ? <MagicLink /> : <AuthenticatedAuthLanding />}</Route>
-          <Route path={SPA_ROUTES.editBook}>{(p) => <EditBook id={p.id} />}</Route>
+          <Route path={SPA_ROUTES.editBook}>{(p) => <EditBook key={p.id} id={p.id} />}</Route>
           <Route path={SPA_ROUTES.coverPicker}>{(p) => <CoverPicker id={p.id} />}</Route>
           <Route path={SPA_ROUTES.annotations}>{(p) => <Annotations id={p.id} />}</Route>
           <Route path={SPA_ROUTES.book} component={BookDetail} />
@@ -262,6 +268,9 @@ export function App() {
           {/* Shelves */}
           <Route path={SPA_ROUTES.shelfNew}>{() => <ShelfEditor />}</Route>
           <Route path={SPA_ROUTES.shelfEdit}>{(p) => <ShelfEditor key={p.id} id={p.id} />}</Route>
+          <Route path={SPA_ROUTES.connectedDevice}>
+            {(p) => canUseKindleUsb(me) ? <ConnectedDevice key={p.id} id={p.id} /> : <NotFound />}
+          </Route>
           <Route path={SPA_ROUTES.shelves}>{() => <Shelves />}</Route>
           <Route path={SPA_ROUTES.shelf}>{(p) => <Shelf id={p.id} />}</Route>
 
@@ -290,6 +299,12 @@ export function App() {
           </Route>
           <Route path={SPA_ROUTES.adminAcquisition}>
             {() => me.role?.admin ? <AdminAcquisition /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminValueMaps}>
+            {() => me.role?.admin ? <AdminValueMaps /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminUserLibrary}>
+            {({ id }) => me.role?.admin ? <ManagedLibrary key={id} userId={Number(id)} /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.admin}>{() => <Admin />}</Route>
 

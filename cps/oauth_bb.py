@@ -59,6 +59,7 @@ from .usermanagement import user_login_required
 
 from . import app, config, constants, logger, oauth_auto_redirect, ub
 from . import oauth_config
+from .oauth_config import effective_default_role as _oauth_effective_default_role
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults
 
@@ -77,23 +78,6 @@ def _oauth_role_enabled(role_value, role_flag):
         return constants.has_flag(int(role_value or 0), role_flag)
     except (TypeError, ValueError):
         return False
-
-
-def _oauth_effective_default_role(provider_role, config_default_role):
-    """Resolve the role assigned to a newly created Generic OAuth user.
-
-    ``provider_role`` is the per-provider ``oauth_default_role`` column. NULL
-    (None) means the admin never configured a per-provider role, so we fall
-    back to the global ``config_default_role`` — preserving the pre-feature
-    behavior and avoiding a silent permission-strip on upgrade. An explicitly
-    stored value (including 0 = no extra permissions) is honored as configured.
-    """
-    if provider_role is None:
-        return config_default_role
-    try:
-        return int(provider_role)
-    except (TypeError, ValueError):
-        return config_default_role
 
 
 class GenericOIDCSession(BaseOAuth2Session):
@@ -409,6 +393,7 @@ def register_user_from_generic_oauth(token=None):
     )
 
     user = None
+    is_linked = is_linking
     if is_linking:
         if provider_email:
             existing_email_user = (
@@ -424,10 +409,19 @@ def register_user_from_generic_oauth(token=None):
                 return redirect(url_for('web.profile'))
         user = current_user
     else:
-        user = (
-            ub.session.query(ub.User)
-            .filter(ub.User.name == provider_username)
+        # The account this identity signed in to before. Names and email
+        # addresses can change or be reused; the stored link does not.
+        linked = ub.session.query(ub.OAuth).filter_by(
+            provider=str(generic['id']),
+            provider_user_id=provider_user_id,
         ).first()
+        user = linked.user if linked else None
+        is_linked = user is not None
+        if not user:
+            user = (
+                ub.session.query(ub.User)
+                .filter(ub.User.name == provider_username)
+            ).first()
         if not user and provider_email:
             user = (
                 ub.session.query(ub.User)
@@ -456,6 +450,21 @@ def register_user_from_generic_oauth(token=None):
 
     admin_group = generic.get('oauth_admin_group', 'admin')
     should_be_admin = bool(admin_group and _oauth_claim_contains_any(user_groups, [admin_group]))
+
+    if (user and not is_linked and should_be_admin and not user.role_admin()
+            and config.config_enable_oauth_group_admin_management):
+        # Only the name or email matches. Linking would make this account an
+        # administrator, so its owner has to link it from their profile first.
+        log.warning(
+            "OAuth login rejected for '%s': account '%s' has the same name or email but is "
+            "not linked, and group '%s' would make it an administrator. Sign in to that "
+            "account and link it from the profile page, or make it an administrator first.",
+            provider_username, user.name, admin_group,
+        )
+        flash(_("Login failed: No user account is linked to your %(provider)s account. "
+               "Please contact your administrator to create an account or link your existing account.",
+               provider=generic.get('provider_name', 'generic')), category="error")
+        return _oauth_failure_redirect("generic")
 
     if not user:
         user = ub.User()
@@ -898,13 +907,8 @@ def generate_oauth_blueprints(application):
                 oauth_default_role=provider_values["oauth_default_role"],
                 environment_managed=environment_managed,
                 environment_error=environment.get("error"),
-                oauth_default_role_download=_oauth_role_enabled(effective_default_role, constants.ROLE_DOWNLOAD),
-                oauth_default_role_viewer=_oauth_role_enabled(effective_default_role, constants.ROLE_VIEWER),
-                oauth_default_role_upload=_oauth_role_enabled(effective_default_role, constants.ROLE_UPLOAD),
-                oauth_default_role_edit=_oauth_role_enabled(effective_default_role, constants.ROLE_EDIT),
-                oauth_default_role_delete=_oauth_role_enabled(effective_default_role, constants.ROLE_DELETE_BOOKS),
-                oauth_default_role_passwd=_oauth_role_enabled(effective_default_role, constants.ROLE_PASSWD),
-                oauth_default_role_edit_shelf=_oauth_role_enabled(effective_default_role, constants.ROLE_EDIT_SHELFS))
+                **{f"oauth_default_role_{key}": _oauth_role_enabled(effective_default_role, bit)
+                   for key, bit in oauth_config.ADMIN_DEFAULT_ROLE_BITS.items()})
     generated.append(ele3)
 
     for element in generated:

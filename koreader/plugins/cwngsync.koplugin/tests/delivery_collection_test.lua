@@ -102,7 +102,7 @@ local function newHarness(options)
         Delivery = {
             install = function(delivery)
                 calls.installs[delivery.id] = (calls.installs[delivery.id] or 0) + 1
-                if options.install_fails then
+                if options.install_fails or delivery.broken then
                     return nil, "install failed"
                 end
                 return {
@@ -116,10 +116,10 @@ local function newHarness(options)
         },
     }
 
-    function client:claim_delivery(...)
+    function client:claim_delivery(_, _, _, _, _, _, callback, skipped)
         calls.claims = calls.claims + 1
-        local arguments = { ... }
-        table.insert(pending.claims, arguments[#arguments])
+        calls.skipped = table.concat(skipped or {}, ",")
+        table.insert(pending.claims, callback)
     end
 
     function client:complete_delivery(...)
@@ -171,6 +171,7 @@ local function newHarness(options)
     function self_stub:persistDeliveryReceipt() return true end
     function self_stub:clearDeliveryReceipt() end
     function self_stub:refreshLibraryViews() end
+    function self_stub:startCopyAtSavedPlace(path) calls.placed = path end
 
     return {
         calls = calls,
@@ -212,6 +213,8 @@ local function testOverlappingExternalTriggerIsRejectedButContinuationsRun()
     assertEqual(harness.calls.claims, 1,
         "the inventory continuation starts exactly one claim")
     harness.pending.claims[1](true, { delivery = delivery })
+    assertEqual(harness.calls.placed, "/books/queued.epub",
+        "a sent book starts at the place saved for it")
     assertEqual(harness.calls.installs[delivery.id], 1,
         "the overlapping triggers must install one copy of the delivery")
     assertEqual(harness.calls.completions[delivery.id], 1,
@@ -273,6 +276,8 @@ local function testEveryTerminalReturnReleasesOwnership()
     assertReleased({ install_fails = true }, function(harness)
         harness.pending.inventory[1](true, {})
         harness.pending.claims[1](true, { delivery = delivery })
+        harness.pending.ticks[1]()
+        harness.pending.claims[2](true, {})
     end, "an install failure must release collection ownership")
     assertReleased({ completion_fails = true }, function(harness)
         harness.pending.inventory[1](true, {})
@@ -280,7 +285,58 @@ local function testEveryTerminalReturnReleasesOwnership()
     end, "a completion failure must release collection ownership")
 end
 
+-- Answers every claim from `queue` the way the server does, leaving out the
+-- skipped books, until the run ends.
+local function drain(harness, queue)
+    harness.collect(false)
+    harness.pending.inventory[1](true, {})
+    local tick = 0
+    while harness.self.delivery_collection_running do
+        local skipped = "," .. harness.calls.skipped .. ","
+        local offer
+        for _, book in ipairs(queue) do
+            if not harness.calls.completions[book.id]
+                    and not skipped:find("," .. book.id .. ",", 1, true) then
+                offer = book
+                break
+            end
+        end
+        harness.pending.claims[#harness.pending.claims](true, { delivery = offer })
+        if harness.pending.ticks[tick + 1] then
+            tick = tick + 1
+            harness.pending.ticks[tick]()
+        end
+    end
+    local installed = 0
+    for _ in pairs(harness.calls.completions) do installed = installed + 1 end
+    return installed
+end
+
+local function queueOf(count, broken)
+    local queue = {}
+    for id = 1, count do
+        queue[id] = { id = id, claim_token = "t", broken = id <= (broken or 0) }
+    end
+    return queue
+end
+
+local function testTheWholeQueueIsCollectedUnlessABookIsOpen()
+    assertEqual(drain(newHarness(), queueOf(60)), 60, "no book open: everything arrives in one run")
+    local reading = newHarness()
+    reading.self.ui = { document = {} }
+    assertEqual(drain(reading, queueOf(60)), 20, "a run while reading stays short")
+end
+
+local function testABookThatFailsIsPassedOver()
+    assertEqual(drain(newHarness(), queueOf(5, 2)), 3, "the books after a broken one still arrive")
+    local broken = newHarness()
+    assertEqual(drain(broken, queueOf(50, 50)), 0, "nothing can be installed")
+    assertEqual(broken.calls.claims, 10, "a run in which everything fails gives up")
+end
+
 local tests = {
+    testTheWholeQueueIsCollectedUnlessABookIsOpen,
+    testABookThatFailsIsPassedOver,
     testOverlappingExternalTriggerIsRejectedButContinuationsRun,
     testEveryTerminalReturnReleasesOwnership,
 }

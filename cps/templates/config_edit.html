@@ -182,6 +182,16 @@
         <label for="config_upload_formats">{{_('Allowed Upload Fileformats')}}</label>
         <input type="text" class="form-control" name="config_upload_formats" id="config_upload_formats" value="{% if config.config_upload_formats != None %}{{ config.config_upload_formats }}{% endif %}" autocomplete="off">
       </div>
+      <div class="form-group">
+        <label for="config_upload_tags">{{_('Tags for uploaded books')}}</label>
+        <input type="text" class="form-control" name="config_upload_tags" id="config_upload_tags" value="{{ config.config_upload_tags or '' }}" maxlength="1024" autocomplete="off">
+        <p class="help-block">{{_('Added to new books uploaded in the browser. Separate several with commas.')}}</p>
+      </div>
+      <div class="form-group">
+        <input type="checkbox" id="config_upload_user_tag" name="config_upload_user_tag" {% if config.config_upload_user_tag %}checked{% endif %}>
+        <label for="config_upload_user_tag">{{_("Tag uploaded books with the uploader's name")}}</label>
+        <p class="help-block">{{_('Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not.')}}</p>
+      </div>
     </div>
     <div class="form-group">
       <label for="config_cover_generator_default_preset">{{_('Default cover design')}}</label>
@@ -703,6 +713,10 @@
             <div>
               <input type="checkbox" name="config_generic_oauth_default_edit_shelf_role" id="config_generic_oauth_default_edit_shelf_role" {% if generic.get('oauth_default_role_edit_shelf') %}checked{% endif %} style="accent-color: var(--color-secondary);">
               <label for="config_generic_oauth_default_edit_shelf_role">{{_('Allow Editing Public Shelves')}}</label>
+            </div>
+            <div>
+              <input type="checkbox" name="config_generic_oauth_default_browse_global_role" id="config_generic_oauth_default_browse_global_role" {% if generic.get('oauth_default_role_browse_global') %}checked{% endif %} style="accent-color: var(--color-secondary);">
+              <label for="config_generic_oauth_default_browse_global_role">{{_('Browse global library')}}</label>
             </div>
           </div>
           <div class="help-block">{{_('These permissions are applied only when a new user is created via Generic OAuth. Admin group membership still grants admin privileges when OAuth group-based admin management is enabled. Existing users are not changed.')}}</div>          

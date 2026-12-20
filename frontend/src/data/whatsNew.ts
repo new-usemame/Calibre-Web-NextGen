@@ -56,6 +56,1506 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.86',
+    date: '2026-12-19',
+    items: [
+      {
+        title: 'Single sign-on opens the account it was linked to',
+        body: 'Generic OAuth now follows the stored link instead of the user name or email address. If single sign-on manages administrators on your server, an existing account has to be linked from its profile page before it can become one.',
+        category: 'Account',
+      },
+      {
+        title: 'New books land in their sorted place',
+        body: 'After an upload or “Refresh library”, a new book could show up at the end of the list until you reloaded the page. It now appears where your sort order puts it.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+    ],
+  },
+  {
+    version: 'v4.1.85',
+    date: '2026-12-19',
+    items: [
+      {
+        title: 'KOReader no longer freezes when your server is out of reach',
+        body: 'With the server off or the VPN down, KOReader could hang for half a minute at startup or after waking. The CWNG plugin now stops at the first request that gets no answer and tries again later. “Sync now” still tries right away. Update the plugin in KOReader to get this.',
+        category: 'Sync',
+      },
+      {
+        title: 'Pick up your place even when Wi-Fi comes back late',
+        body: 'The KOReader plugin asked the server for your latest place only once, so a slow Wi-Fi connection meant pulling it by hand. It now keeps asking for the first 45 seconds, and asks you before moving if you have already started reading.',
+        category: 'Sync',
+      },
+      {
+        title: 'Your library opens on your books on a phone',
+        body: 'The first screen used to be buttons and random picks. Upload now sits beside the title, the filters stay on one row you can swipe, and Discover comes after the first rows of books.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Send many books to KOReader at once',
+        body: 'Select books in the library and choose “Send to device”. They download at the reader’s next sync, and one book that fails no longer stops the rest. A book you deleted from KOReader can be sent again.',
+        category: 'Sync',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Choose where KOReader keeps your books',
+        body: '“Folder for downloaded books” in the CWNG plugin puts them in a folder of your choice, such as one you sync to other devices. You can also open your library with a gesture or a home-screen button.',
+        category: 'Sync',
+      },
+      {
+        title: 'A book you download again in KOReader opens where you left off',
+        body: 'A new copy used to open on page 1, and a few page turns then replaced your saved place. It now starts at the saved place.',
+        category: 'Sync',
+      },
+      {
+        title: 'Finished books arrive on your Kobo as finished',
+        body: 'A book you marked as read and sent to your Kobo later showed up as unread. It now arrives finished when “Share my place” is on for that Kobo.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Use reading apps made for KOReader’s sync server',
+        body: 'Reading trackers such as Floppy can connect with your user name and an app password. Use your server address with /kosync at the end.',
+        category: 'Sync',
+        link: { to: '/account', label: 'Create an app password' },
+      },
+      {
+        title: 'Picture books suit Xteink and CrossPoint readers',
+        body: 'EPUBs these readers download from the OPDS catalog now carry grayscale pictures sized for their screen, so they download faster and no picture is missing. Your library files stay as they are.',
+        category: 'Sync',
+      },
+      {
+        title: 'Books reopen where you stopped at any text size',
+        body: 'In the classic reader, a text size other than 100% could reopen a book pages too early. Footnotes and other links in a book now work in Safari too.',
+        category: 'Reading',
+      },
+      {
+        title: 'Export all your highlights and notes',
+        body: 'Your account page has a Markdown and a JSON download with the highlights and notes from every book.',
+        category: 'Reading',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Fetch metadata for many books in a row',
+        body: 'Select books and choose “Fetch metadata”. Each one opens with its search already done, so you pick a result, save and go on to the next, or skip it.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Metadata search tells you more',
+        body: 'You see which sources answered and why one did not, and how big each cover is. You can choose which fetched tags to take, and they are added to the book’s own tags. Kobo results have their covers and full descriptions back.',
+        category: 'Library',
+      },
+      {
+        title: 'Drop books on the library to upload them',
+        body: 'Drop files on any page of the New UI and they start uploading, with a small panel showing the import. You can have every upload tagged with a word of your choice or with the uploader’s name.',
+        category: 'Library',
+        link: { to: '/upload', label: 'Upload books' },
+      },
+      {
+        title: 'See what became of every imported file',
+        body: 'The Tasks page lists recent uploads and files from the ingest folder: whether each was added, and if not, why. A file that could not be added is kept instead of disappearing.',
+        category: 'Library',
+        link: { to: '/tasks', label: 'Open Tasks' },
+      },
+      {
+        title: 'Sort your library by series',
+        body: '“Series A–Z” and “Series Z–A” keep each series together in reading order. The sort box and Select also stay in reach as you scroll down.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Add new books to My Library automatically',
+        body: 'Turn on “Add every new book automatically” under Library contents and each book added to the server from then on joins your library. Books you remove stay removed.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Search and select across the Global Library',
+        body: 'Advanced search can cover your own library, the Global Library, or only the books you don’t have yet. You can select several results to add or edit together.',
+        category: 'Library',
+        link: { to: '/search', label: 'Advanced search' },
+      },
+      {
+        title: 'Book pages put the description first',
+        body: 'The description now comes right under the title, then the tags, your rating and review, and the details. If you don’t use ratings and reviews, you can hide them in your account.',
+        category: 'Library',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Book cards take less room',
+        body: 'The button for adding to a shelf moved into each book’s ⋯ menu, with a drag handle on the cover on a computer. “On hold” and “Did not finish” fit on small covers.',
+        category: 'Library',
+      },
+      {
+        title: 'Install Calibre-Web NextGen as an app',
+        body: 'Choose Install app in Chrome or Edge, or Add to Home Screen in Safari on an iPhone or iPad. It opens in its own window with its own icon. Chrome and Edge need an HTTPS address for this.',
+        category: 'Account',
+      },
+      {
+        title: 'Set your own Hardcover key and email address',
+        body: 'Both are on the Account page. Your Hardcover key is checked when you save it, and a new email address is used once you enter the code we send to it. You can also keep one book’s reading off Hardcover from its edit page.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Manage the books in someone’s My Library',
+        body: 'Open a user in Admin to see their library, add books or take some out, instead of typing one book ID at a time.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Add your own links to the sidebar',
+        body: 'Point everyone to Shelfmark or another service you run. The setting is under Library settings, and the links open in a new tab.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Tag clean-up rules run on new books too',
+        body: 'Your metadata clean-up rules now also tidy the tags of new books and fetched metadata. You can turn that off, or go further and leave out tags your library doesn’t use.',
+        category: 'Admin',
+        link: { to: '/admin/metadata-cleanup', label: 'Metadata clean-up' },
+      },
+      {
+        title: 'More choices for how books are filed',
+        body: 'Sort authors by their name as written, ignore sort names that come with imported files, and save fetched page counts in a column of your own.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Find what went wrong sooner',
+        body: 'Admins can read the log lines of a single metadata search in the browser, and the server’s logs can go to a folder of their own.',
+        category: 'Admin',
+      },
+      {
+        title: 'Safer, faster imports',
+        body: 'A library inside the ingest folder no longer fills the disk with copies. Very large scanned PDFs no longer hold up the books behind them, and importing into a large library is faster.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.84',
+    date: '2026-12-13',
+    items: [
+      {
+        title: 'Let KOReader turn Wi-Fi on to send your place',
+        body: 'Some e-readers, like PocketBook, switch Wi-Fi off while you read. Choose “Turn on Wi-Fi to send my place” in the CWNG plugin menu, and your place is sent when you close a book or turn the e-reader off. It is off by default.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOReader no longer reports a sync error for a saved place',
+        body: 'On a small server or a network drive, the first sync after a restart could show “Something went wrong when syncing progress” even though your place was saved. The server now answers in time.',
+        category: 'Sync',
+      },
+      {
+        title: 'Fetch metadata finds the right book more often',
+        body: 'It now looks up the book’s ISBN first, then the title with the author. A result for your exact edition is listed first.',
+        category: 'Library',
+      },
+      {
+        title: 'Book lists start with your books',
+        body: 'Export is now one button at the end of the toolbar. On a phone, table view shows several books at once instead of one very tall row.',
+        category: 'Library',
+      },
+      {
+        title: 'The Kindle EPUB Fixer keeps older books readable',
+        body: 'In some EPUB 2 books it could leave chapters that no longer opened. Run the fixer again to repair them.',
+        category: 'Library',
+      },
+      {
+        title: 'Series arrows move by one',
+        body: 'In both book editors, the arrows beside the series number now go from 1 to 2. You can still type 2.5.',
+        category: 'Library',
+      },
+      {
+        title: 'Library jobs keep their place',
+        body: 'A second Start no longer disturbs a running Convert Library or EPUB Fixer job, scheduled runs start again, and a job survives a restart from the Admin page.',
+        category: 'Admin',
+      },
+      {
+        title: 'Uploads work on Windows servers',
+        body: 'The upload check refused every file there. Finding an ISBN in your files now works on Windows too, including older 10-digit ISBNs.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Stricter display of metadata search results',
+        body: 'Both book editors are stricter about what they show from outside book sources. We recommend updating.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.83',
+    date: '2026-12-13',
+    items: [
+      {
+        title: 'Open a new book on your Kobo where you left off in KOReader',
+        body: 'New Kobo downloads can now open at your KOReader position after one sync. If the book is still converting, your position follows on the next sync. This works with the CWNG plugin and with KOReader’s built-in sync, for Kobos that share their place.',
+        category: 'Sync',
+      },
+      {
+        title: 'Sync now no longer sends your Kobo backwards',
+        body: 'If a book stayed open in KOReader while you read on your Kobo, Sync now could bring the old page back. It now keeps the newest place. Update the CWNG plugin in KOReader to get this.',
+        category: 'Sync',
+      },
+      {
+        title: 'See KOReader progress with a library on a network share',
+        body: 'With network share or Calibre desktop mode on, your devices synced with each other but the library page kept an old percentage. It now keeps up. The first scan of a large library can take a while.',
+        category: 'Sync',
+      },
+      {
+        title: 'Open Libby on a Kobo that syncs with CWNG',
+        body: 'The Libby section showed “Network Error” on Kobos with linked library cards. It needs “Proxy unknown requests to Kobo Store” turned on.',
+        category: 'Sync',
+      },
+      {
+        title: 'Copy books to a Kindle over USB',
+        body: 'Plug your Kindle into your computer and send books to it from the book page, or see what is already on it. An administrator first turns on Kindle USB in the admin settings. It is experimental, and needs Chrome or Edge over https.',
+        category: 'Library',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Edit an author without losing other books',
+        body: 'Changing the spelling of a shared author name used to leave that author’s other books unreadable. They now stay where they are, and a move that fails partway is undone.',
+        category: 'Library',
+      },
+      {
+        title: 'A failed edit leaves your book as it was',
+        body: 'An error while saving could leave a book that no longer opened, or keep a new title although the page said it failed. The book now goes back to how it was.',
+        category: 'Library',
+      },
+      {
+        title: 'Use a sync tool with your library more safely',
+        body: 'When Syncthing, rsync or a NAS app replaced your library file, CWNG could write older data over it. It now clears its leftover log first.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Safer book imports',
+        body: 'The bundled Calibre is now 9.20, which fixes bugs that a specially made book file could use to run code or write files outside your library.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Google Scholar searches can no longer damage a database',
+        body: 'Overlapping searches could overwrite a database file, which showed up as error 500 on book pages. Each search now uses its own connection.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.82',
+    date: '2026-12-12',
+    items: [
+      {
+        title: 'Keep syncing while CWNG finds your place',
+        body: 'When a connected KOReader shares its place, CWNG can handle another sync while it finds the matching spot. If your Kobo saves a newer spot during that work, CWNG keeps it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Clearer European Portuguese messages',
+        body: 'Shelf errors describe the action that failed. Catalog links and duplicate cleanup also use clearer wording.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.81',
+    date: '2026-12-11',
+    items: [
+      {
+        title: 'Sign out without being sent back to the library',
+        body: 'Signing out no longer starts a new OAuth sign-in immediately when automatic forwarding is on and you have one provider.',
+        category: 'Account',
+      },
+      {
+        title: 'Edit custom columns with room to read',
+        body: 'The new editor puts each custom field on its own row. Fields for multiple values and hierarchies wrap in both editors. A flat field with one value uses a single line.',
+        category: 'Library',
+      },
+      {
+        title: 'Browse hierarchies from book details',
+        body: 'Each custom hierarchy value gets its own row. When the column supports browsing, you can follow any level to see the books there.',
+        category: 'Library',
+      },
+      {
+        title: 'Reuse custom categories in Classic',
+        body: 'Picking an existing category reuses it even when the list was saved with Windows line endings.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.80',
+    date: '2026-12-09',
+    items: [
+      {
+        title: 'Open Classic from the Help menu',
+        body: 'Choose Switch to Classic in the Help menu to open your Classic library. In Classic, choose Back to New UI to return.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'More text is available in Hungarian, including Kobo setup, shelf filters, and download pack messages.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Updated European Portuguese translations',
+        body: 'More text is available in Portuguese, from the shelf filters to the KEPUB repair messages.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.79',
+    date: '2026-12-08',
+    items: [
+      {
+        title: 'Find your next unread volume in Discover',
+        body: 'Discover suggests the first unread book you can see in a series, even if your library is missing earlier volumes.',
+        category: 'Library',
+        link: { to: '/discover', label: 'Browse Discover' },
+      },
+      {
+        title: 'Choose which file to read',
+        body: 'On a book’s details page, open the Read now menu to choose an available EPUB, PDF or comic file.',
+        category: 'Reading',
+      },
+      {
+        title: 'Open the library from the Classic sidebar',
+        body: 'The Library link in Classic now opens the Classic book listing.',
+        category: 'Library',
+      },
+      {
+        title: 'Updated Hungarian translations',
+        body: 'The update covers library management, device setup and annotation import.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Find setup instructions on the project homepage',
+        body: 'The homepage has a Docker Compose example and links to the setup guides.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.78',
+    date: '2026-12-07',
+    items: [
+      {
+        title: 'Find books you haven’t shelved',
+        body: 'In Advanced search, set Regular shelf count to Exactly 0. Use At least or At most to find books on a range of regular shelves you can see.',
+        category: 'Library',
+        link: { to: '/search', label: 'Open search' },
+      },
+      {
+        title: 'Save downloaded covers on Windows',
+        body: 'Downloading a cover from the book editor now saves it on Windows.',
+        category: 'Library',
+      },
+      {
+        title: 'Switch servers safely in KOReader',
+        body: 'CWNGsync asks you to sign in again when you change its server. Reading progress waiting to sync stays with the original server and account.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.77',
+    date: '2026-12-04',
+    items: [
+      {
+        title: 'Turn web reader pages with a tap or swipe',
+        body: 'In the EPUB reader on your phone, swipe or tap either edge to turn a page. Tap the middle for the toolbar or hold a word to start a highlight.',
+        category: 'Reading',
+      },
+      {
+        title: 'Open the web reader from a book cover',
+        body: 'Hover over a cover or focus it with the keyboard to get Read now. On a touchscreen, open the cover’s actions menu.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Sync new OPDS shelf books in KOReader',
+        body: 'Add ?sort=new to your regular shelf’s OPDS URL. Newly added or re-added books appear first, so KOReader can pick them up in a normal sync.',
+        category: 'Sync',
+        link: { to: '/shelves', label: 'Open your shelves' },
+      },
+      {
+        title: 'See your series covers in the grid',
+        body: 'The Series grid uses the first book with a cover in each series that you can see.',
+        category: 'Library',
+      },
+      {
+        title: 'Find the Kobo sync setting during pairing',
+        body: 'If Kobo sync is off, administrators can open Basic settings from the pairing screen. Other readers see who can enable it.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Copy a book’s UUID',
+        body: 'Open the book’s details and select Copy next to the UUID when the book has one.',
+        category: 'Library',
+      },
+      {
+        title: 'Apply custom CSS to the new interface',
+        body: 'Custom CSS from Admin → Display now applies in the new interface. The release notes list the selectors for the page layout.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Give new OAuth users access to the Global Library',
+        body: 'Turn on Browse global library in Generic OAuth default permissions. If you configure OAuth through environment variables, add browse_global to GENERIC_OAUTH_DEFAULT_ROLE and restart. The default applies when a new account is created.',
+        category: 'Admin',
+      },
+      {
+        title: 'Keep a way back to Calibre-Web-Automated',
+        body: 'The install guides explain what to back up before switching. To return to CWA, start the original image with restored copies of the pre-switch volumes.',
+        category: 'Admin',
+      },
+      {
+        title: 'Keep folders that label incoming books',
+        body: 'After ingest uses a folder to apply a tag or custom-column value, the folder stays ready for the next book.',
+        category: 'Library',
+      },
+      {
+        title: 'See when a support pack is ready to download',
+        body: 'Open Get Support Pack from the Help menu in the new interface or from Classic Admin. Both show a message while the pack builds and when the download starts.',
+        category: 'Admin',
+      },
+      {
+        title: 'Pause syncing when KOReader sleeps',
+        body: 'CWNGsync pauses when the reader sleeps or Wi-Fi drops. With auto-sync on, it tries to send your current place while still connected. The plugin also has Slovak and Czech menus.',
+        category: 'Sync',
+      },
+      {
+        title: 'Trace Kobo annotation requests in the debug log',
+        body: 'When NextGen finds the book in your library, the debug log records the Kobo’s annotation request and its HTTP status once a response is chosen.',
+        category: 'Admin',
+      },
+      {
+        title: 'Connect an older Kobo over TLS',
+        body: 'The Kobo sync FAQ explains how to check the minimum TLS version if an older device cannot connect.',
+        category: 'Sync',
+      },
+      {
+        title: 'Start with processed-book folders on NFS',
+        body: 'On an NFS share with root squash, the container creates the processed-book backup folders as the app user when needed.',
+        category: 'Admin',
+      },
+      {
+        title: 'Keep routine scheduler lines out of the normal log',
+        body: 'Scheduled-job start and success messages now appear at DEBUG level. Errors and missed runs still show at their usual level.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Keep using the library while a support pack builds',
+        body: 'Support pack downloads build in the background. If a pack is already being prepared, try again after it finishes. Download names include the date and time.',
+        category: 'Admin',
+      },
+      {
+        title: 'See what happened in a support pack',
+        body: 'Sanitized packs include an error summary and activity for Kobo, KOReader and send-to-reader email. They flag unavailable data and include the recent log tail when a log exceeds the size limit.',
+        category: 'Admin',
+      },
+      {
+        title: 'Use more of Calibre-Web NextGen in Slovak',
+        body: 'More screens and messages are available in Slovak.',
+        category: 'Account',
+      },
+      {
+        title: 'Search for covers with fewer repeated errors in the log',
+        body: 'When a metadata source refuses a search, the cover picker still shows the source status and the log keeps the refusal without a gevent traceback.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.76',
+    date: '2026-11-28',
+    items: [
+      {
+        title: 'Read Kobo table highlights in the web reader',
+        body: 'Highlights in or across tables now line up with the text. Select one from the annotations list to jump to that passage.',
+        category: 'Reading',
+      },
+      {
+        title: 'Know what Force Full Sync does on Kobo',
+        body: 'A large library can take several syncs to catch up. The confirmation explains that forcing another full sync restarts that work.',
+        category: 'Sync',
+      },
+      {
+        title: 'Share support packs with fewer private details',
+        body: 'Sanitized support packs now hide mail server identifiers, configured paths and older KOReader progress payloads. Packs include only the configured logs and their rotations.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.75',
+    date: '2026-11-27',
+    items: [
+      {
+        title: 'Pick up where you left off after a Kobo download',
+        body: 'When a Kobo download needs an on-demand KEPUB conversion, the next sync can restore the shared reading position for that book.',
+        category: 'Sync',
+      },
+      {
+        title: 'Open books in KOReader with fewer library scans',
+        body: 'Automatic delivery shares an inventory check across the reader and file browser for five minutes. You can still collect books immediately with a manual check.',
+        category: 'Sync',
+      },
+      {
+        title: 'Keep Kobo Store requests working with the proxy on',
+        body: 'Store requests that Calibre-Web NextGen does not recognise are forwarded to the Kobo Store when the proxy is enabled.',
+        category: 'Sync',
+      },
+      {
+        title: 'Keep shared metadata when deleting books',
+        body: 'Deleting a book preserves single-value text and choice fields that other books still use. Removing metadata also takes less work on large libraries.',
+        category: 'Library',
+      },
+      {
+        title: 'See when a metadata source is unavailable',
+        body: 'Google Books, Open Library and Deutsche Nationalbibliothek now show a source error when a lookup fails.',
+        category: 'Library',
+      },
+      {
+        title: 'Watch the admin log with fewer routine messages',
+        body: 'Successful thumbnail jobs for individual books now log at DEBUG. Batch summaries and failures are still visible at the default level.',
+        category: 'Admin',
+      },
+      {
+        title: 'Avoid extra ownership updates during ingest',
+        body: 'Ingest and library conversion skip permission writes for files and directories that already have the right owner and group.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Use more of the app in Portuguese and Chinese',
+        body: 'European Portuguese now covers more of Hardcover review, shelves and annotations. Simplified Chinese adds wording for cover recovery and custom-value controls.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.74',
+    date: '2026-11-23',
+    items: [
+      {
+        title: 'Read a series in order on a shelf',
+        body: 'Open a shelf in the new interface and choose Series order or Series order (reverse) to sort its books by their volume number.',
+        category: 'Library',
+        link: { to: '/shelves', label: 'Open your shelves' },
+      },
+      {
+        title: 'Use the publication date you find',
+        body: 'When you fetch metadata in the new book editor, choose Published to apply the source’s date or year, then save the book.',
+        category: 'Library',
+      },
+      {
+        title: 'Keep background tasks running after a cancellation',
+        body: 'Cancelling a task before it starts leaves the background queue ready to work through the remaining jobs.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Use more of Calibre-Web NextGen in German',
+        body: 'The German catalog fills 289 translations across areas including library settings, device controls and metadata cleanup.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.73',
+    date: '2026-11-22',
+    items: [
+      {
+        title: 'Start with the newest books every time',
+        body: 'Switching from Recent back to Newest in Your Library puts the latest additions first, even after you have loaded more rows in both sorts.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Keep Kobo sync working with the store proxy off',
+        body: 'Calibre-Web NextGen now answers the Kobo’s UserStorage metadata check locally. The device can finish syncing after it renews its token.',
+        category: 'Sync',
+      },
+      {
+        title: 'Renew Kobo tokens on a custom port',
+        body: 'If your Kobo connects directly to a custom port with store proxying off, it now uses that port to renew its token too.',
+        category: 'Sync',
+      },
+      {
+        title: 'Find the reason for a failed KOReader book match',
+        body: 'The server log now names the affected book when a lookup suggests the library’s checksum index might be damaged.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.72',
+    date: '2026-11-20',
+    items: [
+      {
+        title: 'Find books you finished recently',
+        body: 'Open the Read list and choose Date read to put recently finished books at the top, even if you added them years ago. The date-added sorts are still there.',
+        category: 'Reading',
+      },
+      {
+        title: 'Clean up tags across your library',
+        body: 'In Admin, open Metadata clean-up to set rules that rename, split, or remove tags. Preview the affected books before you apply and use History to undo an applied run.',
+        category: 'Admin',
+        link: { to: '/admin/metadata-cleanup', label: 'Metadata clean-up' },
+      },
+      {
+        title: 'Choose existing custom values when editing a book',
+        body: 'Use the list button beside a supported custom field to choose a value already in your library. Hierarchical columns show a tree, so you can see where a value belongs before applying it.',
+        category: 'Library',
+      },
+      {
+        title: 'Edit custom column categories in one place',
+        body: 'Rename, combine, move, or reorder browsable custom values. UI Configuration also lets you choose which columns display as a hierarchy.',
+        category: 'Library',
+      },
+      {
+        title: 'Restore covers that are already on disk',
+        body: 'In Admin, open Restore missing covers to find books whose cover file exists but is hidden by a missing-cover flag. Choose which covers to restore before you confirm.',
+        category: 'Admin',
+      },
+      {
+        title: 'Check mail settings and send yourself a test',
+        body: 'The mail settings show whether email is configured and let you send a test to your own address. If you are moving away from Gmail sign-in, choose Use standard SMTP instead.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Admin' },
+      },
+      {
+        title: 'Kobo reading changes are checked locally when the Store proxy is off',
+        body: 'When the Store proxy is off, CWNG handles the Kobo reading-changes check locally. This avoids the unauthorized response that interrupted the device check while preserving on-device highlights.',
+        category: 'Sync',
+      },
+      {
+        title: 'Share a Kobo percentage that matches CrossPoint',
+        body: "On the Devices page, opt in for an individual Kobo to share CrossPoint's percentage for the same spot. If the two percentages differ by more than five points, the Kobo's own percentage is shared.",
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Find metadata for Czech and Slovak editions',
+        body: 'Enable Databáze knih in metadata search or add it to your automatic provider order. When a title search misses and the book has an ISBN, automatic fetch can retry by ISBN.',
+        category: 'Library',
+      },
+      {
+        title: 'Fill in series and series order with Wikidata',
+        body: 'Enable Wikidata in metadata search or add it to the automatic provider order. It can supply series names and positions, including fractional positions.',
+        category: 'Library',
+      },
+      {
+        title: 'Find better Hardcover matches',
+        body: 'Matching uses ISBNs, subtitles, and alternate titles to find the right book. Admins can review unmatched books, and reading progress can sync when Hardcover has a suitable edition with a page count.',
+        category: 'Library',
+      },
+      {
+        title: 'Keep the intended copy when imports share a timestamp',
+        body: 'When two copies were added at the same time, duplicate cleanup now uses the order they were added to distinguish the oldest and newest copies.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.71',
+    date: '2026-11-19',
+    items: [
+      {
+        title: 'New uploads show up in the library on their own',
+        body: 'The library used to refresh the moment an upload finished, before the import had run, so a new book only appeared after reloading the page. The app now follows the import and adds books to the library as they arrive, whether you uploaded one file or a few hundred.',
+        category: 'Library',
+        link: { to: '/upload', label: 'Upload books' },
+      },
+      {
+        title: 'Pick which e-reader addresses to send to',
+        body: 'With several e-reader addresses saved, Send to e-reader put them all in one field, so sending to just one meant deleting the rest by hand. Each saved address now has its own tickbox, all ticked to start, and the free-text field is still there for one-off recipients.',
+        category: 'Reading',
+      },
+      {
+        title: 'A Kobo shelf shows the right percentage for a shared place',
+        body: 'The web reader and a Kobo measure a book differently, so the same place could read 26% in one and 16% on the Kobo shelf. A place sent to a Kobo now carries the percentage the Kobo itself would show for that page.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'KOReader: one swipe turns one library page',
+        body: 'With a plugin such as Simple UI installed, every swipe in the CWNG Sync library skipped two pages. It now turns one. A KOReader setup copied onto a different kind of e-reader also shows up as its own device instead of sharing the first one\'s place. Update the plugin from KOReader\'s Updates Manager to get both.',
+        category: 'Sync',
+      },
+      {
+        title: 'CrossPoint readers can sync clippings',
+        body: 'A CrossPoint reader such as an Xteink with Sync Clippings turned on got an error from CWNG and stopped syncing progress too. CWNG now accepts those clippings, keeps each one as a highlight on the book, shows it in the web reader, and gives it back to the same reader after a fresh download. It needs a CrossPoint build that sends its login on clipping requests.',
+        category: 'Sync',
+      },
+      {
+        title: 'The Devices page says when smart shelves add nothing',
+        body: 'When the server\'s smart-shelf sync setting is off, a smart shelf picked for an e-reader added no books, and nothing said so. Those choices are now disabled with a note explaining the setting.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'See your password as you type it',
+        body: 'Password fields now have a show and hide button, and the new-user, profile and change-password forms list the password rules before you type instead of after a rejected save.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open account settings' },
+      },
+      {
+        title: 'Start a new user\'s My Library empty',
+        body: 'Switching an account to My Library used to fill it with every book it could see. An administrator can now choose "Start My Library empty" so the user builds their own shelf from the global library.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Admin' },
+      },
+      {
+        title: 'Better metadata matches by ISBN',
+        body: 'Automatic metadata fetch now checks an ISBN\'s check digit before using it, matches an ISBN-10 to the same edition\'s ISBN-13, and no longer writes a provider\'s invalid ISBN to your book. The Google Scholar source also loads again on fresh installs.',
+        category: 'Library',
+      },
+      {
+        title: 'Security updates and more ways to run it',
+        body: 'Images are now read with Pillow 13, which fixes critical decoder advisories, and the web reader\'s bundled XML parser is updated. NextGen can also run on NixOS without Docker, retained originals can live on another disk with CWA_PROCESSED_BOOKS_DIR, and Windows installs start cleanly.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Resolve duplicates automatically in the new UI',
+        body: 'The Duplicates page now has a Resolve automatically panel for administrators, as the classic view does. Pick a strategy such as newest, best format or most complete metadata, preview which books are kept and deleted, then confirm. Nothing is deleted until you confirm.',
+        category: 'Library',
+      },
+      {
+        title: 'Metadata edits reach a Kobo without a new download',
+        body: 'When only a book\'s metadata changed since the Kobo last synced it, the next sync updates its entry in My Books in place instead of downloading the book again. Publication-date-only edits in the classic editor now reach the next sync too.',
+        category: 'Sync',
+      },
+      {
+        title: 'Hardcover journal entries name the right reader and page',
+        body: 'Every highlight sent to the Hardcover journal was tagged Kobo, and many showed page 0 or a page near the start of the book. Entries now name the reader they came from, and Hardcover shows the page where you made the highlight.',
+        category: 'Sync',
+      },
+      {
+        title: 'Account changes made elsewhere apply right away',
+        body: 'A password or role changed by an admin script or another process used to wait for a restart. It now takes effect on the next request, including for OPDS and reverse-proxy logins.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.70',
+    date: '2026-11-15',
+    items: [
+      {
+        title: 'KOReader Library mode saves only what changed',
+        body: 'CWNGSync used to rewrite the record of every book in your library each time it saved, which could freeze a large library for a moment on the device. It now keeps records in small files and writes only the ones that changed. Update the plugin from KOReader\'s Updates Manager to get it.',
+        category: 'Sync',
+      },
+      {
+        title: 'A Kobo no longer undoes a newer place from another reader',
+        body: 'A Kobo that had been sent your newer place from the web reader or KOReader could send an older report it had queued, and the server took that as a move back. A report the Kobo made before it received the newer place now keeps the newer one.',
+        category: 'Sync',
+      },
+      {
+        title: 'Uploads work again with NETWORK_SHARE_MODE on',
+        body: 'With NETWORK_SHARE_MODE on and no ingest folder mounted, uploads failed with "Ingest directory not writable" after an update. The container now fixes that folder\'s owner on start when it is local and the app cannot write it. Folders on a network share are still left alone.',
+        category: 'Library',
+      },
+      {
+        title: 'Clearer sync logs',
+        body: '"No book found for checksum" now says which of three reasons caused the miss, and the "Session protection triggered" debug line is written once instead of on every request.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.69',
+    date: '2026-11-14',
+    items: [
+      {
+        title: 'Start a finished book over without marking it unread',
+        body: 'Choose "Clear reading position" in a book\'s More actions menu to remove your place in the web reader, on your Kobo and in KOReader at once. The book stays marked as read, so you can re-read it from the start.',
+        category: 'Reading',
+      },
+      {
+        title: 'Mark as unread now resets KOReader too',
+        body: 'A KOReader that had reported a place got that place handed straight back after you marked the book unread. Marking a book unread now also clears the place each KOReader and Kobo device saved for you.',
+        category: 'Sync',
+      },
+      {
+        title: 'Smart shelves load the rows you choose',
+        body: 'Smart shelves now ask for whole rows at a time, following the Library\'s "Rows per load" setting the same way the Library and regular shelves do.',
+        category: 'Library',
+        link: { to: '/magic', label: 'Smart shelves' },
+      },
+      {
+        title: 'Calibre\'s .fb2.zip exports upload again',
+        body: 'Uploading a .fb2.zip book from Calibre was refused as "File type not allowed". It is now accepted as FB2 in a zip (.fbz). In the Docker image, .docx, .odt and .flac uploads are also no longer refused when the file-content check is on.',
+        category: 'Library',
+        link: { to: '/upload', label: 'Upload a book' },
+      },
+      {
+        title: 'Uploads without a built-in title get a sensible name',
+        body: 'A plain .txt, .docx, .rtf or untitled PDF you uploaded used to be titled with an internal name like "new 1 20261113 112627 Rig Doc". It is now titled from the file name you uploaded. Books already imported keep their titles, so edit them if needed.',
+        category: 'Library',
+      },
+      {
+        title: 'Libraries on NFSv4 shares can edit and import books',
+        body: 'Changing a book\'s author or title, or importing a book, failed with "[Errno 524]" on an NFSv4 share because the share refuses one of its own file attributes. Moves now rename the folder in place, and copies skip any attribute the destination refuses.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'The translation banner counts the right strings',
+        body: 'The "strings still need translating" banner counted translated plural entries as missing and skipped fuzzy ones. It now matches what you actually see in English.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.68',
+    date: '2026-11-13',
+    items: [
+      {
+        title: 'Your Kobo no longer undoes a newer place when it wakes',
+        body: 'A Kobo that woke with a book open reported its old place with a fresh time, which replaced a place you had just saved in the web reader or KOReader. With Share my place on, that repeat report now leaves the newer place alone, and the Kobo picks it up at its next sync.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOSync apps move your Kobo to the exact place',
+        body: 'A save from an app such as JustRead used to move only the Kobo\'s percentage, so the book opened where the Kobo last was. When the place converts exactly into your Kobo\'s copy, the Kobo now opens there.',
+        category: 'Sync',
+      },
+      {
+        title: 'A quick read in the web reader reaches your other devices',
+        body: 'Turning a page in the first few seconds after opening a book saved your place without a percentage, so your Kobo and KOReader never heard about it. The reader now saves it again with the percentage as soon as it has one.',
+        category: 'Reading',
+      },
+      {
+        title: 'Shelves follow your Library view settings',
+        body: 'Shelves and Smart shelves now use the book density and Rows per load you pick on the Library page, instead of a fixed layout that fetched 24 books at a time.',
+        category: 'Library',
+      },
+      {
+        title: 'The Library no longer gets stuck on Loading',
+        body: 'At some window widths with Rows per load set to 1, a scrollbar appearing could cost a column and restart the list over and over. The page size now holds once you are past the first page.',
+        category: 'Library',
+      },
+      {
+        title: 'Books with a built-in font open straight away',
+        body: 'The web reader waited for the list of reader fonts before showing the first page, so a slow list meant a blank reader for several seconds. Built-in fonts no longer wait for it.',
+        category: 'Reading',
+      },
+      {
+        title: 'Keep a new cover\'s proportions in your EPUBs',
+        body: 'Changing a cover rewrote the EPUB with a cover page stretched to the screen, which looked distorted on some readers. Turn on "Preserve cover aspect ratio in EPUBs" in NextGen Settings to keep the cover\'s shape. It applies to covers written after you turn it on.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.67',
+    date: '2026-11-12',
+    items: [
+      {
+        title: 'Search is much faster on large libraries',
+        body: 'The top search box now matches each tag, author, series and publisher name once per search, not once for every book that uses it. On a 270,000-book library a one-word search dropped from several seconds to under one. Results are unchanged, accents included.',
+        category: 'Library',
+      },
+      {
+        title: 'Publishers load a page at a time',
+        body: 'The Publishers list now loads as you scroll and filters by name on the server, like Authors and Series, so it no longer stalls on a library with many publishers.',
+        category: 'Library',
+        link: { to: '/publishers', label: 'Publishers' },
+      },
+      {
+        title: 'A second Kobo picks up the place you reached on the first',
+        body: 'With several Kobos and Share my place on, a Kobo that had read a book before kept its own old page. Each Kobo\'s download link now names that Kobo, so it moves to the shared place. This covers books downloaded after the update.',
+        category: 'Sync',
+      },
+      {
+        title: 'Smart shelves follow the order you chose',
+        body: 'The sidebar in the new UI listed Smart shelves A to Z whatever Order Mode you had set. It now uses the same order as the classic profile page.',
+        category: 'Library',
+      },
+      {
+        title: 'Saved PDFs keep the book\'s name',
+        body: 'The PDF reader\'s Save button always wrote document.pdf. It now saves the file as "Title - Author", the same name the Download link uses.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.66',
+    date: '2026-11-11',
+    items: [
+      {
+        title: 'OPDS apps can show your place and a read mark in any list',
+        body: 'Each book in an OPDS feed now carries its book id and, when you are signed in, your read status and your shared reading place. A reading app can mark finished and in-progress books in any list without opening the read-list feeds. A device with Share my place off keeps its place to itself.',
+        category: 'Sync',
+      },
+      {
+        title: 'Reading apps can ask for a missing format',
+        body: 'An app signed in with your app password can now queue a conversion, for example AZW3 to EPUB, and follow it until the new format appears on the book. Converting still needs your account\'s edit permission, as it does in the web UI.',
+        category: 'Sync',
+      },
+      {
+        title: 'The web reader opens at the Kobo\'s exact place for more books',
+        body: 'Some EPUBs mark their files with a ZIP flag the exact-place check refused, so the web reader fell back to the Kobo\'s percentage. Those books now open at the exact spot the Kobo left off.',
+        category: 'Reading',
+      },
+      {
+        title: 'Book languages have names in Catalan and Arabic',
+        body: 'With the interface in Catalan or Arabic, every book\'s language read "Unknown" on the book page and in the Languages list. The names now show, translated where a translation exists.',
+        category: 'Library',
+      },
+      {
+        title: 'KOReader setup: a working plugin store link and Updates Manager steps',
+        body: 'The appstore.koplugin link on the KOReader setup page opened a missing page and now goes to the plugin\'s real repository. The README also explains how to point Updates Manager at the sync plugin.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.65',
+    date: '2026-11-10',
+    items: [
+      {
+        title: 'Signing in works behind a proxy that asks every request to upgrade',
+        body: 'A common nginx and Nginx Proxy Manager WebSocket snippet marks every request as a connection upgrade. Behind it, signing in and creating app passwords hung until the proxy gave up with a 504. Requests are now read normally whatever that header says.',
+        category: 'Account',
+      },
+      {
+        title: 'Reading apps see your own library with an app password',
+        body: 'An app that signs in with your username and an app password now reads the library, your shelves and your read status as you, instead of getting the guest view or a refusal. Account settings and admin pages still need you signed in.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'OPDS apps hear about a wrong password',
+        body: 'With anonymous browsing on, an OPDS app with the wrong password used to get the guest catalog, so its connection test passed while your shelves and read status were missing. It now gets a clear sign-in failure. Apps that send no login still get the guest catalog.',
+        category: 'Sync',
+      },
+      {
+        title: 'OPDS apps load covers faster',
+        body: 'Reader apps that browse over OPDS now get small thumbnails for their grids instead of every full-size cover, and can keep them until a book\'s cover changes, so returning to a shelf no longer downloads every cover again.',
+        category: 'Sync',
+      },
+      {
+        title: 'OPDS search finds "C++" and comes in pages',
+        body: 'A search containing a plus sign lost it, so "C++" ran as "C". Search results also arrived as one long feed. Both are fixed: the plus comes through, and results page at your Books per page setting like every other OPDS list.',
+        category: 'Sync',
+      },
+      {
+        title: 'Desktop compatibility mode is quicker on large libraries',
+        body: 'With desktop compatibility mode on, every request recounted every Magic Shelf, which could hold pages for tens of seconds. The counts are now kept until the library file changes, so a book added in Calibre still shows up on the next request.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Support packs hide Kobo tokens, emails and account names',
+        body: 'The logs in a sanitised support pack now replace Kobo sync tokens, email addresses and account names with consistent labels, so you can share the pack without exposing them and the same account can still be followed through it.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.64',
+    date: '2026-11-09',
+    items: [
+      {
+        title: 'Kobo sync works with the store proxy on, on current firmware',
+        body: 'With Proxy unknown requests to Kobo Store turned on, a Kobo on firmware 6 stopped at the first store call the server redirected, so its library never synced and the Store and Libby pages stayed empty. The server now fetches every store call itself and passes the answer back to your Kobo.',
+        category: 'Sync',
+      },
+      {
+        title: 'Kobo setup says when your account cannot download books',
+        body: 'The server refuses a Kobo library sync for an account without download permission, and the Kobo only says the sync failed. The Kobo pairing section now says so up front and points to the Allow Downloads permission.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Reading apps can mark books read with an app password',
+        body: 'A reading app that signs in with an app password can now set a book\'s reading status, mark it read and archive it, the same way it already reads your library over OPDS and syncs your place over KOSync.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOSync apps can tell a private place from no place',
+        body: 'When another device keeps its place to itself because Share my place is off for it, a KOSync app now learns that a private place exists instead of hearing that nobody has opened the book. When it saves your place, it also learns whether the place was kept or an earlier one stayed. KOReader works as before.',
+        category: 'Sync',
+      },
+      {
+        title: 'A clearer log line when a Kobo keeps its own place',
+        body: 'With DEBUG logging on, a Kobo holding its own place because the book was downloaded before the server tracked finished downloads now says that, and says to download the book again.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.63',
+    date: '2026-11-08',
+    items: [
+      {
+        title: 'The web reader tells you when highlights fail to load',
+        body: 'If a book\'s highlights and notes could not be loaded, the panel used to say "No highlights yet" as if there were none. It now says they failed to load and offers Try again. Reading the book works either way.',
+        category: 'Reading',
+      },
+      {
+        title: 'Kobo sync with the store proxy on handles a store refusal',
+        body: 'With Proxy unknown requests to Kobo Store turned on, the server now makes the profile, subscriptions and deals calls to the Kobo store itself. If the store refuses one just before a sync, your Kobo gets the same empty answer it gets with the setting off, and the log says what the store answered.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.62',
+    date: '2026-11-03',
+    items: [
+      {
+        title: 'A new Kobo finishes its first sync',
+        body: 'Current Kobo firmware asks the server to add the device before its first library sync. The server used to answer "not found", and the Kobo stopped right after connecting. It now answers, so a Kobo being set up syncs your library.',
+        category: 'Sync',
+      },
+      {
+        title: 'Your Kobo opens at the right page in more books',
+        body: 'In books where kepubify added a blank title page, your Kobo showed the new percentage from the web reader or KOReader but opened at its own older page. That blank page is now left out when the server matches places between the two copies, so the Kobo opens where you left off.',
+        category: 'Sync',
+      },
+      {
+        title: 'JustRead and similar KOSync apps get your place again',
+        body: 'Apps that sync with KOSync but do not ask for percentage positions were never sent a place saved on your Kobo or in the web reader. They now get the exact position whenever the server can work it out for their copy of the book.',
+        category: 'Sync',
+      },
+      {
+        title: 'Cloud books on KOReader show their tags',
+        body: 'A book you have not downloaded to a KOReader device yet now carries its Calibre tags, so Book information and anything that groups books by tag see them. Changing a tag updates the device on its next sync.',
+        category: 'Sync',
+      },
+      {
+        title: 'Calibre user plugins load again',
+        body: 'With Calibre user plugins turned on, plugins added since v4.1.44 were saved where book import does not look, so a plugin like DeACSM never ran. They are registered in the right place on the next start.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.61',
+    date: '2026-11-02',
+    items: [
+      {
+        title: 'Your Kobo gets your newest place again',
+        body: 'Some libraries had stored two saved places for the same book, and the server picked one at random when your Kobo synced, so a place saved on another device could be held back. The server now keeps the place it received last and removes the extra copy when it starts.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.60',
+    date: '2026-10-31',
+    items: [
+      {
+        title: 'Authors and Series open faster in big libraries',
+        body: 'The Authors and Series lists now load a page at a time as you scroll, and the name and minimum book filters run on the server, so a large library no longer loads every entry before showing the list.',
+        category: 'Library',
+        link: { to: '/authors', label: 'Browse authors' },
+      },
+      {
+        title: 'KOReader saves your place without timing out when Hardcover is on',
+        body: 'With Hardcover sync turned on, each reading from KOReader or a Kobo waited on several Hardcover requests before the server answered, long enough on a Raspberry Pi for the plugin to report that the server took too long. The reading is now saved and answered first, and Hardcover gets it a moment later. Found and measured by @sgreadly.',
+        category: 'Sync',
+      },
+      {
+        title: 'A failed note or highlight change in the web reader can be retried',
+        body: 'When editing or removing a note, or removing or recolouring a highlight, failed to save, the reader closed the box and said nothing. Now it tells you the change was not saved and keeps the note box or highlight menu open, so trying again sends the same change.',
+        category: 'Reading',
+      },
+      {
+        title: 'Colons stay in Send to eReader attachment names',
+        body: 'With an attachment filename template set, a title like "Dune: Messiah" arrived as "Dune_ Messiah". The emailed name now keeps the colon, and other unsafe characters are still replaced. Reported by @LightSBM, fixed by @sgreadly.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.59',
+    date: '2026-10-30',
+    items: [
+      {
+        title: 'A removed KOReader device stops syncing, and you can bring it back',
+        body: 'Removing a KOReader device used to leave it syncing your reading progress, and its storage reports failed with a server error. A removed device is now told it no longer syncs. To use it again, restore it from the Removed devices section, even after the Undo notice has gone.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Reading apps can tell EPUB and KEPUB downloads apart',
+        body: 'A book with both formats showed two download links in apps like KOReader, and both read "epub". Each link in the catalog now names its format, so you can pick the one you want.',
+        category: 'Sync',
+      },
+      {
+        title: 'An Adobe .acsm ticket that did not import says what to check',
+        body: 'When no plugin turned an .acsm ticket into a book, the ingest log told you to add a plugin you had already added. It now names the two usual causes: a plugin zip that was copied but never registered, and DeACSM without a finished Adobe activation.',
+        category: 'Admin',
+      },
+      {
+        title: 'UMASK now covers imported books',
+        body: 'Setting UMASK only changed files the web app wrote, so books added by ingest still got open folder permissions. It now applies to ingest and the other background services too, and an invalid value is named in the service log.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.58',
+    date: '2026-10-29',
+    items: [
+      {
+        title: 'Merge duplicate copies from the new Duplicates page',
+        body: 'The new Duplicates page could only dismiss a group. Now you pick the copy to keep, untick anything that is not really a duplicate, and merge the rest into it: formats the kept copy lacks are copied over and the other copies are deleted, after you confirm.',
+        category: 'Library',
+        link: { to: '/duplicates', label: 'Review duplicates' },
+      },
+      {
+        title: 'Star ratings from your Kobo become your own rating',
+        body: 'Rating a book on your Kobo used to go only to the Kobo Store, so it never reached your library. The stars you give on the device are now saved as your personal rating here. It works one way: a rating you set in the browser is not sent to the Kobo.',
+        category: 'Sync',
+      },
+      {
+        title: 'Deleting books no longer stalls a large library',
+        body: 'Each delete used to rebuild the whole duplicate list, and a bulk delete did it once per book, which could leave the server unresponsive. A delete now refreshes only the duplicate groups the deleted books were in.',
+        category: 'Library',
+      },
+      {
+        title: 'The new reader counts a book as opened, like the classic reader',
+        body: 'Opening a book in the new reader now records the open: it counts one reading session, and on a browser that shares its place an unfinished book shows as Currently Reading straight away instead of after the first page turn.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.57',
+    date: '2026-10-28',
+    items: [
+      {
+        title: 'KOReader: a book you reset or deleted leaves the Reading tab',
+        body: 'Opening a book once in KOReader kept it in the Reading tab for good, because KOReader still listed it in its history after Reset or Delete. A book with no progress left on the device now follows the server, so it drops out of Reading when the server has it as unread.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.56',
+    date: '2026-10-27',
+    items: [
+      {
+        title: 'Opening a book in the web reader keeps the place your Kobo or KOReader shared',
+        body: 'Just opening a book in the browser used to save its first page as the newest place, so a further position from your e-reader was skipped and the book reopened near the start. The web reader now saves your place only once you turn a page, follow a link or pick a chapter.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.55',
+    date: '2026-10-25',
+    items: [
+      {
+        title: 'KOReader stays responsive when the library syncs on a weak network',
+        body: 'An automatic library sync could hold KOReader\'s screen for up to 30 seconds per page on a slow connection, long enough for Android to say the app was not responding. Automatic syncs now give each request a few seconds, stop at the first slow one and try again about five minutes later. Sync now keeps the long limits. Needs the CWNG Sync plugin 4.1.55.',
+        category: 'Sync',
+      },
+      {
+        title: 'Arabic is translated across the new interface',
+        body: 'About 600 Arabic strings were added or corrected, so far fewer screens fall back to English. Thanks to @sgreadly.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.54',
+    date: '2026-10-24',
+    items: [
+      {
+        title: 'Covers, the reader and library pages are fast on very large libraries',
+        body: 'Looking up a book used one query that made the database read whole tables of authors, tags and series first. On a library of about 270,000 books a cover took around 4 seconds and opening the reader 20 seconds or more. Each part of a book is now loaded with its own indexed query: one book went from about 2.7 seconds to under 10 milliseconds, and a page of 60 books from about 3.5 seconds to about 90 milliseconds.',
+        category: 'Library',
+      },
+      {
+        title: 'The Save button in the PDF reader works in Firefox',
+        body: 'Firefox blocked the download, so pressing Save in the PDF reader did nothing. It downloads the book again, from both Read now and Open without saving progress.',
+        category: 'Reading',
+      },
+      {
+        title: 'Shelf names keep their apostrophes on the classic shelf page',
+        body: 'A shelf called "Children\'s Fiction" was shown as "Childrens Fiction" on the classic theme\'s shelf page. The name was always stored correctly, and now shows correctly too.',
+        category: 'Library',
+      },
+      {
+        title: 'Scheduled maintenance handles clock-change nights',
+        body: 'A restart inside the scheduled-task window starts the tasks straight away. On the nights the clocks change, a window in the skipped hour never opened and the repeated hour counted twice. The window now opens once a day at the chosen hour in the server\'s time zone.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.53',
+    date: '2026-10-23',
+    items: [
+      {
+        title: 'Automatic metadata fetch fills in a missing series',
+        body: 'When the source that matched a book has no series, a few of the series sources in your provider order are asked next, and only the series and its number are taken from a result that is the same book. Another source\'s spelling of a series you already have, such as "Dune Chronicles", now joins your existing "Dune" instead of starting a second series, and numbers such as 24.5 are no longer rounded down.',
+        category: 'Library',
+      },
+      {
+        title: 'Books with non-ASCII filenames upload again',
+        body: 'A file named only in Chinese, Cyrillic or another non-Latin script, such as 龙蛋.epub, was reported as queued and then dropped before import. It now imports normally.',
+        category: 'Library',
+      },
+      {
+        title: 'Long series names wrap on book cards',
+        body: 'A series name too long for one line under a book now takes up to two lines before it is shortened, with the series number still visible. Cards in a row stay aligned.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.52',
+    date: '2026-10-22',
+    items: [
+      {
+        title: 'A book downloaded to your Kobo opens where you left off',
+        body: 'A book downloaded or re-downloaded to a Kobo used to open at the cover, showing 1%, even when you had read further in the web reader. Once the Kobo finishes downloading it, the next sync now sends your place, as long as Share my place is on for that Kobo and it has no newer place of its own.',
+        category: 'Sync',
+      },
+      {
+        title: 'A highlight or note that fails to save can be saved again',
+        body: 'When saving a new highlight or note failed, the web reader said nothing and cleared your selection, so a typed note was lost. It now tells you the save failed and keeps the selection and the note, so you can try again.',
+        category: 'Reading',
+      },
+      {
+        title: 'Smart metadata mode keeps your title and description',
+        body: 'Smart mode used to replace a title or description with a longer one from a metadata source, which often put a summary or study guide\'s details on the real book. It now only fills a title or description that is missing, the same way it already treats series, publisher, date, rating and cover.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.51',
+    date: '2026-10-21',
+    items: [
+      {
+        title: 'More than one account can skip the email address',
+        body: 'The first user created without an email worked, but the second was refused as if the address were already taken. A blank email is now stored as no email, and existing installs are corrected at startup.',
+        category: 'Admin',
+      },
+      {
+        title: 'A quieter log with book sources on',
+        body: 'With book sources enabled, the import queue job wrote two lines to the log every 5 seconds. Successful scheduled runs are now quiet at the default log level; failed or missed runs are still logged, and the DEBUG level shows every run.',
+        category: 'Admin',
+      },
+      {
+        title: 'Reporting a bug asks the right questions',
+        body: 'A new bug report on GitHub walks you through a short form for your version, setup, device and logs. The report link in the Help menu still fills in your version, page and browser for you.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'The docs site is current again',
+        body: 'wiki.calibrewebnextgen.com now updates alongside the GitHub wiki whenever the guides change, and is linked from the README.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.50',
+    date: '2026-10-20',
+    items: [
+      {
+        title: 'Publication dates show the day you saved',
+        body: 'In time zones west of UTC the book page showed the day before, and a year-only date showed as 31 December of the year before. The page now shows the date as you entered it.',
+        category: 'Library',
+      },
+      {
+        title: 'Fetched metadata reaches the book file',
+        body: 'When fetch on ingest filled in only text, such as a description or publisher, the change stayed in the library and never reached the file or a Kobo that had already synced the book. It now does, like a fetched cover already did.',
+        category: 'Library',
+      },
+      {
+        title: 'Settings survive a version switch',
+        body: 'Moving to an older version, or trying a newer one and coming back, used to erase settings that version did not know about. They are now kept and come back when you return.',
+        category: 'Admin',
+      },
+      {
+        title: 'Simplified Chinese is complete',
+        body: 'Nearly 3,000 missing or unconfirmed Simplified Chinese entries are now translated, including reading states, account settings and book-source messages.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'A square app icon for dashboards',
+        body: 'Homepage, Heimdall and similar dashboards can use /static/CalibreWebNextgen-square.svg, which loads without signing in.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.49',
+    date: '2026-10-19',
+    items: [
+      {
+        title: 'Choose how a sleep-screen picture fits each reader',
+        body: 'Image fit offers Automatic, Fill the screen and Show the whole image for each KOReader device. Automatic fills the screen when only a thin edge would be cropped. A change shows in the preview at once and applies on the next sync, with no re-upload.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'No more thin white bands on sleep screens',
+        body: 'A picture that is nearly the screen\'s shape is now zoomed just enough to fill it, cropped evenly and never stretched. Pictures you already set are redone on the device\'s next sync.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Kobo sync no longer stalls with "database is locked"',
+        body: 'Books with a reading position saved by the Kobo itself could fail every sync until the server restarted. Those positions are now recognised and left as they are.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOReader sync data is cleaned up with deleted accounts and books',
+        body: 'On older installs, saved KOReader progress could outlive the account or book it belonged to. The first start after updating repairs those tables and clears the leftovers.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Faster Kobo annotation sync',
+        body: 'Highlight and note requests from a Kobo no longer re-check the database layout every time, so busy syncs do less work.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Installs from source on Windows',
+        body: 'A source checkout now installs on Windows without a C compiler. LDAP login stays off there, as before.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.48',
+    date: '2026-10-18',
+    summary: 'Each device now keeps its own reading place unless you choose to share it. To keep your devices in step as before, tick Share my place for each one under Account → Devices.',
+    items: [
+      {
+        title: 'Choose which devices share your reading place',
+        body: 'Every Kobo, KOReader device and the web reader now has its own Share my place box, and it starts unticked, including for devices you already use. An unticked device keeps its own place and read status; ticked devices share the latest place with each other, including a move back.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Each e-reader gets back only its own highlights',
+        body: 'When CWNG sends highlights to a device, it now sends only the ones made on that device. The web reader still shows every device\'s highlights and notes together, labelled by device. KOReader needs the updated CWNG plugin for this.',
+        category: 'Sync',
+      },
+      {
+        title: 'Pick the books each device keeps',
+        body: 'On the Devices page, each KOReader device and each Kobo can follow your account setting, all visible books, My Library or chosen shelves. A device removes only its own delivered books when they leave its choice, and keeps its saved place, highlights and notes if the book comes back.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Set a sleep-screen picture for each KOReader reader',
+        body: 'From Devices, set, preview, replace or remove a JPEG or PNG for a KOReader device on Kindle or Kobo. CWNG fits it to the reader\'s screen in grayscale, and the plugin applies it on the next sync. Removing it restores your earlier KOReader settings.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Select and edit many books in Table view',
+        body: 'Press Select, tick rows or Shift-click a range, or use Select all to include every matching book. You get the same actions as the library grid, such as metadata editing, and books that fail stay selected so you can retry.',
+        category: 'Library',
+        link: { to: '/table', label: 'Open Table view' },
+      },
+      {
+        title: 'Browse tags as a hierarchy',
+        body: 'If Calibre is set to treat tags as a hierarchy, the New UI, Classic tags and OPDS now group them that way. A parent tag includes the books in its child tags, and All tags still lists each tag on its own.',
+        category: 'Library',
+        link: { to: '/tags', label: 'Browse tags' },
+      },
+      {
+        title: 'Send a book to your e-reader from its page',
+        body: 'The book page now has a Send to e-reader button next to Read now. It opens the usual format and recipient form; the gear menu still has it too.',
+        category: 'Reading',
+      },
+      {
+        title: 'Open a PDF at a linked page',
+        body: 'A reader link ending in #page=12 now opens the PDF on page 12 instead of page 1, so bookmarked pages work again. Other PDF viewer options such as #zoom=page-width and #search=word work too.',
+        category: 'Reading',
+      },
+      {
+        title: 'Name the files you email to an e-reader',
+        body: 'Administrators can set a filename pattern, built from the book\'s metadata, for books emailed to a Kindle or other e-reader. Leave it blank to keep the current filename.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Catalan interface',
+        body: 'Both interfaces are now available in Catalan. Choose it in your account settings.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open account settings' },
+      },
+      {
+        title: 'Discover\'s source picker moved behind a gear',
+        body: 'The Discover strip no longer shows its source menu every time. Click the gear next to Shuffle to change it. It still opens by itself if your saved source is gone.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'New covers show up when you go back to the library',
+        body: 'After you change a cover, lists you already loaded now show the new one, and your scroll position and loaded pages are kept.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Changing only a title\'s capitals keeps the book file',
+        body: 'On disks that ignore letter case (common on macOS, Windows and network shares), changing "trilogy" to "Trilogy" in a title deleted the book\'s file, so downloads failed. The file is now kept.',
+        category: 'Library',
+      },
+      {
+        title: 'Kobo sync no longer fails with "database is locked"',
+        body: 'While a library maintenance task was running, a Kobo sync could fail at its last step and show Sync Failed. The sync now delivers its books anyway and records what it could not on the next sync.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOReader shows your books while the first sync runs',
+        body: 'The KOReader Library page now fills in batches as books are added during a first sync, instead of all at once at the end.',
+        category: 'Sync',
+      },
+      {
+        title: 'Volumes of a series stay separate on KOReader',
+        body: 'Books with long titles that differ only near the end, such as Volume I and Volume II, got the same file name on the device and looked like one book. File names now carry more of the title, and renamed books keep their reading position and notes.',
+        category: 'Sync',
+      },
+      {
+        title: 'Kobo keeps your first reading report',
+        body: 'The first time a Kobo synced a book, a Finished status or its reading time could be lost. Recently read now also orders Kobo books by when they synced, so a Kobo with a wrong clock no longer moves them out of order.',
+        category: 'Sync',
+      },
+      {
+        title: 'Faster Kobo downloads for large books',
+        body: 'Books with updated metadata or a personal cover start downloading to a Kobo right away, because the rest of the file is no longer recompressed.',
+        category: 'Sync',
+      },
+      {
+        title: 'Imports never change the wrong book',
+        body: 'If Calibre does not report which book an import added, the import now stops and keeps its file, instead of applying the new metadata and cover to the most recently changed book.',
+        category: 'Admin',
+      },
+      {
+        title: 'Convert Library sends EPUBs straight to kepubify',
+        body: 'Converting to KEPUB no longer runs every EPUB through an extra conversion first, so it is faster and books keep their original look. When a conversion fails, the log now includes the converter\'s own output.',
+        category: 'Admin',
+      },
+      {
+        title: 'Interface fixes',
+        body: 'Shelves show their first letters again in the collapsed sidebar, French settings fit phone screens, translated font selectors fit their columns in Safari, and shelf names with symbols in Classic display exactly as typed.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Leftover data from deleted accounts is cleared',
+        body: 'Users deleted before v4.1.45 left their devices, KOReader positions and smart shelves in the database. The server now removes those on startup without touching other accounts. Source installs now need Flask 3.1 or newer; the Docker image already has it.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.47',
     date: '2026-10-09',
     items: [

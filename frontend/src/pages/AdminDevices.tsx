@@ -171,10 +171,10 @@ export function AdminDevices() {
         <EmptyState message={t('No registered devices.')} />
       ) : (
         <>
-          <p role="status" className={styles.countLine}>{t('Page {page} of {pages}', {
+          {(data?.total ?? 0) > ADMIN_DEVICE_PAGE_SIZE && <p role="status" className={styles.countLine}>{t('Page {page} of {pages}', {
             page: Math.floor(offset / ADMIN_DEVICE_PAGE_SIZE) + 1,
-            pages: Math.max(1, Math.ceil((data?.total ?? 0) / ADMIN_DEVICE_PAGE_SIZE)),
-          })}</p>
+            pages: Math.ceil((data?.total ?? 0) / ADMIN_DEVICE_PAGE_SIZE),
+          })}</p>}
           <ul className={styles.list} role="list" data-testid="admin-device-list">
             {groups.map((group) => (
               <Fragment key={group.user.id}>

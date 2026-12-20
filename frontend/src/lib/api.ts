@@ -74,11 +74,17 @@ export interface ServerFeatures {
    *  Absent on older servers → treat as off, so the SPA does not call a
    *  preference endpoint that would 404. */
   kobo_two_way_annotations?: boolean;
+  kindle_usb?: boolean;
   /** #1288 — the admin's "Enable Uploads" switch. Classic gates its navbar
    *  upload button on this; the SPA offered Upload regardless. Absent on older
    *  servers → treat as ON, matching the server's column default (the other
    *  flags here are opt-in features and default off; this one is not). */
   uploading?: boolean;
+}
+
+export interface SidebarLink {
+  name: string;
+  url: string;
 }
 
 export interface Me {
@@ -112,6 +118,8 @@ export interface Me {
   opds_only_shelves_sync?: boolean;
   features?: ServerFeatures;
   instance_name?: string;
+  /** Links an administrator added to the sidebar (#1785). Absent on older servers. */
+  sidebar_links?: SidebarLink[];
   /** Instance support links, resolved by the server for this account. */
   support?: {
     show_project_links: boolean;
@@ -245,10 +253,18 @@ export interface EntityRef {
   name: string;
 }
 
+export interface CustomColumnBreadcrumb {
+  name: string;
+  path: string;
+}
+
 export interface CustomColumnValue {
   value: string | number | boolean | null;
   extra: string | number | null;
   value_html?: string;
+  /** Present for a hierarchical text/enumeration column: the trail computed
+   *  by hierarchy.py, including its handling of empty segments. */
+  breadcrumbs?: CustomColumnBreadcrumb[];
 }
 
 export interface CustomColumn {
@@ -257,11 +273,21 @@ export interface CustomColumn {
   name: string;
   datatype: string;
   is_multiple: boolean;
+  /** True when this column's values are a dotted hierarchy rather than
+   *  atomic strings (a flat Dewey `778.3` column is false). Older servers
+   *  omit it; treat that as false. */
+  hierarchical?: boolean;
+  /** Whether this user may open the column's browse page. Separate from
+   *  `hierarchical`; older servers omit it and callers must fail closed
+   *  (render plain text, never a link). */
+  browsable?: boolean;
   values: CustomColumnValue[];
 }
 
 export interface BookDetail {
   id: number;
+  /** Absent on older servers. */
+  uuid?: string | null;
   title: string;
   authors: EntityRef[];
   series: EntityRef | null;
@@ -355,22 +381,58 @@ export interface CcColumnsPage {
   items: CcColumn[];
 }
 
+/** What may be done to a value, decided server-side by hierarchy.py.
+ *
+ *  Only the rules that depend on the value ALONE appear here. Whether a
+ *  value can receive a move, or be a merge destination, depends on what
+ *  the user has ticked or cut right now — client state the server cannot
+ *  see — so those stay in the editor.
+ *
+ *  `merge_reason` is a stable code, not prose, so a client can render its own
+ *  wording. Absent on older servers: fall back to the local derivation. */
+export interface CcNodeAvailability {
+  can_delete: boolean;
+  delete_reason: string | null;
+  can_merge_source: boolean;
+  merge_reason: string | null;
+  /** Whether this value can move one place among its OWN siblings. Published
+   *  rather than derived, because the answer turns only on the node's place in
+   *  its parent's list -- unlike `can_merge_into`, which needs the live
+   *  selection and so has to be worked out here. Absent on older servers, where
+   *  the buttons stay hidden. */
+  can_move_up?: boolean;
+  move_up_reason?: string | null;
+  can_move_down?: boolean;
+  move_down_reason?: string | null;
+}
+
 /** One node of a custom column's browse tree. `path` is the canonical dotted
  *  path from the root (e.g. `Computers.DB`) for a hierarchical column, and the
  *  whole stored value for a flat one. `count` is direct hits on the exact
  *  value, `total_count` includes every descendant — always equal for a flat
- *  node, which has none. */
+ *  node, which has none.
+ *
+ *  `available` is optional so the SPA still works against a server that predates
+ *  it; `CcValueEditor` falls back to deriving `can_delete` from `children`. */
 export interface CcNode {
   name: string;
   path: string;
   count: number;
   total_count: number;
+  available?: CcNodeAvailability;
   children: CcNode[];
 }
 
 export interface CcTree {
   column: CcColumn;
   nodes: CcNode[];
+}
+
+/** Editor choices are independent of personal browse visibility. */
+export interface CcPickerValues {
+  hierarchical: boolean;
+  is_multiple: boolean;
+  entries: { value: string; depth: number }[];
 }
 
 /** Books under one node of a custom column (or all books carrying any value
@@ -380,9 +442,33 @@ export interface CcBooksPage extends BooksPage {
   column: { id: number; name: string };
 }
 
+/** One value that a rename (or move) would fold into an existing one.
+ *  `value` is UNIQUE in calibre's custom-column tables, so landing on a
+ *  taken spelling IS a merge — never applied without the caller's explicit
+ *  `confirm_merges`, mirroring the tag editor. */
+export interface CcValueConflict {
+  from: string;
+  into: string;
+  books: number;
+}
+
+/** Result of one custom-column value mutation. */
+export interface CcValueWriteResult {
+  books: number;
+  /** rename/move: the old->new value mapping actually applied. */
+  renamed?: Record<string, string>;
+  merged?: CcValueConflict[];
+  /** delete: the values removed. merge: the values folded in. */
+  deleted?: string[];
+  /** create: the value and its (always 0) book count. */
+  created?: string;
+  path?: string;
+}
+
 /** One row in an entity-browse list, with how many books reference it. */
 export interface EntityListItem extends EntityRef {
   count: number;
+  cover_url?: string;
 }
 
 export interface EntityList {
@@ -443,10 +529,14 @@ export interface AdvancedSearchParams {
   exclude_language?: (string | number)[];
   include_extension?: string[];
   exclude_extension?: string[];
+  shelf_count?: { operator: 'exactly' | 'at_least' | 'at_most'; count: number };
   /** Custom-column criteria keyed by the classic form's field names:
    *  custom_column_<id> (text/series/enumeration/rating/Yes-No) and
    *  custom_column_<id>_low|_high (numbers) or _start|_end (dates). */
   custom?: Record<string, string>;
+  /** Search the whole archive, or the part missing from the user's library,
+   *  instead of their own library. */
+  scope?: 'global' | 'unowned';
   sort?: string;
 }
 
@@ -469,9 +559,23 @@ export interface AppPassword {
   last_used_at: string | null;
 }
 
+/** Mirrors the server-side valid_password() settings. */
+export interface PasswordPolicy {
+  enabled: boolean;
+  min_length: number;
+  number: boolean;
+  lower: boolean;
+  upper: boolean;
+  letter: boolean;
+  special: boolean;
+}
+
 export interface Account {
   name: string;
   email: string;
+  /** The new address that waits for the code sent to it, or an empty string.
+   *  `email` keeps the old one until then. */
+  email_to_confirm: string;
   kindle_mail: string;
   kindle_mail_subject: string;
   mail_body_text: string | null;
@@ -484,11 +588,16 @@ export interface Account {
   ui_font_display: string;
   role: Record<string, boolean>;
   can_change_password: boolean;
+  password_policy: PasswordPolicy;
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
   app_passwords: AppPassword[];
+  /** Null when the server has no Hardcover support. The key itself is never sent. */
+  hardcover: { key_saved: boolean; sends_progress: boolean } | null;
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -501,6 +610,8 @@ export interface KoboSyncToken {
   sync_url: string | null;
   server_url: string;
   is_localhost: boolean;
+  /** False when the account lacks download permission: the Kobo's library sync is refused (#2807). */
+  download_allowed?: boolean;
 }
 
 /** A KOReader device waiting for its pairing code to be answered. The name is
@@ -586,7 +697,17 @@ export interface BookMetadata {
    *  bool is 'True'/'False', datetime is YYYY-MM-DD, rating is 0-5 half-stars,
    *  and a multi-value column is comma-joined. */
   custom_columns?: EditableCustomColumn[];
+  /** Key of the custom column that a fetched page count goes into. */
+  page_count_column?: string | null;
+  /** Switches that keep this book's reading away from Hardcover. Holds only
+   *  the ones the server offers; empty when Hardcover sync is off. */
+  hardcover_exclusions?: HardcoverExclusions;
   errors?: Record<string, string>;
+}
+
+export interface HardcoverExclusions {
+  annotations?: boolean;
+  reading_progress?: boolean;
 }
 
 export interface EditableCustomColumn {
@@ -602,6 +723,11 @@ export interface EditableCustomColumn {
   value: string;
   /** Allowed values, enumeration columns only. */
   enum_values?: string[];
+  /** Text columns only: true when the stored values form a dotted hierarchy,
+   *  false when they are flat atomic values. Decided by the server from the
+   *  same detector the browse views use, so the picker cannot disagree with
+   *  CcBrowse about which a column is. */
+  hierarchical?: boolean;
 }
 
 /** Custom columns are sent flat, keyed as the server expects (`custom_column_7`),
@@ -631,6 +757,8 @@ export interface AdminUser {
   roles: Record<string, boolean>;
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -639,6 +767,8 @@ export interface AdminUser {
 export interface LibraryModePayload {
   library_mode: 'monolibrary' | 'personal_library';
   my_library_seeded: boolean;
+  /** New books join My Library by themselves (#2791). */
+  auto_add_new_books: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -699,6 +829,21 @@ export interface TaskItem {
   stat: number;
   /** Converter output for a failed task, HTML-escaped by the server. */
   error?: string | null;
+}
+
+/** What became of one uploaded or dropped file (#2802). */
+export interface IngestResult {
+  id: number;
+  time: string;
+  filename: string;
+  /** Whether the file is now in the library. */
+  added: boolean;
+  /** A translated sentence from the server. */
+  message: string;
+  book: { id: number; title: string } | null;
+  /** Admins only: where the copy is, and the importer's own words. */
+  saved_to: string | null;
+  detail: string | null;
 }
 
 /** TaskItem.stat values (cps/services/worker.py STAT_*). */
@@ -824,6 +969,19 @@ function sessionIsGone(): Promise<boolean> {
  * which is a worse version of the symptom being fixed. */
 const SESSION_PROBE_TIMEOUT_MS = 5000;
 
+/** #2844: marks a fetch as the new UI's own. Behind a reverse proxy with its own
+ * Basic login the browser replays the proxy's credentials on every request; the
+ * server reads /api/v1 as a native client's app password only when this header
+ * is absent, so the proxy's login never signs a visitor in, out, or into a 401.
+ * Mirrored by WEB_CLIENT_HEADER in cps/api/__init__.py. */
+export const WEB_CLIENT_HEADERS = { 'X-CWNG-Client': 'web' } as const;
+
+function asWebClient(init: RequestInit): RequestInit {
+  const headers = new Headers(init.headers);
+  for (const [name, value] of Object.entries(WEB_CLIENT_HEADERS)) headers.set(name, value);
+  return { ...init, headers };
+}
+
 async function probeSession(): Promise<boolean> {
   let probe: Response;
   // AbortController rather than AbortSignal.timeout(): this ships to whatever
@@ -831,11 +989,11 @@ async function probeSession(): Promise<boolean> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), SESSION_PROBE_TIMEOUT_MS);
   try {
-    probe = await fetch(apiUrl('/api/v1/auth/me'), {
+    probe = await fetch(apiUrl('/api/v1/auth/me'), asWebClient({
       credentials: 'include',
       redirect: 'manual',
       signal: abort.signal,
-    });
+    }));
   } catch {
     // The probe could not reach the server, or ran out of time. That is evidence
     // about the network, not about the session — fail safe and keep the session.
@@ -879,7 +1037,7 @@ async function classifiedFetch(
 ): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), init);
+    response = await fetch(apiUrl(path), asWebClient(init));
   } catch (error) {
     // A rejected fetch is a TRANSPORT failure — connection reset, read timeout,
     // DNS, offline, or a CORS-blocked redirect. None of those are proof that the
@@ -1122,6 +1280,10 @@ export interface MetaResult {
   publishedDate?: string | null;
   rating?: number | null;
   tags?: string[];
+  /** Those of `tags` the library already has, in the library's spelling. */
+  library_tags?: string[];
+  /** Only sent when the server has a column to save it in. */
+  page_count?: number | null;
   identifiers?: Record<string, string | number>;
   format?: string | null;
   source?: { id?: string; description?: string };
@@ -1129,7 +1291,14 @@ export interface MetaResult {
 
 export interface MetaSearchResponse {
   results: MetaResult[];
-  providers: { id: string; name: string; status: string; count: number; message: string }[];
+  providers: import('./coverPicker').ProviderStatus[];
+  /** What the server logged during this search; only sent to an admin. */
+  log?: SearchLogData;
+}
+
+export interface SearchLogData {
+  id: string;
+  lines: string[];
 }
 
 export interface MetadataProvider {

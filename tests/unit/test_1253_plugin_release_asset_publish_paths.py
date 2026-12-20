@@ -53,6 +53,8 @@ GIT_SHIM = r"""#!/usr/bin/env bash
 # owed-check (git add + git diff --cached) is genuinely exercised.
 set -uo pipefail
 printf 'git %s\n' "$*" >> "$CMDLOG"
+# Command scope also overrides hooks set by a developer's git wrapper.
+real_git=("$REAL_GIT" -c core.hooksPath=/dev/null -c commit.gpgSign=false)
 for arg in "$@"; do
     if [[ "$arg" == "push" ]]; then
         exit "${FAKE_PUSH_RC:-0}"
@@ -61,21 +63,18 @@ done
 if [[ "${1:-}" == "clone" ]]; then
     dest="${!#}"
     mkdir -p "$dest"
-    "$REAL_GIT" init --quiet "$dest"
-    # Test commits must not inherit developer machine hooks or signing policy.
-    "$REAL_GIT" -C "$dest" config core.hooksPath /dev/null
-    "$REAL_GIT" -C "$dest" config commit.gpgSign false
-    "$REAL_GIT" -C "$dest" config user.email test@example.invalid
-    "$REAL_GIT" -C "$dest" config user.name test
+    "${real_git[@]}" init --quiet "$dest"
+    "${real_git[@]}" -C "$dest" config user.email test@example.invalid
+    "${real_git[@]}" -C "$dest" config user.name test
     if [[ -n "${SHIPPED_DIR:-}" && -d "${SHIPPED_DIR:-}" ]]; then
         mkdir -p "$dest/cwngsync.koplugin"
         cp -R "$SHIPPED_DIR/." "$dest/cwngsync.koplugin/"
     fi
-    "$REAL_GIT" -C "$dest" add -A
-    "$REAL_GIT" -C "$dest" commit --quiet --allow-empty -m seed
+    "${real_git[@]}" -C "$dest" add -A
+    "${real_git[@]}" -C "$dest" commit --quiet --allow-empty -m seed
     exit 0
 fi
-exec "$REAL_GIT" "$@"
+exec "${real_git[@]}" "$@"
 """
 
 GH_SHIM = r"""#!/usr/bin/env bash
@@ -236,16 +235,24 @@ def test_dry_run_never_touches_either_release(sandbox):
     assert _pushes(calls) == []
 
 
-def test_the_installable_zip_leaves_the_plugin_tests_out(sandbox):
+def test_the_installable_zip_carries_translations_and_leaves_tests_out(sandbox):
     """Users unzip it straight into KOReader's plugins folder."""
     (sandbox.source / "tests").mkdir()
     (sandbox.source / "tests" / "sync_test.lua").write_text("-- test\n")
+    (sandbox.source / "cwng_l10n.lua").write_text("-- translation loader\n")
+    for lang in ("cs", "sk"):
+        catalog = sandbox.source / "l10n" / lang / "cwngsync.po"
+        catalog.parent.mkdir(parents=True)
+        catalog.write_text('msgid "Sync now"\nmsgstr ""\n')
     sandbox.ships(None)
     proc, _ = sandbox.run()
     assert proc.returncode == 0, proc.stderr
     # `unzip -l` rows: size, date, time, name. The repository mirror keeps its tests.
     zipped = re.findall(r"^\s*\d+\s+\S+\s+\S+\s+(cwngsync\.koplugin/\S*)$", proc.stdout, re.M)
     assert "cwngsync.koplugin/main.lua" in zipped, proc.stdout
+    assert "cwngsync.koplugin/cwng_l10n.lua" in zipped, proc.stdout
+    for lang in ("cs", "sk"):
+        assert f"cwngsync.koplugin/l10n/{lang}/cwngsync.po" in zipped, proc.stdout
     assert not [name for name in zipped if "/tests/" in name], zipped
 
 

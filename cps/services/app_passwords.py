@@ -14,6 +14,11 @@ cleartext exists only in the response that creates it. app.db
     from :func:`secrets.token_urlsafe`, so there is nothing to guess, and a
     slow hash only protects secrets that can be guessed.
 
+``kosync_key_digest``
+    The SHA-256 of its MD5. Clients of the stock KOSync protocol send the MD5
+    of the password instead of the password, so that MD5 signs in by itself
+    and is not stored as it is.
+
 ``password_hash``
     A werkzeug hash, as releases before the digest kept. Rows from those
     releases have only this: :func:`find_older` checks them the slow way and
@@ -65,6 +70,11 @@ def token_digest(cleartext):
     return hashlib.sha256(cleartext.encode("utf-8")).hexdigest()
 
 
+def kosync_key_digest(cleartext):
+    """What ``kosync_key_digest`` holds for an app password."""
+    return token_digest(hashlib.md5(cleartext.encode("utf-8"), usedforsecurity=False).hexdigest())
+
+
 def mint(user_id, label, *, session=None):
     """Add a new app password for ``user_id``; return ``(row, cleartext)``.
 
@@ -78,7 +88,8 @@ def mint(user_id, label, *, session=None):
     cleartext = secrets.token_urlsafe(32)
     row = ub.UserAppPassword(user_id=user_id, label=label,
                              password_hash=generate_password_hash(cleartext),
-                             token_digest=token_digest(cleartext))
+                             token_digest=token_digest(cleartext),
+                             kosync_key_digest=kosync_key_digest(cleartext))
     (session or ub.session).add(row)
     return row, cleartext
 
@@ -94,12 +105,24 @@ def find(user, password, *, session=None):
     """``user``'s live app password whose digest matches ``password``, or None.
 
     One indexed lookup and no slow hash, so it can be tried first on every
-    request.
+    request. A row from before ``kosync_key_digest`` gets one here (the
+    caller's :func:`note_use` commits it).
     """
     if not user or not password:
         return None
-    return _live(session or ub.session, user).filter(
+    row = _live(session or ub.session, user).filter(
         ub.UserAppPassword.token_digest == token_digest(password)).first()
+    if row is not None and row.kosync_key_digest is None:
+        row.kosync_key_digest = kosync_key_digest(password)
+    return row
+
+
+def find_by_kosync_key(user, key, *, session=None):
+    """``user``'s live app password whose MD5 (hex) is ``key``, or None."""
+    if not user or not key:
+        return None
+    return _live(session or ub.session, user).filter(
+        ub.UserAppPassword.kosync_key_digest == token_digest(key.strip().lower())).first()
 
 
 def find_older(user, password, *, session=None):
@@ -118,6 +141,7 @@ def find_older(user, password, *, session=None):
         if check_password_hash(row.password_hash, password):
             if len(password) >= DIGEST_MIN_LENGTH:
                 row.token_digest = token_digest(password)
+                row.kosync_key_digest = kosync_key_digest(password)
             return row
     return None
 

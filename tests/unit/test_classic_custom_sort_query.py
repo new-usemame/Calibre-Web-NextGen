@@ -231,7 +231,7 @@ def test_custom_category_menu_keeps_opaque_path_for_every_sort():
             assert set(query) == {"sort_param"}
             assert len(query["sort_param"]) == 1
             keys.append(query["sort_param"][0])
-        assert set(keys) == {"new", "old", "abc", "zyx", "authaz", "authza", "pubnew", "pubold",
+        assert set(keys) == {"new", "old", "abc", "zyx", "authaz", "authza", "seriesaz", "seriesza", "pubnew", "pubold",
                              "cc-12-asc", "cc-12-desc"}
 
 
@@ -262,7 +262,7 @@ def test_global_menu_links_use_actual_global_route_and_preserve_search(recent_mi
     if recent_missing:
         assert keys == ["recent-missing"]
     else:
-        assert set(keys) == {"new", "old", "abc", "zyx", "authaz", "authza", "pubnew", "pubold", "cc-12-asc", "cc-12-desc"}
+        assert set(keys) == {"new", "old", "abc", "zyx", "authaz", "authza", "seriesaz", "seriesza", "pubnew", "pubold", "cc-12-asc", "cc-12-desc"}
 
 
 def test_author_menu_offers_both_custom_directions_on_actual_author_route():

@@ -25,6 +25,7 @@ const SUBPATH_URL = process.env.E2E_SUBPATH_URL;
 const STORAGE = 'e2e/.auth/state.json';
 const isCI = !!process.env.CI;
 const WEBKIT_READER_SPEC = /native-reader-keyboard-scroll\.spec\.ts/;
+const READER_TOUCH_SPEC = /reader-touch\.spec\.ts/;
 const IPAD_TOUCH_SPECS = /(?:book-card-actions|card-hover-on-touch|mobile|sidebar|sidebar-drawer-a11y|sidebar-pin)\.spec\.ts/;
 const CATALOG_LAYOUT_SPEC = /catalog-layout-watchdog\.spec\.ts/;
 // In-book link routing is a TOUCH-first surface: the reported failure (#reader
@@ -60,7 +61,10 @@ export default defineConfig({
   outputDir: './e2e/.results',
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  // One CI retry: 6 of 11 green runs (2026-12) had one flaky spec, each a
+  // different one, so 0 would fail half of all runs. The github reporter
+  // names every flaky spec in the run's "Playwright Run Summary" annotation.
+  retries: isCI ? 1 : 0,
   // Every test in the dedicated server-state invocation mutates the same
   // all-account setup state. Separating the invocation from broad tests is
   // insufficient if its own scenarios can still run on two CI workers.
@@ -306,7 +310,7 @@ export default defineConfig({
 
     {
       name: 'webkit-reader-mobile',
-      testMatch: [/paused-reading-states\.spec\.ts/, /reader-selection\.spec\.ts/, /reader-native-annotations\.spec\.ts/, /reader-drawer-edit\.spec\.ts/],
+      testMatch: [/paused-reading-states\.spec\.ts/, /reader-selection\.spec\.ts/, /reader-native-annotations\.spec\.ts/, /reader-drawer-edit\.spec\.ts/, READER_TOUCH_SPEC],
       use: { ...devices['iPhone 13'], storageState: STORAGE },
       dependencies: ['setup'],
     },

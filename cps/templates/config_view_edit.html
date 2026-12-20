@@ -75,7 +75,7 @@
 
       <div class="form-group">
         <label>{{_('Custom columns')}}</label>
-        <p class="settings-explanation">{{_('Sort by')}}</p>
+        <p class="settings-explanation">{{_('Magic Shelves')}} — {{_('Sort by')}}</p>
         {% set selected_sort_columns = (conf.config_sortable_custom_columns or '').split(',') %}
         {% for sortColumn in sortableColumns %}
         <div class="checkbox">
@@ -87,7 +87,24 @@
         </div>
         {% endfor %}
       </div>
-      
+
+      {% if ccModes %}
+      <div class="form-group">
+        <label>{{_('Custom column hierarchy')}}</label>
+        <p class="settings-explanation">{{_('Automatic follows the hierarchy preference in Calibre. Older libraries without that preference infer the hierarchy from their values. Choose an explicit mode to override it for this website.')}}</p>
+        {% for mode in ccModes %}
+        <div class="form-group" style="margin-bottom: 8px;">
+          <label for="cc_hierarchy_mode_{{ mode.id }}" style="margin-bottom: 2px;">{{ mode.name }}</label>
+          <select name="cc_hierarchy_mode_{{ mode.id }}" id="cc_hierarchy_mode_{{ mode.id }}" class="form-control">
+            <option value="auto" {% if mode.mode == 'auto' %}selected{% endif %}>{{ _('Automatic') }}</option>
+            <option value="hierarchical" {% if mode.mode == 'hierarchical' %}selected{% endif %}>{{ _('Always a hierarchy') }}</option>
+            <option value="flat" {% if mode.mode == 'flat' %}selected{% endif %}>{{ _('Never a hierarchy') }}</option>
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
       <div class="form-group">
         <label for="config_read_column">{{_('Link Read/Unread Status to Calibre Column')}}</label>
         <select name="config_read_column" id="config_read_column" class="form-control">
@@ -97,6 +114,17 @@
           {% endfor %}
         </select>
         <p class="settings-explanation">{{_('Sync read/unread status with a Calibre boolean custom column.')}}</p>
+      </div>
+
+      <div class="form-group">
+        <label for="config_page_count_column">{{_('Save fetched page counts in')}}</label>
+        <select name="config_page_count_column" id="config_page_count_column" class="form-control">
+          <option value="0">{{ _('None') }}</option>
+          {% for column in pageCountColumns %}
+          <option value="{{ column.id }}" {% if column.id == conf.config_page_count_column %}selected{% endif %}>{{ column.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="settings-explanation">{{_('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}}</p>
       </div>
       
       <div class="form-group">
@@ -113,7 +141,18 @@
       <div class="form-group">
         <label for="config_title_regex">{{_('Regular Expression for Title Sorting')}}</label>
         <input type="text" class="form-control" name="config_title_regex" id="config_title_regex" value="{% if conf.config_title_regex != None %}{{ conf.config_title_regex }}{% endif %}" autocomplete="off">
-        <p class="settings-explanation">{{_('Regex to strip prefixes from titles for proper sorting (e.g., "The", "A", "An").')}}</p>
+        <p class="settings-explanation">{{_('Regex to strip prefixes from titles for proper sorting (e.g., "The", "A", "An").')}} {{_('Leave empty to sort titles as written.')}}</p>
+      </div>
+      <input type="hidden" name="sort_settings_present" value="1">
+      <div class="form-group">
+        <input type="checkbox" name="config_author_sort_as_written" id="config_author_sort_as_written" {% if conf.config_author_sort_as_written %}checked{% endif %} style="accent-color: var(--color-secondary);">
+        <label for="config_author_sort_as_written">{{_('Sort authors by name as written')}}</label>
+        <p class="settings-explanation">{{_('Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author\'s other books too.')}}</p>
+      </div>
+      <div class="form-group">
+        <input type="checkbox" name="config_ignore_file_sort" id="config_ignore_file_sort" {% if conf.config_ignore_file_sort %}checked{% endif %} style="accent-color: var(--color-secondary);">
+        <label for="config_ignore_file_sort">{{_('Ignore sort names in imported files')}}</label>
+        <p class="settings-explanation">{{_('New books always use this library\'s sorting, even if the file has its own sort title or author.')}}</p>
       </div>
     </div>
 
@@ -146,6 +185,12 @@
         <label for="config_server_announcement">{{_('Server announcement banner')}}</label>
         <textarea class="form-control" name="config_server_announcement" id="config_server_announcement" rows="2" maxlength="500" placeholder="{{_('Leave blank to hide the banner. Shown at the top of every page until each user dismisses it.')}}">{% if conf.config_server_announcement %}{{ conf.config_server_announcement }}{% endif %}</textarea>
         <small class="help-block">{{_('Up to 500 characters. HTML is escaped. Each user dismisses the banner independently; editing the text re-shows it for everyone.')}}</small>
+      </div>
+      {# #1785: admin-set links in everyone's sidebar, e.g. to Shelfmark. #}
+      <div class="form-group">
+        <label for="config_sidebar_links">{{_('Sidebar links')}}</label>
+        <textarea class="form-control" name="config_sidebar_links" id="config_sidebar_links" rows="3" spellcheck="false" placeholder="Shelfmark | https://shelfmark.example.com">{{ conf.config_sidebar_links or '' }}</textarea>
+        <small class="help-block">{{_('One per line: a name, a | and the address. Everyone who is signed in sees them in the sidebar. They open in a new tab.')}}</small>
       </div>
       {# Fork #323 (@olskar): admin-set custom CSS injected site-wide. #}
       <div class="form-group">
@@ -284,6 +329,11 @@
           <p>{{_('Example:')}} <code>{series:|| - }{series_index:0&gt;3s|| - }{title}</code></p>
           <p>{{_('In KOReader, enable Use server filenames for the OPDS catalog.')}}</p>
         </details>
+      </div>
+      <div class="form-group">
+        <input type="checkbox" name="config_crosspoint_pictures" id="config_crosspoint_pictures" {% if conf.config_crosspoint_pictures %}checked{% endif %} aria-describedby="crosspoint-pictures-help" style="accent-color: var(--color-secondary);">
+        <label for="config_crosspoint_pictures">{{_('Shrink pictures for CrossPoint readers')}}</label>
+        <p id="crosspoint-pictures-help" class="settings-explanation">{{_('EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are.')}}</p>
       </div>
     </div>
 

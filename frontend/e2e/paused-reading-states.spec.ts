@@ -72,7 +72,12 @@ test('Classic pause and explicit resume are reflected in the New UI', async ({ s
   const book = await firstBook(page);
   await page.goto(`/book/${book.id}`);
   await page.locator('#read-status-select').selectOption('did_not_finish');
+  // A successful Classic save reloads the page. The badge can render before
+  // that reload's load event, and a goto during it is an interrupted
+  // navigation (WebKit: "internal error"), so wait for the reload to finish (#2940).
+  const reloaded = page.waitForEvent('load');
   await page.locator('#read-status-form button[type=submit]').click();
+  await reloaded;
   await expect(page.locator('#did-not-finish-badge')).toBeVisible();
   await page.goto(`/app/book/${book.id}`);
   const status = page.getByRole('combobox', { name: 'Reading status', exact: true });
@@ -104,6 +109,53 @@ test('a failed status save keeps the saved choice, associates the error and perm
   await expect(status).not.toHaveAttribute('aria-invalid', 'true');
 });
 
+test('Dutch On hold and Did not finish badges fit narrow covers', async ({ page }) => {
+  const translation = await page.request.get('/api/v1/i18n/nl.json');
+  expect(translation.ok()).toBeTruthy();
+  const { catalog } = await translation.json();
+  const labels = [catalog['On hold'], catalog['Did not finish']];
+  const items = [
+    { id: 1, title: 'De reis', read_status: 'on_hold' },
+    { id: 2, title: 'De maan', read_status: 'did_not_finish' },
+  ].map(book => ({ ...book, authors: [], formats: [], read: false, archived: false }));
+  await page.route('**/api/v1/books?*', route => route.fulfill({
+    json: { items, total: items.length, page: 1, per_page: 24 },
+  }));
+  await page.route('**/api/v1/auth/me', async route => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({ response, json: {
+      ...me, locale: 'nl', preferences: { ...me.preferences, reading_tags_hidden: false, discover_hidden: true },
+    } });
+  });
+  await page.addInitScript(() => localStorage.setItem('cwng:catalog-density-v1', 'dense'));
+  await page.setViewportSize({ width: 368, height: 800 });
+  await page.goto('/app');
+
+  const grid = page.getByTestId('catalog-grid');
+  for (const [index, name] of labels.entries()) {
+    expect(name).toBeTruthy();
+    const card = grid.locator(`[data-book-id="${items[index].id}"]`);
+    const badge = card.getByRole('img', { name, exact: true });
+    await expect(badge.locator('svg[aria-hidden="true"]')).toBeVisible();
+    const label = badge.locator('span');
+    await expect(label).toHaveText(name);
+    await expect(label).toBeHidden();
+    expect((await card.boundingBox())!.width).toBeLessThan(90);
+    expect(await badge.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  }
+
+  // Wider cards restore the text. Truncate the label without shrinking the icon.
+  await page.setViewportSize({ width: 580, height: 800 });
+  for (const name of labels) {
+    const badge = grid.getByRole('img', { name, exact: true });
+    await expect(badge.locator('span')).toBeVisible();
+    await expect(badge.locator('span')).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(badge.locator('span')).toHaveCSS('overflow', 'hidden');
+    await expect(badge.locator('svg')).toHaveCSS('flex-shrink', '0');
+    expect(await badge.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  }
+});
 
 test('cover actions report paused choices and keep explicit finished and unread actions', async ({ statusPage: page }) => {
   const book = await firstBook(page);
@@ -159,6 +211,10 @@ test('a wrapped cover-action error stays inside the viewport after content growt
     // A shorter desktop viewport puts the last real grid row below the fold,
     // so native scrolling can expose its entire trigger at the lower edge.
     await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
+    // Shelves follow the Library's density (#980), and the default Compact fits
+    // all seven cards in one row. Comfortable keeps a second row below the fold.
+    await page.goto('/app');
+    await page.evaluate(() => localStorage.setItem('cwng:catalog-density-v1', 'comfortable'));
     await page.goto(`/app/shelf/${shelf.id}`);
     const cards = page.locator('main [data-book-id]');
     await expect(cards.first()).toBeVisible();

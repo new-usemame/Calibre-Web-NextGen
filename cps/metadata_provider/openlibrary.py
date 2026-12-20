@@ -20,12 +20,9 @@ from urllib.parse import quote
 
 import requests
 
-from cps import constants, logger
+from cps import constants
 from cps.isoLanguages import get_language_name
-from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
-
-
-log = logger.create()
+from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused, parse_page_count
 
 
 class OpenLibrary(Metadata):
@@ -43,7 +40,13 @@ class OpenLibrary(Metadata):
         "key", "title", "author_name", "first_publish_year",
         "language", "isbn", "publisher", "cover_i", "cover_edition_key",
         "edition_key", "number_of_pages_median", "subject",
+        # A document is a work: its ISBNs, publishers and languages are those of
+        # every edition and translation together. "editions" adds the one edition
+        # that matches the query.
+        "editions", "editions.title", "editions.isbn", "editions.publisher",
+        "editions.language", "editions.cover_i",
     ])
+    SUPPORTS_ISBN_QUERY = True
 
     SEARCH_LIMIT = 10
     REQUEST_TIMEOUT = 12
@@ -57,34 +60,48 @@ class OpenLibrary(Metadata):
         title_tokens = list(self.get_title_tokens(query, strip_joiners=False))
         if not title_tokens:
             return []
-        q = "+".join(quote(t.encode("utf-8")) for t in title_tokens)
+        isbn = self.isbn_lookup(query)
+        criterion = (f"isbn={quote(isbn)}" if isbn
+                     else "q=" + "+".join(quote(t.encode("utf-8")) for t in title_tokens))
 
         url = (
-            f"{OpenLibrary.SEARCH_URL}?q={q}"
+            f"{OpenLibrary.SEARCH_URL}?{criterion}"
             f"&fields={OpenLibrary.SEARCH_FIELDS}"
             f"&limit={OpenLibrary.SEARCH_LIMIT}"
         )
         headers = {"User-Agent": constants.USER_AGENT}
 
-        try:
-            response = requests.get(url, headers=headers, timeout=OpenLibrary.REQUEST_TIMEOUT)
-            response.raise_for_status()
-        except requests.RequestException as exc:
-            log.warning("OpenLibrary search failed: %s", exc)
-            return []
+        response = requests.get(url, headers=headers, timeout=OpenLibrary.REQUEST_TIMEOUT)
+        response.raise_for_status()
 
         try:
             payload = response.json()
-        except ValueError as exc:
-            log.warning("OpenLibrary returned invalid JSON: %s", exc)
-            return []
+        except ValueError:
+            raise ProviderRefused("error", "Open Library returned an invalid response.") from None
 
         results: List[MetaRecord] = []
         for doc in payload.get("docs", []) or []:
-            record = self._parse_doc(doc, generic_cover=generic_cover, locale=locale)
+            record = self._parse_doc(
+                self._with_matching_edition(doc, isbn), generic_cover=generic_cover, locale=locale
+            )
             if record is not None:
                 results.append(record)
         return results
+
+    @staticmethod
+    def _with_matching_edition(doc: Dict, isbn: Optional[str] = None) -> Dict:
+        """The work, described by its matching edition where the two differ."""
+        editions = (doc.get("editions") or {}).get("docs") or []
+        if not editions and not isbn:
+            return doc
+        edition = editions[0] if editions else {}
+        merged = {**doc, "isbn": [isbn] if isbn else edition.get("isbn"),
+                  "publisher": edition.get("publisher"), "language": edition.get("language")}
+        if edition.get("title"):
+            merged["title"] = edition["title"]
+        if (edition.get("cover_i") or 0) > 0:
+            merged["cover_i"] = edition["cover_i"]
+        return merged
 
     def _parse_doc(
         self, doc: Dict, generic_cover: str, locale: str
@@ -109,6 +126,8 @@ class OpenLibrary(Metadata):
         record.publisher = self._first_or_none(doc.get("publisher"))
         year = doc.get("first_publish_year")
         record.publishedDate = str(year) if year else ""
+        # The work's typical length: a search doesn't say it per edition.
+        record.page_count = parse_page_count(doc.get("number_of_pages_median"))
         record.languages = self._parse_languages(doc, locale=locale)
         record.tags = self._truncate_subjects(doc.get("subject"))
         record.identifiers = self._parse_identifiers(doc)

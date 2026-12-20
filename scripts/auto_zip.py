@@ -23,6 +23,10 @@ class AutoZipper:
         self.fixed_originals_dir = self.archive_dirs_stem + "fixed_originals/"
 
         self.archive_dirs = [self.converted_dir, self.failed_dir, self.imported_dir, self.fixed_originals_dir]
+        # Made by the first file the library turns away, so it may not be there yet.
+        not_added_dir = self.archive_dirs_stem + "not_added/"
+        if os.path.isdir(not_added_dir):
+            self.archive_dirs.append(not_added_dir)
 
         self.current_date = datetime.today().strftime('%Y-%m-%d')
 

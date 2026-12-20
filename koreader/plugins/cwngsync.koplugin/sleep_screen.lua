@@ -12,6 +12,9 @@ local logger = require("logger")
 local Sleep = {}
 local KEY = "cwngsync_sleep_screen"
 local MAX = 8 * 1024 * 1024
+local CAPABILITY_REPORT_INTERVAL = 24 * 60 * 60
+local WORKER_TIMEOUT = 120
+local WORKER_POLL_INTERVAL = 0.25
 local KEYS = { "screensaver_type", "screensaver_document_cover", "screensaver_img_background",
     "screensaver_show_message", "screensaver_stretch_images", "screensaver_rotate_auto_for_best_fit" }
 
@@ -96,7 +99,8 @@ local function cleanup(state, keep)
     if ok and iterator then
         for filename in iterator, directory do
             local path = root() .. filename
-            if path ~= keep and (owned(path) or filename == "screen-temporary.part") then os.remove(path) end
+            if path ~= keep and (owned(path) or filename == "screen-temporary.part"
+                    or filename:match("^screen%-temporary%-[%w-]+%.part$")) then os.remove(path) end
         end
     end
 end
@@ -156,7 +160,7 @@ end
 local function remove(state, receipt)
     if not state then return true end
     local nextstate = { version = 1, owner = state.owner, pending = receipt,
-        manifest = state.manifest, etag = state.etag }
+        manifest = state.manifest, etag = state.etag, capability_report = state.capability_report }
     if not transaction(state, nextstate, function() if state.original then restore(state.original) end end) then
         return false, "restore_failed"
     end
@@ -206,23 +210,121 @@ local function intact(path, manifest)
     if not bytes or #bytes ~= manifest.size or sha256(bytes) ~= manifest.sha256 then return false end
     return PNG.validate(bytes, manifest.width, manifest.height)
 end
-local function acknowledge(client, plugin, state)
+local function acknowledge(request, client, s, device_id, state)
     if not state.pending then return true end
-    local s = plugin.settings
-    local ok = client:ack_sleep_screen(s.username, s.password, Device.model, plugin.device_id, state.pending)
+    local ok = request(function()
+        return client:ack_sleep_screen(s.username, s.password, Device.model, device_id, state.pending)
+    end)
     if ok then
         local nextstate = copy(state); nextstate.pending = nil
         if save(nextstate) then state.pending = nil end
     end
     return ok
 end
+
+local background_job
+
+local function stopWorker(job)
+    if job.pid and not job.stopped then
+        job.stopped = true
+        ffiUtil.terminateSubProcess(job.pid)
+    end
+end
+
+function Sleep:cancelSleepScreenSync()
+    if not background_job then return end
+    stopWorker(background_job)
+    background_job = nil
+end
+
+-- Only transport runs in the worker. The main process owns the settings
+-- journal and publishes the image after the worker has finished.
+local function runBackground(plugin, sync)
+    if not ffiUtil.runInSubProcess then return end
+    local UIManager = require("ui/uimanager")
+    local job = {
+        owner = scope(plugin),
+        password = plugin.settings.password,
+        target = root() .. "screen-temporary-" .. require("random").uuid() .. ".part",
+    }
+    background_job = job
+    local thread = coroutine.create(function() sync(coroutine.yield, job.target) end)
+
+    local function current()
+        return background_job == job and NetworkMgr:isConnected()
+            and scope(plugin) == job.owner and plugin.settings.password == job.password
+    end
+
+    local function finish()
+        if background_job == job then background_job = nil end
+        os.remove(job.target)
+    end
+
+    local function advance(...)
+        if not current() then return finish() end
+        local ok, task = coroutine.resume(thread, ...)
+        if not ok then logger.warn("CWNGSync: sleep screen worker failed") end
+        if not ok or coroutine.status(thread) == "dead" then return finish() end
+
+        local created, result_path = pcall(os.tmpname)
+        if not created or not result_path then
+            logger.warn("CWNGSync: could not create sleep screen worker result file")
+            return finish()
+        end
+        local json = require("json")
+        local started_worker, worker_pid = pcall(ffiUtil.runInSubProcess, function()
+            local success, result, reason, reported = task()
+            local encoded = json.encode({ success = success, result = result, reason = reason, reported = reported })
+            local file = io.open(result_path, "wb")
+            if not file then return end
+            file:write(encoded)
+            file:close()
+        end)
+        local pid = started_worker and tonumber(worker_pid)
+        if not pid or pid <= 0 then
+            os.remove(result_path)
+            logger.warn("CWNGSync: could not start sleep screen worker")
+            return finish()
+        end
+        job.pid = pid
+        local started = os.time()
+        local function poll()
+            if not ffiUtil.isSubProcessDone(pid) then
+                if not current() or os.time() - started >= WORKER_TIMEOUT then
+                    stopWorker(job)
+                end
+                UIManager:scheduleIn(WORKER_POLL_INTERVAL, poll)
+                return
+            end
+            job.pid = nil
+            if not current() then
+                os.remove(result_path)
+                return finish()
+            end
+            local file = io.open(result_path, "rb")
+            local encoded = file and file:read("*a")
+            if file then file:close() end
+            os.remove(result_path)
+            local decoded, packet = pcall(json.decode, encoded)
+            if job.stopped or not decoded or type(packet) ~= "table" then
+                return advance(false, nil, "network_unavailable")
+            end
+            advance(packet.success, packet.result, packet.reason, packet.reported)
+        end
+        UIManager:scheduleIn(WORKER_POLL_INTERVAL, poll)
+    end
+    advance()
+end
+
 local busy = false
 function Sleep:recoverSleepScreen()
+    local owner = scope(self)
+    if background_job and background_job.owner ~= owner then self:cancelSleepScreenSync() end
     local state, error = stateLoad()
     if error then return false, error end
     state, error = recover(state)
     if error then return false, error end
-    if state and state.owner ~= scope(self) then
+    if state and state.owner ~= owner then
         local ok, why = remove(state)
         if not ok then return false, why end
         if not save(nil) then return false, "persistence_failed" end
@@ -230,6 +332,7 @@ function Sleep:recoverSleepScreen()
     return true
 end
 function Sleep:restoreSleepScreen()
+    self:cancelSleepScreenSync()
     local state, error = stateLoad()
     if error then return false, error end
     state, error = recover(state)
@@ -239,30 +342,56 @@ function Sleep:restoreSleepScreen()
     if not save(nil) then return false, "restore_failed" end
     return true
 end
-function Sleep:syncSleepScreen()
-    if busy or not self:isConfigured() or not NetworkMgr:isConnected() then return end
-    busy = true
+local function sync(plugin, request, target, automatic)
     local attempted_revision, failure_client
     local called, success, reason = pcall(function()
-        local recovered, recovery_error = self:recoverSleepScreen()
+        local recovered, recovery_error = plugin:recoverSleepScreen()
         if not recovered then return false, recovery_error end
-        local state = stateLoad() or { version = 1, owner = scope(self) }
-        local client = require("CWNGSyncClient"):new{ service_url = self.settings.server .. "/kosync", service_spec = self.path .. "/api.json" }
+        local state = stateLoad() or { version = 1, owner = scope(plugin) }
+        local s = { username = plugin.settings.username, password = plugin.settings.password }
+        local device_id = plugin.device_id
+        local client = require("CWNGSyncClient"):new{
+            service_url = plugin.settings.server .. "/kosync",
+            service_spec = plugin.path .. "/api.json",
+        }
         failure_client = client
-        local s, capability = self.settings, report(self)
-        local ok, _, err = client:report_sleep_screen_device(s.username, s.password, Device.model, self.device_id, capability)
-        if not ok then return false, err end
-        local manifest
-        ok, manifest, err = client:get_sleep_screen_manifest(s.username, s.password, Device.model, self.device_id, state.etag)
-        if not ok then return false, err end
-        if type(manifest) == "table" and manifest.status == 304 then
-            manifest = state.manifest
-            if not validManifest(manifest) then
-                ok, manifest, err = client:get_sleep_screen_manifest(s.username, s.password, Device.model, self.device_id)
-                if not ok then return false, err end
+        local capability, now = report(plugin), os.time()
+        local last = state.capability_report
+        local fresh = type(last) == "table" and type(last.at) == "number" and now >= last.at
+            and now - last.at < CAPABILITY_REPORT_INTERVAL and equal(last.value, capability)
+        local ok, observed, err, reported = request(function()
+            local needs_report = not automatic or not fresh
+            local function sendReport()
+                return client:report_sleep_screen_device(s.username, s.password, Device.model, device_id, capability)
             end
-        end
-        if not validManifest(manifest) then return false, "invalid_manifest" end
+            local function getManifest(etag)
+                return client:get_sleep_screen_manifest(s.username, s.password, Device.model, device_id, etag)
+            end
+            if needs_report then
+                local sent, _, why = sendReport()
+                if not sent then return false, nil, why end
+            end
+            local received, manifest, why = getManifest(state.etag)
+            if not received and why == "HTTP 404" and not needs_report then
+                -- The server may have lost the device registration.
+                local sent, _, report_error = sendReport()
+                if not sent then return false, nil, report_error end
+                needs_report = true
+                received, manifest, why = getManifest()
+            end
+            if received and type(manifest) == "table" and manifest.status == 304 then
+                manifest = state.manifest
+                if not validManifest(manifest) then received, manifest, why = getManifest() end
+            end
+            if not received then return false, nil, why end
+            if not validManifest(manifest) then return false, nil, "invalid_manifest" end
+            local already_installed = manifest.state == "image" and state.active_revision == manifest.revision
+                and intact(state.active_path, manifest)
+            return true, { manifest = manifest, intact = already_installed }, nil, needs_report
+        end)
+        if not ok then return false, err end
+        local manifest = observed.manifest
+        if reported and not fresh then state.capability_report = { at = now, value = capability } end
         attempted_revision = manifest.revision
         state.manifest, state.etag = copy(manifest), manifest.etag
         if manifest.state == "none" or manifest.state == "waiting_for_device" then
@@ -273,23 +402,24 @@ function Sleep:syncSleepScreen()
                 local removed, nextstate = remove(state, { revision = manifest.revision, status = "removed" })
                 if not removed then return false, nextstate end
                 state = nextstate; state.removed_revision = manifest.revision
-                if not save(state) then return false, "persistence_failed" end
             end
-            acknowledge(client, self, state)
+            if not save(state) then return false, "persistence_failed" end
+            acknowledge(request, client, s, device_id, state)
             return true
         end
         if not capability.supported then return false, "unsupported" end
         if manifest.width ~= capability.screen_width or manifest.height ~= capability.screen_height then return false, "invalid_manifest" end
-        if state.active_revision == manifest.revision and intact(state.active_path, manifest) then
+        if observed.intact then
             if not save(state) then return false, "persistence_failed" end
-            acknowledge(client, self, state)
+            acknowledge(request, client, s, device_id, state)
             return true
         end
         util.makePath(root())
-        local target = root() .. "screen-temporary.part"
         os.remove(target)
-        local downloaded, response, download_error = client:download_sleep_screen_image(s.username, s.password,
-            Device.model, self.device_id, manifest.download_path, target)
+        local downloaded, response, download_error = request(function()
+            return client:download_sleep_screen_image(s.username, s.password,
+                Device.model, device_id, manifest.download_path, target)
+        end)
         if not downloaded then return false, download_error or "download_failed" end
         if type(response) == "table" and response.status == 304 then os.remove(target); return false, "download_failed" end
         -- A transport may return binary bytes rather than writing the sink.
@@ -346,23 +476,37 @@ function Sleep:syncSleepScreen()
             return false, "persistence_failed"
         end
         cleanup(state, path)
-        acknowledge(client, self, nextstate)
+        acknowledge(request, client, s, device_id, nextstate)
         return true
     end)
-    busy = false
     if not called or not success then
         local error = called and reason or "persistence_failed"
         local allowed = { download_failed=true, invalid_image=true, checksum_mismatch=true, storage_failed=true,
             persistence_failed=true, unsupported=true, invalid_manifest=true, restore_failed=true }
         if allowed[error] and attempted_revision and failure_client then
-                local s = self.settings
-                pcall(function()
-                    failure_client:ack_sleep_screen(s.username, s.password, Device.model, self.device_id,
+            local s = plugin.settings
+            pcall(function()
+                request(function()
+                    return failure_client:ack_sleep_screen(s.username, s.password, Device.model, plugin.device_id,
                         { revision = attempted_revision, status = "failed", error = error })
                 end)
+            end)
         end
         logger.warn("CWNGSync: sleep screen kept for a later sync", allowed[error] and error or "network_unavailable")
     end
     return called and success, reason
+end
+
+function Sleep:syncSleepScreen(automatic)
+    if busy or not self:isConfigured() or not NetworkMgr:isConnected() then return end
+    if automatic then
+        if background_job then return end
+        return runBackground(self, function(request, target) sync(self, request, target, true) end)
+    end
+    self:cancelSleepScreenSync()
+    busy = true
+    local success, reason = sync(self, function(task) return task() end, root() .. "screen-temporary.part", false)
+    busy = false
+    return success, reason
 end
 return Sleep

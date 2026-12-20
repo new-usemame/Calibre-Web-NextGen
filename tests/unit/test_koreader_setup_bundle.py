@@ -81,6 +81,8 @@ def test_the_ready_made_plugin_signs_in_until_it_is_revoked(world):
     assert {name.split("/")[0] for name in files} == {"cwngsync.koplugin"}
     assert b"cwngsync" in files["cwngsync.koplugin/_meta.lua"].lower()
     assert "cwngsync.koplugin/main.lua" in files
+    for relative in ("cwng_l10n.lua", "l10n/cs/cwngsync.po", "l10n/sk/cwngsync.po"):
+        assert files[f"cwngsync.koplugin/{relative}"] == (PLUGIN_SOURCE / relative).read_bytes()
     setup = json.loads(files["cwngsync.koplugin/setup.json"])
     assert set(setup) == {"server", "username", "password", "created_at"}
     assert setup["server"] == "http://localhost"

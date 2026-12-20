@@ -134,7 +134,13 @@ stub("util", {
     end,
     makePath = function(path) if real_folders then os.execute("mkdir -p '" .. path .. "'") end end,
 })
-stub("ffi/util", { template = function(text, ...)
+stub("ffi/util", { copyFile = function(from, to)
+    local source = assert(io.open(from, "rb"))
+    local target = assert(io.open(to, "wb"))
+    target:write(source:read("*a"))
+    source:close()
+    target:close()
+end, template = function(text, ...)
     local args = { ... }
     return (text:gsub("%%(%d)", function(n) return tostring(args[tonumber(n)]) end))
 end })
@@ -156,7 +162,10 @@ end
 -- `f(book_id, temp)`.
 -- With `blocking`, the list request answers before it returns, as it does on a
 -- device without Turbo, and counts as a blocking request.
-local function sync(answer, real_apply, fetch, root, broken, blocking)
+-- With `automatic`, the sync runs as a wake or network-up sync does, with
+-- `real_apply` still applying the list; the limits each request was given are
+-- in outcome.list_timeouts and outcome.download_timeouts.
+local function sync(answer, real_apply, fetch, root, broken, blocking, automatic)
     local queue, requests = {}, {}
     local outcome = { applied = nil }
     local client = {
@@ -165,6 +174,7 @@ local function sync(answer, real_apply, fetch, root, broken, blocking)
             local callback = select(count, ...)
             -- if_revision, then the page size when the runtime asks for one.
             if count >= 3 then outcome.limit = select(2, ...) end
+            if count >= 4 then outcome.list_timeouts = select(3, ...) end
             requests[#requests + 1] = cursor or "first"
             if blocking then
                 blockingRequest()
@@ -200,8 +210,9 @@ local function sync(answer, real_apply, fetch, root, broken, blocking)
                 digest = function() return nil end, placeholderId = function() return nil end }
         end
         if type(fetch) == "table" then
-            function client:download_file(_, _, _, _, url_path, temp)
+            function client:download_file(_, _, _, _, url_path, temp, timeouts)
                 blockingRequest()
+                outcome.download_timeouts = timeouts
                 outcome.fetched = outcome.fetched + 1
                 return fetch.download(tonumber(url_path:match("/books/(%d+)/")), temp)
             end
@@ -223,7 +234,7 @@ local function sync(answer, real_apply, fetch, root, broken, blocking)
     end
     runtime:syncLibrary({
         force = true,
-        interactive = real_apply,
+        interactive = (not automatic) and real_apply or nil,
         on_done = function(ok, summary) outcome.ok, outcome.summary = ok, summary end,
     })
     while #queue > 0 or #ticks > 0 do
@@ -555,11 +566,107 @@ local function testCoversAlreadyFetchedSurviveKOReaderBeingClosed()
     runtime:syncLibrary({ force = true })
     while #ticks > 0 do table.remove(ticks, 1)() end
     fresh._shared.running = nil
-    local records = written("cwngsync_library.lua")
+    -- KOReader starts again: a fresh runtime reads only what was written.
+    package.loaded["cwng_library_runtime"] = nil
+    local restarted = setmetatable({}, { __index = require("cwng_library_runtime") })
     local kept = 0
-    for _ in pairs(records and records.written.state and records.written.state.books or {}) do kept = kept + 1 end
+    for _ in pairs(restarted:getLibraryState().books) do kept = kept + 1 end
     assert(kept >= 50, "at most a few covers are fetched again after a restart, but only "
         .. kept .. " of 61 were saved")
+    package.loaded["cwng_library_runtime"] = Runtime
+end
+
+-- How many book records the settings files flushed during `action` hold,
+-- whichever files the runtime keeps them in.
+local function recordsWrittenBy(action)
+    local before = {}
+    for path, file in pairs(settings_files) do before[path] = file.flushes end
+    action()
+    local count = 0
+    local function walk(value)
+        if type(value) ~= "table" then return end
+        if value.kind == "placeholder" or value.kind == "downloaded" then count = count + 1 return end
+        for _, v in pairs(value) do walk(v) end
+    end
+    for path, file in pairs(settings_files) do
+        if file.flushes ~= (before[path] or 0) then walk(file.written) end
+    end
+    return count
+end
+
+local function restartedLibrary()
+    package.loaded["cwng_library_runtime"] = nil
+    local restarted = setmetatable({}, { __index = require("cwng_library_runtime") })
+    return restarted:getLibraryState()
+end
+
+local function testASaveWritesOnlyTheRecordsThatChanged()
+    -- #2329: every save serialised and rewrote the record of every book, on
+    -- KOReader's main thread: every 10 steps of a sync, at its end, and each
+    -- time a book was opened or arrived. At 530 kB on a phone that held the
+    -- screen long enough for Android to report KOReader as not responding.
+    for path in pairs(settings_files) do settings_files[path] = nil end
+    package.loaded["cwng_library_runtime"] = nil
+    local fresh = require("cwng_library_runtime")
+    local root = folder .. "/big"
+    assert(os.execute("mkdir -p '" .. root .. "'"))
+    local books = manyNewBooks(1000)().books
+    local client = { get_library = function(_, _, _, _, _, _, ...)
+        local callback = select(select("#", ...), ...)
+        ticks[#ticks + 1] = function() callback(true, { books = books, revision = "r1" }) end
+    end }
+    local runtime = setmetatable({ device_id = "device",
+        settings = { server = "http://books", username = "reader", password = "secret" },
+    }, { __index = fresh })
+    function runtime:libraryEnabled() return true end
+    function runtime:getLibraryRoot() return root end
+    function runtime:newSyncClient() return client end
+    function runtime:refreshLibraryViews() end
+    function runtime:applyLibraryCollections() end
+    function runtime:fetchPlaceholder() return true, { size = 1, mtime = 1 } end
+    runtime:getLibraryState().owner = runtime:accountOwner()
+    local outcome = {}
+    runtime:syncLibrary({ force = true, on_done = function(ok) outcome.ok = ok end })
+    while #ticks > 0 do table.remove(ticks, 1)() end
+    assertEqual(outcome.ok, true, "the sync of 1000 books finishes")
+
+    local state = runtime:getLibraryState()
+    state.books["500"].status = "reading" -- one book opened
+    local count = recordsWrittenBy(function() runtime:saveLibraryState() end)
+    assert(count >= 1, "the changed record is written")
+    assert(count <= 100, "a save after one book changed writes " .. count .. " of 1000 records")
+    assertEqual(recordsWrittenBy(function() runtime:saveLibraryState() end), 0,
+        "a save with nothing changed writes no records")
+
+    state.books["7"] = nil -- a book left the library
+    runtime:saveLibraryState()
+    local after = restartedLibrary()
+    local kept = 0
+    for _ in pairs(after.books) do kept = kept + 1 end
+    assertEqual(kept, 999, "a restart reads every record back")
+    assertEqual(after.books["7"], nil, "without the one removed")
+    assertEqual(after.books["500"].status, "reading", "and with the change")
+    assertEqual(after.books["1000"].kind, "placeholder", "including the last book")
+    assertEqual(after.revision, "r1", "and the revision")
+    package.loaded["cwng_library_runtime"] = Runtime
+end
+
+local function testRecordsSavedByAnEarlierVersionAreKept()
+    -- The records used to sit inside cwngsync_library.lua itself. A device
+    -- updating the plugin keeps them, and they move out on the first save.
+    for path in pairs(settings_files) do settings_files[path] = nil end
+    local older = { version = 1, revision = "r1", owner = "http://books|reader", books = {
+        ["1"] = { kind = "placeholder", path = "/x/Cover [1].epub", rev = "a", status = "unread" },
+        ["2"] = { kind = "downloaded", path = "/x/Book [2].epub", rev = "b", checksum = "md5:b" },
+    } }
+    settings_files["/tmp/cwngsync_library.lua"] = { written = { state = older }, flushes = 0 }
+    local state = restartedLibrary()
+    assertEqual(state.books["1"].kind, "placeholder", "the earlier cover is known")
+    assertEqual(state.books["2"].checksum, "md5:b", "and the earlier download")
+    package.loaded["cwng_library_runtime"].saveLibraryState(setmetatable({}, { __index = package.loaded["cwng_library_runtime"] }))
+    state = restartedLibrary()
+    assertEqual(state.books["1"] ~= nil and state.books["2"] ~= nil, true, "both are still there after a save and a restart")
+    assertEqual(state.owner, "http://books|reader", "with the account they belong to")
     package.loaded["cwng_library_runtime"] = Runtime
 end
 
@@ -886,6 +993,324 @@ local function testBooksComeBackWithTheirAccount()
     assertEqual(read(mine .. "/.cwng-account"), "http://old.example:8083|ann", "in a folder still marked hers")
 end
 
+-- #2329, 2026-10-24: on a weak network each page of the list held KOReader's
+-- screen for up to the 30 seconds a request was allowed, and an automatic
+-- sync pushed on through every page: Android showed "not responding" at
+-- "200 of 1350 books". Nobody is waiting on an automatic sync, so it may give
+-- up sooner; Sync now is asked for and keeps the long limits.
+local function testAnAutomaticSyncHoldsTheScreenForLessThanSyncNow()
+    local automatic = sync(pagesOf(2, 1), nil, nil, nil, nil, nil, true)
+    assertEqual(automatic.ok, true, "an automatic sync on a good network finishes")
+    local runtime = setmetatable({ settings = { username = "reader", password = "secret" },
+        device_id = "device" }, { __index = Runtime })
+    local seen
+    function runtime:libraryEnabled() return true end
+    function runtime:getLibraryRoot() return "/mnt/us/cwng-library" end
+    function runtime:getLibraryState() return { books = {} } end
+    function runtime:accountOwner() return "reader@server" end
+    function runtime:libraryProbe() return {} end
+    function runtime:applyLibraryManifest(_, _, _, _, done) done(true) end
+    function runtime:newSyncClient()
+        return { get_library = function(_, _, _, _, _, _, ...)
+            local count = select("#", ...)
+            if count >= 4 then seen = select(3, ...) end
+            select(count, ...)(true, { books = {}, revision = "r1" })
+        end }
+    end
+    runtime:syncLibrary({ force = true, interactive = true })
+    while #ticks > 0 do table.remove(ticks, 1)() end
+    assert(seen == nil or (seen[2] or 0) >= 30, "Sync now keeps its long limit")
+    -- The first fill after connecting is watched as closely as Sync now.
+    seen = "not asked"
+    runtime:syncLibrary({ force = true, after_setup = true })
+    while #ticks > 0 do table.remove(ticks, 1)() end
+    assert(seen == nil or (type(seen) == "table" and (seen[2] or 0) >= 30), "the first fill keeps the long limit")
+    assert(type(automatic.list_timeouts) == "table", "an automatic sync must say how long a page may take")
+    local total = automatic.list_timeouts[2]
+    assert(total and total <= 8, "an automatic page may hold the screen at most a few seconds, not "
+        .. tostring(total))
+    assert(seen == nil or (seen[2] or 0) >= 30, "Sync now keeps its long limit")
+end
+
+local function testAFailedAutomaticSyncWaitsBeforeTryingAgain()
+    -- The file browser opening, a wake and the network coming up each start
+    -- an automatic sync. After one failed, the next must not freeze the
+    -- screen again a moment later: it waits the usual interval.
+    package.loaded["cwng_library_runtime"] = nil
+    local fresh = require("cwng_library_runtime")
+    local requests = 0
+    local runtime = setmetatable({ settings = { username = "reader", password = "secret" },
+        device_id = "device" }, { __index = fresh })
+    function runtime:libraryEnabled() return true end
+    function runtime:getLibraryRoot() return "/mnt/us/cwng-library" end
+    function runtime:getLibraryState() return { books = {} } end
+    function runtime:accountOwner() return "reader@server" end
+    function runtime:libraryProbe() return {} end
+    function runtime:applyLibraryManifest(_, _, _, _, done) done(true) end
+    function runtime:newSyncClient()
+        return { get_library = function(_, _, _, _, _, _, ...)
+            requests = requests + 1
+            select(select("#", ...), ...)(false, nil, "the server took too long to answer")
+        end }
+    end
+    local outcomes = {}
+    local function run(opts)
+        opts.on_done = function(ok) outcomes[#outcomes + 1] = ok end
+        runtime:syncLibrary(opts)
+        while #ticks > 0 do table.remove(ticks, 1)() end
+    end
+    run({})
+    assertEqual(requests, 1, "the automatic sync asks for the list")
+    assertEqual(outcomes[1], false, "and fails")
+    run({})
+    assertEqual(requests, 1, "the next automatic sync waits rather than freezing the screen again")
+    run({ force = true, interactive = true })
+    assertEqual(requests, 2, "Sync now still runs at once")
+    package.loaded["cwng_library_runtime"] = Runtime
+end
+
+local function testAnAutomaticSyncStopsAtTheFirstCoverThatDoesNotArrive()
+    local outcome = sync(manyNewBooks(2000), true, { download = function() return false, nil, nil, "timeout" end },
+        nil, nil, nil, true)
+    assertEqual(outcome.ok, false, "the automatic sync does not finish")
+    assertEqual(outcome.fetched, 1, "it stops at the first cover the server does not send")
+    assert(type(outcome.download_timeouts) == "table" and (outcome.download_timeouts[2] or 99) <= 8,
+        "and waits only a few seconds for it")
+    -- Sync now keeps trying a little longer, as before.
+    outcome = sync(manyNewBooks(2000), true, { download = function() return false, nil, nil, "timeout" end })
+    assertEqual(outcome.fetched, 3, "Sync now gives three covers a chance")
+end
+
+-- #2522: a device whose reader keeps downloaded books in a folder of their own.
+-- Every file is real, and the server's book N holds "book N".
+local function deviceWithBooksFolder()
+    real_folders = true
+    local home = os.tmpname()
+    os.remove(home)
+    local device = { home = home, library = home .. "/.library", books = home .. "/Books",
+        settings = { username = "ann", password = "secret" }, online = {} }
+    os.execute("mkdir -p '" .. device.library .. "' '" .. device.books .. "'")
+    G_reader_settings = { -- luacheck: ignore
+        readSetting = function(_, key) return device.online[key] end,
+        saveSetting = function(_, key, value) device.online[key] = value end,
+        flush = function() end,
+    }
+    device.online.home_dir = device.library
+    local function write(path, text)
+        local f = assert(io.open(path, "wb"))
+        f:write(text)
+        f:close()
+    end
+    function device.read(path)
+        local f = io.open(path, "rb")
+        local text = f and f:read("*a")
+        if f then f:close() end
+        return text
+    end
+    device.write = write
+    local readPlaceholderId = Runtime.readPlaceholderId
+    Runtime.readPlaceholderId = function(path)
+        return tonumber((device.read(path) or ""):match("^cover (%d+)"))
+    end
+    function device.name(id) return "Title " .. id .. " [" .. id .. "].epub" end
+    local client = { download_file = function(_, _, _, _, _, url, temp)
+        local id, what = url:match("/books/(%d+)/(%w+)$")
+        write(temp, (what == "file" and "book " or "cover ") .. id)
+        return true, nil, nil
+    end }
+    local state = { books = {}, manifest = {}, revision = "r1" }
+    local runtime = setmetatable({ settings = device.settings, settings_key = "cwngsync", device_id = "device" }, { __index = Runtime })
+    function runtime:getLibraryRoot() return device.library end
+    function runtime:getLibraryState() return state end
+    function runtime:saveLibraryState() end
+    function runtime:newSyncClient() return client end
+    function runtime:refreshLibraryViews() end
+    function runtime:applyLibraryCollections() end
+    function runtime:getDocumentContentDigest(path) return device.read(path) end
+    function runtime:startCopyAtSavedPlace(path) device.placed = path end
+    device.runtime, device.state = runtime, state
+    function device.run()
+        while #ticks > 0 do table.remove(ticks, 1)() end
+    end
+    function device.sync(ids)
+        local books = {}
+        for i, id in ipairs(ids) do
+            books[i] = { book_id = id, filename = device.name(id), checksum = "book " .. id, rev = "r",
+                read_status = "unread" }
+        end
+        local token = {}
+        Runtime._shared.running = token
+        runtime:applyLibraryManifest(books, "r1", token, {}, function() Runtime._shared.running = nil end)
+        device.run()
+    end
+    -- What is in each folder, as "id:what" in order of id.
+    function device.holds(folder)
+        local out = {}
+        for id = 1, 9 do
+            local text = device.read(folder .. "/" .. device.name(id))
+            if text then out[#out + 1] = id .. ":" .. text:match("^%w+") end
+        end
+        return table.concat(out, " ")
+    end
+    function device.move(folder)
+        local moved, left
+        local started, reason = runtime:setBooksFolder(folder, function(m, l) moved, left = m, l end)
+        device.run()
+        return started and moved .. " moved, " .. left .. " left" or reason
+    end
+    function device.close()
+        Runtime.readPlaceholderId = readPlaceholderId
+        real_folders = false
+        G_reader_settings = nil -- luacheck: ignore
+        os.execute("rm -rf '" .. home .. "'")
+    end
+    return device
+end
+
+local function testDownloadedBooksLiveInTheFolderTheReaderChose()
+    local d = deviceWithBooksFolder()
+    d.sync({ 1, 2, 3, 4 })
+    local function cover(id) return d.library .. "/" .. d.name(id) end
+    local function book(id) return d.books .. "/" .. d.name(id) end
+    assertEqual(select(2, d.runtime:downloadLibraryBook(1, cover(1))), cover(1),
+        "without a folder of their own, books replace their covers")
+    sidecars[cover(1)] = { data = { percent_finished = 0.4, annotations = {} } }
+    d.write(cover(8), "book 8, sent from the website")
+    d.write(d.books .. "/My own.epub", "mine")
+
+    assertEqual(d.move(d.books), "2 moved, 0 left", "books on the device move to the chosen folder")
+    assertEqual(d.holds(d.books), "1:book 8:book", "both of them")
+    assertEqual(d.holds(d.library), "2:cover 3:cover 4:cover", "and only covers stay behind")
+    assertEqual(sidecars[book(1)] and sidecars[book(1)].data.percent_finished, 0.4, "with their highlights and place")
+    assertEqual(d.online.home_dir, d.books, "KOReader's own browser opens on the books")
+
+    sidecars[cover(2)] = { data = { percent_finished = 0.7, annotations = {} } }
+    local _, opened = d.runtime:downloadLibraryBook(2, cover(2))
+    assertEqual(opened, book(2), "a book opened from its cover is downloaded there")
+    assertEqual(d.placed, book(2), "and starts at the place saved for it")
+    assertEqual(sidecars[book(2)] and sidecars[book(2)].data.percent_finished, 0.7, "and takes over the place its cover kept")
+
+    d.write(book(3), "book 3")
+    d.runtime:noteDelivered({ path = book(3), checksum = "book 3" })
+    d.write(book(4), "something of the reader's")
+    local _, beside = d.runtime:downloadLibraryBook(4, cover(4))
+    assertEqual(d.read(beside), "book 4", "a book whose name is taken is kept beside the reader's file")
+    assertEqual(d.read(book(4)), "something of the reader's", "which is not overwritten")
+    assertEqual(d.holds(d.library), "", "a book that arrived needs no cover")
+
+    d.sync({ 1, 2, 3, 4 })
+    assertEqual(d.holds(d.library), "", "the next sync finds every book in place")
+    os.remove(book(1))
+    d.sync({ 1, 2, 4 })
+    assertEqual(d.holds(d.library), "1:cover", "a book deleted on the device is a cover again")
+    assertEqual(d.read(book(3)), nil, "and one that left the shelves goes")
+
+    -- Back to one folder, as if the two were on different storage.
+    local rename = os.rename
+    os.rename = function(from, to) -- luacheck: ignore
+        if from:match("^(.*)/") ~= to:match("^(.*)/") then return nil, "Invalid cross-device link" end
+        return rename(from, to)
+    end
+    local result = d.move(d.library)
+    os.rename = rename -- luacheck: ignore
+    assertEqual(result, "3 moved, 1 left", "choosing the library folder again brings the library's books back")
+    assertEqual(d.read(cover(4)), "book 4", "under their own names")
+    assertEqual(d.read(book(4)), "something of the reader's", "a file whose name is taken stays")
+    assertEqual(d.read(d.books .. "/My own.epub"), "mine", "and leaves the reader's own")
+    assertEqual(d.read(cover(2)), "book 2", "whole")
+    assertEqual(d.settings.books_folder, nil, "with the normal folder in use")
+    d.close()
+end
+
+local function testAMissingFolderLosesNoBook()
+    local d = deviceWithBooksFolder()
+    d.sync({ 1, 2 })
+    d.move(d.books)
+    d.runtime:downloadLibraryBook(1, d.library .. "/" .. d.name(1))
+    os.execute("mv '" .. d.books .. "' '" .. d.home .. "/card'")
+    local ok = d.runtime:downloadLibraryBook(2, d.library .. "/" .. d.name(2))
+    assertEqual(ok, false, "nothing is downloaded while the memory card is out")
+    d.sync({ 1, 2 })
+    assertEqual(d.holds(d.library), "2:cover", "and its books are not taken for deleted ones")
+    os.execute("mv '" .. d.home .. "/card' '" .. d.books .. "'")
+    d.sync({ 1, 2 })
+    assertEqual(d.holds(d.books) .. " / " .. d.holds(d.library), "1:book / 2:cover", "they are there when it returns")
+
+    os.execute("mv '" .. d.books .. "' '" .. d.home .. "/card'")
+    d.sync({ 2 })
+    os.execute("mv '" .. d.home .. "/card' '" .. d.books .. "'")
+    d.sync({ 2 })
+    assertEqual(d.holds(d.books), "", "a book that left the shelves meanwhile goes once the card is back")
+    d.close()
+end
+
+local function testTheFolderCanBeChosenBeforeTheFirstSync()
+    local d = deviceWithBooksFolder()
+    d.state.manifest, d.state.revision = nil, nil
+    assertEqual(d.move(d.books), "0 moved, 0 left", "with nothing on the device yet")
+    assertEqual(d.state.revision, nil, "and no list is taken for received")
+    d.sync({ 1 })
+    assertEqual(d.holds(d.library), "1:cover", "the first sync still fills the library")
+    assertEqual(d.move("/proc/nowhere"), "KOReader cannot write to that folder", "a folder that cannot be used is refused")
+    assertEqual(d.settings.books_folder, d.books, "and the old one kept")
+    d.close()
+end
+
+-- The device changes account: the earlier one's books leave both folders, and
+-- those on a memory card that is out leave once it is back.
+local function testAnotherAccountsBooksLeaveBothFolders()
+    local d = deviceWithBooksFolder()
+    d.sync({ 1, 2 })
+    d.move(d.books)
+    d.runtime:downloadLibraryBook(1, d.library .. "/" .. d.name(1))
+    d.write(d.library .. "/" .. d.name(5), "book 5, could not move")
+    d.write(d.books .. "/My own.epub", "mine")
+    local client = d.runtime:newSyncClient()
+    local aside = d.runtime:setAsideBooksOf("http://s|ann", client)
+    assertEqual(d.holds(aside), "1:book 5:book", "her books wait together")
+    assertEqual(d.holds(d.books) .. "/" .. d.holds(d.library), "/2:cover", "and none stays with the next account")
+    assertEqual(d.read(d.books .. "/My own.epub"), "mine", "the reader's own book is nobody's")
+    assertEqual(#d.runtime:bringBackBooksOf("http://s|ann", client), 2, "they return with her")
+
+    os.execute("mv '" .. d.books .. "' '" .. d.home .. "/card'")
+    d.runtime:setAsideBooksOf("http://s|ann", client)
+    d.runtime:setAsideBooksOf("http://s|bob", client)
+    d.state.owner = "http://s|kid"
+    assertEqual(d.runtime:setAsideReturnedBooks(client), nil, "nothing to move while the card is out")
+    os.execute("mv '" .. d.home .. "/card' '" .. d.books .. "'")
+    local late = d.runtime:setAsideReturnedBooks(client)
+    assertEqual(d.holds(d.books), "", "back in, the card shows the kid none of her books")
+    assertEqual(d.holds(late), "1:book 5:book", "which are set aside")
+    assertEqual(late:match(" %- (%w+)$"), "ann", "as hers: bob never had the card")
+    assertEqual(d.read(d.books .. "/My own.epub"), "mine", "the reader's own book stays")
+    d.write(d.books .. "/" .. d.name(3), "book 3")
+    assertEqual(d.runtime:setAsideReturnedBooks(client), nil, "and the kid's later books are left alone")
+
+    -- A book that cannot move (it is open) stays its owner's until it can.
+    local perform, stuck = d.runtime.performLibraryAction, true
+    d.runtime.performLibraryAction = function(this, c, step)
+        if stuck and step.from == d.books .. "/" .. d.name(3) then return false end
+        return perform(this, c, step)
+    end
+    d.runtime:setAsideBooksOf("http://s|kid", client)
+    d.state.owner = "http://s|bob"
+    d.write(d.books .. "/" .. d.name(4), "book 4")
+    d.write(d.library .. "/" .. d.name(6), "book 6, could not move")
+    d.runtime:setAsideReturnedBooks(client)
+    assertEqual(d.runtime:leftBooksIn(d.books).names[d.name(3)], "http://s|kid", "still known as the kid's")
+    stuck = false
+    local kids = d.runtime:setAsideReturnedBooks(client)
+    assertEqual(d.holds(kids), "3:book", "set aside once it can move")
+    assertEqual(kids:match(" %- (%w+)$"), "kid", "as the kid's")
+    assertEqual(d.holds(d.books) .. "/" .. d.holds(d.library), "4:book/2:cover 6:book", "bob keeps his own")
+    assertEqual(d.runtime:leftBooksIn(d.books), nil, "and nothing is waiting any more")
+    d.close()
+end
+
+testAnotherAccountsBooksLeaveBothFolders()
+testTheFolderCanBeChosenBeforeTheFirstSync()
+testDownloadedBooksLiveInTheFolderTheReaderChose()
+testAMissingFolderLosesNoBook()
 testEveryPageOfABigLibraryReachesTheDevice()
 testAnotherAccountsBooksLeaveTheLibraryFolder()
 testBooksComeBackWithTheirAccount()
@@ -907,8 +1332,13 @@ testAFirstFillShowsHowFarItHasGot()
 testTheHomeListsCoversAsAFirstFillAddsThem()
 testCoversAlreadyFetchedSurviveKOReaderBeingClosed()
 testTheBookListIsWrittenOncePerSyncNotWithEveryRecord()
+testASaveWritesOnlyTheRecordsThatChanged()
+testRecordsSavedByAnEarlierVersionAreKept()
 testALibraryWhoseListWasNotSavedIsNotEmptied()
 testAnErrorInASyncDoesNotStopLaterSyncs()
+testAnAutomaticSyncHoldsTheScreenForLessThanSyncNow()
+testAFailedAutomaticSyncWaitsBeforeTryingAgain()
+testAnAutomaticSyncStopsAtTheFirstCoverThatDoesNotArrive()
 os.execute("rm -rf '" .. folder .. "'")
 
 print("cwng_library_runtime tests passed")

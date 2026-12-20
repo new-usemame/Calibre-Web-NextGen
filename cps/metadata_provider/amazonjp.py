@@ -6,6 +6,7 @@
 # See CONTRIBUTORS for full list of authors.
 
 import cps.logger as logger
+from cps import search_trace
 import concurrent.futures
 import re
 import requests
@@ -28,6 +29,7 @@ log = logger.create()
 class AmazonJp(Metadata):
     __name__ = "AmazonJp"
     __id__ = "amazonjp"
+    FILLS_SERIES = True  # returns series and position (see metadata_helper)
     headers = {'upgrade-insecure-requests': '1',
                'user-agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0',
                'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/png,image/svg+xml,*/*;q=0.8',
@@ -100,21 +102,18 @@ class AmazonJp(Metadata):
                     headers=self.headers, timeout=10)
                 results.raise_for_status()
             except requests.exceptions.HTTPError as e:
-                log.error_or_exception(e)
+                # The search caller logs this refusal and reports it in the UI.
                 code = getattr(getattr(e, "response", None), "status_code", None)
                 status = {429: "rate_limited", 403: "blocked", 503: "blocked"}.get(code, "error")
                 raise ProviderRefused(status, (
                     "%s refused the search (HTTP %s). It throttles automated lookups "
                     "from time to time; try again later." % ("Amazon.co.jp", code)
                 ))
-            except Exception as e:
-                log.warning(e)
-                return []
             soup = BS(results.text, 'html.parser')
             links_list = [next(filter(lambda i: "digital-text" in i["href"], x.findAll("a")))["href"] for x in
                           soup.findAll("div", attrs={"data-component-type": "s-search-result"})]
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-                fut = {executor.submit(inner, link, index) for index, link in enumerate(links_list[:10])}
+                fut = {executor.submit(search_trace.carry(inner), link, index) for index, link in enumerate(links_list[:10])}
                 try:
                     val = list(map(lambda x : x.result(), concurrent.futures.as_completed(fut, timeout=15)))
                 except concurrent.futures.TimeoutError:

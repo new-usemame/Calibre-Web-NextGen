@@ -376,6 +376,61 @@
   background: var(--accent-press);
 }
 
+/* Split "Read now": the main link keeps .actionPrimary and the chevron toggle
+   (the Menu trigger) joins it as one pill. Shown only when a book has more
+   than one readable format. */
+.readSplit {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+}
+
+.actionsGroup:has(.readSplit) {
+  align-items: flex-start;
+}
+
+.readSplitMain {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.readSplitToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--accent-press);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.readSplitToggle:hover,
+.readSplitToggle[aria-expanded='true'] {
+  background: var(--accent-hover);
+}
+
+.readSplitToggle:active {
+  background: var(--accent-press);
+}
+
+.readSplitToggle:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+/* Send can be disabled (no recipient ticked or typed, #1763): make that visible. */
+.actionPrimary:disabled,
+.actionPrimary[aria-disabled='true'] {
+  background: var(--accent);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* Secondary text action in the ordered book row. */
 .actionSecondary {
   display: inline-flex;
@@ -494,6 +549,15 @@
   cursor: not-allowed;
 }
 
+.uuid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.uuidValue { overflow-wrap: anywhere; }
+
 .highlightCount {
   display: inline-flex;
   align-items: center;
@@ -565,17 +629,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Description prose. Since #1828 this sits directly under the title/author
-   header IN THE DOM — the correct reading order, and the mobile visual order.
-   Desktop keeps its historical in-column arrangement (metadata first,
-   description last) by ordering the block after the other info-column items;
-   the mobile media query below resets that to 0 so the grid's auto-placement
-   follows the DOM. (The visible action row leads the whole page above the
-   layout grid since the 2026-09-14 ruling, on both viewports.) */
-.descriptionBlock {
-  order: 10;
-}
-
+/* Description prose. */
 .description {
   color: var(--text);
   line-height: var(--lh-base);
@@ -651,17 +705,12 @@
     font-size: var(--fs-xl);
   }
 
-  /* #1828 reading order: the description block's desktop `order: 10` must not
-     carry into the grid, where every item keeps order 0 and auto-placement
-     follows the DOM — header beside the cover, then description, then the
-     rest. */
-  .descriptionBlock { order: 0; }
-
   /* #1828 chip compression: the action row keeps 34px chips with tighter gaps
      so the description stays near the first screen. 34px keeps the SC 2.5.8
      24px floor with margin; labels shrink one step. */
   .actions,
   .actionsGroup { gap: var(--sp-2); }
+  .actionsGroup:has(.readSplit) { column-gap: var(--sp-1); }
   .actionPrimary,
   .actionSecondary,
   .readToggleActive,
@@ -669,6 +718,12 @@
     height: 34px;
     padding: var(--sp-2) var(--sp-3);
     font-size: var(--fs-sm);
+  }
+  /* Send and Edit keep only their icon here; the text stays for screen readers. */
+  .phoneIcon { width: 38px; height: 38px; padding: 0; }
+  .phoneIcon > span {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
   }
   .tags { gap: var(--sp-1); }
 
@@ -779,6 +834,12 @@
 .sendOthers label {
   flex-wrap: wrap;
   min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.sendAddress {
+  min-width: 0;
+  flex: 1 1 0;
   overflow-wrap: anywhere;
 }
 

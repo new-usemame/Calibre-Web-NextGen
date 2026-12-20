@@ -28,7 +28,7 @@ import script_lock
 from kindle_epub_fixer import EPUBFixer
 
 ### Global Variables
-convert_library_log_file = str(app_paths.config_path("convert-library.log"))
+convert_library_log_file = str(app_paths.log_path("convert-library.log"))
 
 # Define the logger
 logger = logging.getLogger(__name__)
@@ -567,6 +567,13 @@ class LibraryConverter:
                 self.current_book += 1
                 continue
 
+            if file_extension.lower() == ".pdf":
+                from cps.services import pdf_scan
+                if pdf_scan.check(file) != pdf_scan.CONVERTIBLE:
+                    print_and_log(f"[convert-library]: ({self.current_book}/{len(self.to_convert)}) Skipping {filename}: it is a scan whose page images are too large to convert in a reasonable time. The PDF stays as it is.")
+                    self.current_book += 1
+                    continue
+
             if self.target_format == "kepub":
                 convert_successful, target_filepath = self.convert_to_kepub(file, file_extension)
                 if not convert_successful:
@@ -775,7 +782,9 @@ class LibraryConverter:
 
     def set_library_permissions(self):
         label = f"[convert-library]: ({self.current_book}/{len(self.to_convert)})"
-        if service_user.chown_to_service_user(self.library_dir, label, log=print_and_log):
+        if service_user.chown_to_service_user(
+            self.library_dir, label, log=print_and_log, skip_matching=True
+        ):
             print_and_log(f"{label} Successfully set ownership of new files in {self.library_dir}.")
 
 

@@ -26,14 +26,8 @@ def fixer_client(monkeypatch, tmp_path):
     log.write_text('existing history')
     monkeypatch.setattr(service, '_service_log_path', lambda _: str(log))
     started = []
-
-    class Thread:
-        def __init__(self, target, args):
-            self.target = target
-        def start(self):
-            started.append(self.target.__name__)
-
-    monkeypatch.setattr(service, 'Thread', Thread)
+    monkeypatch.setattr(service.library_jobs, 'epub_fixer', SimpleNamespace(
+        start=lambda args: started.append(args) or object()))
     monkeypatch.setattr(service, '_', lambda message: message)
     app = Flask(__name__)
     app.config.update(SECRET_KEY='test-only-session-key', TESTING=True, WTF_CSRF_ENABLED=True)
@@ -72,12 +66,11 @@ def test_admin_without_csrf_cannot_start_or_clear_a_repair(fixer_client):
     assert log.read_text() == 'existing history'
 
 
-def test_admin_with_csrf_can_use_the_real_single_book_route(fixer_client):
+def test_admin_with_csrf_can_use_the_real_single_book_route(fixer_client, tmp_path):
     client, token, identity, started, log = fixer_client
     identity['administrator'] = True
     result = client.post('/cwa-epub-fixer/run-book', json={'book_id': 1},
                          headers={'X-CSRFToken': token})
     assert result.status_code == 200
     assert result.json['success'] is True
-    assert started == ['epub_fixer_start', 'kill_epub_fixer']
-    assert log.read_text() == ''
+    assert started == [['--input_file', str(tmp_path / 'Fixture' / 'Book.epub')]]

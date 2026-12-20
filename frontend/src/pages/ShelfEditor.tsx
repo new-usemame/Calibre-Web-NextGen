@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
+import { ChevronLeft } from 'lucide-react';
 import { useCreateShelf, useUpdateShelf, useShelf, useMe } from '../lib/queries';
 import { ShelfOptions } from '../components/ShelfOptions';
 import { Button } from '../components/Button';
@@ -32,8 +33,8 @@ export function ShelfEditor({ id }: { id?: string }) {
   }, [id, seeded, existing.data]);
   const destination = id ? `/shelf/${id}` : '/shelves';
   if (id && existing.isLoading) return <SpinnerCentered />;
-  if (id && (existing.error || !existing.data?.can_edit)) return <div className={styles.container}>
-    <Link href={destination}>{t('Back')}</Link><EmptyState message={t('You are not allowed to edit this shelf')} />
+  if (id && (existing.error || !existing.data?.can_edit)) return <div className={styles.formPage}>
+    <Link href={destination} className={styles.back}><ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Back')}</Link><EmptyState message={t('You are not allowed to edit this shelf')} />
   </div>;
   const owner = !id || !!existing.data?.is_owner;
   const save = (e: React.FormEvent) => {
@@ -47,8 +48,8 @@ export function ShelfEditor({ id }: { id?: string }) {
     if (id) update.mutate(payload, callbacks);
     else create.mutate(payload, callbacks);
   };
-  return <div className={styles.container}>
-    <Link href={destination}>{t('Back')}</Link>
+  return <div className={styles.formPage}>
+    <Link href={destination} className={styles.back}><ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Back')}</Link>
     <h1 className={styles.title}>{id ? t('Shelf settings') : t('Create shelf')}</h1>
     <form onSubmit={save} className={styles.editor}>
       <label className={styles.field}>{t('Name')}

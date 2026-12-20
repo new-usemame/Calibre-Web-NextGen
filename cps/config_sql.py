@@ -83,9 +83,14 @@ class _Settings(_Base):
     config_random_books = Column(Integer, default=4)
     config_authors_max = Column(Integer, default=0)
     config_read_column = Column(Integer, default=0)
+    config_page_count_column = Column(Integer, default=0)
     config_title_regex = Column(String,
                                 default=r'^(A|The|An|Der|Die|Das|Den|Ein|Eine'
                                         r'|Einen|Dem|Des|Einem|Eines|Le|La|Les|L\'|Un|Une)\s+')
+    # #3062: file authors under "Jane Austen" instead of "Austen, Jane".
+    config_author_sort_as_written = Column(Boolean, default=False)
+    # #3062: sort new books by the library's rules, not the file's sort names.
+    config_ignore_file_sort = Column(Boolean, default=False)
     config_theme = Column(Integer, default=1)
 
     config_log_level = Column(SmallInteger, default=logger.DEFAULT_LOG_LEVEL)
@@ -137,6 +142,13 @@ class _Settings(_Base):
     config_acquisition_enabled = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
     )
+    config_kindle_usb_enabled = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # Tag each web upload "user/<name>" so a shared library shows who added it (#3028).
+    config_upload_user_tag = Column(Boolean, nullable=False, default=False, server_default=text("0"))
+    # Tags every new web upload gets, separated by commas, e.g. "To review" (#3104).
+    config_upload_tags = Column(String(1024), default="")
+    # Links in everyone's sidebar, one "Name | address" per line (#1785).
+    config_sidebar_links = Column(String, default="")
     config_default_role = Column(SmallInteger, default=0)
     config_default_show = Column(SmallInteger, default=constants.ADMIN_USER_SIDEBAR)
     config_default_language = Column(String(3), default="all")
@@ -152,6 +164,8 @@ class _Settings(_Base):
     config_opds_default_locale = Column(String(8), default="")
     # Empty preserves legacy title/first-author naming. Only OPDS uses this.
     config_opds_filename_template = Column(String(1024), default="")
+    # Catalog downloads by a CrossPoint reader get pictures its screen can show.
+    config_crosspoint_pictures = Column(Boolean, default=True)
     config_columns_to_ignore = Column(String)
     # Comma-separated Calibre custom-column IDs selected by an administrator.
     # Request-time use is revalidated against the live Calibre schema.
@@ -263,6 +277,11 @@ class _Settings(_Base):
     # One-time append of the fork #1608 LCPL default to existing rows. A
     # dedicated marker preserves any later user removal of lcpl.
     config_upload_formats_lcpl_migrated = Column(Boolean, default=False)
+    # One-time append of FBZ to existing rows: FBZ is FB2 in a Zip container —
+    # the form Calibre itself writes on export ("Title.fb2.zip") — so an FB2
+    # entry demonstrates the administrator wants those books. A dedicated
+    # marker preserves any later user removal of fbz.
+    config_upload_formats_fbz_migrated = Column(Boolean, default=False)
     config_unicode_filename = Column(Boolean, default=False)
     config_embed_metadata = Column(Boolean, default=True)
 
@@ -383,14 +402,14 @@ class ConfigSQL(object):
         self.cli = cli
         self.load()
         self.reconcile_lcpl_upload_format()
+        self.reconcile_fbz_upload_format()
 
         change = False
 
         # Fallback auto-detect: if calibre library not configured but default metadata.db exists, set it
         if (not self.config_calibre_dir or not os.path.isfile(os.path.join(self.config_calibre_dir, 'metadata.db'))):
-            fallback_db = '/calibre-library/metadata.db'
-            if os.path.isfile(fallback_db):
-                detected_dir = os.path.dirname(fallback_db)
+            detected_dir = constants.detected_calibre_library_dir()
+            if detected_dir:
                 if not self.config_calibre_dir:
                     log.info("[autoconfig] Detected calibre library at %s (fallback)", detected_dir)
                 else:
@@ -693,6 +712,31 @@ class ConfigSQL(object):
                 self.config_upload_formats = ','.join(normalized)
 
             self.config_upload_formats_lcpl_migrated = True
+            self.save()
+        return self.config_upload_formats
+
+    def reconcile_fbz_upload_format(self):
+        """Inherit FBZ once when an existing allowlist accepts FB2."""
+        if not bool(getattr(
+                self, "config_upload_formats_fbz_migrated", False)):
+            raw_formats = getattr(self, "config_upload_formats", "") or ""
+            normalized = []
+            for raw_format in str(raw_formats).split(','):
+                upload_format = raw_format.strip().lower()
+                if upload_format not in normalized:
+                    normalized.append(upload_format)
+
+            # FBZ is FB2 in a Zip container — the form Calibre itself writes
+            # on export ("Title.fb2.zip") — so an existing FB2 entry shows the
+            # administrator wants FB2 books. If FB2 was removed or never
+            # allowed, preserve the list byte-for-byte; FBZ can still be added
+            # in Basic Configuration. The empty allow-all sentinel also stays
+            # unchanged.
+            if "fb2" in normalized and "fbz" not in normalized:
+                normalized.append("fbz")
+                self.config_upload_formats = ','.join(normalized)
+
+            self.config_upload_formats_fbz_migrated = True
             self.save()
         return self.config_upload_formats
 

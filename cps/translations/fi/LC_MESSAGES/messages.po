@@ -17613,26 +17613,28 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
+msgid "Metadata Providers"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
+msgid "Most Preferred"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
+msgid "Least Preferred"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
 msgstr ""
 
 #: cps/templates/cwa_settings.html
@@ -18250,6 +18252,17 @@ msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
 msgstr ""
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html

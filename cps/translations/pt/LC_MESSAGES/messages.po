@@ -18965,32 +18965,29 @@ msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Intervalo: 1-60 minutos (predefinição: 5)"
 
 #: cps/templates/cwa_settings.html
-msgid "Auto Metadata Fetch Provider Hierarchy"
-msgstr "Hierarquia de fornecedores da obtenção automática de metadados"
+msgid "Metadata Providers"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"Configure the order in which metadata providers are searched when "
-"automatically fetching metadata for new books. Drag and drop to reorder "
-"providers. Only enabled providers will be used."
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
 msgstr ""
-"Configura a ordem pela qual os fornecedores de metadados são pesquisados ao "
-"obter automaticamente metadados para novos livros. Arrasta e larga para "
-"reordenar os fornecedores. Apenas serão utilizados os fornecedores ativos."
 
 #: cps/templates/cwa_settings.html
-msgid "Providers are tried in order from top to bottom. Drag to reorder."
+msgid "Most Preferred"
 msgstr ""
-"Os fornecedores são experimentados por ordem, de cima para baixo. Arrasta "
-"para reordenar."
 
 #: cps/templates/cwa_settings.html
-msgid "Enabled Metadata Providers"
-msgstr "Fornecedores de metadados ativos"
+msgid "Least Preferred"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Unchecked providers are disabled globally."
-msgstr "Os fornecedores desmarcados ficam desativados globalmente."
+msgid ""
+"With a keyboard, go to a provider's handle and press the up or down arrow "
+"key."
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -19746,6 +19743,17 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
 msgstr "Repor todas as definições do CWA"
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"The metadata providers could not be loaded. Saving this page keeps their "
+"current settings."
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+#, python-format
+msgid "Move %(name)s"
+msgstr ""
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -22741,6 +22749,30 @@ msgstr "Sincronizar com Kobo as estantes selecionadas"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção de lidos/não lidos"
+
+#~ msgid "Auto Metadata Fetch Provider Hierarchy"
+#~ msgstr "Hierarquia de fornecedores da obtenção automática de metadados"
+
+#~ msgid ""
+#~ "Configure the order in which metadata providers are searched when "
+#~ "automatically fetching metadata for new books. Drag and drop to reorder "
+#~ "providers. Only enabled providers will be used."
+#~ msgstr ""
+#~ "Configura a ordem pela qual os fornecedores de metadados são pesquisados "
+#~ "ao obter automaticamente metadados para novos livros. Arrasta e larga "
+#~ "para reordenar os fornecedores. Apenas serão utilizados os fornecedores "
+#~ "ativos."
+
+#~ msgid "Providers are tried in order from top to bottom. Drag to reorder."
+#~ msgstr ""
+#~ "Os fornecedores são experimentados por ordem, de cima para baixo. Arrasta "
+#~ "para reordenar."
+
+#~ msgid "Enabled Metadata Providers"
+#~ msgstr "Fornecedores de metadados ativos"
+
+#~ msgid "Unchecked providers are disabled globally."
+#~ msgstr "Os fornecedores desmarcados ficam desativados globalmente."
 
 #~ msgid "Show the labelled Calibre score alongside your own rating."
 #~ msgstr "Mostrar a pontuação identificada do Calibre a par da tua pontuação."

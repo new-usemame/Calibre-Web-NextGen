@@ -293,11 +293,11 @@ def test_reporter_catalog_controls_have_accessible_translations(locale):
     [
         ("fr", (
             "Book density", "Grid view", "List view", "Loading…", "Rows per load",
-            "Select multiple", "Series order", "Series order (reverse)", "Series view",
+            "Select multiple", "Series order", "Series order (reverse)", "Show books as",
             "Show Discover section", "Failed to load books.",
             'No results for "{q}".', "No {filter} books here.",
         )),
-        ("ru", ("Book density", "Rows per load", "Series view")),
+        ("ru", ("Book density", "Rows per load")),
     ],
 )
 def test_household_and_reporter_catalog_surface_is_complete(locale, keys):

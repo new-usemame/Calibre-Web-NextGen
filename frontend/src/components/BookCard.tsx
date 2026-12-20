@@ -1,12 +1,13 @@
 import { memo } from 'react';
-import { BookOpen, BookCheck, BookPlus, BookX, Check, EyeOff, List, Pause, X, Star } from 'lucide-react';
+import { BookOpen, BookCheck, BookPlus, Check, EyeOff, List, X, Star } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { BookCover } from './BookCover';
+import { BookStatusBadge } from './BookStatusBadge';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
 import { formatAuthors } from '../lib/authors';
-import { formatCustomColumnDate } from '../lib/customColumnDisplay';
+import { customFieldLines } from '../lib/customFieldLines';
 import { useTouchInput } from '../lib/useMediaQuery';
 import styles from './BookCard.module.css';
 import { Spinner } from './Spinner';
@@ -123,11 +124,6 @@ function BookCardInner({
   const seriesIndexLabel = showSeriesIndex ? formatSeriesIndex(book.series_index) : null;
   const readTarget = getPrimaryReadTarget(book.id, book.formats, canRead);
   const coverActions = !selectable && !hideActions && membership !== 'unowned';
-  const pausedBadge = book.read_status === 'did_not_finish'
-    ? { Icon: BookX, label: t('Did not finish') }
-    : book.read_status === 'on_hold'
-      ? { Icon: Pause, label: t('On hold') }
-      : null;
 
   // Series name + position under the cover (fork #657, #673, #855). Series-heavy
   // libraries navigate by series and want it visible without clicking into each
@@ -161,18 +157,7 @@ function BookCardInner({
     : (book.shelves ?? []).filter((s) => s.id !== excludeShelfId);
   const shownShelves = shelves.slice(0, MAX_SHELF_TAGS);
   const extraShelves = shelves.slice(MAX_SHELF_TAGS);
-  const customFieldLines = customColumnDefinitions.flatMap((column) => {
-    const value = book.custom_columns?.[String(column.id)]?.[0]?.value;
-    if (value === null || value === undefined || value === '') return [];
-    let display = String(value);
-    if (column.datatype === 'datetime' && typeof value === 'string') {
-      display = formatCustomColumnDate(value, locale);
-    } else if ((column.datatype === 'int' || column.datatype === 'float') && typeof value === 'number') {
-      display = new Intl.NumberFormat(undefined, { maximumFractionDigits: column.datatype === 'float' ? 2 : 0 }).format(value);
-    }
-    if (!display) return [];
-    return [{ id: column.id, text: `${column.name}: ${display}` }];
-  });
+  const fieldLines = customFieldLines(book, customColumnDefinitions, locale);
 
   // Cover + overlay badges. All non-interactive (pointer-events: none via CSS) so
   // the single wrapping control (link or toggle button) is the only tab stop.
@@ -223,24 +208,7 @@ function BookCardInner({
             the WCAG pass: it announces the badge once, rather than letting the
             icon and the adjacent text be read as two separate things. Keep it
             even now that the label is visible. */}
-        {!hideReadingTags && pausedBadge ? (
-          <span className={styles.readingBadge} role="img" aria-label={pausedBadge.label}>
-            <pausedBadge.Icon size={13} strokeWidth={2.5} aria-hidden="true" focusable={false} />
-            <span className={styles.badgeLabel}>{pausedBadge.label}</span>
-          </span>
-        ) : !hideReadingTags && book.in_progress ? (
-          <span className={styles.readingBadge} role="img" aria-label={t('Reading')}
-            data-testid="reading-badge">
-            <BookOpen size={13} strokeWidth={2.5} aria-hidden="true" focusable={false} />
-            <span className={styles.badgeLabel}>{t('Reading')}</span>
-          </span>
-        ) : !hideReadingTags && book.read ? (
-          <span className={styles.readBadge} role="img" aria-label={t('Read')}
-            data-testid="read-badge">
-            <Check size={13} strokeWidth={3} aria-hidden="true" focusable={false} />
-            <span className={styles.badgeLabel}>{t('Read')}</span>
-          </span>
-        ) : null}
+        {!hideReadingTags && <BookStatusBadge book={book} />}
         {book.hidden && (
           <span className={styles.hiddenBadge} role="img" aria-label={t('Hidden')}
             data-testid="hidden-book-badge">
@@ -284,7 +252,7 @@ function BookCardInner({
     <div className={styles.info}>
       <p className={styles.title} dir="auto">{book.title}</p>
       <p className={styles.author} dir="auto">{authorStr}</p>
-      {customFieldLines.map((field) => (
+      {fieldLines.map((field) => (
         <p key={field.id} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
       ))}
     </div>

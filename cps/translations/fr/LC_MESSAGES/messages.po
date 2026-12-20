@@ -11285,8 +11285,12 @@ msgid "Series index"
 msgstr "Numéro dans la série"
 
 #: cps/spa_strings.py
-msgid "Series view"
-msgstr "Vue par séries"
+msgid "Show books as"
+msgstr "Afficher les livres en"
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr "Utilisé sur toutes les pages où vous n’avez pas fait votre propre choix."
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -13841,6 +13845,116 @@ msgstr "Restaurer les couvertures sélectionnées"
 #: cps/spa_strings.py
 msgid "Select all books"
 msgstr "Sélectionner tous les livres"
+
+#: cps/spa_strings.py
+msgid "Find moved book files"
+msgstr "Retrouver les fichiers de livres déplacés"
+
+#: cps/spa_strings.py
+msgid ""
+"Find books that won't open because their folder or files have another name "
+"on disk than in the library, for example after a rename that was interrupted."
+msgstr ""
+"Trouve les livres qui ne s'ouvrent plus parce que leur dossier ou leurs "
+"fichiers portent sur le disque un autre nom que dans la bibliothèque, par "
+"exemple après un renommage interrompu."
+
+#: cps/spa_strings.py
+msgid ""
+"A repair only corrects the library. It never moves, renames or deletes a "
+"file."
+msgstr ""
+"Une réparation corrige uniquement la bibliothèque. Elle ne déplace, ne "
+"renomme et ne supprime jamais de fichier."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) checked so far."
+msgstr "{count} livre(s) vérifié(s) jusqu'ici."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) have files that are not where the library expects them."
+msgstr ""
+"{count} livre(s) ont des fichiers qui ne sont pas là où la bibliothèque les "
+"attend."
+
+#: cps/spa_strings.py
+msgid "Every book has its files where the library expects them."
+msgstr "Tous les livres ont leurs fichiers là où la bibliothèque les attend."
+
+#: cps/spa_strings.py
+msgid ""
+"The books folder can't be read right now. Check that its drive is connected, "
+"then scan again."
+msgstr ""
+"Le dossier des livres est illisible pour le moment. Vérifiez que son disque "
+"est connecté, puis relancez l'analyse."
+
+#: cps/spa_strings.py
+msgid "Could not update the library database. No books were changed."
+msgstr ""
+"Impossible de mettre à jour la base de données de la bibliothèque. Aucun "
+"livre n'a été modifié."
+
+#: cps/spa_strings.py
+msgid "Could not repair the books."
+msgstr "Impossible de réparer les livres."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) can be opened again."
+msgstr "{count} livre(s) peuvent de nouveau être ouverts."
+
+#: cps/spa_strings.py
+msgid "Books whose files were found"
+msgstr "Livres dont les fichiers ont été retrouvés"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Found in {folder}"
+msgstr "Trouvé dans {folder}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "File name on disk: {name}"
+msgstr "Nom du fichier sur le disque : {name}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Not found: {formats}"
+msgstr "Introuvable : {formats}"
+
+#: cps/spa_strings.py
+msgid "Matched by its number only. Check that the folder is this book."
+msgstr ""
+"Trouvé uniquement grâce à son numéro. Vérifiez que le dossier correspond "
+"bien à ce livre."
+
+#: cps/spa_strings.py
+msgid "Repair selected books"
+msgstr "Réparer les livres sélectionnés"
+
+#: cps/spa_strings.py
+msgid "Repairing…"
+msgstr "Réparation…"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Can't be repaired here ({count})"
+msgstr "Impossible à réparer ici ({count})"
+
+#: cps/spa_strings.py
+msgid "Books with missing files"
+msgstr "Livres dont des fichiers manquent"
+
+#: cps/spa_strings.py
+msgid "More than one folder or file could be this book."
+msgstr "Plusieurs dossiers ou fichiers pourraient correspondre à ce livre."
+
+#: cps/spa_strings.py
+msgid "The server isn't allowed to read this book's folder."
+msgstr "Le serveur n'a pas le droit de lire le dossier de ce livre."
 
 #: cps/spa_strings.py
 msgid ""

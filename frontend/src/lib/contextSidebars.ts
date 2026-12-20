@@ -105,6 +105,13 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           spa: true,
         },
         {
+          key: 'moved-files',
+          href: '/admin#moved-files',
+          label: 'Find moved book files',
+          icon: Settings,
+          spa: true,
+        },
+        {
           key: 'email-settings',
           href: '/admin#email-settings',
           label: 'Email server',

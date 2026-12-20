@@ -56,6 +56,73 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.88',
+    date: '2026-12-20',
+    items: [
+      {
+        title: 'PocketBook sends your place when you switch it off',
+        body: 'Pressing the power button on a PocketBook now sends your reading place, so it is waiting on your other devices. Turn on \u201cTurn on Wi-Fi to send my place\u201d in the CWNG plugin menu, since a PocketBook switches Wi-Fi off while you read, and update the KOReader plugin.',
+        category: 'Sync',
+      },
+      {
+        title: 'Safer book imports',
+        body: 'The bundled Calibre is now 9.21.0, which fixes two ways a specially made EPUB or DOCX file could read files on the server during import or conversion.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.87',
+    date: '2026-12-20',
+    items: [
+      {
+        title: 'Show books as a list on any page',
+        body: 'The grid and list buttons that only series had are now on the library, authors, tags and every other book page. Rows show the cover, title, authors, series number and your Read and Reading labels, and Select works in the list. Each kind of page remembers your choice.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Download a book from its cover',
+        body: 'On a computer, pointing at a book shows a Download button under Read now; with several formats you pick one. On phones, each book\u2019s \u22ef menu lists Download for every format.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Bring in the highlights you made in Calibre',
+        body: 'If you read in Calibre\u2019s own viewer, an admin can copy those highlights and notes into their account from a book\u2019s highlights page, under Import. Running it again adds only what is new.',
+        category: 'Reading',
+      },
+      {
+        title: 'Kobo highlights stay put with the store proxy off',
+        body: 'Highlights made on a Kobo in a book downloaded through this server could disappear from the device. The server now answers the Kobo\u2019s highlight requests itself, so they stay.',
+        category: 'Sync',
+      },
+      {
+        title: 'Let Wizarr and similar services manage reader accounts',
+        body: 'Admin \u2192 Service tokens makes a token an invitation service can use to create, update and remove reader accounts, and nothing else. Admins and the Guest account are out of its reach, and a token can be revoked at any time.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Find books whose files moved',
+        body: 'If the server stopped in the middle of renaming a book, the book stayed listed but would not open. Admin \u2192 Find moved book files finds such books and repairs the library without touching any file.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Set a first password from Account',
+        body: 'Accounts created by a reverse-proxy login start with no password. They can now set one from Account, to sign in from KOReader and OPDS apps.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open account settings' },
+      },
+      {
+        title: 'One list for metadata providers, and other fixes',
+        body: 'Each metadata provider now has its checkbox in the ordered list, and saving the settings no longer turns on Goodreads and Bol.com. The app also recovers on its own after a \u201cdatabase is locked\u201d error, and Book sources settings no longer vanish after a restart.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.86',
     date: '2026-12-19',
     items: [

@@ -10479,7 +10479,11 @@ msgid "Series index"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Series view"
+msgid "Show books as"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12785,6 +12789,103 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Select all books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Find moved book files"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Find books that won't open because their folder or files have another name "
+"on disk than in the library, for example after a rename that was interrupted."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A repair only corrects the library. It never moves, renames or deletes a "
+"file."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) checked so far."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) have files that are not where the library expects them."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Every book has its files where the library expects them."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The books folder can't be read right now. Check that its drive is connected, "
+"then scan again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not update the library database. No books were changed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not repair the books."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) can be opened again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books whose files were found"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Found in {folder}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "File name on disk: {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Not found: {formats}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Matched by its number only. Check that the folder is this book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Repair selected books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Repairing…"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Can't be repaired here ({count})"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books with missing files"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More than one folder or file could be this book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The server isn't allowed to read this book's folder."
 msgstr ""
 
 #: cps/spa_strings.py

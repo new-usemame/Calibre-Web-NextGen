@@ -193,6 +193,36 @@ def _register_sleep_screen_upload_limiter(application):
     application.extensions["cps_sleep_screen_upload_limiter_registered"] = True
 
 
+def _rollback_failed_app_session():
+    """Roll back ``ub.session`` when a failed flush has deactivated its transaction.
+
+    A flush that fails (``database is locked``, a constraint) leaves the one
+    app.db Session every request shares needing a rollback; until it gets one,
+    every later request that reads app.db raises PendingRollbackError (#2562).
+
+    A failed flush records its exception on the transaction that needs
+    cleanup. Inactivity alone also covers a commit in progress. Only clean
+    up a failed root transaction. Savepoints belong to their context
+    managers, which must see the original error and keep outer writes
+    (e.g. the bookmark saved before optional progress sharing) intact.
+    """
+    session = ub.session
+    try:
+        if hasattr(session, "get_transaction"):
+            transaction = session.get_transaction()
+        else:
+            # SQLAlchemy 1.3 exposes the current transaction directly.
+            transaction = getattr(session, "transaction", None)
+            if getattr(transaction, "nested", False):
+                return
+        # SQLAlchemy stores the flush error here for PendingRollbackError.
+        # If unavailable, leave the shared session alone.
+        if getattr(transaction, "_rollback_exception", None) is not None and not transaction.is_active:
+            transaction.rollback()
+    except Exception as e:  # teardown must not raise; the next request will report it
+        log.warning("Could not roll back the app.db session after a failed write: %s", e)
+
+
 def _configure_base_app(application, runtime_config=None):
     """Install import-time Flask defaults exactly once on one app object."""
     application.config.update(
@@ -890,6 +920,7 @@ def create_app(config=None, services=None):
 
     @application.teardown_appcontext
     def shutdown_session(exception=None):
+        _rollback_failed_app_session()
         # Close before session_factory.remove(): they operate on different objects (concrete
         # Session vs scoped proxy), and NullPool needs an explicit close to drop the connection.
         if calibre_db._desktop_compat and calibre_db.session is not None:

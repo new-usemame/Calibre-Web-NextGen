@@ -1,0 +1,4 @@
+.results { margin-top: var(--sp-4); }
+.subheading { font-size: var(--fs-md); margin-bottom: var(--sp-2); }
+.detail { display: block; color: var(--text-muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.plain { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); overflow-wrap: anywhere; }

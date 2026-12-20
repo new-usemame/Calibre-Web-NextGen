@@ -66,7 +66,8 @@ def _move(world, book, title, *, stem=None, author=None):
 
 def _opf(folder, uuid):
     (folder / "metadata.opf").write_text(
-        '<package><metadata><dc:identifier opf:scheme="calibre" id="c">7</dc:identifier>'
+        '<package xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">'
+        '<metadata><dc:identifier opf:scheme="calibre" id="c">7</dc:identifier>'
         '<dc:identifier opf:scheme="uuid" id="uuid_id">%s</dc:identifier></metadata></package>' % uuid)
 
 
@@ -267,3 +268,17 @@ def test_confirmation_cannot_lose_identity_evidence(world):
     result = _post(world, "repair", {"books": [preview]})
     assert result.get_json()["fixed"] == 0
     assert result.get_json()["skipped"] == 1
+
+
+@pytest.mark.parametrize("comment", [True, False])
+def test_only_real_metadata_identifiers_can_confirm_a_repair(world, comment):
+    book = world.add_book(7, "Dune")
+    folder = _move(world, book, "Moved")
+    _opf(folder, "different-book")
+    opf = folder / "metadata.opf"
+    xml = opf.read_text().replace('scheme="uuid"', 'scheme = "uuid"')
+    if comment:
+        xml = xml.replace('<metadata>', '<metadata><!-- <dc:identifier opf:scheme="uuid">'
+                          + book.uuid + '</dc:identifier> -->')
+    opf.write_text(xml)
+    assert _scan(world)[7]["state"] != "found"

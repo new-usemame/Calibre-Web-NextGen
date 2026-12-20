@@ -32,14 +32,14 @@ import time
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Sequence
 
+from lxml import etree
+
 FOUND = "found"
 SEVERAL = "several"
 MISSING = "missing"
 UNREADABLE = "unreadable"
 
 _FOLDER_ID = re.compile(r"\((\d+)\)$")
-_OPF_UUID = re.compile(
-    rb"""<[\w:]*identifier\b[^>]*scheme=["']uuid["'][^>]*>\s*([^<\s]+)""", re.IGNORECASE)
 _OPF_LIMIT = 1024 * 1024
 
 
@@ -183,8 +183,29 @@ class _Disk:
             return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
 
         with open(path, "rb", opener=open_opf) as opf:
-            match = _OPF_UUID.search(opf.read(_OPF_LIMIT))
-        return match.group(1).decode("utf-8", "replace").lower() if match else None
+            raw = opf.read(_OPF_LIMIT + 1)
+        if len(raw) > _OPF_LIMIT:
+            raise OSError("metadata.opf is too large to verify")
+        try:
+            root = etree.fromstring(raw, etree.XMLParser(
+                resolve_entities=False, load_dtd=False, no_network=True))
+        except etree.XMLSyntaxError as exc:
+            raise OSError("Invalid metadata.opf") from exc
+        if root.getroottree().docinfo.doctype:
+            raise OSError("Unexpected DTD in metadata.opf")
+
+        uuids = set()
+        for identifier in root.findall("./{*}metadata/{*}identifier"):
+            scheme = identifier.get("{http://www.idpf.org/2007/opf}scheme", identifier.get("scheme", ""))
+            value = (identifier.text or "").strip().lower()
+            if scheme.lower() == "uuid" or value.startswith("urn:uuid:"):
+                uuid = value.removeprefix("urn:uuid:")
+                if not uuid or len(identifier):
+                    raise OSError("Invalid UUID in metadata.opf")
+                uuids.add(uuid)
+        if len(uuids) > 1:
+            raise OSError("Conflicting UUIDs in metadata.opf")
+        return next(iter(uuids), None)
 
 
 def _match_files(book: CatalogBook, folder: str, files: set[str], disk: _Disk):

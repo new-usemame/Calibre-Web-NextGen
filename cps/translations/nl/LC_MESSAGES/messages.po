@@ -13598,38 +13598,56 @@ msgid "Find moved book files"
 msgstr "Verplaatste boekbestanden zoeken"
 
 #: cps/spa_strings.py
-msgid "Find books that won't open because their folder or files have another name on disk than in the library, for example after a rename that was interrupted."
-msgstr "Zoek boeken die niet opengaan omdat hun map of bestanden op de schijf anders heten dan in de bibliotheek, bijvoorbeeld na een onderbroken naamswijziging."
+msgid ""
+"Find books that won't open because their folder or files have another name "
+"on disk than in the library, for example after a rename that was interrupted."
+msgstr ""
+"Zoek boeken die niet opengaan omdat hun map of bestanden op de schijf anders "
+"heten dan in de bibliotheek, bijvoorbeeld na een onderbroken naamswijziging."
 
 #: cps/spa_strings.py
-msgid "A repair only corrects the library. It never moves, renames or deletes a file."
-msgstr "Een reparatie past alleen de bibliotheek aan. Er wordt nooit een bestand verplaatst, hernoemd of verwijderd."
+msgid ""
+"A repair only corrects the library. It never moves, renames or deletes a "
+"file."
+msgstr ""
+"Een reparatie past alleen de bibliotheek aan. Er wordt nooit een bestand "
+"verplaatst, hernoemd of verwijderd."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} book(s) checked so far."
 msgstr "{count} boek(en) tot nu toe gecontroleerd."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} book(s) have files that are not where the library expects them."
-msgstr "Van {count} boek(en) staan bestanden niet waar de bibliotheek ze verwacht."
+msgstr ""
+"Van {count} boek(en) staan bestanden niet waar de bibliotheek ze verwacht."
 
 #: cps/spa_strings.py
 msgid "Every book has its files where the library expects them."
 msgstr "De bestanden van alle boeken staan waar de bibliotheek ze verwacht."
 
 #: cps/spa_strings.py
-msgid "The books folder can't be read right now. Check that its drive is connected, then scan again."
-msgstr "De boekenmap kan nu niet worden gelezen. Controleer of de schijf is aangesloten en scan opnieuw."
+msgid ""
+"The books folder can't be read right now. Check that its drive is connected, "
+"then scan again."
+msgstr ""
+"De boekenmap kan nu niet worden gelezen. Controleer of de schijf is "
+"aangesloten en scan opnieuw."
 
 #: cps/spa_strings.py
 msgid "Could not update the library database. No books were changed."
-msgstr "De bibliotheekdatabase kon niet worden bijgewerkt. Er zijn geen boeken gewijzigd."
+msgstr ""
+"De bibliotheekdatabase kon niet worden bijgewerkt. Er zijn geen boeken "
+"gewijzigd."
 
 #: cps/spa_strings.py
 msgid "Could not repair the books."
 msgstr "De boeken konden niet worden gerepareerd."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} book(s) can be opened again."
 msgstr "{count} boek(en) kunnen weer worden geopend."
 
@@ -13638,14 +13656,17 @@ msgid "Books whose files were found"
 msgstr "Boeken waarvan de bestanden zijn gevonden"
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "Found in {folder}"
 msgstr "Gevonden in {folder}"
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "File name on disk: {name}"
 msgstr "Bestandsnaam op de schijf: {name}"
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "Not found: {formats}"
 msgstr "Niet gevonden: {formats}"
 
@@ -13662,6 +13683,7 @@ msgid "Repairing…"
 msgstr "Bezig met repareren…"
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "Can't be repaired here ({count})"
 msgstr "Kan hier niet worden gerepareerd ({count})"
 

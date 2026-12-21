@@ -6,6 +6,7 @@ import { KofiMark, KOFI_URL } from './KofiMark';
 import { BrandName } from './BrandName';
 import { Avatar } from './Avatar';
 import { Spinner } from './Spinner';
+import { useSearchSuggestions } from '../lib/useSearchSuggestions';
 import { useMe } from '../lib/queries';
 import { AUTH_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
@@ -360,13 +361,49 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
   // overlay row so mobile users can still search (Tier-3 gap).
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const onSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const term = q.trim();
+  const searchToggleRef = useRef<HTMLButtonElement>(null);
+  const listId = 'library-search-suggestions';
+  const [suggesting, setSuggesting] = useState(false);
+  const suggestions = useSearchSuggestions(suggesting ? q : '');
+  // A new result set (including library changes) starts unselected.
+  const [choice, setChoice] = useState<(typeof suggestions)[number]>();
+  const active = choice ? suggestions.indexOf(choice) : -1;
+  const selected = suggestions[active];
+  const dismiss = () => {
+    setSuggesting(false);
+    setChoice(undefined);
+  };
+  const search = (term: string) => {
+    dismiss();
+    setQ(term);
     setLocation(term ? `/?q=${encodeURIComponent(term)}` : '/');
     setMobileSearchOpen(false);
   };
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    search(selected?.label ?? q.trim());
+  };
+  const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!suggestions.length && mobileSearchOpen) {
+        setMobileSearchOpen(false);
+        searchToggleRef.current?.focus();
+      }
+      dismiss();
+    } else if (suggestions.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const last = suggestions.length - 1;
+      const next = e.key === 'ArrowDown'
+        ? (active === last ? -1 : active + 1)
+        : (active < 0 ? last : active - 1);
+      setChoice(suggestions[next]);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  };
   const toggleMobileSearch = () => {
+    dismiss();
     setMobileSearchOpen((open) => {
       const next = !open;
       if (next) setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -394,20 +431,50 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
         role="search"
       >
         <Search size={16} className={styles.searchIcon} aria-hidden="true" focusable={false} />
+        {suggestions.length > 0 && (
+          <ul className={styles.suggestions} id={listId} role="listbox" aria-label={t('Search the library')}>
+            {suggestions.map(({ label, kind }, index) => (
+              <li
+                key={label}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={active === index}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => search(label)}
+              >
+                {kind === 'author' ? <User size={16} aria-hidden /> : <BookOpen size={16} aria-hidden />}
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <input
           ref={searchInputRef}
           type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={suggestions.length > 0}
+          aria-controls={suggestions.length ? listId : undefined}
+          aria-activedescendant={selected ? `${listId}-${active}` : undefined}
           className={styles.searchInput}
           placeholder={t('Search title, author…')}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Escape') setMobileSearchOpen(false); }}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setChoice(undefined);
+            setSuggesting(true);
+          }}
+          onBlur={dismiss}
+          onKeyDown={onSearchKey}
           aria-label={t('Search the library')}
         />
       </form>
       <div className={styles.right}>
         <button
           type="button"
+          ref={searchToggleRef}
           className={styles.mobileSearchBtn}
           onClick={toggleMobileSearch}
           aria-label={t('Search the library')}

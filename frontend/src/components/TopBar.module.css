@@ -337,6 +337,7 @@
 
 /* Persistent library search (center of the top bar). */
 .search {
+  position: relative;
   flex: 1 1 auto;
   max-width: 420px;
   display: flex;
@@ -428,4 +429,38 @@
   min-height: 28px;
   margin-inline-start: var(--sp-2);
   color: var(--accent-text);
+}
+
+.suggestions {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: var(--sp-1);
+  list-style: none;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-2);
+  max-height: 40dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.suggestions li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.suggestions svg { flex: none; color: var(--text-muted); }
+.suggestions li:hover { background: var(--surface-3); }
+.suggestions li[aria-selected="true"] {
+  background: var(--surface-3);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }

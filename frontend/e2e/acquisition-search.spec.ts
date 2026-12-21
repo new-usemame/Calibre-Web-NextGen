@@ -38,7 +38,7 @@ async function fixture(page: Page, ids = ['a', 'b', 'browse', 'broken', 'empty',
         await route.fulfill({ json: body });
     });
     await page.goto('/app/find-books');
-    await page.getByRole('combobox').selectOption('all');
+    await page.getByRole('combobox', { name: 'Catalog', exact: true }).selectOption('all');
     return { calls, jobs, recover: () => { broken = false; }, withdraw: () => { sources = sources.filter((c) => c.id !== 'b'); }, restore: () => { sources = configuredSources(); } };
 }
 async function search(page: Page, query = 'edition') { await page.getByRole('searchbox', { name: 'Search all catalogs' }).fill(query); await page.getByRole('button', { name: 'Search', exact: true }).click(); }
@@ -70,7 +70,7 @@ test('source pagination opens its opaque page in individual browsing', async ({ 
     const { calls } = await fixture(page, ['a', 'b']);
     await search(page);
     await page.getByRole('region', { name: 'Catalog b', exact: true }).getByRole('button', { name: 'Next page' }).click();
-    await expect(page.getByRole('combobox')).toHaveValue('b');
+    await expect(page.getByRole('combobox', { name: 'Catalog', exact: true })).toHaveValue('b');
     await expect.poll(() => calls[calls.length - 1]?.selection).toBe('b-next');
     expect(calls[calls.length - 1]?.id).toBe('b');
     await expect(page.getByRole('searchbox', { name: 'Search all catalogs' })).toHaveCount(0);
@@ -90,7 +90,7 @@ test('new query and leaving shared mode discard late answers', async ({ page }) 
     await page.waitForTimeout(700);
     await expect(page.getByText('old edition', { exact: true })).toHaveCount(0);
     await search(page, 'old');
-    await page.getByRole('combobox').selectOption('a');
+    await page.getByRole('combobox', { name: 'Catalog', exact: true }).selectOption('a');
     await page.waitForTimeout(700);
     await expect(page.getByText('old edition', { exact: true })).toHaveCount(0);
 });
@@ -105,7 +105,7 @@ test('withdrawn source loses actionable results on bootstrap refresh', async ({ 
     const refreshed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/acquisition');
     await page.getByRole('button', { name: 'Refresh catalogs' }).click();
     await refreshed;
-    await expect(page.getByRole('combobox').locator('option[value="b"]')).toHaveCount(1);
+    await expect(page.getByRole('combobox', { name: 'Catalog', exact: true }).locator('option[value="b"]')).toHaveCount(1);
     await expect(page.getByRole('status').filter({ hasText: 'Checked 1 catalogs' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Catalog b', exact: true })).toHaveCount(0);
     await search(page, 'fresh');

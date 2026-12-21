@@ -185,6 +185,12 @@
             ],
             "expected_status" : [200, 400, 401, 503]
         },
+        "get_book_description" : {
+            "path" : "/syncs/library/books/:book_id/description",
+            "method" : "GET",
+            "required_params" : ["book_id"],
+            "expected_status" : [200, 401, 403, 404, 503]
+        },
         "get_library" : {
             "path" : "/syncs/library",
             "method" : "GET",

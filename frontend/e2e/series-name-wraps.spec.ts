@@ -16,6 +16,10 @@ import { test, expect } from '@playwright/test';
 const SHORT_SERIES = 'Dune';
 const WRAPPING_SERIES = 'Chronicles of the Seventh Kingdom';
 
+// The page can still be asking for books when the test ends. Without this the
+// rewrite below fails on a request that was cut off, and the test with it.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 test('#2147 a series name wraps to a second line before it is ellipsised', async ({ page }) => {
   const targets: Record<number, string> = {};
   await page.route(/\/api\/v1\/books(\?|$)/, async (route) => {

@@ -1162,9 +1162,8 @@ def _smart_shelf_export_query(shelf_id, params, *, classic_owner_rules=False):
     uid = _real_user_id()
     if shelf.user_id != uid and not shelf.is_public:
         raise BookExportRequestError("forbidden", "You are not allowed to view this shelf", 403)
-    rule_user_id = shelf.user_id if classic_owner_rules else uid
     try:
-        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=rule_user_id)
+        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=shelf.user_id)
     except Exception:
         log.warning("Could not build smart-shelf export query for %s", shelf_id, exc_info=True)
         query_filter = None
@@ -1174,10 +1173,12 @@ def _smart_shelf_export_query(shelf_id, params, *, classic_owner_rules=False):
     else:
         query = query.filter(query_filter)
         bypass_language = (
-            magic_shelf.rules_reference_read_status(shelf.rules)
+            magic_shelf.ignores_language_filter(shelf, current_user)
             if classic_owner_rules else False
         )
-        query = query.filter(calibre_db.common_filters(return_all_languages=bypass_language))
+        query = query.filter(calibre_db.common_filters(
+            return_all_languages=bypass_language,
+            allow_show_global=magic_shelf.shows_whole_library(shelf, current_user)))
 
     params = _export_params_object(params, {"sort"}, "Smart shelf")
     sort_key = params.get("sort", "new")
@@ -1680,6 +1681,22 @@ def _mark_library_membership(items):
         )}
     for item in items:
         item["in_my_library"] = member_ids is None or item["id"] in member_ids
+
+
+def _mark_missing_from_library(items, shelf, *, readable=False):
+    """On a shared shelf, say which books the reader could add to their library.
+
+    ``readable`` is for ordinary shelves: a book on a
+    public one can be opened and downloaded without adding it (#1939).
+    """
+    if (not shelf.is_public or not _can_browse_global() or current_user.is_anonymous
+            or user_library.mode_for_user(current_user) != constants.LIBRARY_MODE_PERSONAL):
+        return items
+    _mark_library_membership(items)
+    if readable:
+        for item in items:
+            item["accessible_via_public_shelf"] = True
+    return items
 
 
 @api_v1.route("/library/global")

@@ -66,15 +66,16 @@ export function canDownloadBooks(me: Me | undefined | null): boolean {
  * The files a book card offers to download (#757, #1412).
  *
  * Same answer as the card menu's "Send to": the download role, a signed-in
- * reader and a book in that reader's library. The download route checks the
+ * reader and a book in that reader's library or on a shared shelf. The download route checks the
  * role and the book's visibility again; this only keeps a card from offering
  * a link that would fail.
  */
 export function cardDownloads(
   me: Me | undefined | null,
-  book: Pick<Book, 'id' | 'formats' | 'in_my_library'>,
+  book: Pick<Book, 'id' | 'formats' | 'in_my_library' | 'accessible_via_public_shelf'>,
 ): { format: string; href: string }[] {
-  if (!canDownloadBooks(me) || me?.role?.anonymous || book.in_my_library === false) return [];
+  if (!canDownloadBooks(me) || me?.role?.anonymous) return [];
+  if (book.in_my_library === false && !book.accessible_via_public_shelf) return [];
   return book.formats.map(format => ({ format, href: '/download/' + book.id + '/' + format.toLowerCase() }));
 }
 

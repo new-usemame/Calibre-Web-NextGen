@@ -15,7 +15,8 @@ from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 
 from . import api_v1
-from .books import MAX_SELECT_ALL_BOOKS, _rows_to_items, _selection_response, _list_custom_column_data
+from .books import (MAX_SELECT_ALL_BOOKS, _rows_to_items, _selection_response,
+                    _list_custom_column_data, _mark_missing_from_library)
 from .. import ub, config, db, calibre_db, logger, magic_shelf
 from ..cw_login import current_user
 from ..services import ereader_scope
@@ -159,7 +160,9 @@ def magic_shelf_books(shelf_id):
     sort_options = custom_sort_options(config, configured_sort_columns)
 
     try:
-        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=uid)
+        # "Currently reading" on a shared shelf is what its owner is reading,
+        # as in the classic view (#2719).
+        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=shelf.user_id)
     except Exception:
         log.error("Bad magic-shelf rules for shelf %s", shelf_id, exc_info=True)
         query_filter = None
@@ -179,7 +182,8 @@ def magic_shelf_books(shelf_id):
     entries, _random, pagination = calibre_db.fill_indexpage(
         page, per_page, db.Books, query_filter, list(resolved_sort.order_by),
         True, config.config_read_column, *series_join, *resolved_sort.join,
-        ids_only=select_all)
+        ids_only=select_all,
+        allow_show_global=magic_shelf.shows_whole_library(shelf, current_user))
     if select_all:
         return _selection_response(entries, pagination.total_count)
     custom_column_definitions, _custom_values = _list_custom_column_data([])
@@ -187,7 +191,7 @@ def magic_shelf_books(shelf_id):
         **shelf_item,
         # rules included so the builder can load this shelf for editing
         "rules": shelf.rules or {"condition": "AND", "rules": []},
-        "items": _rows_to_items(entries),
+        "items": _mark_missing_from_library(_rows_to_items(entries), shelf),
         "custom_column_definitions": custom_column_definitions,
         "sort": resolved_sort.key,
         "sort_persistable": resolved_sort.persistable,

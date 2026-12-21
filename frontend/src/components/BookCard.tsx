@@ -308,7 +308,7 @@ function BookCardInner({
   // The cover, title and author open the book; the series line keeps its own
   // sibling destination. The cover actions live inside the cover's aspect-ratio
   // area, with the disclosure panel portaled outside a clipped book rail.
-  const hasAddAction = membership === 'unowned' && !!onAddToLibrary;
+  const hasAddAction = !!onAddToLibrary;
 
   return (
     <div className={styles.wrap} style={style} data-book-id={book.id}>

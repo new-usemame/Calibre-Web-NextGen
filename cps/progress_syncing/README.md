@@ -441,6 +441,7 @@ when this table and the served routes disagree.
 | `GET` | `/kosync/api/v1/clippings/<document>` | CrossPoint clippings for a book, paged by revision. Uses the device header to select its own and shared clippings. |
 | `PUT` | `/kosync/api/v1/clippings/<document>` | Uploads CrossPoint clippings and deletion tombstones. A supplied device header must register successfully. |
 | `GET` | `/kosync/syncs/library` | The books this account's e-readers should hold, one page at a time. |
+| `GET` | `/kosync/syncs/library/books/<book_id>/description` | The book's description from the library, or null. |
 | `GET` | `/kosync/syncs/library/books/<book_id>/placeholder` | Small EPUB that stands in for a book not downloaded yet. |
 | `GET` | `/kosync/syncs/library/books/<book_id>/file` | The book file, in the format KOReader reads best. |
 | `PUT` | `/kosync/syncs/read_status` | Unread, reading or finished, as chosen on the device. |

@@ -36,6 +36,8 @@ def rewrite(path, change):
             b'idref="item4"', b'idref="item3"').replace(b'idref="swap"', b'idref="item4"')
     elif change == "text":
         files[span_rows()[100]["source"]] += b"\n"
+    elif change == "css":
+        files["OEBPS/0.css"] += b"\np { white-space: pre-wrap }\n"
     else:
         files[opf] += b"\n"
     with zipfile.ZipFile(path, "w") as z:
@@ -89,7 +91,7 @@ def download(sw, tmp_path, monkeypatch, embed):
     return digest
 
 
-@pytest.mark.parametrize("change", ["export", "opf", "text", "order", "other"])
+@pytest.mark.parametrize("change", ["export", "opf", "text", "order", "css", "other"])
 def test_round_trip(sw, tmp_path, monkeypatch, change):
     digest = download(sw, tmp_path, monkeypatch, change == "export")
     if change == "other":

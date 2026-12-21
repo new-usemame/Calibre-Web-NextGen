@@ -546,3 +546,26 @@ class TestRunBlockingUsesOneBoundedPool:
         t.start()
         t.join()
         assert box["value"] == "ran"
+
+
+def test_a_background_task_never_takes_the_pool_from_the_requests(monkeypatch):
+    """A mail task that offloads first after a restart must not freeze the app."""
+    monkeypatch.setattr(parallel, "_OFFLOAD_POOL", None)
+    monkeypatch.setattr(parallel, "_OFFLOAD_POOL_THREAD", None)
+    task = threading.Thread(target=lambda: parallel.run_blocking(lambda: None))
+    task.start()
+    task.join()
+
+    ticks = []
+
+    def other_request():
+        while True:
+            ticks.append(1)
+            gevent.sleep(0.01)
+
+    beat = gevent.spawn(other_request)
+    try:
+        gevent.spawn(parallel.run_blocking, lambda: time.sleep(0.3)).get(timeout=5)
+    finally:
+        beat.kill()
+    assert len(ticks) > 5, "other requests stood still while one waited"

@@ -2325,14 +2325,13 @@ def download_device_delivery(delivery_id):
 
         file_size = os.path.getsize(path)
         row.expected_size = file_size
-        from ..checksums.manager import file_checksums, store_checksum
-        checksum, fingerprint = file_checksums(path, row.format)
+        try:
+            from ..checksums.koreader import calculate_koreader_partial_md5
+            checksum = calculate_koreader_partial_md5(path)
+        except OSError:
+            checksum = None
         if checksum:
-            # The lease and installation still require the binary checksum.
-            # Save the spine proof separately for subsequent progress reports.
             row.expected_checksum = checksum
-            if fingerprint:
-                store_checksum(row.book_id, row.format, checksum, text_fingerprint=fingerprint)
         ub.session.commit()
 
         response = send_from_directory(

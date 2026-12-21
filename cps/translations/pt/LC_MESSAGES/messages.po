@@ -26,14 +26,12 @@ msgstr ""
 "Base de dados do Calibre indisponível. Reconfigure o caminho da biblioteca."
 
 #: cps/admin.py
-#, fuzzy
 msgid "Server restarted, please reload page."
-msgstr "Servidor reiniciado, por favor, refresque a página"
+msgstr "Servidor reiniciado, recarregue a página."
 
 #: cps/admin.py
-#, fuzzy
 msgid "Performing Server shutdown, please close window."
-msgstr "A encerrar o servidor, por favor, feche a janela"
+msgstr "A encerrar o servidor, feche a janela."
 
 #: cps/admin.py
 msgid "Success! Database Reconnected"
@@ -52,12 +50,10 @@ msgid "Unknown command"
 msgstr "Comando desconhecido"
 
 #: cps/admin.py
-#, fuzzy
 msgid ""
 "Success! Books queued for Metadata Backup, please check Tasks for result"
 msgstr ""
-"Sucesso! Livros enviados para lista de espera para cópia de segurança de "
-"metadados. Por favor, verifique o resultado em Tarefas"
+"Sucesso! Livros colocados em fila para cópia de segurança de metadados, consulte Tarefas para ver o resultado."
 
 #: cps/admin.py
 msgid ""
@@ -65,7 +61,7 @@ msgid ""
 "HARDCOVER_SYNC_ENABLED."
 msgstr ""
 "Erro: A sincronização do Hardcover está desativada. Ative-a na Configuração "
-"Básica ou por meio de HARDCOVER_SYNC_ENABLED."
+"Básica ou através de HARDCOVER_SYNC_ENABLED."
 
 #: cps/admin.py
 msgid ""
@@ -352,7 +348,7 @@ msgstr "Configuração do Calibre-Web NextGen atualizada"
 
 #: cps/admin.py
 msgid "Do you really want to delete the Kobo Token?"
-msgstr "Quer realmente apagar a Kobo Token?"
+msgstr "Quer realmente apagar o token Kobo?"
 
 #: cps/admin.py
 msgid "Do you really want to delete this domain?"
@@ -627,7 +623,7 @@ msgstr "Adicionar utilizador"
 
 #: cps/admin.py cps/templates/admin.html cps/templates/broadcast_email.html
 msgid "Edit Email Server Settings"
-msgstr "Editar configurações do servidor de email"
+msgstr "Editar configurações do servidor de e-mail"
 
 #: cps/admin.py
 msgid "Success! Gmail Account Verified."
@@ -643,31 +639,31 @@ msgstr "Erro de base de dados: %(error)s."
 msgid ""
 "Test e-mail queued for sending to %(email)s, please check Tasks for result"
 msgstr ""
-"Email de teste enviado para lista de espera para envio para %(email)s. Por "
+"E-mail de teste enviado para lista de espera para envio para %(email)s. Por "
 "favor, verifique o resultado em Tarefas"
 
 #: cps/admin.py
 #, python-format
 msgid "There was an error sending the Test e-mail: %(res)s"
-msgstr "Ocorreu um erro ao enviar o email de teste: %(res)s"
+msgstr "Ocorreu um erro ao enviar o e-mail de teste: %(res)s"
 
 #: cps/admin.py
 msgid "Please configure your e-mail address first..."
-msgstr "Por favor, primeiro configure seu endereço de email..."
+msgstr "Por favor, primeiro configure o seu endereço de e-mail..."
 
 #: cps/admin.py
 msgid "Email Server Settings updated"
-msgstr "Atualização das configurações do servidor de email"
+msgstr "Atualização das configurações do servidor de e-mail"
 
 #: cps/admin.py cps/templates/admin.html
 msgid "Email Your Users"
 msgstr "Enviar e-mail aos utilizadores"
 
 #: cps/admin.py
-#, fuzzy
 msgid ""
 "Please configure the email server under Edit Email Server Settings first."
-msgstr "Por favor, configure primeiro as configurações de correio SMTP..."
+msgstr ""
+"Configure primeiro o servidor de e-mail em Editar configurações do servidor de e-mail."
 
 #: cps/admin.py
 msgid "Please enter a subject for the announcement email."
@@ -678,9 +674,8 @@ msgid "Please enter a message body for the announcement email."
 msgstr "Por favor, insira o corpo da mensagem para o e-mail de anúncio."
 
 #: cps/admin.py
-#, fuzzy
 msgid "Please set an email address on your own account first..."
-msgstr "Por favor, primeiro configure seu endereço de email..."
+msgstr "Defina primeiro um endereço de e-mail na sua própria conta..."
 
 #: cps/admin.py
 msgid "Please select at least one recipient."
@@ -691,12 +686,10 @@ msgid "No valid recipients — nothing was sent."
 msgstr "Nenhum destinatário válido — nada foi enviado."
 
 #: cps/admin.py
-#, fuzzy, python-format
 msgid ""
 "Test announcement email queued to %(email)s — check Tasks for the result."
 msgstr ""
-"Email de teste enviado para lista de espera para envio para %(email)s. Por "
-"favor, verifique o resultado em Tarefas"
+"E-mail de anúncio de teste colocado em fila para %(email)s — consulte Tarefas para ver o resultado."
 
 #: cps/admin.py
 #, python-format
@@ -738,14 +731,12 @@ msgid "Edit User %(nick)s"
 msgstr "Editar utilizador %(nick)s"
 
 #: cps/admin.py
-#, fuzzy, python-format
 msgid "Success! Password for user %(user)s reset"
-msgstr "Sucesso! palavra-passe do utilizador %(user)s redefinida"
+msgstr "Sucesso! A palavra-passe do utilizador %(user)s foi reposta"
 
 #: cps/admin.py
-#, fuzzy
 msgid "Oops! Please configure the SMTP mail settings."
-msgstr "Por favor, configure primeiro as configurações de correio SMTP..."
+msgstr "Configure primeiro as definições de correio SMTP."
 
 #: cps/admin.py
 msgid "Logfile viewer"
@@ -777,7 +768,7 @@ msgstr "A parar o servidor"
 
 #: cps/admin.py
 msgid "Update finished, please press okay and reload page"
-msgstr "Atualização concluída, pressione OK e refresque a página"
+msgstr "Atualização concluída, pressione OK e atualize a página"
 
 #: cps/admin.py
 msgid "Update failed:"
@@ -984,7 +975,7 @@ msgstr "Por favor, preencha todos os campos!"
 
 #: cps/admin.py
 msgid "E-mail is not from valid domain"
-msgstr "O email não é de um domínio válido"
+msgstr "O e-mail não é de um domínio válido"
 
 #: cps/admin.py
 msgid "Add new user"
@@ -997,7 +988,7 @@ msgstr "Criado utilizador '%(user)s'"
 
 #: cps/admin.py
 msgid "Oops! An account already exists for this Email. or name."
-msgstr "Já existe uma conta para este endereço de email ou nome."
+msgstr "Já existe uma conta para este endereço de e-mail ou nome."
 
 #: cps/admin.py
 #, python-format
@@ -1020,7 +1011,7 @@ msgstr "Modo de biblioteca inválido"
 
 #: cps/admin.py cps/web.py
 msgid "Email can't be empty and has to be a valid Email"
-msgstr "O email não pode estar vazio e tem de ser válido"
+msgstr "O e-mail não pode estar vazio e tem de ser válido"
 
 #: cps/admin.py
 #, python-format
@@ -1072,9 +1063,8 @@ msgstr ""
 "ponto final OIDC."
 
 #: cps/admin.py
-#, fuzzy, python-format
 msgid "Connection failed: %(error)s"
-msgstr "Erro de ligação: %(error)s"
+msgstr "Falha na ligação: %(error)s"
 
 #: cps/admin.py
 #, python-format
@@ -1181,7 +1171,7 @@ msgstr ""
 #: cps/annotations.py cps/templates/annotations_import.html
 #: cps/templates/annotations_view.html
 msgid "Import highlights and notes"
-msgstr ""
+msgstr "Importar destaques e notas"
 
 #: cps/annotations.py
 msgid "No file uploaded."
@@ -1268,7 +1258,6 @@ msgid "Norwegian"
 msgstr "Norueguês"
 
 #: cps/constants.py
-#, fuzzy
 msgid "Polish"
 msgstr "Polaco"
 
@@ -1350,9 +1339,8 @@ msgid "This book doesn't have an embedded cover we can extract."
 msgstr "Este livro não possui uma capa incorporada que possamos extrair."
 
 #: cps/cover_picker.py
-#, fuzzy
 msgid "Unknown cover source."
-msgstr "Fonte da capa desconhecida."
+msgstr "Origem da capa desconhecida."
 
 #: cps/cover_picker.py
 msgid "That cover design is not one we offer."
@@ -1441,9 +1429,8 @@ msgid "Book Title"
 msgstr "Título do livro"
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "Book Author"
-msgstr "Autor do livro"
+msgstr "Autor do Livro"
 
 #: cps/cwa_functions.py
 msgid "Trigger Type"
@@ -1478,9 +1465,8 @@ msgid "Original Format"
 msgstr "Formato original"
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "End Format"
-msgstr "Formato final"
+msgstr "Formato Final"
 
 #: cps/cwa_functions.py cps/templates/cwa_api_stats.html
 #: cps/templates/cwa_library_stats.html
@@ -1500,7 +1486,6 @@ msgid "%(start)s to %(end)s"
 msgstr "%(start)s a %(end)s"
 
 #: cps/cwa_functions.py cps/templates/cwa_user_activity.html
-#, fuzzy
 msgid "Unknown User"
 msgstr "Utilizador Desconhecido"
 
@@ -1600,32 +1585,28 @@ msgstr ""
 "O Single-book EPUB Fixer não é compatível com bibliotecas do Google Drive."
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "Invalid book selection."
-msgstr "Seleção de livro inválida"
+msgstr "Seleção de livro inválida."
 
 #: cps/cwa_functions.py cps/spa_strings.py
 msgid "Book not found."
 msgstr "Livro não encontrado."
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "Selected book has no EPUB format."
-msgstr "O livro selecionado não está no formato EPUB."
+msgstr "O livro selecionado não tem formato EPUB."
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "EPUB file not found on disk."
-msgstr "Arquivo EPUB não encontrado no disco."
+msgstr "Ficheiro EPUB não encontrado no disco."
 
 #: cps/cwa_functions.py
 msgid "An EPUB Fixer run is already in progress."
 msgstr "Já existe uma execução do EPUB Fixer em curso."
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "EPUB Fixer started for selected book."
-msgstr "O EPUB Fixer foi iniciado para o livro selecionado."
+msgstr "Corretor de EPUB iniciado para o livro selecionado."
 
 #: cps/cwa_functions.py
 msgid "Failed to start EPUB Fixer for selected book."
@@ -1661,7 +1642,6 @@ msgid "Invalid Base64 image data."
 msgstr "Dados de imagem em Base64 inválidos."
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "Invalid image data format."
 msgstr "Formato de dados de imagem inválido."
 
@@ -1670,9 +1650,8 @@ msgid "Error validating image data."
 msgstr "Erro ao validar dados da imagem."
 
 #: cps/cwa_functions.py
-#, fuzzy
 msgid "Profile picture updated successfully."
-msgstr "Foto de perfil atualizada com sucesso."
+msgstr "Fotografia de perfil atualizada com sucesso."
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
@@ -1685,32 +1664,28 @@ msgid "None"
 msgstr "Nenhum"
 
 #: cps/duplicates.py
-#, fuzzy
 msgid "Duplicate Books"
-msgstr "Livros duplicados"
+msgstr "Livros Duplicados"
 
 #: cps/duplicates.py
 msgid "Duplicate group already dismissed"
 msgstr "Grupo duplicado já descartado"
 
 #: cps/duplicates.py
-#, fuzzy
 msgid "Duplicate group dismissed"
-msgstr "Grupo duplicado descartado"
+msgstr "Grupo de duplicados dispensado"
 
 #: cps/duplicates.py
-#, fuzzy
 msgid "Duplicate group restored"
-msgstr "Grupo duplicado restaurado"
+msgstr "Grupo de duplicados restaurado"
 
 #: cps/duplicates.py
 msgid "Duplicate group was not dismissed"
 msgstr "O grupo duplicado não foi descartado"
 
 #: cps/duplicates.py
-#, fuzzy
 msgid "Duplicate scan queued"
-msgstr "Verificação de duplicados na fila"
+msgstr "Verificação de duplicados em fila"
 
 #: cps/duplicates.py
 msgid "Duplicate scan completed (fallback)"
@@ -1721,7 +1696,6 @@ msgid "Invalid resolution request"
 msgstr "Solicitação de resolução inválida"
 
 #: cps/duplicates.py
-#, fuzzy
 msgid "Invalid resolution strategy"
 msgstr "Estratégia de resolução inválida"
 
@@ -1910,9 +1884,8 @@ msgid "edit metadata"
 msgstr "editar metadados"
 
 #: cps/editbooks.py
-#, fuzzy, python-format
 msgid "Seriesindex: %(seriesindex)s is not a valid number, skipping"
-msgstr "%(seriesindex)s não é um número válido, ignorando"
+msgstr "Índice de série: %(seriesindex)s não é um número válido; a ignorar"
 
 #: cps/editbooks.py
 msgid "User has no rights to upload additional file formats"
@@ -2090,33 +2063,28 @@ msgid "Calibre-Web NextGen Test Email"
 msgstr "E-mail de teste Calibre-Web NextGen"
 
 #: cps/helper.py
-#, fuzzy
 msgid "Test Email"
-msgstr "Email de teste"
+msgstr "E-mail de teste"
 
 #: cps/helper.py
 msgid "Get Started with Calibre-Web NextGen"
 msgstr "Comece a usar o Calibre-Web NextGen"
 
 #: cps/helper.py
-#, fuzzy, python-format
 msgid "Registration Email for user: %(name)s"
-msgstr "Email de registo do utilizador: %(name)s"
+msgstr "E-mail de registo do utilizador: %(name)s"
 
 #: cps/helper.py
-#, fuzzy, python-format
 msgid "Convert %(orig)s to %(format)s and send to eReader"
-msgstr "Converter %(orig)s em %(format)s e enviar para dispositivo de leitura"
+msgstr "Converter %(orig)s para %(format)s e enviar para o leitor de e-books"
 
 #: cps/helper.py
-#, fuzzy, python-format
 msgid "Send %(format)s to eReader"
-msgstr "Enviar %(format)s para o dispositivo de leitura"
+msgstr "Enviar %(format)s para o leitor de e-books"
 
 #: cps/helper.py
-#, fuzzy, python-format
 msgid "%(book)s send to eReader"
-msgstr "%(book)s enviado para o dispositivo de leitura"
+msgstr "%(book)s enviado para o leitor de e-books"
 
 #: cps/helper.py
 msgid "The requested file could not be read. Maybe wrong permissions?"
@@ -2182,9 +2150,8 @@ msgid "This username is already taken"
 msgstr "Este nome de utilizador já está registado"
 
 #: cps/helper.py
-#, fuzzy
 msgid "Invalid Email address format"
-msgstr "Formato de endereço de email inválido"
+msgstr "Formato de endereço de e-mail inválido"
 
 #: cps/helper.py
 msgid "Password doesn't comply with password validation rules"
@@ -2246,9 +2213,8 @@ msgid "UnRar binary file not found"
 msgstr "Binário UnRar não encontrado"
 
 #: cps/helper.py
-#, fuzzy
 msgid "Error executing UnRar"
-msgstr "Erro a executar UnRar"
+msgstr "Erro ao executar o UnRar"
 
 #: cps/helper.py
 #, python-format
@@ -2268,9 +2234,8 @@ msgid "Please specify a directory, not a file"
 msgstr "Especifique um diretório, não um ficheiro"
 
 #: cps/helper.py
-#, fuzzy
 msgid "Calibre binaries not viable"
-msgstr "Binários do Calibre não viáveis"
+msgstr "Binários do Calibre não utilizáveis"
 
 #: cps/helper.py
 #, python-format
@@ -2278,12 +2243,10 @@ msgid "Missing calibre binaries: %(missing)s"
 msgstr "Binários do Calibre ausentes: %(missing)s"
 
 #: cps/helper.py
-#, fuzzy, python-format
 msgid "Missing executable permissions: %(missing)s"
-msgstr "Falta de permissões de execução: %(missing)s"
+msgstr "Permissões de execução em falta: %(missing)s"
 
 #: cps/helper.py
-#, fuzzy
 msgid "Error executing Calibre"
 msgstr "Erro ao executar o Calibre"
 
@@ -2369,13 +2332,12 @@ msgstr ""
 "seu administrador."
 
 #: cps/oauth_bb.py
-#, fuzzy
 msgid ""
 "Login failed: The OAuth provider returned invalid user profile data. Please "
 "contact your administrator."
 msgstr ""
-"Falha no início de sessão: o fornecedor OAuth devolveu dados de perfil de "
-"utilizador inválidos. Contacte o seu administrador."
+"Falha no início de sessão: o fornecedor OAuth devolveu dados de perfil de utilizador inválidos. "
+"Contacte o administrador."
 
 #: cps/oauth_bb.py
 #, python-format
@@ -2755,9 +2717,8 @@ msgid "Show Top Rated Books"
 msgstr "Mostrar livros com melhor classificação"
 
 #: cps/render_template.py
-#, fuzzy
 msgid "Show Read and Unread"
-msgstr "Mostrar lido e não lido"
+msgstr "Mostrar lidos e não lidos"
 
 #: cps/render_template.py
 msgid "Show unread"
@@ -2780,42 +2741,36 @@ msgid "Show Tags Section"
 msgstr "Mostrar secção de etiquetas"
 
 #: cps/render_template.py cps/templates/user_table.html
-#, fuzzy
 msgid "Show Series Section"
-msgstr "Mostrar secção de séries"
+msgstr "Mostrar Secção de Séries"
 
 #: cps/render_template.py cps/templates/user_table.html
-#, fuzzy
 msgid "Show Author Section"
-msgstr "Mostrar secção de autor"
+msgstr "Mostrar Secção de Autores"
 
 #: cps/render_template.py cps/templates/user_table.html
 msgid "Show Publisher Section"
 msgstr "Mostrar secção de editoras"
 
 #: cps/render_template.py cps/templates/user_table.html
-#, fuzzy
 msgid "Show Language Section"
-msgstr "Mostrar secção de idioma"
+msgstr "Mostrar Secção de Idiomas"
 
 #: cps/render_template.py cps/templates/user_table.html
-#, fuzzy
 msgid "Show Ratings Section"
-msgstr "Mostrar secção de pontuações"
+msgstr "Mostrar Secção de Pontuações"
 
 #: cps/render_template.py cps/templates/user_table.html
-#, fuzzy
 msgid "Show File Formats Section"
-msgstr "Mostrar secção de formatos de ficheiro"
+msgstr "Mostrar Secção de Formatos de Ficheiro"
 
 #: cps/render_template.py cps/web.py
 msgid "Archived Books"
 msgstr "Livros arquivados"
 
 #: cps/render_template.py cps/templates/user_table.html
-#, fuzzy
 msgid "Show Archived Books"
-msgstr "Mostrar livros arquivados"
+msgstr "Mostrar Livros Arquivados"
 
 #: cps/render_template.py cps/spa_strings.py
 msgid "Favorites"
@@ -4477,7 +4432,7 @@ msgstr "Editar {title}"
 
 #: cps/spa_strings.py
 msgid "Showing your default library view."
-msgstr "Exibindo a visualização padrão da sua biblioteca."
+msgstr "A apresentar a vista predefinida da sua biblioteca."
 
 #: cps/spa_strings.py
 msgid "Show all books"
@@ -4637,19 +4592,19 @@ msgstr "Perfil guardado."
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "We sent a code to {email}. Enter it here to change your email address."
-msgstr ""
+msgstr "Enviámos um código para {email}. Introduz-o aqui para alterar o teu endereço de e-mail."
 
 #: cps/spa_strings.py
 msgid "Confirmation code"
-msgstr ""
+msgstr "Código de confirmação"
 
 #: cps/spa_strings.py
 msgid "Confirm address"
-msgstr ""
+msgstr "Confirmar endereço"
 
 #: cps/spa_strings.py
 msgid "Your new email address is confirmed."
-msgstr ""
+msgstr "O teu novo endereço de e-mail foi confirmado."
 
 #: cps/spa_strings.py
 msgid "Public shelf"
@@ -4876,7 +4831,7 @@ msgstr "Chave de API {name}"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) added to your library."
-msgstr ""
+msgstr "{n} livro(s) adicionado(s) à tua biblioteca."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6567,7 +6522,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Calibre"
-msgstr ""
+msgstr "Calibre"
 
 #: cps/spa_strings.py
 msgid "Can browse and request"
@@ -7423,6 +7378,8 @@ msgid ""
 "Your account has no password yet. Set one to sign in from e-reader apps and "
 "OPDS clients."
 msgstr ""
+"A tua conta ainda não tem palavra-passe. Define uma para iniciares sessão em aplicações de leitores de e-books e "
+"clientes OPDS."
 
 #: cps/spa_strings.py cps/templates/detail.html cps/templates/image.html
 #: cps/templates/index.html cps/templates/search_form.html
@@ -8010,7 +7967,7 @@ msgstr ""
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
 #: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Email"
-msgstr "Endereço de email"
+msgstr "Endereço de e-mail"
 
 #: cps/spa_strings.py
 msgid "Email (SMTP) server"
@@ -8338,7 +8295,7 @@ msgstr "Família do tipo de letra"
 
 #: cps/spa_strings.py
 msgid "Font file"
-msgstr "Arquivo de fonte"
+msgstr "Ficheiro de fonte"
 
 #: cps/spa_strings.py
 msgid "Font file is too large."
@@ -8811,7 +8768,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Inventory not reported"
-msgstr "Stoque não reportado"
+msgstr "Inventário não reportado"
 
 #: cps/spa_strings.py
 msgid "Issuer / base URL"
@@ -11185,11 +11142,11 @@ msgstr "Índice da série"
 
 #: cps/spa_strings.py
 msgid "Show books as"
-msgstr ""
+msgstr "Mostrar livros como"
 
 #: cps/spa_strings.py
 msgid "Used on every page where you have not picked one yourself."
-msgstr ""
+msgstr "Utilizado em todas as páginas onde não tenhas escolhido uma opção própria."
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -13623,11 +13580,11 @@ msgstr "Não foi possível atualizar o estado de leitura."
 
 #: cps/spa_strings.py
 msgid "Show the score stored in Calibre."
-msgstr ""
+msgstr "Mostrar a pontuação guardada no Calibre."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
-msgstr ""
+msgstr "Mostrar a minha pontuação e crítica nas páginas dos livros"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
@@ -14597,7 +14554,6 @@ msgstr ""
 "definições do teu perfil de utilizador."
 
 #: cps/web.py
-#, fuzzy
 msgid "Error deleting shelf"
 msgstr "Erro a eliminar a estante"
 
@@ -14641,7 +14597,6 @@ msgid "%(column)s: %(name)s"
 msgstr "%(column)s: %(name)s"
 
 #: cps/web.py
-#, fuzzy
 msgid "Please configure the SMTP mail settings first..."
 msgstr "Por favor, configure primeiro as configurações de correio SMTP..."
 
@@ -14694,7 +14649,7 @@ msgstr ""
 msgid ""
 "Oops! Email server is not configured, please contact your administrator."
 msgstr ""
-"Ops! O servidor de email não está configurado. Por favor, contacte o seu "
+"Ops! O servidor de e-mail não está configurado. Por favor, contacte o seu "
 "administrador!"
 
 #: cps/web.py
@@ -14703,7 +14658,7 @@ msgstr "O seu endereço de e-mail não é permitido."
 
 #: cps/web.py
 msgid "Success! Confirmation Email has been sent."
-msgstr "Sucesso! O email de confirmação foi enviado para a sua conta de email."
+msgstr "Sucesso! O e-mail de confirmação foi enviado para a sua conta de email."
 
 #: cps/web.py
 msgid ""
@@ -14722,7 +14677,6 @@ msgstr ""
 "administrador."
 
 #: cps/web.py
-#, fuzzy
 msgid "Cannot activate LDAP authentication"
 msgstr "Não é possível ativar a autenticação LDAP"
 
@@ -14756,8 +14710,8 @@ msgid ""
 "Authentication successful, but account creation failed. Please contact your "
 "administrator."
 msgstr ""
-"Instancia do Calibre-Web não configurada. Por favor, contacte o seu "
-"administrador"
+"A autenticação foi bem-sucedida, mas falhou a criação da conta. Contacte o "
+"seu administrador."
 
 #: cps/web.py
 msgid ""
@@ -14788,26 +14742,20 @@ msgstr ""
 "Início de sessão local como: '%(nickname)s', autenticação LDAP rejeitada"
 
 #: cps/web.py
-#, fuzzy
 msgid "Wrong Username or Password"
 msgstr "Nome de utilizador ou palavra-passe incorretos"
 
 #: cps/web.py
-#, fuzzy
 msgid "New Password was sent to your email address"
-msgstr "Nova palavra-passe foi enviada para seu endereço de email"
+msgstr "Nova palavra-passe foi enviada para seu endereço de e-mail"
 
 #: cps/web.py
-#, fuzzy
 msgid "An unknown error occurred. Please try again later."
 msgstr "Ocorreu um erro desconhecido. Por favor, tente novamente mais tarde."
 
 #: cps/web.py
-#, fuzzy
 msgid "Please enter valid username to reset password"
-msgstr ""
-"Por favor, digite um nome de utilizador válido para poder redefinir a "
-"palavra-passe"
+msgstr "Introduza um nome de utilizador válido para repor a palavra-passe"
 
 #: cps/web.py
 #, python-format
@@ -14821,13 +14769,12 @@ msgid ""
 msgstr ""
 
 #: cps/web.py
-#, fuzzy
 msgid "Success! Profile Updated"
-msgstr "Perfil atualizado"
+msgstr "Sucesso! Perfil atualizado"
 
 #: cps/web.py
 msgid "Oops! An account already exists for this Email."
-msgstr "Foi encontrada uma conta já existente com este endereço de email."
+msgstr "Foi encontrada uma conta já existente com este endereço de e-mail."
 
 #: cps/web.py
 msgid "App-password label must be 1-64 characters."
@@ -14840,9 +14787,8 @@ msgid "App password '%(label)s' revoked."
 msgstr "Palavra-passe de aplicação '%(label)s' revogada."
 
 #: cps/web.py
-#, fuzzy
 msgid "Invalid book ID."
-msgstr "Função inválida"
+msgstr "ID de livro inválido."
 
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
@@ -15266,7 +15212,6 @@ msgid "Clean archived book references"
 msgstr "Limpar referências de livros arquivados"
 
 #: cps/tasks/duplicate_scan.py
-#, fuzzy
 msgid "Duplicate scan"
 msgstr "Análise de duplicados"
 
@@ -15403,7 +15348,6 @@ msgid "E-mail"
 msgstr "Email"
 
 #: cps/tasks/metadata_backup.py
-#, fuzzy
 msgid "Backing up Metadata"
 msgstr "A fazer cópia de segurança dos metadados"
 
@@ -15412,7 +15356,6 @@ msgid "Convert Library – full run"
 msgstr "Converter biblioteca – execução completa"
 
 #: cps/tasks/ops.py
-#, fuzzy
 msgid "Convert Library"
 msgstr "Converter biblioteca"
 
@@ -15447,27 +15390,22 @@ msgid "Clearing cover thumbnail cache"
 msgstr "A esvaziar a cache de miniaturas da capa"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Book organizer"
 msgstr "Organizador de livros"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Change sort order"
 msgstr "Alterar ordem de ordenação"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Select multiple books"
 msgstr "Selecionar vários livros"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Display settings"
 msgstr "Definições de visualização"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Cover Settings"
 msgstr "Definições de capa"
 
@@ -15476,14 +15414,12 @@ msgid "Hide shelf badges on covers"
 msgstr "Ocultar emblemas de estante nas capas"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Selection actions"
 msgstr "Ações de seleção"
 
 #: cps/templates/_book_organizer.html cps/templates/book_table.html
-#, fuzzy
 msgid "Add to Shelf"
-msgstr "Adicionar à estante"
+msgstr "Adicionar à Estante"
 
 #: cps/templates/_book_organizer.html cps/templates/detail.html
 #: cps/templates/feed.xml cps/templates/index.html cps/templates/layout.html
@@ -15497,22 +15433,18 @@ msgid "Mark"
 msgstr "Marcar"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Downloads, fewest first"
 msgstr "Transferências, menos primeiro"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Downloads, most first"
 msgstr "Transferências, mais primeiro"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Date added, newest first"
 msgstr "Data de adição, mais recentes primeiro"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Date added, oldest first"
 msgstr "Data de adição, mais antigos primeiro"
 
@@ -15525,30 +15457,26 @@ msgid "Title Z → A"
 msgstr "Título Z → A"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Author A → Z"
 msgstr "Autor A → Z"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Author Z → A"
 msgstr "Autor Z → A"
 
 #: cps/templates/_book_organizer.html
 msgid "Series A → Z"
-msgstr ""
+msgstr "Séries A → Z"
 
 #: cps/templates/_book_organizer.html
 msgid "Series Z → A"
-msgstr ""
+msgstr "Séries Z → A"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Published, newest first"
 msgstr "Data de publicação, mais recentes primeiro"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Published, oldest first"
 msgstr "Data de publicação, mais antigos primeiro"
 
@@ -15561,12 +15489,10 @@ msgid "Series number, descending"
 msgstr "Número de série, ordem decrescente"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Added to shelf, newest first"
 msgstr "Adicionado à estante, mais recentes primeiro"
 
 #: cps/templates/_book_organizer.html
-#, fuzzy
 msgid "Added to shelf, oldest first"
 msgstr "Adicionado à estante, mais antigos primeiro"
 
@@ -15576,12 +15502,11 @@ msgstr "Utilizadores&nbsp;&nbsp;👤"
 
 #: cps/templates/admin.html
 msgid "Send to eReader Email"
-msgstr "Enviar para o endereço de email do dispositivod e leitura"
+msgstr "Enviar para o endereço de e-mail do dispositivo de leitura"
 
 #: cps/templates/admin.html cps/templates/user_edit.html
-#, fuzzy
 msgid "Send to eReader Subject"
-msgstr "Enviar para dispositivo de leitura"
+msgstr "Assunto do envio para o leitor de e-books"
 
 #: cps/templates/admin.html
 msgid "View Books"
@@ -15600,9 +15525,8 @@ msgid "Import LDAP Users"
 msgstr "Importar utilizadores LDAP"
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Email Server Settings&nbsp;&nbsp;📬"
-msgstr "Configurações do servidor de email"
+msgstr "Definições do servidor de e-mail&nbsp;&nbsp;📬"
 
 #: cps/templates/admin.html cps/templates/email_edit.html
 msgid "SMTP Hostname"
@@ -15618,12 +15542,11 @@ msgstr "Autenticação SMTP"
 
 #: cps/templates/admin.html cps/templates/email_edit.html
 msgid "From Email"
-msgstr "Do email"
+msgstr "Do e-mail"
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Email Service"
-msgstr "Serviço de eMail"
+msgstr "Serviço de E-mail"
 
 #: cps/templates/admin.html
 msgid "Gmail via Oauth2"
@@ -15694,9 +15617,8 @@ msgid "Manage reader fonts"
 msgstr "Gerir fontes de leitura"
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Scheduled Tasks&nbsp;&nbsp;⌛"
-msgstr "Tarefas agendadas"
+msgstr "Tarefas agendadas&nbsp;&nbsp;⌛"
 
 #: cps/templates/admin.html cps/templates/schedule_edit.html
 #: cps/templates/tasks.html
@@ -15768,7 +15690,6 @@ msgid "Run Hardcover Auto-Fetch"
 msgstr "Executar obtenção automática do Hardcover"
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Administration&nbsp;&nbsp;🚀"
 msgstr "Administração&nbsp;&nbsp;🚀"
 
@@ -15804,7 +15725,6 @@ msgid "Shutdown"
 msgstr "Desligar"
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Version Information&nbsp;&nbsp;📜"
 msgstr "Informações da versão&nbsp;&nbsp;📜"
 
@@ -15817,12 +15737,10 @@ msgid "Details"
 msgstr "Detalhes"
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Update available"
 msgstr "Atualização disponível"
 
 #: cps/templates/admin.html cps/templates/layout.html
-#, fuzzy
 msgid "Update now"
 msgstr "Atualizar agora"
 
@@ -15945,7 +15863,6 @@ msgstr ""
 "no servidor (ignoradas)"
 
 #: cps/templates/annotations_import.html
-#, fuzzy
 msgid "for books not in this library (skipped)"
 msgstr "para livros que não estão nesta biblioteca (ignoradas)"
 
@@ -15979,66 +15896,67 @@ msgid "Uploading..."
 msgstr "A carregar..."
 
 #: cps/templates/annotations_import.html
-#, fuzzy
 msgid "Import failed."
 msgstr "A importação falhou."
 
 #: cps/templates/annotations_import.html
-#, fuzzy
 msgid "Network error."
 msgstr "Erro de rede."
 
 #: cps/templates/annotations_import.html
 msgid "new highlights imported"
-msgstr ""
+msgstr "novos destaques importados"
 
 #: cps/templates/annotations_import.html
 msgid ""
 "of these not found in the book's EPUB, so listed without a place in the text"
 msgstr ""
+"destes não encontrados no EPUB do livro, por isso listados sem localização no texto"
 
 #: cps/templates/annotations_import.html
 msgid "updated from a newer Calibre copy"
-msgstr ""
+msgstr "atualizados a partir de uma cópia mais recente do Calibre"
 
 #: cps/templates/annotations_import.html
 msgid "imported earlier (skipped)"
-msgstr ""
+msgstr "importados anteriormente (ignorados)"
 
 #: cps/templates/annotations_import.html
 msgid "changed here since the import (kept as they are)"
-msgstr ""
+msgstr "alterados aqui desde a importação (mantidos como estão)"
 
 #: cps/templates/annotations_import.html
 msgid "deleted here since the import (not brought back)"
-msgstr ""
+msgstr "eliminados aqui desde a importação (não repostos)"
 
 #: cps/templates/annotations_import.html
 msgid "for books you can't open (skipped)"
-msgstr ""
+msgstr "de livros que não pode abrir (ignorados)"
 
 #: cps/templates/annotations_import.html
 msgid "without any text (skipped)"
-msgstr ""
+msgstr "sem qualquer texto (ignorados)"
 
 #: cps/templates/annotations_import.html
 msgid "could not be saved. Importing again retries them"
-msgstr ""
+msgstr "não foi possível guardar. Importar novamente tenta outra vez"
 
 #: cps/templates/annotations_import.html
 msgid "Importing..."
-msgstr ""
+msgstr "A importar..."
 
 #: cps/templates/annotations_import.html
 #, python-format
 msgid "Importing... %(count)s books left"
-msgstr ""
+msgstr "A importar... faltam %(count)s livros"
 
 #: cps/templates/annotations_import.html
 msgid ""
 "The import stopped before it was done. Start it again to continue; nothing "
 "is imported twice."
 msgstr ""
+"A importação parou antes de terminar. Inicie-a novamente para continuar; nada "
+"é importado duas vezes."
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -16126,9 +16044,8 @@ msgid "Upload Format"
 msgstr "Formato de carregamento"
 
 #: cps/templates/book_edit.html cps/templates/book_table.html
-#, fuzzy
 msgid " Exchange author & title"
-msgstr "Trocar autor por título"
+msgstr "Trocar autor e título"
 
 #: cps/templates/book_edit.html cps/templates/book_table.html
 msgid "Series ID"
@@ -16175,7 +16092,6 @@ msgid "Upload Cover from Local Disk"
 msgstr "Carregar capa a partir de disco local"
 
 #: cps/templates/book_edit.html
-#, fuzzy
 msgid "Hardcover Sync Blacklist"
 msgstr "Lista negra de sincronização do Hardcover"
 
@@ -16260,7 +16176,6 @@ msgid "This Field is Required"
 msgstr "Este campo é obrigatório"
 
 #: cps/templates/book_table.html cps/templates/cover_flag_repair.html
-#, fuzzy
 msgid "Select all"
 msgstr "Selecionar tudo"
 
@@ -16269,7 +16184,6 @@ msgid "Clear all"
 msgstr "Limpar tudo"
 
 #: cps/templates/book_table.html
-#, fuzzy
 msgid "Update Title Sort automatically  "
 msgstr "Atualizar ordenação de título automaticamente"
 
@@ -16326,19 +16240,16 @@ msgid "Enter comments"
 msgstr "Preencher comentários"
 
 #: cps/templates/book_table.html
-#, fuzzy
 msgid "Comments"
 msgstr "Comentários"
 
 #: cps/templates/book_table.html
-#, fuzzy
 msgid "Archived?"
-msgstr "Arquivado"
+msgstr "Arquivado?"
 
 #: cps/templates/book_table.html
-#, fuzzy
 msgid "Read?"
-msgstr "Lido"
+msgstr "Lido?"
 
 #: cps/templates/book_table.html
 msgid "Enter "
@@ -16395,7 +16306,6 @@ msgstr ""
 "Separa os valores por vírgulas (por exemplo, \"Nome1, Nome2\")."
 
 #: cps/templates/book_table.html
-#, fuzzy
 msgid "Select a Shelf"
 msgstr "Selecionar uma estante"
 
@@ -16408,7 +16318,6 @@ msgid "-- Select a Shelf --"
 msgstr "-- Selecionar uma estante --"
 
 #: cps/templates/broadcast_email.html
-#, fuzzy
 msgid ""
 "The email server is not configured yet, so announcements cannot be sent."
 msgstr ""
@@ -16429,7 +16338,6 @@ msgid "Subject"
 msgstr "Assunto"
 
 #: cps/templates/broadcast_email.html cps/templates/tasks.html
-#, fuzzy
 msgid "Message"
 msgstr "Mensagem"
 
@@ -16456,7 +16364,6 @@ msgid "Recipients"
 msgstr "Destinatários"
 
 #: cps/templates/broadcast_email.html
-#, fuzzy
 msgid "Select all users with an email address"
 msgstr "Selecionar todos os utilizadores com endereço de e-mail"
 
@@ -16471,7 +16378,6 @@ msgid "Send announcement"
 msgstr "Enviar anúncio"
 
 #: cps/templates/broadcast_email.html
-#, fuzzy
 msgid "Send test to me"
 msgstr "Enviar teste para mim"
 
@@ -16668,9 +16574,8 @@ msgstr ""
 "da tua biblioteca."
 
 #: cps/templates/config_db.html
-#, fuzzy
 msgid "Location of Calibre Database (metadata.db file)"
-msgstr "Localização da base de dados Calibre"
+msgstr "Localização da base de dados do Calibre (ficheiro metadata.db)"
 
 #: cps/templates/config_db.html
 msgid ""
@@ -16774,7 +16679,6 @@ msgid "Metadata Watch Channel ID"
 msgstr "ID de canal de metadados"
 
 #: cps/templates/config_db.html
-#, fuzzy
 msgid "Last Resort: Restore Calibre Database (experimental)"
 msgstr "Último recurso: Restaurar base de dados do Calibre (experimental)"
 
@@ -16806,12 +16710,10 @@ msgstr ""
 "Será guardado um registo de restauro juntamente com as cópias de segurança."
 
 #: cps/templates/config_db.html
-#, fuzzy
 msgid "Are you sure? This cannot be undone."
 msgstr "Tens a certeza? Isto não pode ser anulado."
 
 #: cps/templates/config_db.html
-#, fuzzy
 msgid "Restore Calibre Database (Last Resort)"
 msgstr "Restaurar base de dados do Calibre (Último recurso)"
 
@@ -16983,7 +16885,7 @@ msgstr "Ativar inscrição pública"
 
 #: cps/templates/config_edit.html
 msgid "Use Email as Username"
-msgstr "Usar email como nome de utilizador"
+msgstr "Usar E-mail como nome de utilizador"
 
 #: cps/templates/config_edit.html
 msgid "Enable Magic Link Remote Login"
@@ -17589,32 +17491,28 @@ msgstr ""
 "Reinicia o serviço após rodar um ficheiro de segredo montado."
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Field Mapping Configuration"
-msgstr "Configuração de mapeamento de campos"
+msgstr "Configuração de Mapeamento de Campos"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Username Field"
-msgstr "Campo de Nome de utilizador"
+msgstr "Campo de Nome de Utilizador"
 
 #: cps/templates/config_edit.html
 msgid "JWT field to extract username from"
 msgstr "Campo JWT de onde extrair o nome de utilizador"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Email Field"
-msgstr "Campo de e-mail"
+msgstr "Campo de E-mail"
 
 #: cps/templates/config_edit.html
 msgid "JWT field to extract email from"
 msgstr "Campo JWT de onde extrair o e-mail"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "OAuth Group Claim"
-msgstr "Claim de grupo OAuth"
+msgstr "Claim de Grupo OAuth"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -17997,7 +17895,7 @@ msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid "Leave empty to sort titles as written."
-msgstr ""
+msgstr "Deixe em branco para ordenar os títulos tal como estão escritos."
 
 #: cps/templates/config_view_edit.html
 #, fuzzy
@@ -18068,6 +17966,8 @@ msgid ""
 "One per line: a name, a | and the address. Everyone who is signed in sees "
 "them in the sidebar. They open in a new tab."
 msgstr ""
+"Um por linha: um nome, um | e o endereço. Todos os utilizadores com sessão "
+"iniciada vêm-nos na barra lateral. Abrem num novo separador."
 
 #: cps/templates/config_view_edit.html
 #, fuzzy
@@ -19167,7 +19067,7 @@ msgstr "Intervalo: 1-60 minutos (predefinição: 5)"
 
 #: cps/templates/cwa_settings.html
 msgid "Metadata Providers"
-msgstr ""
+msgstr "Fornecedores de Metadados"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -19175,20 +19075,25 @@ msgid ""
 "provider to move it. Untick one to stop using it, also when you fetch "
 "metadata for a book yourself. It keeps its place in the list."
 msgstr ""
+"Os novos livros são consultados nestes fornecedores de cima para baixo. "
+"Arraste um fornecedor para o mover. Desmarque um para deixar de o utilizar, "
+"inclusive ao obter metadados manualmente para um livro. Mantém a sua posição na lista."
 
 #: cps/templates/cwa_settings.html
 msgid "Most Preferred"
-msgstr ""
+msgstr "Mais preferencial"
 
 #: cps/templates/cwa_settings.html
 msgid "Least Preferred"
-msgstr ""
+msgstr "Menos preferencial"
 
 #: cps/templates/cwa_settings.html
 msgid ""
 "With a keyboard, go to a provider's handle and press the up or down arrow "
 "key."
 msgstr ""
+"Com o teclado, vá até à pega de um fornecedor e prima a tecla de seta para "
+"cima ou para baixo."
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -19950,11 +19855,13 @@ msgid ""
 "The metadata providers could not be loaded. Saving this page keeps their "
 "current settings."
 msgstr ""
+"Não foi possível carregar os fornecedores de metadados. Guardar esta página "
+"mantém as respetivas definições atuais."
 
 #: cps/templates/cwa_settings.html
 #, python-format
 msgid "Move %(name)s"
-msgstr ""
+msgstr "Mover %(name)s"
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -20055,7 +19962,7 @@ msgstr "Painel de Atividade do Servidor"
 
 #: cps/templates/cwa_stats_system.html
 msgid "Track server activity, file conversions, and automatic fixes."
-msgstr ""
+msgstr "Acompanhe a atividade do servidor, as conversões de ficheiros e as correções automáticas."
 
 #: cps/templates/cwa_stats_system.html
 msgid "Calibre-Web NextGen - Server Stats"
@@ -20551,12 +20458,10 @@ msgid "Description:"
 msgstr "Descrição:"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Select eReader Email Addresses"
-msgstr "Selecionar endereços de e-mail do eReader"
+msgstr "Selecionar Endereços de e-mail do leitor de e-books"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Choose email addresses:"
 msgstr "Escolher endereços de e-mail:"
 
@@ -20839,12 +20744,10 @@ msgid "Email Account Type"
 msgstr "Tipo de conta de e-mail"
 
 #: cps/templates/email_edit.html
-#, fuzzy
 msgid "Standard Email Account"
-msgstr "Usar conta de email padrão"
+msgstr "Usar Conta de E-mail Padrão"
 
 #: cps/templates/email_edit.html
-#, fuzzy
 msgid "Gmail Account"
 msgstr "Conta Gmail"
 
@@ -20880,9 +20783,8 @@ msgid "Attachment Size Limit"
 msgstr "Limite de tamanho do anexo"
 
 #: cps/templates/email_edit.html
-#, fuzzy
 msgid "Save and Send Test Email"
-msgstr "Guardar e enviar email de teste"
+msgstr "Guardar e Enviar E-mail de Teste"
 
 #: cps/templates/email_edit.html
 msgid "Allowed Domains (Whitelist)"
@@ -21983,7 +21885,7 @@ msgstr "Escolher um nome de utilizador"
 
 #: cps/templates/register.html
 msgid "Your Email"
-msgstr "O seu endereço de email"
+msgstr "O seu endereço de e-mail"
 
 #: cps/templates/remote_login.html
 msgid "Magic Link - Authorise New Device"
@@ -22243,11 +22145,11 @@ msgstr "Tempo de execução"
 
 #: cps/templates/tasks.html
 msgid "File"
-msgstr ""
+msgstr "Ficheiro"
 
 #: cps/templates/tasks.html
 msgid "Time"
-msgstr ""
+msgstr "Hora"
 
 #: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
@@ -22435,17 +22337,17 @@ msgstr "Informações da conta"
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr ""
-"Se precisares de alterar o teu endereço de email ou palavra-passe, podes "
+"Se precisares de alterar o teu endereço de e-mail ou palavra-passe, podes "
 "fazê-lo aqui."
 
 #: cps/templates/user_edit.html
 #, python-format
 msgid "Code sent to %(email)s"
-msgstr ""
+msgstr "Código enviado para %(email)s"
 
 #: cps/templates/user_edit.html
 msgid "Enter the code and save to change your email address."
-msgstr ""
+msgstr "Introduza o código e guarde para alterar o seu endereço de e-mail."
 
 #: cps/templates/user_edit.html
 msgid "Reset user Password"
@@ -22468,7 +22370,7 @@ msgstr "Configuração do leitor de livros eletrónicos"
 
 #: cps/templates/user_edit.html
 msgid "Send to eReader Email Address"
-msgstr "Enviar para o endereço de email do leitor de livros eletrónicos"
+msgstr "Enviar para o endereço de e-mail do leitor de livros eletrónicos"
 
 #: cps/templates/user_edit.html
 msgid "Use comma to separate multiple addresses"
@@ -22479,7 +22381,7 @@ msgid ""
 "Email address(es) for your eReader devices. Separate multiple addresses with "
 "commas."
 msgstr ""
-"Endereço(s) de email para os teus leitores de livros eletrónicos. Separa "
+"Endereço(s) de e-mail para os teus leitores de livros eletrónicos. Separa "
 "vários endereços com vírgulas."
 
 #: cps/templates/user_edit.html
@@ -22641,6 +22543,8 @@ msgid ""
 "With My Library on, each book added to the server from now on joins it too. "
 "Books removed from My Library stay removed."
 msgstr ""
+"Com A minha biblioteca ativa, cada livro adicionado ao servidor a partir de "
+"agora também entra nela. Os livros removidos d'A minha biblioteca mantêm-se removidos."
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
@@ -22870,16 +22774,15 @@ msgstr "Introduz um nome de utilizador"
 
 #: cps/templates/user_table.html
 msgid "Enter Email"
-msgstr "Introduz o email"
+msgstr "Introduz o e-mail"
 
 #: cps/templates/user_table.html
 msgid "Enter eReader Email"
-msgstr "Introduz o email do leitor de livros eletrónicos"
+msgstr "Introduz o e-mail do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
-#, fuzzy
 msgid "eReader Email"
-msgstr "Email do dispositivo de leitura"
+msgstr "E-mail do leitor de e-booksa"
 
 #: cps/templates/user_table.html
 msgid "Enter eReader Email Subject"
@@ -22887,7 +22790,7 @@ msgstr "Introduz o assunto do email do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
 msgid "eReader Email Subject"
-msgstr "Assunto do email do leitor de livros eletrónicos"
+msgstr "Assunto do e-mail do leitor de livros eletrónicos"
 
 #: cps/templates/user_table.html
 msgid "Locale"
@@ -22942,14 +22845,12 @@ msgid "Sync selected Shelves with Kobo"
 msgstr "Sincronizar com Kobo as estantes selecionadas"
 
 #: cps/templates/user_table.html
-#, fuzzy
 msgid "Expose selected Shelves to OPDS"
-msgstr "Sincronizar com Kobo as estantes selecionadas"
+msgstr "Expor estantes selecionadas no OPDS"
 
 #: cps/templates/user_table.html
-#, fuzzy
 msgid "Show Read/Unread Section"
-msgstr "Mostrar secção de lidos/não lidos"
+msgstr "Mostrar secção Lidos/Por ler"
 
 #~ msgid "Series view"
 #~ msgstr "Vista da série"
@@ -23188,11 +23089,11 @@ msgstr "Mostrar secção de lidos/não lidos"
 
 #, fuzzy
 #~ msgid "This Email has been sent via Calibre-Web Automated."
-#~ msgstr "Este email foi enviado via Calibre-Web."
+#~ msgstr "Este e-mail foi enviado via Calibre-Web."
 
 #, fuzzy
 #~ msgid "Calibre-Web Automated Test Email"
-#~ msgstr "Email de teste do Calibre-Web"
+#~ msgstr "E-mail de teste do Calibre-Web"
 
 #, fuzzy
 #~ msgid "Get Started with Calibre-Web Automated"
@@ -23272,7 +23173,7 @@ msgstr "Mostrar secção de lidos/não lidos"
 
 #, fuzzy
 #~ msgid "This Email has been sent via Automated."
-#~ msgstr "Este email foi enviado via Calibre-Web."
+#~ msgstr "Este e-mail foi enviado via Calibre-Web."
 
 #~ msgid "Login failed, No User Linked With OAuth Account"
 #~ msgstr "Falha na autenticação, nenhum utilizador ligado a uma conta OAuth"

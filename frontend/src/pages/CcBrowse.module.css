@@ -255,6 +255,12 @@ div.treeSummary:hover { background: transparent; }
   margin-bottom: var(--sp-4);
 }
 
+/* Beside a long path the count stays on one line. */
+.sectionHeader .count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sectionTitle {
   font-family: var(--font-display);
   font-size: var(--fs-lg);

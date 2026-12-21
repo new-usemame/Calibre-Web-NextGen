@@ -20,3 +20,22 @@ export function ccNodeHrefIfBrowsable(
 ): string | null {
   return browsable === true ? ccNodeHref(columnId, path) : null;
 }
+
+interface NamedNode { name: string; path: string; children: NamedNode[] }
+
+/** A node's place in the tree as a reader would write it: `Fiction › Horror`,
+ *  where the stored value is `Fiction.Horror`. The names come from the tree
+ *  the server sent, so nothing here splits on dots: a flat value such as
+ *  `778.9` has no parent and stays as it is, and so does a path the tree
+ *  doesn't have. */
+export function ccPathLabel(nodes: NamedNode[], path: string): string {
+  const trail = (level: NamedNode[]): string[] | null => {
+    for (const node of level) {
+      if (node.path === path) return [node.name];
+      const below = trail(node.children);
+      if (below) return [node.name, ...below];
+    }
+    return null;
+  };
+  return trail(nodes)?.join(' › ') ?? path;
+}

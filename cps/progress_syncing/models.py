@@ -216,9 +216,9 @@ def ensure_checksum_table(conn):
             actual_columns = set(columns)
 
             # If schema doesn't match, log warning and skip (requires migration)
-            if actual_columns != expected_columns:
+            if actual_columns - {'text_fingerprint'} != expected_columns:
                 missing = expected_columns - actual_columns
-                extra = actual_columns - expected_columns
+                extra = actual_columns - expected_columns - {'text_fingerprint'}
                 log.warning(
                     f"book_format_checksums table schema mismatch. "
                     f"Expected columns: {expected_columns}. "
@@ -226,6 +226,10 @@ def ensure_checksum_table(conn):
                     f"Migration required."
                 )
                 return  # Skip creation, table exists but needs migration
+
+            if "text_fingerprint" not in actual_columns:
+                execute_sql(f"ALTER TABLE {table_name} ADD COLUMN text_fingerprint TEXT")
+                conn.commit()
 
             # Check if foreign keys have CASCADE DELETE
             cascade_db_name = "calibre" if is_calibre_attached else None
@@ -254,14 +258,15 @@ def ensure_checksum_table(conn):
                             book INTEGER NOT NULL,
                             format TEXT NOT NULL COLLATE NOCASE,
                             checksum TEXT NOT NULL,
+                            text_fingerprint TEXT,
                             version TEXT NOT NULL DEFAULT 'koreader',
                             created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                             FOREIGN KEY (book) REFERENCES books(id) ON DELETE CASCADE
                         )
                     """)
                     execute_sql(f"""
-                        INSERT INTO {temp_table} (id, book, format, checksum, version, created)
-                        SELECT bfc.id, bfc.book, bfc.format, bfc.checksum, bfc.version, bfc.created
+                        INSERT INTO {temp_table} (id, book, format, checksum, version, created, text_fingerprint)
+                        SELECT bfc.id, bfc.book, bfc.format, bfc.checksum, bfc.version, bfc.created, bfc.text_fingerprint
                         FROM {table_name} AS bfc
                         WHERE EXISTS (
                             SELECT 1 FROM {books_table} AS b WHERE b.id = bfc.book
@@ -293,6 +298,7 @@ def ensure_checksum_table(conn):
                     book INTEGER NOT NULL,
                     format TEXT NOT NULL COLLATE NOCASE,
                     checksum TEXT NOT NULL,
+                    text_fingerprint TEXT,
                     version TEXT NOT NULL DEFAULT 'koreader',
                     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (book) REFERENCES books(id) ON DELETE CASCADE
@@ -576,6 +582,7 @@ class BookFormatChecksum(CalibreBase):
     id = Column(Integer, primary_key=True, autoincrement=True)
     book = Column(Integer, ForeignKey('books.id', ondelete='CASCADE'), nullable=False)
     format = Column(String(collation='NOCASE'), nullable=False)
+    text_fingerprint = Column(String(64), nullable=True)
     checksum = Column(String(32), nullable=False)  # MD5 hex digest is always 32 chars
     version = Column(String, nullable=False, default='koreader')  # Algorithm version identifier
     created = Column(TIMESTAMP, default=lambda: datetime.now(timezone.utc))

@@ -1014,7 +1014,7 @@ def rules_reference_read_status(rules_json):
 
 
 def get_book_ids_for_magic_shelf(shelf_id, sort_order=None, sort_param='stored', bypass_cache=False,
-                                 raise_on_error=False, sort_join=()):
+                                 raise_on_error=False, sort_join=(), browsing=False):
     """Return ordered book IDs for a magic shelf without loading book objects.
 
     raise_on_error=True re-raises a DB error instead of masking it as an empty
@@ -1031,8 +1031,12 @@ def get_book_ids_for_magic_shelf(shelf_id, sort_order=None, sort_param='stored',
         # membership, mode, content policy and rule data can change through
         # multiple writers, including external Calibre edits.
         query, magic_shelf = build_book_query_for_magic_shelf(
-            shelf_id, sort_order=sort_order, sort_join=sort_join
+            shelf_id, sort_order=sort_order, sort_join=sort_join, browsing=browsing
         )
+        if browsing and magic_shelf is not None and shows_whole_library(magic_shelf, current_user):
+            # The cache is what the Kobo sync compares against. Books outside
+            # the reader's library must not get into it.
+            bypass_cache = True
         if query is None:
             return [], 0
 
@@ -1106,7 +1110,8 @@ def get_book_ids_for_magic_shelf(shelf_id, sort_order=None, sort_param='stored',
         return [], 0
 
 
-def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=None, sort_join=()):
+def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=None, sort_join=(),
+                                     browsing=False):
     """Build a Books query for a magic shelf.
 
     Returns:
@@ -1138,7 +1143,9 @@ def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=Non
     # (return_all_languages=True); archived / hidden / tags / restricted stay.
     bypass_language = rules_reference_read_status(rules)
     query = cdb.session.query(db.Books).filter(query_filter).filter(
-        cdb.common_filters(return_all_languages=bypass_language, extra_filter=extra_filter)
+        cdb.common_filters(
+            return_all_languages=bypass_language, extra_filter=extra_filter,
+            allow_show_global=browsing and shows_whole_library(magic_shelf, current_user))
     )
     if sort_join:
         query = query.outerjoin(*sort_join)
@@ -1161,7 +1168,7 @@ def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=Non
     return query, magic_shelf
 
 def get_books_for_magic_shelf(shelf_id, page=1, page_size=None, sort_order=None, sort_param='stored', bypass_cache=False,
-                              raise_on_error=False, sort_join=()):
+                              raise_on_error=False, sort_join=(), browsing=False):
     """
     Takes a MagicShelf ID and returns a paginated list of book objects that match its rules.
 
@@ -1188,6 +1195,7 @@ def get_books_for_magic_shelf(shelf_id, page=1, page_size=None, sort_order=None,
             bypass_cache=bypass_cache,
             raise_on_error=raise_on_error,
             sort_join=sort_join,
+            browsing=browsing,
         )
         
         # Apply pagination to the list of IDs we just fetched
@@ -1231,6 +1239,19 @@ _book_count_cache_lock = threading.Lock()
 # library changed is not stored over the forget.
 _book_count_generation = 0
 _library_signature = None
+
+
+def shows_whole_library(shelf, viewer):
+    """Whether ``viewer`` browses ``shelf`` past the edge of their own library.
+
+    Someone shares a shelf to show what is on it, not the part the other reader
+    already has (#2719). It grants nothing new: only readers who may browse the
+    global library get it, and their content rules still apply.
+
+    For browsing only. What a shelf sends to an e-reader stays within the
+    reader's own library.
+    """
+    return bool(shelf.is_public and viewer.role_browse_global())
 
 
 def cached_book_count_for_magic_shelf(user_id, shelf_id, now=None):
@@ -1311,7 +1332,7 @@ def get_book_count_for_magic_shelf(shelf_id):
         int: Total count of matching books
     """
     try:
-        query, __ = build_book_query_for_magic_shelf(shelf_id)
+        query, __ = build_book_query_for_magic_shelf(shelf_id, browsing=True)
         if query is None:
             return 0
         return query.order_by(None).count()

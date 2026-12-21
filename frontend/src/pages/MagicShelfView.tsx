@@ -10,6 +10,7 @@ import {
 } from '../lib/queries';
 import { BulkBar } from '../components/BulkBar';
 import { BookCard } from '../components/BookCard';
+import { useAddBookToLibrary } from '../lib/useAddBookToLibrary';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { useT } from '../lib/i18n';
@@ -96,6 +97,7 @@ export function MagicShelfView({ id }: { id: string }) {
   // against the new shelf's own saved value, never the prior shelf's value.
   const sort = sortState.shelfId === id ? sortState.value : savedMagicShelfSort(id);
   const [books, setBooks] = useState<Book[]>([]);
+  const addProps = useAddBookToLibrary(setBooks);
   const toggleSelect = useRangeSelection(setSelected, books.map((book) => book.id), selecting);
   const accKey = useRef('');
   const [rowsChoice] = useCatalogRowsPerLoad();
@@ -403,6 +405,7 @@ export function MagicShelfView({ id }: { id: string }) {
                 hideActions={cardActionsHidden} hideReadingTags={readingTagsHidden}
                 hideShelfTags={shelfBadgesHidden}
                 canRead={!!me?.role?.viewer} customColumnDefinitions={customColumns}
+                membership={b.in_my_library === false ? 'unowned' : undefined} {...addProps(b)}
                 style={{ animationDelay: i < 24 ? `${i * 35}ms` : '0ms' }} />
             ))}
           </div>

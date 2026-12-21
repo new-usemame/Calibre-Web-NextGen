@@ -7,8 +7,8 @@ import { SelectControls, SelectionBar, useBookSelection } from '../components/Bo
 import { EmptyState } from '../components/EmptyState';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { apiGet, ApiError, type Book } from '../lib/api';
-import { useAnnouncer } from '../lib/a11y/announcer';
-import { useAddToMyLibrary, useGlobalLibrary, useMe } from '../lib/queries';
+import { useGlobalLibrary, useMe } from '../lib/queries';
+import { useAddBookToLibrary } from '../lib/useAddBookToLibrary';
 import { usePersistentBool } from '../lib/usePersistentBool';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
@@ -27,7 +27,6 @@ function appendUnique(previous: Book[], incoming: Book[]) {
 
 export function GlobalLibrary() {
   const t = useT();
-  const announce = useAnnouncer();
   const me = useMe().data;
   const [, navigate] = useLocation();
   const rawSearch = useSearch();
@@ -45,7 +44,7 @@ export function GlobalLibrary() {
   const [books, setBooks] = useState<Book[]>([]);
   const filter = onlyMissing ? 'not_in_my_library' : 'all';
   const listing = useGlobalLibrary({ page, search, sort, filter });
-  const add = useAddToMyLibrary();
+  const addProps = useAddBookToLibrary(setBooks);
   // Bumped after a bulk action: start again from the first page, even when that
   // page comes back unchanged.
   const [revision, setRevision] = useState(0);
@@ -101,15 +100,6 @@ export function GlobalLibrary() {
     { value: 'seriesaz', label: t('Series A–Z') },
     ...(listing.data?.custom_sort_options ?? []),
   ];
-
-  const addBook = (book: Book) => add.mutate(book.id, {
-    onSuccess: () => {
-      // The refetch that follows covers only the last page loaded.
-      setBooks((current) => current.map((item) => item.id === book.id ? { ...item, in_my_library: true } : item));
-      announce(t('Added to your library'));
-    },
-    onError: () => announce(t('Could not add the book. Please try again.'), { assertive: true }),
-  });
 
   return (
     <main className={`${catalogStyles.container} ${selection.active ? catalogStyles.containerBulkActive : ''}`}
@@ -173,8 +163,7 @@ export function GlobalLibrary() {
                 hideReadingTags={readingTagsHidden}
                 hideShelfTags={shelfBadgesHidden}
                 customColumnDefinitions={customColumns}
-                onAddToLibrary={owned ? undefined : addBook}
-                addPending={add.isPending && add.variables === book.id} />;
+                {...addProps(book)} />;
             })}
           </div>
           {hasMore && <div className={catalogStyles.loadMore}>

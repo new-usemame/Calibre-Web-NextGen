@@ -14,6 +14,7 @@ import {
 import { BulkBar } from '../components/BulkBar';
 import { ShelfAddBooks } from '../components/ShelfAddBooks';
 import { BookCard } from '../components/BookCard';
+import { useAddBookToLibrary } from '../lib/useAddBookToLibrary';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import type { Book } from '../lib/api';
@@ -92,6 +93,7 @@ export function Shelf({ id }: { id: string }) {
     setRevision((value) => value + 1);
   };
   const [books, setBooks] = useState<Book[]>([]);
+  const addProps = useAddBookToLibrary(setBooks);
   const toggleSelect = useRangeSelection(setSelected, books.map((book) => book.id), selecting);
   const [sort, setSort] = useState(() => readShelfSort(id));
   const accKeyRef = useRef<string>('');
@@ -531,6 +533,7 @@ export function Shelf({ id }: { id: string }) {
                 hideShelfTags={shelfBadgesHidden}
                 excludeShelfId={Number(id)}
                 customColumnDefinitions={customColumns}
+                {...addProps(book)}
               />
             ))}
           </div>

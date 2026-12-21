@@ -1556,7 +1556,8 @@ def render_magic_shelf(shelf_id, sort_param, page):
             sort_order=sort_order,
             sort_param=resolved_sort.key,
             sort_join=resolved_sort.join,
-            bypass_cache=bypass_cache
+            bypass_cache=bypass_cache,
+            browsing=True,
         )
         log.debug(f"Magic shelf {shelf_id} returned {len(books)} books out of {total_count} total")
 
@@ -1591,6 +1592,15 @@ def render_magic_shelf(shelf_id, sort_param, page):
             self.Books = book
     
     entries = [Entry(book) for book in books]
+    # On a shared shelf, the books this reader doesn't have yet (#2719).
+    books_to_add = set()
+    if (magic_shelf.shows_whole_library(shelf, current_user)
+            and user_library.mode_for_user(current_user) == constants.LIBRARY_MODE_PERSONAL):
+        page_ids = {int(book.id) for book in books}
+        books_to_add = page_ids - {int(book_id) for (book_id,) in (
+            ub.session.query(ub.UserLibraryBook.book_id)
+            .filter(ub.UserLibraryBook.user_id == int(current_user.id),
+                    ub.UserLibraryBook.book_id.in_(page_ids)))}
     
     # Check if this shelf is hidden by current user (for public shelves)
     is_hidden = False
@@ -1607,6 +1617,7 @@ def render_magic_shelf(shelf_id, sort_param, page):
                                  page="magicshelf",
                                  shelf=shelf,
                                  is_hidden_shelf=is_hidden,
+                                 books_to_add=books_to_add,
                                  id=shelf_id, 
                                  order=order[1],
                                  custom_sort_columns=custom_sort_columns)

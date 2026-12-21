@@ -279,7 +279,7 @@
     {% for entry in entries %}
     <div class="col-sm-3 col-lg-2 col-xs-6 book session" id="books">
       <div class="cover">
-          {% set in_my_library = not global_library or entry.Books.id in global_member_ids %}
+          {% set in_my_library = (not global_library or entry.Books.id in global_member_ids) and entry.Books.id not in books_to_add|default(()) %}
           {% if in_my_library %}<a href="{{ url_for('web.show_book', book_id=entry.Books.id) }}"
              {% if simple==false %}data-toggle="modal" data-target="#bookDetailsModal" data-remote="false"{% endif %}
              data-book-id="{{ entry.Books.id }}"
@@ -318,7 +318,7 @@
             <span class="glyphicon glyphicon-music"></span>
           {% endif %}
         </p>
-        {% if global_library and not in_my_library %}
+        {% if not in_my_library %}
           <button type="button" class="btn btn-link add-to-my-library" data-book-id="{{ entry.Books.id }}" aria-label="{{ _('Add %(title)s to my library', title=entry.Books.title) }}">{{ _('Add to my library') }}</button>
         {% endif %}
         {% if entry.Books.series.__len__() > 0 %}

@@ -56,6 +56,17 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.91',
+    date: '2026-12-21',
+    items: [
+      {
+        title: 'Highlights stay on your Kobo',
+        body: 'With requests to the Kobo Store turned off, some books lost their highlights on the Kobo when you closed or reopened them, though they were still saved here. They now stay, and saved ones that disappeared come back when you sync.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.90',
     date: '2026-12-21',
     items: [

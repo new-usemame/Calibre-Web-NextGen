@@ -192,6 +192,29 @@ STABLE_INTERVAL=${CWA_INGEST_STABLE_INTERVAL:-0.5}
 MAX_QUEUE_SIZE=${CWA_INGEST_MAX_QUEUE_SIZE:-50}
 SUPPORTED_EXT_REGEX='(epub|mobi|azw3|azw|azw4|pdf|txt|rtf|cbz|cbr|cb7|cbc|fb2|fbz|docx|html|htmlz|lit|lrf|odt|prc|pdb|pml|rb|snb|tcr|txtz|kepub|m4b|m4a|mp4|acsm|lcpl|chm|djvu|kfx|kfx-zip)$'
 TEMP_SUFFIXES='crdownload download part uploading'
+# Extensions the admin added in the settings (#3246), as ",physical,print,".
+EXTRA_INGEST_FORMATS=","
+load_extra_ingest_formats() {
+        local formats
+        # A cwa.db that is busy or from an older version keeps the last known list.
+        if command -v sqlite3 >/dev/null 2>&1; then
+                formats=$(sqlite3 -cmd ".timeout 2000" "$CWA_CONFIG_DIR/cwa.db" "SELECT auto_ingest_extra_formats FROM cwa_settings LIMIT 1;" 2>/dev/null) || return 0
+        else
+                formats=$("$CWA_PYTHON" -c "
+import sqlite3, sys
+conn = sqlite3.connect(sys.argv[1])
+print(conn.execute('SELECT auto_ingest_extra_formats FROM cwa_settings LIMIT 1').fetchone()[0])
+" "$CWA_CONFIG_DIR/cwa.db" 2>/dev/null) || return 0
+        fi
+        EXTRA_INGEST_FORMATS=",$formats,"
+}
+
+has_ingest_extension() {
+        local name="${1##*/}"
+        name="${name,,}"
+        [[ "$name" =~ $SUPPORTED_EXT_REGEX ]] && return 0
+        [[ "$name" == *.* ]] && [[ "$EXTRA_INGEST_FORMATS" == *",${name##*.},"* ]]
+}
 PROCESSING_DIR="${CWA_INGEST_PROCESSING_DIR:-/tmp/cwa_ingest_processing}"
 RECENT_DIR="${CWA_INGEST_RECENT_DIR:-/tmp/cwa_ingest_recent}"
 RECENT_EVENT_TTL="${CWA_INGEST_RECENT_EVENT_TTL:-120}"
@@ -585,18 +608,18 @@ is_library_owned_file() {
 is_supported_ingest_file() {
         local filepath="$1"
         local suf
-        local extension_path="${filepath,,}"
         for suf in $TEMP_SUFFIXES; do
                 [[ "$filepath" == *.$suf ]] && return 1
         done
         [[ "$filepath" == *.cwa.json ]] || [[ "$filepath" == *.cwa.failed.json ]] && return 1
-        [[ "$extension_path" =~ $SUPPORTED_EXT_REGEX ]] || return 1
+        has_ingest_extension "$filepath" || return 1
         ! is_library_owned_file "$filepath"
 }
 
 has_pending_ingest_files() {
         local candidate
         [ -d "$WATCH_FOLDER" ] || return 1
+        load_extra_ingest_formats
         while IFS= read -r candidate; do
                 if is_supported_ingest_file "$candidate"; then
                         return 0
@@ -916,6 +939,7 @@ startup_ingest_sweep() {
         # large backlog, is minutes or hours rather than milliseconds.
         [ -d "$WATCH_FOLDER" ] || return 0
         local candidate found=0
+        load_extra_ingest_formats
         # -H dereferences a symlinked WATCH_FOLDER (the default -P would walk
         # the link itself and find nothing, while inotifywait does follow it),
         # without following links inside the tree. -print0 because a newline is
@@ -969,9 +993,10 @@ handle_event() {
                 return 0
         fi
         # extension filter
-        local extension_path="${filepath,,}"
-        if ! [[ "$extension_path" =~ $SUPPORTED_EXT_REGEX ]]; then
-                return 0
+        if ! has_ingest_extension "$filepath"; then
+                # Perhaps the admin added it since the list was last read.
+                load_extra_ingest_formats
+                has_ingest_extension "$filepath" || return 0
         fi
 
         is_library_owned_file "$filepath" && return 0

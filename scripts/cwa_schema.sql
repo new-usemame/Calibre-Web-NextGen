@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS cwa_settings(
     auto_convert_target_format TEXT DEFAULT "epub" NOT NULL,
     auto_convert_ignored_formats TEXT DEFAULT "" NOT NULL,
     auto_ingest_ignored_formats TEXT DEFAULT "" NOT NULL,
+    auto_ingest_extra_formats TEXT DEFAULT "" NOT NULL,
     auto_convert_retained_formats TEXT DEFAULT "" NOT NULL,
     auto_ingest_automerge TEXT DEFAULT "new_record" NOT NULL,
     auto_ingest_folder_label_target TEXT DEFAULT "disabled" NOT NULL,

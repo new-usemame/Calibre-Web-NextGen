@@ -994,12 +994,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
   const fixedOrder = view === 'discover' || view === 'hot';
   const showExport = !fixedOrder;
-  const uploadLink = (
-    <Link href="/upload" className={styles.uploadLink} aria-label={t('Upload books')}>
-      <UploadCloud size={16} aria-hidden="true" focusable={false} />
-      <span>{isPhone ? t('Upload') : t('Upload books')}</span>
-    </Link>
-  );
   const showDiscover = !hideLibraryControls && !search && !discoverHidden;
   // Random picks, library landing only (not while searching).
   const discoverSection = (
@@ -1124,20 +1118,18 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           )}
           {!search && countLabel && <span className={styles.count} role="status" data-testid="catalog-count">{countLabel}</span>}
         </div>
-        {canUpload && isPhone && uploadLink}
+        {/* Upload is also available on entity and discovery pages (#1288). */}
+        {canUpload && (
+          <Link href="/upload" className={styles.uploadLink} aria-label={t('Upload books')}>
+            <UploadCloud size={16} aria-hidden="true" focusable={false} />
+            <span>{isPhone ? t('Upload') : t('Upload books')}</span>
+          </Link>
+        )}
       </div>
 
       {/* Toolbar: stays in reach while the list scrolls (#1486). */}
       <div ref={toolbarMarkerRef} aria-hidden="true" />
       <div ref={toolbarRef} className={styles.toolbar} data-testid="catalog-toolbar">
-        {/* #1288: Upload is a library-wide ACTION, not one of the view-scoped
-            controls hideLibraryControls exists to hide. Gating it there made
-            it vanish on every entity and discovery view, leaving no upload
-            affordance outside the plain
-            Library route — classic keeps its navbar button on every page.
-            On a phone it sits beside the title instead. */}
-        {canUpload && !isPhone && uploadLink}
-
         {/* Read status composes with text search and entity filters. Fixed
             discovery views own their server-side filter. */}
         {!isView && (

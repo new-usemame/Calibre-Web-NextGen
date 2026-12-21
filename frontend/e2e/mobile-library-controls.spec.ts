@@ -22,12 +22,23 @@ test('Select all and Done fit together and advanced search has a way back', asyn
       const gear = (await toolbar.getByTestId('catalog-view-settings').boundingBox())!;
       expect(Math.abs(gear.y + gear.height / 2 - toggle.y - toggle.height / 2)).toBeLessThan(1);
     }
-    if (width <= 402) {
-      const header = (await page.getByTestId('catalog-heading').boundingBox())!;
-      const button = (await upload.boundingBox())!;
-      expect(button.y).toBeLessThan(header.y + header.height);
-      expect(width - button.x - button.width).toBeLessThanOrEqual(20);
+    if (width === 1200) {
+      await expect.poll(async () => {
+        const controls = [
+          toolbar.getByRole('group', { name: 'Read status filter' }),
+          toolbar.getByRole('combobox', { name: 'Sort order' }),
+          views, toolbar.getByTitle('Select multiple'),
+          toolbar.getByTitle('Refresh library'), toolbar.getByTestId('catalog-view-settings'),
+        ];
+        const boxes = await Promise.all(controls.map(control => control.boundingBox()));
+        return boxes.every(box => box && box.height === 44 && box.y === boxes[0]?.y);
+      }).toBe(true);
     }
+    const header = (await page.getByTestId('catalog-heading').boundingBox())!;
+    const button = (await upload.boundingBox())!;
+    expect(button.y).toBeLessThan(header.y + header.height);
+    const bar = (await toolbar.boundingBox())!;
+    expect(Math.abs(button.x + button.width - bar.x - bar.width)).toBeLessThan(1);
   }
   await views.getByRole('button', { name: 'List view' }).click();
   await expect(views.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');

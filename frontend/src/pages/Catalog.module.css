@@ -88,6 +88,13 @@
   align-items: center;
   gap: var(--sp-2);
 }
+.header .uploadLink {
+  margin-inline-start: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+  max-width: 45%;
+}
 .headingDetails {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -239,6 +246,15 @@
   margin-bottom: var(--sp-5);
 }
 .toolbar:has(.viewControls) { gap: var(--sp-2); }
+@media (min-width: 601px) {
+  /* Match the 44px grid/list switch, including the filter's border and padding. */
+  .toolbar:has(.viewControls) :is(.seg, .segActive) { min-height: 38px; }
+  .viewControls .sortSelect, .selection .selectBtn { min-height: 44px; }
+  .toolbar:has(.viewControls) :is(.refreshBtn, .gearBtn, .gearBtnActive) {
+    width: 44px;
+    height: 44px;
+  }
+}
 /* Its own controls only have to clear the top bar. With the list's margin above,
    using a stuck control would scroll the page. */
 .toolbar :is(a, button, input, select) { scroll-margin-top: var(--topbar-h); }
@@ -262,14 +278,7 @@
 @media (max-width: 600px) {
   /* Two rows: reading status, then the sort box with the icon buttons. */
   .header { align-items: center; column-gap: var(--sp-2); margin-bottom: var(--sp-3); }
-  .header .uploadLink {
-    margin-inline-start: auto;
-    padding-inline: 10px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    flex-shrink: 0;
-    max-width: 45%;
-  }
+  .header .uploadLink { padding-inline: 10px; }
   .toolbar { gap: var(--sp-2); margin-bottom: var(--sp-4); }
   .toolbar .segmented { flex: 1 1 100%; }
   .toolbar .viewControls:has(.sortSelect) { flex: 1 1 190px; }

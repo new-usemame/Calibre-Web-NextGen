@@ -1689,7 +1689,7 @@ def _mark_missing_from_library(items, shelf, *, readable=False):
     ``readable`` is for ordinary shelves: a book on a
     public one can be opened and downloaded without adding it (#1939).
     """
-    if (not shelf.is_public or current_user.is_anonymous or not _can_browse_global()
+    if (not shelf.is_public or not _can_browse_global() or current_user.is_anonymous
             or user_library.mode_for_user(current_user) != constants.LIBRARY_MODE_PERSONAL):
         return items
     _mark_library_membership(items)

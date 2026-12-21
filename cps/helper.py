@@ -1597,8 +1597,26 @@ def _same_filesystem_entry(first, second):
     """True when two path spellings name one file or folder, e.g. a case-only
     rename on a case-insensitive filesystem (APFS, NTFS, exFAT, SMB)."""
     try:
-        return os.path.samefile(first, second)
+        if os.path.samefile(first, second):
+            return True
     except OSError:
+        return False
+    # Some mounts give each spelling of a name its own inode number (a CIFS
+    # share mounted with noserverino, some FUSE filesystems), so samefile
+    # calls two spellings of one file different (#3249). When the paths differ
+    # only in case, they are two entries only if the folder lists both names.
+    if os.path.normpath(first).casefold() != os.path.normpath(second).casefold():
+        return False
+    return not (_listed_as_spelled(first) and _listed_as_spelled(second))
+
+
+def _listed_as_spelled(path):
+    """Whether the folder holding path lists its name with exactly this spelling."""
+    parent, name = os.path.split(os.path.normpath(path))
+    try:
+        return name in os.listdir(parent or os.curdir)
+    except OSError:
+        # Unknown counts as one entry, so nothing is removed as a duplicate.
         return False
 
 
@@ -1656,7 +1674,12 @@ def rename_all_files_on_change(one_book, new_path, old_path, all_new_name, gdriv
                     if _is_another_file(new_file, old_file):
                         _keep_file_in_the_way(new_file)
                     else:
-                        os.remove(new_file)
+                        # An identical copy is replaced by the move itself, never
+                        # removed first: if it is the source under another
+                        # spelling, removing it would delete the book (#3249).
+                        os.replace(old_file, new_file)
+                        file_format.name = all_new_name
+                        continue
                 except OSError as ex:
                     # Keep both files and the name the catalog has.
                     log.error("Could not clear the way for %s: %s", new_file, ex)

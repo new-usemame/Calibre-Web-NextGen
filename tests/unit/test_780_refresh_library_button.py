@@ -110,9 +110,8 @@ def test_refresh_status_is_aria_live():
     """The scan's 'please wait' -> 'complete' transition must be announced
     (SC 4.1.3 Status Changes) — an aria-live polite region for the refresh line."""
     src = _catalog()
-    assert 'aria-live="polite"' in src, (
-        "the refresh status line must be an aria-live=\"polite\" region so the "
-        "scan result is announced to assistive tech"
+    assert re.search(r'className=\{styles\.refreshToast\} role="status"', src), (
+        "the refresh result must sit in a role=status region, which is announced politely"
     )
 
 

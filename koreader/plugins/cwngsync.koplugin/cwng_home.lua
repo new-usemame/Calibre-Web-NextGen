@@ -628,32 +628,53 @@ function Home:browseFiles()
     UIManager:close(self)
 end
 
+-- The books in the list on screen (a tab, shelf, author, series or search,
+-- every page of it) that are not on this device yet (#2530).
+function Home:cloudBooksShown()
+    local paths = {}
+    for _, item in ipairs(self.item_table or {}) do
+        if item.book and item.path then paths[#paths + 1] = item.path end
+    end
+    return self.plugin:libraryPlaceholdersIn(paths)
+end
+
 function Home:showHomeMenu()
     local plugin = self.plugin
     local dialog
     local function close() UIManager:close(dialog) end
+    local buttons = {
+        { { text = _("Sync now"), callback = function()
+            close()
+            plugin:syncEverythingNow()
+        end } },
+        { { text = self.downloaded_only and _("Show all books") or _("Show only downloaded books"),
+            callback = function()
+                close()
+                self:setDownloadedOnly(not self.downloaded_only)
+            end } },
+        { { text = _("Browse files"), callback = function()
+            close()
+            self:browseFiles()
+        end } },
+        { { text = _("KOReader menu"), callback = function()
+            close()
+            self:showKOReaderMenu()
+        end } },
+    }
+    local cloud = self:cloudBooksShown()
+    if #cloud > 0 then
+        table.insert(buttons, 2, { {
+            text = T(N_("Download 1 book from this list", "Download %1 books from this list", #cloud), #cloud),
+            callback = function()
+                close()
+                plugin:downloadLibraryBooks(cloud)
+            end,
+        } })
+    end
     dialog = ButtonDialog:new{
         title = T(_("CWNG library of %1"), plugin.settings.username or ""),
         title_align = "center",
-        buttons = {
-            { { text = _("Sync now"), callback = function()
-                close()
-                plugin:syncEverythingNow()
-            end } },
-            { { text = self.downloaded_only and _("Show all books") or _("Show only downloaded books"),
-                callback = function()
-                    close()
-                    self:setDownloadedOnly(not self.downloaded_only)
-                end } },
-            { { text = _("Browse files"), callback = function()
-                close()
-                self:browseFiles()
-            end } },
-            { { text = _("KOReader menu"), callback = function()
-                close()
-                self:showKOReaderMenu()
-            end } },
-        },
+        buttons = buttons,
     }
     UIManager:show(dialog)
 end

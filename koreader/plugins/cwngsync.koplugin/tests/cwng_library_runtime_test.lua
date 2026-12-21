@@ -144,8 +144,11 @@ end, template = function(text, ...)
     local args = { ... }
     return (text:gsub("%%(%d)", function(n) return tostring(args[tonumber(n)]) end))
 end })
-stub("gettext", function(text) return text end)
+stub("gettext", setmetatable({
+    ngettext = function(one, many, n) return n == 1 and one or many end,
+}, { __call = function(_, text) return text end }))
 
+stub("CWNGSyncClient", { plainReason = function(reason) return tostring(reason) end })
 local Runtime = require("cwng_library_runtime")
 
 local function assertEqual(actual, expected, message)
@@ -1307,6 +1310,134 @@ local function testAnotherAccountsBooksLeaveBothFolders()
     d.close()
 end
 
+-- #2530: the reader selects covers in KOReader's file browser and downloads
+-- them in one go from the select-mode menu.
+local function selectionOf(paths)
+    local closed = {}
+    local fm = { selected_files = {}, plus_dialog = closed }
+    for path, selected in pairs(paths) do fm.selected_files[path] = selected end
+    function fm:onToggleSelectMode() self.selected_files = nil end
+    return fm
+end
+
+local function testSelectedCoversDownloadInOneGo()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    package.loaded["ui/network/manager"].runWhenConnected = function(_, f) f() end
+    function d.runtime:reportInventory() d.reported = true end
+    d.sync({ 1, 2, 3, 4 })
+    local function cover(id) return d.library .. "/" .. d.name(id) end
+    d.write(d.books .. "/My own.epub", "mine")
+
+    local fm = selectionOf({ [cover(1)] = true, [cover(3)] = true, [cover(2)] = false,
+        [d.books .. "/My own.epub"] = true })
+    local row = d.runtime:selectionDownloadRow(fm)
+    assertEqual(row and row[1].text, "Download 2 books", "the menu offers the selected cloud books, and only those")
+    local before, redraws = #shown, {}
+    function d.runtime:refreshLibraryViews(paths) redraws[#redraws + 1] = #paths end
+    row[1].callback()
+    d.run()
+    assertEqual(table.concat(redraws, ","), "2", "the library is redrawn once, with both books")
+    assertEqual(d.holds(d.library), "1:book 2:cover 3:book 4:cover", "both arrive, nothing else does")
+    assertEqual(fm.selected_files, nil, "select mode ends")
+    assertEqual(shown[#shown], "Downloaded 2 books.", "the reader is told when they are all here")
+    assertEqual(#shown - before > 2, true, "with progress on the way")
+    assertEqual(d.reported, true, "and the server learns what is on the device")
+    assertEqual(d.runtime:selectionDownloadRow(selectionOf({ [cover(1)] = true })), nil,
+        "a book already here is not offered again")
+
+    -- One book the server refuses does not stop the others.
+    local client = d.runtime:newSyncClient()
+    local download = client.download_file
+    client.download_file = function(c, u, p, m, id, url, temp)
+        if url:match("/books/2/file$") then return false, nil, nil, "HTTP 404" end
+        return download(c, u, p, m, id, url, temp)
+    end
+    d.runtime:downloadLibraryBooks(d.runtime:libraryPlaceholdersIn({ cover(2), cover(4) }))
+    d.run()
+    assertEqual(d.holds(d.library), "1:book 2:cover 3:book 4:book", "the next book still comes")
+    assertEqual(shown[#shown]:match("^Downloaded 1 of 2 books") ~= nil and shown[#shown]:match("Title 2") ~= nil, true,
+        "and the reader is told which one did not")
+    client.download_file = download
+    d.close()
+end
+
+local function testBulkDownloadStopsWhenTheServerIsGone()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    package.loaded["ui/network/manager"].runWhenConnected = function(_, f) f() end
+    function d.runtime:reportInventory() d.reported = true end
+    d.sync({ 1, 2, 3, 4, 5, 6 })
+    local client = d.runtime:newSyncClient()
+    local download, tries = client.download_file, 0
+    client.download_file = function() tries = tries + 1 return false, nil, nil, "timeout" end
+    local paths = {}
+    for id = 1, 6 do paths[id] = d.library .. "/" .. d.name(id) end
+    local result
+    d.runtime:downloadLibraryBooks(d.runtime:libraryPlaceholdersIn(paths),
+        function(downloaded, failed, not_tried) result = downloaded .. "/" .. #failed .. "/" .. not_tried end)
+    d.run()
+    assertEqual(tries, 3, "three failures in a row stop it")
+    assertEqual(result, "0/3/3", "and the rest are not tried")
+    assertEqual(shown[#shown]:match("Stopped with 3 books left") ~= nil, true, "the reader is told why it stopped")
+    assertEqual(d.reported, nil, "nothing new to report")
+    client.download_file = download
+    d.close()
+end
+
+-- The row goes on top of KOReader's own select-mode menu, once however many
+-- reader instances install the hook.
+local function testTheSelectMenuOffersTheDownload()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    d.sync({ 1, 2 })
+    local FileManager = {}
+    function FileManager:getPlusDialogButtons() return "title", { { { text = "Delete" } } } end
+    package.loaded["apps/filemanager/filemanager"] = FileManager
+    d.runtime:installSelectionHook()
+    d.runtime:installSelectionHook()
+    local cover = d.library .. "/" .. d.name(1)
+    local _, buttons = FileManager.getPlusDialogButtons(selectionOf({ [cover] = true }))
+    assertEqual(buttons[1][1].text .. "|" .. #buttons[2] .. "|" .. buttons[3][1].text,
+        "Download 1 book|0|Delete", "on top, once, above KOReader's own buttons")
+    _, buttons = FileManager.getPlusDialogButtons(selectionOf({ [d.books .. "/x.epub"] = true }))
+    assertEqual(buttons[1][1].text, "Delete", "and not at all without a cloud book selected")
+    local fm = { selected_files = nil }
+    _, buttons = FileManager.getPlusDialogButtons(fm)
+    assertEqual(#buttons, 1, "nor outside select mode")
+    package.loaded["apps/filemanager/filemanager"] = nil
+    d.close()
+end
+
+
+-- A book sent from the website while the downloads run is not fetched again.
+local function testABookThatArrivesMeanwhileIsNotDownloadedAgain()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    package.loaded["ui/network/manager"].runWhenConnected = function(_, f) f() end
+    function d.runtime:reportInventory() end
+    d.sync({ 1, 2, 3 })
+    local function cover(id) return d.library .. "/" .. d.name(id) end
+    local client = d.runtime:newSyncClient()
+    local download, fetched = client.download_file, {}
+    client.download_file = function(c, u, p, m, id, url, temp)
+        local book = url:match("/books/(%d+)/file$")
+        fetched[#fetched + 1] = book
+        if book == "1" then d.write(cover(2), "book 2, sent from the website") end
+        return download(c, u, p, m, id, url, temp)
+    end
+    d.runtime:downloadLibraryBooks(d.runtime:libraryPlaceholdersIn({ cover(1), cover(2), cover(3) }))
+    d.run()
+    assertEqual(table.concat(fetched, ","), "1,3", "only the books still missing are fetched")
+    assertEqual(d.read(cover(2)), "book 2, sent from the website", "the one that arrived is left as it is")
+    client.download_file = download
+    d.close()
+end
+
+testSelectedCoversDownloadInOneGo()
+testABookThatArrivesMeanwhileIsNotDownloadedAgain()
+testBulkDownloadStopsWhenTheServerIsGone()
+testTheSelectMenuOffersTheDownload()
 testAnotherAccountsBooksLeaveBothFolders()
 testTheFolderCanBeChosenBeforeTheFirstSync()
 testDownloadedBooksLiveInTheFolderTheReaderChose()

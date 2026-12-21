@@ -150,6 +150,7 @@ function CWNGSync:init()
 
     self.ui.menu:registerToMainMenu(self)
     self:installOpenHook()
+    self:installSelectionHook()
     self:installStatusHook()
     self:installSleepHook()
     self:installHomeButton()

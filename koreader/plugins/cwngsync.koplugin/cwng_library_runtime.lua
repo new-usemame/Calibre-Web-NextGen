@@ -29,6 +29,8 @@ local ffiUtil = require("ffi/util")
 local util = require("util")
 local T = ffiUtil.template
 local _ = require("cwng_l10n")
+-- Looked up when used: the plain gettext some suites load in its place has none.
+local function N_(msgid, plural, n) return _.ngettext(msgid, plural, n) end
 
 local Runtime = {}
 
@@ -1326,8 +1328,10 @@ end
 -- Download the real book over its placeholder, or into the reader's own folder
 -- for books, where it replaces no file of theirs. Synchronous: the reader
 -- tapped this book and is waiting for it. Returns true and where the book is,
--- or false and the reason.
-function Runtime:downloadLibraryBook(book_id, cover, title)
+-- or false and the reason. `later` leaves redrawing the library to the caller,
+-- which downloads several: each redraw restarts KOReader's cover extraction,
+-- and one started per book left the earlier books without a cover.
+function Runtime:downloadLibraryBook(book_id, cover, title, later)
     Reach.tryNow()
     local client = self:newSyncClient()
     local path = cover
@@ -1374,7 +1378,7 @@ function Runtime:downloadLibraryBook(book_id, cover, title)
     Library.record(state, { op = "download", book_id = book_id, path = path, book = book }, true, info)
     self:saveLibraryState()
     self:startCopyAtSavedPlace(path)
-    self:refreshLibraryViews({ path })
+    if not later then self:refreshLibraryViews({ path }) end
     logger.info("CWNGSync: downloaded library book", book_id, title)
     return true, path
 end
@@ -1400,6 +1404,138 @@ local function manifestTitle(state, book_id, path)
         if entry.book_id == book_id and type(entry.title) == "string" then return entry.title end
     end
     return (path:match("([^/]+)$") or path):gsub("%s*%[%d+%]%.%w+$", "")
+end
+
+-- The cloud books among `paths`, in the order given: { book_id, path, title }
+-- for each file that is still the cover of a book not on this device.
+function Runtime:libraryPlaceholdersIn(paths)
+    local state = self:getLibraryState()
+    local ids = {}
+    for id, known in pairs(state.books or {}) do
+        if known.kind == "placeholder" and known.path then ids[known.path] = id end
+    end
+    local books = {}
+    for _, path in ipairs(paths) do
+        local id = ids[path]
+        local a = id and lfs.attributes(path)
+        if a and a.size == state.books[id].size then
+            local book_id = tonumber(id)
+            books[#books + 1] = { book_id = book_id, path = path, title = manifestTitle(state, book_id, path) }
+        end
+    end
+    return books
+end
+
+-- Download the cloud books the reader picked in one go (#2530), one per step
+-- of the UI loop so a tap still gets through between them. A book that fails
+-- does not stop the rest, but STOP_AFTER_FAILED_DOWNLOADS failures in a row
+-- do: the server or the network is gone, and every remaining book would only
+-- wait out its timeouts. A book that arrived some other way meanwhile (sent
+-- from the website, opened) is left as it is. `on_done(downloaded, failed,
+-- not_tried)` is for tests; `failed` lists { title, reason }.
+function Runtime:downloadLibraryBooks(books, on_done)
+    local downloaded, failed, in_a_row, i, arrived = 0, {}, 0, 0, {}
+    local function finish(not_tried)
+        if shared.progress then UIManager:close(shared.progress) shared.progress = nil end
+        if #arrived > 0 then self:refreshLibraryViews(arrived) end
+        local text
+        if #failed == 0 then
+            text = T(N_("Downloaded 1 book.", "Downloaded %1 books.", downloaded), downloaded)
+        else
+            local titles = {}
+            for n, f in ipairs(failed) do
+                if n > 5 then
+                    titles[#titles + 1] = T(_("and %1 more"), #failed - 5)
+                    break
+                end
+                titles[#titles + 1] = f.title
+            end
+            text = T(_("Downloaded %1 of %2 books.\n\nCould not download:\n%3\n\n%4"),
+                downloaded, #books, table.concat(titles, "\n"),
+                require("CWNGSyncClient").plainReason(failed[#failed].reason))
+            if not_tried > 0 then
+                text = text .. "\n\n" .. T(N_("Stopped with 1 book left. Check that Wi-Fi is on and try again.",
+                    "Stopped with %1 books left. Check that Wi-Fi is on and try again.", not_tried), not_tried)
+            end
+        end
+        UIManager:show(InfoMessage:new{ text = text })
+        if downloaded > 0 then
+            UIManager:scheduleIn(1, function() self:reportInventory(false, false) end)
+        end
+        if on_done then on_done(downloaded, failed, not_tried) end
+    end
+    local function step()
+        i = i + 1
+        local book = books[i]
+        if not book then return finish(0) end
+        if #self:libraryPlaceholdersIn({ book.path }) == 0 then
+            return UIManager:scheduleIn(STEP_PAUSE_SECONDS, step)
+        end
+        showProgress(T(_("Downloading %1 of %2: %3"), i, #books, book.title))
+        if UIManager.forceRePaint then UIManager:forceRePaint() end
+        local ok, result = self:downloadLibraryBook(book.book_id, book.path, book.title, true)
+        if ok then
+            downloaded, in_a_row = downloaded + 1, 0
+            arrived[#arrived + 1] = result
+        else
+            failed[#failed + 1] = { title = book.title, reason = result }
+            in_a_row = in_a_row + 1
+            if in_a_row >= STOP_AFTER_FAILED_DOWNLOADS then return finish(#books - i) end
+        end
+        UIManager:scheduleIn(STEP_PAUSE_SECONDS, step)
+    end
+    NetworkMgr:runWhenConnected(step)
+end
+
+-- The row "Download N books" at the top of KOReader's select-mode menu (the
+-- "+" in the file browser's title bar), for the cloud books among the files
+-- selected. Nil when none of them is one.
+function Runtime:selectionDownloadRow(file_manager)
+    if not self:libraryEnabled() or type(file_manager.selected_files) ~= "table" then return nil end
+    local paths = {}
+    for path, selected in pairs(file_manager.selected_files) do
+        if selected then paths[#paths + 1] = path end
+    end
+    table.sort(paths)
+    local books = self:libraryPlaceholdersIn(paths)
+    if #books == 0 then return nil end
+    return {
+        {
+            text = T(N_("Download 1 book", "Download %1 books", #books), #books),
+            callback = function()
+                UIManager:close(file_manager.plus_dialog)
+                if file_manager.onToggleSelectMode then file_manager:onToggleSelectMode() end
+                self:downloadLibraryBooks(books)
+            end,
+        },
+    }
+end
+
+-- KOReader 2025.10 and later build that menu in getPlusDialogButtons; an
+-- older one has no place for the row, and tapping each cover still works.
+function Runtime:installSelectionHook()
+    shared.plugin = self
+    local ok, FileManager = pcall(require, "apps/filemanager/filemanager")
+    if not ok or type(FileManager) ~= "table" or type(FileManager.getPlusDialogButtons) ~= "function"
+            or FileManager._cwngsync_original_getPlusDialogButtons then
+        return
+    end
+    local original = FileManager.getPlusDialogButtons
+    FileManager._cwngsync_original_getPlusDialogButtons = original
+    FileManager.getPlusDialogButtons = function(file_manager, ...)
+        local title, buttons = original(file_manager, ...)
+        local plugin = shared.plugin
+        if plugin and file_manager.selected_files and type(buttons) == "table" then
+            local row_ok, row = pcall(plugin.selectionDownloadRow, plugin, file_manager)
+            if row_ok and row then
+                table.insert(buttons, 1, {})
+                table.insert(buttons, 1, row)
+            elseif not row_ok then
+                logger.warn("CWNGSync: selection menu row failed", row)
+            end
+        end
+        return title, buttons
+    end
 end
 
 -- Called in place of opening `file`. Returns true when `file` is a cloud book

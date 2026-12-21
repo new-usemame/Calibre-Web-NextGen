@@ -30,6 +30,7 @@ from lxml import etree
 
 from . import logger, calibre_db, db, config, ub, csrf
 from .cw_login import current_user
+from .reverseproxy import remove_proxy_headers
 from .services import parallel
 
 log = logger.create()
@@ -110,6 +111,7 @@ def proxy_to_kobo_reading_services(data=None, capture_session=None,
         # Forward headers (including Authorization, x-kobo-userkey, etc.)
         outgoing_headers = Headers(request.headers)
         outgoing_headers.remove("Host")
+        remove_proxy_headers(outgoing_headers, config)
         # Remove CWA session cookie - Kobo doesn't need it and it causes issues
         outgoing_headers.pop("Cookie", None)
         for header_name in drop_request_headers:

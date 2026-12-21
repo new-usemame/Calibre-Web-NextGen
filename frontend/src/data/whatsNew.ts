@@ -56,6 +56,22 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.89',
+    date: '2026-12-21',
+    items: [
+      {
+        title: 'Download a whole shelf, series or author to KOReader',
+        body: 'In the CWNG library on your reader, open a list such as a shelf, an author or a series, tap the menu at the top left and choose \u201cDownload N books from this list\u201d. Every book not on the reader yet downloads, one after another. To pick books yourself, select files in Browse files and choose \u201cDownload N books\u201d from the + menu (KOReader 2025.10 or later). Update the KOReader plugin to get it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Fixing a title\u2019s capitals keeps the book on network shares',
+        body: 'On a library stored on some SMB or NAS shares, changing only the capitals of a title (\u201cWHITE AS SNOW\u201d to \u201cWhite as Snow\u201d) could delete the book file. The folder and file are now renamed in place.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.88',
     date: '2026-12-20',
     items: [

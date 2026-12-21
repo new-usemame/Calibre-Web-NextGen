@@ -457,13 +457,19 @@ def apply_https_runtime_config(application=None, runtime_config=None):
     """Refresh cookie security flags from the current saved config."""
     application = application or (current_app._get_current_object() if has_app_context() else app)
     runtime_config = runtime_config or application.extensions.get("cps_config", config)
-    if getattr(runtime_config, 'config_use_https', False):
+    explicit = os.environ.get('SESSION_COOKIE_SECURE', '').strip().lower()
+    # OAuth providers expect HTTPS, so OAuth keeps secure cookies unless the
+    # administrator opts out with SESSION_COOKIE_SECURE=false (plain HTTP over
+    # a VPN, for example).
+    oauth_wants_secure = (runtime_config.config_login_type == constants.LOGIN_OAUTH
+                          and explicit != 'false')
+    if getattr(runtime_config, 'config_use_https', False) or oauth_wants_secure:
         application.config['SESSION_COOKIE_SECURE'] = True
         application.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-        log.info("Enforcing SESSION_COOKIE_SECURE=True (Use via HTTPS is checked)")
+        log.info("Enforcing SESSION_COOKIE_SECURE=True (Use via HTTPS is checked, or OAuth without SESSION_COOKIE_SECURE=false)")
     else:
-        application.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
-        log.info(f"SESSION_COOKIE_SECURE set to {application.config['SESSION_COOKIE_SECURE']} (Use via HTTPS unchecked)")
+        application.config['SESSION_COOKIE_SECURE'] = explicit == 'true'
+        log.info(f"SESSION_COOKIE_SECURE set to {application.config['SESSION_COOKIE_SECURE']}")
 
 
 # Last-logged magic-shelf filter snapshot per user_id; the before_request

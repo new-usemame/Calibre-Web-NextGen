@@ -263,7 +263,8 @@ function CWNGSyncClient:update_progress(
         device_id,
         callback,
         timestamp,
-        inline)
+        inline,
+        content_digest)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -275,6 +276,7 @@ function CWNGSyncClient:update_progress(
     performRequest(self, function()
         return self.client:update_progress({
             document = document,
+            content_digest = content_digest,
             progress = tostring(progress),
             percentage = percentage,
             device = device,
@@ -291,7 +293,8 @@ function CWNGSyncClient:get_progress(
         device,
         device_id,
         callback,
-        inline)
+        inline,
+        content_digest)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -303,6 +306,7 @@ function CWNGSyncClient:get_progress(
     performRequest(self, function()
         return self.client:get_progress({
             document = document,
+            content_digest = content_digest,
             -- Tell the server this build can act on a percentage with no
             -- locator (#1366). Servers that predate it ignore the
             -- parameter; servers that understand it withhold those rows

@@ -29,9 +29,15 @@ from types import SimpleNamespace
 import pytest
 
 from cps import ub
+from cps.progress_syncing.checksums.koreader import (
+    FILENAME_CHECKSUM_VERSION, calculate_koreader_filename_md5,
+)
 from cps.progress_syncing.models import BookFormatChecksum
 from cps.services import device_registry
 from tests.unit.koreader_library_world import LibraryWorld
+from tests.unit.share_place_span_world import (  # noqa: F401
+    _now, after_now, span_location, span_rows, sw,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -173,3 +179,81 @@ def test_unchecked_koreader_push_never_touches_the_kobo_bookmark(world):
     after = _kobo(world)
     assert (after.percent, after.location, after.bookmark_at, after.state_at) == (
         before.percent, before.location, before.bookmark_at, before.state_at)
+
+
+@pytest.fixture
+def filename_book(sw):
+    sw.filename_digest = calculate_koreader_filename_md5("Alice.epub")
+    sw.session.add(BookFormatChecksum(book=BOOK, format="EPUB", checksum=sw.filename_digest,
+                                       version=FILENAME_CHECKSUM_VERSION))
+    sw.session.commit()
+    return sw
+
+
+@pytest.fixture
+def filename_pair(filename_book):
+    sw = filename_book
+    sw.koreader("koreader-1", "KOReader", checked=True)
+    kobo = sw.kobo_device("Kobo", checked=True)
+    sw.download(kobo)
+    row = span_rows()[100]
+    sw.put(kobo, row["source"], row["span"], 20, _now() - timedelta(hours=1))
+    sw.settle(kobo)
+    return kobo, row
+
+
+def test_filename_moves_kobo_twice(sw, filename_pair):
+    kobo, _ = filename_pair
+    for i, row in enumerate(span_rows()[200:301:100], 1):
+        sw.push(row["xpointer"], 20 + i * 10, document=sw.filename_digest,
+                content_digest=sw.digest.upper(), client_at=after_now(i * 2))
+        assert sw.synced_location(kobo) == span_location(row["source"], row["span"])
+        sw.settle(kobo)
+
+
+def test_filename_kobo_to_reader(sw, filename_pair):
+    _, row = filename_pair
+    for digest in ("f" * 32, "garbage", sw.digest.upper()):
+        percent, progress = sw.pull(document=sw.filename_digest, content_digest=digest)
+        assert percent == pytest.approx(20)
+        assert progress == (row["xpointer"] if digest.lower() == sw.digest else None)
+
+
+@pytest.mark.parametrize("bad", ["f" * 32, "garbage", 123])
+def test_filename_no_conversion_for_other_bytes(sw, filename_pair, bad, caplog):
+    kobo, old = filename_pair
+    sw.push(span_rows()[300]["xpointer"], 40, document=sw.filename_digest, content_digest=bad)
+    assert sw.synced_location(kobo) == span_location(old["source"], old["span"])
+    with caplog.at_level("DEBUG", logger="cps.services.kobo_place_gate"):
+        assert sw.get(kobo)["CurrentBookmark"]["ProgressPercent"] == pytest.approx(40)
+    assert "never converted" in caplog.text
+
+
+@pytest.mark.parametrize("place", ["xpointer", "57"])
+def test_filename_private_place_comes_back_by_name(filename_book, place):
+    sw = filename_book
+    sw.koreader("koreader-1", "KOReader", checked=False)
+    page = span_rows()[100]["xpointer"] if place == "xpointer" else place
+    # Pushed by the plugin before it sent digests, pulled by the updated one.
+    sw.push(page, 10, document=sw.filename_digest)
+    assert sw.pull(document=sw.filename_digest, content_digest=sw.digest) == (10, page)
+    sw.push(page, 20, document=sw.filename_digest, content_digest=sw.digest.upper(),
+            client_at=after_now(2))
+    # A new copy of the same name, a digest that could not be read, and the
+    # same file again: the reader's own page each time.
+    assert sw.pull(document=sw.filename_digest, content_digest="f" * 32) == (20, page)
+    assert sw.pull(document=sw.filename_digest) == (20, page)
+    assert sw.pull(document=sw.filename_digest, content_digest=sw.digest) == (20, page)
+    assert sw.pull() == (20, page)  # Switching to Binary still names the same file.
+
+
+def test_filename_private_place_stays_with_its_name(filename_book):
+    sw = filename_book
+    sw.koreader("koreader-1", "KOReader", checked=False)
+    other = calculate_koreader_filename_md5("Alice.pdf")
+    sw.session.add(BookFormatChecksum(book=BOOK, format="PDF", checksum=other,
+                                       version=FILENAME_CHECKSUM_VERSION))
+    sw.session.commit()
+    sw.push("57", 20, document=other, content_digest="e" * 32)
+    assert sw.pull(document=sw.filename_digest, content_digest=sw.digest) == (20, None)
+    assert sw.pull(document=other, content_digest="e" * 32) == (20, "57")

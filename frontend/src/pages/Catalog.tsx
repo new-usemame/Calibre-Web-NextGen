@@ -1327,7 +1327,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
       {view === 'discover' && <DiscoverSource />}
 
-      <div className={styles.refreshToast} role="status" aria-live="polite">
+      <div className={styles.refreshToast} role="status">
         {libraryRefresh.message && (libraryRefresh.success
           ? <CircleCheck className={styles.refreshSuccess} size={20} aria-hidden="true" focusable={false} />
           : <CircleAlert className={styles.refreshAlert} size={20} aria-hidden="true" focusable={false} />)}

@@ -7,11 +7,38 @@ test('Select all and Done fit together and advanced search has a way back', asyn
     total: 540, page: 1, per_page: 24,
   } }));
   await page.goto('/app');
+  const toolbar = page.getByTestId('catalog-toolbar');
+  const views = toolbar.getByRole('group', { name: 'Show books as' });
+  const upload = page.getByRole('link', { name: 'Upload books', exact: true });
+  await expect(page.getByTestId('catalog-count')).toHaveText('540 books');
+  for (const width of [1200, 402, 375, 320]) {
+    await page.setViewportSize({ width, height: 780 });
+    await expect(upload).toHaveText(width <= 600 ? 'Upload' : 'Upload books');
+    const sort = (await toolbar.getByRole('combobox', { name: 'Sort order' }).boundingBox())!;
+    const toggle = (await views.boundingBox())!;
+    expect(toggle.x).toBeGreaterThanOrEqual(sort.x + sort.width);
+    expect(Math.abs(toggle.y + toggle.height / 2 - sort.y - sort.height / 2)).toBeLessThan(1);
+    if (width >= 375 && width <= 402) {
+      const gear = (await toolbar.getByTestId('catalog-view-settings').boundingBox())!;
+      expect(Math.abs(gear.y + gear.height / 2 - toggle.y - toggle.height / 2)).toBeLessThan(1);
+    }
+    if (width <= 402) {
+      const header = (await page.getByTestId('catalog-heading').boundingBox())!;
+      const button = (await upload.boundingBox())!;
+      expect(button.y).toBeLessThan(header.y + header.height);
+      expect(width - button.x - button.width).toBeLessThanOrEqual(20);
+    }
+  }
+  await views.getByRole('button', { name: 'List view' }).click();
+  await expect(views.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+  await views.getByRole('button', { name: 'Grid view' }).click();
   await page.getByTitle('Select multiple').click();
   const all = page.getByRole('button', { name: 'Select all 540 books' });
   const done = page.getByRole('button', { name: 'Done', exact: true });
   await expect(all).toBeVisible();
-  for (const width of [375, 320]) {
+  await expect(all.locator('.lucide-list-checks')).toBeVisible();
+  await expect(done.locator('svg')).toHaveCount(0);
+  for (const width of [402, 375, 320]) {
     await page.setViewportSize({ width, height: 780 });
     const a = (await all.boundingBox())!;
     const b = (await done.boundingBox())!;
@@ -59,6 +86,7 @@ for (const status of ['success', 'error', 'busy']) {
     const toast = page.getByRole('status').filter({ hasText: /Library refresh/ });
     await expect(toast).toHaveText(status === 'success' ? 'Library refreshed'
       : status === 'busy' ? 'Library refresh already in progress' : 'Library refresh failed');
+    await expect(toast.locator(status === 'success' ? '.lucide-circle-check' : '.lucide-circle-alert')).toBeVisible();
     await expect(refresh).toBeEnabled();
     await expect(refresh.locator('.lucide-check')).toHaveCount(status === 'success' ? 1 : 0);
     await expect(toast).toHaveCount(0);

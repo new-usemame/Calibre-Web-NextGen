@@ -3,7 +3,7 @@ import { readGuestCustomFields, readGuestCustomLabels, customFieldsForSave, GUES
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearch, useLocation } from 'wouter';
-import { ChevronLeft, SlidersHorizontal, ListChecks, RefreshCw, UploadCloud, LayoutGrid, List, Pencil, Check, X, Trash2, Merge } from 'lucide-react';
+import { ChevronLeft, SlidersHorizontal, ListChecks, CircleCheck, CircleAlert, RefreshCw, UploadCloud, LayoutGrid, List, Pencil, Check, X, Trash2, Merge } from 'lucide-react';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { BookCard } from '../components/BookCard';
 import { BookListRow } from '../components/BookListRow';
@@ -1057,82 +1057,74 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       )}
 
       <div className={styles.header}>
-        {filtered && <span className={styles.kindLabel}>{t(KIND_OPTIONS[entityKind!].label)}</span>}
-        <h1 data-testid="catalog-heading" tabIndex={-1} className={renamingTag ? 'sr-only' : styles.title}>{heading}</h1>
-        {renamingTag ? (
-          <form className={styles.renameForm} onSubmit={submitTagRename}>
-            <label className="sr-only" htmlFor="tag-name-input">{t('Tag name')}</label>
-            <input id="tag-name-input" className={styles.renameInput} value={tagNameDraft} autoFocus
-              aria-invalid={!!tagRenameError} aria-describedby={tagRenameError ? 'tag-rename-error' : undefined}
-              onKeyDown={(event) => { if (event.key === 'Escape') closeTagRename(); }}
-              onChange={(event) => setTagNameDraft(event.target.value)} />
-            <button type="submit" className={styles.renameButton} disabled={renameTag.isPending}
-              aria-label={t('Save tag name')}><Check size={18} aria-hidden="true" focusable={false} /></button>
-            <button type="button" className={styles.renameButton} onClick={closeTagRename}
-              aria-label={t('Cancel')}><X size={18} aria-hidden="true" focusable={false} /></button>
-            {tagRenameError && <span id="tag-rename-error" className={styles.renameError} role="alert">{tagRenameError}</span>}
-            {/* #973: renaming a tag onto its near-duplicate IS the de-dup the
-                reporter wants. A bare "already exists" error is a dead end, so
-                offer the merge the server will accept. */}
-            {tagMergeTarget && (
-              <div className={styles.mergePrompt} role="alert">
-                <span>{tagMergeTarget.count === 1
-                  ? t('“{name}” already exists on {count} book. Merge this tag into it?',
-                    { name: tagMergeTarget.name, count: tagMergeTarget.count })
-                  : t('“{name}” already exists on {count} books. Merge this tag into it?',
-                    { name: tagMergeTarget.name, count: tagMergeTarget.count })}</span>
-                <button type="button" className={styles.renameButton} disabled={renameTag.isPending}
-                  onClick={() => runTagRename(tagMergeTarget.name, true)}
-                  aria-label={t('Merge into {name}', { name: tagMergeTarget.name })}>
-                  <Merge size={16} aria-hidden="true" focusable={false} />
-                  <span className={styles.confirmLabel}>{t('Merge')}</span>
-                </button>
-                <button type="button" className={styles.renameButton} onClick={() => setTagMergeTarget(null)}
-                  aria-label={t('Cancel')}><X size={16} aria-hidden="true" focusable={false} /></button>
-              </div>
-            )}
-          </form>
-        ) : deletingTag ? (
-          <div className={styles.mergePrompt} role="alert">
-            <span>{total === 1
-              ? t('Delete “{name}”? It is removed from {count} book, which is kept.', { name: entityName ?? '', count: total })
-              : t('Delete “{name}”? It is removed from {count} books, which are kept.', { name: entityName ?? '', count: total })}</span>
-            <button type="button" className={styles.dangerButton} disabled={deleteTag.isPending}
-              onClick={confirmTagDelete} aria-label={t('Confirm delete tag {name}', { name: entityName ?? '' })}>
-              <Trash2 size={16} aria-hidden="true" focusable={false} />
-              <span className={styles.confirmLabel}>{t('Delete')}</span>
-            </button>
-            <button type="button" className={styles.renameButton} onClick={closeTagDelete}
-              aria-label={t('Cancel')}><X size={16} aria-hidden="true" focusable={false} /></button>
-            {tagDeleteError && <span className={styles.renameError} role="alert">{tagDeleteError}</span>}
-          </div>
-        ) : (
-          canRenameTag && entityName ? (
-            <>
-              <button ref={renameTriggerRef} type="button" className={styles.renameButton} onClick={beginTagRename}
-                aria-label={t('Rename tag {name}', { name: entityName })}>
-                <Pencil size={16} aria-hidden="true" focusable={false} />
-              </button>
-              {/* Two-step: this button only opens the confirm above (#973). */}
-              <button type="button" className={styles.renameButton} onClick={() => { setTagDeleteError(''); setDeletingTag(true); }}
-                aria-label={t('Delete tag {name}', { name: entityName })}>
+        <div className={styles.headingDetails}>
+          {filtered && <span className={styles.kindLabel}>{t(KIND_OPTIONS[entityKind!].label)}</span>}
+          <h1 data-testid="catalog-heading" tabIndex={-1} className={renamingTag ? 'sr-only' : styles.title}>{heading}</h1>
+          {renamingTag ? (
+            <form className={styles.renameForm} onSubmit={submitTagRename}>
+              <label className="sr-only" htmlFor="tag-name-input">{t('Tag name')}</label>
+              <input id="tag-name-input" className={styles.renameInput} value={tagNameDraft} autoFocus
+                aria-invalid={!!tagRenameError} aria-describedby={tagRenameError ? 'tag-rename-error' : undefined}
+                onKeyDown={(event) => { if (event.key === 'Escape') closeTagRename(); }}
+                onChange={(event) => setTagNameDraft(event.target.value)} />
+              <button type="submit" className={styles.renameButton} disabled={renameTag.isPending}
+                aria-label={t('Save tag name')}><Check size={18} aria-hidden="true" focusable={false} /></button>
+              <button type="button" className={styles.renameButton} onClick={closeTagRename}
+                aria-label={t('Cancel')}><X size={18} aria-hidden="true" focusable={false} /></button>
+              {tagRenameError && <span id="tag-rename-error" className={styles.renameError} role="alert">{tagRenameError}</span>}
+              {/* #973: renaming a tag onto its near-duplicate IS the de-dup the
+                  reporter wants. A bare "already exists" error is a dead end, so
+                  offer the merge the server will accept. */}
+              {tagMergeTarget && (
+                <div className={styles.mergePrompt} role="alert">
+                  <span>{tagMergeTarget.count === 1
+                    ? t('“{name}” already exists on {count} book. Merge this tag into it?',
+                      { name: tagMergeTarget.name, count: tagMergeTarget.count })
+                    : t('“{name}” already exists on {count} books. Merge this tag into it?',
+                      { name: tagMergeTarget.name, count: tagMergeTarget.count })}</span>
+                  <button type="button" className={styles.renameButton} disabled={renameTag.isPending}
+                    onClick={() => runTagRename(tagMergeTarget.name, true)}
+                    aria-label={t('Merge into {name}', { name: tagMergeTarget.name })}>
+                    <Merge size={16} aria-hidden="true" focusable={false} />
+                    <span className={styles.confirmLabel}>{t('Merge')}</span>
+                  </button>
+                  <button type="button" className={styles.renameButton} onClick={() => setTagMergeTarget(null)}
+                    aria-label={t('Cancel')}><X size={16} aria-hidden="true" focusable={false} /></button>
+                </div>
+              )}
+            </form>
+          ) : deletingTag ? (
+            <div className={styles.mergePrompt} role="alert">
+              <span>{total === 1
+                ? t('Delete “{name}”? It is removed from {count} book, which is kept.', { name: entityName ?? '', count: total })
+                : t('Delete “{name}”? It is removed from {count} books, which are kept.', { name: entityName ?? '', count: total })}</span>
+              <button type="button" className={styles.dangerButton} disabled={deleteTag.isPending}
+                onClick={confirmTagDelete} aria-label={t('Confirm delete tag {name}', { name: entityName ?? '' })}>
                 <Trash2 size={16} aria-hidden="true" focusable={false} />
+                <span className={styles.confirmLabel}>{t('Delete')}</span>
               </button>
-            </>
-          ) : null
-        )}
-        {!search && countLabel && <span className={styles.count} role="status" data-testid="catalog-count">{countLabel}</span>}
-        {canUpload && isPhone && uploadLink}
-        <div className={styles.viewToggle} role="group" aria-label={t('Show books as')}>
-          <button type="button" onClick={() => setListView('grid')}
-            aria-pressed={listView === 'grid'} aria-label={t('Grid view')}>
-            <LayoutGrid size={17} aria-hidden="true" focusable={false} />
-          </button>
-          <button type="button" onClick={() => setListView('list')}
-            aria-pressed={listView === 'list'} aria-label={t('List view')}>
-            <List size={17} aria-hidden="true" focusable={false} />
-          </button>
+              <button type="button" className={styles.renameButton} onClick={closeTagDelete}
+                aria-label={t('Cancel')}><X size={16} aria-hidden="true" focusable={false} /></button>
+              {tagDeleteError && <span className={styles.renameError} role="alert">{tagDeleteError}</span>}
+            </div>
+          ) : (
+            canRenameTag && entityName ? (
+              <>
+                <button ref={renameTriggerRef} type="button" className={styles.renameButton} onClick={beginTagRename}
+                  aria-label={t('Rename tag {name}', { name: entityName })}>
+                  <Pencil size={16} aria-hidden="true" focusable={false} />
+                </button>
+                {/* Two-step: this button only opens the confirm above (#973). */}
+                <button type="button" className={styles.renameButton} onClick={() => { setTagDeleteError(''); setDeletingTag(true); }}
+                  aria-label={t('Delete tag {name}', { name: entityName })}>
+                  <Trash2 size={16} aria-hidden="true" focusable={false} />
+                </button>
+              </>
+            ) : null
+          )}
+          {!search && countLabel && <span className={styles.count} role="status" data-testid="catalog-count">{countLabel}</span>}
         </div>
+        {canUpload && isPhone && uploadLink}
       </div>
 
       {/* Toolbar: stays in reach while the list scrolls (#1486). */}
@@ -1170,23 +1162,34 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
         {/* Hot is ordered by downloads and Discover is a random sample; the
             server ignores a sort there, so a sort box would do nothing. */}
-        {!fixedOrder && (
-          <select
-            className={styles.sortSelect}
-            data-sticky-from
-            value={sort}
-            onChange={(e) => { chooseSort(e.target.value); scrollToListStart(); }}
-            aria-label={t('Sort order')}
-          >
-            {activeSortOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.label)}
-              </option>
-            ))}
-          </select>
-        )}
+        <div className={styles.viewControls} data-sticky-from>
+          {!fixedOrder && (
+            <select
+              className={styles.sortSelect}
+              value={sort}
+              onChange={(e) => { chooseSort(e.target.value); scrollToListStart(); }}
+              aria-label={t('Sort order')}
+            >
+              {activeSortOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.label)}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className={styles.viewToggle} role="group" aria-label={t('Show books as')}>
+            <button type="button" onClick={() => setListView('grid')}
+              aria-pressed={listView === 'grid'} aria-label={t('Grid view')}>
+              <LayoutGrid size={17} aria-hidden="true" focusable={false} />
+            </button>
+            <button type="button" onClick={() => setListView('list')}
+              aria-pressed={listView === 'list'} aria-label={t('List view')}>
+              <List size={17} aria-hidden="true" focusable={false} />
+            </button>
+          </div>
+        </div>
 
-        <div className={styles.selection} data-sticky-from={fixedOrder || undefined}>
+        <div className={styles.selection}>
           {selecting && (
             <button type="button" className={styles.selectAllBtn}
               onClick={() => { void selectAllBooks(); }}
@@ -1196,6 +1199,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               disabled={selectAllBusy || bulkBusy || total === 0
                 || (isFetching && (requestPage === 1 || resetKey !== accKeyRef.current))}
               aria-busy={selectAllBusy}>
+              <ListChecks size={15} aria-hidden="true" focusable={false} />
               {selectAllBusy ? t('Selecting…') : t('Select all {count} books', { count: total })}
             </button>
           )}
@@ -1214,7 +1218,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
             aria-pressed={selecting}
             title={t('Select multiple')}
           >
-            <ListChecks size={15} />
+            {!selecting && <ListChecks size={15} aria-hidden="true" focusable={false} />}
             <span className={selecting ? undefined : styles.selectLabel}>{selecting ? t('Done') : t('Select')}</span>
           </button>
         </div>
@@ -1231,9 +1235,11 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           title={t('Refresh library')}
           aria-label={t('Refresh library')}
         >
-          <span className={libraryRefresh.isRefreshing ? styles.refreshIconSpin : undefined}>
-            {libraryRefresh.success ? <Check className={styles.refreshSuccess} size={18} /> : <RefreshCw size={15} />}
-          </span>
+          {libraryRefresh.success ? <Check className={styles.refreshSuccess} size={18} aria-hidden="true" focusable={false} /> : (
+            <span className={libraryRefresh.isRefreshing ? styles.refreshIconSpin : undefined}>
+              <RefreshCw size={15} aria-hidden="true" focusable={false} />
+            </span>
+          )}
         </button>
 
         <ViewSettingsMenu exportSource={showExport ? exportSource : undefined} exportDisabled={exportDisabled}
@@ -1329,7 +1335,12 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
       {view === 'discover' && <DiscoverSource />}
 
-      <div className={styles.refreshToast} role="status" aria-live="polite">{libraryRefresh.message}</div>
+      <div className={styles.refreshToast} role="status" aria-live="polite">
+        {libraryRefresh.message && (libraryRefresh.success
+          ? <CircleCheck className={styles.refreshSuccess} size={20} aria-hidden="true" focusable={false} />
+          : <CircleAlert className={styles.refreshAlert} size={20} aria-hidden="true" focusable={false} />)}
+        {libraryRefresh.message}
+      </div>
 
       {search && countLabel && (
         <p className={styles.count} role="status" data-testid="catalog-count">{countLabel}</p>

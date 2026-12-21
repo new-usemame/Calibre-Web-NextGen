@@ -97,3 +97,46 @@ def test_a_different_existing_destination_file_is_still_replaced(tmp_path, monke
     moved = tmp_path / "Holly Black" / "New Title (237)" / "New Title - Holly Black.epub"
     assert moved.read_bytes() == b"the only copy of the book"
     assert data.name == "New Title - Holly Black"
+
+
+@pytest.mark.unit
+def test_case_only_retitle_keeps_the_file_when_the_mount_hides_that_both_names_are_one_file(tmp_path, monkeypatch):
+    """#3249: some mounts give each spelling of a name its own inode number (a
+    CIFS share mounted with ``noserverino``, some FUSE filesystems), so
+    ``os.path.samefile`` says "different" for the old and new case of one file.
+    The book then went down the merge branch and the file rename removed the
+    "identical file in the way", which was the only copy."""
+    if not _filesystem_is_case_insensitive(str(tmp_path)):
+        pytest.skip("needs a case-insensitive filesystem (the reporter's library)")
+    monkeypatch.setattr(helper.os.path, "samefile", lambda first, second: first == second)
+    book, data = _library(tmp_path, "WHITE AS SNOW")
+
+    error = _retitle(monkeypatch, tmp_path, book, "White as Snow")
+
+    assert error is False
+    expected = "Holly Black/White as Snow (237)/White as Snow - Holly Black.epub"
+    assert expected in _files_under(tmp_path)
+    with open(tmp_path / expected, "rb") as handle:
+        assert handle.read() == b"the only copy of the book"
+    assert book.path == "Holly Black/White as Snow (237)"
+    assert data.name == "White as Snow - Holly Black"
+
+
+@pytest.mark.unit
+def test_an_identical_file_in_the_way_is_replaced_not_removed_first(tmp_path, monkeypatch):
+    """If two spellings of one file are ever taken for two identical files, the
+    rename still keeps the book: the move replaces the "copy" instead of the
+    copy being deleted before the move (#3249)."""
+    if not _filesystem_is_case_insensitive(str(tmp_path)):
+        pytest.skip("needs a case-insensitive filesystem")
+    monkeypatch.setattr(helper, "_same_filesystem_entry", lambda first, second: False)
+    book, data = _library(tmp_path, "WHITE AS SNOW")
+    folder = str(tmp_path / "Holly Black" / "WHITE AS SNOW (237)")
+
+    helper.rename_all_files_on_change(book, folder, folder, "White as Snow - Holly Black")
+
+    epubs = [name for name in _files_under(tmp_path) if name.endswith(".epub")]
+    assert len(epubs) == 1
+    with open(tmp_path / epubs[0], "rb") as handle:
+        assert handle.read() == b"the only copy of the book"
+    assert data.name == "White as Snow - Holly Black"

@@ -4,6 +4,12 @@ import { apiGet, type BooksPage } from './api';
 import { useLibraryRevision } from './libraryRevision';
 import { useMe } from './queries';
 
+// The server answers one search at a time, and other requests wait for it. On a
+// very large library a lookup takes most of a second, so leave the server free
+// for twice as long as the last one took. Ordinary libraries keep MIN_PAUSE_MS.
+const MIN_PAUSE_MS = 250;
+let lastLookupMs = 0;
+
 type Suggestion = { label: string; kind: 'author' | 'title' };
 
 function normalize(text: string) {
@@ -32,7 +38,7 @@ export function useSearchSuggestions(input: string) {
   const [debounced, setDebounced] = useState('');
   useEffect(() => {
     if (term.length < 2) return;
-    const timer = setTimeout(() => setDebounced(term), 250);
+    const timer = setTimeout(() => setDebounced(term), Math.max(MIN_PAUSE_MS, 2 * lastLookupMs));
     return () => {
       clearTimeout(timer);
       setDebounced('');
@@ -49,8 +55,16 @@ export function useSearchSuggestions(input: string) {
     retry: false,
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ page: '1', per_page: '12', sort: 'new', search });
-      const page = await apiGet<BooksPage>(`/api/v1/books?${params}`, { signal });
-      return matchingLabels(page, search);
+      const started = performance.now();
+      try {
+        const page = await apiGet<BooksPage>(`/api/v1/books?${params}`, { signal });
+        lastLookupMs = performance.now() - started;
+        return matchingLabels(page, search);
+      } catch (error) {
+        // A lookup cancelled by more typing took at least this long.
+        lastLookupMs = Math.max(lastLookupMs, performance.now() - started);
+        throw error;
+      }
     },
   });
   return search && query.isSuccess && !query.isFetching ? query.data : [];

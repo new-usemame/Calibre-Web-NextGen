@@ -60,3 +60,21 @@ test('a failed suggestion request leaves the typed query usable', async ({ page 
   await input.press('Enter');
   await expect(page).toHaveURL(/[?&]q=atl$/);
 });
+
+test('suggestions ease off when the server answers slowly', async ({ page }) => {
+  const asked: { term: string; at: number }[] = [];
+  await page.route(url => url.pathname.endsWith('/api/v1/books') && url.searchParams.get('per_page') === '12'
+    && !!url.searchParams.get('search'), async route => {
+    asked.push({ term: new URL(route.request().url()).searchParams.get('search')!, at: Date.now() });
+    await new Promise(done => setTimeout(done, 900));
+    await route.fulfill({ json: { items: [{ title: 'Atlas of Rooms', authors: ['Ann Atl'] }] } });
+  });
+  const input = await openSearch(page);
+  const options = page.getByRole('search').getByRole('option');
+  await input.fill('atl');
+  await expect(options).toHaveCount(2);
+  const typed = Date.now();
+  await input.fill('atla');
+  await expect.poll(() => asked.map(({ term }) => term)).toEqual(['atl', 'atla']);
+  expect(asked[1].at - typed).toBeGreaterThanOrEqual(1700);
+});

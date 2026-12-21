@@ -457,14 +457,19 @@ def apply_https_runtime_config(application=None, runtime_config=None):
     """Refresh cookie security flags from the current saved config."""
     application = application or (current_app._get_current_object() if has_app_context() else app)
     runtime_config = runtime_config or application.extensions.get("cps_config", config)
-    if (runtime_config.config_login_type == constants.LOGIN_OAUTH
-            or getattr(runtime_config, 'config_use_https', False)):
+    explicit = os.environ.get('SESSION_COOKIE_SECURE', '').strip().lower()
+    # OAuth providers expect HTTPS, so OAuth keeps secure cookies unless the
+    # administrator opts out with SESSION_COOKIE_SECURE=false (plain HTTP over
+    # a VPN, for example).
+    oauth_wants_secure = (runtime_config.config_login_type == constants.LOGIN_OAUTH
+                          and explicit != 'false')
+    if getattr(runtime_config, 'config_use_https', False) or oauth_wants_secure:
         application.config['SESSION_COOKIE_SECURE'] = True
         application.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-        log.info("Enforcing SESSION_COOKIE_SECURE=True (OAuth enabled or HTTPS enforced)")
+        log.info("Enforcing SESSION_COOKIE_SECURE=True (Use via HTTPS is checked, or OAuth without SESSION_COOKIE_SECURE=false)")
     else:
-        application.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
-        log.info(f"SESSION_COOKIE_SECURE set to {application.config['SESSION_COOKIE_SECURE']} (Standard/LDAP login)")
+        application.config['SESSION_COOKIE_SECURE'] = explicit == 'true'
+        log.info(f"SESSION_COOKIE_SECURE set to {application.config['SESSION_COOKIE_SECURE']}")
 
 
 # Last-logged magic-shelf filter snapshot per user_id; the before_request
@@ -582,7 +587,7 @@ def create_app(config=None, services=None):
     oauth_config.prepare_application(application, runtime_config)
 
     # Intelligent Security Configuration
-    # Force SESSION_COOKIE_SECURE if OAuth is enabled OR if "Use via HTTPS" is checked.
+    # Force SESSION_COOKIE_SECURE if "Use via HTTPS" is checked.
     if config is None:
         apply_https_runtime_config()
     else:
@@ -749,13 +754,13 @@ def create_app(config=None, services=None):
                 inspector = inspect(ub.session.bind)
                 required_tables = ['magic_shelf', 'hidden_magic_shelf_templates']
                 existing_tables = inspector.get_table_names()
-                
+
                 missing_tables = [t for t in required_tables if t not in existing_tables]
                 if missing_tables:
                     log.error(f"Magic shelf tables missing from database: {missing_tables}. Run migration to create them.")
                     g.magic_shelves_access = []
                     return
-                
+
                 # Get hidden items for this user (both system templates and custom shelves)
                 hidden_items = ub.session.query(
                     ub.HiddenMagicShelfTemplate.template_key,
@@ -763,10 +768,10 @@ def create_app(config=None, services=None):
                 ).filter(
                     ub.HiddenMagicShelfTemplate.user_id == current_user.id
                 ).all()
-                
+
                 hidden_template_keys = {item.template_key for item in hidden_items if item.template_key}
                 hidden_shelf_ids = {item.shelf_id for item in hidden_items if item.shelf_id}
-                
+
                 # Get user's own shelves + public shelves (will filter hidden ones below)
                 g.magic_shelves_access = ub.session.query(ub.MagicShelf).filter(
                     or_(

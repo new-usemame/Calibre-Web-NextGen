@@ -59,6 +59,7 @@ from .services import hardcover_progress
 from .fs import FileSystem
 from .web import download_required
 from .kobo_auth import requires_kobo_auth, get_auth_token
+from .reverseproxy import remove_proxy_headers
 from .personal_ratings import may_rate, set_personal_rating
 from .sort_orders import viewer_id
 
@@ -1850,6 +1851,7 @@ def _store_cookie_header(cookie_header):
 def make_request_to_kobo_store(sync_token=None, log_content=True):
     outgoing_headers = Headers(request.headers)
     outgoing_headers.remove("Host")
+    remove_proxy_headers(outgoing_headers, config)
     cookie_header = _store_cookie_header(outgoing_headers.get("Cookie", ""))
     outgoing_headers.remove("Cookie")
     if cookie_header:
@@ -3975,6 +3977,11 @@ def generate_sync_response(sync_token, sync_results):
             store_response = make_request_to_kobo_store(sync_token)
 
             store_sync_results = store_response.json()
+            if not isinstance(store_sync_results, list):
+                # A refusal is an object. Added to the list, its keys would be
+                # sent to the Kobo as if they were books.
+                raise ValueError("the store answered %s %s" % (
+                    store_response.status_code, _store_error_code(store_response)))
             sync_results += store_sync_results
             sync_token.merge_from_store_response(store_response)
             for header_name in (
@@ -6063,7 +6070,8 @@ def _store_error_code(store_response):
 # sync (D#2781 saw that on add-device). With the proxy on these go to the store
 # from here like every store call, and the store's answer is logged (#2797, #2807).
 # A refusal gets the empty answer they get with the proxy off, except
-# ExpiredToken, which is how the Kobo learns to sign in again.
+# ExpiredToken, which is how the Kobo learns to sign in again. The store also
+# refuses with 400 ArgumentException, and a Kobo given that never syncs (#3091).
 @csrf.exempt
 @kobo.route("/v1/user/profile", methods=["GET", "POST"])
 @kobo.route("/v1/products/books/subscriptions", methods=["GET", "POST"])
@@ -6086,7 +6094,7 @@ def HandleStoreCallBeforeSync(dummy=None):
     status = store_response.status_code
     error_code = _store_error_code(store_response)
     log.debug("Kobo Store answered %s %s for %s", status, error_code, store_path)
-    refused = status in (401, 403) or status >= 500
+    refused = status in (400, 401, 403) or status >= 500
     if refused and error_code != "ExpiredToken":
         log.warning("Kobo Store refused %s with %s %s. Answering it empty so the library sync "
                     "can carry on. Store features need this Kobo signed in to a Kobo account.",

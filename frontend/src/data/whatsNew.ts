@@ -56,6 +56,33 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.90',
+    date: '2026-12-21',
+    items: [
+      {
+        title: 'Shared smart shelves show every book on them',
+        body: 'Someone else\u2019s shared smart shelf used to list only the books you already had. If your account can browse the global library, you now see all the books you\u2019re allowed to see, with an Add button on the ones missing from your library. Ordinary shared shelves have the button too.',
+        category: 'Library',
+        link: { to: '/magic', label: 'Smart shelves' },
+      },
+      {
+        title: 'Your exact page, however the book got to KOReader',
+        body: 'KOReader, Kobo and the web reader now agree on the page after a title or cover change, and for books downloaded over OPDS or from the website. Matching books by file name works too. Update the KOReader plugin, and download copies you got over OPDS or the website again.',
+        category: 'Sync',
+      },
+      {
+        title: 'Read the description before you download',
+        body: 'In the CWNG library on KOReader, long-press a book and choose Book description. It works for books that aren\u2019t on the reader yet. Update the KOReader plugin to get it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Kobo sync carries on when the Kobo Store refuses',
+        body: 'With requests forwarded to the Kobo Store, an error from the store could stop the sync before any of your own books arrived. Your library now syncs anyway.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.89',
     date: '2026-12-21',
     items: [

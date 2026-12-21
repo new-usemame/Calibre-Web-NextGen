@@ -2266,8 +2266,20 @@ def HandleSyncRequest():
     if not current_app.wsgi_app.is_proxied:
         log.debug('Kobo: Received unproxied request, changed request port to external server port')
 
+    # The Kobo keeps its token when it is signed in to another account or gets a
+    # forced full sync, so the token's collection cursor can be newer than
+    # shelves this Kobo never got (#3265). A Kobo that has confirmed no book
+    # on this account is in one of those two states.
+    resend_collections = (
+        requesting_device_id is not None
+        and ub.session.query(ub.KoboDeviceBookEntitlement.device_id).filter_by(
+            device_id=requesting_device_id,
+        ).first() is None
+    )
+
     # if no books synced don't respect sync_token
     if not ub.session.query(ub.KoboSyncedBooks).filter(ub.KoboSyncedBooks.user_id == current_user.id).count():
+        resend_collections = True
         # A cleared legacy marker is the account-level reset signal. Re-arm
         # only this requesting device's existing position rows; another Kobo's
         # journal must not gain response work because this device lost state.
@@ -3441,7 +3453,8 @@ def HandleSyncRequest():
                     capture_session=capture_session,
                 )
 
-    sync_shelves(sync_token, sync_results, only_kobo_shelves)
+    sync_shelves(sync_token, sync_results, only_kobo_shelves,
+                 resend_all=resend_collections)
 
     # Always emit DeletedTags for magic shelves that should NOT be on
     # the device — covers two distinct cases:
@@ -4672,8 +4685,12 @@ def HandleTagRemoveItem(tag_id):
 
 # Add new, changed, or deleted shelves to the sync_results.
 # Note: Public shelves that aren't owned by the user aren't supported.
-def sync_shelves(sync_token, sync_results, only_kobo_shelves=False):
-    """Stage shelf response effects for HandleSyncRequest's checked commit."""
+def sync_shelves(sync_token, sync_results, only_kobo_shelves=False, resend_all=False):
+    """Stage shelf response effects for HandleSyncRequest's checked commit.
+
+    ``resend_all`` sends shelves the cursor would skip. They still go out as
+    ChangedTag, which a Kobo accepts whether or not it has the collection.
+    """
     new_tags_last_modified = sync_token.tags_last_modified
     # transmit all archived shelfs independent of last sync (why should this matter?)
     for shelf in ub.session.query(ub.ShelfArchive).filter(ub.ShelfArchive.user_id == current_user.id):
@@ -4705,9 +4722,13 @@ def sync_shelves(sync_token, sync_results, only_kobo_shelves=False):
             })
         extra_filters.append(ub.Shelf.kobo_sync)
 
+    if not resend_all:
+        extra_filters.append(or_(
+            func.datetime(ub.Shelf.last_modified) > sync_token.tags_last_modified,
+            func.datetime(ub.BookShelf.date_added) > sync_token.tags_last_modified,
+        ))
+
     shelflist = ub.session.query(ub.Shelf).outerjoin(ub.BookShelf).filter(
-        or_(func.datetime(ub.Shelf.last_modified) > sync_token.tags_last_modified,
-            func.datetime(ub.BookShelf.date_added) > sync_token.tags_last_modified),
         ub.Shelf.user_id == current_user.id,
         *extra_filters
     ).distinct().order_by(func.datetime(ub.Shelf.last_modified).asc())

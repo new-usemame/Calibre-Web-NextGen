@@ -23,11 +23,13 @@ function Pending.record(queue, entry)
     if previous and previous.owner == entry.owner then
         if entry.percentage == nil then
             entry.progress = previous.progress
+            entry.content_digest = previous.content_digest
             entry.percentage = previous.percentage
             entry.captured_at = previous.captured_at
             entry.queued_at = previous.queued_at
             entry.explicit = previous.explicit
-        elseif entry.progress ~= nil and entry.progress == previous.progress then
+        elseif entry.progress ~= nil and entry.progress == previous.progress
+                and entry.content_digest == previous.content_digest then
             -- A retry of an explicit Push can still be queued. A capture of
             -- that same position must stay that Push, with its later time,
             -- unless the clock has been set back since.
@@ -68,6 +70,7 @@ function Pending.settle(queue, document, delivered, reading)
         -- Captured again meanwhile. The same reading, or the same Push, of the
         -- same position has gone out; whatever else it carries has not.
         local same_position = entry.progress ~= nil and entry.progress == delivered.progress
+            and entry.content_digest == delivered.content_digest
             and entry.captured_at == delivered.captured_at
             and not entry.explicit == not delivered.explicit
         if not same_position or (reading and not reading.progress) then return false end

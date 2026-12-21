@@ -53,7 +53,8 @@ msgstr "Comando desconhecido"
 msgid ""
 "Success! Books queued for Metadata Backup, please check Tasks for result"
 msgstr ""
-"Sucesso! Livros colocados em fila para cópia de segurança de metadados, consulte Tarefas para ver o resultado."
+"Sucesso! Livros colocados em fila para cópia de segurança de metadados, "
+"consulte Tarefas para ver o resultado."
 
 #: cps/admin.py
 msgid ""
@@ -663,7 +664,8 @@ msgstr "Enviar e-mail aos utilizadores"
 msgid ""
 "Please configure the email server under Edit Email Server Settings first."
 msgstr ""
-"Configure primeiro o servidor de e-mail em Editar configurações do servidor de e-mail."
+"Configure primeiro o servidor de e-mail em Editar configurações do servidor "
+"de e-mail."
 
 #: cps/admin.py
 msgid "Please enter a subject for the announcement email."
@@ -686,10 +688,12 @@ msgid "No valid recipients — nothing was sent."
 msgstr "Nenhum destinatário válido — nada foi enviado."
 
 #: cps/admin.py
+#, python-format
 msgid ""
 "Test announcement email queued to %(email)s — check Tasks for the result."
 msgstr ""
-"E-mail de anúncio de teste colocado em fila para %(email)s — consulte Tarefas para ver o resultado."
+"E-mail de anúncio de teste colocado em fila para %(email)s — consulte "
+"Tarefas para ver o resultado."
 
 #: cps/admin.py
 #, python-format
@@ -731,6 +735,7 @@ msgid "Edit User %(nick)s"
 msgstr "Editar utilizador %(nick)s"
 
 #: cps/admin.py
+#, python-format
 msgid "Success! Password for user %(user)s reset"
 msgstr "Sucesso! A palavra-passe do utilizador %(user)s foi reposta"
 
@@ -1063,6 +1068,7 @@ msgstr ""
 "ponto final OIDC."
 
 #: cps/admin.py
+#, python-format
 msgid "Connection failed: %(error)s"
 msgstr "Falha na ligação: %(error)s"
 
@@ -1884,6 +1890,7 @@ msgid "edit metadata"
 msgstr "editar metadados"
 
 #: cps/editbooks.py
+#, python-format
 msgid "Seriesindex: %(seriesindex)s is not a valid number, skipping"
 msgstr "Índice de série: %(seriesindex)s não é um número válido; a ignorar"
 
@@ -2071,18 +2078,22 @@ msgid "Get Started with Calibre-Web NextGen"
 msgstr "Comece a usar o Calibre-Web NextGen"
 
 #: cps/helper.py
+#, python-format
 msgid "Registration Email for user: %(name)s"
 msgstr "E-mail de registo do utilizador: %(name)s"
 
 #: cps/helper.py
+#, python-format
 msgid "Convert %(orig)s to %(format)s and send to eReader"
 msgstr "Converter %(orig)s para %(format)s e enviar para o leitor de e-books"
 
 #: cps/helper.py
+#, python-format
 msgid "Send %(format)s to eReader"
 msgstr "Enviar %(format)s para o leitor de e-books"
 
 #: cps/helper.py
+#, python-format
 msgid "%(book)s send to eReader"
 msgstr "%(book)s enviado para o leitor de e-books"
 
@@ -2243,6 +2254,7 @@ msgid "Missing calibre binaries: %(missing)s"
 msgstr "Binários do Calibre ausentes: %(missing)s"
 
 #: cps/helper.py
+#, python-format
 msgid "Missing executable permissions: %(missing)s"
 msgstr "Permissões de execução em falta: %(missing)s"
 
@@ -2336,8 +2348,8 @@ msgid ""
 "Login failed: The OAuth provider returned invalid user profile data. Please "
 "contact your administrator."
 msgstr ""
-"Falha no início de sessão: o fornecedor OAuth devolveu dados de perfil de utilizador inválidos. "
-"Contacte o administrador."
+"Falha no início de sessão: o fornecedor OAuth devolveu dados de perfil de "
+"utilizador inválidos. Contacte o administrador."
 
 #: cps/oauth_bb.py
 #, python-format
@@ -4592,7 +4604,9 @@ msgstr "Perfil guardado."
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "We sent a code to {email}. Enter it here to change your email address."
-msgstr "Enviámos um código para {email}. Introduz-o aqui para alterar o teu endereço de e-mail."
+msgstr ""
+"Enviámos um código para {email}. Introduz-o aqui para alterar o teu endereço "
+"de e-mail."
 
 #: cps/spa_strings.py
 msgid "Confirmation code"
@@ -7378,8 +7392,8 @@ msgid ""
 "Your account has no password yet. Set one to sign in from e-reader apps and "
 "OPDS clients."
 msgstr ""
-"A tua conta ainda não tem palavra-passe. Define uma para iniciares sessão em aplicações de leitores de e-books e "
-"clientes OPDS."
+"A tua conta ainda não tem palavra-passe. Define uma para iniciares sessão em "
+"aplicações de leitores de e-books e clientes OPDS."
 
 #: cps/spa_strings.py cps/templates/detail.html cps/templates/image.html
 #: cps/templates/index.html cps/templates/search_form.html
@@ -11146,7 +11160,8 @@ msgstr "Mostrar livros como"
 
 #: cps/spa_strings.py
 msgid "Used on every page where you have not picked one yourself."
-msgstr "Utilizado em todas as páginas onde não tenhas escolhido uma opção própria."
+msgstr ""
+"Utilizado em todas as páginas onde não tenhas escolhido uma opção própria."
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -14658,7 +14673,8 @@ msgstr "O seu endereço de e-mail não é permitido."
 
 #: cps/web.py
 msgid "Success! Confirmation Email has been sent."
-msgstr "Sucesso! O e-mail de confirmação foi enviado para a sua conta de email."
+msgstr ""
+"Sucesso! O e-mail de confirmação foi enviado para a sua conta de email."
 
 #: cps/web.py
 msgid ""
@@ -15911,7 +15927,8 @@ msgstr "novos destaques importados"
 msgid ""
 "of these not found in the book's EPUB, so listed without a place in the text"
 msgstr ""
-"destes não encontrados no EPUB do livro, por isso listados sem localização no texto"
+"destes não encontrados no EPUB do livro, por isso listados sem localização "
+"no texto"
 
 #: cps/templates/annotations_import.html
 msgid "updated from a newer Calibre copy"
@@ -15955,8 +15972,8 @@ msgid ""
 "The import stopped before it was done. Start it again to continue; nothing "
 "is imported twice."
 msgstr ""
-"A importação parou antes de terminar. Inicie-a novamente para continuar; nada "
-"é importado duas vezes."
+"A importação parou antes de terminar. Inicie-a novamente para continuar; "
+"nada é importado duas vezes."
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -19077,7 +19094,8 @@ msgid ""
 msgstr ""
 "Os novos livros são consultados nestes fornecedores de cima para baixo. "
 "Arraste um fornecedor para o mover. Desmarque um para deixar de o utilizar, "
-"inclusive ao obter metadados manualmente para um livro. Mantém a sua posição na lista."
+"inclusive ao obter metadados manualmente para um livro. Mantém a sua posição "
+"na lista."
 
 #: cps/templates/cwa_settings.html
 msgid "Most Preferred"
@@ -19962,7 +19980,9 @@ msgstr "Painel de Atividade do Servidor"
 
 #: cps/templates/cwa_stats_system.html
 msgid "Track server activity, file conversions, and automatic fixes."
-msgstr "Acompanhe a atividade do servidor, as conversões de ficheiros e as correções automáticas."
+msgstr ""
+"Acompanhe a atividade do servidor, as conversões de ficheiros e as correções "
+"automáticas."
 
 #: cps/templates/cwa_stats_system.html
 msgid "Calibre-Web NextGen - Server Stats"
@@ -22544,7 +22564,8 @@ msgid ""
 "Books removed from My Library stay removed."
 msgstr ""
 "Com A minha biblioteca ativa, cada livro adicionado ao servidor a partir de "
-"agora também entra nela. Os livros removidos d'A minha biblioteca mantêm-se removidos."
+"agora também entra nela. Os livros removidos d'A minha biblioteca mantêm-se "
+"removidos."
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"

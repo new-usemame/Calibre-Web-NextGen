@@ -255,7 +255,7 @@
     height: 44px;
     padding: 0;
   }
-  .selectLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .toolbar .selectLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 350px) { .toolbar { column-gap: var(--sp-1); } }
 /* A phone on its side, or a page zoomed far in, keeps its few lines for books. */

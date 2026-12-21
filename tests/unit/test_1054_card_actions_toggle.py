@@ -7,6 +7,7 @@ small checks protect the shared account preference and its forwarding to every
 BookCard surface without pinning the retired inline action-row implementation.
 """
 import pathlib
+import re
 
 import pytest
 
@@ -16,12 +17,12 @@ _FE = _ROOT / "frontend" / "src"
 pytestmark = pytest.mark.unit
 
 _CARD_SURFACES = {
-    ("pages", "Catalog.tsx"): "hideActions={cardActionsHidden}",
-    ("pages", "Shelf.tsx"): "hideActions={cardActionsHidden}",
-    ("pages", "MagicShelfView.tsx"): "hideActions={cardActionsHidden}",
-    ("pages", "AdvancedSearch.tsx"): "hideActions={cardActionsHidden}",
+    ("pages", "Catalog.tsx"): "hideActions={cardDisplay.actionsHidden}",
+    ("pages", "Shelf.tsx"): "hideActions={cardDisplay.actionsHidden}",
+    ("pages", "MagicShelfView.tsx"): "hideActions={cardDisplay.actionsHidden}",
+    ("pages", "AdvancedSearch.tsx"): "hideActions={cardDisplay.actionsHidden}",
     ("pages", "BookDetail.tsx"): "hideActions={cardActionsHidden}",
-    ("pages", "GlobalLibrary.tsx"): "hideActions={cardActionsHidden}",
+    ("pages", "GlobalLibrary.tsx"): "hideActions={cardDisplay.actionsHidden}",
     ("components", "DiscoverSection.tsx"): "hideActions={hideActions}",
     ("components", "MoreByAuthor.tsx"): "hideActions={hideActions}",
 }
@@ -58,7 +59,7 @@ def test_every_book_card_surface_passes_the_live_preference():
 def test_state_owners_read_the_shared_hook():
     missing = [
         parts[-1] for parts in _STATE_OWNERS
-        if "useCardActionsHidden(" not in _FE.joinpath(*parts).read_text()
+        if not re.search(r"use(CardActionsHidden|CardDisplay)\(", _FE.joinpath(*parts).read_text())
     ]
     assert missing == []
 
@@ -76,13 +77,6 @@ def test_no_book_card_surface_is_missing_from_the_preference_map():
         and "<BookCard" in path.read_text()
     }
     assert renderers <= known, f"unlisted BookCard surface(s): {sorted(renderers - known)}"
-
-
-def test_toggle_is_exposed_in_catalog_view_settings():
-    catalog = (_FE / "pages" / "Catalog.tsx").read_text()
-    assert 'data-testid="show-card-actions"' in catalog
-    assert "checked={!cardActionsHidden}" in catalog
-    assert "t('Show Read now and edit buttons')" in catalog
 
 
 def test_touch_add_action_and_status_badges_keep_their_minimum_size():

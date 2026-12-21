@@ -59,7 +59,7 @@ def ask(kobo_app, path):
 
 
 @pytest.mark.parametrize("path", STORE_CALLS)
-@pytest.mark.parametrize("status", [401, 403, 500, 503])
+@pytest.mark.parametrize("status", [400, 401, 403, 500, 503])
 def test_a_store_refusal_gets_the_same_empty_answer_as_proxy_off(kobo_app, store, path, status):
     store.reply = store_reply(
         status,
@@ -247,3 +247,47 @@ def test_the_store_is_asked_only_for_encodings_cwng_can_decode(kobo_app, store):
         "/kobo/reader-token/v1/products/dailydeal", headers={**AUTH, "Accept-Encoding": "br, zstd"})
 
     assert store.calls[0].headers.get("Accept-Encoding") == "gzip, deflate"
+
+
+@pytest.mark.parametrize("service", ["store", "reading services"])
+def test_what_the_readers_own_proxy_added_is_not_sent_to_kobo(kobo_app, store, monkeypatch, service):
+    # #3091: Traefik and Authelia sit in front of CWNG, and their headers carry
+    # the reader's address, server names and login.
+    from cps import readingservices
+
+    monkeypatch.setattr(kobo_app.kobo.config, "config_reverse_proxy_login_header_name",
+                        "X-Auth-User", raising=False)
+    added = {"X-Forwarded-For": "203.0.113.9", "X-Forwarded-Host": "books.private.invalid",
+             "Forwarded": "for=203.0.113.9", "X-Real-IP": "203.0.113.9",
+             "X-Script-Name": "/books", "X-Scheme": "https",
+             "Remote-User": "ann", "Remote-Email": "ann@private.invalid",
+             "X-authentik-username": "ann", "X-Auth-User": "ann"}
+    send, path = {
+        "store": (kobo_app.kobo.make_request_to_kobo_store, "/kobo/reader-token/v1/deals"),
+        "reading services": (readingservices.proxy_to_kobo_reading_services,
+                             "/api/v3/content/some-id/annotations"),
+    }[service]
+
+    with kobo_app.app.test_request_context(path, headers={**AUTH, **added}):
+        send()
+
+    sent = {name.lower(): value for name, value in store.calls[0].headers.items()}
+    assert not {name.lower() for name in added} & set(sent)
+    assert sent["authorization"] == "Bearer device-session"
+    assert sent["x-kobo-devicemodel"] == AUTH["x-kobo-devicemodel"]
+
+
+@pytest.mark.parametrize("status, code", [(400, "ArgumentException"), (401, "InvalidToken")])
+def test_a_refused_store_sync_adds_nothing_to_the_library(kobo_app, store, status, code):
+    store.reply = store_reply(
+        status, ('{"ResponseStatus":{"ErrorCode":"%s"}}' % code).encode())
+
+    ours = [{"NewEntitlement": {"BookMetadata": {"Title": "Ours"}}}]
+    token = kobo_app.kobo.SyncToken.SyncToken()
+
+    with kobo_app.app.test_request_context("/kobo/reader-token/v1/library/sync", headers=AUTH):
+        response = kobo_app.kobo.generate_sync_response(token, list(ours))
+
+    assert response.status_code == 200
+    assert response.get_json() == ours
+    assert store.calls[0].url == "https://storeapi.kobo.com/v1/library/sync"

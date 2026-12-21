@@ -363,3 +363,30 @@ def test_device_side_space_refusal_releases_claim_for_a_later_retry(
     row = session.query(ub.DeviceBookDelivery).one()
     assert row.state == device_delivery.QUEUED
     assert row.claim_token == delivery["claim_token"]
+
+
+def test_claimed_epub_records_spine_without_changing_delivery_digest(
+        delivery_protocol, tmp_path, monkeypatch):
+    from pathlib import Path
+    from cps import calibre_db
+    from cps.progress_syncing.models import BookFormatChecksum
+    from cps.services.epub_fingerprint import text_fingerprint
+    from cps.services.koreader_position import file_digest
+    from tests.unit.share_place_span_world import EPUB_FIXTURE
+
+    client, session, *_ = delivery_protocol
+    delivery = _claim(client).get_json()["delivery"]
+    _prepare_delivery_file(tmp_path, monkeypatch)
+    path = tmp_path / "library/Author/Queued book/Queued book.epub"
+    path.write_bytes(Path(EPUB_FIXTURE).read_bytes())
+    engine = session.get_bind()
+    BookFormatChecksum.__table__.create(engine)
+    monkeypatch.setattr(calibre_db, "engine", engine, raising=False)
+    response = client.get(
+        delivery["download_path"].replace("/syncs/", "/kosync/syncs/", 1),
+        headers=_download_headers(delivery),
+    )
+    assert response.status_code == 200
+    assert response.headers["X-CWNG-Checksum"] == file_digest(path)
+    row = session.query(BookFormatChecksum).filter_by(book=42, checksum=file_digest(path)).one()
+    assert row.text_fingerprint and row.text_fingerprint == text_fingerprint(path)

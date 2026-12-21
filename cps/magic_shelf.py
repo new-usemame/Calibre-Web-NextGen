@@ -1141,7 +1141,7 @@ def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=Non
     # progress-driven shelf purely by the per-user language browse filter.
     # When the rule set references read_status, bypass ONLY the language clause
     # (return_all_languages=True); archived / hidden / tags / restricted stay.
-    bypass_language = rules_reference_read_status(rules)
+    bypass_language = ignores_language_filter(magic_shelf, current_user)
     query = cdb.session.query(db.Books).filter(query_filter).filter(
         cdb.common_filters(
             return_all_languages=bypass_language, extra_filter=extra_filter,
@@ -1251,7 +1251,18 @@ def shows_whole_library(shelf, viewer):
     For browsing only. What a shelf sends to an e-reader stays within the
     reader's own library.
     """
-    return bool(shelf.is_public and viewer.role_browse_global())
+    return bool(shelf.is_public and not viewer.is_anonymous and viewer.role_browse_global())
+
+
+def ignores_language_filter(shelf, viewer):
+    """#461: the language filter must not hide a book the reader is reading.
+
+    On someone else's shelf the reading is the owner's, so it is no reason to
+    show this reader a language their account leaves out.
+    """
+    if not rules_reference_read_status(shelf.rules):
+        return False
+    return is_magic_shelf_owner(shelf, viewer) or not shows_whole_library(shelf, viewer)
 
 
 def cached_book_count_for_magic_shelf(user_id, shelf_id, now=None):

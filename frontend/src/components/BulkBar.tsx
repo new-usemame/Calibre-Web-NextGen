@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { selectionNeedsAdding } from '../lib/bulkOwnership';
 import { useLocation } from 'wouter';
 import { Check, X, BookCopy, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
 import {
@@ -22,6 +23,8 @@ interface BulkBarProps {
   /** The books the page has loaded, so a failure can name the book. */
   books: readonly { id: number; title: string; in_my_library?: boolean }[];
   personalLibrary: boolean;
+  /** The list is a shared shelf, which can hold books outside the reader's library. */
+  sharedShelf?: boolean;
   onClear: () => void;
   /** Keep only failed ids selected so invoking the same action retries them. */
   onRetryable: (failedIds: number[]) => void;
@@ -128,7 +131,7 @@ function PickButton({ icon, label, disabled, items, onPick }: {
  *  accounting whether the server receives individual requests or bounded
  *  membership batches. */
 export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onChanged, onBusyChange,
-  actionsDisabled = false, currentTag }: BulkBarProps) {
+  actionsDisabled = false, currentTag, sharedShelf = false }: BulkBarProps) {
   const t = useT();
   const me = useMe().data;
   const [location, navigate] = useLocation();
@@ -161,9 +164,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   // Whole-archive views say per book whether it is in the user's library. One
   // chosen book outside it, or one never loaded ("select all"), makes this a
   // selection to add: the reading actions only work on books in the library.
-  const ownership = new Map(books.map((book) => [book.id, book.in_my_library]));
-  const wholeArchive = books.some((book) => book.in_my_library !== undefined);
-  const canAdd = personalLibrary && wholeArchive && ids.some((id) => ownership.get(id) !== true);
+  const canAdd = personalLibrary && selectionNeedsAdding(ids, books, sharedShelf);
 
   const reportAccounting = useBulkReport(books, onRetryable);
 

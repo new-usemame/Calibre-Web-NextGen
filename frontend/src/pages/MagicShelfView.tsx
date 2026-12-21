@@ -417,7 +417,7 @@ export function MagicShelfView({ id }: { id: string }) {
         </>
       )}
       {selecting && selected.size > 0 && (
-        <BulkBar key={id} ids={[...selected]} books={books}
+        <BulkBar key={id} ids={[...selected]} books={books} sharedShelf
           personalLibrary={me?.library_mode === 'personal_library'}
           onClear={clearSelection}
           onRetryable={(failedIds) => setSelected(new Set(failedIds))}

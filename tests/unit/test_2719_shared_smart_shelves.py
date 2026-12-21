@@ -92,6 +92,36 @@ def test_a_shared_currently_reading_shelf_is_what_its_owner_reads(world):
     assert world.open(world.smart_shelf(READING)) == {2: False}
 
 
+@pytest.mark.parametrize("owner, rules, seen", [
+    (99, READING, []), ("the reader", READING, [2]), ("the reader", ALL_BOOKS, [])])
+def test_only_the_readers_own_reading_lifts_the_language_filter(
+        world, monkeypatch, owner, rules, seen):
+    # #461 shows a reader their own book whatever its language. On another
+    # reader's shelf that would show languages this account leaves out.
+    world.may_browse_everything()
+    world.viewer.default_language = "eng"
+    owner = world.viewer.id if owner == "the reader" else owner
+    world.reading(owner, 2)
+    monkeypatch.setattr(magic_shelf, "current_user", world.viewer)
+    monkeypatch.setattr(db, "current_user", world.viewer)
+    shelf = world.smart_shelf(rules, user_id=owner)
+
+    books, _total = magic_shelf.get_books_for_magic_shelf(
+        shelf.id, browsing=True, bypass_cache=True)
+
+    assert [book.id for book in books] == seen
+
+
+def test_a_guest_never_gets_past_the_shelf_edge(world):
+    world.may_browse_everything()
+    shelf = world.smart_shelf()
+    assert magic_shelf.shows_whole_library(shelf, world.viewer)
+
+    world.viewer.role |= constants.ROLE_ANONYMOUS
+
+    assert not magic_shelf.shows_whole_library(shelf, world.viewer)
+
+
 def test_browsing_a_shared_shelf_does_not_change_what_kobo_sync_compares(world, monkeypatch):
     world.may_browse_everything()
     monkeypatch.setattr(magic_shelf, "current_user", world.viewer)

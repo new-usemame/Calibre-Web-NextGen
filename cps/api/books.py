@@ -1173,7 +1173,7 @@ def _smart_shelf_export_query(shelf_id, params, *, classic_owner_rules=False):
     else:
         query = query.filter(query_filter)
         bypass_language = (
-            magic_shelf.rules_reference_read_status(shelf.rules)
+            magic_shelf.ignores_language_filter(shelf, current_user)
             if classic_owner_rules else False
         )
         query = query.filter(calibre_db.common_filters(
@@ -1686,17 +1686,14 @@ def _mark_library_membership(items):
 def _mark_missing_from_library(items, shelf, *, readable=False):
     """On a shared shelf, say which books the reader could add to their library.
 
-    Rows are only marked when there is something to add, so every other shelf
-    keeps its usual actions. ``readable`` is for ordinary shelves: a book on a
+    ``readable`` is for ordinary shelves: a book on a
     public one can be opened and downloaded without adding it (#1939).
     """
-    if not shelf.is_public or not _can_browse_global():
+    if (not shelf.is_public or current_user.is_anonymous or not _can_browse_global()
+            or user_library.mode_for_user(current_user) != constants.LIBRARY_MODE_PERSONAL):
         return items
     _mark_library_membership(items)
-    if all(item["in_my_library"] for item in items):
-        for item in items:
-            del item["in_my_library"]
-    elif readable:
+    if readable:
         for item in items:
             item["accessible_via_public_shelf"] = True
     return items

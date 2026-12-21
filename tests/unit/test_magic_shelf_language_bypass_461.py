@@ -47,8 +47,6 @@ These tests pin two things:
    disappears from the shelf again and this pin fires.
 """
 
-import ast
-import inspect
 
 import pytest
 
@@ -148,54 +146,5 @@ def _raw_rules_reference_field(rules_json, field):
     return False
 
 
-@pytest.mark.unit
-class TestQuerySiteThreadsLanguageBypass:
-    """AST-pin: the shelf query must derive return_all_languages from the
-    read_status gate. Pinned at source level because the function needs full
-    app init (ub.session, db.CalibreDB, current_user) to run."""
-
-    def _query_fn_source(self):
-        from cps.magic_shelf import build_book_query_for_magic_shelf
-        return inspect.getsource(build_book_query_for_magic_shelf)
-
-    def test_calls_detection_gate(self):
-        src = self._query_fn_source()
-        assert 'rules_reference_read_status' in src, (
-            "build_book_query_for_magic_shelf must consult "
-            "rules_reference_read_status to decide whether to bypass the "
-            "language browse filter for progress-driven shelves. #461."
-        )
-
-    def test_common_filters_receives_return_all_languages(self):
-        """The common_filters call in the shelf query must pass
-        return_all_languages as a (non-constant) keyword argument so a
-        progress shelf can skip the language clause."""
-        src = self._query_fn_source()
-        # Module-level function source is already valid top-level code; parse
-        # it directly (cleandoc would strip body indentation and break it).
-        tree = ast.parse(src)
-
-        found = []
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            func = node.func
-            # match `<something>.common_filters(...)`
-            if isinstance(func, ast.Attribute) and func.attr == 'common_filters':
-                kw = {k.arg: k.value for k in node.keywords if k.arg}
-                assert 'return_all_languages' in kw, (
-                    "common_filters in the magic-shelf query must receive a "
-                    "return_all_languages keyword (#461)."
-                )
-                val = kw['return_all_languages']
-                # Must NOT be hardcoded True/False — it has to be derived from
-                # the rule set so browse-only shelves keep language filtering.
-                is_constant = isinstance(val, ast.Constant) and isinstance(val.value, bool)
-                assert not is_constant, (
-                    "return_all_languages must be computed from the rule set "
-                    "(read_status gate), not hardcoded — browse-only custom "
-                    "shelves must still filter by language."
-                )
-                found.append(node)
-
-        assert found, "No common_filters(...) call found in the shelf query."
+# What the shelf query does with that answer is tested through the real query in
+# test_2719_shared_smart_shelves.py.

@@ -126,7 +126,8 @@ JSON_SETTINGS = [
 # This is a scalar lookup key such as ``#owner``. It must not pass through
 # the legacy generic comma-separated settings decoder: a custom-column label
 # may contain punctuation and still names one column.
-COMMA_SCALAR_SETTINGS = {"auto_ingest_folder_label_target"}
+# The extra ingest extensions stay the text the admin typed; readers split it.
+COMMA_SCALAR_SETTINGS = {"auto_ingest_folder_label_target", "auto_ingest_extra_formats"}
 
 
 class CWA_DB:

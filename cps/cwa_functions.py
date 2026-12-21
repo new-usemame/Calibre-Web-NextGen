@@ -46,6 +46,7 @@ from .schedule import (
 from .services.worker import WorkerThread, STAT_FINISH_SUCCESS, STAT_FAIL, STAT_ENDED, STAT_CANCELLED
 from .services import ereader_scope, library_jobs
 from .services.library_jobs import extract_progress, read_log_tail as _read_log_tail
+from .services.ingest_extra_formats import EXTRA_FORMATS_SETTING, parse_extra_formats
 from .services.ingest_folder_labels import (
     IngestFolderLabelError,
     eligible_custom_column_options,
@@ -847,6 +848,10 @@ def set_cwa_settings():
     if 'duplicate_scan_cron' not in string_settings:
         string_settings.append('duplicate_scan_cron')
 
+    # Text whose default is empty, so the loop above can't tell it from a list
+    if EXTRA_FORMATS_SETTING not in string_settings:
+        string_settings.append(EXTRA_FORMATS_SETTING)
+
     # Ensure archived cleanup schedule fields are treated as strings
     if 'archived_cleanup_schedule' not in string_settings:
         string_settings.append('archived_cleanup_schedule')
@@ -1074,6 +1079,13 @@ def set_cwa_settings():
                         result[setting] = cwa_db.cwa_settings.get(setting, '{}')
                     else:
                         result[setting] = cwa_db.cwa_settings.get(setting, '[]')
+
+            if result.get(EXTRA_FORMATS_SETTING) is not None:
+                extra_formats, refused = parse_extra_formats(result[EXTRA_FORMATS_SETTING])
+                result[EXTRA_FORMATS_SETTING] = ','.join(extra_formats)
+                if refused:
+                    flash(_("These can't be used as extra file extensions and were left out: %(names)s",
+                            names=', '.join(refused)), category="error")
 
             # Validate cron expression if provided
             cron_expr = result.get('duplicate_scan_cron', '')

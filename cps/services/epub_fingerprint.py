@@ -40,7 +40,9 @@ def _check_directory(stream):
     if end < 0 or end + 22 > len(tail):
         raise ValueError("missing ZIP directory")
     count, length = struct.unpack_from("<HI", tail, end + 10)
-    if count > MAX_RESUME_DIRECTORY_ENTRIES or length > MAX_RESUME_DIRECTORY_BYTES:
+    # A ZIP64 locator would send ZipFile to other bounds than these.
+    if (count > MAX_RESUME_DIRECTORY_ENTRIES or length > MAX_RESUME_DIRECTORY_BYTES
+            or tail[max(0, end - 20):end - 16] == b"PK\x06\x07"):
         raise ValueError("oversized ZIP directory")
     stream.seek(0)
 

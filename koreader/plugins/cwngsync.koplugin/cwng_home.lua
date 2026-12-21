@@ -590,7 +590,7 @@ function Home:onMenuHold(item)
             if tapped then return end
             tapped = true
             close()
-            libraryDescription(self.plugin, book_id, function(text)
+            local function show(text)
                 local info = self.ui.bookinfo
                 text = text or (book_props and book_props.description)
                 if not details then
@@ -603,7 +603,13 @@ function Home:onMenuHold(item)
                 end
                 props.description = text or props.description
                 info:show(doc_settings_or_file, props)
-            end)
+            end
+            -- A description the reader wrote in KOReader is the one to show.
+            local own = self.ui.bookinfo.getCustomProp("description", file)
+            if own then return show(own) end
+            -- The reader asked: do not wait out the pause after a failed sync.
+            require("server_reach").tryNow()
+            libraryDescription(self.plugin, book_id, show)
         end
         description.enabled = true
         description.callback = function() open(false) end

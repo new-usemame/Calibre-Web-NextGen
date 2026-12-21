@@ -165,7 +165,10 @@ local function testDescriptions()
         assertEqual(book_id, 42, "requested book")
         calls, reply = calls + 1, callback
     end }
+    local custom, reached = nil, 0
+    package.loaded["server_reach"] = { tryNow = function() reached = reached + 1 end }
     local info = {
+        getCustomProp = function(prop) return prop == "description" and custom or nil end,
         extendProps = function(props) return { title = props.title, description = props.description } end,
         getDocProps = function() return { title = "Book", description = local_text } end,
         onShowBookDescription = function(_, text, file)
@@ -220,6 +223,16 @@ local function testDescriptions()
     reply(true, {})
     assertEqual(shown, "none", "native empty state")
     assertEqual(views, 7, "double taps only open one view")
+    assertEqual(reached, 7, "a tap asks at once, even during the pause after a failed sync")
+    custom = "my own words"
+    for index = 1, 2 do
+        local before = calls
+        home:onMenuHold{ path = "book.epub", book = { title = "Book", authors = {}, book_id = 42 } }
+        dialog.buttons[3][index].callback()
+        assertEqual(calls, before, "no request when the reader wrote their own")
+        assertEqual(shown, custom, "a description written in KOReader is not replaced")
+    end
+    custom = nil
     home:onMenuHold{ path = "local.epub", book = { book_id = -1, authors = {}, title = "Local" } }
     assertEqual(dialog.buttons[3][2].enabled, false, "local file keeps native button")
 end

@@ -16,6 +16,30 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.90] - 2026-12-21
+
+### Changed
+
+- **Shared smart shelves show everything on them.** If your account can browse the global library, someone else's shared smart shelf now lists every book your account may see, not only the ones already in My Library. Books you don't have get an **Add** button, on ordinary shared shelves too. Private shelves and what syncs to your e-reader stay as they were. (#2719)
+
+- **A shared "Currently Reading" shelf shows what its owner is reading.** The New UI showed your own reading there. Classic already worked this way. (#2719)
+
+### Fixed
+
+- **Custom column pages show the category path properly.** The heading above the books reads Fiction › Horror instead of `Fiction.Horror`. (#1809)
+
+- **Kobo sync no longer stops when the Kobo Store refuses a request.** With "Proxy unknown requests to Kobo Store" on, some accounts got an error from the store before the library sync began, and no books arrived. CWNG now carries on with your library. (#3091)
+
+- **Your reverse proxy's headers no longer go to Kobo.** They can hold your IP address, server name and login name. (#3091)
+
+- **KOReader shows your library’s book descriptions before and after download.** Long-press a book in the CWNG library and choose Book description or Book information. Offline, KOReader uses the description in the file when available. (#3232)
+
+- **KOReader, Kobo and the web reader can now share your exact page after a title or cover change.** This also works when an OPDS or web download adds book details to the EPUB. Copies you downloaded that way before this update need downloading again. (#324)
+
+- **KOReader can now share the exact page with Kobo and the web reader when you match books by filename.** With the updated plugin, you can pick up where you left off if your EPUB matches the library copy. (#324)
+
+- **OAuth sign-in can work over plain HTTP.** Secure session cookies were forced on whenever OAuth was the login type, so a browser reaching the app over HTTP (for example inside a VPN) dropped the session cookie and the login never stuck. Setting `SESSION_COOKIE_SECURE=false` now turns that off. Without it, OAuth keeps secure cookies as before, and "Use via HTTPS" still forces them for every login type.
+
 ## [v4.1.89] - 2026-12-21
 
 ### Added

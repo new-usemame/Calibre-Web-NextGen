@@ -222,12 +222,12 @@ def exact_resume(book_id, source, kind, value, *, wait=True, kepub_identity=None
     return result[0] if result else None
 
 
-def _library_paths(book_id):
+def _library_paths(book_id, *, document=None):
     # No SQLAlchemy session is shared across threads. Both metadata lookup and
     # file access happen here, never on the request/hub thread.
     from .. import config
     if config.config_use_google_drive or not config.config_calibre_dir:
-        return None, None
+        return None, None, None
     metadata = Path(config.config_calibre_dir) / 'metadata.db'
     connection = sqlite3.connect(metadata.resolve().as_uri() + '?mode=ro', uri=True, timeout=0)
     try:
@@ -235,6 +235,10 @@ def _library_paths(book_id):
             "SELECT b.path, d.name, d.format FROM books b JOIN data d ON d.book=b.id "
             "WHERE b.id=? AND d.format IN ('EPUB', 'KEPUB')", (book_id,),
         ).fetchall()
+        proof = None
+        if document:
+            from .koreader_position import recorded_fingerprint
+            proof = recorded_fingerprint(book_id, document, connection)
     finally:
         connection.close()
     root = Path(config.get_book_path()).resolve()
@@ -243,17 +247,18 @@ def _library_paths(book_id):
         path = (root / directory / (name + '.' + fmt.lower())).resolve()
         if path.is_relative_to(root):
             paths.setdefault(fmt, path)
-    return paths.get('EPUB'), paths.get('KEPUB')
+    return paths.get('EPUB'), paths.get('KEPUB'), proof
 
 
 def _resolve(book_id, source, kind, value, *, kepub_identity=None):
     from .kobo_position import _resume_snapshot
-    path, kepub = _library_paths(book_id)
+    document = source if kind == KOREADER_LOCATION_TYPE else None
+    path, kepub, proof = _library_paths(book_id, document=document)
     if path is None:
         return None
     if kind == KOREADER_LOCATION_TYPE:
         from .koreader_position import web_resume
-        return web_resume(path, value, (source,))
+        return web_resume(path, value, (source,), fingerprint=proof)
     snapshot = _resume_snapshot(path, source, kind, value)
     if snapshot:
         cfi, fingerprint = snapshot
@@ -291,7 +296,7 @@ def warm_alignment(book_id):
     def worker():
         try:
             from . import kepub_alignment
-            epub, kepub = _library_paths(book_id)
+            epub, kepub, _ = _library_paths(book_id)
             if epub is None or kepub is None:
                 return
             parsed = kepub_alignment._kepub(kepub)

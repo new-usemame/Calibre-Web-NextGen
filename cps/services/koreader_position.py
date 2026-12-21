@@ -9,12 +9,13 @@ KOReader reports its place as a crengine XPointer into the file it holds; the
 web reader reports an epub.js CFI into the EPUB it renders. Handing only the
 percentage across lands each reader pages away from the other, so this module
 converts the position itself (``koreader_xpointer``) -- but only when the
-conversion is provably about the same file on both sides:
+two copies have the same document coordinates:
 
 * the file is identified the way KOReader identifies it, by the partial MD5 of
   its bytes (``checksums/koreader.py``): a device's document digest names the
   file it holds, and the library EPUB's own digest (cached per path, size and
-  modification time) names the file the web reader renders;
+  modification time) names the file the web reader renders. A different
+  digest can qualify through this book's recorded spine fingerprint;
 * a KOReader report is journalled per device with the digest it was sent under
   (``journal_report``), because the shared ``kosync_progress`` row is keyed by
   book id and no longer says which file its XPointer belongs to.
@@ -78,6 +79,36 @@ def file_digest(epub_path) -> Optional[str]:
     return checksum.lower() if checksum else None
 
 
+def recorded_fingerprint(book_id, document, connection=None):
+    """Read on the session's own thread. Only pass scalar proof to workers."""
+    if not document or not isinstance(document, str):
+        return None
+    sql = """SELECT text_fingerprint FROM book_format_checksums
+             WHERE book=:book AND format='EPUB' AND checksum=:digest
+             AND version='koreader' AND text_fingerprint IS NOT NULL LIMIT 1"""
+    try:
+        if connection is None:
+            from sqlalchemy import text
+            from .. import calibre_db
+            connection, sql = calibre_db.session, text(sql)
+        row = connection.execute(sql, dict(book=book_id, digest=document.lower())).fetchone()
+        return row[0] if row else None
+    except Exception:
+        return None  # missing table or read-only pre-migration library
+
+
+def same_text(path, document, fingerprint=None):
+    """Position equivalence only. Never use for ownership or annotations."""
+    if not isinstance(document, str) or not document:
+        return False
+    if file_digest(path) == document.lower():
+        return True
+    if not fingerprint:
+        return False
+    from .epub_fingerprint import text_fingerprint
+    return text_fingerprint(path) == fingerprint
+
+
 def _identity(path):
     stat = os.stat(path)
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
@@ -103,12 +134,11 @@ def _sha256(path, identity) -> str:
     return value
 
 
-def web_resume(epub_path, xpointer: str, device_digests: Iterable[str]) -> Optional[dict]:
+def web_resume(epub_path, xpointer: str, device_digests: Iterable[str], *, fingerprint=None) -> Optional[dict]:
     """``{"cfi", "epub_sha256"}`` for a KOReader XPointer, or ``None``.
 
     ``device_digests`` are the partial MD5s the XPointer was reported under;
-    one of them must be the digest of ``epub_path`` itself, or the XPointer
-    addresses some other file and is not converted. The SHA-256 lets the web
+    one must identify the same spine. The whole-file SHA-256 lets the web
     reader confirm it renders these same bytes (``readerResume.ts``).
     """
     if not is_xpointer(xpointer):
@@ -118,25 +148,23 @@ def web_resume(epub_path, xpointer: str, device_digests: Iterable[str]) -> Optio
         path = os.fspath(epub_path)
         before = _identity(path)
         wanted = {d.lower() for d in device_digests if isinstance(d, str) and d}
-        if not wanted or file_digest(path) not in wanted:
+        if not any(same_text(path, d, fingerprint) for d in wanted):
             return None
         cfi = xpointer_to_cfi(path, xpointer)
         if cfi is None:
             return None
-        fingerprint = _sha256(path, before)
+        archive_hash = _sha256(path, before)
         if _identity(path) != before:
             return None  # replaced while we read it
     except (OSError, TypeError):
         return None
-    return {"cfi": cfi, "epub_sha256": fingerprint}
+    return {"cfi": cfi, "epub_sha256": archive_hash}
 
 
-def device_xpointer(epub_path, cfi: str, device_digest: str) -> Optional[str]:
+def device_xpointer(epub_path, cfi: str, device_digest: str, *, fingerprint=None) -> Optional[str]:
     """The XPointer of a web-reader CFI in the file a device holds, or ``None``.
 
-    Only when ``device_digest`` (the document digest the device asked with) is
-    the digest of ``epub_path``, the EPUB the web reader renders: an XPointer
-    computed from any other file is never handed to a device.
+    The device must address the same spine as the web reader.
     """
     if not isinstance(device_digest, str) or not device_digest:
         return None
@@ -144,7 +172,7 @@ def device_xpointer(epub_path, cfi: str, device_digest: str) -> Optional[str]:
     try:
         path = os.fspath(epub_path)
         before = _identity(path)
-        if file_digest(path) != device_digest.lower():
+        if not same_text(path, device_digest, fingerprint):
             return None
         xpointer = cfi_to_xpointer(path, cfi)
         if xpointer is None or _identity(path) != before:
@@ -165,7 +193,7 @@ def web_position_for_device(*, user_id, book_id, record, document) -> Optional[s
     CFI (including deletion). Historical rows have no binding and also fall back.
     The XPointer is then derived per request against the
     library EPUB, and only if ``document`` -- the digest the device asked with
-    -- is that EPUB's digest (``device_xpointer``).
+    -- addresses that EPUB's spine (``device_xpointer``).
     """
     from .. import calibre_db, ub
     from ..annotations import _book_format_path
@@ -190,17 +218,18 @@ def web_position_for_device(*, user_id, book_id, record, document) -> Optional[s
     epub_path = _book_format_path(book, "EPUB") if book is not None else None
     if not epub_path:
         return None
-    return run_blocking(lambda: device_xpointer(epub_path, cfi, document))
+    proof = recorded_fingerprint(book_id, document)
+    return run_blocking(lambda: device_xpointer(epub_path, cfi, document, fingerprint=proof))
 
 
 def kobo_device_xpointer(epub_path, kepub_path, source: str, span_id: str,
-                         device_digest: str) -> Optional[str]:
+                         device_digest: str, *, fingerprint=None) -> Optional[str]:
     """The XPointer, in the file a KOReader device holds, of a Kobo span.
 
     ``kepub_path`` is the KEPUB the Kobo holds and ``source``/``span_id`` its
     ``Location``; the span reaches ``epub_path`` through the text the two
-    books share (``kepub_alignment``), and only if ``device_digest`` is the
-    digest of ``epub_path``.
+    books share (``kepub_alignment``), and only if ``device_digest`` addresses
+    the same spine as ``epub_path``.
     """
     if not isinstance(device_digest, str) or not device_digest:
         return None
@@ -208,7 +237,7 @@ def kobo_device_xpointer(epub_path, kepub_path, source: str, span_id: str,
     try:
         path, kepub = os.fspath(epub_path), os.fspath(kepub_path)
         before = (_identity(path), _identity(kepub))
-        if file_digest(path) != device_digest.lower():
+        if not same_text(path, device_digest, fingerprint):
             return None
         xpointer = span_to_xpointer(path, kepub, source, span_id)
         if xpointer is None or (_identity(path), _identity(kepub)) != before:
@@ -351,10 +380,12 @@ def kobo_position_for_device(*, user_id, book_id, record, document) -> Optional[
     source, span_id = bookmark.location_source, bookmark.location_value
     shared, own = record.percentage, bookmark.progress_percent
 
+    proof = recorded_fingerprint(book_id, document)
+
     def place():
         if shared != own and shared != kobo_span_percent(epub_path, kepub_path, source, span_id):
             return None
-        return kobo_device_xpointer(epub_path, kepub_path, source, span_id, document)
+        return kobo_device_xpointer(epub_path, kepub_path, source, span_id, document, fingerprint=proof)
 
     return run_blocking(place)
 

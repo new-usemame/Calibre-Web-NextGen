@@ -183,9 +183,13 @@ export interface Book {
   /** Shelves the viewer can see that hold this book, in their shelf order
    *  (#1254). Absent on older servers → no shelf tags. */
   shelves?: { id: number; name: string }[];
-  /** Global-library lists only. Absent means the server predates My Library and
-   * the book is treated as part of the whole library. */
+  /** Lists that reach past the reader's own library: the Global Library, and a
+   * shared shelf holding books they don't have. Absent means the book is treated
+   * as part of the library. */
   in_my_library?: boolean;
+  /** Sent with `in_my_library` on a shared shelf: the book can be opened and
+   *  downloaded from there without adding it. */
+  accessible_via_public_shelf?: boolean;
   /** Compact list-field values keyed by Calibre custom-column id. Definitions
    * arrive once on the surrounding page response. */
   custom_columns?: Record<string, CustomColumnValue[]>;

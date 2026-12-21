@@ -687,7 +687,7 @@ def koreader_span(book_id, document, progress, *, wait=None):
     worker and stays cached, so asking again later is quick.
     """
     from .. import calibre_db
-    from .koreader_position import file_digest, is_xpointer
+    from .koreader_position import is_xpointer, recorded_fingerprint, same_text
     from .kepub_alignment import xpointer_to_span
     from .parallel import run_blocking
     if not is_xpointer(progress) or not isinstance(document, str):
@@ -699,13 +699,15 @@ def koreader_span(book_id, document, progress, *, wait=None):
     # the worker. It gets plain values: database rows belong to this thread.
     files = SimpleNamespace(path=book.path, data=[
         SimpleNamespace(format=row.format, name=row.name) for row in book.data])
+    proof = recorded_fingerprint(book_id, document)
+
     def convert():
         epub, kepub = _book_paths(files)
         if not epub or not kepub:
             return None, None
         try:
             before = (_file_identity(epub), _file_identity(kepub))
-            if file_digest(epub) != document.lower():
+            if not same_text(epub, document, proof):
                 return None, None
             found = xpointer_to_span(epub, kepub, progress)
             if not found or before != (_file_identity(epub), _file_identity(kepub)):

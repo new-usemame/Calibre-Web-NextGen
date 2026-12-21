@@ -760,6 +760,18 @@ Almost always one of these:
 4. nginx is dropping the sync response because its default buffers are too small for Kobo's library-sync headers. The CWNG log shows the request arriving and nothing else; the nginx error log shows `upstream sent too big header`. Raise the buffers as shown in [nginx buffer sizes](#nginx-buffer-sizes).
 5. The HTTPS endpoint requires TLS 1.3. If an older Kobo such as the Glo HD can't sync, check the minimum TLS version on your reverse proxy or CDN. Allowing TLS 1.2 fixed sync on a Glo HD behind Cloudflare.
 
+### Highlights disappear from a Kobo when you close or reopen the book
+
+Fixed in v4.1.91. Before that, it happened when **Proxy unknown requests to Kobo Store** was off, with books from the Kobo's first sync and older books added to a synced shelf later. CWNG had saved the highlights, but the Kobo removed its own copies.
+
+After the upgrade, sync the Kobo. The highlights CWNG holds for that Kobo come back. If a book's highlights are still missing, download the book again:
+
+1. Open the book's page in CWNG and check **View highlights**. If a highlight you want to keep is on the Kobo but not in that list, stop here: downloading again would remove it.
+2. On the Kobo, choose **Remove download** for that book.
+3. Download the book again.
+
+The same steps work on older versions, one book at a time.
+
 ### "Database is locked" / app frozen
 
 If your library is on a network share, set `NETWORK_SHARE_MODE=true` (see [Network shares](#network-shares-nfs-smb-zfs)). On local disk this usually means the last container shutdown was unclean: restart Docker, then the container.

@@ -936,6 +936,56 @@ def _proxy_owned_annotation_get(capture_session, ownership, entitlement_id):
                 seed_capture_id,
                 exc_info=True,
             )
+    return _answer_after_kobo_refused(
+        response, capture_session, ownership, entitlement_id,
+    )
+
+
+def _answer_after_kobo_refused(refusal, capture_session, ownership, entitlement_id):
+    """Store proxy off: answer a GET Kobo refused from this Kobo's own rows.
+
+    Kobo refuses every token CWNG issues, and Nickel takes the 401 as "no
+    highlights": it empties the book on every close, reopen and sync (#3035).
+    So the rows CWNG holds for this Kobo can only save highlights, even where
+    nothing proves they are all of them. This claims no authority over the
+    book: the next GET asks Kobo first again, so a Kobo that still has a token
+    of its own keeps getting Kobo's set.
+    """
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    if (
+        getattr(config, "config_kobo_proxy", True)
+        or getattr(refusal, "status_code", None) != 401
+        or device_id is None
+        or request.args.get("pageOffsetToken") is not None
+    ):
+        return refusal
+    try:
+        from cps.services.kobo_annotation_authority import render_refused_get
+        rendered = render_refused_get(
+            user_id=current_user.id, book_id=ownership.id,
+            entitlement_id=entitlement_id, device_id=device_id, log=log,
+        )
+    except Exception:
+        log.exception(
+            "Could not answer a refused Kobo annotation GET from CWNG rows "
+            "book_id=%s", ownership.id,
+        )
+        return refusal
+    if rendered is None:
+        return refusal
+    body, etag, count = rendered
+    log.info(
+        "Kobo refused the annotation GET and the store proxy is off; answering "
+        "with the %d highlight(s) CWNG holds for this Kobo user_id=%s book_id=%s "
+        "device_id=%s", count, current_user.id, ownership.id, device_id,
+    )
+    _record_annotation_decision(
+        capture_session, ownership, "answered_locally_after_refusal", entitlement_id,
+    )
+    response = make_response(body, 200)
+    response.headers["Content-Type"] = "application/json"
+    response.headers["Content-Length"] = str(len(body))
+    response.headers["ETag"] = etag
     return response
 
 

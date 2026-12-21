@@ -893,6 +893,63 @@ def test_untracked_book_keeps_the_existing_patch_and_get_behaviour(
     assert patch.status_code == 200 and get.status_code == 200
 
 
+def _kobo_answers(monkeypatch, status):
+    monkeypatch.setattr(
+        rs, "proxy_to_kobo_reading_services",
+        lambda **_kwargs: make_response(b"from kobo", status),
+    )
+
+
+@pytest.mark.parametrize("download_seen", [False, True])
+def test_proxy_off_get_kobo_refuses_is_answered_with_this_kobos_own_highlights(
+        app, session, monkeypatch, download_seen):
+    """#3035: Nickel empties the book on the 401. CWNG had stored the highlight
+    before that GET, for books of a Kobo's first sync and older ones too."""
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", False, raising=False)
+    _unseeded_owned_book(monkeypatch, session)
+    _two_way_gates_off(monkeypatch)
+    if download_seen:
+        _first_download_recorded(session, tracked=False)
+    session.add_all([
+        _annotation("made-on-this-kobo", origin_device_id=DEVICE_ID),
+        _annotation("made-on-another-kobo", origin_device_id=DEVICE_ID + 1),
+    ])
+    session.commit()
+    _kobo_answers(monkeypatch, 401)
+
+    first, second = _get(app), _get(app)
+
+    for response in (first, second):
+        assert response.status_code == 200
+        assert [a["id"] for a in response.get_json(force=True)["annotations"]] \
+            == ["made-on-this-kobo"]
+    assert first.headers["ETag"] == second.headers["ETag"]
+    # Kobo is still asked first: this proves nothing about the Kobo's whole set.
+    _kobo_answers(monkeypatch, 200)
+    assert _get(app).get_data() == b"from kobo"
+
+
+@pytest.mark.parametrize("proxy_on, status, rows", [
+    pytest.param(True, 401, 1, id="proxy-on-so-the-kobo-signs-in-again"),
+    pytest.param(False, 503, 1, id="kobo-is-down-not-refusing"),
+    pytest.param(False, 401, 0, id="nothing-saved-for-this-kobo"),
+])
+def test_a_refusal_cwng_cannot_improve_on_is_passed_on(
+        app, session, monkeypatch, proxy_on, status, rows):
+    monkeypatch.setattr(rs.config, "config_kobo_proxy", proxy_on, raising=False)
+    _unseeded_owned_book(monkeypatch, session)
+    _two_way_gates_off(monkeypatch)
+    session.add(_annotation("made-on-another-kobo", origin_device_id=DEVICE_ID + 1))
+    if rows:
+        session.add(_annotation("made-on-this-kobo", origin_device_id=DEVICE_ID))
+    session.commit()
+    _kobo_answers(monkeypatch, status)
+
+    response = _get(app)
+
+    assert (response.status_code, response.get_data()) == (status, b"from kobo")
+
+
 def test_owned_seeded_patch_is_answered_locally(app, session, monkeypatch):
     _owned(monkeypatch, session, 0)
     monkeypatch.setattr(rs, "_stage_patch_for_recovery", lambda *_a, **_k: None)

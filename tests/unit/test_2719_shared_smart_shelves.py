@@ -112,6 +112,23 @@ def test_only_the_readers_own_reading_lifts_the_language_filter(
     assert [book.id for book in books] == seen
 
 
+@pytest.mark.parametrize("browsing, own_library", [(False, True), (True, False)])
+def test_feeds_and_whole_library_accounts_keep_their_language_rule(
+        world, monkeypatch, browsing, own_library):
+    # Nothing is added for these two, so nothing may be taken away either.
+    world.may_browse_everything()
+    world.viewer.default_language = "eng"
+    world.viewer.has_own_library = own_library
+    world.reading(99, 1)
+    monkeypatch.setattr(magic_shelf, "current_user", world.viewer)
+    monkeypatch.setattr(db, "current_user", world.viewer)
+    shelf = world.smart_shelf(READING)
+
+    query, _shelf = magic_shelf.build_book_query_for_magic_shelf(shelf.id, browsing=browsing)
+
+    assert [book.id for book in query] == [1]
+
+
 def test_a_guest_never_gets_past_the_shelf_edge(world):
     world.may_browse_everything()
     shelf = world.smart_shelf()

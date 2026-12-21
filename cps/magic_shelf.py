@@ -1141,7 +1141,8 @@ def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=Non
     # progress-driven shelf purely by the per-user language browse filter.
     # When the rule set references read_status, bypass ONLY the language clause
     # (return_all_languages=True); archived / hidden / tags / restricted stay.
-    bypass_language = ignores_language_filter(magic_shelf, current_user)
+    bypass_language = (ignores_language_filter(magic_shelf, current_user) if browsing
+                       else rules_reference_read_status(rules))
     query = cdb.session.query(db.Books).filter(query_filter).filter(
         cdb.common_filters(
             return_all_languages=bypass_language, extra_filter=extra_filter,
@@ -1249,9 +1250,10 @@ def shows_whole_library(shelf, viewer):
     global library get it, and their content rules still apply.
 
     For browsing only. What a shelf sends to an e-reader stays within the
-    reader's own library.
+    reader's own library. An account without one already sees every book.
     """
-    return bool(shelf.is_public and not viewer.is_anonymous and viewer.role_browse_global())
+    return bool(shelf.is_public and not viewer.is_anonymous
+                and viewer.has_own_library and viewer.role_browse_global())
 
 
 def ignores_language_filter(shelf, viewer):

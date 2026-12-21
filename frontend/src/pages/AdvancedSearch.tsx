@@ -1,4 +1,4 @@
-import { BookListExportMenu } from '../components/BookListExport';
+import { CardDisplayToggles, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useState, useEffect, useRef, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useSearch } from 'wouter';
@@ -18,9 +18,7 @@ import { advancedSearchFromQuery, advancedSearchScope, advancedSearchToQuery, MA
 import { SPA_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
 import styles from './AdvancedSearch.module.css';
-import { useCardActionsHidden } from '../lib/useCardActionsHidden';
-import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
-import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useCardDisplay } from '../lib/useCardDisplay';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 
 type ReadStatus = 'all' | 'read' | 'unread' | 'in_progress' | 'did_not_finish' | 'on_hold';
@@ -109,9 +107,7 @@ function toParams(form: FormState): AdvancedSearchParams {
 }
 
 export function AdvancedSearch() {
-  const [cardActionsHidden] = useCardActionsHidden();
-  const [readingTagsHidden] = useReadingTagsHidden();
-  const [shelfBadgesHidden] = useShelfBadgesHidden();
+  const cardDisplay = useCardDisplay();
   const t = useT();
   const qc = useQueryClient();
   const me = useMe().data;
@@ -408,8 +404,9 @@ export function AdvancedSearch() {
                   {data?.criteria ? ` · ${data.criteria}` : ''}
                 </p>
                 <SelectControls selection={selection} total={total} disabled={isFetching || isPlaceholderData} />
-                <BookListExportMenu disabled={isFetching || isPlaceholderData || !!error}
-                  source={{ source: 'advanced', params: { ...submitted } }} />
+                <ViewSettingsMenu exportDisabled={isFetching || isPlaceholderData || !!error}
+                  exportSource={{ source: 'advanced', params: { ...submitted } }}
+                  toggles={<CardDisplayToggles display={cardDisplay} />} />
               </div>
               {selection.error && <p role="alert">{selection.error}</p>}
               <div className={styles.resultsGrid}>
@@ -422,9 +419,9 @@ export function AdvancedSearch() {
                     addPending={add.isPending && add.variables === book.id}
                     selectable={selection.selecting} selected={selection.selected.has(book.id)}
                     selectionDisabled={selection.locked} onToggleSelect={selection.toggle}
-                    hideActions={cardActionsHidden} customColumnDefinitions={customColumns}
-                    hideReadingTags={readingTagsHidden}
-                hideShelfTags={shelfBadgesHidden}
+                    hideActions={cardDisplay.actionsHidden} customColumnDefinitions={customColumns}
+                    hideReadingTags={cardDisplay.readingTagsHidden}
+                hideShelfTags={cardDisplay.shelfTagsHidden}
                     style={{ animationDelay: i < 24 ? `${i * 35}ms` : '0ms' }} />
                 ))}
               </div>

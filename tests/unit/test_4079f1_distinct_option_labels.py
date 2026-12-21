@@ -19,7 +19,7 @@ LOCALES = ("fr", "nl")
 # Groups of msgids the interface shows together as mutually exclusive choices.
 # A reader must be able to tell every member apart from every other member.
 EXCLUSIVE_CHOICE_GROUPS = {
-    "catalog density (frontend/src/pages/Catalog.tsx DENSITY_OPTIONS)": (
+    "catalog density (frontend/src/components/ViewSettingsMenu.tsx DENSITY_OPTIONS)": (
         "Comfortable",
         "Compact",
         "Dense",
@@ -71,16 +71,16 @@ def test_exclusive_choices_are_distinguishable(locale, group):
 
 def test_the_group_lists_msgids_that_actually_exist():
     """A typo'd msgid would silently fall back to English and never collide."""
-    source = (REPO / "frontend" / "src" / "pages" / "Catalog.tsx").read_text(
+    source = (REPO / "frontend" / "src" / "components" / "ViewSettingsMenu.tsx").read_text(
         encoding="utf-8"
     )
     block = source.split("const DENSITY_OPTIONS", 1)[1].split("]", 1)[0]
     declared = set(re.findall(r"label: '([^']+)'", block))
     listed = set(EXCLUSIVE_CHOICE_GROUPS[
-        "catalog density (frontend/src/pages/Catalog.tsx DENSITY_OPTIONS)"
+        "catalog density (frontend/src/components/ViewSettingsMenu.tsx DENSITY_OPTIONS)"
     ])
     assert declared == listed, (
-        "DENSITY_OPTIONS in Catalog.tsx declares {} but the guard checks {}. "
+        "DENSITY_OPTIONS in ViewSettingsMenu.tsx declares {} but the guard checks {}. "
         "The guard is only as good as its list — update it.".format(
             sorted(declared), sorted(listed)
         )

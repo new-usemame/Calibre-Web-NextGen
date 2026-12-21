@@ -1,14 +1,15 @@
-import { useShelfDrag, useShelfDragSelection } from '../components/ShelfDrag';
+import { useShelfDragSelection } from '../components/ShelfDrag';
 import { readGuestCustomFields, readGuestCustomLabels, customFieldsForSave, GUEST_CUSTOM_FIELDS_KEY, GUEST_CUSTOM_LABELS_KEY } from '../lib/customColumnDisplay';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearch, useLocation } from 'wouter';
-import { ChevronLeft, SlidersHorizontal, ListChecks, Settings, RefreshCw, UploadCloud, LayoutGrid, List, Pencil, Check, X, Trash2, Merge } from 'lucide-react';
+import { ChevronLeft, SlidersHorizontal, ListChecks, RefreshCw, UploadCloud, LayoutGrid, List, Pencil, Check, X, Trash2, Merge } from 'lucide-react';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { BookCard } from '../components/BookCard';
 import { BookListRow } from '../components/BookListRow';
 import { useBookListView } from '../lib/useBookListView';
-import { BookListExport, BookListExportMenu, type BookExportSource } from '../components/BookListExport';
+import type { BookExportSource } from '../components/BookListExport';
+import { CardDisplayToggles, DensityChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { BulkBar } from '../components/BulkBar';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
@@ -25,12 +26,9 @@ import { advanceLibraryRevision, useLibraryRevision } from '../lib/libraryRevisi
 import { useNamedPreference } from '../lib/useNamedPreference';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
-import { useCardActionsHidden } from '../lib/useCardActionsHidden';
-import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
+import { useCardDisplay } from '../lib/useCardDisplay';
 import { useStickyToolbar } from '../lib/useStickyToolbar';
-import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
-import { useMediaQuery, useTouchInput } from '../lib/useMediaQuery';
-import { useShelfDragHandlesHidden } from '../lib/useShelfDragHandlesHidden';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { useT } from '../lib/i18n';
 import { useRangeSelection } from '../lib/useRangeSelection';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -122,12 +120,6 @@ const KIND_PLURAL_OPTIONS: Record<EntityKind, { label: string }> = {
   rating: { label: 'Ratings' },
   format: { label: 'Formats' },
 };
-
-const DENSITY_OPTIONS = [
-  { value: 'comfortable', label: 'Comfortable' },
-  { value: 'compact', label: 'Compact' },
-  { value: 'dense', label: 'Dense' },
-] as const;
 
 interface CatalogProps {
   /** A configured synthetic built-in tag group; never an editable tag ID. */
@@ -410,27 +402,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     'show_hidden_books', 'cwng_show_hidden_books_v1', false,
     { onError: catalogPreferenceError },
   );
-  // #1054: let a user drop the per-card Read/edit row to calm the grid down.
-  const [cardActionsHidden, setCardActionsHidden, cardActionsPreferenceSaving]
-    = useCardActionsHidden({ onError: catalogPreferenceError });
-  const [readingTagsHidden, setReadingTagsHidden, readingTagsPreferenceSaving]
-    = useReadingTagsHidden({ onError: catalogPreferenceError });
-  // #1254: shelf tags on covers, shared with the classic grid's toggle.
-  const [shelfBadgesHidden, setShelfBadgesHidden, shelfBadgesPreferenceSaving]
-    = useShelfBadgesHidden({ onError: catalogPreferenceError });
-  // #2475: the grip on each card, for people who drag the card itself.
-  const touchInput = useTouchInput();
+  // Read/edit row (#1054), reading tags and shelf tags (#1254) on the cards.
+  const cardDisplay = useCardDisplay();
   const isPhone = useMediaQuery('(max-width: 600px)');
-  const [shelfDragHandlesHidden, setShelfDragHandlesHidden, shelfDragHandlesPreferenceSaving]
-    = useShelfDragHandlesHidden({ onError: catalogPreferenceError });
-  const shelfDragAvailable = !!useShelfDrag()?.available;
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  // An export started from the menu is cancelled if the menu unmounts it.
-  const exportPending = useRef(false);
-  const setExportPending = useCallback((pending: boolean) => { exportPending.current = pending; }, []);
-  const settingsMenuRef = useRef<HTMLDivElement>(null);
   const { markerRef: toolbarMarkerRef, toolbarRef, listRef: listStartRef, scrollToListStart, keepPlace } = useStickyToolbar();
-  const settingsTriggerRef = useRef<HTMLButtonElement>(null);
   // `null` means show every administrator-enabled field. Signed-in readers
   // follow their account; guest choices remain local to this browser.
   const customFieldOwner = me && !me.role?.anonymous ? me.id : 'guest';
@@ -508,7 +483,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   }
   if (gridMeasured) perPageSettledRef.current = true;
   const perPage = perPageRef.current;
-  const settingsRef = useRef<HTMLDivElement>(null);
   const measureGridRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -619,120 +593,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     setSearch(urlQ);
   }, [urlQ, filtered, isView, tagPath]);
 
-  // Close the settings menu on outside-click / Escape.
-  useEffect(() => {
-    if (!settingsOpen) return;
-    const onDoc = (e: MouseEvent) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
-        if (exportPending.current) return;
-        const focused = document.activeElement;
-        if (focused instanceof HTMLElement && settingsMenuRef.current?.contains(focused)) focused.blur();
-        setSettingsOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !exportPending.current) {
-        const focusInside = settingsMenuRef.current?.contains(document.activeElement);
-        setSettingsOpen(false);
-        if (focusInside) settingsTriggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [settingsOpen]);
-
-  // The toolbar can wrap to very different heights across desktop and mobile.
-  // Measure the space below the actual anchor so adding a preference never
-  // strands the last controls beyond the viewport; native focus then scrolls
-  // the menu itself to the selected option.
-  useLayoutEffect(() => {
-    if (!settingsOpen) return;
-    let active = true;
-    const constrainMenu = () => {
-      if (!active) return;
-      const menu = settingsMenuRef.current;
-      if (!menu) return;
-      // The toolbar can wrap at desktop widths too. A gear on the left
-      // cannot right-align a wider menu without putting its inputs offscreen.
-      // The mobile containing block is the toolbar; respect either anchor.
-      const parent = menu.offsetParent;
-      if (parent instanceof HTMLElement) {
-        const right = parent.getBoundingClientRect().right;
-        // The stuck toolbar lies below the sidebar, so the menu may not reach
-        // past the page's own edge.
-        const edge = Math.max(8, menu.closest('main')?.getBoundingClientRect().left ?? 0);
-        const left = Math.max(edge, Math.min(right - menu.offsetWidth,
-          window.innerWidth - menu.offsetWidth - 8));
-        menu.style.right = `${right - left - menu.offsetWidth}px`;
-      }
-      const available = window.innerHeight - menu.getBoundingClientRect().top - 12;
-      const maxHeight = `${Math.max(60, available)}px`;
-      if (menu.style.maxHeight === maxHeight) return;
-      menu.style.maxHeight = maxHeight;
-      // Focus can move the toolbar, and so this menu, after it was scrolled to
-      // the focused option. Keep that option above the new bottom edge.
-      const focused = document.activeElement;
-      if (focused && focused !== menu && menu.contains(focused)) {
-        const hidden = focused.getBoundingClientRect().bottom + 8 - menu.getBoundingClientRect().bottom;
-        if (hidden > 0) menu.scrollTop += hidden;
-      }
-    };
-    constrainMenu();
-    // An observer delivery must not resize what it observes. Clamping the
-    // height can add a classic scrollbar that widens the max-content menu, and
-    // WebKit on Linux/Windows then reports a ResizeObserver loop (#2475 CI).
-    // The synchronous call above still positions the first paint.
-    let frame = 0;
-    const scheduleConstrain = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => { frame = 0; constrainMenu(); });
-    };
-    const toolbar = settingsMenuRef.current?.closest<HTMLElement>(`.${styles.toolbar}`);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleConstrain);
-    const observedItems = new Set<Element>();
-    const observeItems = () => {
-      if (!toolbar || !active) return;
-      for (const item of observedItems) {
-        if (item.parentElement !== toolbar) {
-          observer?.unobserve(item);
-          observedItems.delete(item);
-        }
-      }
-      for (const item of toolbar.children) {
-        if (!observedItems.has(item)) {
-          observer?.observe(item);
-          observedItems.add(item);
-        }
-      }
-      constrainMenu();
-    };
-    if (settingsMenuRef.current) observer?.observe(settingsMenuRef.current);
-    if (toolbar) observer?.observe(toolbar);
-    observeItems();
-    // Select mode inserts a control after the menu has opened. Its later
-    // loading-label size changes must be observed too, without a resize.
-    const mutations = typeof MutationObserver === 'undefined' ? null : new MutationObserver(observeItems);
-    if (toolbar) mutations?.observe(toolbar, { childList: true });
-    void document.fonts?.ready.then(constrainMenu);
-    document.fonts?.addEventListener('loadingdone', constrainMenu);
-    window.addEventListener('resize', constrainMenu);
-    // Native focus can scroll the page while this panel stays open. Its
-    // available viewport space must follow the moved anchor too.
-    window.addEventListener('scroll', constrainMenu, { passive: true });
-    return () => {
-      active = false;
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-      mutations?.disconnect();
-      document.fonts?.removeEventListener('loadingdone', constrainMenu);
-      window.removeEventListener('resize', constrainMenu);
-      window.removeEventListener('scroll', constrainMenu);
-    };
-  }, [settingsOpen, t, canUpload]);
 
   // The saved default view is part of the filter identity: turning it on/off (or
   // saving a different one) changes which books belong here, so the accumulator
@@ -1163,9 +1023,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       actionsDisabled={bulkBusy || selectAllBusy}
       onClose={() => setDiscoverHidden(true)}
       closeDisabled={discoverPreferenceSaving}
-      hideActions={cardActionsHidden}
-      hideReadingTags={readingTagsHidden}
-      hideShelfTags={shelfBadgesHidden}
+      hideActions={cardDisplay.actionsHidden}
+      hideReadingTags={cardDisplay.readingTagsHidden}
+      hideShelfTags={cardDisplay.shelfTagsHidden}
     />
   );
   const exportDisabled = isLoading || isPlaceholderData || !!error;
@@ -1395,176 +1255,94 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           </span>
         </button>
 
-        {/* View settings (library landing only) — currently houses the Discover
-            section toggle; a natural home for future per-view preferences. */}
-        {!hideLibraryControls && (
-          <div className={styles.settingsWrap} ref={settingsRef}>
-            <button
-              type="button"
-              data-testid="catalog-view-settings"
-              ref={settingsTriggerRef}
-              className={settingsOpen ? styles.gearBtnActive : styles.gearBtn}
-              onClick={() => setSettingsOpen((o) => (o && exportPending.current) || !o)}
-              aria-expanded={settingsOpen}
-              title={t('View settings')}
-              aria-label={t('View settings')}
-            >
-              <Settings size={15} aria-hidden="true" focusable={false} />
-            </button>
-            {settingsOpen && (
-              <div ref={settingsMenuRef} className={styles.settingsMenu}
-                data-testid="catalog-view-settings-menu">
-                <p className={styles.settingsHead}>{t('View settings')}</p>
+        <ViewSettingsMenu exportSource={showExport ? exportSource : undefined} exportDisabled={exportDisabled}
+          toggles={<>
+            {/* Discover and hidden books belong to the library itself. */}
+            {!hideLibraryControls && <>
+              <label className={styles.settingsItem}>
+                <input
+                  type="checkbox"
+                  data-testid="show-discover-section"
+                  className={styles.settingsCheck}
+                  checked={!discoverHidden}
+                  disabled={discoverPreferenceSaving}
+                  onChange={(e) => setDiscoverHidden(!e.target.checked)}
+                />
+                <span>{t('Show Discover section')}</span>
+              </label>
+              {!me?.role?.anonymous && (
                 <label className={styles.settingsItem}>
                   <input
                     type="checkbox"
-                    data-testid="show-discover-section"
+                    data-testid="show-hidden-books"
                     className={styles.settingsCheck}
-                    checked={!discoverHidden}
-                    disabled={discoverPreferenceSaving}
-                    onChange={(e) => setDiscoverHidden(!e.target.checked)}
+                    checked={showHidden}
+                    disabled={showHiddenPreferenceSaving}
+                    onChange={(e) => setShowHidden(e.target.checked)}
                   />
-                  <span>{t('Show Discover section')}</span>
+                  <span>{t('Show hidden books')}</span>
                 </label>
-                {!me?.role?.anonymous && (
+              )}
+            </>}
+            <CardDisplayToggles display={cardDisplay} />
+          </>}>
+          {customColumnDefinitions.length > 0 && (
+            <fieldset className={styles.densityField}>
+              <legend>{t('Custom fields on book cards')}</legend>
+              {customColumnDefinitions.map((column) => (
+                <div key={column.id} className={styles.customFieldSetting}>
                   <label className={styles.settingsItem}>
-                    <input
-                      type="checkbox"
-                      data-testid="show-hidden-books"
-                      className={styles.settingsCheck}
-                      checked={showHidden}
-                      disabled={showHiddenPreferenceSaving}
-                      onChange={(e) => setShowHidden(e.target.checked)}
-                    />
-                    <span>{t('Show hidden books')}</span>
+                    <input type="checkbox" checked={visibleCustomColumns.some((item) => item.id === column.id)}
+                      onChange={() => toggleCustomColumn(column.id)} />
+                    <span>{column.name}</span>
                   </label>
-                )}
-                <label className={styles.settingsItem}>
                   <input
-                    type="checkbox"
-                    data-testid="show-card-actions"
-                    className={styles.settingsCheck}
-                    checked={!cardActionsHidden}
-                    disabled={cardActionsPreferenceSaving}
-                    onChange={(e) => setCardActionsHidden(!e.target.checked)}
+                    type="text"
+                    className={styles.customFieldLabel}
+                    defaultValue={customFieldLabels[String(column.id)] ?? ''}
+                    key={`${column.id}:${customFieldLabels[String(column.id)] ?? ''}`}
+                    maxLength={80}
+                    placeholder={t('Custom display name')}
+                    aria-label={t('Display name for {name}', { name: column.name })}
+                    onBlur={(event) => saveCustomFieldLabel(column.id, event.target.value)}
                   />
-                  <span>{t('Show Read now and edit buttons')}</span>
-                </label>
-                <label className={styles.settingsItem}>
-                  <input
-                    type="checkbox"
-                    data-testid="show-reading-tags"
-                    className={styles.settingsCheck}
-                    checked={!readingTagsHidden}
-                    disabled={readingTagsPreferenceSaving}
-                    onChange={(e) => setReadingTagsHidden(!e.target.checked)}
-                  />
-                  <span>{t('Show Reading tags')}</span>
-                </label>
-                <label className={styles.settingsItem}>
-                  <input
-                    type="checkbox"
-                    data-testid="show-shelf-tags"
-                    className={styles.settingsCheck}
-                    checked={!shelfBadgesHidden}
-                    disabled={shelfBadgesPreferenceSaving}
-                    onChange={(e) => setShelfBadgesHidden(!e.target.checked)}
-                  />
-                  <span>{t('Show shelf tags')}</span>
-                </label>
-                {shelfDragAvailable && !touchInput && (
-                  <label className={styles.settingsItem}>
-                    <input
-                      type="checkbox"
-                      data-testid="show-shelf-drag-handles"
-                      className={styles.settingsCheck}
-                      checked={!shelfDragHandlesHidden}
-                      disabled={shelfDragHandlesPreferenceSaving}
-                      onChange={(e) => setShelfDragHandlesHidden(!e.target.checked)}
-                    />
-                    <span>{t('Show shelf drag handles')}</span>
-                  </label>
-                )}
-                {showExport && !me?.role?.anonymous && <div className={styles.settingsExport}>
-                  <BookListExport onPendingChange={setExportPending} disabled={exportDisabled} source={exportSource} />
-                </div>}
-                {customColumnDefinitions.length > 0 && (
-                  <fieldset className={styles.densityField}>
-                    <legend>{t('Custom fields on book cards')}</legend>
-                    {customColumnDefinitions.map((column) => (
-                      <div key={column.id} className={styles.customFieldSetting}>
-                        <label className={styles.settingsItem}>
-                          <input type="checkbox" checked={visibleCustomColumns.some((item) => item.id === column.id)}
-                            onChange={() => toggleCustomColumn(column.id)} />
-                          <span>{column.name}</span>
-                        </label>
-                        <input
-                          type="text"
-                          className={styles.customFieldLabel}
-                          defaultValue={customFieldLabels[String(column.id)] ?? ''}
-                          key={`${column.id}:${customFieldLabels[String(column.id)] ?? ''}`}
-                          maxLength={80}
-                          placeholder={t('Custom display name')}
-                          aria-label={t('Display name for {name}', { name: column.name })}
-                          onBlur={(event) => saveCustomFieldLabel(column.id, event.target.value)}
-                        />
-                      </div>
-                    ))}
-                  </fieldset>
-                )}
-                <fieldset className={styles.densityField}>
-                  <legend>{t('Show books as')}</legend>
-                  {([['grid', 'Grid view'], ['list', 'List view']] as const).map(([value, label]) => (
-                    <label key={value} className={styles.settingsItem}>
-                      <input type="radio" name="book-list-view-default" value={value}
-                        className={styles.settingsCheck}
-                        checked={defaultView === value} onChange={() => setDefaultView(value)} />
-                      <span>{t(label)}</span>
-                    </label>
-                  ))}
-                  <p className={styles.settingsNote}>
-                    {t('Used on every page where you have not picked one yourself.')}
-                  </p>
-                </fieldset>
-                <fieldset className={styles.densityField}>
-                  <legend>{t('Book density')}</legend>
-                  {DENSITY_OPTIONS.map((option) => (
-                    <label key={option.value} className={styles.settingsItem}>
-                      <input type="radio" name="book-density" value={option.value}
-                        className={styles.settingsCheck}
-                        checked={density === option.value}
-                        onChange={() => {
-                          // Gate the new page size until ResizeObserver reports
-                          // the tracks for this density; never query on stale
-                          // columns and then immediately refetch.
-                          setGridMeasured(false);
-                          setDensity(option.value);
-                        }} />
-                      <span>{t(option.label)}</span>
-                    </label>
-                  ))}
-                </fieldset>
-                <fieldset className={styles.densityField}>
-                  <legend>{t('Rows per load')}</legend>
-                  {(['1', '2', '3', '4', '5', '6'] as const).map((choice) => (
-                    <label key={choice} className={styles.settingsItem}>
-                      <input type="radio" name="catalog-rows" value={choice}
-                        className={styles.settingsCheck}
-                        checked={rowsChoice === choice} onChange={() => setRowsChoice(choice)} />
-                      <span>{choice}</span>
-                    </label>
-                  ))}
-                </fieldset>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* #2475: the library landing keeps Export in View settings; filtered
-            views have no gear, so it closes their toolbar. */}
-        {showExport && hideLibraryControls && total > 0 && (
-          <BookListExportMenu disabled={exportDisabled} source={exportSource} />
-        )}
+                </div>
+              ))}
+            </fieldset>
+          )}
+          <fieldset className={styles.densityField}>
+            <legend>{t('Show books as')}</legend>
+            {([['grid', 'Grid view'], ['list', 'List view']] as const).map(([value, label]) => (
+              <label key={value} className={styles.settingsItem}>
+                <input type="radio" name="book-list-view-default" value={value}
+                  className={styles.settingsCheck}
+                  checked={defaultView === value} onChange={() => setDefaultView(value)} />
+                <span>{t(label)}</span>
+              </label>
+            ))}
+            <p className={styles.settingsNote}>
+              {t('Used on every page where you have not picked one yourself.')}
+            </p>
+          </fieldset>
+          <DensityChoice density={density} onChange={(next) => {
+            // Gate the new page size until ResizeObserver reports the tracks
+            // for this density; never query on stale columns and then
+            // immediately refetch.
+            setGridMeasured(false);
+            setDensity(next);
+          }} />
+          <fieldset className={styles.densityField}>
+            <legend>{t('Rows per load')}</legend>
+            {(['1', '2', '3', '4', '5', '6'] as const).map((choice) => (
+              <label key={choice} className={styles.settingsItem}>
+                <input type="radio" name="catalog-rows" value={choice}
+                  className={styles.settingsCheck}
+                  checked={rowsChoice === choice} onChange={() => setRowsChoice(choice)} />
+                <span>{choice}</span>
+              </label>
+            ))}
+          </fieldset>
+        </ViewSettingsMenu>
       </div>
       {selectAllError && <p className={styles.refreshStatusError}>{selectAllError}</p>}
 
@@ -1613,7 +1391,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               spacerClassName={styles.virtualSpacer}
               // Never past the first load, so more books arriving doesn't move it.
               insert={isPhone && showDiscover ? { row: Math.min(rowsPerLoad, 3) - 1, node: discoverSection } : undefined}
-              layoutKey={[density, cardActionsHidden, selecting, isSeries, canEdit, !!me?.role?.viewer].join('|')}
+              layoutKey={[density, cardDisplay.actionsHidden, selecting, isSeries, canEdit, !!me?.role?.viewer].join('|')}
               renderItem={(book, i) => (
                 <BookCard
                   book={book}
@@ -1626,9 +1404,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                   }}
                   quickEdit={canEdit && !selecting}
                   canRead={!!me?.role?.viewer}
-                  hideActions={cardActionsHidden}
-                  hideReadingTags={readingTagsHidden}
-                  hideShelfTags={shelfBadgesHidden}
+                  hideActions={cardDisplay.actionsHidden}
+                  hideReadingTags={cardDisplay.readingTagsHidden}
+                  hideShelfTags={cardDisplay.shelfTagsHidden}
                   customColumnDefinitions={visibleCustomColumns}
                   selectable={selecting}
                   selected={selected.has(book.id)}
@@ -1657,9 +1435,9 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                   inSeries={isSeries}
                   quickEdit={canEdit}
                   canRead={!!me?.role?.viewer}
-                  hideActions={cardActionsHidden}
-                  hideReadingTags={readingTagsHidden}
-                  hideShelfTags={shelfBadgesHidden}
+                  hideActions={cardDisplay.actionsHidden}
+                  hideReadingTags={cardDisplay.readingTagsHidden}
+                  hideShelfTags={cardDisplay.shelfTagsHidden}
                   customColumnDefinitions={visibleCustomColumns}
                   selectable={selecting}
                   selected={selected.has(book.id)}

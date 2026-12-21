@@ -1,4 +1,4 @@
-import { BookListExportMenu } from '../components/BookListExport';
+import { CardDisplayToggles, DensityChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useShelfDragSelection } from '../components/ShelfDrag';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -26,9 +26,7 @@ import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useMeasuredGridColumns } from '../lib/useMeasuredGridColumns';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import styles from './Shelf.module.css';
-import { useCardActionsHidden } from '../lib/useCardActionsHidden';
-import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
-import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useCardDisplay } from '../lib/useCardDisplay';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 import { getShelfVisibilityAction } from '../lib/shelfVisibility';
 import { shelfMarkAudience, shelfMarksReachDevices } from '../lib/ereaderWording';
@@ -60,9 +58,7 @@ function dedupAppend(prev: Book[], next: Book[]): Book[] {
 }
 
 export function Shelf({ id }: { id: string }) {
-  const [cardActionsHidden] = useCardActionsHidden();
-  const [readingTagsHidden] = useReadingTagsHidden();
-  const [shelfBadgesHidden] = useShelfBadgesHidden();
+  const cardDisplay = useCardDisplay();
   const t = useT();
   const announce = useAnnouncer();
   const [, navigate] = useLocation();
@@ -97,8 +93,8 @@ export function Shelf({ id }: { id: string }) {
   const toggleSelect = useRangeSelection(setSelected, books.map((book) => book.id), selecting);
   const [sort, setSort] = useState(() => readShelfSort(id));
   const accKeyRef = useRef<string>('');
-  // The Library's density choice, read-only here, so a shelf is as dense as the Library (#980).
-  const [density] = useCatalogDensity();
+  // The Library's density choice, so a shelf is as dense as the Library (#980).
+  const [density, setDensity] = useCatalogDensity();
   const [rowsChoice] = useCatalogRowsPerLoad();
   const rowsPerLoad = Number(rowsChoice);
   // "Rows per load" means whole rows, so the request size is rows x the number of
@@ -454,8 +450,11 @@ export function Shelf({ id }: { id: string }) {
               </button>
             </div>
           )}
-          {total > 0 && <BookListExportMenu triggerClassName={styles.manageBtn} disabled={bulkBusy || isFetching || isPlaceholderData || !!error}
-            source={{ source: 'shelf', id: Number(id), params: { sort } }} />}
+          {total > 0 && <ViewSettingsMenu exportDisabled={bulkBusy || isFetching || isPlaceholderData || !!error}
+            exportSource={{ source: 'shelf', id: Number(id), params: { sort } }}
+            triggerClassName={styles.manageBtn} toggles={<CardDisplayToggles display={cardDisplay} />}>
+            <DensityChoice density={density} onChange={setDensity} />
+          </ViewSettingsMenu>}
         </div>
         {actionError && <p className={styles.actionError}>{actionError}</p>}
         {selectAllError && <p className={styles.actionError}>{selectAllError}</p>}
@@ -528,9 +527,9 @@ export function Shelf({ id }: { id: string }) {
                 onRemove={canEdit && !selecting ? onRemoveBook : undefined}
                 removeLabel={t('Remove from shelf')}
                 canRead={!!me?.role?.viewer}
-                hideActions={cardActionsHidden}
-                hideReadingTags={readingTagsHidden}
-                hideShelfTags={shelfBadgesHidden}
+                hideActions={cardDisplay.actionsHidden}
+                hideReadingTags={cardDisplay.readingTagsHidden}
+                hideShelfTags={cardDisplay.shelfTagsHidden}
                 excludeShelfId={Number(id)}
                 customColumnDefinitions={customColumns}
                 {...addProps(book)}

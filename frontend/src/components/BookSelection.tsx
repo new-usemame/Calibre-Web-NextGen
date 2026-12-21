@@ -81,7 +81,8 @@ export function SelectControls({ selection, total, disabled = false }: {
       {!selection.always && <button type="button" className={selecting ? styles.selectBtnActive : styles.selectBtn}
         aria-pressed={selecting} disabled={busy} title={t('Select multiple')}
         onClick={() => selection.setMode(!selecting)}>
-        <ListChecks size={16} aria-hidden="true" focusable={false} /> {selecting ? t('Done') : t('Select')}
+        <ListChecks size={16} aria-hidden="true" focusable={false} />
+        <span className={selecting ? undefined : styles.selectLabel}>{selecting ? t('Done') : t('Select')}</span>
       </button>}
       {selecting && (
         <button type="button" className={styles.selectAllBtn} aria-busy={loadingAll}

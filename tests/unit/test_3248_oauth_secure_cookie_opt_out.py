@@ -3,7 +3,6 @@
 without existing OAuth installs losing them by default."""
 from types import SimpleNamespace
 
-import flask
 import pytest
 
 import cps
@@ -15,7 +14,7 @@ def _secure_cookie(monkeypatch, login_type, use_https, env):
         monkeypatch.delenv("SESSION_COOKIE_SECURE", raising=False)
     else:
         monkeypatch.setenv("SESSION_COOKIE_SECURE", env)
-    app = flask.Flask(__name__)
+    app = SimpleNamespace(config={})
     runtime = SimpleNamespace(config_login_type=login_type, config_use_https=use_https)
     cps.apply_https_runtime_config(app, runtime)
     return app.config["SESSION_COOKIE_SECURE"]

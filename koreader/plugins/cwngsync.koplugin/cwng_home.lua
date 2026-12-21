@@ -547,6 +547,25 @@ local function bookHeading(book)
     return book and book.title or ""
 end
 
+local function libraryDescription(plugin, book_id, show)
+    if not require("ui/network/manager"):isConnected() then return show() end
+    -- Turbo has its own longer timeout. Ignore a response after the fallback.
+    local finished = false
+    local function finish(ok, body)
+        if finished then return end
+        finished = true
+        UIManager:unschedule(finish)
+        local text = ok and type(body) == "table" and body.description
+        show(type(text) == "string" and text:find("%S") and text or nil)
+    end
+    UIManager:scheduleIn(3, finish)
+    local started = pcall(function()
+        plugin:newSyncClient():get_book_description(plugin.settings.username,
+            plugin.settings.password, Device.model, plugin.device_id, book_id, finish)
+    end)
+    if not started then finish() end
+end
+
 function Home:onMenuHold(item)
     if not item.path or lfs.attributes(item.path, "mode") ~= "file" then return true end
     local file = item.path
@@ -561,16 +580,42 @@ function Home:onMenuHold(item)
     if BookList.hasBookBeenOpened(file) then
         doc_settings_or_file = BookList.getDocSettings(file)
     end
+    local information = filemanagerutil.genBookInformationButton(doc_settings_or_file, book_props, close)
+    local description = filemanagerutil.genBookDescriptionButton(file, book_props, close)
+    local book_id = item.book and item.book.book_id
+    -- Local-only catalog entries have negative IDs. Keep their native actions.
+    if book_id and book_id > 0 then
+        local tapped = false
+        local function open(details)
+            if tapped then return end
+            tapped = true
+            close()
+            libraryDescription(self.plugin, book_id, function(text)
+                local info = self.ui.bookinfo
+                text = text or (book_props and book_props.description)
+                if not details then
+                    return info:onShowBookDescription(text, file)
+                end
+                -- extendProps returns a fresh table. Never edit the cache or sidecar.
+                local props = info.extendProps(book_props or info:getDocProps(file))
+                if not text and book_props then
+                    text = info:getDocProps(file).description
+                end
+                props.description = text or props.description
+                info:show(doc_settings_or_file, props)
+            end)
+        end
+        description.enabled = true
+        description.callback = function() open(false) end
+        information.callback = function() open(true) end
+    end
     dialog = ButtonDialog:new{
         title = bookHeading(item.book),
         title_align = "center",
         buttons = {
             filemanagerutil.genStatusButtonsRow(doc_settings_or_file, closeAndRefresh),
             {},
-            {
-                filemanagerutil.genBookInformationButton(doc_settings_or_file, book_props, close),
-                filemanagerutil.genBookDescriptionButton(file, book_props, close),
-            },
+            { information, description },
             {
                 {
                     text = item.book and item.book.downloaded and _("Open") or _("Download and open"),

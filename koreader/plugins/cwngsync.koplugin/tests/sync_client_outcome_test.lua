@@ -208,6 +208,40 @@ local function testTheLibraryListWaitsAsLongAsItIsTold()
     socketutil.set_timeout = original
 end
 
+local function testDescriptionTransport()
+    local manager = require("ui/uimanager")
+    local children, async, total = 0, 0
+    package.loaded["ui/trapper"] = {
+        wrap = function(_, fn) fn() end,
+        dismissableRunInSubprocess = function(_, fn)
+            children = children + 1
+            return true, fn()
+        end,
+    }
+    require("socketutil").set_timeout = function(_, _, seconds) total = seconds end
+    local spore = {
+        reset_middlewares = function() end,
+        enable = function(_, name)
+            if name == "AsyncHTTP" then async = async + 1 end
+        end,
+        get_book_description = function(_, args)
+            return { status = 200, body = { description = "Book " .. args.book_id } }
+        end,
+    }
+    for _, turbo in ipairs({ false, true }) do
+        manager.looper = turbo
+        local answer
+        CWNGSyncClient.get_book_description({ client = spore }, "reader", "secret",
+            "Kindle", "device", 42, function(ok, body) answer = ok and body.description end)
+        assertEqual(answer, "Book 42", "description reaches caller")
+        assertEqual(total, 3, "short socket timeout")
+    end
+    assertEqual(children, 1, "no blocking request on UI thread without Turbo")
+    assertEqual(async, 1, "Turbo uses AsyncHTTP")
+end
+
+testDescriptionTransport()
+
 testDescribeFailureNamesEveryShape()
 testADownloadSaysWhetherTheServerAnswered()
 testNoSyncFailureIsWrittenAtDbg()

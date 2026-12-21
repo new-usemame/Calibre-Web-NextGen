@@ -370,7 +370,7 @@ function CWNGSyncClient:claim_delivery(
     socketutil:reset_timeout()
 end
 
-local function jsonRequest(self, operation, username, password, callback, label, device, device_id, inline)
+local function jsonRequest(self, operation, username, password, callback, label, device, device_id, inline, limits)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -378,8 +378,35 @@ local function jsonRequest(self, operation, username, password, callback, label,
     if device_id then
         self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
     end
-    local timeouts = inline and PROGRESS_TIMEOUTS or INVENTORY_TIMEOUTS
+    local timeouts = limits or (inline and PROGRESS_TIMEOUTS or INVENTORY_TIMEOUTS)
     performRequest(self, operation, timeouts, callback, label, inline)
+end
+
+function CWNGSyncClient:get_book_description(username, password, device, device_id, book_id, callback)
+    local function request(done, inline)
+        jsonRequest(self, function()
+            return self.client:get_book_description({
+                book_id = tostring(book_id),
+            })
+        end, username, password, done, "CWNGSyncClient:get_book_description",
+            device, device_id, inline, { 1, 3 })
+    end
+    if UIManager.looper then
+        return request(callback, false)
+    end
+    -- Without Turbo, AsyncHTTP falls back to blocking LuaSocket. Keep even
+    -- DNS resolution off the UI thread and return only the description.
+    local Trapper = require("ui/trapper")
+    Trapper:wrap(function()
+        local completed, text = Trapper:dismissableRunInSubprocess(function()
+            local description
+            request(function(ok, body)
+                if ok and type(body) == "table" then description = body.description end
+            end, true)
+            if type(description) == "string" then return description end
+        end, false, true)
+        callback(completed, { description = text })
+    end)
 end
 
 function CWNGSyncClient:refuse_delivery(

@@ -966,3 +966,35 @@ def test_custom_read_column_decides_finished_on_both_sides(read_column, world):
                 for book_id, book in _books(world)[0].items()}
     assert statuses[1] == "reading"
     assert statuses[4] == "finished"
+
+
+def test_library_description_is_cleaned_and_scoped_to_the_reader(world):
+    _standard_library(world)
+    world.add_user("other")
+    world.session.add(db.Comments('<p onclick="bad()">Été &amp; 海</p>', 5))
+    world.session.commit()
+    path = "/kosync/syncs/library/books/5/description"
+    assert world.client.get(path).status_code == 401
+    # Book 6 is restricted for this reader. Book 5 they only hid themselves.
+    assert world.client.get(path, headers=world.device_headers("reader")).status_code == 200
+    assert world.client.get("/kosync/syncs/library/books/6/description",
+                            headers=world.device_headers("reader")).status_code == 404
+    other = world.device_headers("other")
+    assert world.client.get(path, headers=other).get_json() == {
+        "description": "<p>Été &amp; 海</p>"}
+    assert world.client.get("/kosync/syncs/library/books/1/description",
+                            headers=other).get_json() == {"description": None}
+
+
+def test_placeholder_description_is_escaped_and_bounded(world):
+    world.add_user("reader")
+    world.add_book(81, "Sea")
+    world.session.add(db.Comments('<p onclick="bad()">Été &amp; 海</p>' + "山" * 20000, 81))
+    world.session.commit()
+    response = world.client.get("/kosync/syncs/library/books/81/placeholder",
+                                headers=world.device_headers("reader"))
+    with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
+        opf = etree.fromstring(archive.read("OEBPS/content.opf"))
+    [description] = opf.xpath("//dc:description/text()", namespaces=OPF_NS)
+    assert description.startswith("<p>Été &amp; 海</p>山")
+    assert len(description) <= 16384

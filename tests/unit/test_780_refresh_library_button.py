@@ -74,22 +74,13 @@ def test_polls_messages_endpoint():
     )
 
 
-def test_poll_interval_is_cleared():
-    """A leaked setInterval would keep polling (and invalidate queries) after
-    the catalog unmounts. The poll must be cleared — clearInterval on the stored
-    timer, with the cleanup wired to unmount."""
-    src = _catalog()
-    assert "clearInterval" in src or "AbortController" in src, (
-        "the poll interval must be cleared (clearInterval / AbortController) so "
-        "it can't leak past unmount"
-    )
-    # The clear must run on unmount — an effect returning a cleanup arrow. The
-    # arrow-return-arrow form is specific to the unmount cleanup (the file's
-    # other effects return block bodies), so it pins the wiring without coupling
-    # to a helper name.
-    assert re.search(r"useEffect\(.+?=>\s*\(\)\s*=>", src, re.DOTALL), (
-        "an effect must return a cleanup (arrow-return) wired to component unmount"
-    )
+def test_poll_is_cancelled_on_cleanup():
+    """Unmounting or starting a new scan must stop requests and both timers."""
+    hook = _catalog().split("function useLibraryRefresh()", 1)[1].split("export function Catalog", 1)[0]
+    cleanup = hook.split("return () => {", 1)[1].split("};", 1)[0]
+    assert "controller.abort()" in cleanup
+    assert "clearTimeout(pollTimer)" in cleanup
+    assert "clearTimeout(deadline)" in cleanup
 
 
 def test_poll_is_bounded():

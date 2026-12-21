@@ -551,6 +551,10 @@ _("Could not save sidebar. Please try again.")
 # so the button can read in sentence case; anchored so the auto-translation job
 # keeps it across re-extracts.
 _("Refresh library")
+_("Library refreshed")
+_("Library refresh already in progress")
+_("Library refresh timed out")
+_("Library refresh failed")
 
 
 # ---- Restored anchors (regression guard) --------------------------------

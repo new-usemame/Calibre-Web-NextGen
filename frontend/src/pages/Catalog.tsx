@@ -171,67 +171,57 @@ const LIBRARY_REFRESH_MAX_MS = 120000;
 
 function useLibraryRefresh() {
   const qc = useQueryClient();
-  const [isRefreshing, setRefreshing] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const deadlineRef = useRef(0);
-  const inFlightRef = useRef(false);
+  const [state, setState] = useState<'idle' | 'pending' | 'success' | 'busy' | 'error' | 'timeout'>('idle');
+  const refresh = () => setState('pending');
 
-  const stop = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
+  useEffect(() => {
+    if (state === 'idle') return;
+    if (state !== 'pending') {
+      const timer = setTimeout(() => setState('idle'), 3000);
+      return () => clearTimeout(timer);
     }
-  }, []);
 
-  const refresh = useCallback(async () => {
-    setRefreshing(true);
-    setError(false);
-    setMessage('');
-    try {
-      const data = await apiPost<{ message: string }>('/cwa-library-refresh');
-      setMessage(data.message ?? '');
-      deadlineRef.current = Date.now() + LIBRARY_REFRESH_MAX_MS;
-      // Guard against a double-click leaving two intervals running.
-      stop();
-      timerRef.current = setInterval(async () => {
-        if (inFlightRef.current) return; // skip overlapping polls
-        if (Date.now() >= deadlineRef.current) {
-          stop();
-          setRefreshing(false);
+    const controller = new AbortController();
+    const { signal } = controller;
+    let pollTimer: ReturnType<typeof setTimeout>;
+    const deadline = setTimeout(() => setState('timeout'), LIBRARY_REFRESH_MAX_MS);
+
+    async function poll() {
+      try {
+        const res = await apiGet<{ messages: string[]; status?: 'success' | 'busy' | 'error' }>(
+          '/cwa-library-refresh/messages', { signal },
+        );
+        if (signal.aborted) return;
+        if (res.messages.length) {
+          setState(res.status ?? 'success');
+          // New arrivals can shift every page, even after a partial scan.
+          void refreshLibraryViews(qc);
           return;
         }
-        inFlightRef.current = true;
-        try {
-          const res = await apiGet<{ messages: string[] }>('/cwa-library-refresh/messages');
-          if (res.messages && res.messages.length > 0) {
-            stop();
-            setMessage(res.messages.join('  '));
-            setRefreshing(false);
-            // A new arrival can shift every page. Start again in server order
-            // as the upload watcher does, instead of appending to the old grid.
-            void refreshLibraryViews(qc);
-          }
-        } catch {
-          // A transient poll failure is rare (the endpoint is an in-memory read);
-          // keep polling until the deadline rather than aborting the scan.
-        } finally {
-          inFlightRef.current = false;
-        }
-      }, LIBRARY_REFRESH_POLL_MS);
-    } catch (err) {
-      stop();
-      setRefreshing(false);
-      setError(true);
-      setMessage(err instanceof Error ? err.message : '');
+      } catch {
+        // Retry transient poll errors until the deadline.
+      }
+      if (!signal.aborted) pollTimer = setTimeout(poll, LIBRARY_REFRESH_POLL_MS);
     }
-  }, [qc, stop]);
 
-  // Clean up the poll interval if the catalog unmounts mid-scan.
-  useEffect(() => () => stop(), [stop]);
+    void apiPost('/cwa-library-refresh', undefined, { signal }).then(() => {
+      if (!signal.aborted) pollTimer = setTimeout(poll, LIBRARY_REFRESH_POLL_MS);
+    }).catch(() => {
+      if (!signal.aborted) setState('error');
+    });
+    return () => {
+      controller.abort();
+      clearTimeout(deadline);
+      clearTimeout(pollTimer);
+    };
+  }, [state, qc]);
 
-  return { isRefreshing, message, error, refresh };
+  const t = useT();
+  const message = state === 'success' ? t('Library refreshed')
+    : state === 'busy' ? t('Library refresh already in progress')
+    : state === 'timeout' ? t('Library refresh timed out')
+    : state === 'error' ? t('Library refresh failed') : '';
+  return { isRefreshing: state === 'pending', success: state === 'success', message, refresh };
 }
 
 export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: CatalogProps) {
@@ -1010,12 +1000,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       <span>{isPhone ? t('Upload') : t('Upload books')}</span>
     </Link>
   );
-  const advancedLink = !hideLibraryControls && (
-    <Link href="/search" className={styles.advancedLink} title={t('Advanced search')} aria-label={t('Advanced search')}>
-      <SlidersHorizontal size={15} aria-hidden="true" focusable={false} />
-      <span className={styles.advancedLabel}>{t('Advanced')}</span>
-    </Link>
-  );
   const showDiscover = !hideLibraryControls && !search && !discoverHidden;
   // Random picks, library landing only (not while searching).
   const discoverSection = (
@@ -1137,9 +1121,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
             </>
           ) : null
         )}
-        {/* role=status so the result count is announced when filters/search
-            change it and when load-more grows it (SC 4.1.3). */}
-        {countLabel && <span className={styles.count} role="status" data-testid="catalog-count">{countLabel}</span>}
+        {!search && countLabel && <span className={styles.count} role="status" data-testid="catalog-count">{countLabel}</span>}
         {canUpload && isPhone && uploadLink}
         <div className={styles.viewToggle} role="group" aria-label={t('Show books as')}>
           <button type="button" onClick={() => setListView('grid')}
@@ -1157,13 +1139,12 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       <div ref={toolbarMarkerRef} aria-hidden="true" />
       <div ref={toolbarRef} className={styles.toolbar} data-testid="catalog-toolbar">
         {/* #1288: Upload is a library-wide ACTION, not one of the view-scoped
-            controls hideLibraryControls exists to hide (search box, Advanced,
-            read-status filter). Gating it there made it vanish on every entity
-            and discovery view, leaving no upload affordance outside the plain
+            controls hideLibraryControls exists to hide. Gating it there made
+            it vanish on every entity and discovery view, leaving no upload
+            affordance outside the plain
             Library route — classic keeps its navbar button on every page.
             On a phone it sits beside the title instead. */}
         {canUpload && !isPhone && uploadLink}
-        {!isPhone && advancedLink}
 
         {/* Read status composes with text search and entity filters. Fixed
             discovery views own their server-side filter. */}
@@ -1187,8 +1168,6 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         </div>
         )}
 
-        {isPhone && advancedLink}
-
         {/* Hot is ordered by downloads and Discover is a random sample; the
             server ignores a sort there, so a sort box would do nothing. */}
         {!fixedOrder && (
@@ -1207,51 +1186,53 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           </select>
         )}
 
-        <button
-          type="button"
-          className={selecting ? styles.selectBtnActive : styles.selectBtn}
-          data-sticky-from={fixedOrder || undefined}
-          disabled={bulkBusy}
-          onClick={() => {
-            keepPlace();
-            selectAllRequest.current += 1;
-            setSelectAllBusy(false);
-            setSelecting((s) => !s);
-            setSelected(new Set());
-            setSelectAllError('');
-          }}
-          aria-pressed={selecting}
-          title={t('Select multiple')}
-        >
-          <ListChecks size={15} />
-          <span className={selecting ? undefined : styles.selectLabel}>{selecting ? t('Done') : t('Select')}</span>
-        </button>
-        {selecting && (
-          <button type="button" className={styles.selectAllBtn}
-            onClick={() => { void selectAllBooks(); }}
-            // The complete-ID query does not depend on the next card page.
-            // Keep new-view loading guarded, but let a settled view select
-            // all while its background pagination is slow.
-            disabled={selectAllBusy || bulkBusy || total === 0
-              || (isFetching && (requestPage === 1 || resetKey !== accKeyRef.current))}
-            aria-busy={selectAllBusy}>
-            {selectAllBusy ? t('Selecting…') : t('Select all {count} books', { count: total })}
+        <div className={styles.selection} data-sticky-from={fixedOrder || undefined}>
+          {selecting && (
+            <button type="button" className={styles.selectAllBtn}
+              onClick={() => { void selectAllBooks(); }}
+              // The complete-ID query does not depend on the next card page.
+              // Keep new-view loading guarded, but let a settled view select
+              // all while its background pagination is slow.
+              disabled={selectAllBusy || bulkBusy || total === 0
+                || (isFetching && (requestPage === 1 || resetKey !== accKeyRef.current))}
+              aria-busy={selectAllBusy}>
+              {selectAllBusy ? t('Selecting…') : t('Select all {count} books', { count: total })}
+            </button>
+          )}
+          <button
+            type="button"
+            className={selecting ? styles.selectBtnActive : styles.selectBtn}
+            disabled={bulkBusy}
+            onClick={() => {
+              keepPlace();
+              selectAllRequest.current += 1;
+              setSelectAllBusy(false);
+              setSelecting((s) => !s);
+              setSelected(new Set());
+              setSelectAllError('');
+            }}
+            aria-pressed={selecting}
+            title={t('Select multiple')}
+          >
+            <ListChecks size={15} />
+            <span className={selecting ? undefined : styles.selectLabel}>{selecting ? t('Done') : t('Select')}</span>
           </button>
-        )}
+        </div>
 
         {/* Manual library scan (fork #780 / #665) — the SPA equivalent of the
             classic header's "Refresh Library" button. Spins while the background
-            ingest scan runs; the result is announced in the status line below. */}
+            ingest scan runs. */}
         <button
           type="button"
           className={styles.refreshBtn}
           onClick={() => { void libraryRefresh.refresh(); }}
+          aria-busy={libraryRefresh.isRefreshing}
           disabled={libraryRefresh.isRefreshing}
           title={t('Refresh library')}
           aria-label={t('Refresh library')}
         >
           <span className={libraryRefresh.isRefreshing ? styles.refreshIconSpin : undefined}>
-            <RefreshCw size={15} />
+            {libraryRefresh.success ? <Check className={styles.refreshSuccess} size={18} /> : <RefreshCw size={15} />}
           </span>
         </button>
 
@@ -1348,16 +1329,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
       {view === 'discover' && <DiscoverSource />}
 
-      {/* Library-scan status (aria-live so the "please wait" → "complete"
-          transition is announced, SC 4.1.3). Hidden when idle + empty. */}
-      {(libraryRefresh.isRefreshing || libraryRefresh.message) && (
-        <p
-          className={libraryRefresh.error ? styles.refreshStatusError : styles.refreshStatus}
-          role="status"
-          aria-live="polite"
-        >
-          {libraryRefresh.message}
-        </p>
+      <div className={styles.refreshToast} role="status" aria-live="polite">{libraryRefresh.message}</div>
+
+      {search && countLabel && (
+        <p className={styles.count} role="status" data-testid="catalog-count">{countLabel}</p>
       )}
 
       {/* A phone shows its first rows of books before Discover. */}

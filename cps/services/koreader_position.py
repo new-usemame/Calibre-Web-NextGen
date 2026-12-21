@@ -364,12 +364,13 @@ def _utc(value: datetime) -> datetime:
 
 
 def journal_report(session, *, device_id, book_id, document, progress, percentage,
-                   observed_at) -> None:
+                   observed_at, named_as=None) -> None:
     """Record a KOReader progress report in the per-device journal.
 
     The caller commits. ``document`` is the digest the device sent, kept as
     the report's ``location_source`` so a later reader can tell which file the
-    XPointer addresses.
+    XPointer addresses. ``named_as`` is the document it asked with, when that
+    was a file name.
     """
     from .device_reading_position import stage_position
     stage_position(
@@ -381,6 +382,7 @@ def journal_report(session, *, device_id, book_id, document, progress, percentag
         location_type=(KOREADER_LOCATION_TYPE if is_xpointer(progress)
                        else None if progress is None else "koreader_page"),
         location_value=progress,
+        location_document=named_as,
         client_modified_at=observed_at,
         session=session,
     )

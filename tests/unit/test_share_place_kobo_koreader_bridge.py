@@ -229,11 +229,31 @@ def test_filename_no_conversion_for_other_bytes(sw, filename_pair, bad, caplog):
     assert "never converted" in caplog.text
 
 
-def test_filename_private_place_follows_the_file(filename_book):
+@pytest.mark.parametrize("place", ["xpointer", "57"])
+def test_filename_private_place_comes_back_by_name(filename_book, place):
     sw = filename_book
     sw.koreader("koreader-1", "KOReader", checked=False)
-    page = span_rows()[100]["xpointer"]
-    sw.push(page, 20, document=sw.filename_digest, content_digest=sw.digest.upper())
-    assert sw.pull(document=sw.filename_digest, content_digest="f" * 32) == (20, None)
+    page = span_rows()[100]["xpointer"] if place == "xpointer" else place
+    # Pushed by the plugin before it sent digests, pulled by the updated one.
+    sw.push(page, 10, document=sw.filename_digest)
+    assert sw.pull(document=sw.filename_digest, content_digest=sw.digest) == (10, page)
+    sw.push(page, 20, document=sw.filename_digest, content_digest=sw.digest.upper(),
+            client_at=after_now(2))
+    # A new copy of the same name, a digest that could not be read, and the
+    # same file again: the reader's own page each time.
+    assert sw.pull(document=sw.filename_digest, content_digest="f" * 32) == (20, page)
+    assert sw.pull(document=sw.filename_digest) == (20, page)
     assert sw.pull(document=sw.filename_digest, content_digest=sw.digest) == (20, page)
     assert sw.pull() == (20, page)  # Switching to Binary still names the same file.
+
+
+def test_filename_private_place_stays_with_its_name(filename_book):
+    sw = filename_book
+    sw.koreader("koreader-1", "KOReader", checked=False)
+    other = calculate_koreader_filename_md5("Alice.pdf")
+    sw.session.add(BookFormatChecksum(book=BOOK, format="PDF", checksum=other,
+                                       version=FILENAME_CHECKSUM_VERSION))
+    sw.session.commit()
+    sw.push("57", 20, document=other, content_digest="e" * 32)
+    assert sw.pull(document=sw.filename_digest, content_digest=sw.digest) == (20, None)
+    assert sw.pull(document=other, content_digest="e" * 32) == (20, "57")

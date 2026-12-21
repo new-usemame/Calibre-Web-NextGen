@@ -1334,7 +1334,7 @@ def _anchor_for_record(user, book_id, record):
 
 
 def _journal_koreader_report(user_id, internal_device_id, book_id, document,
-                             progress, percentage, observed_at):
+                             progress, percentage, observed_at, named_as=None):
     """Keep this device's own report, and which file it addresses (#324).
 
     The shared row is keyed by book id, so it cannot say which file its
@@ -1346,7 +1346,7 @@ def _journal_koreader_report(user_id, internal_device_id, book_id, document,
         koreader_position.journal_report(
             ub.session, device_id=internal_device_id, book_id=book_id,
             document=document, progress=progress, percentage=percentage,
-            observed_at=observed_at,
+            observed_at=observed_at, named_as=named_as,
         )
         ub.session.commit()
     except Exception:
@@ -1561,7 +1561,8 @@ def get_progress(document: str):
                     private or progress_record is None or report_wins(
                         kosync_place.position_report(own),
                         kosync_place.shared_report(progress_record))):
-                progress_record = kosync_place.own_record(target, own, raw_id, position_digest)
+                progress_record = kosync_place.own_record(
+                    target, own, raw_id, position_digest, named_as=document)
                 own_served = True
             if progress_record is not None and is_percentage_only(progress_record) and not accepts_percentage:
                 if not own_served:
@@ -2768,6 +2769,7 @@ def update_progress():
         # consumes such a report lands on the same words.
         stored_progress, journal_progress = progress, progress
         journal_document = _position_digest(document, data.get("content_digest"))
+        named_as = document if journal_document != document and not percentage_push else None
         if percentage_push:
             stored_progress, journal_progress = PERCENTAGE_ONLY_LOCATOR, None
             if anchor and book_id:
@@ -2824,7 +2826,7 @@ def update_progress():
             report = Report(kosync_place.client_clock(data.get("timestamp"), received_at), received_at)
             journal_accepted = kosync_place.journal(
                 target.id, book_id, journal_document,
-                journal_progress, proposed_percentage, report)
+                journal_progress, proposed_percentage, report, named_as=named_as)
             if not private:
                 current = get_progress_record(user.id, document, book_id)
                 # Converge a legacy checksum key before judging the report.
@@ -2952,7 +2954,7 @@ def update_progress():
             if internal_device_id and book_id:
                 _journal_koreader_report(
                     user.id, internal_device_id, book_id, journal_document,
-                    journal_progress, proposed_percentage, received_at,
+                    journal_progress, proposed_percentage, received_at, named_as,
                 )
 
         # #2843: say whether this push is the place now kept for it, and

@@ -62,7 +62,7 @@ local function mainMethod(name, parameters, client)
     local start=assert(source:find('function CWNGSync:' .. name .. '(' .. parameters .. ')',1,true))
     local stop=assert(source:find('\nend\n',start,true))
     local env=setmetatable({
-        Device={model='Kindle'}, logger=package.loaded['logger'],
+        SyncLogic=require('sync_logic'), Device={model='Kindle'}, logger=package.loaded['logger'],
         UIManager={getElapsedTimeSinceBoot=function() return 1000 end,show=function() end},
         NetworkMgr={willRerunWhenOnline=function() return false end},
         Reach={tryNow=function() end},
@@ -88,11 +88,57 @@ for _, method in ipairs({'getProgress','pullLibraryProgress','updateProgress'}) 
         }
         local params = method=='pullLibraryProgress' and 'ensure_networking' or
             method=='getProgress' and 'ensure_networking, interactive' or 'ensure_networking, interactive, on_suspend'
-        mainMethod(method,params,client)(plugin,false,true,false)
+        local run = mainMethod(method,params,client)
+        run(plugin,false,true,false)
         assert(args,'caller made no progress request')
         local offset=method=='updateProgress' and 2 or 0
         equal(args[4+offset],'Kindle',method .. ' model'); equal(args[5+offset],'raw',method .. ' id')
         equal(type(args[6+offset]),'function',method .. ' callback remains intact')
+        local index=method=='updateProgress' and 11 or 8
+        equal(args[index],nil,'binary wire')
+        plugin.settings.document_matching='filename'
+        plugin.getDocumentContentDigest=function(_,path)
+            if method=='pullLibraryProgress' then equal(path,'/books/b.epub','bulk file') end
+            return string.rep('b',32)
+        end
+        plugin.pull_timestamp,plugin.push_timestamp=0,0
+        run(plugin,false,true,false)
+        equal(args[index],string.rep('b',32),method .. ' file digest')
+        for _, value in ipairs({'digest', false}) do
+            plugin.getDocumentContentDigest=function() return value or nil end
+            plugin.pull_timestamp,plugin.push_timestamp=0,0
+            args=nil
+            run(plugin,false,true,false)
+            equal(args[index],nil,'equal or missing digest stays off the wire')
+        end
+    end
+end
+function fake:get_progress(params)
+    self.last_get = params
+    return {status=200,body={}}
+end
+function tests.binary_wire()
+    local client = Client:new{service_spec={},service_url='https://cwng.invalid/kosync'}
+    local function same(actual,expected)
+        for k,v in pairs(expected) do equal(actual[k],v,k) end
+        for k,v in pairs(actual) do equal(v,expected[k],k) end
+    end
+    client:get_progress('reader','secret','digest','Kindle','raw',function() end)
+    same(fake.last_get,{document='digest',position_kinds='locator,percentage'})
+    client:update_progress('reader','secret','digest','page',.4,'Kindle','raw',function() end,123456)
+    same(fake.calls[#fake.calls],{document='digest',progress='page',percentage=.4,
+        device='Kindle',device_id='raw',timestamp=123456})
+end
+function tests.offline_wire()
+    local client = Client:new{service_spec={},service_url='https://cwng.invalid/kosync'}
+    local plugin = setmetatable({settings={username='reader',password='secret'}, device_id='raw'}, {__index=AutoSync})
+    for _, digest in ipairs({false, string.rep('a',32)}) do
+        local before = #fake.calls
+        plugin:deliverPending(client, {document='name',progress='page',percentage=.4,
+            captured_at=123456,content_digest=digest or nil},function() end)
+        equal(#fake.calls,before+1,'queued PUT reached server')
+        equal(fake.last_get.content_digest,digest or nil,'queued GET')
+        equal(fake.calls[#fake.calls].content_digest,digest or nil,'queued PUT')
     end
 end
 local count,failed=0,0

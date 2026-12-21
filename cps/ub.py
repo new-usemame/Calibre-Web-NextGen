@@ -1759,6 +1759,9 @@ class DeviceReadingPosition(Base):
     location_source = Column(String, nullable=True)
     location_type = Column(String, nullable=True)
     location_value = Column(String, nullable=True)
+    # The document KOReader named this place's book by, when that is not the
+    # digest in ``location_source``: filename matching sends both (#324).
+    location_document = deferred(Column(String, nullable=True))
     progress_percent = Column(Float, nullable=True)
     content_source_progress_percent = Column(Float, nullable=True)
     cfi = Column(Text, nullable=True)
@@ -5022,6 +5025,8 @@ def migrate_kobo_place_delivery(engine, _session):
                            "served_shared_received_at DATETIME")
     _add_column_if_missing(engine, "device_reading_position",
                            "served_shared_at", "served_shared_at DATETIME")
+    _add_column_if_missing(engine, "device_reading_position",
+                           "location_document", "location_document VARCHAR")
     _run_ddl_with_retry(engine, (
         "CREATE TABLE IF NOT EXISTS kobo_place_echo_guard ("
         "id INTEGER NOT NULL PRIMARY KEY, "

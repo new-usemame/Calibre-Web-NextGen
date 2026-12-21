@@ -1217,6 +1217,13 @@ def record_percentage_only_progress(user_id, book_id, percentage: float,
     return outcome if _return_outcome else True
 
 
+def _position_digest(document, content_digest):
+    """Filename matching identifies the book separately from the XPointer's file."""
+    if isinstance(content_digest, str) and re.fullmatch(r"[0-9a-fA-F]{32}", content_digest):
+        return content_digest.lower()
+    return document
+
+
 def _exact_xpointer(user_id, book_id, progress_record, document):
     """XPointer of a web reader's or Kobo's position in the requesting device's file.
 
@@ -1327,7 +1334,7 @@ def _anchor_for_record(user, book_id, record):
 
 
 def _journal_koreader_report(user_id, internal_device_id, book_id, document,
-                             progress, percentage, observed_at):
+                             progress, percentage, observed_at, named_as=None):
     """Keep this device's own report, and which file it addresses (#324).
 
     The shared row is keyed by book id, so it cannot say which file its
@@ -1339,7 +1346,7 @@ def _journal_koreader_report(user_id, internal_device_id, book_id, document,
         koreader_position.journal_report(
             ub.session, device_id=internal_device_id, book_id=book_id,
             document=document, progress=progress, percentage=percentage,
-            observed_at=observed_at,
+            observed_at=observed_at, named_as=named_as,
         )
         ub.session.commit()
     except Exception:
@@ -1540,6 +1547,7 @@ def get_progress(document: str):
         from ...services import kosync_place
         target, identified, raw_id = kosync_place.request_device(user.id)
         identified = identified and gates_enforced(user.id)
+        position_digest = _position_digest(document, request.args.get("content_digest"))
         own_served = False
         # An exact XPointer for a percentage-only row, found before deciding
         # whether to withhold it (#2783): converted into the requesting
@@ -1553,11 +1561,12 @@ def get_progress(document: str):
                     private or progress_record is None or report_wins(
                         kosync_place.position_report(own),
                         kosync_place.shared_report(progress_record))):
-                progress_record = kosync_place.own_record(target, own, raw_id, document)
+                progress_record = kosync_place.own_record(
+                    target, own, raw_id, position_digest, named_as=document)
                 own_served = True
             if progress_record is not None and is_percentage_only(progress_record) and not accepts_percentage:
                 if not own_served:
-                    exact_place = _exact_xpointer(user.id, book_id, progress_record, document)
+                    exact_place = _exact_xpointer(user.id, book_id, progress_record, position_digest)
                 if not exact_place:
                     return create_sync_response({POSITION_KINDS_AVAILABLE_FIELD: [POSITION_KIND_PERCENTAGE]})
         else:
@@ -1571,7 +1580,7 @@ def get_progress(document: str):
                 # it keeps the locator-only answer above (#1366).
                 furthest = get_progress_record(user.id, document, book_id)
                 if furthest is not None and is_percentage_only(furthest):
-                    exact_place = _exact_xpointer(user.id, book_id, furthest, document)
+                    exact_place = _exact_xpointer(user.id, book_id, furthest, position_digest)
                     if exact_place:
                         progress_record = furthest
 
@@ -1599,7 +1608,7 @@ def get_progress(document: str):
             # The web reader's or Kobo's own place, when it can be expressed
             # exactly in the very file this device holds (#324); otherwise the
             # percentage.
-            exact = exact_place or _exact_xpointer(user.id, book_id, progress_record, document)
+            exact = exact_place or _exact_xpointer(user.id, book_id, progress_record, position_digest)
             if exact:
                 progress_value, percentage_only = exact, False
 
@@ -2758,7 +2767,9 @@ def update_progress():
         # library file, journalled under that file's digest exactly as a
         # KOReader holding it would report, so every reader that already
         # consumes such a report lands on the same words.
-        stored_progress, journal_document, journal_progress = progress, document, progress
+        stored_progress, journal_progress = progress, progress
+        journal_document = _position_digest(document, data.get("content_digest"))
+        named_as = document if journal_document != document and not percentage_push else None
         if percentage_push:
             stored_progress, journal_progress = PERCENTAGE_ONLY_LOCATOR, None
             if anchor and book_id:
@@ -2815,7 +2826,7 @@ def update_progress():
             report = Report(kosync_place.client_clock(data.get("timestamp"), received_at), received_at)
             journal_accepted = kosync_place.journal(
                 target.id, book_id, journal_document,
-                journal_progress, proposed_percentage, report)
+                journal_progress, proposed_percentage, report, named_as=named_as)
             if not private:
                 current = get_progress_record(user.id, document, book_id)
                 # Converge a legacy checksum key before judging the report.
@@ -2943,7 +2954,7 @@ def update_progress():
             if internal_device_id and book_id:
                 _journal_koreader_report(
                     user.id, internal_device_id, book_id, journal_document,
-                    journal_progress, proposed_percentage, received_at,
+                    journal_progress, proposed_percentage, received_at, named_as,
                 )
 
         # #2843: say whether this push is the place now kept for it, and

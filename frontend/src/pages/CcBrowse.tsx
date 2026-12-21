@@ -13,7 +13,7 @@ import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
 import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
 import { clampPage } from '../lib/pagination';
-import { ccNodeHref } from '../lib/ccPath';
+import { ccNodeHref, ccPathLabel } from '../lib/ccPath';
 import { canReadBooks } from '../lib/permissions';
 import { usePersistentBool } from '../lib/usePersistentBool';
 import { CcValueEditor } from './CcValueEditor';
@@ -167,6 +167,7 @@ function NodeBooks({ colId, path, variant }: {
     setPage(1);
   }
   const { data, isLoading, isFetching, isPlaceholderData, isError, error, refetch } = useCcBooks(colId, path, page);
+  const tree = useCcTree(colId);
   const { data: me } = useMe();
   const [cardActionsHidden] = useCardActionsHidden();
   const [readingTagsHidden] = useReadingTagsHidden();
@@ -192,7 +193,7 @@ function NodeBooks({ colId, path, variant }: {
     <>
       <div className={styles.sectionHeader}>
         <span className={styles.sectionTitle}>
-          {path || t('All')}
+          {path ? ccPathLabel(tree.data?.nodes ?? [], path) : t('All')}
         </span>
         <span className={styles.count}>{t(total === 1 ? '{count} book' : '{count} books', { count: total })}</span>
       </div>

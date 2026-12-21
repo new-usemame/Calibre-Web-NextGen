@@ -14765,7 +14765,7 @@ msgstr "Agora está autenticado como: '%(nickname)s'"
 #: cps/web.py
 #, python-format
 msgid ""
-"We sent a code to %(email)s. Enter it here to change your e-mail address."
+"We sent a code to %(email)s. Enter it here to change your email address."
 msgstr ""
 
 #: cps/web.py
@@ -15502,7 +15502,7 @@ msgstr "Utilizadores&nbsp;&nbsp;👤"
 
 #: cps/templates/admin.html
 msgid "Send to eReader Email"
-msgstr "Enviar para o endereço de e-mail do dispositivod e leitura"
+msgstr "Enviar para o endereço de e-mail do dispositivo de leitura"
 
 #: cps/templates/admin.html cps/templates/user_edit.html
 msgid "Send to eReader Subject"

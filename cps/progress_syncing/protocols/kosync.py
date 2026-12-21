@@ -1300,7 +1300,7 @@ def _anchor_for_record(user, book_id, record):
     """
     from ...services import text_anchor
     from ...services.koreader_position import (KOREADER_LOCATION_TYPE, file_digest,
-                                               is_xpointer)
+                                               is_xpointer, recorded_fingerprint, same_text)
     from ...services.parallel import run_blocking
     try:
         user_id = user.id
@@ -1312,7 +1312,7 @@ def _anchor_for_record(user, book_id, record):
             return None
         xpointer = None
         if is_xpointer(record.progress):
-            reported = ub.session.query(ub.DeviceReadingPosition.id).join(
+            reported = ub.session.query(ub.DeviceReadingPosition.location_source).join(
                 ub.Device, ub.Device.id == ub.DeviceReadingPosition.device_id,
             ).filter(
                 ub.Device.user_id == int(user_id),
@@ -1320,9 +1320,12 @@ def _anchor_for_record(user, book_id, record):
                 ub.DeviceReadingPosition.book_id == int(book_id),
                 ub.DeviceReadingPosition.location_type == KOREADER_LOCATION_TYPE,
                 ub.DeviceReadingPosition.location_value == record.progress,
-                func.lower(ub.DeviceReadingPosition.location_source) == digest,
-            ).first()
-            xpointer = record.progress if reported is not None else None
+            ).distinct().all()
+            for (source,) in reported:
+                proof = recorded_fingerprint(book_id, source)
+                if run_blocking(lambda: same_text(epub_path, source, proof)):
+                    xpointer = record.progress
+                    break
         elif is_percentage_only(record):
             xpointer = _exact_xpointer(user_id, book_id, record, digest)
         if not xpointer:

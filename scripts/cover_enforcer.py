@@ -553,10 +553,10 @@ class Enforcer:
                 # Fail closed: if the flag can't be read, don't risk writes.
                 return
 
-            from cps.progress_syncing.checksums import calculate_koreader_partial_md5, store_checksum, CHECKSUM_VERSION
+            from cps.progress_syncing.checksums.manager import file_checksums, store_checksum, CHECKSUM_VERSION
 
             # Calculate new checksum
-            checksum = calculate_koreader_partial_md5(file_path)
+            checksum, fingerprint = file_checksums(file_path, file_format)
             if not checksum:
                 print(f"[cover-metadata-enforcer] Warning: Failed to calculate checksum for {file_path}", flush=True)
                 return
@@ -575,6 +575,7 @@ class Enforcer:
                     book_format=file_format.upper(),
                     checksum=checksum,
                     version=CHECKSUM_VERSION,
+                    text_fingerprint=fingerprint,
                     db_connection=con
                 )
 

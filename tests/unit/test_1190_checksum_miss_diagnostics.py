@@ -214,7 +214,7 @@ def damaged_index_session():
             "CREATE TABLE book_format_checksums ("
             "id INTEGER PRIMARY KEY AUTOINCREMENT, book INTEGER NOT NULL, "
             "format TEXT COLLATE NOCASE NOT NULL, "
-            "checksum VARCHAR(32) COLLATE damaged NOT NULL, "
+            "checksum VARCHAR(32) COLLATE damaged NOT NULL, text_fingerprint TEXT, "
             "version VARCHAR NOT NULL DEFAULT 'koreader', created TIMESTAMP)"
         )
         conn.exec_driver_sql(

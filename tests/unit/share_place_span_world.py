@@ -256,33 +256,40 @@ def sw(monkeypatch, tmp_path):
         return device
 
     def push(xpointer, percent, *, raw_id="koreader-1", name="KOReader",
-             client_at=None, document=None, identified=True):
+             client_at=None, document=None, identified=True, content_digest=None):
         headers = LibraryWorld.basic("reader")
         headers["Accept"] = "application/vnd.koreader.v1+json"
         if identified:
             headers["X-CWNG-Device-ID"] = raw_id
             headers["X-CWNG-Device-Name"] = name
         client_at = after_now() if client_at is None else client_at
-        response = world.client.put("/kosync/syncs/progress", json={
+        payload = {
             "document": document or world.digest, "progress": xpointer,
             "percentage": percent / 100.0, "device": name, "device_id": raw_id,
             "timestamp": int(client_at.replace(tzinfo=timezone.utc).timestamp()),
-        }, headers=headers)
+        }
+        if content_digest is not None:
+            payload["content_digest"] = content_digest
+        response = world.client.put("/kosync/syncs/progress", json=payload, headers=headers)
         assert response.status_code == 200, response.get_data(as_text=True)
+        assert response.get_json()["document"] == payload["document"]
         session.expire_all()
 
-    def pull(*, raw_id="koreader-1", name="KOReader"):
+    def pull(*, raw_id="koreader-1", name="KOReader", document=None, content_digest=None):
         """KOReader's GET of the shared place: (percent, progress)."""
         headers = LibraryWorld.basic("reader")
         headers["Accept"] = "application/vnd.koreader.v1+json"
         headers["X-CWNG-Device-ID"] = raw_id
         headers["X-CWNG-Device-Name"] = name
-        response = world.client.get(f"/kosync/syncs/progress/{world.digest}",
-                                    query_string={"position_kinds": "locator,percentage"},
+        document = document or world.digest
+        response = world.client.get(f"/kosync/syncs/progress/{document}",
+                                    query_string={"position_kinds": "locator,percentage",
+                                                  "content_digest": content_digest},
                                     headers=headers)
         assert response.status_code == 200, response.get_data(as_text=True)
         session.expire_all()
         body = response.get_json()
+        assert body["document"] == document
         return round(float(body["percentage"]) * 100, 3), body.get("progress")
 
     world.pull = pull

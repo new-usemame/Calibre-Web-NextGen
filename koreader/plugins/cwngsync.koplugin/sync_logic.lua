@@ -1,5 +1,13 @@
 local SyncLogic = {}
 
+-- Binary matching already sends the file digest as the document. Keep
+-- filename-only identity lookups cheap and read bytes only for progress.
+function SyncLogic.progressContentDigest(plugin, document, path)
+    if not plugin.settings or plugin.settings.document_matching ~= "filename" then return end
+    local ok, digest = pcall(plugin.getDocumentContentDigest, plugin, path)
+    if ok and digest and digest ~= "" and digest ~= document then return digest end
+end
+
 -- Mirror of PERCENTAGE_ONLY_LOCATOR in
 -- cps/progress_syncing/protocols/kosync.py. The two must stay byte-identical;
 -- tests/unit/test_cwngsync_plugin_wire_contract.py pins the correspondence so

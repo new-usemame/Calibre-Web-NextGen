@@ -347,6 +347,7 @@ def stage_position(
     location_source=None,
     location_type=None,
     location_value=None,
+    location_document=None,
     cfi=None,
     client_modified_at=None,
     session=None,
@@ -378,6 +379,7 @@ def stage_position(
         "location_source": location_source,
         "location_type": location_type,
         "location_value": location_value,
+        "location_document": location_document,
         "progress_percent": progress_percent,
         "content_source_progress_percent": content_source_progress_percent,
         "cfi": cfi,
@@ -390,6 +392,7 @@ def stage_position(
         "location_source": statement.excluded.location_source,
         "location_type": statement.excluded.location_type,
         "location_value": statement.excluded.location_value,
+        "location_document": statement.excluded.location_document,
         "progress_percent": statement.excluded.progress_percent,
         "content_source_progress_percent": (
             statement.excluded.content_source_progress_percent

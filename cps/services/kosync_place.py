@@ -137,14 +137,14 @@ def places_not_shared(user_id, book_id, *, exclude_device_id=None):
     return query.distinct().count()
 
 
-def journal(device_id, book_id, document, progress, percentage, report):
+def journal(device_id, book_id, document, progress, percentage, report, *, named_as=None):
     from .koreader_position import KOREADER_LOCATION_TYPE, is_xpointer
     from ..progress_syncing.protocols.kosync import read_status_for_percentage
     values = dict(
         location_source=document,
         location_type=(KOREADER_LOCATION_TYPE if is_xpointer(progress)
                        else "koreader_page" if progress is not None else None),
-        location_value=progress, progress_percent=percentage,
+        location_value=progress, location_document=named_as, progress_percent=percentage,
         client_modified_at=report.client_at, server_modified_at=report.server_at,
     )
     identity = dict(device_id=device_id, book_id=book_id)
@@ -173,13 +173,19 @@ def shared_report(row):
     return Report(row.client_modified_at, row.timestamp)
 
 
-def own_record(device, row, raw_id, document):
-    """A record-shaped private response; locators stay in their original file."""
+def own_record(device, row, raw_id, document, *, named_as=None):
+    """A record-shaped private response; locators stay in their original file.
+
+    A device that matches books by file name also gets its own place back under
+    the name it reported it with: a new copy of the same name opens there.
+    """
     from ..progress_syncing.protocols.kosync import PERCENTAGE_ONLY_LOCATOR
     if row is None or row.progress_percent is None:
         return None
+    same_file = row.location_source == document or (
+        named_as is not None and named_as in (row.location_source, row.location_document))
     return SimpleNamespace(
-        progress=(row.location_value if row.location_source == document and row.location_value
+        progress=(row.location_value if same_file and row.location_value
                   else PERCENTAGE_ONLY_LOCATOR),
         percentage=row.progress_percent, device=device.display_name, device_id=raw_id,
         timestamp=row.server_modified_at,

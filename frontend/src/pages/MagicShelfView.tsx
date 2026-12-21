@@ -1,4 +1,4 @@
-import { BookListExportMenu } from '../components/BookListExport';
+import { CardDisplayToggles, DensityChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useShelfDragSelection } from '../components/ShelfDrag';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -22,9 +22,7 @@ import styles from './Shelf.module.css';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useMeasuredGridColumns } from '../lib/useMeasuredGridColumns';
-import { useCardActionsHidden } from '../lib/useCardActionsHidden';
-import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
-import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useCardDisplay } from '../lib/useCardDisplay';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 import { shelfMarkAudience, shelfMarksReachDevices } from '../lib/ereaderWording';
 import {
@@ -55,15 +53,13 @@ const MAGIC_SHELF_FALLBACK_PER_PAGE = 24;
 
 /** Native view of a saved smart shelf's matching books, with duplicate/delete. */
 export function MagicShelfView({ id }: { id: string }) {
-  const [cardActionsHidden] = useCardActionsHidden();
-  const [readingTagsHidden] = useReadingTagsHidden();
-  const [shelfBadgesHidden] = useShelfBadgesHidden();
+  const cardDisplay = useCardDisplay();
   const t = useT();
   const announce = useAnnouncer();
   const [, navigate] = useLocation();
   const [page, setPage] = useState(1);
-  // The Library's density choice, read-only here, like regular shelves (#980).
-  const [density] = useCatalogDensity();
+  // The Library's density choice, like regular shelves (#980).
+  const [density, setDensity] = useCatalogDensity();
   const [bulkBusy, setBulkBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [selecting, setSelecting] = useState(false);
@@ -356,8 +352,11 @@ export function MagicShelfView({ id }: { id: string }) {
               )}
             </div>
           )}
-          {total > 0 && <BookListExportMenu triggerClassName={styles.manageBtn} disabled={bulkBusy || isFetching || isPlaceholderData || !!error}
-            source={{ source: 'smart_shelf', id: Number(id), params: { sort } }} />}
+          {total > 0 && <ViewSettingsMenu exportDisabled={bulkBusy || isFetching || isPlaceholderData || !!error}
+            exportSource={{ source: 'smart_shelf', id: Number(id), params: { sort } }}
+            triggerClassName={styles.manageBtn} toggles={<CardDisplayToggles display={cardDisplay} />}>
+            <DensityChoice density={density} onChange={setDensity} />
+          </ViewSettingsMenu>}
         </div>
         {actionError && <p className={styles.actionError}>{actionError}</p>}
         {selectAllError && <p className={styles.actionError}>{selectAllError}</p>}
@@ -402,8 +401,8 @@ export function MagicShelfView({ id }: { id: string }) {
             {books.map((b, i) => (
               <BookCard key={b.id} book={b}
                 selectable={selecting} selectionDisabled={bulkBusy || selectAllBusy} selected={selected.has(b.id)} onToggleSelect={toggleSelect}
-                hideActions={cardActionsHidden} hideReadingTags={readingTagsHidden}
-                hideShelfTags={shelfBadgesHidden}
+                hideActions={cardDisplay.actionsHidden} hideReadingTags={cardDisplay.readingTagsHidden}
+                hideShelfTags={cardDisplay.shelfTagsHidden}
                 canRead={!!me?.role?.viewer} customColumnDefinitions={customColumns}
                 membership={b.in_my_library === false ? 'unowned' : undefined} {...addProps(b)}
                 style={{ animationDelay: i < 24 ? `${i * 35}ms` : '0ms' }} />

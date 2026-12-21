@@ -38,8 +38,15 @@ def log_lines(monkeypatch):
 
 
 def _sleeper(*extra):
-    """A real process; extra args land in its /proc cmdline."""
-    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", *extra])
+    """A real process; extra args land in its /proc cmdline.
+
+    Its cmdline can still read empty just after Popen returns, so wait until it runs.
+    """
+    process = subprocess.Popen(
+        [sys.executable, "-c", "import time; print(flush=True); time.sleep(30)", *extra],
+        stdout=subprocess.PIPE)
+    process.stdout.readline()
+    return process
 
 
 def test_lock_is_taken_and_records_our_pid(tmp_path):

@@ -16,6 +16,28 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.89] - 2026-12-21
+
+### Added
+
+- **Download a whole shelf, series or author to KOReader in one tap.** In the
+  CWNG library on your reader, open a list (Recent, a shelf, an author, a series
+  or a search), tap the menu at the top left and choose **Download N books from
+  this list**. Every book in it that isn't on the reader yet downloads, one
+  after another, and if one fails the rest still come. To pick books yourself,
+  use **Browse files**, select them with **+** > **Select files**, then tap
+  **+** again and choose **Download N books** (KOReader 2025.10 or later).
+  Requested by @magdalar. (#2530)
+
+### Changed
+
+- **Release images are now signed with Cosign 3.1.5.** The signature check for a
+  release image works the same way as before. (#3053)
+
+### Fixed
+
+- **Changing only the capitals of a title no longer deletes the book on some network shares.** On a library stored on a share that gives each spelling of a file name its own file number (for example a Windows or NAS share mounted over SMB/CIFS), renaming "WHITE AS SNOW" to "White as Snow" took the book file for a duplicate of itself and removed it. The folder and file are now renamed in place, and a rename never deletes an identical file before moving the book over it. (#3249)
+
 ## [v4.1.88] - 2026-12-20
 
 ### Fixed

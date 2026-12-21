@@ -1378,6 +1378,10 @@ class NewBookProcessor:
             if tmp_ext not in self.ingest_ignored_formats:
                 self.ingest_ignored_formats.append(tmp_ext)
 
+        _ensure_project_root_on_path()
+        from cps.services.ingest_extra_formats import EXTRA_FORMATS_SETTING, parse_extra_formats
+        self.extra_formats = parse_extra_formats(self.cwa_settings.get(EXTRA_FORMATS_SETTING, ""))[0]
+
         self.convert_ignored_formats = _normalize_format_list(self.cwa_settings['auto_convert_ignored_formats'])
         self.convert_retained_formats = _normalize_format_list(self.cwa_settings.get('auto_convert_retained_formats', []))
         self.is_kindle_epub_fixer = self.cwa_settings['kindle_epub_fixer']
@@ -3833,6 +3837,9 @@ def main(filepath=None):
         elif nbp.is_supported_audiobook():
             print(f"\n[ingest-processor]: No conversion needed for {nbp.filename}, is audiobook, importing now...", flush=True)
             nbp.add_book_to_library(filepath, False, Path(nbp.filename).suffix)
+        elif not nbp.can_convert and nbp.input_format in getattr(nbp, "extra_formats", ()):
+            print(f"\n[ingest-processor]: {nbp.input_format.upper()} is one of your extra file extensions, importing {nbp.filename} unchanged...", flush=True)
+            nbp.add_book_to_library(filepath)
         else:
             fulfilment_ticket = not is_a_book_format(nbp.input_format)
             if nbp.can_convert and (nbp.auto_convert_on or fulfilment_ticket): # File can be converted, or must be fulfilled because the original is not a book

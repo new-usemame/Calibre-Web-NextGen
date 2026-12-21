@@ -119,6 +119,12 @@ local name_id = nameDigest('Title - Author.epub')
 assert(q:readPending()[old_id] == captured, 'new captures preserve old offline work')
 assert(q:readPending()[name_id].document == name_id and q:readPending()[name_id].percentage == 0.37,
     'future automatic captures use filename identity and the real reader position')
+assert(captured.content_digest == nil, 'binary captures need no extra digest')
+local waiting = q:readPending()[name_id]
+assert(waiting.content_digest == old_id, 'filename capture retains the bytes at observation time')
+local queue = { [name_id] = waiting }
+require('cwng_pending').record(queue, {document=name_id, owner=waiting.owner, status='complete'})
+assert(queue[name_id].content_digest == old_id, 'status merge preserves the page digest')
 print('document matching automatic/offline capture tests passed')
 
 -- The rolling view can report the same page number after moving its locator.

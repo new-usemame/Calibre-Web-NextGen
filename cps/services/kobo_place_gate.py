@@ -929,8 +929,11 @@ def _held_cause(device_id, book, bookmark, receiver_identity):
             return "this Kobo has no recorded KEPUB download of this book from this server"
         return ("this Kobo has not finished downloading the library's current KEPUB: "
                 + _unproven_download(row, path))
-    if not (bookmark.location_value and bookmark.location_source
-            and bookmark.location_type == "KoboSpan"):
+    has_span = (bookmark.location_value and bookmark.location_source
+                and bookmark.location_type == "KoboSpan")
+    if not bookmark.span_kepub_identity or (bookmark.shared_from_koreader and not has_span):
+        return "the shared page was never converted for the library's KEPUB"
+    if not has_span:
         return "the shared place has no KoboSpan (it could only be shared as a percentage)"
     return "the shared span was converted against a different KEPUB than this Kobo holds"
 

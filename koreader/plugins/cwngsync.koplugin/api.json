@@ -16,14 +16,15 @@
                 "device",
                 "device_id"
             ],
-            "optional_params" : ["timestamp"],
+            "optional_params" : ["timestamp", "content_digest"],
             "payload" : [
                 "document",
                 "progress",
                 "percentage",
                 "device",
                 "device_id",
-                "timestamp"
+                "timestamp",
+                "content_digest"
             ],
             "expected_status" : [200, 202, 401]
         },
@@ -34,7 +35,8 @@
                 "document"
             ],
             "optional_params" : [
-                "position_kinds"
+                "position_kinds",
+                "content_digest"
             ],
             "expected_status" : [200, 401]
         },

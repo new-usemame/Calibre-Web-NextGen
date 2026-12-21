@@ -270,7 +270,11 @@ function AutoSync:captureOpenBook(with_annotations, explicit)
             end
         end
     end
-    return Pending.trimUnmoved(entry, moved), digest
+    entry = Pending.trimUnmoved(entry, moved)
+    if entry and entry.progress ~= nil then
+        entry.content_digest = SyncLogic.progressContentDigest(self, digest)
+    end
+    return entry, digest
 end
 
 -- The book's highlights as they are now, as the point a later capture is
@@ -355,7 +359,7 @@ function AutoSync:startCopyAtSavedPlace(file)
                 body = ok and decodeBody(body)
                 local remote = SyncLogic.resolveRemotePosition(body)
                 if remote.kind == "locator" then place(remote.progress, remote.percentage) end
-            end, true)
+            end, true, SyncLogic.progressContentDigest(self, digest, file))
     end)
     if not placed then logger.warn("CWNGSync: could not place a new copy", file, err) end
 end
@@ -506,8 +510,8 @@ function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
                             return continue()
                         end
                         finish(false, send_reason)
-                    end, read_at, inline)
-            end, inline)
+                    end, read_at, inline, entry.content_digest)
+            end, inline, entry.content_digest)
         end
     end
 

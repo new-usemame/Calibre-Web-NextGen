@@ -525,3 +525,25 @@ def test_words_in_another_case_still_find_their_place(world):
 
     assert _solid(world.epub, text_anchor.locate(world.epub, anchor, 51.0)) == \
         _solid(world.epub, page_xpointer)
+
+
+def test_filename_web_resume_and_words(world):
+    client = _client(world)
+    page, shown = _page(60)
+    _push(client, {"document": OTHER_FILE, "content_digest": world.digest.upper(),
+                   "progress": page, "position_kind": "locator", "percentage": 0.5143})
+    resume = world.web_resume()
+    assert _cfi_page_text(world.epub, resume["cfi"]).startswith(_squash(shown)[:80])
+    assert client.get(f"/kosync/syncs/progress/{OTHER_FILE}{KINDS}").get_json()["anchor"]["text"] == "his"
+
+
+def test_filename_web_to_reader(world):
+    page, cfi = _web_cfi(25)
+    world.web_save(cfi, 21.7)
+    for digest in ("f" * 32, "garbage", world.digest):
+        response = _client(world).get(
+            f"/kosync/syncs/progress/{OTHER_FILE}{KINDS}&content_digest={digest}")
+        assert response.status_code == 200
+        body = response.get_json()
+        assert body["document"] == OTHER_FILE
+        assert body["progress"] == (page if digest == world.digest else None)

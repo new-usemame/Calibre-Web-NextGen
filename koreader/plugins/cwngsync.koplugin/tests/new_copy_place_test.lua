@@ -61,19 +61,23 @@ local function arrive(opts)
     local asked = 0
     local plugin = setmetatable({
         settings = { username = "u", password = "p", auto_sync = opts.auto_sync ~= false,
-            sync_forward = opts.sync_forward or 1 },
+            document_matching = opts.matching, sync_forward = opts.sync_forward or 1 },
         SYNC_STRATEGY = { PROMPT = 1, SILENT = 2, DISABLE = 3 },
         device_id = "kobo-id",
         isConfigured = function() return true end,
         getDocumentDigest = function() return "digest" end,
+        getDocumentContentDigest = function(_, path)
+            if path == file then return string.rep("a", 32) end
+        end,
         readPending = function() return opts.pending or {} end,
         wasReadHere = Main.wasReadHere,
         applyProgressToBook = Main.applyProgressToBook,
         newSyncClient = function()
-            return { get_progress = function(_, _, _, digest, _, _, callback, inline)
+            return { get_progress = function(_, _, _, digest, _, _, callback, inline, content_digest)
                 asked = asked + 1
                 assertEqual(digest, "digest", "asks about this book")
                 assertEqual(inline, true, "the answer is needed before the book opens")
+                assertEqual(content_digest, opts.expected_digest, "names the file just downloaded")
                 if opts.remote then callback(true, opts.remote) else callback(false, nil) end
             end }
         end,
@@ -94,6 +98,9 @@ assertEqual(sidecar.last_xpointer, PLACE, "the new copy opens at the saved place
 assertEqual(sidecar.percent_finished, 0.2, "with its percentage")
 assertEqual(plugin:startedAt(file, PLACE), true, "so opening it does not ask to go there again")
 assertEqual(plugin:startedAt(file, "/body/elsewhere"), false, "a place from elsewhere is still offered")
+
+sidecar = arrive({ remote = saved(), matching = "filename", expected_digest = string.rep("a", 32) })
+assertEqual(sidecar.last_xpointer, PLACE, "a filename-matched copy asks for its own file")
 
 sidecar = arrive({ remote = saved({ progress = "57" }) })
 assertEqual(sidecar.last_page, 57, "a PDF opens on the saved page")

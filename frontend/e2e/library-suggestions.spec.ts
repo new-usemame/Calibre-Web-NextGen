@@ -32,7 +32,10 @@ test('library suggestions start unselected and submit either the typed text or t
   await input.press('Escape');
   await expect(input).toHaveValue('christo');
   await expect(options).toHaveCount(0);
-  await input.fill('');
+  await input.press('Escape');
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+  await expect(page).not.toHaveURL(/[?&]q=/);
   await input.fill('christo');
   await expect(options).toHaveCount(2);
   await input.press('ArrowUp');

@@ -387,7 +387,10 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
     if (e.nativeEvent.isComposing) return;
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (!suggestions.length && mobileSearchOpen) {
+      if (e.repeat) return;
+      if (!suggestions.length && q) {
+        setQ('');
+      } else if (!suggestions.length && mobileSearchOpen) {
         setMobileSearchOpen(false);
         searchToggleRef.current?.focus();
       }

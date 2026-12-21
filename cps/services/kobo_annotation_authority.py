@@ -1502,6 +1502,25 @@ def render_post_download_restore(*, user_id, book_id, entitlement_id, device_id,
     return body, etag
 
 
+def render_refused_get(*, user_id, book_id, entitlement_id, device_id, log):
+    """This Kobo's own rows for a GET Kobo refused, as ``(body, etag, count)``.
+
+    ``None`` when CWNG holds none for it, or cannot read them: an empty set
+    would save nothing, so the caller passes the refusal on as before.
+    """
+    rows = _device_pull_rows(
+        _annotation_rows(user_id, book_id, 2 ** 31 - 2), device_id,
+    )
+    if not rows:
+        return None
+    rendered = render_authoritative_complete_set(
+        user_id=user_id, book_id=book_id, entitlement_id=entitlement_id,
+        page_limit=2 ** 31 - 2, device_id=device_id, log=log,
+        reason="kobo_refused_the_get_3035", expected=True,
+    )
+    return None if rendered is None else (*rendered, len(rows))
+
+
 def render_owned_annotations(*, user_id, book_id, entitlement_id, page_limit,
                              device_id, log):
     """Return a complete local page, or ``None`` when the set is too large."""

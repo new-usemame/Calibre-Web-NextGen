@@ -1390,6 +1390,12 @@ msgstr ""
 "wurden, bitte warten..."
 
 #: cps/cwa_functions.py
+#, python-format
+msgid ""
+"These can't be used as extra file extensions and were left out: %(names)s"
+msgstr ""
+
+#: cps/cwa_functions.py
 msgid "Invalid cron expression for duplicate scans. Changes were not saved."
 msgstr ""
 "Ungültiger Cron-Ausdruck für Dubletten-Scans. Änderungen wurden nicht "
@@ -19621,6 +19627,23 @@ msgstr ""
 "Die hier ausgewählten Formate werden von der Auto-Ingest-Funktion von "
 "NextGen ignoriert; das bedeutet, dass Dateien in diesen Formaten während des "
 "Ingest-Vorgangs nicht von NextGen zur Bibliothek hinzugefügt werden"
+
+#: cps/templates/cwa_settings.html
+msgid "NextGen Auto-Ingest - Extra File Extensions"
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+msgid ""
+"Files with these extensions are imported from the ingest folder exactly as "
+"they are and are never converted. Separate them with commas, for example: "
+"physical, print. Without a Calibre plugin that can read the format, the "
+"title comes from the file name. To upload these files in the browser too, "
+"add the extensions to Allowed Upload Fileformats in the Basic Configuration."
+msgstr ""
+
+#: cps/templates/cwa_settings.html
+msgid "Extra file extensions"
+msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Duplicate Detection System"

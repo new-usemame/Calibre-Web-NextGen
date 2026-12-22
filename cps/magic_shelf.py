@@ -89,6 +89,7 @@ _DATE_OPERATORS = (
 )
 _ABSOLUTE_DATE_OPERATORS = _DATE_OPERATORS[2:]
 _SELECT_OPERATORS = ('equal', 'not_equal')
+_OPTIONAL_SELECT_OPERATORS = _SELECT_OPERATORS + ('is_empty', 'is_not_empty')
 
 _NATIVE_RULE_FIELDS = (
     {'id': 'title', 'label': 'Title', 'type': 'string', 'description': 'The book title',
@@ -104,6 +105,9 @@ _NATIVE_RULE_FIELDS = (
     {'id': 'language', 'label': 'Language', 'type': 'string', 'input': 'select',
      'description': 'Book language', 'operators': _SELECT_OPERATORS,
      '_binding': (db.Languages, 'lang_code')},
+    {'id': 'format', 'label': 'Format', 'type': 'string', 'input': 'select',
+     'description': 'File formats the book has', 'operators': _OPTIONAL_SELECT_OPERATORS,
+     '_binding': (db.Data, 'format')},
     {'id': 'rating', 'label': 'Library rating', 'type': 'integer', 'input': 'select',
      'values': {value: value for value in range(1, 11)},
      'description': 'Calibre library rating (1-10)', 'operators': _NUMBER_OPERATORS,
@@ -160,7 +164,7 @@ _RULE_OPERATORS = (
 )
 
 
-def build_rule_schema(languages=None, custom_columns=None):
+def build_rule_schema(languages=None, custom_columns=None, formats=None):
     """Return the single rule-builder contract used by Classic and the SPA."""
     fields = []
     for definition in _NATIVE_RULE_FIELDS:
@@ -168,6 +172,8 @@ def build_rule_schema(languages=None, custom_columns=None):
         field['operators'] = list(field['operators'])
         if field['id'] == 'language':
             field['values'] = dict(languages or {})
+        elif field['id'] == 'format':
+            field['values'] = {name: name for name in formats or ()}
         fields.append(field)
 
     for column in custom_columns or []:
@@ -226,6 +232,14 @@ def get_rule_custom_columns():
     return result
 
 
+def get_rule_formats():
+    """Return the file formats books in this library have, as Calibre names them."""
+    from . import calibre_db
+
+    rows = calibre_db.session.query(db.Data.format).distinct().all()
+    return sorted({name.upper() for (name,) in rows if name})
+
+
 def build_rule_schema_for_locale(locale):
     """Build the request-ready schema, including library-specific choices."""
     from . import calibre_db, isoLanguages
@@ -238,7 +252,7 @@ def build_rule_schema_for_locale(locale):
                 locale, language.lang_code)
         except Exception:
             language_map[language.lang_code] = language.lang_code
-    schema = build_rule_schema(language_map, get_rule_custom_columns())
+    schema = build_rule_schema(language_map, get_rule_custom_columns(), get_rule_formats())
     for field in schema['fields']:
         if field['id'] == 'read_status':
             field['values'] = {key: gettext(label) for key, label in field['values'].items()}
@@ -616,6 +630,7 @@ RELATIONSHIP_MAP = {
     'publisher': 'publishers',
     'rating': 'ratings',
     'language': 'languages',
+    'format': 'data',
     'comments': 'comments',  # For description field - requires join to Comments table
 }
 

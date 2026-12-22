@@ -5047,7 +5047,7 @@ msgstr "Herausgabedatum"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Format"
-msgstr "Zielformat"
+msgstr "Format"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Source"

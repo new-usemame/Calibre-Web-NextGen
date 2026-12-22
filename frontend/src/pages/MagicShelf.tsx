@@ -7,7 +7,7 @@ import {
 } from '../lib/queries';
 import type { MagicRule, MagicRuleField, MagicRuleOperator } from '../lib/queries';
 import {
-  groupFromStored, groupToStored, leafCount, removeNode, ruleValueText, someLeaf, updateNode,
+  blankValueFor, groupFromStored, groupToStored, leafCount, pickerOptions, removeNode, ruleValueText, someLeaf, updateNode,
 } from '../lib/magicRuleTree';
 import type { RuleGroup, RuleLeaf } from '../lib/magicRuleTree';
 import { ShelfOptions } from '../components/ShelfOptions';
@@ -23,9 +23,6 @@ const newGroup = (): RuleGroup => ({ kind: 'group', key: nextKey(), condition: '
 
 const hasRuleValue = (value: MagicRule['value']) =>
   Array.isArray(value) ? value.some((item) => ruleValueText(item ?? '').trim()) : ruleValueText(value ?? '').trim().length > 0;
-
-const blankValueFor = (operator?: MagicRuleOperator): MagicRule['value'] =>
-  operator?.nb_inputs === 2 ? ['', ''] : '';
 
 /** Native smart-collection (magic shelf) rule builder: name + icon, AND/OR
  *  match, field/operator/value rules and nested rule groups, live preview, save.
@@ -125,8 +122,8 @@ export function MagicShelf({ editId }: { editId?: string }) {
       return (
         <select aria-label={`${t(field.label)} ${t('value')}`} value={ruleValueText(rule.value ?? '')}
           onChange={(event) => setRule(rule.key, { value: event.target.value })}>
-          {Object.entries(field.values ?? {}).map(([value, label]) => (
-            <option key={value} value={value}>{t(String(label))}</option>
+          {pickerOptions(field, rule.value).map(([value, label]) => (
+            <option key={value} value={value}>{t(label)}</option>
           ))}
         </select>
       );
@@ -185,13 +182,13 @@ export function MagicShelf({ editId }: { editId?: string }) {
           const id = e.target.value;
           const nextOperator = operatorsFor(id)[0];
           if (!nextOperator) return;
-          setRule(r.key, { id, operator: nextOperator.type, value: blankValueFor(nextOperator) });
+          setRule(r.key, { id, operator: nextOperator.type, value: blankValueFor(fieldFor(id), nextOperator) });
         }}>
           {fields.map((f) => <option key={f.id} value={f.id}>{t(f.label)}</option>)}
         </select>
         <select aria-label={t('Rule operator')} value={operator.type} onChange={(e) => {
           const nextOperator = operatorMap.get(e.target.value);
-          if (nextOperator) setRule(r.key, { operator: nextOperator.type, value: blankValueFor(nextOperator) });
+          if (nextOperator) setRule(r.key, { operator: nextOperator.type, value: blankValueFor(field, nextOperator) });
         }}>
           {ops.map((o) => <option key={o.type} value={o.type}>{t(o.label)}</option>)}
         </select>

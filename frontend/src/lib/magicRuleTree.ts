@@ -1,4 +1,4 @@
-import type { MagicRule, MagicRuleNode, MagicRuleSet } from './queries';
+import type { MagicRule, MagicRuleField, MagicRuleNode, MagicRuleOperator, MagicRuleSet } from './queries';
 
 /** Editable smart-shelf rule tree. A stored rule set may nest groups to any
  *  depth — the classic builder's "Add group" writes `{condition, rules}` nodes —
@@ -73,3 +73,22 @@ export function removeNode(group: RuleGroup, key: number): RuleGroup {
  *  coercion hooks. Stored values themselves stay unchanged until edited. */
 export const ruleValueText = (value: MagicRule['value']): string =>
   typeof value === 'string' ? value : JSON.stringify(value);
+
+const isPicker = (field?: MagicRuleField): boolean => field?.input === 'select' || field?.input === 'radio';
+
+/** The value a rule starts with. A picker always displays an option, so the
+ *  rule has to hold the one displayed: starting it empty saves a rule that
+ *  reads "Format is EPUB" and matches nothing. */
+export function blankValueFor(field?: MagicRuleField, operator?: MagicRuleOperator): MagicRule['value'] {
+  if (operator?.nb_inputs === 2) return ['', ''];
+  if (operator?.nb_inputs === 1 && isPicker(field)) return Object.keys(field?.values ?? {})[0] ?? '';
+  return '';
+}
+
+/** Options for a picker, keeping a saved value the library no longer offers
+ *  (the last CBZ was removed) visible instead of showing another one. */
+export function pickerOptions(field: MagicRuleField, value: MagicRule['value']): [string, string][] {
+  const options = Object.entries(field.values ?? {}).map(([key, label]): [string, string] => [key, String(label)]);
+  const current = Array.isArray(value) ? '' : ruleValueText(value ?? '');
+  return Array.isArray(value) || options.some(([key]) => key === current) ? options : [[current, current], ...options];
+}

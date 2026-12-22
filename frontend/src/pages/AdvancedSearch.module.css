@@ -14,6 +14,16 @@
   padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
 }
 
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 44px;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+}
+.back:hover { text-decoration: underline; }
+
 .title {
   font-family: var(--font-display);
   font-size: var(--fs-xl);

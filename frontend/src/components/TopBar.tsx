@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
-import { BookMarked, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud, LifeBuoy, FileArchive } from 'lucide-react';
+import { BookMarked, LogIn, LogOut, Menu, Search, SlidersHorizontal, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud, LifeBuoy, FileArchive } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
 import { KofiMark, KOFI_URL } from './KofiMark';
@@ -8,7 +8,7 @@ import { Avatar } from './Avatar';
 import { Spinner } from './Spinner';
 import { useSearchSuggestions } from '../lib/useSearchSuggestions';
 import { useMe } from '../lib/queries';
-import { AUTH_ROUTES } from '../lib/routes';
+import { AUTH_ROUTES, SPA_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
 import { collectContext, reportTarget } from '../lib/reportBuilder';
 import { useWhatsNewUnread } from '../lib/whatsNew';
@@ -352,7 +352,7 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
 
 export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps) {
   const t = useT();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const rawSearch = useSearch();
   const urlQ = new URLSearchParams(rawSearch).get('q') || '';
   const [q, setQ] = useState(urlQ);
@@ -473,6 +473,13 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
           onKeyDown={onSearchKey}
           aria-label={t('Search the library')}
         />
+        {/* Global Library already has a shortcut scoped to its current filter. */}
+        {location !== SPA_ROUTES.global && (
+          <Link href="/search" className={styles.advancedLink} onClick={() => setMobileSearchOpen(false)}
+            title={t('Advanced search')} aria-label={t('Advanced search')}>
+            <SlidersHorizontal size={18} aria-hidden="true" />
+          </Link>
+        )}
       </form>
       <div className={styles.right}>
         <button

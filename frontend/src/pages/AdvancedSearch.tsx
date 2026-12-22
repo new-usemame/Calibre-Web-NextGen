@@ -1,8 +1,8 @@
 import { CardDisplayToggles, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useState, useEffect, useRef, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation, useSearch } from 'wouter';
-import { Search as SearchIcon, RotateCcw } from 'lucide-react';
+import { Link, useLocation, useSearch } from 'wouter';
+import { ChevronLeft, Search as SearchIcon, RotateCcw } from 'lucide-react';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { useSearchOptions, useAdvancedSearch, useAddToMyLibrary, useMe } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -242,6 +242,9 @@ export function AdvancedSearch() {
 
   return (
     <main className={`${styles.container} ${selection.active ? styles.containerBulkActive : ''}`}>
+      <Link href="/" className={styles.back}>
+        <ChevronLeft size={16} aria-hidden="true" />{t('Back to library')}
+      </Link>
       <h1 className={styles.title}>{t('Advanced search')}</h1>
 
       <form className={styles.form} onSubmit={onSubmit} data-testid="advanced-search-form">

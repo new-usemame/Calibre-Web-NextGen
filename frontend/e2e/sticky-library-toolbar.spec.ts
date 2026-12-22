@@ -71,8 +71,7 @@ test('keyboard focus in the toolbar is never under the top bar', async ({ page }
   await toolbar.getByRole('combobox', { name: 'Sort order' }).focus();
   await page.keyboard.press('Shift+Tab');
   const focused = page.locator(':focus');
-  // On a phone the icon for advanced search sits between the two.
-  await expect(focused).toHaveText(page.viewportSize()!.width <= 600 ? 'Advanced' : 'On hold');
+  await expect(focused).toHaveText('On hold');
   const barBottom = await page.locator('header').first().evaluate((bar) => bar.getBoundingClientRect().bottom);
   await expect.poll(async () => (await focused.boundingBox())!.y).toBeGreaterThanOrEqual(barBottom);
 });

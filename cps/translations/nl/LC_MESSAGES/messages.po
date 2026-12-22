@@ -5062,6 +5062,10 @@ msgid "Could not save sidebar. Please try again."
 msgstr "Kan zijpaneel niet opslaan. Probeer het opnieuw."
 
 #: cps/spa_strings.py
+msgid "Refresh library"
+msgstr "Bibliotheek vernieuwen"
+
+#: cps/spa_strings.py
 msgid "Library refreshed"
 msgstr "Bibliotheek vernieuwd"
 
@@ -5076,10 +5080,6 @@ msgstr "Time-out bij het vernieuwen van de bibliotheek"
 #: cps/spa_strings.py
 msgid "Library refresh failed"
 msgstr "Vernieuwen van de bibliotheek mislukt"
-
-#: cps/spa_strings.py
-msgid "Refresh library"
-msgstr "Bibliotheek vernieuwen"
 
 #: cps/spa_strings.py
 msgid "<"

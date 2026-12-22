@@ -242,7 +242,8 @@ def test_browse_list_lowercases_with_the_app_locale():
     with open(path, encoding="utf-8") as source_file:
         source = source_file.read()
     assert "const { t, locale } = useI18n()" in source
-    assert "toLocaleLowerCase((locale || 'en').replace('_', '-'))" in source
+    # browserLocale also handles zh_Hans_CN, which has two underscores (#3286).
+    assert "toLocaleLowerCase(browserLocale(locale))" in source
     assert "t(title).toLocaleLowerCase()" not in source
 
 

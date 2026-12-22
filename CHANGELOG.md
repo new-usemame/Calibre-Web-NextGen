@@ -16,6 +16,28 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.92] - 2026-12-22
+
+### Added
+
+- **The ingest folder can take extra file extensions.** List them under **Extra File Extensions** in the NextGen settings, and those files are imported exactly as they are, never converted. With a Calibre plugin that reads the format, the title and cover come along. Asked for by @fernando-mesquita, who catalogs printed books beside digital ones. (#3246)
+
+- **Library search suggests matching titles and authors as you type.** Tap a suggestion or use the arrow keys and Enter. Press Enter without choosing one to search for exactly what you typed. Escape closes suggestions, then clears the field on a second press. (#3270)
+
+### Changed
+
+- **View settings is on every page that shows books.** Shelves, smart shelves, author and other filtered pages, search results and the global library now have the same gear as the library, with the options for what covers show. **Export CSV** and **Export TXT** moved into it from their own button. (#2475)
+
+### Fixed
+
+- **The global library's toolbar fits on a phone.** Its buttons are no longer cut off, and covers no longer show through it while you scroll. (#2475)
+
+- **Importing a book no longer checks your whole library afterwards.** After every book, the importer and the bulk converter checked the owner of every file in the library, though they run as a user who can't change it. On an 87,000-book library that took 53 seconds per book. (#3258)
+
+- **A Kobo gets its collections after a full sync or a move to another account.** Shelves that hadn't changed lately were skipped, so their collections never appeared on the Kobo. **Force full sync** now sends them again to every Kobo on the account. Found and diagnosed by @Domoel. (#3265)
+
+- **Select all and Done stay readable on phones.** Grid and list buttons sit beside Sort. Search counts now sit above the books so Upload stays beside the title. Open Advanced search from the search bar and return with Back to library. Refresh shows a brief confirmation or error without moving the books. (#3269)
+
 ## [v4.1.91] - 2026-12-21
 
 ### Fixed

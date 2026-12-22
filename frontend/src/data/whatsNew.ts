@@ -56,6 +56,42 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.92',
+    date: '2026-12-22',
+    items: [
+      {
+        title: 'Search suggests as you type',
+        body: 'Type two letters or more in the search bar to see matching titles and authors. Pick one, or press Enter to search for exactly what you typed.',
+        category: 'Library',
+      },
+      {
+        title: 'Collections come back to your Kobo',
+        body: 'Some shelves never appeared on a Kobo after a full sync, or after it was moved to another account. They now arrive the next time you run Force full sync.',
+        category: 'Sync',
+      },
+      {
+        title: 'A tidier library on your phone',
+        body: 'Buttons no longer overlap, Upload stays beside the title, and Advanced search opens from the search bar.',
+        category: 'Library',
+      },
+      {
+        title: 'The same settings on every book page',
+        body: 'Shelves, author pages and search results now have the library’s settings gear. Export CSV and Export TXT are inside it.',
+        category: 'Library',
+      },
+      {
+        title: 'Faster imports on large libraries',
+        body: 'Importing a book no longer checks every file in your library afterwards. On one library of 87,000 books, that check took 53 seconds each time.',
+        category: 'Admin',
+      },
+      {
+        title: 'Import other file types',
+        body: 'List extra extensions under Extra File Extensions in the NextGen settings, and the ingest folder imports those files without converting them.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
     version: 'v4.1.91',
     date: '2026-12-21',
     items: [

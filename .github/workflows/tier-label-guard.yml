@@ -9,20 +9,19 @@ name: tier-label-guard
 # context applies one, this workflow strips it immediately and comments
 # on the PR with why.
 #
-# Why pull_request_target rather than pull_request:
-#   - We need pull-requests: write to strip a label from a fork PR; the
-#     base repo's permissions block applies under pull_request_target.
-#   - The workflow file itself is read from main (the base ref), so a
-#     malicious PR can't widen the trusted-labelers list by editing this
-#     file in their branch — the gate value comes from main's copy of
-#     .github/policy/tier-policy.config.
-#   - We do NOT actions/checkout the PR head. We only inspect event
-#     metadata (label name, sender login) and call gh against the API.
-#     No attacker-controlled code is executed; pull_request_target is
-#     safe in this shape.
+# Why pull_request, and only for branches of this repository:
+#   - GitHub blocks pull_request_target in public repositories by default since
+#     2026-12-02 (github.blog changelog, 2026-11-02). This workflow used it, so
+#     every run from 12-03 to 12-22 ended in startup_failure without checking.
+#   - auto-merge.yml ignores fork PRs, so a tier label only means something on a
+#     branch of this repository. There pull_request carries a token that may
+#     edit labels, which is all pull_request_target was for.
+#   - The policy is still read from main, below. A branch could change this file,
+#     but the tier policy refuses to auto-merge anything under .github/.
+#     PR code is never checked out or run here.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [labeled]
 
 permissions:
@@ -38,8 +37,9 @@ jobs:
     # Only run for the two tier labels. Other labels (needs-review,
     # backport-from-upstream, etc.) are unrestricted.
     if: |
-      github.event.label.name == 'safe-tier-1' ||
-      github.event.label.name == 'safe-tier-2'
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.label.name == 'safe-tier-1' ||
+       github.event.label.name == 'safe-tier-2')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main (for tier-policy.config)

@@ -169,6 +169,49 @@ def test_pull_request_target_never_checks_out_pr_head():
                 )
 
 
+def test_no_workflow_relies_on_pull_request_target():
+    """GitHub refuses to start pull_request_target workflows in public
+    repositories by default since 2026-12-02. tier-label-guard depended on it
+    and ended in startup_failure on every run for 19 days: a guard that looks
+    installed and never runs.
+    """
+    users = [p.name for p in all_workflows()
+             if "pull_request_target" in (_trigger(_load(p)) or {})]
+    assert users == []
+
+
+@pytest.mark.parametrize("head, code", [
+    ("someone/Calibre-Web-NextGen", 0),        # an outside contributor's fork
+    ("new-usemame/Calibre-Web-NextGen", 1),    # our own branch, wrong committer
+])
+def test_validate_author_judges_our_branches_not_contributors_forks(tmp_path, head, code):
+    """Run the real step on a commit whose committer is not new-usemame."""
+    import subprocess
+    git = lambda *a: subprocess.run(
+        ["git", "-c", "user.name=Outside", "-c", "user.email=outside@example.org", *a],
+        cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    base = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "their work")
+    step = next(s for _, s in _every_step(_load(VALIDATE_AUTHOR)) if "ALLOWED_RE" in str(s.get("run")))
+    values = {
+        "toJSON(github.event.pull_request.labels.*.name)": "[]",
+        "github.event.pull_request.user.login": "someone",
+        "github.repository": "new-usemame/Calibre-Web-NextGen",
+        "github.event.pull_request.head.repo.full_name": head,
+        "github.event.pull_request.base.sha": base,
+        "github.event.pull_request.head.sha": git("rev-parse", "HEAD"),
+    }
+    script = re.sub(r"\$\{\{\s*(.+?)\s*\}\}", lambda m: values[m.group(1)], step["run"])
+    (tmp_path / "gh").write_text("#!/bin/sh\necho read\n")
+    (tmp_path / "gh").chmod(0o755)
+    done = subprocess.run(["bash", "-c", script], cwd=tmp_path, capture_output=True, text=True,
+                          env={"PATH": f"{tmp_path}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
+                               "HOME": str(tmp_path)})
+    assert done.returncode == code, done.stdout + done.stderr
+
+
 # ─── Wall 4: no workflow grants permissions: actions: write ────────────
 
 _DANGEROUS_TOP_LEVEL_PERMS = {

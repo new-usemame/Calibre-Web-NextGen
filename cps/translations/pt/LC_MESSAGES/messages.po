@@ -1407,7 +1407,8 @@ msgstr ""
 msgid ""
 "These can't be used as extra file extensions and were left out: %(names)s"
 msgstr ""
-"Estas não podem ser utilizadas como extensões de ficheiro adicionais e foram ignoradas: %(names)s"
+"Estas não podem ser utilizadas como extensões de ficheiro adicionais e foram "
+"ignoradas: %(names)s"
 
 #: cps/cwa_functions.py
 msgid "Invalid cron expression for duplicate scans. Changes were not saved."
@@ -5317,8 +5318,7 @@ msgstr "“{name}” já existe em {count} livro. Queres unir esta etiqueta nele
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "“{name}” already exists on {count} books. Merge this tag into it?"
-msgstr ""
-"“{name}” já existe em {count} livros. Queres unir esta etiqueta neles?"
+msgstr "“{name}” já existe em {count} livros. Queres unir esta etiqueta neles?"
 
 #: cps/spa_strings.py
 msgid "begins with"
@@ -9261,8 +9261,8 @@ msgid ""
 "Merge one copy into “{title}”? Formats it lacks are copied over, then that "
 "copy is deleted."
 msgstr ""
-"Queres unir uma cópia com “{title}”? Os formatos em falta são copiados "
-"para “{title}” e a cópia selecionada é eliminada."
+"Queres unir uma cópia com “{title}”? Os formatos em falta são copiados para "
+"“{title}” e a cópia selecionada é eliminada."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9284,8 +9284,8 @@ msgid ""
 "Merge {n} copies into “{title}”? Formats it lacks are copied over, then "
 "those copies are deleted."
 msgstr ""
-"Queres unir {n} cópias com “{title}”? Os formatos em falta são copiados "
-"para “{title}” e as cópias selecionadas são eliminadas."
+"Queres unir {n} cópias com “{title}”? Os formatos em falta são copiados para "
+"“{title}” e as cópias selecionadas são eliminadas."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13629,8 +13629,8 @@ msgid ""
 "Hiding these sections keeps your saved ratings, reviews and sharing settings "
 "intact."
 msgstr ""
-"Ocultar estas secções mantém intactas as suas classificações, críticas e definições de partilha "
-"guardadas."
+"Ocultar estas secções mantém intactas as suas classificações, críticas e "
+"definições de partilha guardadas."
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -13729,15 +13729,16 @@ msgid ""
 "on disk than in the library, for example after a rename that was interrupted."
 msgstr ""
 "Localizar livros que não abrem porque a pasta ou os ficheiros têm outro nome "
-"no disco do que na biblioteca, por exemplo após uma alteração de nome interrompida."
+"no disco do que na biblioteca, por exemplo após uma alteração de nome "
+"interrompida."
 
 #: cps/spa_strings.py
 msgid ""
 "A repair only corrects the library. It never moves, renames or deletes a "
 "file."
 msgstr ""
-"Uma reparação corrige apenas a biblioteca. Nunca move, altera o nome nem elimina um "
-"ficheiro."
+"Uma reparação corrige apenas a biblioteca. Nunca move, altera o nome nem "
+"elimina um ficheiro."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13763,7 +13764,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not update the library database. No books were changed."
-msgstr "Não foi possível atualizar a base de dados da biblioteca. Nenhum livro foi alterado."
+msgstr ""
+"Não foi possível atualizar a base de dados da biblioteca. Nenhum livro foi "
+"alterado."
 
 #: cps/spa_strings.py
 msgid "Could not repair the books."
@@ -13795,7 +13798,9 @@ msgstr "Não encontrado: {formats}"
 
 #: cps/spa_strings.py
 msgid "Matched by its number only. Check that the folder is this book."
-msgstr "Correspondência apenas pelo número. Verifique se a pasta corresponde a este livro."
+msgstr ""
+"Correspondência apenas pelo número. Verifique se a pasta corresponde a este "
+"livro."
 
 #: cps/spa_strings.py
 msgid "Repair selected books"
@@ -13960,7 +13965,8 @@ msgstr "Importações recentes"
 msgid ""
 "Files that are uploaded or put in the ingest folder will be listed here."
 msgstr ""
-"Os ficheiros carregados ou colocados na pasta de ingestão serão listados aqui."
+"Os ficheiros carregados ou colocados na pasta de ingestão serão listados "
+"aqui."
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "Copy:"
@@ -14006,7 +14012,8 @@ msgstr "Ejetar {name}"
 
 #: cps/spa_strings.py
 msgid "It is safe to unplug. Connect again to see its books."
-msgstr "Já pode desligar em segurança. Volte a ligar para ver os respetivos livros."
+msgstr ""
+"Já pode desligar em segurança. Volte a ligar para ver os respetivos livros."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14036,11 +14043,14 @@ msgstr "Enviar para {name}"
 msgid ""
 "Sent to {name} as {format}. Eject it here, then unplug it to see the book."
 msgstr ""
-"Enviado para {name} como {format}. Ejete-o aqui e desligue-o para ver o livro."
+"Enviado para {name} como {format}. Ejete-o aqui e desligue-o para ver o "
+"livro."
 
 #: cps/spa_strings.py
 msgid "There are no books on this device yet. Send one from any book page."
-msgstr "Ainda não existem livros neste dispositivo. Envie um a partir da página de qualquer livro."
+msgstr ""
+"Ainda não existem livros neste dispositivo. Envie um a partir da página de "
+"qualquer livro."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14052,8 +14062,9 @@ msgid ""
 "This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
 "or localhost address, signed in with download permission."
 msgstr ""
-"Este navegador não consegue comunicar com dispositivos USB. Utilize o Chrome ou o Edge num endereço https:// "
-"ou localhost, com sessão iniciada e permissão de transferência."
+"Este navegador não consegue comunicar com dispositivos USB. Utilize o Chrome "
+"ou o Edge num endereço https:// ou localhost, com sessão iniciada e "
+"permissão de transferência."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14136,12 +14147,15 @@ msgid ""
 "Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
 "with download permission manage files on a connected Kindle."
 msgstr ""
-"Utilize o Chrome ou o Edge sobre HTTPS ou em localhost. Isto permite que leitores "
-"com sessão iniciada e permissão de transferência giram ficheiros num Kindle ligado."
+"Utilize o Chrome ou o Edge sobre HTTPS ou em localhost. Isto permite que "
+"leitores com sessão iniciada e permissão de transferência giram ficheiros "
+"num Kindle ligado."
 
 #: cps/spa_strings.py
 msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
-msgstr "Não foi possível confirmar a ejeção segura. Mantenha o Kindle ligado e tente novamente."
+msgstr ""
+"Não foi possível confirmar a ejeção segura. Mantenha o Kindle ligado e tente "
+"novamente."
 
 #: cps/spa_strings.py
 msgid "Unplug your Kindle, plug it back in, and try again."
@@ -14289,7 +14303,8 @@ msgstr "Guardar chave"
 
 #: cps/spa_strings.py
 msgid "Saved, but Hardcover could not be reached to check the key."
-msgstr "Guardada, mas não foi possível contactar o Hardcover para verificar a chave."
+msgstr ""
+"Guardada, mas não foi possível contactar o Hardcover para verificar a chave."
 
 #: cps/spa_strings.py
 msgid "Saved. Hardcover accepted the key."
@@ -14324,10 +14339,11 @@ msgid ""
 "rights, and can’t use any other part of the app."
 msgstr ""
 "Permite que um serviço de convites como o Wizarr crie e gira contas de "
-"leitor por ti. Um token só pode listar, criar, atualizar, eliminar e repor palavras-passe "
-"de contas de leitor. Não pode ver nem alterar a conta de convidado nem ninguém "
-"que possa administrar o servidor ou carregar, editar ou eliminar livros, não pode conceder "
-"esses direitos nem utilizar qualquer outra parte da aplicação."
+"leitor por ti. Um token só pode listar, criar, atualizar, eliminar e repor "
+"palavras-passe de contas de leitor. Não pode ver nem alterar a conta de "
+"convidado nem ninguém que possa administrar o servidor ou carregar, editar "
+"ou eliminar livros, não pode conceder esses direitos nem utilizar qualquer "
+"outra parte da aplicação."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14764,6 +14780,7 @@ msgid "you are now logged in as: '%(nickname)s'"
 msgstr "iniciaste agora sessão como: '%(nickname)s'"
 
 #: cps/web.py
+#, python-format
 msgid ""
 "Welcome! Your account has been automatically created. You are now logged in "
 "as: '%(nickname)s'"
@@ -14788,14 +14805,16 @@ msgstr ""
 "Contacta o teu administrador para criar a tua conta."
 
 #: cps/web.py
+#, python-format
 msgid ""
 "Fallback Login as: '%(nickname)s', LDAP Server not reachable, or user not "
 "known"
 msgstr ""
-"Início de sessão alternativo como: '%(nickname)s'; servidor LDAP "
-"inacessível ou utilizador desconhecido"
+"Início de sessão alternativo como: '%(nickname)s'; servidor LDAP inacessível "
+"ou utilizador desconhecido"
 
 #: cps/web.py
+#, python-format
 msgid "Could not login: %(message)s"
 msgstr "Não foi possível iniciar sessão: %(message)s"
 
@@ -14831,7 +14850,8 @@ msgstr "Agora está autenticado como: '%(nickname)s'"
 msgid ""
 "We sent a code to %(email)s. Enter it here to change your email address."
 msgstr ""
-"Enviámos um código para %(email)s. Introduz o código aqui para alterares o teu endereço de e-mail."
+"Enviámos um código para %(email)s. Introduz o código aqui para alterares o "
+"teu endereço de e-mail."
 
 #: cps/web.py
 msgid "Success! Profile Updated"
@@ -15127,8 +15147,8 @@ msgid ""
 "Not added yet. The file is still in the ingest folder and will be tried "
 "again."
 msgstr ""
-"Ainda não adicionado. O ficheiro continua na pasta de ingestão e será tentado "
-"novamente."
+"Ainda não adicionado. O ficheiro continua na pasta de ingestão e será "
+"tentado novamente."
 
 #: cps/services/ingest_results.py
 msgid "Not added. The file is still in the ingest folder."
@@ -15263,8 +15283,8 @@ msgid ""
 "This PDF is a scan without text, and its page images are too large to "
 "convert."
 msgstr ""
-"Este PDF é uma digitalização sem texto e as imagens das páginas são demasiado grandes para "
-"converter."
+"Este PDF é uma digitalização sem texto e as imagens das páginas são "
+"demasiado grandes para converter."
 
 #: cps/tasks/convert.py
 #, python-format
@@ -15888,7 +15908,9 @@ msgstr "Resumo da importação"
 
 #: cps/templates/annotations_import.html
 msgid "This library holds no highlights made in Calibre's own e-book viewer."
-msgstr "Esta biblioteca não contém destaques feitos no próprio leitor de e-books do Calibre."
+msgstr ""
+"Esta biblioteca não contém destaques feitos no próprio leitor de e-books do "
+"Calibre."
 
 #: cps/templates/annotations_import.html
 msgid "From a Kobo"
@@ -16058,6 +16080,7 @@ msgid "Chapter progress: %(pct)d%%"
 msgstr "Progresso no capítulo: %(pct)d%%"
 
 #: cps/templates/annotations_view.html
+#, python-format
 msgid "Source: %(s)s"
 msgstr "Origem: %(s)s"
 
@@ -16869,7 +16892,8 @@ msgstr "Configuração do ficheiro de historial"
 
 #: cps/templates/config_edit.html
 msgid "Location and name of logfile (/dev/stdout for no entry)"
-msgstr "Localização e nome do ficheiro de registo (/dev/stdout para sem entrada)"
+msgstr ""
+"Localização e nome do ficheiro de registo (/dev/stdout para sem entrada)"
 
 #: cps/templates/config_edit.html
 msgid "Enable Access Log"
@@ -17916,7 +17940,9 @@ msgstr "Associar estado Lido/Não lido a coluna do Calibre"
 
 #: cps/templates/config_view_edit.html
 msgid "Sync read/unread status with a Calibre boolean custom column."
-msgstr "Sincronizar o estado de lido/não lido com uma coluna personalizada booleana do Calibre."
+msgstr ""
+"Sincronizar o estado de lido/não lido com uma coluna personalizada booleana "
+"do Calibre."
 
 #: cps/templates/config_view_edit.html
 msgid "View Restrictions based on Calibre column"
@@ -19557,11 +19583,12 @@ msgid ""
 "title comes from the file name. To upload these files in the browser too, "
 "add the extensions to Allowed Upload Fileformats in the Basic Configuration."
 msgstr ""
-"Os ficheiros com estas extensões são importados da pasta de ingestão tal como estão e "
-"nunca são convertidos. Separa-os por vírgulas, por exemplo: "
+"Os ficheiros com estas extensões são importados da pasta de ingestão tal "
+"como estão e nunca são convertidos. Separa-os por vírgulas, por exemplo: "
 "physical, print. Sem um plugin do Calibre que consiga ler o formato, o "
-"título é obtido a partir do nome do ficheiro. Para carregares estes ficheiros também no navegador, "
-"adiciona as extensões a Formatos de carregamento permitidos na Configuração básica."
+"título é obtido a partir do nome do ficheiro. Para carregares estes "
+"ficheiros também no navegador, adiciona as extensões a Formatos de "
+"carregamento permitidos na Configuração básica."
 
 #: cps/templates/cwa_settings.html
 msgid "Extra file extensions"
@@ -21008,8 +21035,8 @@ msgid ""
 "Are you sure you want to reject all matches for this book? This cannot be "
 "undone."
 msgstr ""
-"Tens a certeza de que queres rejeitar todas as correspondências para este livro? Isto não pode ser "
-"anulado."
+"Tens a certeza de que queres rejeitar todas as correspondências para este "
+"livro? Isto não pode ser anulado."
 
 #: cps/templates/hardcover_review_matches.html
 msgid "✗ Reject All Matches"
@@ -21023,7 +21050,8 @@ msgstr "Falha ao rejeitar a correspondência"
 msgid ""
 "Are you sure you want to reject all pending matches? This cannot be undone."
 msgstr ""
-"Tens a certeza de que queres rejeitar todas as correspondências pendentes? Esta ação não pode ser anulada."
+"Tens a certeza de que queres rejeitar todas as correspondências pendentes? "
+"Esta ação não pode ser anulada."
 
 #: cps/templates/hardcover_review_matches.html
 msgid "✗ Reject All Pending"
@@ -21429,6 +21457,7 @@ msgid "Confirm"
 msgstr "Confirmar"
 
 #: cps/templates/layout.html
+#, python-brace-format
 msgid "Added {n} books to {shelf}"
 msgstr "Adicionados {n} livros a {shelf}"
 
@@ -21443,14 +21472,17 @@ msgid "All {n} book(s) were already on {shelf}."
 msgstr "Todos os {n} livro(s) já estavam na estante {shelf}."
 
 #: cps/templates/layout.html
+#, python-brace-format
 msgid "Marked {n} books as read"
 msgstr "Foram marcados {n} livros como lidos"
 
 #: cps/templates/layout.html
+#, python-brace-format
 msgid "Marked {n} books as unread"
 msgstr "Foram marcados {n} livros como não lidos"
 
 #: cps/templates/layout.html
+#, python-brace-format
 msgid "Deleted {n} books"
 msgstr "Foram eliminados {n} livros"
 
@@ -21472,6 +21504,7 @@ msgid "Select at least one book first."
 msgstr "Seleciona pelo menos um livro primeiro."
 
 #: cps/templates/layout.html
+#, python-brace-format
 msgid "Request failed: {err}"
 msgstr "Erro de ligação: {err}"
 
@@ -21987,6 +22020,7 @@ msgid "%(count)s selected"
 msgstr "%(count)s selecionados"
 
 #: cps/templates/shelf.html
+#, python-format
 msgid "Add %(count)s"
 msgstr "Adicionar %(count)s"
 

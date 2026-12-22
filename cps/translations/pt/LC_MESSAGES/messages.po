@@ -1407,6 +1407,7 @@ msgstr ""
 msgid ""
 "These can't be used as extra file extensions and were left out: %(names)s"
 msgstr ""
+"Estas não podem ser utilizadas como extensões de ficheiro adicionais e foram ignoradas: %(names)s"
 
 #: cps/cwa_functions.py
 msgid "Invalid cron expression for duplicate scans. Changes were not saved."
@@ -5174,19 +5175,19 @@ msgstr "Atualizar biblioteca"
 
 #: cps/spa_strings.py
 msgid "Library refreshed"
-msgstr ""
+msgstr "Biblioteca atualizada"
 
 #: cps/spa_strings.py
 msgid "Library refresh already in progress"
-msgstr ""
+msgstr "Já está a decorrer uma atualização da biblioteca"
 
 #: cps/spa_strings.py
 msgid "Library refresh timed out"
-msgstr ""
+msgstr "A atualização da biblioteca excedeu o tempo limite"
 
 #: cps/spa_strings.py
 msgid "Library refresh failed"
-msgstr ""
+msgstr "Falha ao atualizar a biblioteca"
 
 #: cps/spa_strings.py
 msgid "<"
@@ -5311,13 +5312,13 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "“{name}” already exists on {count} book. Merge this tag into it?"
-msgstr "“{name}” já existe em {count} livro. Queres fundir esta etiqueta nele?"
+msgstr "“{name}” já existe em {count} livro. Queres unir esta etiqueta nele?"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "“{name}” already exists on {count} books. Merge this tag into it?"
 msgstr ""
-"“{name}” já existe em {count} livros. Queres fundir esta etiqueta neles?"
+"“{name}” já existe em {count} livros. Queres unir esta etiqueta neles?"
 
 #: cps/spa_strings.py
 msgid "begins with"
@@ -8137,8 +8138,8 @@ msgid ""
 "Every action is on the row it applies to. To merge, tick two or more values, "
 "then use Merge on the one that should survive."
 msgstr ""
-"Cada ação está na linha a que se aplica. Para fundir, marca dois ou mais "
-"valores e depois usa Fundir no que deve permanecer."
+"Cada ação está na linha a que se aplica. Para unir, marca dois ou mais "
+"valores e depois usa Unir no que deve permanecer."
 
 #: cps/spa_strings.py
 msgid "Enter the value to match."
@@ -9239,20 +9240,20 @@ msgstr "Filtro de utilizador membro"
 
 #: cps/spa_strings.py
 msgid "Merge and rename"
-msgstr "Fundir e mudar o nome"
+msgstr "Unir e mudar o nome"
 
 #: cps/spa_strings.py
 msgid "Merge into the kept copy"
-msgstr "Fundir na cópia mantida"
+msgstr "Unir na cópia mantida"
 
 #: cps/spa_strings.py
 msgid "Merge formats into the newest copy"
-msgstr "Fundir formatos na cópia mais recente"
+msgstr "Unir formatos na cópia mais recente"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Merge into {name}"
-msgstr "Fundir em {name}"
+msgstr "Unir em {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9260,22 +9261,22 @@ msgid ""
 "Merge one copy into “{title}”? Formats it lacks are copied over, then that "
 "copy is deleted."
 msgstr ""
-"Queres fundir uma cópia com “{title}”? Os formatos em falta são copiados "
+"Queres unir uma cópia com “{title}”? Os formatos em falta são copiados "
 "para “{title}” e a cópia selecionada é eliminada."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Merge the other selected values into {name}"
-msgstr "Fundir os outros valores selecionados em {name}"
+msgstr "Unir os outros valores selecionados em {name}"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Merge the selected values into {name}"
-msgstr "Fundir os valores selecionados em {name}"
+msgstr "Unir os valores selecionados em {name}"
 
 #: cps/spa_strings.py
 msgid "Merge this copy"
-msgstr "Fundir esta cópia"
+msgstr "Unir esta cópia"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9283,7 +9284,7 @@ msgid ""
 "Merge {n} copies into “{title}”? Formats it lacks are copied over, then "
 "those copies are deleted."
 msgstr ""
-"Queres fundir {n} cópias com “{title}”? Os formatos em falta são copiados "
+"Queres unir {n} cópias com “{title}”? Os formatos em falta são copiados "
 "para “{title}” e as cópias selecionadas são eliminadas."
 
 #: cps/spa_strings.py
@@ -13628,6 +13629,8 @@ msgid ""
 "Hiding these sections keeps your saved ratings, reviews and sharing settings "
 "intact."
 msgstr ""
+"Ocultar estas secções mantém intactas as suas classificações, críticas e definições de partilha "
+"guardadas."
 
 #: cps/spa_strings.py
 msgid "Your rating (stars)"
@@ -13718,100 +13721,106 @@ msgstr "Selecionar todos os livros"
 
 #: cps/spa_strings.py
 msgid "Find moved book files"
-msgstr ""
+msgstr "Localizar ficheiros de livros movidos"
 
 #: cps/spa_strings.py
 msgid ""
 "Find books that won't open because their folder or files have another name "
 "on disk than in the library, for example after a rename that was interrupted."
 msgstr ""
+"Localizar livros que não abrem porque a pasta ou os ficheiros têm outro nome "
+"no disco do que na biblioteca, por exemplo após uma alteração de nome interrompida."
 
 #: cps/spa_strings.py
 msgid ""
 "A repair only corrects the library. It never moves, renames or deletes a "
 "file."
 msgstr ""
+"Uma reparação corrige apenas a biblioteca. Nunca move, altera o nome nem elimina um "
+"ficheiro."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) checked so far."
-msgstr ""
+msgstr "{count} livro(s) verificado(s) até ao momento."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) have files that are not where the library expects them."
-msgstr ""
+msgstr "{count} livro(s) têm ficheiros que não estão onde a biblioteca espera."
 
 #: cps/spa_strings.py
 msgid "Every book has its files where the library expects them."
-msgstr ""
+msgstr "Todos os livros têm os ficheiros onde a biblioteca espera."
 
 #: cps/spa_strings.py
 msgid ""
 "The books folder can't be read right now. Check that its drive is connected, "
 "then scan again."
 msgstr ""
+"Não é possível ler a pasta de livros neste momento. Verifique se a unidade "
+"está ligada e volte a analisar."
 
 #: cps/spa_strings.py
 msgid "Could not update the library database. No books were changed."
-msgstr ""
+msgstr "Não foi possível atualizar a base de dados da biblioteca. Nenhum livro foi alterado."
 
 #: cps/spa_strings.py
 msgid "Could not repair the books."
-msgstr ""
+msgstr "Não foi possível reparar os livros."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) can be opened again."
-msgstr ""
+msgstr "{count} livro(s) já podem ser abertos novamente."
 
 #: cps/spa_strings.py
 msgid "Books whose files were found"
-msgstr ""
+msgstr "Livros cujos ficheiros foram encontrados"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Found in {folder}"
-msgstr ""
+msgstr "Encontrado em {folder}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "File name on disk: {name}"
-msgstr ""
+msgstr "Nome do ficheiro no disco: {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Not found: {formats}"
-msgstr ""
+msgstr "Não encontrado: {formats}"
 
 #: cps/spa_strings.py
 msgid "Matched by its number only. Check that the folder is this book."
-msgstr ""
+msgstr "Correspondência apenas pelo número. Verifique se a pasta corresponde a este livro."
 
 #: cps/spa_strings.py
 msgid "Repair selected books"
-msgstr ""
+msgstr "Reparar livros selecionados"
 
 #: cps/spa_strings.py
 msgid "Repairing…"
-msgstr ""
+msgstr "A reparar…"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Can't be repaired here ({count})"
-msgstr ""
+msgstr "Não pode ser reparado aqui ({count})"
 
 #: cps/spa_strings.py
 msgid "Books with missing files"
-msgstr ""
+msgstr "Livros com ficheiros em falta"
 
 #: cps/spa_strings.py
 msgid "More than one folder or file could be this book."
-msgstr ""
+msgstr "Mais do que uma pasta ou ficheiro poderá corresponder a este livro."
 
 #: cps/spa_strings.py
 msgid "The server isn't allowed to read this book's folder."
-msgstr ""
+msgstr "O servidor não tem permissão para ler a pasta deste livro."
 
 #: cps/spa_strings.py
 msgid ""
@@ -13941,358 +13950,370 @@ msgstr "Não surgem novos livros há algum tempo; {count} ainda por importar."
 
 #: cps/spa_strings.py
 msgid "See what happened to each file"
-msgstr ""
+msgstr "Ver o que aconteceu a cada ficheiro"
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "Recent imports"
-msgstr ""
+msgstr "Importações recentes"
 
 #: cps/spa_strings.py
 msgid ""
 "Files that are uploaded or put in the ingest folder will be listed here."
 msgstr ""
+"Os ficheiros carregados ou colocados na pasta de ingestão serão listados aqui."
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "Copy:"
-msgstr ""
+msgstr "Copiar:"
 
 #: cps/spa_strings.py
 msgid "Already on device"
-msgstr ""
+msgstr "Já no dispositivo"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Connect {name}"
-msgstr ""
+msgstr "Ligar {name}"
 
 #: cps/spa_strings.py
 msgid "Connected device"
-msgstr ""
+msgstr "Dispositivo ligado"
 
 #: cps/spa_strings.py
 msgid "Connecting…"
-msgstr ""
+msgstr "A ligar…"
 
 #: cps/spa_strings.py
 msgid "Copy this book to a device connected by USB"
-msgstr ""
+msgstr "Copiar este livro para um dispositivo ligado por USB"
 
 #: cps/spa_strings.py
 msgid "Could not send to the device."
-msgstr ""
+msgstr "Não foi possível enviar para o dispositivo."
 
 #: cps/spa_strings.py
 msgid "Downloading…"
-msgstr ""
+msgstr "A transferir…"
 
 #: cps/spa_strings.py
 msgid "Eject"
-msgstr ""
+msgstr "Ejetar"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Eject {name}"
-msgstr ""
+msgstr "Ejetar {name}"
 
 #: cps/spa_strings.py
 msgid "It is safe to unplug. Connect again to see its books."
-msgstr ""
+msgstr "Já pode desligar em segurança. Volte a ligar para ver os respetivos livros."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "No {name} connected"
-msgstr ""
+msgstr "Nenhum {name} ligado"
 
 #: cps/spa_strings.py
 msgid "Not in this library"
-msgstr ""
+msgstr "Não está nesta biblioteca"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
-msgstr ""
+msgstr "Ligue o {name} com um cabo USB, desbloqueie-o e ligue-o aqui."
 
 #: cps/spa_strings.py
 msgid "Reconnect"
-msgstr ""
+msgstr "Voltar a ligar"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Send to {name}"
-msgstr ""
+msgstr "Enviar para {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "Sent to {name} as {format}. Eject it here, then unplug it to see the book."
 msgstr ""
+"Enviado para {name} como {format}. Ejete-o aqui e desligue-o para ver o livro."
 
 #: cps/spa_strings.py
 msgid "There are no books on this device yet. Send one from any book page."
-msgstr ""
+msgstr "Ainda não existem livros neste dispositivo. Envie um a partir da página de qualquer livro."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "This book is already on {name}."
-msgstr ""
+msgstr "Este livro já se encontra em {name}."
 
 #: cps/spa_strings.py
 msgid ""
 "This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
 "or localhost address, signed in with download permission."
 msgstr ""
+"Este navegador não consegue comunicar com dispositivos USB. Utilize o Chrome ou o Edge num endereço https:// "
+"ou localhost, com sessão iniciada e permissão de transferência."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} books on the device"
-msgstr ""
+msgstr "{count} livros no dispositivo"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} ejected"
-msgstr ""
+msgstr "{name} ejetado"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} ejected. It is safe to unplug."
-msgstr ""
+msgstr "{name} ejetado. Já pode desligar em segurança."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} not connected"
-msgstr ""
+msgstr "{name} não ligado"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} is being added to the library."
-msgstr ""
+msgstr "A adicionar {name} à biblioteca."
 
 #: cps/spa_strings.py
 msgid "Added to the library"
-msgstr ""
+msgstr "Adicionado à biblioteca"
 
 #: cps/spa_strings.py
 msgid "Could not import this book."
-msgstr ""
+msgstr "Não foi possível importar este livro."
 
 #: cps/spa_strings.py
 msgid "Importing…"
-msgstr ""
+msgstr "A importar…"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Remove from {name}"
-msgstr ""
+msgstr "Remover de {name}"
 
 #: cps/spa_strings.py
 msgid "Remove from device"
-msgstr ""
+msgstr "Remover do dispositivo"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Removed from {name}."
-msgstr ""
+msgstr "Removido de {name}."
 
 #: cps/spa_strings.py
 msgid "Could not remove this book from the device."
-msgstr ""
+msgstr "Não foi possível remover este livro do dispositivo."
 
 #: cps/spa_strings.py
 msgid "Device not connected"
-msgstr ""
+msgstr "Dispositivo não ligado"
 
 #: cps/spa_strings.py
 msgid "Plug in your device with a USB cable, unlock it, and connect it here."
-msgstr ""
+msgstr "Ligue o dispositivo com um cabo USB, desbloqueie-o e ligue-o aqui."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Connect another {name}"
-msgstr ""
+msgstr "Ligar outro {name}"
 
 #: cps/spa_strings.py
 msgid "Could not connect."
-msgstr ""
+msgstr "Não foi possível ligar."
 
 #: cps/spa_strings.py
 msgid "Enable Kindle USB (experimental)"
-msgstr ""
+msgstr "Ativar Kindle USB (experimental)"
 
 #: cps/spa_strings.py
 msgid ""
 "Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
 "with download permission manage files on a connected Kindle."
 msgstr ""
+"Utilize o Chrome ou o Edge sobre HTTPS ou em localhost. Isto permite que leitores "
+"com sessão iniciada e permissão de transferência giram ficheiros num Kindle ligado."
 
 #: cps/spa_strings.py
 msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
-msgstr ""
+msgstr "Não foi possível confirmar a ejeção segura. Mantenha o Kindle ligado e tente novamente."
 
 #: cps/spa_strings.py
 msgid "Unplug your Kindle, plug it back in, and try again."
-msgstr ""
+msgstr "Desligue o Kindle, volte a ligá-lo e tente novamente."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Permanently delete \"{file}\" from {name}?"
-msgstr ""
+msgstr "Eliminar permanentemente \"{file}\" de {name}?"
 
 #: cps/spa_strings.py
 msgid "Ejecting…"
-msgstr ""
+msgstr "A ejetar…"
 
 #: cps/spa_strings.py
 msgid "Refreshing…"
-msgstr ""
+msgstr "A atualizar…"
 
 #: cps/spa_strings.py
 msgid "Back to your books"
-msgstr ""
+msgstr "Voltar aos seus livros"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Book {position} of {total}"
-msgstr ""
+msgstr "Livro {position} de {total}"
 
 #: cps/spa_strings.py
 msgid "Fetch metadata"
-msgstr ""
+msgstr "Obter metadados"
 
 #: cps/spa_strings.py
 msgid "New cover"
-msgstr ""
+msgstr "Nova capa"
 
 #: cps/spa_strings.py
 msgid "Save and continue"
-msgstr ""
+msgstr "Guardar e continuar"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Saved, but the cover could not be changed: {reason}"
-msgstr ""
+msgstr "Guardado, mas não foi possível alterar a capa: {reason}"
 
 #: cps/spa_strings.py
 msgid "Skip"
-msgstr ""
+msgstr "Ignorar"
 
 #: cps/spa_strings.py
 msgid "Stop"
-msgstr ""
+msgstr "Parar"
 
 #: cps/spa_strings.py
 msgid "That was the last book"
-msgstr ""
+msgstr "Esse foi o último livro"
 
 #: cps/spa_strings.py
 msgid "This cover is set when you save."
-msgstr ""
+msgstr "Esta capa é definida ao guardar."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{saved} saved, {skipped} left as they were."
-msgstr ""
+msgstr "{saved} guardados, {skipped} mantidos como estavam."
 
 #: cps/spa_strings.py
 msgid "The fields below are filled in. Save to keep them."
-msgstr ""
+msgstr "Os campos abaixo estão preenchidos. Guarde para os manter."
 
 #: cps/spa_strings.py
 msgid "Blocked"
-msgstr ""
+msgstr "Bloqueado"
 
 #: cps/spa_strings.py
 msgid "Needs a key"
-msgstr ""
+msgstr "Requer uma chave"
 
 #: cps/spa_strings.py
 msgid "Get a key"
-msgstr ""
+msgstr "Obter uma chave"
 
 #: cps/spa_strings.py
 msgid "Key saved. Search again to use it."
-msgstr ""
+msgstr "Chave guardada. Pesquise novamente para a utilizar."
 
 #: cps/spa_strings.py
 msgid "No match"
-msgstr ""
+msgstr "Sem correspondência"
 
 #: cps/spa_strings.py
 msgid "No matches found."
-msgstr ""
+msgstr "Não foram encontradas correspondências."
 
 #: cps/spa_strings.py
 msgid "Some sources need a key"
-msgstr ""
+msgstr "Algumas fontes requerem uma chave"
 
 #: cps/spa_strings.py
 msgid "The key could not be saved."
-msgstr ""
+msgstr "Não foi possível guardar a chave."
 
 #: cps/spa_strings.py
 msgid "Too many requests"
-msgstr ""
+msgstr "Demasiados pedidos"
 
 #: cps/spa_strings.py
 msgid "Could not save the Hardcover key."
-msgstr ""
+msgstr "Não foi possível guardar a chave do Hardcover."
 
 #: cps/spa_strings.py
 msgid "Get your key"
-msgstr ""
+msgstr "Obter a chave"
 
 #: cps/spa_strings.py
 msgid "Hardcover API key"
-msgstr ""
+msgstr "Chave de API do Hardcover"
 
 #: cps/spa_strings.py
 msgid ""
 "Hardcover did not accept this key. It may have expired. Copy a new one from "
 "your Hardcover account."
 msgstr ""
+"O Hardcover não aceitou esta chave. Pode ter expirado. Copie uma nova a "
+"partir da sua conta Hardcover."
 
 #: cps/spa_strings.py
 msgid "Hardcover key removed."
-msgstr ""
+msgstr "Chave do Hardcover removida."
 
 #: cps/spa_strings.py
 msgid "Remove key"
-msgstr ""
+msgstr "Remover chave"
 
 #: cps/spa_strings.py
 msgid "Remove your Hardcover key?"
-msgstr ""
+msgstr "Remover a sua chave do Hardcover?"
 
 #: cps/spa_strings.py
 msgid "Replace the saved key"
-msgstr ""
+msgstr "Substituir a chave guardada"
 
 #: cps/spa_strings.py
 msgid "Save key"
-msgstr ""
+msgstr "Guardar chave"
 
 #: cps/spa_strings.py
 msgid "Saved, but Hardcover could not be reached to check the key."
-msgstr ""
+msgstr "Guardada, mas não foi possível contactar o Hardcover para verificar a chave."
 
 #: cps/spa_strings.py
 msgid "Saved. Hardcover accepted the key."
-msgstr ""
+msgstr "Guardada. O Hardcover aceitou a chave."
 
 #: cps/spa_strings.py
 msgid ""
 "With your own API key, you can look up books on Hardcover. Sending reading "
 "progress is turned off on this server."
 msgstr ""
+"Com a tua própria chave de API, podes pesquisar livros no Hardcover. O envio "
+"do progresso de leitura está desativado neste servidor."
 
 #: cps/spa_strings.py
 msgid ""
 "With your own API key, your reading progress goes to your Hardcover account, "
 "and you can look up books there."
 msgstr ""
+"Com a tua própria chave de API, o teu progresso de leitura é enviado para a "
+"tua conta Hardcover e podes pesquisar livros lá."
 
 #: cps/spa_strings.py
 msgid "Service tokens"
-msgstr ""
+msgstr "Tokens de serviço"
 
 #: cps/spa_strings.py
 msgid ""
@@ -14302,49 +14323,54 @@ msgid ""
 "can administer the server or upload, edit or delete books, can’t grant those "
 "rights, and can’t use any other part of the app."
 msgstr ""
+"Permite que um serviço de convites como o Wizarr crie e gira contas de "
+"leitor por ti. Um token só pode listar, criar, atualizar, eliminar e repor palavras-passe "
+"de contas de leitor. Não pode ver nem alterar a conta de convidado nem ninguém "
+"que possa administrar o servidor ou carregar, editar ou eliminar livros, não pode conceder "
+"esses direitos nem utilizar qualquer outra parte da aplicação."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "New token for “{label}”. Copy it now: it won’t be shown again."
-msgstr ""
+msgstr "Novo token para “{label}”. Copia-o agora: não voltará a ser mostrado."
 
 #: cps/spa_strings.py
 msgid "Token created. Copy it now: it won’t be shown again."
-msgstr ""
+msgstr "Token criado. Copia-o agora: não voltará a ser mostrado."
 
 #: cps/spa_strings.py
 msgid "The service sends it as: Authorization: Bearer <token>"
-msgstr ""
+msgstr "O serviço envia-o como: Authorization: Bearer <token>"
 
 #: cps/spa_strings.py
 msgid "Token label"
-msgstr ""
+msgstr "Etiqueta do token"
 
 #: cps/spa_strings.py
 msgid "e.g. Wizarr"
-msgstr ""
+msgstr "p. ex., Wizarr"
 
 #: cps/spa_strings.py
 msgid "Create token"
-msgstr ""
+msgstr "Criar token"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Created {when}"
-msgstr ""
+msgstr "Criado {when}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Last used {when}"
-msgstr ""
+msgstr "Última utilização {when}"
 
 #: cps/spa_strings.py
 msgid "Never used"
-msgstr ""
+msgstr "Nunca utilizado"
 
 #: cps/spa_strings.py
 msgid "No service tokens yet."
-msgstr ""
+msgstr "Ainda não existem tokens de serviço."
 
 #: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
 msgid "Revoke"
@@ -14356,26 +14382,28 @@ msgid ""
 "Revoke the token “{label}”? The service using it loses access immediately, "
 "and the token can’t be recovered."
 msgstr ""
+"Revogar o token “{label}”? O serviço que o utiliza perde o acesso "
+"imediatamente e o token não pode ser recuperado."
 
 #: cps/spa_strings.py
 msgid "Token revoked."
-msgstr ""
+msgstr "Token revogado."
 
 #: cps/spa_strings.py
 msgid "Could not copy. Select the token and copy it manually."
-msgstr ""
+msgstr "Não foi possível copiar. Seleciona o token e copia-o manualmente."
 
 #: cps/spa_strings.py
 msgid "Could not create the token."
-msgstr ""
+msgstr "Não foi possível criar o token."
 
 #: cps/spa_strings.py
 msgid "Could not load service tokens."
-msgstr ""
+msgstr "Não foi possível carregar os tokens de serviço."
 
 #: cps/spa_strings.py
 msgid "Could not revoke the token."
-msgstr ""
+msgstr "Não foi possível revogar o token."
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -14736,20 +14764,20 @@ msgid "you are now logged in as: '%(nickname)s'"
 msgstr "iniciaste agora sessão como: '%(nickname)s'"
 
 #: cps/web.py
-#, fuzzy, python-format
 msgid ""
 "Welcome! Your account has been automatically created. You are now logged in "
 "as: '%(nickname)s'"
-msgstr "Sucesso! Agora está autenticado como: '%(nickname)s'"
+msgstr "
+"Bem-vindo! A tua conta foi criada automaticamente. Iniciaste agora sessão "
+"como: '%(nickname)s'"
 
 #: cps/web.py
-#, fuzzy
 msgid ""
 "Authentication successful, but account creation failed. Please contact your "
 "administrator."
 msgstr ""
-"A autenticação foi bem-sucedida, mas falhou a criação da conta. Contacte o "
-"seu administrador."
+"A autenticação foi bem-sucedida, mas a criação da conta falhou. Contacta o "
+"teu administrador."
 
 #: cps/web.py
 msgid ""
@@ -14760,18 +14788,16 @@ msgstr ""
 "Contacta o teu administrador para criar a tua conta."
 
 #: cps/web.py
-#, fuzzy, python-format
 msgid ""
 "Fallback Login as: '%(nickname)s', LDAP Server not reachable, or user not "
 "known"
 msgstr ""
-"Autenticação recurso como:'%(nickname)s', servidor LDAP não acessível ou "
-"utilizador desconhecido"
+"Início de sessão alternativo como: '%(nickname)s'; servidor LDAP "
+"inacessível ou utilizador desconhecido"
 
 #: cps/web.py
-#, fuzzy, python-format
 msgid "Could not login: %(message)s"
-msgstr "Não foi possível autenticar-se: %(message)s"
+msgstr "Não foi possível iniciar sessão: %(message)s"
 
 #: cps/web.py
 #, python-format
@@ -14805,6 +14831,7 @@ msgstr "Agora está autenticado como: '%(nickname)s'"
 msgid ""
 "We sent a code to %(email)s. Enter it here to change your email address."
 msgstr ""
+"Enviámos um código para %(email)s. Introduz o código aqui para alterares o teu endereço de e-mail."
 
 #: cps/web.py
 msgid "Success! Profile Updated"
@@ -15065,53 +15092,59 @@ msgstr ""
 
 #: cps/services/ingest_results.py
 msgid "Added to the library."
-msgstr ""
+msgstr "Adicionado à biblioteca."
 
 #: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
-msgstr ""
+msgstr "Adicionado no formato original, porque a conversão falhou."
 
 #: cps/services/ingest_results.py
 msgid "Added to a book as another format."
-msgstr ""
+msgstr "Adicionado a um livro como outro formato."
 
 #: cps/services/ingest_results.py
 msgid ""
 "Not added: the library already has this book, and the duplicate setting "
 "keeps the existing copy."
 msgstr ""
+"Não adicionado: a biblioteca já tem este livro e a definição de duplicados "
+"mantém a cópia existente."
 
 #: cps/services/ingest_results.py
 msgid "Not added: this exact file was imported before."
-msgstr ""
+msgstr "Não adicionado: este ficheiro exato já foi importado anteriormente."
 
 #: cps/services/ingest_results.py
 msgid "A copy of your file was kept."
-msgstr ""
+msgstr "Foi mantida uma cópia do teu ficheiro."
 
 #: cps/services/ingest_results.py
 msgid "No copy of your file was kept."
-msgstr ""
+msgstr "Não foi mantida nenhuma cópia do teu ficheiro."
 
 #: cps/services/ingest_results.py
 msgid ""
 "Not added yet. The file is still in the ingest folder and will be tried "
 "again."
 msgstr ""
+"Ainda não adicionado. O ficheiro continua na pasta de ingestão e será tentado "
+"novamente."
 
 #: cps/services/ingest_results.py
 msgid "Not added. The file is still in the ingest folder."
-msgstr ""
+msgstr "Não adicionado. O ficheiro continua na pasta de ingestão."
 
 #: cps/services/ingest_results.py
 msgid ""
 "Not added: it took longer than the ingest timeout. A copy of your file was "
 "kept."
 msgstr ""
+"Não adicionado: demorou mais do que o tempo limite de ingestão. Foi mantida "
+"uma cópia do teu ficheiro."
 
 #: cps/services/ingest_results.py
 msgid "Not added. A copy of your file was kept."
-msgstr ""
+msgstr "Não adicionado. Foi mantida uma cópia do teu ficheiro."
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -15230,6 +15263,8 @@ msgid ""
 "This PDF is a scan without text, and its page images are too large to "
 "convert."
 msgstr ""
+"Este PDF é uma digitalização sem texto e as imagens das páginas são demasiado grandes para "
+"converter."
 
 #: cps/tasks/convert.py
 #, python-format
@@ -15817,7 +15852,7 @@ msgstr "A atualizar, por favor não recarregues esta página"
 
 #: cps/templates/annotations_import.html
 msgid "From Calibre"
-msgstr ""
+msgstr "Do Calibre"
 
 #: cps/templates/annotations_import.html
 msgid ""
@@ -15825,24 +15860,27 @@ msgid ""
 "them to see them here and on your devices. They go into your account only, "
 "and nothing in the library changes."
 msgstr ""
+"Esta biblioteca contém destaques feitos no próprio leitor de e-books do "
+"Calibre. Importa-os para os veres aqui e nos teus dispositivos. Vão apenas "
+"para a tua conta e nada na biblioteca é alterado."
 
 #: cps/templates/annotations_import.html
 msgid "Made by"
-msgstr ""
+msgstr "Feito por"
 
 #: cps/templates/annotations_import.html
 msgid "Calibre's viewer on a computer"
-msgstr ""
+msgstr "Leitor do Calibre num computador"
 
 #: cps/templates/annotations_import.html
 #, python-format
 msgid "%(name)s in Calibre's content server"
-msgstr ""
+msgstr "%(name)s no servidor de conteúdos do Calibre"
 
 #: cps/templates/annotations_import.html
 #, python-format
 msgid "%(highlights)s highlights in %(books)s books"
-msgstr ""
+msgstr "%(highlights)s destaques em %(books)s livros"
 
 #: cps/templates/annotations_import.html
 msgid "Import summary"
@@ -15850,11 +15888,11 @@ msgstr "Resumo da importação"
 
 #: cps/templates/annotations_import.html
 msgid "This library holds no highlights made in Calibre's own e-book viewer."
-msgstr ""
+msgstr "Esta biblioteca não contém destaques feitos no próprio leitor de e-books do Calibre."
 
 #: cps/templates/annotations_import.html
 msgid "From a Kobo"
-msgstr ""
+msgstr "De um Kobo"
 
 #: cps/templates/annotations_import.html
 #, python-format
@@ -16020,7 +16058,6 @@ msgid "Chapter progress: %(pct)d%%"
 msgstr "Progresso no capítulo: %(pct)d%%"
 
 #: cps/templates/annotations_view.html
-#, fuzzy, python-format
 msgid "Source: %(s)s"
 msgstr "Origem: %(s)s"
 
@@ -16487,7 +16524,7 @@ msgid ""
 "To merge, tick two or more values, then use Merge on the one that should "
 "survive."
 msgstr ""
-"Para fundir, marca dois ou mais valores e depois usa Fundir no que deve "
+"Para unir, marca dois ou mais valores e depois usa Unir no que deve "
 "sobreviver."
 
 #: cps/templates/cc_value_editor.html
@@ -16831,11 +16868,8 @@ msgid "Logfile Configuration"
 msgstr "Configuração do ficheiro de historial"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Location and name of logfile (/dev/stdout for no entry)"
-msgstr ""
-"Localização e nome do ficheiro de historial de acesso (access.log se nenhuma "
-"indicação)"
+msgstr "Localização e nome do ficheiro de registo (/dev/stdout para sem entrada)"
 
 #: cps/templates/config_edit.html
 msgid "Enable Access Log"
@@ -16848,7 +16882,6 @@ msgstr ""
 "indicação)"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Feature Configuration"
 msgstr "Configuração de funcionalidades"
 
@@ -17156,7 +17189,6 @@ msgid "Goodreads API Key"
 msgstr "Chave API Goodreads"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Enable Hardcover Sync"
 msgstr "Ativar sincronização com o Hardcover"
 
@@ -17213,7 +17245,6 @@ msgid "Token status: valid."
 msgstr "Estado do token: válido."
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Token status: rejected or expired."
 msgstr "Estado do token: rejeitado ou expirado."
 
@@ -17226,7 +17257,6 @@ msgid "Expiry: not provided by this token."
 msgstr "Expiração: não fornecida por este token."
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Google Books API Key"
 msgstr "Chave API do Google Books"
 
@@ -17429,7 +17459,6 @@ msgid "OAuth Metadata URL (for auto-discovery)"
 msgstr "URL de metadados OAuth (para descoberta automática)"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Test Metadata"
 msgstr "Testar metadados"
 
@@ -17450,9 +17479,8 @@ msgstr ""
 "em vez de usar a descoberta automática"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Manual Endpoint Configuration"
-msgstr "Configuração manual de endpoints"
+msgstr "Configuração Manual de Endpoints"
 
 #: cps/templates/config_edit.html
 msgid "OAuth Base URL"
@@ -17463,7 +17491,6 @@ msgid "Authorization Endpoint"
 msgstr "Endpoint de autorização"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Token Endpoint"
 msgstr "Endpoint de token"
 
@@ -17472,12 +17499,10 @@ msgid "UserInfo Endpoint"
 msgstr "Endpoint de informação do utilizador"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Test Connection"
 msgstr "Testar ligação"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "OAuth Scopes"
 msgstr "Âmbitos OAuth"
 
@@ -17508,12 +17533,10 @@ msgstr ""
 "proxy reverso ou obtiveres erros de \"URI de redirecionamento inválido\"."
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "OAuth Client Id"
 msgstr "ID de cliente OAuth"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "OAuth Client Secret"
 msgstr "Segredo de cliente OAuth"
 
@@ -17602,7 +17625,6 @@ msgstr ""
 "definição global em Definições de segurança para maior controlo."
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Default Permissions for New Generic OAuth Users"
 msgstr "Permissões predefinidas para novos utilizadores de OAuth genérico"
 
@@ -17675,28 +17697,24 @@ msgid "External binaries"
 msgstr "Binários externos"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Path to Calibre Binaries"
-msgstr "Caminho para o conversor de ebooks do Calibre"
+msgstr "Caminho para os binários do Calibre"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Calibre E-Book Converter Settings"
-msgstr "Configurações do conversor de ebooks do Calibre"
+msgstr "Definições do conversor de e-books do Calibre"
 
 #: cps/templates/config_edit.html
 msgid "Path to Kepubify E-Book Converter"
 msgstr "Caminho para o conversor de ebooks do Kepubify"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Location of Unrar binary"
 msgstr "Caminho para o binário UnRar"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Security Settings"
-msgstr "Definições de segurança"
+msgstr "Definições de Segurança"
 
 #: cps/templates/config_edit.html
 msgid "Disable Standard Login (Username/Password)"
@@ -17764,7 +17782,6 @@ msgstr ""
 "ao carregar"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "Session protection"
 msgstr "Proteção de sessão"
 
@@ -17777,7 +17794,6 @@ msgid "Strong"
 msgstr "Forte"
 
 #: cps/templates/config_edit.html
-#, fuzzy
 msgid "User Password policy"
 msgstr "Política de palavra-passe do utilizador"
 
@@ -17840,7 +17856,6 @@ msgstr ""
 "Define como 0 para desativar."
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Default Theme"
 msgstr "Tema predefinido"
 
@@ -17866,7 +17881,6 @@ msgstr ""
 "Padrão regex para ocultar colunas personalizadas da apresentação na IU."
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Magic Shelves"
 msgstr "Estantes mágicas"
 
@@ -17901,11 +17915,8 @@ msgid "Link Read/Unread Status to Calibre Column"
 msgstr "Associar estado Lido/Não lido a coluna do Calibre"
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Sync read/unread status with a Calibre boolean custom column."
-msgstr ""
-"Sincroniza o estado de lido/não lido com uma coluna personalizada booleana "
-"do Calibre."
+msgstr "Sincronizar o estado de lido/não lido com uma coluna personalizada booleana do Calibre."
 
 #: cps/templates/config_view_edit.html
 msgid "View Restrictions based on Calibre column"
@@ -17937,7 +17948,6 @@ msgid "Leave empty to sort titles as written."
 msgstr "Deixe em branco para ordenar os títulos tal como estão escritos."
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Site Customization"
 msgstr "Personalização do site"
 
@@ -18009,7 +18019,6 @@ msgstr ""
 "iniciada vêm-nos na barra lateral. Abrem num novo separador."
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Custom CSS"
 msgstr "CSS personalizado"
 
@@ -18038,7 +18047,6 @@ msgstr ""
 "criadas."
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Permissions"
 msgstr "Permissões"
 
@@ -18047,7 +18055,6 @@ msgid "Admin User"
 msgstr "Utilizador administrador"
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Language & Display"
 msgstr "Idioma e apresentação"
 
@@ -18056,7 +18063,6 @@ msgid "Default Language"
 msgstr "Idioma predefinido"
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Default interface language for new users."
 msgstr "Idioma predefinido da interface para novos utilizadores."
 
@@ -18065,9 +18071,8 @@ msgid "Default Visible Language of Books"
 msgstr "Idioma predefinido para os livros visíveis"
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
 msgid "Default book language filter for new users."
-msgstr "Filtro predefinido de idioma de livros para novos utilizadores."
+msgstr "Filtro de idioma de livros predefinido para novos utilizadores."
 
 #: cps/templates/config_view_edit.html
 msgid "OPDS Default Locale for Anonymous Clients"
@@ -18153,7 +18158,6 @@ msgid "Use a URL"
 msgstr "Usar um URL"
 
 #: cps/templates/cover_picker.html
-#, fuzzy
 msgid "Upload a file"
 msgstr "Carregar um ficheiro"
 
@@ -18331,7 +18335,6 @@ msgstr "Histórico de execuções"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html cps/templates/cwa_read_log.html
-#, fuzzy
 msgid "Download Log"
 msgstr "Transferir registo"
 
@@ -18428,42 +18431,34 @@ msgid "Search by title/author"
 msgstr "Pesquisar por título/autor"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "Run on selected book"
 msgstr "Executar no livro selecionado"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "EPUB Fixer scheduled successfully"
 msgstr "Correção de EPUB agendada com sucesso"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "No matches found"
 msgstr "Não foram encontradas correspondências"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "Enter a search term"
 msgstr "Introduz um termo de pesquisa"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "Failed to search library"
 msgstr "Falha ao pesquisar na biblioteca"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "Select a book first"
 msgstr "Seleciona primeiro um livro"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "EPUB Fixer started for selected book"
 msgstr "Correção de EPUB iniciada para o livro selecionado"
 
 #: cps/templates/cwa_epub_fixer.html
-#, fuzzy
 msgid "Error starting EPUB Fixer"
 msgstr "Erro ao iniciar a correção de EPUB"
 
@@ -18651,7 +18646,6 @@ msgid "Conversions: %(count)s"
 msgstr "Conversões: %(count)s"
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Enable/Disable Calibre-Web NextGen Services"
 msgstr "Ativar/desativar serviços do Calibre-Web NextGen"
 
@@ -18814,7 +18808,6 @@ msgstr ""
 "importada."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Enable Archived Book Cleanup"
 msgstr "Ativar limpeza de livros arquivados"
 
@@ -18967,9 +18960,8 @@ msgstr ""
 "tal como vêm do fornecedor preferencial."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Metadata Fields to Update"
-msgstr "Campos de metadados a atualizar"
+msgstr "Campos de Metadados a Atualizar"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -18986,12 +18978,10 @@ msgid "Tags/Genres"
 msgstr "Etiquetas/géneros"
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Identifiers (ISBN, etc.)"
 msgstr "Identificadores (ISBN, etc.)"
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Cover Image"
 msgstr "Imagem de capa"
 
@@ -19136,7 +19126,6 @@ msgstr ""
 "cima ou para baixo."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Hardcover Auto-Fetch Settings"
 msgstr "Definições da obtenção automática do Hardcover"
 
@@ -19288,9 +19277,8 @@ msgstr ""
 "fila que precisam de aprovação manual."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Web UI Settings"
-msgstr "Definições da interface web"
+msgstr "Definições da Interface Web"
 
 #: cps/templates/cwa_settings.html
 msgid "Enable NextGen Update Notifications"
@@ -19305,7 +19293,6 @@ msgstr ""
 "uma nova versão do NextGen"
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Automatic updates"
 msgstr "Atualizações automáticas"
 
@@ -19398,7 +19385,6 @@ msgstr ""
 "animações."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Automatic Backup Settings"
 msgstr "Definições de cópia de segurança automática"
 
@@ -19468,7 +19454,6 @@ msgstr ""
 "(exceto os formatos selecionados na lista de ignorados abaixo)"
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Choose a target format:"
 msgstr "Escolhe um formato de destino:"
 
@@ -19562,7 +19547,7 @@ msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Ingest - Extra File Extensions"
-msgstr ""
+msgstr "NextGen Auto-Ingest - Extensões de ficheiro extra"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -19572,10 +19557,15 @@ msgid ""
 "title comes from the file name. To upload these files in the browser too, "
 "add the extensions to Allowed Upload Fileformats in the Basic Configuration."
 msgstr ""
+"Os ficheiros com estas extensões são importados da pasta de ingestão tal como estão e "
+"nunca são convertidos. Separa-os por vírgulas, por exemplo: "
+"physical, print. Sem um plugin do Calibre que consiga ler o formato, o "
+"título é obtido a partir do nome do ficheiro. Para carregares estes ficheiros também no navegador, "
+"adiciona as extensões a Formatos de carregamento permitidos na Configuração básica."
 
 #: cps/templates/cwa_settings.html
 msgid "Extra file extensions"
-msgstr ""
+msgstr "Extensões de ficheiro extra"
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Duplicate Detection System"
@@ -19591,7 +19581,6 @@ msgstr ""
 "notificações."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Enable Duplicate Detection"
 msgstr "Ativar deteção de duplicados"
 
@@ -19627,7 +19616,6 @@ msgstr ""
 "resultados finais."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Automatic Duplicate Scanning"
 msgstr "Análise automática de duplicados"
 
@@ -19775,7 +19763,6 @@ msgstr ""
 "opcionalmente a resolução automática."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Enable Duplicate Notifications"
 msgstr "Ativar notificações de duplicados"
 
@@ -19791,7 +19778,6 @@ msgstr ""
 "sessão."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Enable Automatic Duplicate Resolution"
 msgstr "Ativar resolução automática de duplicados"
 
@@ -19829,7 +19815,6 @@ msgid "Delete newer copies, keep the earliest added"
 msgstr "Elimina as cópias mais recentes e mantém o adicionado mais cedo"
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Merge Formats"
 msgstr "Unir Formatos"
 
@@ -19848,9 +19833,8 @@ msgstr ""
 "formatos para duplicados"
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Keep Most Metadata"
-msgstr "Manter mais metadados"
+msgstr "Manter a maioria dos metadados"
 
 #: cps/templates/cwa_settings.html
 msgid "Keep book with most complete information"
@@ -19870,7 +19854,6 @@ msgstr ""
 "Escolhe que livro manter quando os duplicados são resolvidos automaticamente."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
 msgid "Rate Limiting"
 msgstr "Limitação de pedidos"
 
@@ -20428,22 +20411,18 @@ msgid "Mark As Read"
 msgstr "Marcar como lido"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Marked as read"
 msgstr "Marcado como Lido"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Marked as unread"
 msgstr "Marcado como não Lido"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Added to favorites"
 msgstr "Adicionado aos favoritos"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Removed from favorites"
 msgstr "Removido dos favoritos"
 
@@ -20472,7 +20451,6 @@ msgid "Unhide from your library"
 msgstr "Mostrar na tua biblioteca"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Hide from your library"
 msgstr "Ocultar da tua biblioteca"
 
@@ -20508,7 +20486,6 @@ msgid "Unable to copy UUID"
 msgstr "Não foi possível copiar o UUID"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "File sizes"
 msgstr "Tamanhos de letra"
 
@@ -20525,7 +20502,6 @@ msgid "Choose email addresses:"
 msgstr "Escolher endereços de e-mail:"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Select All"
 msgstr "Selecionar tudo"
 
@@ -20546,17 +20522,14 @@ msgid "Enter one or more email addresses separated by commas"
 msgstr "Introduz um ou mais endereços de e-mail separados por vírgulas"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Select format:"
 msgstr "Selecionar formato:"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Failed to update tags"
 msgstr "Falha ao atualizar as etiquetas"
 
 #: cps/templates/detail.html
-#, fuzzy
 msgid "Failed to update shelves"
 msgstr "Falha ao atualizar as estantes"
 
@@ -20573,12 +20546,10 @@ msgstr ""
 "diferentes não são considerados duplicados."
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Run Full Duplicate Scan"
 msgstr "Executar análise completa de duplicados"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Scan for Duplicates Now"
 msgstr "Analisar duplicados agora"
 
@@ -20587,12 +20558,10 @@ msgid "Select Duplicates"
 msgstr "Selecionar duplicados"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Select None"
-msgstr "Desselecionar tudo"
+msgstr "Não selecionar nenhum"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Delete Selected"
 msgstr "Eliminar selecionados"
 
@@ -20620,7 +20589,6 @@ msgstr ""
 "CWA enquanto é executado."
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Duplicate scan is running."
 msgstr "A análise de duplicados está em execução."
 
@@ -20694,7 +20662,6 @@ msgstr ""
 "segurança dos ficheiros originais em"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Merge Selected"
 msgstr "Unir selecionados"
 
@@ -20703,22 +20670,18 @@ msgid "Dismiss this duplicate group"
 msgstr "Dispensar este grupo duplicado"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "View book details"
-msgstr "Detalhes do livro"
+msgstr "Ver detalhes do livro"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Edit book metadata"
 msgstr "Editar metadados do livro"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Archive/delete book"
 msgstr "Arquivar/eliminar livro"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "No Duplicate Books Found"
 msgstr "Não foram encontrados livros duplicados"
 
@@ -20748,7 +20711,6 @@ msgstr ""
 "eliminar permanentemente os livros duplicados."
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "Selected strategy:"
 msgstr "Estratégia selecionada:"
 
@@ -20757,24 +20719,20 @@ msgid "This action cannot be undone!"
 msgstr "Esta ação não pode ser anulada!"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "The following books will be permanently deleted:"
 msgstr "Os seguintes livros serão eliminados permanentemente:"
 
 #: cps/templates/duplicates.html cps/templates/layout.html
-#, fuzzy
 msgid "Merge Books"
 msgstr "Unir livros"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "The following book will be kept:"
 msgstr "O seguinte livro será mantido:"
 
 #: cps/templates/duplicates.html
-#, fuzzy
 msgid "The following books will be merged into it (and then deleted):"
-msgstr "Os seguintes livros serão fundidos nele (e depois eliminados):"
+msgstr "Os seguintes livros serão unidos neste (e depois eliminados):"
 
 #: cps/templates/duplicates.html
 msgid "Note: File formats from source books will be added to the target book."
@@ -20921,7 +20879,6 @@ msgid "Page %(page)s of %(pages)s"
 msgstr "Página %(page)s de %(pages)s"
 
 #: cps/templates/hardcover_missing_ids.html cps/templates/tasks.html
-#, fuzzy
 msgid "Actions"
 msgstr "Ações"
 
@@ -20994,12 +20951,10 @@ msgstr ""
 "automaticamente; estas requerem verificação manual."
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "Reject All Pending"
-msgstr "Rejeitar todas as pendentes"
+msgstr "Rejeitar todas os pendentes"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "Search Query"
 msgstr "Termo de pesquisa"
 
@@ -21021,7 +20976,6 @@ msgid "Match Reason"
 msgstr "Motivo da correspondência"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "View on Hardcover"
 msgstr "Ver no Hardcover"
 
@@ -21030,16 +20984,14 @@ msgid "Select This Match"
 msgstr "Selecionar esta correspondência"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "Reject All"
-msgstr "Rejeitar todas"
+msgstr "Rejeitar todos"
 
 #: cps/templates/hardcover_review_matches.html
 msgid "Skip for Now"
 msgstr "Ignorar por agora"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "Processing..."
 msgstr "A processar..."
 
@@ -21052,38 +21004,32 @@ msgid "Failed to apply match"
 msgstr "Falha ao aplicar a correspondência"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid ""
 "Are you sure you want to reject all matches for this book? This cannot be "
 "undone."
 msgstr ""
-"Tens a certeza de que queres rejeitar todas as correspondências para este "
-"livro? Isto não pode ser anulado."
+"Tens a certeza de que queres rejeitar todas as correspondências para este livro? Isto não pode ser "
+"anulado."
 
 #: cps/templates/hardcover_review_matches.html
 msgid "✗ Reject All Matches"
 msgstr "✗ Rejeitar todas as correspondências"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "Failed to reject match"
 msgstr "Falha ao rejeitar a correspondência"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid ""
 "Are you sure you want to reject all pending matches? This cannot be undone."
 msgstr ""
-"Tens a certeza de que queres rejeitar todas as correspondências pendentes? "
-"Isto não pode ser anulado."
+"Tens a certeza de que queres rejeitar todas as correspondências pendentes? Esta ação não pode ser anulada."
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "✗ Reject All Pending"
-msgstr "✗ Rejeitar todas as pendentes"
+msgstr "✗ Rejeitar todos os pendentes"
 
 #: cps/templates/hardcover_review_matches.html
-#, fuzzy
 msgid "Failed to reject all pending matches"
 msgstr "Falha ao rejeitar todas as correspondências pendentes"
 
@@ -21096,7 +21042,6 @@ msgid "Failed to skip match"
 msgstr "Falha ao ignorar a correspondência"
 
 #: cps/templates/http_error.html
-#, fuzzy
 msgid ""
 "Calibre-Web NextGen Instance is unconfigured, please contact your "
 "administrator"
@@ -21158,7 +21103,6 @@ msgid "Refresh shelf to update with latest changes"
 msgstr "Atualizar a estante com as alterações mais recentes"
 
 #: cps/templates/index.html
-#, fuzzy
 msgid "Edit shelf rules"
 msgstr "Editar regras da estante"
 
@@ -21167,22 +21111,18 @@ msgid "Hide this shelf from your sidebar"
 msgstr "Ocultar esta estante da tua barra lateral"
 
 #: cps/templates/index.html
-#, fuzzy
 msgid "Show this shelf in your sidebar"
 msgstr "Mostrar esta estante na tua barra lateral"
 
 #: cps/templates/index.html
-#, fuzzy
 msgid "Show Shelf"
 msgstr "Mostrar estante"
 
 #: cps/templates/index.html
-#, fuzzy
 msgid "Hide Shelf"
 msgstr "Ocultar estante"
 
 #: cps/templates/index.html
-#, fuzzy
 msgid "Add Series to Shelf"
 msgstr "Adicionar série à estante"
 
@@ -21393,7 +21333,6 @@ msgid "Search Library"
 msgstr "Pesquisar na biblioteca"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Switch to the new Calibre-Web NextGen interface"
 msgstr "Mudar para a nova interface do Calibre-Web NextGen"
 
@@ -21402,7 +21341,6 @@ msgid "Logout"
 msgstr "Sair"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Refresh Library"
 msgstr "Atualizar biblioteca"
 
@@ -21411,7 +21349,6 @@ msgid "See Changelog"
 msgstr "Ver registo de alterações"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Open Duplicates"
 msgstr "Abrir duplicados"
 
@@ -21424,7 +21361,6 @@ msgid "Please do not refresh the page"
 msgstr "Por favor, não atualizes a página"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Create Shelf"
 msgstr "Criar estante"
 
@@ -21433,17 +21369,14 @@ msgid "Book Details"
 msgstr "Detalhes do livro"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "This cannot be undone."
 msgstr "Isto não pode ser anulado."
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Will be deleted"
 msgstr "Será eliminado"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Formats:"
 msgstr "Formatos:"
 
@@ -21456,7 +21389,6 @@ msgid "Format conflicts — choose what to do:"
 msgstr "Conflitos de formatos — escolhe o que fazer:"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Result will have formats:"
 msgstr "O resultado terá os formatos:"
 
@@ -21465,7 +21397,6 @@ msgid "Merge &amp; Delete Source"
 msgstr "Unir &amp; Eliminar Origem"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Duplicate Books Detected"
 msgstr "Livros duplicados detetados"
 
@@ -21474,7 +21405,6 @@ msgid "You have unresolved duplicate books in your library"
 msgstr "Tens livros duplicados por resolver na tua biblioteca"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Duplicate Groups Found"
 msgstr "Grupos de duplicados encontrados"
 
@@ -21487,22 +21417,18 @@ msgid "View & Resolve Duplicates"
 msgstr "Ver e resolver duplicados"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Scroll to top"
 msgstr "Ir para o topo"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Top"
 msgstr "Topo"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Confirm"
 msgstr "Confirmar"
 
 #: cps/templates/layout.html
-#, fuzzy, python-brace-format
 msgid "Added {n} books to {shelf}"
 msgstr "Adicionados {n} livros a {shelf}"
 
@@ -21517,24 +21443,20 @@ msgid "All {n} book(s) were already on {shelf}."
 msgstr "Todos os {n} livro(s) já estavam na estante {shelf}."
 
 #: cps/templates/layout.html
-#, fuzzy, python-brace-format
 msgid "Marked {n} books as read"
-msgstr "Unir livros selecionados"
+msgstr "Foram marcados {n} livros como lidos"
 
 #: cps/templates/layout.html
-#, fuzzy, python-brace-format
 msgid "Marked {n} books as unread"
-msgstr "MMarcados {n} livros como não lidos"
+msgstr "Foram marcados {n} livros como não lidos"
 
 #: cps/templates/layout.html
-#, fuzzy, python-brace-format
 msgid "Deleted {n} books"
-msgstr "Apagar {n} livros"
+msgstr "Foram eliminados {n} livros"
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Delete books?"
-msgstr "Apagar livro?"
+msgstr "Eliminar livros?"
 
 #: cps/templates/layout.html
 #, python-brace-format
@@ -21546,12 +21468,10 @@ msgstr ""
 "não pode ser desfeita."
 
 #: cps/templates/layout.html
-#, fuzzy
 msgid "Select at least one book first."
 msgstr "Seleciona pelo menos um livro primeiro."
 
 #: cps/templates/layout.html
-#, fuzzy, python-brace-format
 msgid "Request failed: {err}"
 msgstr "Erro de ligação: {err}"
 
@@ -21576,11 +21496,12 @@ msgid "Forgot Password?"
 msgstr "Esqueceu-se da palavra-passe?"
 
 #: cps/templates/login.html
-#, fuzzy
 msgid ""
 "Log in with Magic\n"
 "      Link"
-msgstr "Autentique-se com o Magic Link"
+msgstr ""
+"Iniciar sessão com ligação\n"
+"      mágica"
 
 #: cps/templates/login.html
 msgid "Log in with SSO"
@@ -21598,7 +21519,6 @@ msgid "Show Calibre-Web Log: "
 msgstr "Mostrar historial Calibre-Web: "
 
 #: cps/templates/logviewer.html
-#, fuzzy
 msgid "Calibre-Web Log: "
 msgstr "Mostrar historial Calibre-Web: "
 
@@ -21747,9 +21667,8 @@ msgid "Ok"
 msgstr "Ok"
 
 #: cps/templates/osd.xml
-#, fuzzy
 msgid "Calibre-Web NextGen eBook Catalog"
-msgstr "Catálogo de ebooks Calibre-Web"
+msgstr "Catálogo de eBooks do Calibre-Web NextGen"
 
 #: cps/templates/personal_rating.html
 #, python-format
@@ -21853,7 +21772,6 @@ msgid "Flip Image"
 msgstr "Inverter imagem"
 
 #: cps/templates/readcbr.html
-#, fuzzy
 msgid "Single Page"
 msgstr "Página única"
 
@@ -21898,9 +21816,8 @@ msgid "Vertical"
 msgstr "Vertical"
 
 #: cps/templates/readcbr.html
-#, fuzzy
 msgid "Direction"
-msgstr "Descrição"
+msgstr "Direção"
 
 #: cps/templates/readcbr.html
 msgid "Left to Right"
@@ -22049,9 +21966,8 @@ msgid "Edit Shelf Properties"
 msgstr "Editar propriedades da estante"
 
 #: cps/templates/shelf.html
-#, fuzzy
 msgid "Add Books"
-msgstr "Livro oculto"
+msgstr "Adicionar livros"
 
 #: cps/templates/shelf.html
 msgid "Arrange books manually"
@@ -22071,17 +21987,14 @@ msgid "%(count)s selected"
 msgstr "%(count)s selecionados"
 
 #: cps/templates/shelf.html
-#, fuzzy, python-format
 msgid "Add %(count)s"
 msgstr "Adicionar %(count)s"
 
 #: cps/templates/shelf.html
-#, fuzzy
 msgid "No books found."
 msgstr "Não foram encontrados livros."
 
 #: cps/templates/shelf.html
-#, fuzzy
 msgid "Already on this shelf"
 msgstr "Já está nesta estante"
 
@@ -22094,14 +22007,12 @@ msgid "Add books to"
 msgstr "Adicionar livros a"
 
 #: cps/templates/shelf.html
-#, fuzzy
 msgid "Search your library…"
-msgstr "Pesquisar na biblioteca..."
+msgstr "Pesquisar na tua biblioteca..."
 
 #: cps/templates/shelf.html
-#, fuzzy
 msgid "Search your library"
-msgstr "Pesquisar na biblioteca"
+msgstr "Pesquisar na tua biblioteca"
 
 #: cps/templates/shelf_edit.html
 msgid "Share with Everyone"
@@ -22495,9 +22406,8 @@ msgid "Filter the library to only show books in a specific language."
 msgstr "Filtra a biblioteca para mostrar apenas livros num idioma específico."
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Book Language Filter"
-msgstr "Não foi indicado um idioma de livro válido"
+msgstr "Filtro de idioma do livro"
 
 #: cps/templates/user_edit.html
 msgid "OAuth & API Integrations"
@@ -22767,7 +22677,6 @@ msgstr ""
 "aplicação a qualquer momento sem afetar a tua sessão web ativa."
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "New app password"
 msgstr "Nova palavra-passe de aplicação"
 
@@ -22788,7 +22697,6 @@ msgid "e.g. Kobo Forma, KOReader iPad"
 msgstr "p.ex., Kobo Forma, KOReader iPad"
 
 #: cps/templates/user_edit.html
-#, fuzzy
 msgid "Create app password"
 msgstr "Criar palavra-passe de aplicação"
 

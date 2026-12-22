@@ -349,3 +349,13 @@ def test_cli_dump_policy_emits_json():
         "forbidden_paths_regex", "forbidden_diff_content_regex",
     ):
         assert key in out
+
+
+def test_a_change_to_the_checks_themselves_never_auto_merges():
+    """The label guard and the merge rules live under .github/, and on a
+    branch of this repository the branch's own copy is what runs."""
+    p = tier_policy.load_policy()
+    for path in (".github/workflows/tier-label-guard.yml",
+                 ".github/policy/tier-policy.config"):
+        assert p.forbidden_paths_regex.search(path), path
+    assert not p.forbidden_paths_regex.search("cps/translations/nl/LC_MESSAGES/messages.po")

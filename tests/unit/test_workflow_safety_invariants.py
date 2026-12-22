@@ -1110,8 +1110,8 @@ def test_integration_tests_gate_keys_on_changed_paths():
     # changed_paths is PR-only, so a plain `needs` would drag main/dev pushes
     # and tag runs into `skipped` — silently turning integration coverage off
     # everywhere. Same trap the e2e job documents.
-    assert "always()" in condition, (
-        "integration-tests needs `always()` in its `if:` — changed_paths is "
+    assert "!cancelled()" in condition, (
+        "integration-tests needs `!cancelled()` in its `if:` — changed_paths is "
         "PR-only, and a skipped dependency would otherwise skip this job on "
         "main/dev pushes too"
     )
@@ -1490,6 +1490,7 @@ def _evaluate_e2e_condition(condition: str | bool, context: dict) -> bool:
     operators = {"&&": "and", "||": "or", "!": "not", "true": "True", "false": "False"}
     functions = {
         "always": lambda: True,
+        "cancelled": lambda: False,
         "success": lambda: not context["failed"],
         "failure": lambda: context["failed"],
         "startsWith": str.startswith,
@@ -1665,3 +1666,12 @@ def test_spa_e2e_uploads_its_playwright_report():
             "the upload must run on failure — that is the only run whose "
             "evidence anyone needs"
         )
+
+
+@pytest.mark.parametrize("job", ["integration-tests", "e2e-tests"])
+def test_a_newer_push_can_cancel_the_long_jobs(job):
+    """`always()` keeps a job running through a cancel, so an outdated run held
+    its branch's concurrency slot and the newest head waited behind it."""
+    condition = str(_load(WF_DIR / "tests.yml")["jobs"][job]["if"])
+    assert "always()" not in condition
+    assert "!cancelled()" in condition

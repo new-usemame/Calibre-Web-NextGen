@@ -358,11 +358,11 @@ jobs:
     # - any PR labeled safe-tier-2 (gating)
     # - any PR touching the build definition (gating)
     #
-    # `always()` is load-bearing: changed_paths does not run for pushes or
+    # `!cancelled()` is load-bearing: changed_paths does not run for pushes or
     # tags, and a skipped dependency would otherwise skip this job on main
     # too — silently deleting the integration coverage auto-revert reads.
     if: |
-      always() && (
+      !cancelled() && (
       github.ref == 'refs/heads/main' ||
       github.ref == 'refs/heads/dev' ||
       (github.event_name == 'workflow_dispatch' && inputs.run_integration) ||
@@ -548,10 +548,12 @@ jobs:
     # ships libicu78), which failed every WebKit project. Move this pin only
     # together with a Playwright release that supports the newer image.
     runs-on: ubuntu-24.04
-    # `always()` matters: changed_paths only runs on PRs, and without it a
+    # `!cancelled()` matters: changed_paths only runs on PRs, and without it a
     # skipped dependency would drag the tag and dispatch runs down with it —
     # silently turning the release gate off, which is the exact class of
     # failure this whole change exists to remove.
+    # Not `always()`: that also survives the cancel a newer push sends, so the
+    # outdated run finished anyway and the newest head's run waited behind it.
     needs: [changed_paths, integration-tests]
     # Release gate + manual dispatch. The SPA e2e matrix (Layer 2 of the
     # verification system, frontend/e2e/) is the "earn the release" gate;
@@ -581,7 +583,7 @@ jobs:
     # head locally, including concurrency changes: their read-only producer
     # cannot publish a head-SHA image. All paths run the same Playwright suite.
     if: |
-      always() && (
+      !cancelled() && (
       startsWith(github.ref, 'refs/tags/v') ||
       (github.event_name == 'workflow_dispatch' && inputs.run_e2e) ||
       (github.event_name == 'pull_request' && (

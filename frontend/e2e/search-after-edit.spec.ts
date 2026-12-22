@@ -8,9 +8,9 @@ async function search(page: Page, title: string) {
   // not updated, so the spec has been failing on `locator.fill` ever since —
   // unnoticed, because the e2e suite did not run on PRs until #953.
   //
-  // Scoped to the searchbox role deliberately: the mobile search *button*
+  // Scoped to the combobox role deliberately: the mobile search *button*
   // carries the same aria-label, so a name-only lookup matches two elements.
-  const input = page.getByRole('searchbox', { name: 'Search the library' });
+  const input = page.getByRole('combobox', { name: 'Search the library' });
   // At narrow widths the search field is collapsed behind a toggle button
   // (TopBar's mobileSearchBtn), so filling it directly times out — this spec
   // passed on desktop and failed on mobile for that reason alone, testing
@@ -21,11 +21,7 @@ async function search(page: Page, title: string) {
     await input.waitFor({ state: 'visible' });
   }
   await input.fill(title);
-  // Submit, don't wait. This helper used to fill and sleep 350ms on the basis
-  // that "Catalog debounces the query by 300 ms" — the TopBar search is a
-  // <form onSubmit={onSearch}>, so typing alone issues no request at all and
-  // the wait was sleeping through nothing. Verified against a running instance:
-  // filling the box produced zero /api/v1/books requests.
+  // Suggestions are separate from the full catalog search.
   await input.press('Enter');
 }
 
@@ -103,7 +99,7 @@ test('editing removes a restored book from old-title search results', async ({ p
     && new URL(response.url()).searchParams.get('search') === oldTitle
     && response.status() === 200,
   );
-  const globalSearch = page.getByRole('searchbox', { name: 'Search the library' });
+  const globalSearch = page.getByRole('combobox', { name: 'Search the library' });
   if (!await globalSearch.isVisible()) {
     await page.getByRole('button', { name: 'Search the library' }).click();
   }

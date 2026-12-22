@@ -239,7 +239,7 @@ test('a pending shelf failure does not restore its picker or selection after sea
   try {
     await page.goto(`/app?q=${encodeURIComponent(books[1].title)}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: `Add ${books[1].title} to a shelf`, exact: true }).first()).toBeVisible();
-    const search = page.getByRole('searchbox', { name: 'Search the library' });
+    const search = page.getByRole('combobox', { name: 'Search the library' });
     if (!(await search.isVisible())) await page.getByRole('button', { name: 'Search the library', exact: true }).click();
     await search.fill(books[0].title); await search.press('Enter');
     await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(books[0].title);

@@ -7,7 +7,7 @@ test('Library navigation hierarchy and search are coherent (#664, #714, #722, #7
   if (testInfo.project.name === 'mobile') {
     await page.getByRole('button', { name: 'Search' }).click();
   }
-  const simpleSearch = page.getByRole('search').getByRole('searchbox');
+  const simpleSearch = page.getByRole('search').getByRole('combobox');
   await expect(simpleSearch).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Advanced' })).toBeVisible();
   await simpleSearch.fill('sp1-query');
@@ -16,7 +16,7 @@ test('Library navigation hierarchy and search are coherent (#664, #714, #722, #7
   if (testInfo.project.name === 'mobile') {
     await page.getByRole('button', { name: 'Search' }).click();
   }
-  await expect(page.getByRole('search').getByRole('searchbox')).toHaveValue('sp1-query');
+  await expect(page.getByRole('search').getByRole('combobox')).toHaveValue('sp1-query');
 
   await page.goto('/app');
   await expect(page.getByRole('link', { name: 'Upload books' })).toBeVisible();

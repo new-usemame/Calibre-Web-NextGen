@@ -109,12 +109,17 @@ def end_scheduled_tasks():
 ACQUISITION_JOB_ID = 'cwng-acquisition-drain'
 
 
-def acquisition_scheduler_available():
+def scheduler_running():
     # A status GET must not start a scheduler just by constructing its wrapper.
+    instance = BackgroundScheduler._instance
+    return bool(use_APScheduler and instance is not None and getattr(instance.scheduler, 'state', None) == 1)
+
+
+def acquisition_scheduler_available():
     try:
-        instance = BackgroundScheduler._instance
-        if not use_APScheduler or instance is None or getattr(instance.scheduler, 'state', None) != 1:
+        if not scheduler_running():
             return False
+        instance = BackgroundScheduler._instance
         return any(job.id == ACQUISITION_JOB_ID and job.next_run_time is not None for job in instance.get_jobs())
     except Exception:
         return False

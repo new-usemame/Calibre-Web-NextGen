@@ -994,7 +994,11 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
   const fixedOrder = view === 'discover' || view === 'hot';
   const showExport = !fixedOrder;
-  const showDiscover = !hideLibraryControls && !search && !discoverHidden;
+  // A server with no books yet: say how to add the first one, and leave out the
+  // random picks there is nothing to pick from.
+  const nothingYet = isPlainLibrary && !personalLibrary && !search && !filterActive && readFilter === 'all'
+    && !isFirstLoad && !error && !isFetching && allBooks.length === 0;
+  const showDiscover = !hideLibraryControls && !search && !discoverHidden && !nothingYet;
   // Random picks, library landing only (not while searching).
   const discoverSection = (
     <DiscoverSection
@@ -1438,6 +1442,13 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
               ? t('Nothing is missing — the global library is still on the server. What you see here is your selection in My Library. Add books from the global library; they appear here and on your e-reader.')
               : t('Your administrator chooses which books are in your library. Ask them to add books, or to let you browse the global library.')}>
             {me?.role?.browse_global && <Link href="/global" className={styles.uploadLink}>{t('Browse the global library')}</Link>}
+          </EmptyState>
+        ) : nothingYet && canUpload ? (
+          <EmptyState title={t('Your library is empty')}
+            message={me?.role?.admin
+              ? t('Upload your first books, or copy them into the ingest folder and they are added for you.')
+              : t('Upload your first books to get started.')}>
+            <Link href="/upload" className={styles.uploadLink}>{t('Upload books')}</Link>
           </EmptyState>
         ) : <EmptyState
           message={

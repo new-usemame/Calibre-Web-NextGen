@@ -30,7 +30,12 @@ def _error(code, status):
         'conflict':'This request cannot be changed in its current state',
         'acquisition_unavailable':'Acquisition is not ready; ask an administrator to check its status',
         'needs_review':'Legacy acquisition permissions need administrator review',
-        'source_unavailable':'The catalog could not be read', 'rate_limit_exceeded':'Too many requests; try again later',
+        'source_unavailable':'The catalog could not be read',
+        'needs_auth':'The catalog refused the sign-in or asks for one',
+        'network_not_allowed':'This connection may not reach that network address',
+        'source_unreachable':'The catalog did not answer', 'transfer_timeout':'The catalog did not answer in time',
+        'not_a_catalog':'The address answered with something that is not an OPDS catalog',
+        'rate_limit_exceeded':'Too many requests; try again later',
         'private_network_not_allowed':'Only a home or local network range can be allowed. '
             'Loopback, link-local and cloud metadata addresses cannot.',
         'invalid_network_policy':'Check the network settings for this catalog',
@@ -43,6 +48,11 @@ def _error(code, status):
 # falling through to the generic CatalogError -> 502 "could not be read".
 CONFIG_ERRORS = frozenset({'private_network_not_allowed', 'invalid_network_policy',
     'private_origin_and_network_required', 'invalid_connection', 'invalid_authentication'})
+
+
+# What a failed connection test can tell the administrator to change.
+PROBE_ERRORS = frozenset({'needs_auth', 'network_not_allowed', 'source_unreachable', 'transfer_timeout', 'not_a_catalog'})
+NOT_A_CATALOG = frozenset({'source_http_error', 'empty_response', 'redirect_loop', 'redirect_limit', 'file_too_large'})
 
 
 def _owner():
@@ -317,7 +327,15 @@ def acquisition_admin_probe(connection_id):
                 result['client_verified'] = True
                 return result
             return CatalogService(repo).probe(value)
-    return jsonify(_run_private_blocking(probe))
+    try:
+        return jsonify(_run_private_blocking(probe))
+    except CatalogParseError:
+        return _error('not_a_catalog', 502)
+    except TransportError as error:
+        # Only the administrator who owns the connection gets the cause, and
+        # only as a code: no address, header or body from the other server.
+        code = 'not_a_catalog' if error.code in NOT_A_CATALOG else error.code
+        return _error(code if code in PROBE_ERRORS else 'source_unavailable', 502)
 
 
 @api_v1.route('/acquisition',methods=['GET'])

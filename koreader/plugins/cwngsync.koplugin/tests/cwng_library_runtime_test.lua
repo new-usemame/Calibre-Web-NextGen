@@ -18,6 +18,15 @@ end
 
 -- The reader's sidecars, by book path: { data = {...}, custom_cover = bool }.
 local sidecars, sidecars_deleted = {}, {}
+-- KOReader's own details for a book (custom_metadata.lua), by book path.
+local details = {}
+local function openDetails(data)
+    return {
+        readSetting = function(_, key) return data[key] end,
+        saveSetting = function(_, key, value) data[key] = value end,
+        flushCustomMetadata = function(_, path) details[path] = data return true end,
+    }
+end
 local reader = { instance = nil }
 
 stub("ui/widget/booklist", { resetBookInfoCache = function() end })
@@ -26,7 +35,8 @@ stub("device", { model = "Kindle" })
 stub("docsettings", {
     hasSidecarFile = function(_, path) return sidecars[path] ~= nil end,
     findCustomCoverFile = function(_, path) return sidecars[path] and sidecars[path].custom_cover or nil end,
-    findCustomMetadataFile = function() return nil end,
+    findCustomMetadataFile = function(_, path) return details[path] and path or nil end,
+    openSettingsFile = function(path) return openDetails(path and details[path] or {}) end,
     open = function(_, path)
         local data = {}
         for k, v in pairs((sidecars[path] or {}).data or {}) do data[k] = v end
@@ -34,6 +44,8 @@ stub("docsettings", {
         return { data = data }
     end,
     updateLocation = function(path, new_path)
+        if new_path then details[new_path] = details[path] end
+        details[path] = nil
         if new_path == nil then
             sidecars_deleted[path] = true
             sidecars[path] = nil
@@ -44,7 +56,7 @@ stub("docsettings", {
 })
 stub("apps/reader/readerui", reader)
 stub("ui/widget/infomessage", { new = function(_, fields) return fields end })
-stub("json", {})
+stub("json", { decode = function(body) return { description = body:match('"description": "(.*)"') } end })
 -- KOReader's settings files: each flush keeps a copy of what it wrote, and a
 -- restart reads only those copies.
 local settings_files = {}
@@ -1259,6 +1271,73 @@ local function testTheFolderCanBeChosenBeforeTheFirstSync()
     d.close()
 end
 
+-- #3232: the library's description goes beside a downloaded book whose file
+-- has none, where KOReader's own file browser reads it.
+local function testABookWithoutADescriptionGetsTheLibrarys()
+    local d = deviceWithBooksFolder()
+    local function path(id) return d.library .. "/" .. d.name(id) end
+    local function shown(id) return details[path(id)] and details[path(id)].custom_props.description end
+    local in_file, asked, answers = {}, 0, true
+    stub("document/documentregistry", {
+        hasProvider = function() return true end,
+        openDocument = function(_, file)
+            return {
+                loadDocument = function(_, full) return full == false end,
+                getProps = function() return { title = "Title", description = in_file[d.read(file)] } end,
+                close = function() end,
+            }
+        end,
+    })
+    local client = d.runtime:newSyncClient()
+    local download = client.download_file
+    local library = "Of the sea"
+    client.download_file = function(self, user, password, model, device, url, temp)
+        if not url:match("/description$") then return download(self, user, password, model, device, url, temp) end
+        asked = asked + 1
+        if not answers then return false, nil, nil, "HTTP 404", 404 end
+        d.write(temp, '{"description": "' .. library .. '"}')
+        return true
+    end
+
+    d.sync({ 1, 2, 3, 4, 5 })
+    d.runtime:downloadLibraryBook(1, path(1))
+    assertEqual(shown(1), "Of the sea", "a book without a description shows the library's")
+    assertEqual(d.read(path(1)), "book 1", "and its file is the library's, unchanged")
+    assertEqual(details[path(1)].doc_props.title, "Title", "KOReader keeps what the file itself says")
+
+    in_file["book 2"] = "From the publisher"
+    d.runtime:downloadLibraryBook(2, path(2))
+    assertEqual(shown(2), nil, "a file with a description of its own keeps it")
+    assertEqual(asked, 1, "and the server is not asked for one")
+
+    details[path(3)] = { custom_props = { description = "My own words" }, doc_props = {} }
+    d.runtime:downloadLibraryBook(3, path(3))
+    assertEqual(shown(3), "My own words", "what the reader wrote is not replaced")
+
+    answers = false
+    assertEqual(d.runtime:downloadLibraryBook(4, path(4)), true, "a server without descriptions still gives the book")
+    assertEqual(shown(4), nil, "which then has none")
+
+    -- Downloaded again after the description changed in the library.
+    answers, library = true, "Of the deep sea"
+    d.runtime:downloadLibraryBook(1, path(1))
+    assertEqual(shown(1), "Of the deep sea", "the library's newer text replaces its older one")
+    d.write(path(5), "book 5")
+    d.runtime:noteDelivered({ path = path(5), checksum = "book 5" })
+    assertEqual(shown(5), "Of the deep sea", "a book sent from the website gets it too")
+
+    -- Back to covers, and then out of the library.
+    for id = 1, 3 do os.remove(path(id)) end
+    details[path(2)] = { custom_props = { description = "x", title = "My title" }, cwng_description = "x" }
+    d.sync({ 1, 2, 3 })
+    d.sync({})
+    assertEqual(shown(1), nil, "the description a sync wrote goes with the book")
+    assertEqual(shown(2), "x", "but not with details the reader changed")
+    assertEqual(shown(3), "My own words", "and the reader's own stays")
+    d.close()
+    details = {}
+end
+
 -- The device changes account: the earlier one's books leave both folders, and
 -- those on a memory card that is out leave once it is back.
 local function testAnotherAccountsBooksLeaveBothFolders()
@@ -1438,6 +1517,7 @@ testSelectedCoversDownloadInOneGo()
 testABookThatArrivesMeanwhileIsNotDownloadedAgain()
 testBulkDownloadStopsWhenTheServerIsGone()
 testTheSelectMenuOffersTheDownload()
+testABookWithoutADescriptionGetsTheLibrarys()
 testAnotherAccountsBooksLeaveBothFolders()
 testTheFolderCanBeChosenBeforeTheFirstSync()
 testDownloadedBooksLiveInTheFolderTheReaderChose()

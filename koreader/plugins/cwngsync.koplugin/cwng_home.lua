@@ -16,6 +16,7 @@ local BookList = require("ui/widget/booklist")
 local Button = require("ui/widget/button")
 local ButtonDialog = require("ui/widget/buttondialog")
 local Catalog = require("cwng_catalog")
+local Descriptions = require("cwng_descriptions")
 local Device = require("device")
 local DocSettings = require("docsettings")
 local DocumentRegistry = require("document/documentregistry")
@@ -596,7 +597,7 @@ function Home:onMenuHold(item)
                 if not details then
                     return info:onShowBookDescription(text, file)
                 end
-                -- extendProps returns a fresh table. Never edit the cache or sidecar.
+                -- extendProps returns a fresh table. Never edit the cache.
                 local props = info.extendProps(book_props or info:getDocProps(file))
                 if not text and book_props then
                     text = info:getDocProps(file).description
@@ -604,12 +605,20 @@ function Home:onMenuHold(item)
                 props.description = text or props.description
                 info:show(doc_settings_or_file, props)
             end
+            -- A book already on the device gets the description it lacks, for
+            -- KOReader's own file browser and for reading offline (#3232).
+            local function showAndKeep(text)
+                show(text)
+                if text and item.book.downloaded and Descriptions.save(file, text) then
+                    self.plugin:refreshLibraryViews({ file })
+                end
+            end
             -- A description the reader wrote in KOReader is the one to show.
             local own = self.ui.bookinfo.getCustomProp("description", file)
-            if own then return show(own) end
+            if own and not Descriptions.isFromLibrary(file) then return show(own) end
             -- The reader asked: do not wait out the pause after a failed sync.
             require("server_reach").tryNow()
-            libraryDescription(self.plugin, book_id, show)
+            libraryDescription(self.plugin, book_id, showAndKeep)
         end
         description.enabled = true
         description.callback = function() open(false) end

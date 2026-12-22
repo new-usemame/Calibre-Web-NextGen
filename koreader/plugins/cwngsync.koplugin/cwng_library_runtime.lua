@@ -16,6 +16,7 @@ local Device = require("device")
 local DocSettings = require("docsettings")
 local InfoMessage = require("ui/widget/infomessage")
 local Json = require("json")
+local Descriptions = require("cwng_descriptions")
 local Library = require("cwng_library")
 local Setup = require("cwng_setup")
 local LuaSettings = require("luasettings")
@@ -48,6 +49,8 @@ local MAX_MANIFEST_PAGES = 5000
 -- each blocking request short; the pages in between let input through.
 local LIBRARY_PAGE_SIZE = 50
 local PLACEHOLDER_TIMEOUTS = { 5, 20 }
+-- The book itself has arrived: its description is not worth a long wait.
+local DESCRIPTION_TIMEOUTS = { 2, 4 }
 -- Steps that download from the server, and how many may fail in a row before
 -- the sync stops rather than waiting out every remaining book's timeouts.
 local DOWNLOADING_OPS = { create_placeholder = true, refresh_placeholder = true }
@@ -535,6 +538,7 @@ end
 
 -- What a cover's sidecar holds when a sync is the only thing that wrote it:
 -- writeBookStatus's status and progress, and the path KOReader adds itself.
+-- The library's description, kept beside it, is a sync's too.
 local STATUS_ONLY_KEYS = { doc_path = true, summary = true, percent_finished = true }
 local STATUS_ONLY_SUMMARY = { status = true, modified = true }
 
@@ -545,8 +549,10 @@ local STATUS_ONLY_SUMMARY = { status = true, modified = true }
 -- downloaded here, and they stay.
 local function sidecarIsOnlyStatus(path)
     local ok, only = pcall(function()
-        if not DocSettings:hasSidecarFile(path) then return false end
-        if DocSettings:findCustomCoverFile(path) or DocSettings:findCustomMetadataFile(path) then return false end
+        local described = DocSettings:findCustomMetadataFile(path)
+        if not described and not DocSettings:hasSidecarFile(path) then return false end
+        if DocSettings:findCustomCoverFile(path) then return false end
+        if described and not Descriptions.isOnlyFromLibrary(path) then return false end
         for key, value in pairs(DocSettings:open(path).data or {}) do
             if not STATUS_ONLY_KEYS[key] then return false end
             if key == "summary" then
@@ -1325,6 +1331,26 @@ function Runtime:syncLibrary(opts)
     fetch(nil)
 end
 
+-- Gives a book that just arrived the library's description, when its file has
+-- none (#3232). Without an answer, or from a server older than v4.1.90, the
+-- book simply stays without one.
+function Runtime:describeBook(client, book_id, path)
+    if openDocumentPath() == path then return false end
+    return Descriptions.save(path, function()
+        local temp = path .. ".cwngsync.description.part"
+        local ok = client:download_file(
+            self.settings.username, self.settings.password, Device.model, self.device_id,
+            "/syncs/library/books/" .. book_id .. "/description", temp, DESCRIPTION_TIMEOUTS)
+        if not ok then return nil end
+        local file = io.open(temp, "rb")
+        local body = file and file:read("*a")
+        if file then file:close() end
+        os.remove(temp)
+        local parsed, answer = pcall(Json.decode, body)
+        return parsed and type(answer) == "table" and answer.description or nil
+    end)
+end
+
 -- Download the real book over its placeholder, or into the reader's own folder
 -- for books, where it replaces no file of theirs. Synchronous: the reader
 -- tapped this book and is waiting for it. Returns true and where the book is,
@@ -1366,6 +1392,7 @@ function Runtime:downloadLibraryBook(book_id, cover, title, later)
     end
     pcall(lfs.touch, path)
     if path ~= cover then retireCover(cover, path) end
+    self:describeBook(client, book_id, path)
     BookList.resetBookInfoCache(path)
 
     local state = self:getLibraryState()
@@ -1396,6 +1423,7 @@ function Runtime:noteDelivered(installed)
             retireCover(cover, installed.path)
         end
         self:saveLibraryState()
+        self:describeBook(self:newSyncClient(), book_id, installed.path)
     end
 end
 

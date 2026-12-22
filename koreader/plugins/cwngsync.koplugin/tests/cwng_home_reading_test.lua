@@ -233,6 +233,25 @@ local function testDescriptions()
         assertEqual(shown, custom, "a description written in KOReader is not replaced")
     end
     custom = nil
+
+    -- A downloaded book without a description keeps the one it was shown.
+    local kept, from_library, redrawn = {}, false, 0
+    local Descriptions = require("cwng_descriptions")
+    Descriptions.save = function(file, text) kept[#kept + 1] = file .. ": " .. text return true end
+    Descriptions.isFromLibrary = function() return from_library end
+    home.plugin.refreshLibraryViews = function(_, files) redrawn = redrawn + #files end
+    tap(2, false)
+    reply(true, { description = "library" })
+    assertEqual(#kept, 0, "a cover needs none")
+    tap(2, true)
+    reply(true, { description = "library" })
+    assertEqual(kept[1], "book.epub: library", "kept for KOReader's file browser")
+    assertEqual(redrawn, 1, "which shows it at once")
+    custom, from_library = "older text", true
+    tap(2, true)
+    reply(true, { description = "newer text" })
+    assertEqual(shown, "newer text", "a kept description does not hide the library's newer one")
+    custom = nil
     home:onMenuHold{ path = "local.epub", book = { book_id = -1, authors = {}, title = "Local" } }
     assertEqual(dialog.buttons[3][2].enabled, false, "local file keeps native button")
 end

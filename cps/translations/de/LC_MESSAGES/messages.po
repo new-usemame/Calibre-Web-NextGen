@@ -5144,6 +5144,22 @@ msgid "Refresh library"
 msgstr "Bibliothek aktualisieren"
 
 #: cps/spa_strings.py
+msgid "Library refreshed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library refresh already in progress"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library refresh timed out"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library refresh failed"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "<"
 msgstr "<"
 

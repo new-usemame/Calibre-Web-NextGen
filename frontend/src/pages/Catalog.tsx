@@ -995,9 +995,11 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   const fixedOrder = view === 'discover' || view === 'hot';
   const showExport = !fixedOrder;
   // A server with no books yet: say how to add the first one, and leave out the
-  // random picks there is nothing to pick from.
+  // random picks there is nothing to pick from. Go by the server's count: the list
+  // itself is empty for a moment after every first answer, and dropping Discover then
+  // would load its picks twice.
   const nothingYet = isPlainLibrary && !personalLibrary && !search && !filterActive && readFilter === 'all'
-    && !isFirstLoad && !error && !isFetching && allBooks.length === 0;
+    && !error && !isPlaceholderData && data?.total === 0;
   const showDiscover = !hideLibraryControls && !search && !discoverHidden && !nothingYet;
   // Random picks, library landing only (not while searching).
   const discoverSection = (

@@ -14767,7 +14767,7 @@ msgstr "iniciaste agora sessão como: '%(nickname)s'"
 msgid ""
 "Welcome! Your account has been automatically created. You are now logged in "
 "as: '%(nickname)s'"
-msgstr "
+msgstr ""
 "Bem-vindo! A tua conta foi criada automaticamente. Iniciaste agora sessão "
 "como: '%(nickname)s'"
 
@@ -20952,7 +20952,7 @@ msgstr ""
 
 #: cps/templates/hardcover_review_matches.html
 msgid "Reject All Pending"
-msgstr "Rejeitar todas os pendentes"
+msgstr "Rejeitar todos os pendentes"
 
 #: cps/templates/hardcover_review_matches.html
 msgid "Search Query"

@@ -54,7 +54,7 @@ function SourceRow({ p }: { p: ProviderStatus }) {
     <li className={styles.row}>
       <span className={styles.name}>{p.name}</span>
       <span className={styles.pill} data-status={p.status}>{label ?? p.status}</span>
-      {!answered(p) && p.message && <span className={styles.message}>{p.message}</span>}
+      {!answered(p) && p.message && <span className={styles.message}>{t(p.message)}</span>}
     </li>
   );
 }

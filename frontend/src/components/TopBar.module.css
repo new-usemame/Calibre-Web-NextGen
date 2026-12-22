@@ -350,6 +350,16 @@
   border-radius: var(--r-full, 999px);
   transition: border-color var(--dur-fast) var(--ease);
 }
+.advancedLink {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 100%;
+  margin-inline-end: -10px;
+  border-radius: var(--r-full);
+  color: var(--text-muted);
+}
+.advancedLink:hover, .advancedLink:focus-visible { color: var(--accent); }
 .search:focus-within {
   border-color: var(--accent);
 }
@@ -383,6 +393,7 @@
   .mobileSearchBtn { display: inline-flex; }
   /* Revealed by the toggle: a full-width overlay row under the bar. */
   .searchMobileOpen {
+    height: 46px;
     display: flex;
     position: absolute;
     left: 8px;

@@ -5248,6 +5248,22 @@ msgid "Could not save sidebar. Please try again."
 msgstr "Impossible d’enregistrer la barre latérale. Veuillez réessayer."
 
 #: cps/spa_strings.py
+msgid "Library refreshed"
+msgstr "Bibliothèque actualisée"
+
+#: cps/spa_strings.py
+msgid "Library refresh already in progress"
+msgstr "Actualisation de la bibliothèque déjà en cours"
+
+#: cps/spa_strings.py
+msgid "Library refresh timed out"
+msgstr "Délai d’attente dépassé pour l’actualisation de la bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Library refresh failed"
+msgstr "Échec de l’actualisation de la bibliothèque"
+
+#: cps/spa_strings.py
 msgid "Refresh library"
 msgstr "Actualiser la bibliothèque"
 

@@ -371,8 +371,10 @@ def refresh_library(app):
         else:
             message = _l("Library Refresh 🔄 An unexpected error occurred, check the logs ⛔")
 
-        # Store lazy message objects (will be translated when converted to string)
-        current_app.config["library_refresh_messages"].append(message)
+        # Keep the outcome with its lazy translation. Clients should never
+        # have to infer success from localized text or emoji.
+        status = {0: "success", 2: "busy"}.get(return_code, "error")
+        current_app.config["library_refresh_messages"].append((status, message))
         # Print result to docker log (force English by casting within temporary locale guard if desired)
         print(str(message).replace('Library Refresh 🔄', '[library-refresh]'), flush=True)
 
@@ -398,12 +400,13 @@ def get_library_refresh_messages():
     messages = current_app.config.get("library_refresh_messages", [])
 
     # Convert lazy messages to strings (translation occurs here)
-    rendered = [str(m) for m in messages]
+    rendered = [str(message) for _, message in messages]
+    status = messages[-1][0] if messages else None
 
     # Clear messages after they have been retrieved
     current_app.config["library_refresh_messages"] = []
 
-    return jsonify({"messages": rendered})
+    return jsonify({"messages": rendered, "status": status})
 
 ##————————————————————————————————————————————————————————————————————————————##
 ##                                                                            ##

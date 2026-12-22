@@ -76,14 +76,37 @@
   color: var(--text);
 }
 
-.header {
+.header, .headingDetails {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sp-1) var(--sp-3);
-  margin-bottom: var(--sp-5);
 }
-.viewToggle { margin-left: auto; display: flex; gap: 2px; padding: 2px; background: var(--surface-2); border-radius: var(--r-md); }
+.header { margin-bottom: var(--sp-5); }
+.header:has(.headingDetails) {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.header .uploadLink {
+  margin-inline-start: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+  max-width: 45%;
+}
+.headingDetails {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.viewControls {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 100%;
+}
+.viewToggle { display: flex; gap: 2px; padding: 2px; background: var(--surface-2); border-radius: var(--r-md); }
 .viewToggle button { display: grid; place-items: center; min-width: 40px; min-height: 40px; color: var(--text-muted); border-radius: var(--r-sm); }
 .viewToggle button[aria-pressed='true'] { color: var(--accent-text); background: var(--accent-soft); }
 .viewToggle button:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
@@ -222,6 +245,16 @@
   flex-wrap: wrap;
   margin-bottom: var(--sp-5);
 }
+.toolbar:has(.viewControls) { gap: var(--sp-2); }
+@media (min-width: 601px) {
+  /* Match the 44px grid/list switch, including the filter's border and padding. */
+  .toolbar:has(.viewControls) :is(.seg, .segActive) { min-height: 38px; }
+  .viewControls .sortSelect, .selection .selectBtn { min-height: 44px; }
+  .toolbar:has(.viewControls) :is(.refreshBtn, .gearBtn, .gearBtnActive) {
+    width: 44px;
+    height: 44px;
+  }
+}
 /* Its own controls only have to clear the top bar. With the list's margin above,
    using a stuck control would scroll the page. */
 .toolbar :is(a, button, input, select) { scroll-margin-top: var(--topbar-h); }
@@ -245,10 +278,18 @@
 @media (max-width: 600px) {
   /* Two rows: reading status, then the sort box with the icon buttons. */
   .header { align-items: center; column-gap: var(--sp-2); margin-bottom: var(--sp-3); }
-  .header .uploadLink { margin-left: auto; padding-inline: 10px; }
+  .header .uploadLink { padding-inline: 10px; }
   .toolbar { gap: var(--sp-2); margin-bottom: var(--sp-4); }
   .toolbar .segmented { flex: 1 1 100%; }
-  .toolbar .sortSelect { flex: 1 1 96px; min-width: 0; min-height: 44px; }
+  .toolbar .viewControls:has(.sortSelect) { flex: 1 1 190px; }
+  .toolbar .sortSelect {
+    flex: 1 1 0;
+    padding-left: 8px;
+    padding-right: 24px;
+    background-position: right 6px center;
+    min-width: 0;
+    min-height: 44px;
+  }
   .toolbar :is(.advancedLink, .selectBtn, .refreshBtn, .gearBtn, .gearBtnActive) {
     justify-content: center;
     width: 44px;
@@ -257,7 +298,10 @@
   }
   .toolbar .selectLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (max-width: 350px) { .toolbar { column-gap: var(--sp-1); } }
+@media (max-width: 369px) {
+  .toolbar:has(.selectLabel) .viewControls:has(.sortSelect) { flex-basis: 100%; }
+  .toolbar .selection:has(.selectLabel) { margin-inline-end: auto; }
+}
 /* A phone on its side, or a page zoomed far in, keeps its few lines for books. */
 @media (max-height: 440px) { .toolbar { position: static; } .toolbar::before { content: none; } }
 
@@ -347,10 +391,26 @@
   color: var(--text);
 }
 
-/* Hide the "Advanced" word on narrow screens to keep the toolbar compact. */
-@media (max-width: 520px) {
-  .advancedLabel { display: none; }
+.selection {
+  display: flex;
+  gap: var(--sp-2);
+  max-width: 100%;
 }
+.selection svg { flex: none; }
+.selection :is(.selectAllBtn, .selectBtnActive) {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .selection:has(.selectAllBtn) { order: 1; flex: 1 1 100%; }
+  .selection .selectAllBtn { flex: 1; }
+}
+p.count { margin: 0 0 var(--sp-3); }
 @media (max-width: 600px) {
   .container { padding-inline: var(--sp-3); }
   /* Doubled class beats the density selectors above (0,2,0), so the 0px
@@ -584,15 +644,32 @@
   .refreshIconSpin { animation: none; }
 }
 
-/* Inline scan status (aria-live polite). Sits between the toolbar and the grid. */
-.refreshStatus,
-.refreshStatusError {
-  margin: 0 0 var(--sp-4);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
+.refreshSuccess { color: var(--success); }
+.refreshAlert { color: var(--danger); }
+.refreshToast svg { flex: none; }
+.refreshToast:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: calc(100% - 2 * var(--sp-3));
+  position: fixed;
+  z-index: var(--z-overlay);
+  bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
+  inset-inline: var(--sp-3);
+  margin: auto;
+  width: fit-content;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-2);
+  pointer-events: none;
 }
 .refreshStatusError {
+  margin: 0 0 var(--sp-4);
   color: var(--danger);
+  font-size: var(--fs-sm);
 }
 
 /* #973 — tag merge/delete confirms. Inline in the header next to the rename

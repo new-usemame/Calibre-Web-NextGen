@@ -14158,6 +14158,10 @@ msgid "Blocked"
 msgstr "Geblokkeerd"
 
 #: cps/spa_strings.py
+msgid "Goodreads asked for a browser check instead of answering. Try again later or use another source."
+msgstr "Goodreads vroeg om een browsercontrole in plaats van te antwoorden. Probeer het later opnieuw of gebruik een andere bron."
+
+#: cps/spa_strings.py
 msgid "Needs a key"
 msgstr "Sleutel nodig"
 

@@ -423,11 +423,13 @@ export function Devices() {
           </ul>
             </section>;
           })}
-          {sharePlaceGates && <p id="share-place-help" className={styles.sharePlaceHelp}>
-            {t('Devices with this on open each book where you last stopped on any of them. Turn it off for a device someone else reads on.')}
+          {sharePlaceGates && <p className={styles.sharePlaceHelp}>
+            <strong>{t('Share my place')}</strong>{' '}
+            <span id="share-place-help">{t('Devices with this on open each book where you last stopped on any of them. Turn it off for a device someone else reads on.')}</span>
           </p>}
-          {data?.devices.some(device => device.can_share_highlights) && <p id="share-highlights-help" className={styles.sharePlaceHelp}>
-            {t('Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there.')}
+          {data?.devices.some(device => device.can_share_highlights) && <p className={styles.sharePlaceHelp}>
+            <strong>{t('Share my highlights')}</strong>{' '}
+            <span id="share-highlights-help">{t('Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there.')}</span>
           </p>}
           {(data?.total ?? 0) > DEVICE_PAGE_SIZE && (
             <nav className={styles.pagination} aria-label={t('Devices and browsers')}>

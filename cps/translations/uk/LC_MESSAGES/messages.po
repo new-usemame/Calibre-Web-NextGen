@@ -19,9 +19,10 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Статистика"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Про програму"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2369,6 +2370,7 @@ msgid "The latest Books"
 msgstr "Останні книги"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Огляд"
 
@@ -2479,8 +2481,8 @@ msgstr ""
 msgid "Books organized in shelves"
 msgstr "Книги відсортовані за серією"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Розумні полиці"
 
@@ -5542,10 +5544,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr ""
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Про програму"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -10968,6 +10966,10 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Статистика"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13614,10 +13616,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr ""
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Огляд (випадкові книги)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16815,11 +16813,6 @@ msgstr "Regexp для ігнорування стовпців"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "Змінити книжкову полицю"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21432,6 +21425,13 @@ msgstr ""
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Показувати вибір серії"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Огляд (випадкові книги)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "Змінити книжкову полицю"
 
 #, fuzzy
 #~ msgid "title"

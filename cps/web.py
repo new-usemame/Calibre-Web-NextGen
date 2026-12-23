@@ -1023,7 +1023,7 @@ def render_discover_books(book_id):
         )
         pagination = Pagination(1, config.config_books_per_page, config.config_books_per_page)
         return render_title_template('index.html', random=false(), entries=entries, pagination=pagination, id=book_id,
-                                     title=_("Discover (Random Books)"), page="discover",
+                                     title=_("Discover"), page="discover",
                                      discover_source_state=_classic_discover_source_state(),
                                      discover_source_available=source_available)
     else:

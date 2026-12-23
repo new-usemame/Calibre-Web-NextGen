@@ -438,12 +438,56 @@ def solid_index_of_xpointer(epub_path, xpointer: str) -> Optional[tuple[str, int
 
     ``index`` counts the non-whitespace characters before it in the chapter's
     body, so a point on whitespace counts as the character that follows it.
-    An element position, or a point after the chapter's last character, is
-    None.
+    So does one on an element: at a chapter that opens with an image, a rule
+    or an empty anchor, KOReader names that element (#324). A point after the
+    chapter's last character counts as that character, and one in a chapter
+    of pictures only as the next chapter's first. None when no text follows.
     """
     def run(book):
-        return _solid_index_of_point(_point_from_xpointer(book, xpointer))
+        point = _point_from_xpointer(book, xpointer, for_browser=False)
+        return _solid_index_of_point(point) or _next_solid_index(point)
     return _resolve(epub_path, run)
+
+
+def _next_solid_index(point) -> Optional[tuple[str, int]]:
+    """``(member, index)`` for a point that no character stands at."""
+    if point is None:
+        return None
+    book, item, pos = point
+    solid = _solid(pos.chapter)
+    reached = False
+
+    def walk(el):
+        nonlocal reached
+        ordinal = 0
+        for child in _raw_children(el):
+            if isinstance(child, str):
+                k = solid.position.get((el, ordinal))
+                if reached and k is not None:
+                    return solid.starts[k]
+                if pos.text is not None and el is pos.text.parent and ordinal == pos.text.ordinal:
+                    reached = True
+                ordinal += 1
+            elif isinstance(child.tag, str):
+                if pos.text is None and child is pos.element:
+                    reached = True
+                index = walk(child)
+                if index is not None:
+                    return index
+        return None
+
+    index = walk(pos.chapter.body)
+    if index is not None:
+        return item.member, index
+    if solid.text:
+        return item.member, len(solid.text) - 1
+    for following in book.items[book.items.index(item) + 1:]:
+        chapter = _chapter(book, following)
+        if chapter is None:
+            return None
+        if _solid(chapter).text:
+            return following.member, 0
+    return None
 
 
 def _solid_index_of_point(point) -> Optional[tuple[str, int]]:
@@ -1274,7 +1318,9 @@ def _parse_xpointer(xpointer):
     return steps, offset
 
 
-def _point_from_xpointer(book: _Book, xpointer):
+def _point_from_xpointer(book: _Book, xpointer, *, for_browser=True):
+    """The point an XPointer names. ``for_browser`` refuses one whose CFI
+    steps a browser would count differently."""
     parsed = _parse_xpointer(xpointer)
     if parsed is None:
         return None
@@ -1310,7 +1356,7 @@ def _point_from_xpointer(book: _Book, xpointer):
             raw_offset = _condensed_to_raw(text.value, offset)
             if raw_offset is None:
                 return None
-            if chapter.browser is None and not _browser_keeps_path(node):
+            if for_browser and chapter.browser is None and not _browser_keeps_path(node):
                 return None
             return book, item, _Pos(node, text, raw_offset, chapter)
         same = [c for c in node if isinstance(c.tag, str) and _local(c) == name]
@@ -1319,7 +1365,8 @@ def _point_from_xpointer(book: _Book, xpointer):
         node = same[(index or 1) - 1]
         if not _xhtml(node) and not (_local(node) == "svg" and position == len(rest) - 1):
             return None
-    if offset not in (None, 0) or node is chapter.body or not _browser_keeps_path(node):
+    if (offset not in (None, 0) or node is chapter.body
+            or (for_browser and not _browser_keeps_path(node))):
         return None
     return book, item, _Pos(node, None, 0, chapter)
 

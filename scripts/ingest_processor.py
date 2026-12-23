@@ -1604,6 +1604,9 @@ class NewBookProcessor:
         CWA's web-UI edit/save path already calls get_valid_filename_shared() and
         preserves Unicode. This method applies the same logic immediately after
         calibredb add so ingest and the web UI produce consistent paths.
+
+        It is also what renames a book after a metadata fetch changed its title
+        or author (#3287).
         """
         try:
             _ensure_project_root_on_path()
@@ -1622,7 +1625,7 @@ class NewBookProcessor:
             print(f"[ingest-processor] WARN: Could not read unicode_filename setting; skipping path fix: {e}", flush=True)
             return
 
-        if unicode_filename:
+        if unicode_filename and book_id != getattr(self, "metadata_fetched_book_id", None):
             return  # user wants ASCII filenames; calibredb already produced them
 
         try:
@@ -1645,11 +1648,11 @@ class NewBookProcessor:
                 first_author = first_author or "Unknown"
 
                 try:
-                    author_dir = get_valid_filename_shared(first_author, chars=96)
-                    title_dir  = get_valid_filename_shared(title, chars=96)
-                    new_name   = (get_valid_filename_shared(title, chars=42)
+                    author_dir = get_valid_filename_shared(first_author, chars=96, unicode_filename=unicode_filename)
+                    title_dir  = get_valid_filename_shared(title, chars=96, unicode_filename=unicode_filename)
+                    new_name   = (get_valid_filename_shared(title, chars=42, unicode_filename=unicode_filename)
                                   + " - "
-                                  + get_valid_filename_shared(first_author, chars=42))
+                                  + get_valid_filename_shared(first_author, chars=42, unicode_filename=unicode_filename))
                 except ValueError as e:
                     print(f"[ingest-processor] WARN: Skipping path fix for book {book_id}: invalid filename: {e}", flush=True)
                     return
@@ -1668,6 +1671,10 @@ class NewBookProcessor:
                 if os.path.exists(old_abs):
                     os.makedirs(os.path.dirname(new_abs), exist_ok=True)
                     shutil.move(old_abs, new_abs)
+                    try:
+                        os.rmdir(os.path.dirname(old_abs))
+                    except OSError:
+                        pass  # other books are still in the old author's folder
                 elif not os.path.exists(new_abs):
                     print(f"[ingest-processor] WARN: Path fix skipped for book {book_id}: directory not found at {old_abs!r}", flush=True)
                     return
@@ -3379,6 +3386,7 @@ class NewBookProcessor:
 
             # Fetch and apply metadata (now admin-controlled only)
             if fetch_and_apply_metadata(book_id):
+                self.metadata_fetched_book_id = book_id
                 print(f"[ingest-processor] Successfully fetched and applied metadata for: {actual_title}", flush=True)
             else:
                 print(f"[ingest-processor] No metadata improvements found for: {actual_title}", flush=True)

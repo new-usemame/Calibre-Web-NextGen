@@ -19,9 +19,10 @@ msgstr ""
 "&& n%100<=10 ? 3 : n%100>=0 && n%100<=2 ? 4 : 5);\n"
 "Generated-By: Babel 2.15.0\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "الإحصائيات"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "حول"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2322,6 +2323,7 @@ msgid "The latest Books"
 msgstr "أحدث الكتب"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "اكتشف"
 
@@ -2426,8 +2428,8 @@ msgstr "الأرفف"
 msgid "Books organized in shelves"
 msgstr "الكتب منظمة في أرفف"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "رفوف ذكية"
 
@@ -5476,10 +5478,6 @@ msgstr "مفتاح API"
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "مفاتيح API"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "حول"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -10901,6 +10899,10 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "الإحصائيات"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13547,10 +13549,6 @@ msgstr "يتوفر تحديث جديد. انقر على الزر أدناه لل
 #: cps/updater.py
 msgid "No release information available"
 msgstr "لا توجد معلومات إصدار متاحة"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "اكتشف (كتب عشوائية)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16638,11 +16636,6 @@ msgstr "تعبير عادي لتجاهل الأعمدة"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "مزامنة الرفوف المختارة مع Kobo"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21100,6 +21093,13 @@ msgstr "عرض الرفوف المحددة عبر OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "إظهار قسم المقروء/غير المقروء"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "اكتشف (كتب عشوائية)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "مزامنة الرفوف المختارة مع Kobo"
 
 #~ msgid "Add book to this library"
 #~ msgstr "إضافة الكتاب إلى هذه المكتبة"

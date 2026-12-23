@@ -147,7 +147,7 @@ def test_timeout_returns_none_none_and_kills_tree(monkeypatch):
     monkeypatch.setattr(embed_helper.os, "getpgid", lambda pid: pid, raising=False)
     monkeypatch.setattr(embed_helper.os, "killpg", fake_killpg, raising=False)
 
-    result = embed_helper.do_calibre_export(581, "pdf")
+    result = embed_helper.do_calibre_export(581, "epub")
 
     assert result == (None, None), (
         "A timed-out export must return (None, None) so callers can degrade "
@@ -167,7 +167,7 @@ def test_timeout_falls_back_to_kill_when_killpg_unavailable(monkeypatch):
 
     monkeypatch.setattr(embed_helper.os, "getpgid", raise_oserror, raising=False)
 
-    result = embed_helper.do_calibre_export(581, "pdf")
+    result = embed_helper.do_calibre_export(581, "epub")
 
     assert result == (None, None)
     assert proc.kill_calls, "p.kill() must be the fallback when killpg fails"
@@ -248,9 +248,9 @@ def test_export_wrapper_delegates_blocking_body(monkeypatch):
     monkeypatch.setattr(embed_helper, "_HAVE_GEVENT_POOL", True, raising=False)
     monkeypatch.setattr(embed_helper, "_EXPORT_POOL", FakePool(), raising=False)
 
-    assert embed_helper.do_calibre_export(581, "pdf") == ("export-dir", "export-name")
+    assert embed_helper.do_calibre_export(581, "epub") == ("export-dir", "export-name")
     assert calls and calls[0][0] is embed_helper._do_calibre_export_blocking
-    assert calls[0][1] == (581, "pdf")
+    assert calls[0][1] == (581, "epub")
 
 
 def test_export_pool_saturation_falls_back_without_launch(monkeypatch):
@@ -269,7 +269,7 @@ def test_export_pool_saturation_falls_back_without_launch(monkeypatch):
     monkeypatch.setattr(embed_helper, "_HAVE_GEVENT_POOL", True, raising=False)
     monkeypatch.setattr(embed_helper, "_EXPORT_POOL", MustNotRunPool(), raising=False)
 
-    assert embed_helper.do_calibre_export(581, "pdf") == (None, None)
+    assert embed_helper.do_calibre_export(581, "epub") == (None, None)
 
 
 def _branch_guards_none(path, callsite_snippet, guard_snippet):
@@ -327,3 +327,14 @@ def test_managed_owner_failure_keeps_original_download_available(monkeypatch, er
     monkeypatch.setattr(module, 'process_open', lambda *_a, **_kw: calls.append(True))
     assert module._do_calibre_export_blocking(1, 'epub') == (None, None)
     assert calls == []
+
+
+@pytest.mark.parametrize("book_format, exported", [("pdf", False), ("PDF", False), ("epub", True)])
+def test_a_pdf_is_delivered_as_stored(monkeypatch, book_format, exported):
+    """Calibre rewrites a PDF to add its metadata: a 3 MB file came out as 81 MB (#3288)."""
+    module = _load_embed_helper()
+    calls = []
+    monkeypatch.setattr(module, "_do_calibre_export_blocking",
+                        lambda *args: calls.append(args) or ("/tmp/copy", "book"))
+    assert module.do_calibre_export(7, book_format) == (("/tmp/copy", "book") if exported else (None, None))
+    assert len(calls) == (1 if exported else 0)

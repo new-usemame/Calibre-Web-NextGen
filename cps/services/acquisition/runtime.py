@@ -8,6 +8,7 @@ must recover with the original persisted key, even when acquisition is paused.
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
+import traceback
 
 from sqlalchemy import MetaData, create_engine, inspect, select
 from sqlalchemy.pool import NullPool
@@ -76,7 +77,11 @@ def drain_acquisition_jobs():
                 media_allowed=lambda media: admission.format_allowed(repository.engine, media),
                 enabled=lambda: admission.instance_enabled(repository.engine))
             worker.run_once()
-    except Exception:
+    except Exception as error:
         # Decrypted adapter payloads and dependency errors can carry credentials.
         # Persisted jobs/leases remain the recovery authority after this failure.
-        logger.create().warning('Acquisition worker could not complete its current step; durable request retained')
+        # The exception type and code locations carry no values, unlike its message.
+        where = ' > '.join(f'{Path(frame.filename).name}:{frame.lineno} {frame.name}'
+                           for frame in traceback.extract_tb(error.__traceback__)[-6:])
+        logger.create().warning('Acquisition worker could not complete its current step; durable request retained '
+                                '(%s at %s)', type(error).__name__, where)

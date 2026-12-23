@@ -1012,6 +1012,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // Random picks, library landing only (not while searching).
   const discoverSection = (
     <DiscoverSection
+      density={density}
       actionsDisabled={bulkBusy || selectAllBusy}
       onClose={() => setDiscoverHidden(true)}
       closeDisabled={discoverPreferenceSaving}

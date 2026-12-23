@@ -141,15 +141,22 @@
   .strip::-webkit-scrollbar-track { background: transparent; }
 }
 
+/* The strip follows the Library's Book density (#1629). */
+.strip { --discover-card: 132px; }
+.strip.density_comfortable { --discover-card: 180px; }
+.strip.density_dense { --discover-card: 110px; gap: var(--sp-3); }
+
 .item {
-  flex: 0 0 132px;
-  width: 132px;
+  flex: 0 0 var(--discover-card);
+  width: var(--discover-card);
   scroll-snap-align: start;
 }
 
 @media (max-width: 600px) {
   .box { padding: var(--sp-3) var(--sp-3) var(--sp-2); }
-  .item { flex-basis: 116px; width: 116px; }
+  .strip { --discover-card: 116px; }
+  .strip.density_comfortable { --discover-card: 156px; }
+  .strip.density_dense { --discover-card: 88px; gap: var(--sp-2); }
 }
 
 .message { color: var(--text-muted); margin: var(--sp-4) 0; }

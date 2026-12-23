@@ -625,3 +625,55 @@ def test_account_locale_is_captured_for_localized_catalog_before_private_io(api,
     assert (page['title'], book['title'], book['authors']) == ('Livres', 'Édition originale', ['Une autrice'])
     assert 'PRIVATE' not in response.get_data(as_text=True) and 'https://' not in response.get_data(as_text=True)
     assert not repo.list_jobs(actor.id)
+
+
+@pytest.mark.parametrize('raised,code',[('needs_auth','needs_auth'),('network_not_allowed','network_not_allowed'),
+    ('source_unreachable','source_unreachable'),('transfer_timeout','transfer_timeout'),
+    ('source_http_error','not_a_catalog'),('unparsable','not_a_catalog'),('insecure_redirect','source_unavailable')])
+def test_a_failed_connection_test_tells_the_administrator_the_cause(api,monkeypatch,raised,code):
+    from cps.services.acquisition.http import TransportError
+    from cps.services.acquisition.opds import CatalogParseError
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    def refuse(*args,**kwargs):
+        raise CatalogParseError('PRIVATE page') if raised=='unparsable' else TransportError(raised)
+    monkeypatch.setattr(module.CatalogService,'_fetch',refuse)
+    response=client.post('/api/v1/admin/acquisition/connections/'+connection.id+'/probe',json={})
+    assert (response.status_code,response.get_json()['error']['code'])==(502,code)
+    assert 'PRIVATE' not in response.get_data(as_text=True)
+
+
+def test_a_sign_in_added_by_editing_is_sent_to_the_catalog(api,monkeypatch):
+    from cps.services.acquisition.http import TransportError, origin
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    sent=[]
+    def fetch(service,configuration,url):
+        from cps.services.acquisition.catalog import policy
+        rules=policy(configuration)
+        sent.append(origin(url) in {origin(value) for value in rules.credential_origins} and bool(rules.authorization))
+        raise TransportError('source_unreachable')
+    monkeypatch.setattr(module.CatalogService,'_fetch',fetch)
+    route='/api/v1/admin/acquisition/connections/'+connection.id
+    client.post(route+'/probe',json={});assert sent==[False]
+    edited=client.patch(route,json={'label':'Test catalog','config':{'auth_kind':'basic','username':'reader','secret':'PRIVATE'}})
+    assert edited.status_code==200
+    client.post(route+'/probe',json={});assert sent==[False,True]
+
+
+def test_a_new_server_with_the_feature_off_reports_no_faults(api,monkeypatch):
+    from cps import constants,schedule
+    from cps.services import s6_status
+    from cps.services.acquisition import availability
+    client,repo,actor,module,connection,offer,database=api
+    with repo.engine.begin() as con:
+        con.execute(repo.tables.offers.delete());con.execute(repo.tables.connections.delete())
+        con.execute(text('UPDATE settings SET config_acquisition_enabled=0'))
+    database.with_name('acquisition.key').unlink()
+    monkeypatch.setattr(schedule,'use_APScheduler',True)
+    monkeypatch.setattr(schedule,'BackgroundScheduler',SimpleNamespace(_instance=SimpleNamespace(scheduler=SimpleNamespace(state=1),get_jobs=lambda:[])))
+    monkeypatch.setattr(constants,'ingest_folder',lambda:str(database.parent))
+    monkeypatch.setattr(availability,'config',SimpleNamespace(config_calibre_dir=str(database.parent)))
+    monkeypatch.setattr(s6_status,'check_s6_service_status',lambda:{'cwa-ingest-service':'up'})
+    assert actual_worker_available()=={'available':True,'reasons':[]}
+    # Once it is on, a missing import job is a real fault again.
+    with repo.engine.begin() as con:con.execute(text('UPDATE settings SET config_acquisition_enabled=1'))
+    assert actual_worker_available()['reasons']==['scheduler_unavailable']

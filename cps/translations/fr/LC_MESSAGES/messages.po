@@ -13870,6 +13870,30 @@ msgid "Select all books"
 msgstr "Sélectionner tous les livres"
 
 #: cps/spa_strings.py
+msgid "The other server asks for a sign-in, or did not accept this one. Edit the connection and check the username and password or the token."
+msgstr "L'autre serveur demande une connexion ou n'a pas accepté celle-ci. Modifiez la connexion et vérifiez le nom d'utilisateur et le mot de passe, ou le jeton."
+
+#: cps/spa_strings.py
+msgid "This connection is not allowed to reach that address. If it is on your own network, edit the connection and turn on “This connection is on my home or local network”."
+msgstr "Cette connexion n'a pas le droit d'atteindre cette adresse. Si elle se trouve sur votre propre réseau, modifiez la connexion et activez « Cette connexion est sur mon réseau domestique ou local »."
+
+#: cps/spa_strings.py
+msgid "Nothing answered at that address. Check the address and the port, and that the other server is running."
+msgstr "Rien n'a répondu à cette adresse. Vérifiez l'adresse et le port, et que l'autre serveur fonctionne."
+
+#: cps/spa_strings.py
+msgid "That address answered, but not with an OPDS catalog. Many servers keep theirs at an address ending in /opds."
+msgstr "Cette adresse a répondu, mais pas avec un catalogue OPDS. Beaucoup de serveurs le proposent à une adresse se terminant par /opds."
+
+#: cps/spa_strings.py
+msgid "Upload your first books, or copy them into the ingest folder and they are added for you."
+msgstr "Téléversez vos premiers livres, ou copiez-les dans le dossier d'ingestion et ils seront ajoutés pour vous."
+
+#: cps/spa_strings.py
+msgid "Upload your first books to get started."
+msgstr "Téléversez vos premiers livres pour commencer."
+
+#: cps/spa_strings.py
 msgid "Find moved book files"
 msgstr "Retrouver les fichiers de livres déplacés"
 

@@ -127,7 +127,12 @@ def connection_config(value):
 
 
 def policy(config, *, download=False):
-    return HTTPPolicy(credential_origins=tuple(config['credential_origins']),
+    # A sign-in added to a connection saved without one leaves this list empty,
+    # which would keep the credential and never send it. It belongs to the
+    # catalog's own address.
+    signs_in = config['auth_kind'] in ('basic', 'bearer')
+    credentials = config['credential_origins'] or ([config['endpoint']] if signs_in else [])
+    return HTTPPolicy(credential_origins=tuple(credentials),
         private_origins=tuple(config['private_origins']),
         private_networks=tuple(config['private_networks']),
         authorization=authorization(config['auth_kind'], config['secret'], config['username']),

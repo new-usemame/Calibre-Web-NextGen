@@ -21,11 +21,12 @@ follows the same pattern as the New UI's device administration.
 3. Choose **OPDS catalog** and add a connection with a name and an **OPDS catalog address**. Select no sign-in, username and password, or a token, as the catalog requires.
 4. Choose **Test connection**, then mark the catalog **Available to users**. A successful test confirms only that CWNG can read the catalog; it does not download a book.
 5. Under **Who can use it**, grant the intended accounts **Can browse and request**. Add **No approval needed** only for accounts that should bypass approval; everyone else's requests appear under **Waiting for approval** for an administrator to approve or reject.
+   Administrators see a dot on their account button, and **Book requests to approve** in its menu, while a request is waiting.
 6. The granted account opens **Find books**, selects the catalog, and browses or searches when the catalog advertises search. They choose a format, and the book is requested or imported according to their permission.
 
 New connections start disabled. The setup page reports runtime problems such as an unavailable ingest service, a missing connection key, or no supported file formats. Correct those before requesting imports. This Beta requires CWNG's container ingest service and existing background scheduler.
 
-The public Project Gutenberg OPDS entrypoint is `https://www.gutenberg.org/ebooks/search.opds/`. Gutenberg publishes its supported machine-readable entrypoints in its [catalog documentation](https://www.gutenberg.org/ebooks/offline_catalogs.html). Use a provider's documented catalog endpoint rather than its HTML search page.
+The public Project Gutenberg OPDS entrypoint is `https://www.gutenberg.org/ebooks/search.opds/`. Gutenberg publishes its supported machine-readable entrypoints in its [catalog documentation](https://www.gutenberg.org/ebooks/offline_catalogs.html). Use a provider's documented catalog endpoint rather than its HTML search page. Gutenberg's feed names a search description that has returned 404 since at least 20 December 2026, so CWNG uses Gutenberg's working search address when that file cannot be read.
 
 ## Search connected catalogs together
 

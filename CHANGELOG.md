@@ -20,6 +20,10 @@ is for things you can see or feel when running the app.
 
 ### Added
 
+- **Admins see when someone's book request is waiting.** The account button gets
+  a dot and its menu says how many requests to approve. Before, a request showed
+  only at the bottom of the Book sources page. It now comes first there.
+
 - **Books without a cover can stay without one.** Importing an EPUB with no
   cover gave it a picture of its first page, and a converted book got a plain
   title card, so a smart shelf could not list the books still missing a cover.
@@ -49,6 +53,15 @@ is for things you can see or feel when running the app.
 - **"Kobo two-way annotation sync" is now called "Kobo highlight restore".** The old name sounded as if it shared highlights between your e-readers. It gives a Kobo its own highlights back, for example after you download a book again. You still see the highlights from all your devices together on the book's highlights page and in the web reader. Reported by @nioc.
 
 ### Fixed
+
+- **Find books no longer sits on a spinner on a slow disk.** Opening a catalog
+  page saved every link on it separately, which could take over 40 seconds and
+  held up other changes meanwhile. It now saves the page once.
+
+- **Searching Project Gutenberg in Find books works.** Gutenberg points apps to
+  a search file it no longer has, so every search failed. Its results also name
+  the author now, so editions with the same title can be told apart, and a
+  book's language is written out instead of shown as a code like "eng".
 
 - **The My Library card no longer pushes the User administration title down the page.** The card now comes below the title, so the page starts where the others do.
 

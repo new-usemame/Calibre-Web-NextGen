@@ -66,6 +66,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         link: { to: '/magic', label: 'Smart shelves' },
       },
       {
+        title: 'Find free books, and hear about requests',
+        body: 'Find books opens faster and can search Project Gutenberg again. When someone asks for a book, admins get a dot on their account button. To start, add a catalog under Admin, Book sources.',
+        category: 'Library',
+        link: { to: '/admin/acquisition', label: 'Book sources' },
+      },
+      {
         title: 'Every page is laid out the same way',
         body: 'The title stays in the same spot and at the same size as you move around, while a page loads and when something goes wrong.',
         category: 'Library',

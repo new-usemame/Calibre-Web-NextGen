@@ -5279,6 +5279,11 @@ msgid "Title and subtitle, on the panel"
 msgstr "面板上的标题和副标题"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Top and bottom of the wash"
 msgstr "渐变顶部和底部"
 
@@ -6028,6 +6033,11 @@ msgstr "书籍排序"
 #: cps/spa_strings.py
 msgid "Book requested. An administrator has to approve it."
 msgstr "书籍请求已提交，需由管理员批准。"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Book requests to approve: {count}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Book sources"
@@ -8463,17 +8473,13 @@ msgid "Kobo sync on"
 msgstr "Kobo 同步已打开"
 
 #: cps/spa_strings.py
-msgid "Kobo two-way annotation sync"
-msgstr "Kobo 双向批注同步"
-
-#: cps/spa_strings.py
-msgid "Kobo two-way sync"
-msgstr "Kobo 双向同步"
+msgid "Kobo highlight restore"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "Kobo two-way sync: {state}"
-msgstr "Kobo 双向同步：{state}"
+msgid "Kobo highlight restore: {state}"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
@@ -9426,11 +9432,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Off by default. While in beta, opting in only records your preference and "
-"recovery evidence — it does not change what your Kobo receives yet."
+"Off by default. When this is on, a Kobo that loses a book’s highlights, for "
+"example because you downloaded the book again, gets them back. Each Kobo "
+"only gets the highlights made on it. You see the highlights from all your "
+"devices together on the book’s highlights page and in the web reader."
 msgstr ""
-"默认关闭。在测试阶段，启用后只记录您的偏好和恢复依据，暂时不会改变 Kobo 接收"
-"的内容。"
 
 #: cps/spa_strings.py
 msgid "Oldest"
@@ -9590,8 +9596,8 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Opt in to Kobo two-way annotation sync"
-msgstr "选择加入 Kobo 双向批注同步"
+msgid "Give each Kobo its own highlights back"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11561,10 +11567,9 @@ msgstr "此封面由服务器绘制；应用之前不会保存。"
 
 #: cps/spa_strings.py
 msgid ""
-"The server-wide option is also off, so nothing can sync yet. An "
-"administrator can enable it in the classic server settings."
+"This is still off for the whole server. An administrator can allow it in the "
+"classic server settings."
 msgstr ""
-"服务器全局选项也已关闭，因此暂时无法同步。管理员可以在经典服务器设置中启用。"
 
 #: cps/spa_strings.py
 msgid "The setting could not be changed."
@@ -12012,12 +12017,8 @@ msgstr ""
 "该密码。"
 
 #: cps/spa_strings.py
-msgid "Two-way sync active"
-msgstr "双向同步已启用"
-
-#: cps/spa_strings.py
-msgid "Two-way sync preference saved."
-msgstr "双向同步偏好设置已保存。"
+msgid "Highlight restore setting saved."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -16198,17 +16199,16 @@ msgstr ""
 "人资料页的“隐藏书籍”链接恢复。"
 
 #: cps/templates/config_edit.html
-msgid "Allow Kobo two-way annotation sync"
-msgstr "允许 Kobo 双向批注同步"
+msgid "Allow Kobo highlight restore"
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid ""
-"Stage 0 records exact Kobo annotation evidence only. Device responses remain "
-"unchanged. This opt-in defaults off and must also be enabled for each user "
-"before a later rollout stage can use local authority."
+"Lets a Kobo that loses a book’s highlights, for example after the book is "
+"downloaded again, get them back from this server. Each Kobo only gets the "
+"highlights made on it. Off by default, and each user also has to turn it on "
+"for their own account."
 msgstr ""
-"阶段 0 仅记录 Kobo 批注的精确原始数据，设备响应保持不变。此选项默认关闭，还需"
-"要为各用户单独开启，后续推出阶段才能以本地数据为准。"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -21347,12 +21347,10 @@ msgstr ""
 
 #: cps/templates/user_edit.html
 msgid ""
-"Defaults off. Stage 0 only captures recovery evidence and does not change "
-"annotations returned to your Kobo. The administrator must separately enable "
-"the instance-level opt-in."
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
 msgstr ""
-"默认关闭。阶段 0 仅收集恢复依据，不会更改返回给 Kobo 的批注。管理员还必须单独"
-"开启实例级选项。"
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -21663,6 +21661,58 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "Kobo two-way annotation sync"
+#~ msgstr "Kobo 双向批注同步"
+
+#~ msgid "Kobo two-way sync"
+#~ msgstr "Kobo 双向同步"
+
+#, python-brace-format
+#~ msgid "Kobo two-way sync: {state}"
+#~ msgstr "Kobo 双向同步：{state}"
+
+#~ msgid ""
+#~ "Off by default. While in beta, opting in only records your preference and "
+#~ "recovery evidence — it does not change what your Kobo receives yet."
+#~ msgstr ""
+#~ "默认关闭。在测试阶段，启用后只记录您的偏好和恢复依据，暂时不会改变 Kobo 接"
+#~ "收的内容。"
+
+#~ msgid "Opt in to Kobo two-way annotation sync"
+#~ msgstr "选择加入 Kobo 双向批注同步"
+
+#~ msgid ""
+#~ "The server-wide option is also off, so nothing can sync yet. An "
+#~ "administrator can enable it in the classic server settings."
+#~ msgstr ""
+#~ "服务器全局选项也已关闭，因此暂时无法同步。管理员可以在经典服务器设置中启"
+#~ "用。"
+
+#~ msgid "Two-way sync active"
+#~ msgstr "双向同步已启用"
+
+#~ msgid "Two-way sync preference saved."
+#~ msgstr "双向同步偏好设置已保存。"
+
+#~ msgid "Allow Kobo two-way annotation sync"
+#~ msgstr "允许 Kobo 双向批注同步"
+
+#~ msgid ""
+#~ "Stage 0 records exact Kobo annotation evidence only. Device responses "
+#~ "remain unchanged. This opt-in defaults off and must also be enabled for "
+#~ "each user before a later rollout stage can use local authority."
+#~ msgstr ""
+#~ "阶段 0 仅记录 Kobo 批注的精确原始数据，设备响应保持不变。此选项默认关闭，"
+#~ "还需要为各用户单独开启，后续推出阶段才能以本地数据为准。"
+
+#~ msgid ""
+#~ "Defaults off. Stage 0 only captures recovery evidence and does not change "
+#~ "annotations returned to your Kobo. The administrator must separately "
+#~ "enable the instance-level opt-in."
+#~ msgstr ""
+#~ "默认关闭。阶段 0 仅收集恢复依据，不会更改返回给 Kobo 的批注。管理员还必须"
+#~ "单独开启实例级选项。"
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "发现 (随机书籍)"

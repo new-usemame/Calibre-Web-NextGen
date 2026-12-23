@@ -5509,6 +5509,11 @@ msgid "Title and subtitle, on the panel"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Top and bottom of the wash"
 msgstr ""
 
@@ -6241,6 +6246,11 @@ msgstr "Orden de los libros"
 
 #: cps/spa_strings.py
 msgid "Book requested. An administrator has to approve it."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Book requests to approve: {count}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8674,17 +8684,13 @@ msgid "Kobo sync on"
 msgstr "Sincronización con Kobo activada"
 
 #: cps/spa_strings.py
-msgid "Kobo two-way annotation sync"
-msgstr "Sincronización bidireccional de anotaciones con Kobo"
-
-#: cps/spa_strings.py
-msgid "Kobo two-way sync"
+msgid "Kobo highlight restore"
 msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "Kobo two-way sync: {state}"
-msgstr "Sincronización bidireccional con Kobo: {state}"
+msgid "Kobo highlight restore: {state}"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
@@ -9623,12 +9629,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Off by default. While in beta, opting in only records your preference and "
-"recovery evidence — it does not change what your Kobo receives yet."
+"Off by default. When this is on, a Kobo that loses a book’s highlights, for "
+"example because you downloaded the book again, gets them back. Each Kobo "
+"only gets the highlights made on it. You see the highlights from all your "
+"devices together on the book’s highlights page and in the web reader."
 msgstr ""
-"Desactivado por defecto. Mientras está en beta, activarlo solo registra tu "
-"preferencia y evidencia de recuperación; todavía no cambia lo que recibe tu "
-"Kobo."
 
 #: cps/spa_strings.py
 msgid "Oldest"
@@ -9787,8 +9792,8 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Opt in to Kobo two-way annotation sync"
-msgstr "Activar la sincronización bidireccional de anotaciones con Kobo"
+msgid "Give each Kobo its own highlights back"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11775,12 +11780,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"The server-wide option is also off, so nothing can sync yet. An "
-"administrator can enable it in the classic server settings."
+"This is still off for the whole server. An administrator can allow it in the "
+"classic server settings."
 msgstr ""
-"La opción a nivel de servidor también está desactivada, así que aún no se "
-"puede sincronizar nada. Un administrador puede activarla en la configuración "
-"clásica del servidor."
 
 #: cps/spa_strings.py
 msgid "The setting could not be changed."
@@ -12218,12 +12220,8 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Two-way sync active"
-msgstr "Sincronización bidireccional activa"
-
-#: cps/spa_strings.py
-msgid "Two-way sync preference saved."
-msgstr "Preferencia de sincronización bidireccional guardada."
+msgid "Highlight restore setting saved."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -16499,19 +16497,16 @@ msgstr ""
 "La recuperación se hace desde la página de perfil (enlace Libros ocultos)."
 
 #: cps/templates/config_edit.html
-msgid "Allow Kobo two-way annotation sync"
-msgstr "Permitir la sincronización bidireccional de anotaciones con Kobo"
+msgid "Allow Kobo highlight restore"
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid ""
-"Stage 0 records exact Kobo annotation evidence only. Device responses remain "
-"unchanged. This opt-in defaults off and must also be enabled for each user "
-"before a later rollout stage can use local authority."
+"Lets a Kobo that loses a book’s highlights, for example after the book is "
+"downloaded again, get them back from this server. Each Kobo only gets the "
+"highlights made on it. Off by default, and each user also has to turn it on "
+"for their own account."
 msgstr ""
-"La etapa 0 solo registra evidencia exacta de las anotaciones de Kobo. Las "
-"respuestas al dispositivo no cambian. Esta opción está desactivada por "
-"defecto y también debe activarse para cada usuario antes de que una etapa "
-"posterior pueda usar autoridad local."
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -21925,13 +21920,10 @@ msgstr ""
 
 #: cps/templates/user_edit.html
 msgid ""
-"Defaults off. Stage 0 only captures recovery evidence and does not change "
-"annotations returned to your Kobo. The administrator must separately enable "
-"the instance-level opt-in."
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
 msgstr ""
-"Desactivado por defecto. La etapa 0 solo captura evidencia de recuperación y "
-"no cambia las anotaciones que se devuelven a tu Kobo. El administrador debe "
-"activar por separado la opción a nivel de instancia."
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -22249,6 +22241,60 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
+
+#~ msgid "Kobo two-way annotation sync"
+#~ msgstr "Sincronización bidireccional de anotaciones con Kobo"
+
+#, python-brace-format
+#~ msgid "Kobo two-way sync: {state}"
+#~ msgstr "Sincronización bidireccional con Kobo: {state}"
+
+#~ msgid ""
+#~ "Off by default. While in beta, opting in only records your preference and "
+#~ "recovery evidence — it does not change what your Kobo receives yet."
+#~ msgstr ""
+#~ "Desactivado por defecto. Mientras está en beta, activarlo solo registra "
+#~ "tu preferencia y evidencia de recuperación; todavía no cambia lo que "
+#~ "recibe tu Kobo."
+
+#~ msgid "Opt in to Kobo two-way annotation sync"
+#~ msgstr "Activar la sincronización bidireccional de anotaciones con Kobo"
+
+#~ msgid ""
+#~ "The server-wide option is also off, so nothing can sync yet. An "
+#~ "administrator can enable it in the classic server settings."
+#~ msgstr ""
+#~ "La opción a nivel de servidor también está desactivada, así que aún no se "
+#~ "puede sincronizar nada. Un administrador puede activarla en la "
+#~ "configuración clásica del servidor."
+
+#~ msgid "Two-way sync active"
+#~ msgstr "Sincronización bidireccional activa"
+
+#~ msgid "Two-way sync preference saved."
+#~ msgstr "Preferencia de sincronización bidireccional guardada."
+
+#~ msgid "Allow Kobo two-way annotation sync"
+#~ msgstr "Permitir la sincronización bidireccional de anotaciones con Kobo"
+
+#~ msgid ""
+#~ "Stage 0 records exact Kobo annotation evidence only. Device responses "
+#~ "remain unchanged. This opt-in defaults off and must also be enabled for "
+#~ "each user before a later rollout stage can use local authority."
+#~ msgstr ""
+#~ "La etapa 0 solo registra evidencia exacta de las anotaciones de Kobo. Las "
+#~ "respuestas al dispositivo no cambian. Esta opción está desactivada por "
+#~ "defecto y también debe activarse para cada usuario antes de que una etapa "
+#~ "posterior pueda usar autoridad local."
+
+#~ msgid ""
+#~ "Defaults off. Stage 0 only captures recovery evidence and does not change "
+#~ "annotations returned to your Kobo. The administrator must separately "
+#~ "enable the instance-level opt-in."
+#~ msgstr ""
+#~ "Desactivado por defecto. La etapa 0 solo captura evidencia de "
+#~ "recuperación y no cambia las anotaciones que se devuelven a tu Kobo. El "
+#~ "administrador debe activar por separado la opción a nivel de instancia."
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "Descubrir (Libros al Azar)"

@@ -5512,6 +5512,11 @@ msgid "Title and subtitle, on the panel"
 msgstr "Titel en ondertitel, op het paneel"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr "Voeg Project Gutenberg toe om dit met gratis boeken te proberen: {url}"
+
+#: cps/spa_strings.py
 msgid "Top and bottom of the wash"
 msgstr "Boven- en onderkant van de waas"
 
@@ -6307,6 +6312,7 @@ msgid "Book requested. An administrator has to approve it."
 msgstr "Boek aangevraagd. Een beheerder moet het goedkeuren."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "Book requests to approve: {count}"
 msgstr "Boekaanvragen om goed te keuren: {count}"
 
@@ -8828,17 +8834,13 @@ msgid "Kobo sync on"
 msgstr "Kobo sync aan"
 
 #: cps/spa_strings.py
-msgid "Kobo two-way annotation sync"
-msgstr "Kobo-annotaties in twee richtingen synchroniseren"
-
-#: cps/spa_strings.py
-msgid "Kobo two-way sync"
-msgstr "Kobo-synchronisatie in twee richtingen"
+msgid "Kobo highlight restore"
+msgstr "Kobo-markeringen herstellen"
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "Kobo two-way sync: {state}"
-msgstr "Kobo-synchronisatie in twee richtingen: {state}"
+msgid "Kobo highlight restore: {state}"
+msgstr "Kobo-markeringen herstellen: {state}"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
@@ -9827,11 +9829,16 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Off by default. While in beta, opting in only records your preference and "
-"recovery evidence — it does not change what your Kobo receives yet."
+"Off by default. When this is on, a Kobo that loses a book’s highlights, for "
+"example because you downloaded the book again, gets them back. Each Kobo "
+"only gets the highlights made on it. You see the highlights from all your "
+"devices together on the book’s highlights page and in the web reader."
 msgstr ""
-"Standaard uit. Tijdens de bèta registreert inschakelen alleen je voorkeur en "
-"herstelbewijs — het verandert nog niets aan wat je Kobo ontvangt."
+"Standaard uit. Als dit aanstaat, krijgt een Kobo die de markeringen van een "
+"boek kwijtraakt, bijvoorbeeld omdat je het boek opnieuw hebt gedownload, ze "
+"terug. Elke Kobo krijgt alleen de markeringen die erop zijn gemaakt. De "
+"markeringen van al je apparaten zie je samen op de markeringenpagina van het "
+"boek en in de weblezer."
 
 #: cps/spa_strings.py
 msgid "Oldest"
@@ -10005,8 +10012,8 @@ msgstr ""
 "en de volgorde van het OPDS-menu."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Opt in to Kobo two-way annotation sync"
-msgstr "Inschakelen voor Kobo-annotatiesynchronisatie in twee richtingen"
+msgid "Give each Kobo its own highlights back"
+msgstr "Elke Kobo zijn eigen markeringen teruggeven"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12067,11 +12074,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"The server-wide option is also off, so nothing can sync yet. An "
-"administrator can enable it in the classic server settings."
+"This is still off for the whole server. An administrator can allow it in the "
+"classic server settings."
 msgstr ""
-"De serverbrede optie is ook uit, dus er kan nog niets synchroniseren. Een "
-"beheerder kan dit inschakelen in de klassieke serverinstellingen."
+"Dit staat nog uit voor de hele server. Een beheerder kan het toestaan in de "
+"klassieke serverinstellingen."
 
 #: cps/spa_strings.py
 msgid "The setting could not be changed."
@@ -12570,12 +12577,8 @@ msgstr ""
 "wachtwoord, dat je op je accountpagina kunt intrekken."
 
 #: cps/spa_strings.py
-msgid "Two-way sync active"
-msgstr "Synchronisatie in twee richtingen actief"
-
-#: cps/spa_strings.py
-msgid "Two-way sync preference saved."
-msgstr "Voorkeur voor synchronisatie in twee richtingen opgeslagen."
+msgid "Highlight restore setting saved."
+msgstr "Instelling voor het herstellen van markeringen opgeslagen."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12864,10 +12867,6 @@ msgstr "Viewer"
 #: cps/spa_strings.py
 msgid "Waiting for a Kobo or KOReader to sync with this account."
 msgstr "Wachten tot een Kobo of KOReader met dit account synchroniseert."
-
-#: cps/spa_strings.py
-msgid "To try it with free books, add Project Gutenberg: {url}"
-msgstr "Voeg Project Gutenberg toe om dit met gratis boeken te proberen: {url}"
 
 #: cps/spa_strings.py
 msgid "Waiting for approval"
@@ -16951,15 +16950,20 @@ msgid ""
 msgstr ""
 
 #: cps/templates/config_edit.html
-msgid "Allow Kobo two-way annotation sync"
-msgstr ""
+msgid "Allow Kobo highlight restore"
+msgstr "Herstellen van Kobo-markeringen toestaan"
 
 #: cps/templates/config_edit.html
 msgid ""
-"Stage 0 records exact Kobo annotation evidence only. Device responses remain "
-"unchanged. This opt-in defaults off and must also be enabled for each user "
-"before a later rollout stage can use local authority."
+"Lets a Kobo that loses a book’s highlights, for example after the book is "
+"downloaded again, get them back from this server. Each Kobo only gets the "
+"highlights made on it. Off by default, and each user also has to turn it on "
+"for their own account."
 msgstr ""
+"Laat een Kobo die de markeringen van een boek kwijtraakt, bijvoorbeeld nadat "
+"het boek opnieuw is gedownload, ze van deze server terugkrijgen. Elke Kobo "
+"krijgt alleen de markeringen die erop zijn gemaakt. Standaard uit, en elke "
+"gebruiker moet het ook voor het eigen account aanzetten."
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -22094,10 +22098,14 @@ msgstr ""
 
 #: cps/templates/user_edit.html
 msgid ""
-"Defaults off. Stage 0 only captures recovery evidence and does not change "
-"annotations returned to your Kobo. The administrator must separately enable "
-"the instance-level opt-in."
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
 msgstr ""
+"Standaard uit. Een Kobo die de markeringen van een boek kwijtraakt, "
+"bijvoorbeeld nadat het boek opnieuw is gedownload, krijgt ze terug. Elke "
+"Kobo krijgt alleen de markeringen die erop zijn gemaakt. Een beheerder moet "
+"dit ook voor de server toestaan."
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -22418,33 +22426,38 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
-msgid "Kobo highlight restore"
-msgstr "Kobo-markeringen herstellen"
+#~ msgid "Kobo two-way annotation sync"
+#~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"
+
+#~ msgid "Kobo two-way sync"
+#~ msgstr "Kobo-synchronisatie in twee richtingen"
 
 #, python-brace-format
-msgid "Kobo highlight restore: {state}"
-msgstr "Kobo-markeringen herstellen: {state}"
+#~ msgid "Kobo two-way sync: {state}"
+#~ msgstr "Kobo-synchronisatie in twee richtingen: {state}"
 
-msgid "Give each Kobo its own highlights back"
-msgstr "Elke Kobo zijn eigen markeringen teruggeven"
+#~ msgid ""
+#~ "Off by default. While in beta, opting in only records your preference and "
+#~ "recovery evidence — it does not change what your Kobo receives yet."
+#~ msgstr ""
+#~ "Standaard uit. Tijdens de bèta registreert inschakelen alleen je voorkeur "
+#~ "en herstelbewijs — het verandert nog niets aan wat je Kobo ontvangt."
 
-msgid "Highlight restore setting saved."
-msgstr "Instelling voor het herstellen van markeringen opgeslagen."
+#~ msgid "Opt in to Kobo two-way annotation sync"
+#~ msgstr "Inschakelen voor Kobo-annotatiesynchronisatie in twee richtingen"
 
-msgid "Off by default. When this is on, a Kobo that loses a book’s highlights, for example because you downloaded the book again, gets them back. Each Kobo only gets the highlights made on it. You see the highlights from all your devices together on the book’s highlights page and in the web reader."
-msgstr "Standaard uit. Als dit aanstaat, krijgt een Kobo die de markeringen van een boek kwijtraakt, bijvoorbeeld omdat je het boek opnieuw hebt gedownload, ze terug. Elke Kobo krijgt alleen de markeringen die erop zijn gemaakt. De markeringen van al je apparaten zie je samen op de markeringenpagina van het boek en in de weblezer."
+#~ msgid ""
+#~ "The server-wide option is also off, so nothing can sync yet. An "
+#~ "administrator can enable it in the classic server settings."
+#~ msgstr ""
+#~ "De serverbrede optie is ook uit, dus er kan nog niets synchroniseren. Een "
+#~ "beheerder kan dit inschakelen in de klassieke serverinstellingen."
 
-msgid "This is still off for the whole server. An administrator can allow it in the classic server settings."
-msgstr "Dit staat nog uit voor de hele server. Een beheerder kan het toestaan in de klassieke serverinstellingen."
+#~ msgid "Two-way sync active"
+#~ msgstr "Synchronisatie in twee richtingen actief"
 
-msgid "Allow Kobo highlight restore"
-msgstr "Herstellen van Kobo-markeringen toestaan"
-
-msgid "Lets a Kobo that loses a book’s highlights, for example after the book is downloaded again, get them back from this server. Each Kobo only gets the highlights made on it. Off by default, and each user also has to turn it on for their own account."
-msgstr "Laat een Kobo die de markeringen van een boek kwijtraakt, bijvoorbeeld nadat het boek opnieuw is gedownload, ze van deze server terugkrijgen. Elke Kobo krijgt alleen de markeringen die erop zijn gemaakt. Standaard uit, en elke gebruiker moet het ook voor het eigen account aanzetten."
-
-msgid "Off by default. A Kobo that loses a book’s highlights, for example after the book is downloaded again, gets them back. Each Kobo only gets the highlights made on it. An administrator also has to allow this for the server."
-msgstr "Standaard uit. Een Kobo die de markeringen van een boek kwijtraakt, bijvoorbeeld nadat het boek opnieuw is gedownload, krijgt ze terug. Elke Kobo krijgt alleen de markeringen die erop zijn gemaakt. Een beheerder moet dit ook voor de server toestaan."
+#~ msgid "Two-way sync preference saved."
+#~ msgstr "Voorkeur voor synchronisatie in twee richtingen opgeslagen."
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "Verkennen (willekeurige boeken)"

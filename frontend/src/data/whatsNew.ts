@@ -56,6 +56,59 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.93',
+    date: '2026-12-23',
+    items: [
+      {
+        title: 'Converting to KEPUB keeps your EPUB',
+        body: 'When Calibre was busy or too slow, making a KEPUB could delete the EPUB it came from. That can’t happen any more. If an EPUB in your library no longer downloads, restore it from a backup or upload it again.',
+        category: 'Library',
+      },
+      {
+        title: 'Book sources tell you what to fix',
+        body: 'When a connection test fails, it now says whether the other server wants a sign-in, the address isn’t allowed yet, nothing answered, or it isn’t a catalog. A sign-in you add later is used too.',
+        category: 'Admin',
+      },
+      {
+        title: 'Smart shelves by file format',
+        body: 'Collect every PDF, or find books with no files at all. Pick Format when you add a rule to a smart shelf.',
+        category: 'Library',
+        link: { to: '/magic', label: 'Smart shelves' },
+      },
+      {
+        title: 'Goodreads finds books again',
+        body: 'Goodreads changed its site, so searches came back empty and book details were missing. Both work again, and when Goodreads turns your server away the search says so. Turn Goodreads on in your metadata sources to use it.',
+        category: 'Library',
+      },
+      {
+        title: 'Descriptions in KOReader, even offline',
+        body: 'When a book’s file has no description, the CWNGsync plugin keeps your library’s one beside it. Open Book description in KOReader’s file browser or inside the book.',
+        category: 'Sync',
+      },
+      {
+        title: 'The first pages you read reach Hardcover',
+        body: 'Progress was lost when a book was new to your Hardcover library or on Want to Read, and a book finished before its first sync stayed on Reading. Both now update.',
+        category: 'Sync',
+      },
+      {
+        title: 'Less waiting while you scroll',
+        body: 'Long lists fetch the next books before you reach the end.',
+        category: 'Library',
+      },
+      {
+        title: 'Your account page starts with you',
+        body: 'Your name, picture and profile settings come first, followed by your devices and library settings.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open account settings' },
+      },
+      {
+        title: 'Fixes for more languages',
+        body: 'The Tasks page opens again in Chinese, What’s New dates follow your language, and Arabic, Hebrew and Farsi titles read the right way on classic theme cards.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.92',
     date: '2026-12-22',
     items: [

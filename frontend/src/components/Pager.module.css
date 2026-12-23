@@ -1,0 +1,73 @@
+.pager {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-8);
+}
+
+.step,
+.number {
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  cursor: pointer;
+}
+
+.step:hover:not([aria-disabled='true']) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.step[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.step:focus-visible,
+.number:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.step:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+
+.where {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.number {
+  box-sizing: content-box;
+  height: 42px;
+  padding: 0 var(--sp-1);
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 16px; /* smaller makes iOS zoom in on focus */
+}
+
+.total {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Out of the flow, so the buttons don't move under the pointer. */
+.busy {
+  position: absolute;
+  top: 100%;
+  margin-top: var(--sp-2);
+}

@@ -12,7 +12,7 @@ import { BookCard } from '../components/BookCard';
 import { BookListRow } from '../components/BookListRow';
 import { useBookListView } from '../lib/useBookListView';
 import type { BookExportSource } from '../components/BookListExport';
-import { CardDisplayToggles, DensityChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
+import { CardDisplayToggles, DensityChoice, PagingChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { BulkBar } from '../components/BulkBar';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
@@ -29,6 +29,8 @@ import { advanceLibraryRevision, useLibraryRevision } from '../lib/libraryRevisi
 import { useNamedPreference } from '../lib/useNamedPreference';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
+import { pageCount, useCatalogPaging, useUrlPage } from '../lib/catalogPaging';
+import { Pager } from '../components/Pager';
 import { useCardDisplay } from '../lib/useCardDisplay';
 import { useStickyToolbar } from '../lib/useStickyToolbar';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -280,15 +282,27 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // (Greptile #593). Entity/discovery views carry no ?q, so any snapshot applies.
   const urlQAtMount = new URLSearchParams(
     typeof window !== 'undefined' ? window.location.search : '').get('q') || '';
+  // Pages instead of endless scrolling (#1625). Discover is one random sample.
+  const [paging, setPaging] = useCatalogPaging();
+  const paged = paging === 'pages' && view !== 'discover';
+  const [urlPage, setUrlPage] = useUrlPage();
   const rawSnap = loadCatalog(restoreKey);
   const snapRef = useRef(
-    (filtered || tagPath !== undefined || isView || (rawSnap?.search ?? '') === urlQAtMount) ? rawSnap : undefined);
+    (filtered || tagPath !== undefined || isView || (rawSnap?.search ?? '') === urlQAtMount)
+    // The books of one page can't stand in for another, nor for a scrolled list.
+    && !!rawSnap?.paged === paged && (!paged || rawSnap?.page === urlPage) ? rawSnap : undefined);
   const snap = snapRef.current;
   // True only for this first restored mount — used to stop the reset/urlQ effects
   // from clobbering the rehydrated page/filters before the user does anything.
   const restoringRef = useRef(!!snap);
 
-  const [page, setPage] = useState(() => snap?.page ?? 1);
+  const [scrolledPage, setScrolledPage] = useState(() => (paged ? 1 : snap?.page ?? 1));
+  // In pages mode the address is the only record of the page.
+  const page = paged ? urlPage : scrolledPage;
+  const firstPage = useCallback(() => {
+    setScrolledPage(1);
+    setUrlPage(1, { replace: true });
+  }, [setUrlPage]);
   const [allBooks, setAllBooks] = useState<Book[]>(() => snap?.books ?? []);
   const [coverResetRevision, setCoverResetRevision] = useState(0);
   const coverSnapshot = useCatalogCoverSnapshot(restoreKey);
@@ -301,7 +315,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       // The follow-up cover read failed. Rebuild this affected view rather
       // than restoring a cover we know was changed but cannot reconcile.
       setAllBooks([]);
-      setPage(1);
+      setScrolledPage(1);
       setCoverResetRevision((revision) => revision + 1);
       return;
     }
@@ -485,7 +499,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     perPageRef.current = livePerPage;
   }
   if (gridMeasured) perPageSettledRef.current = true;
-  const perPage = perPageRef.current;
+  const perPage = paged ? fallbackPerPage : perPageRef.current;
   const measureGridRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -601,34 +615,38 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // saving a different one) changes which books belong here, so the accumulator
   // must reset rather than append the new set onto the old (#928).
   const resetKey = [search, sort, readFilter, entityKind ?? '', entityId ?? '', view ?? '', encodeURIComponent(tagPath ?? ''), perPage, showHidden,
-    filterActive ? JSON.stringify(defaultFilter) : '', libraryScope, discoverIdentity].join('|');
-  const [pagingKey, setPagingKey] = useState(resetKey);
+    filterActive ? JSON.stringify(defaultFilter) : '', libraryScope, discoverIdentity, paged].join('|');
+  // What a page number counts in. An import or an edit refreshes a numbered page
+  // where it is; a scrolled list has to start over, because its pages shift.
+  const listKey = paged ? resetKey.replace(libraryScope, '') : resetKey;
+  const [pagingKey, setPagingKey] = useState(listKey);
 
   useLayoutEffect(() => {
     if (!changedDiscover) return;
     previousDiscoverIdentity.current = discoverIdentity;
     // A different source is a new bulk-action scope, even while selection mode stays on.
     setSelected(new Set());
-    setPage(1); setAllBooks([]); accKeyRef.current = '';
+    setScrolledPage(1); setAllBooks([]); accKeyRef.current = '';
   }, [changedDiscover, discoverIdentity]);
   // Reset the request in this render. A later page cached under the new sort
   // or filter could otherwise reach the accumulator ahead of page 1.
-  const requestPage = changedLibrary || changedDiscover || pagingKey !== resetKey ? 1 : page;
+  const requestPage = (changedLibrary && !paged) || changedDiscover || pagingKey !== listKey ? 1 : page;
   useEffect(() => {
     if (!changedLibrary) return;
     previousLibraryScope.current = libraryScope;
-    setPage(1);
+    if (paged) return;
+    setScrolledPage(1);
     setAllBooks([]);
     accKeyRef.current = '';
-  }, [changedLibrary, libraryScope]);
+  }, [changedLibrary, libraryScope, paged]);
 
   // Any filter change resets paging to the first page — except on the first
   // restored mount, where the rehydrated page must survive (#578).
   useEffect(() => {
-    if (pagingKey === resetKey) return;
-    setPagingKey(resetKey);
-    setPage(1);
-  }, [pagingKey, resetKey]);
+    if (pagingKey === listKey) return;
+    setPagingKey(listKey);
+    firstPage();
+  }, [pagingKey, listKey, firstPage]);
 
   // Clear the restoring flag after the initial URL sync effect.
   useEffect(() => {
@@ -643,8 +661,8 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // or has to let the view rebuild (#1169). Computed here because this is where
   // the knowledge lives.
   const membershipFiltered = !!search || !!entityKind || tagPath !== undefined || !!view || filterActive;
-  const persistRef = useRef({ page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, perPage, layoutChoice });
-  persistRef.current = { page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, perPage, layoutChoice };
+  const persistRef = useRef({ page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, perPage, layoutChoice, paged });
+  persistRef.current = { page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, perPage, layoutChoice, paged };
 
   // Track the live scroll offset in a ref. Reading window.scrollY in the unmount
   // cleanup is too late: by then the catalog has been swapped for the (shorter)
@@ -691,7 +709,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   }, []);
 
   // A list has no columns to measure, so it doesn't wait for them.
-  const gridReady = gridMeasured || !usesGrid;
+  const gridReady = gridMeasured || !usesGrid || paged;
 
   // Both hooks are always called (hook order is fixed); exactly one is enabled.
   const booksQuery = useBooks({
@@ -795,7 +813,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       void refreshLibraryViews(qc);
       return;
     }
-    if (resetKey !== accKeyRef.current) {
+    if (paged || resetKey !== accKeyRef.current) {
       setAllBooks(data.items);
       accKeyRef.current = resetKey;
     } else if (isPlainLibrary && requestPage === 1) {
@@ -814,10 +832,20 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // A successful idempotent bulk action can refetch byte-identical data.
   // React Query keeps that object identity, but the cleared accumulator still
   // needs to consume the newly confirmed result.
-  }, [data, dataUpdatedAt, isPlaceholderData, resetKey, coverResetRevision, isPlainLibrary, requestPage,
+  }, [data, dataUpdatedAt, isPlaceholderData, resetKey, coverResetRevision, isPlainLibrary, requestPage, paged,
     membershipFiltered, readFilter, showHidden, booksQuery.isFetchedAfterMount, qc]);
 
   const total = data?.total ?? 0;
+  const pages = pageCount(total, perPage);
+  // The books that made up the last page are gone, or the bookmark is old.
+  useEffect(() => {
+    if (paged && data && !isPlaceholderData && total > 0 && page > pages) setUrlPage(pages, { replace: true });
+  }, [paged, data, isPlaceholderData, total, page, pages, setUrlPage]);
+  const turnPage = (next: number) => {
+    setUrlPage(next);
+    scrollToListStart();
+    announce(t('Page {page} of {pages}', { page: next, pages }));
+  };
 
   useLayoutEffect(() => {
     selectAllRequest.current += 1;
@@ -871,7 +899,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       if (requestId === selectAllRequest.current) setSelectAllBusy(false);
     }
   };
-  const hasMore = allBooks.length < total;
+  const hasMore = !paged && allBooks.length < total;
   // A disabled query is not "loading" as far as react-query is concerned, so the
   // pre-measurement render has to be treated as first load explicitly. Without
   // this it falls through to the empty state and flashes "No books here" before
@@ -881,7 +909,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // The observer is a convenience, not the only way to reach another page:
   // this same guarded action also backs the keyboard/AT-visible Load more button.
   const loadMore = useCallback(() => {
-    if (hasMore && !isFetching) setPage((p) => p + 1);
+    if (hasMore && !isFetching) setScrolledPage((p) => p + 1);
   }, [hasMore, isFetching]);
 
   const sentinelRef = useIntersectionObserver({
@@ -1013,7 +1041,8 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // would load its picks twice.
   const nothingYet = isPlainLibrary && !personalLibrary && !search && !filterActive && readFilter === 'all'
     && !error && !isPlaceholderData && data?.total === 0;
-  const showDiscover = !hideLibraryControls && !search && !discoverHidden && !nothingYet;
+  const showDiscover = !hideLibraryControls && !search && !discoverHidden && !nothingYet
+    && !(paged && page > 1);
   // Random picks, library landing only (not while searching).
   const discoverSection = (
     <DiscoverSection
@@ -1128,7 +1157,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
           <span>{t('Showing your default library view.')}</span>
           <button type="button" className={styles.defaultFilterShowAll}
             data-testid="default-filter-show-all"
-            onClick={() => { setShowingAll(true); setPage(1); }}>
+            onClick={() => { setShowingAll(true); firstPage(); }}>
             {t('Show all books')}
           </button>
           {/* Open the form ON the saved criteria: a bare /search showed an
@@ -1322,7 +1351,8 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
             setGridMeasured(false);
             setDensity(next);
           }} />
-          <fieldset className={styles.densityField}>
+          {view !== 'discover' && <PagingChoice paging={paging} onChange={setPaging} booksPerPage={fallbackPerPage} />}
+          {!paged && <fieldset className={styles.densityField}>
             <legend>{t('Rows per load')}</legend>
             {(['1', '2', '3', '4', '5', '6'] as const).map((choice) => (
               <label key={choice} className={styles.settingsItem}>
@@ -1332,7 +1362,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                 <span>{choice}</span>
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
         </ViewSettingsMenu>
       </div>
       {selectAllError && <p className={styles.refreshStatusError}>{selectAllError}</p>}
@@ -1494,6 +1524,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
             </div>
       )}
 
+      {paged && !isFirstLoad && !error && allBooks.length > 0 && (
+        <Pager page={page} pages={pages} busy={isPlaceholderData} onPage={turnPage} />
+      )}
+
       {selecting && selected.size > 0 && (
         <BulkBar
           ids={[...selected]} books={allBooks}
@@ -1517,7 +1551,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
             // Reset the accumulated grid so the refetched first page replaces it
             // (the load-more accumulator otherwise keeps stale/deleted cards).
             setAllBooks([]);
-            setPage(1);
+            setScrolledPage(1);
             accKeyRef.current = '';
           }}
         />

@@ -6492,6 +6492,10 @@ msgid "Book requested. An administrator has to approve it."
 msgstr "Livre demandé. Un administrateur doit approuver la demande."
 
 #: cps/spa_strings.py
+msgid "Book requests to approve: {count}"
+msgstr "Demandes de livres à approuver : {count}"
+
+#: cps/spa_strings.py
 msgid "Book sources"
 msgstr "Sources de livres"
 
@@ -13102,6 +13106,10 @@ msgid "Waiting for a Kobo or KOReader to sync with this account."
 msgstr ""
 "En attente de la synchronisation d’une liseuse Kobo ou équipée de KOReader "
 "avec ce compte."
+
+#: cps/spa_strings.py
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr "Pour essayer avec des livres gratuits, ajoutez le Projet Gutenberg : {url}"
 
 #: cps/spa_strings.py
 msgid "Waiting for approval"

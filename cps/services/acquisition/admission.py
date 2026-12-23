@@ -57,6 +57,15 @@ def account_role(database, owner_id):
         return None
 
 
+def requests_waiting(database):
+    """How many book requests an administrator still has to approve or reject."""
+    try:
+        with _read(database) as execute:
+            return execute("SELECT COUNT(*) FROM acquisition_job WHERE state='awaiting_approval'").fetchone()[0]
+    except Exception:
+        return 0
+
+
 def account_allowed(database, owner_id):
     role = account_role(database, owner_id)
     return role is not None and bool(role & constants.ROLE_ACQUISITION_ACCESS)

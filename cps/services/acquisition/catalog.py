@@ -11,8 +11,17 @@ from urllib.parse import quote, urldefrag
 
 from .contracts import Link, Search, DIRECT_FORMATS, direct_format_allowed
 from .http import HTTPPolicy, TransportError, authorization, normalized_url, origin, run_transfer
-from .opds import ACQUISITION, CATALOG_TYPES, PUBLICATION_TYPE, RELATIONS, parse_catalog, parse_search_description
+from .opds import (ACQUISITION, CATALOG_TYPES, PUBLICATION_TYPE, RELATIONS, CatalogParseError,
+                   parse_catalog, parse_search_description)
 from .storage import NotFound
+
+# Search descriptions a public catalog advertises but no longer serves, with the
+# search address that catalog does answer. Used only when the description fails.
+WORKING_SEARCHES = {
+    # 404 since at least 2026-12-20; the search itself works.
+    'https://www.gutenberg.org/catalog/osd-books.xml':
+        'https://www.gutenberg.org/ebooks/search.opds/?query={searchTerms}',
+}
 
 
 class CatalogError(ValueError):
@@ -199,6 +208,16 @@ class CatalogService:
         return parse_catalog(document.body, document.url, media_type=document.content_type,
                              preferred_language=self.preferred_language)
 
+    def _search_templates(self, config, href):
+        try:
+            document = self.transfer(href, policy(config), max_bytes=256 * 1024)
+            return parse_search_description(document.body, document.url)
+        except (TransportError, CatalogParseError):
+            if href not in WORKING_SEARCHES:
+                raise
+            return (Search(Link(WORKING_SEARCHES[href], ('search',), 'application/atom+xml',
+                                templated=True), 'opensearch'),)
+
     def probe(self, config):
         config = connection_config(config)
         catalog = self._fetch(config, config['endpoint'])
@@ -215,8 +234,7 @@ class CatalogService:
             if payload.get('kind') == 'search':
                 search = Search(Link(payload['href'], media_type=payload['media_type'], templated=True), payload['syntax'])
                 if search.syntax == 'description':
-                    document = self.transfer(search.link.href, policy(config), max_bytes=256 * 1024)
-                    candidates = parse_search_description(document.body, document.url)
+                    candidates = self._search_templates(config, search.link.href)
                     urls = []
                     for candidate in candidates:
                         try:
@@ -242,8 +260,8 @@ class CatalogService:
         def identity(kind, value):
             return self.repository.box.display_identity(json.dumps(
                 [kind, owner_id, connection_id, value], separators=(',', ':')))
-        def selection(payload):
-            return self.repository.create_offer(owner_id, connection_id, payload, expected_revision=expected_revision)
+        page = self.repository.offer_page(owner_id, connection_id, expected_revision=expected_revision)
+        selection = page.add
         def readable(link):
             relations = set(link.relations)
             if (link.templated or any(relation in RELATIONS or relation == 'sample'
@@ -260,7 +278,8 @@ class CatalogService:
                     and relations <= {'self', 'alternate'}
                     and urldefrag(link.href)[0] != urldefrag(catalog.source_url)[0])
         def navigation(links, fallback_title=''):
-            return [{'title': link.title or fallback_title, 'relations': list(link.relations),
+            return [{'title': link.title or fallback_title, 'detail': link.summary,
+                     'relations': list(link.relations),
                      'selection': selection({'kind': 'navigation', 'href': link.href})}
                     for link in links if readable(link)]
         def publications(values):
@@ -299,7 +318,7 @@ class CatalogService:
             searches.append({'title': search.link.title or '', 'selection': selection({
                 'kind': 'search', 'href': search.link.href,
                 'media_type': search.link.media_type, 'syntax': search.syntax})})
-        return {'title': catalog.title, 'protocol': catalog.protocol,
+        result = {'title': catalog.title, 'protocol': catalog.protocol,
             'publications': publications(catalog.publications),
             'navigation': navigation(catalog.navigation),
             'pagination': navigation(link for link in catalog.links if set(link.relations) & {'next', 'previous', 'prev', 'first', 'last'}),
@@ -307,6 +326,8 @@ class CatalogService:
             'groups': [{'title': group.title, 'publications': publications(group.publications),
                         'navigation': navigation(group.navigation + group.links)} for group in catalog.groups],
             'facets': [{'title': facet.title, 'navigation': navigation(facet.navigation + facet.links)} for facet in catalog.facets]}
+        page.save()
+        return result
 
     def request(self, owner_id, connection_id, offer_id, idempotency_key, *, requires_approval=True, add_to_my_library=True):
         config = self.repository.connection_config(connection_id).config

@@ -9,6 +9,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from html.parser import HTMLParser
+from textwrap import shorten
 from urllib.parse import urljoin, urlsplit
 
 from .contracts import (Capabilities, Catalog, Contributor, Link, Offer,
@@ -304,8 +305,13 @@ def _catalog_xml(payload, source_url, budget):
         if publication.offers or not catalog_links:
             publications.append(publication)
         else:
+            # Catalogs that link each book to its own page name the author here;
+            # without it, editions of one title look identical.
+            summary = publication.description or ", ".join(
+                person.name for person in publication.contributors)
             navigation.extend(Link(link.href, link.relations, link.media_type,
-                                   link.title or publication.title, link.templated)
+                                   link.title or publication.title, link.templated,
+                                   shorten(summary, 160, placeholder="…") or None)
                               for link in catalog_links)
     searches = _searches(links, "opds1")
     return Catalog(budget.text(_child_text(root, "title", budget), required=True), source_url,

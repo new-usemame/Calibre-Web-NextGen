@@ -238,12 +238,16 @@ def _me_payload(user):
     payload["features"] = _server_features()
     # Signed in by the reverse proxy, with a password form to switch to (#3289).
     payload["can_choose_local_sign_in"] = can_choose_local_sign_in()
-    from ..services.acquisition.admission import instance_enabled, account_allowed
+    from ..services.acquisition.admission import instance_enabled, account_allowed, requests_waiting
     payload["acquisition_access"] = bool(
         getattr(user, "is_authenticated", False)
         and not getattr(user, "is_anonymous", True)
         and instance_enabled(ub.app_DB_path)
         and account_allowed(ub.app_DB_path, user.id)
+    )
+    payload["book_requests_waiting"] = (
+        requests_waiting(ub.app_DB_path)
+        if user.role_admin() and instance_enabled(ub.app_DB_path) else 0
     )
     payload["instance_name"] = _instance_name()
     payload["avatar"] = _user_avatar(user.name)

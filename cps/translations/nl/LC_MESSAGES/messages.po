@@ -6298,6 +6298,10 @@ msgid "Book requested. An administrator has to approve it."
 msgstr "Boek aangevraagd. Een beheerder moet het goedkeuren."
 
 #: cps/spa_strings.py
+msgid "Book requests to approve: {count}"
+msgstr "Boekaanvragen om goed te keuren: {count}"
+
+#: cps/spa_strings.py
 msgid "Book sources"
 msgstr "Boekbronnen"
 
@@ -12855,6 +12859,10 @@ msgstr "Viewer"
 #: cps/spa_strings.py
 msgid "Waiting for a Kobo or KOReader to sync with this account."
 msgstr "Wachten tot een Kobo of KOReader met dit account synchroniseert."
+
+#: cps/spa_strings.py
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr "Voeg Project Gutenberg toe om dit met gratis boeken te proberen: {url}"
 
 #: cps/spa_strings.py
 msgid "Waiting for approval"

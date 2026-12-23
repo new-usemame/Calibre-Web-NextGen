@@ -11379,6 +11379,28 @@ msgid "Sign in with a magic link"
 msgstr "Inloggen met een magic link"
 
 #: cps/spa_strings.py
+msgid "Sign in with a password"
+msgstr "Inloggen met een wachtwoord"
+
+#: cps/spa_strings.py
+msgid "Continue as {name}"
+msgstr "Doorgaan als {name}"
+
+#: cps/spa_strings.py
+msgid "Your proxy signs you in as “{name}”, who is not an admin, so this browser keeps its current sign-in. Sign out to switch."
+msgstr "Je proxy meldt je aan als ‘{name}’, en dat is geen beheerder. Deze browser houdt daarom de huidige aanmelding. Log uit om te wisselen."
+
+#: cps/admin.py cps/templates/login.html
+#, python-format
+msgid "Continue as %(name)s"
+msgstr "Doorgaan als %(name)s"
+
+#: cps/admin.py cps/templates/login.html
+#, python-format
+msgid "Your proxy signs you in as “%(name)s”, who is not an admin, so this browser keeps its current sign-in. Sign out to switch."
+msgstr "Je proxy meldt je aan als ‘%(name)s’, en dat is geen beheerder. Deze browser houdt daarom de huidige aanmelding. Log uit om te wisselen."
+
+#: cps/spa_strings.py
 msgid "Sign out"
 msgstr "Uitloggen"
 
@@ -13669,6 +13691,22 @@ msgid "Upload your first books to get started."
 msgstr "Upload je eerste boeken om te beginnen."
 
 #: cps/spa_strings.py
+msgid "Drag shelves into the order you want. The sidebar uses the same order."
+msgstr "Sleep de planken in de gewenste volgorde. Het zijpaneel gebruikt dezelfde volgorde."
+
+#: cps/spa_strings.py
+msgid "Could not save the new order. The shelves are back where they were."
+msgstr "Kan de nieuwe volgorde niet opslaan. De planken staan weer op hun oude plek."
+
+#: cps/spa_strings.py
+msgid "Sort A–Z"
+msgstr "Sorteer A–Z"
+
+#: cps/spa_strings.py
+msgid "Shelves sorted A–Z."
+msgstr "Planken gesorteerd A–Z."
+
+#: cps/spa_strings.py
 msgid "Find moved book files"
 msgstr "Verplaatste boekbestanden zoeken"
 
@@ -15068,6 +15106,10 @@ msgstr "Geen geldig gmail.json bestand gevonden met OAuth informatie"
 #: cps/services/ingest_results.py
 msgid "Added to the library."
 msgstr "Toegevoegd aan de bibliotheek."
+
+#: cps/services/ingest_results.py
+msgid "Added as a PDF. It was not converted, because its scanned pages are too large."
+msgstr "Toegevoegd als pdf. Het is niet geconverteerd, omdat de gescande pagina’s te groot zijn."
 
 #: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
@@ -16820,6 +16862,14 @@ msgid ""
 msgstr ""
 "Het ontwerp waarmee de omslagontwerper opent, en het ontwerp dat wordt "
 "gebruikt voor automatisch gegenereerde omslagen."
+
+#: cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr "Een nieuw boek zonder omslag laten als het bestand er geen heeft"
+
+#: cps/templates/config_edit.html
+msgid "Otherwise an EPUB without a cover gets a picture of its first page, and a converted book gets a plain title card. With this on, you can list such books in a smart shelf and add covers yourself. A PDF still uses its first page."
+msgstr "Anders krijgt een EPUB zonder omslag een afbeelding van de eerste pagina, en een geconverteerd boek een eenvoudige titelkaart. Met deze optie kunt u zulke boeken in een slimme plank verzamelen en zelf omslagen toevoegen. Een pdf gebruikt nog steeds de eerste pagina."
 
 #: cps/templates/config_edit.html
 msgid "Design a cover for books that arrive without one"

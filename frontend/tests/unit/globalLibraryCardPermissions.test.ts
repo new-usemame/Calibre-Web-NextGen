@@ -74,7 +74,7 @@ function renderCard({ owned, viewer }: { owned: boolean; viewer: boolean }): str
 describe('Global Library card permissions', () => {
   test('an owned viewer book exposes its cover actions and a reader target', () => {
     const markup = renderCard({ owned: true, viewer: true });
-    assert.match(markup, /aria-label="Actions for \{title\}"/);
+    assert.match(markup, /aria-label="Actions for Permission Test Book"/);
     assert.match(markup, /aria-label="In your library"/);
     assert.equal(getPrimaryReadTarget(42, ['EPUB'], canReadBooks({ role: { viewer: true } })), '/read/42');
     assert.doesNotMatch(markup, /Add Permission Test Book to my library/);
@@ -84,14 +84,14 @@ describe('Global Library card permissions', () => {
     const markup = renderCard({ owned: true, viewer: false });
     // Personal status/favorite actions can still be available to an owner; the
     // reader destination is separately gated by the actual viewer role.
-    assert.match(markup, /aria-label="Actions for \{title\}"/);
+    assert.match(markup, /aria-label="Actions for Permission Test Book"/);
     assert.equal(getPrimaryReadTarget(42, ['EPUB'], canReadBooks({ role: { viewer: false } })), null);
   });
 
   test('an unowned book stays Add-only, even for a viewer', () => {
     const markup = renderCard({ owned: false, viewer: true });
-    assert.match(markup, /aria-label="Add \{title\} to my library"/);
-    assert.doesNotMatch(markup, /aria-label="Actions for \{title\}"/);
+    assert.match(markup, /aria-label="Add Permission Test Book to my library"/);
+    assert.doesNotMatch(markup, /aria-label="Actions for Permission Test Book"/);
     assert.doesNotMatch(markup, /aria-label="In your library"/);
     assert.equal(getPrimaryReadTarget(42, ['EPUB'], false), null);
   });

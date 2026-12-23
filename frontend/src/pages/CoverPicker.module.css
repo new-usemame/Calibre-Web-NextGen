@@ -2,31 +2,11 @@
    colour. Dark, cover-forward, calm: the covers are the loud element, chrome
    stays quiet. */
 
-.container {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: var(--sp-5) var(--sp-5) var(--sp-10);
-}
-
-/* ---- header ---- */
-.header { margin-bottom: var(--sp-5); }
-.back {
-  display: inline-flex; align-items: center; gap: var(--sp-1);
-  color: var(--text-muted); font-size: var(--fs-sm); text-decoration: none;
-  margin-bottom: var(--sp-3); transition: color var(--dur-fast) var(--ease);
-}
-.back:hover { color: var(--accent-hover); }
-.title {
-  font-family: var(--font-display); font-size: var(--fs-xl); line-height: var(--lh-tight);
-  font-weight: var(--fw-semi); color: var(--text); margin: 0 0 var(--sp-2);
-}
-.subtitle { color: var(--text-muted); font-size: var(--fs-base); margin: 0; max-width: 60ch; }
-
 /* ---- scope switch (shared cover | my private cover) ---- */
+.scopeRow { margin-bottom: var(--sp-5); }
 .scopeSwitch {
   display: inline-flex;
   gap: 2px;
-  margin-top: var(--sp-3);
   padding: 2px;
   background: var(--surface-2);
   border: 1px solid var(--border);

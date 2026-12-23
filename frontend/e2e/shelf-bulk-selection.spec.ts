@@ -91,7 +91,7 @@ for (const kind of ['shelf', 'magic'] as const) {
         localStorage.setItem(kind === 'shelf' ? `cwng:shelf-sort-v1:${shelfId}` : `cwng:magic-shelf-sort:${shelfId}`, 'abc');
       }, { kind, shelfId });
       await page.goto(`/app/${kind}/${shelfId}`);
-      await expect(page.getByRole('heading', { name: kind === 'magic' ? `📚 ${name}` : name, exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       const select = page.getByRole('button', { name: 'Select', exact: true });
       await expect(select).toHaveAttribute('aria-pressed', 'false');
       await select.click();

@@ -273,7 +273,9 @@ def metadata_provider():
     global_enabled = _get_global_provider_enabled_map()
     hierarchy = _get_provider_hierarchy()
     provider = list()
-    for c in cl:
+    # The order the settings page saved, as the search results use it (#1695).
+    sort_key = _hierarchy_sort_key(hierarchy)
+    for c in sorted(cl, key=lambda c: sort_key(c.__id__, c.__name__)):
         ac = metadata_provider_enabled(c.__id__, active)
         provider.append(
             {

@@ -423,8 +423,9 @@ def update_sidebar():
     Body (both keys optional): ``{"visibility": {key: bool}, "order": [key,...]}``.
       * ``visibility`` flips the user's ``sidebar_view`` bitmask — the SAME
         per-user store the classic UI + OPDS honour, so a toggle here also
-        reflects in the classic UI (one config, by design). Keys must be known
-        (``SIDEBAR_VISIBILITY_BITS``); unknown → 400.
+        reflects in the classic UI (one config, by design). ``smart_shelves``
+        exists only here and is kept in ``view_settings['sidebar']``. Unknown
+        keys → 400.
       * ``order`` persists into ``view_settings['sidebar']['order']`` (per-user,
         no schema change — same mechanism as shelf reorder #237). Must be a list
         of known, unique orderable keys (``ORDERABLE_SIDEBAR_KEYS``); anything
@@ -447,7 +448,7 @@ def update_sidebar():
         if not isinstance(visibility, dict):
             return _err("invalid_request", "visibility must be an object", 400)
         for key in visibility:
-            if key not in SIDEBAR_VISIBILITY_BITS:
+            if key not in SIDEBAR_VISIBILITY_BITS and key != "smart_shelves":
                 return _err("invalid_request", "Unknown sidebar key: %s" % key, 400)
 
     if order is not None:
@@ -466,6 +467,9 @@ def update_sidebar():
         if visibility is not None:
             view = int(current_user.sidebar_view or 0)
             for key, on in visibility.items():
+                if key == "smart_shelves":
+                    current_user.set_view_property("sidebar", "hide_smart_shelves", not on)
+                    continue
                 bit = SIDEBAR_VISIBILITY_BITS[key]
                 if on:
                     view |= bit

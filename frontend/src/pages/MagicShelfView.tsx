@@ -3,10 +3,10 @@ import { useShelfDragSelection } from '../components/ShelfDrag';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
-import { ChevronLeft, Copy, Trash2, Pencil, Smartphone, Info, ListChecks } from 'lucide-react';
+import { Copy, Trash2, Pencil, Smartphone, Info, ListChecks } from 'lucide-react';
 import {
   useMagicShelfBooks, useDeleteMagicShelf, useDuplicateMagicShelf,
-  useToggleMagicShelfKoboSync, useMe, useUpdateProfile,
+  useToggleMagicShelfKoboSync, useMe, useUpdateProfile, useMagicShelves,
 } from '../lib/queries';
 import { BulkBar } from '../components/BulkBar';
 import { BookCard } from '../components/BookCard';
@@ -18,6 +18,8 @@ import { useRangeSelection } from '../lib/useRangeSelection';
 import type { Book } from '../lib/api';
 import { apiGet, ApiError } from '../lib/api';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Shelf.module.css';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
@@ -114,6 +116,7 @@ export function MagicShelfView({ id }: { id: string }) {
   const pageSizeRef = useRef(rowsPerLoad * columns);
   if (page === 1) pageSizeRef.current = rowsPerLoad * columns;
   const perPage = pageSizeRef.current;
+  const magicShelves = useMagicShelves();
   const { data, isLoading, isFetching, isPlaceholderData, error } = useMagicShelfBooks(
     id, page, sort, revision, perPage, gridMeasured,
   );
@@ -212,20 +215,26 @@ export function MagicShelfView({ id }: { id: string }) {
 
   // The loading state is itself a grid so there is something to measure before
   // the first request is allowed to go out.
+  // The sidebar's list usually knows the shelf before its books arrive.
+  const known = data ?? magicShelves.data?.items.find((shelf) => String(shelf.id) === id);
+  const layout = {
+    title: known?.name ?? (error ? t('Smart shelves') : '…'),
+    icon: known?.icon || PAGE_ICONS.smartShelves,
+    back: { href: '/magic', label: t('Smart shelves') },
+  };
   if ((isLoading || !gridMeasured) && !data) {
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <div ref={gridRef} className={`${styles.grid} ${styles[`density_${density}`]}`}>
           <div className={styles.gridLoading}><SpinnerCentered size={40} /></div>
         </div>
-      </div>
+      </PageLayout>
     );
   }
   if (error || !data) {
-    return <div className={styles.container}>
-      <Link href="/magic" className={styles.back}><ChevronLeft size={16} /> {t('Smart shelves')}</Link>
+    return <PageLayout {...layout}>
       <EmptyState message={error instanceof Error ? error.message : t('Smart shelf not found.')} />
-    </div>;
+    </PageLayout>;
   }
 
   const total = data.total;
@@ -276,16 +285,11 @@ export function MagicShelfView({ id }: { id: string }) {
   };
 
   return (
-    <div className={`${styles.container} ${selecting && selected.size > 0 ? styles.containerBulkActive : ''}`}>
-      <Link href="/magic" className={styles.back}><ChevronLeft size={16} /> {t('Smart shelves')}</Link>
-      <div className={styles.header}>
-        <div className={styles.titleRow}>
-          <h1 className={styles.title}>{data.icon} {data.name}</h1>
-        </div>
+    <PageLayout {...layout} bulkBarOpen={selecting && selected.size > 0} count={total === 1
+      ? t('{count} book', { count: total })
+      : t('{count} books', { count: total })}>
+      <div className={styles.controls}>
         <div className={styles.subRow}>
-          <span className={styles.count}>{total === 1
-            ? t('{count} book', { count: total })
-            : t('{count} books', { count: total })}</span>
           <button type="button"
             className={selecting ? styles.manageBtnActive : styles.manageBtn}
             aria-pressed={selecting} disabled={bulkBusy} title={t('Select multiple')}
@@ -423,6 +427,6 @@ export function MagicShelfView({ id }: { id: string }) {
           onChanged={refreshAfterBulk} onBusyChange={setBulkBusy}
           actionsDisabled={selectAllBusy} />
       )}
-    </div>
+    </PageLayout>
   );
 }

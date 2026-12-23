@@ -1,0 +1,141 @@
+/* The one place that sets how wide a page is, how far it sits from the edges and
+   where its title goes (#1415). Pages render inside <PageLayout> and set none of
+   this themselves. */
+.page {
+  --page-gutter: var(--sp-5);
+  /* Grids and tables. The title always starts at this column's left edge. */
+  --page-wide: 84.5rem;
+  /* Forms and reading: about 100 characters of body text. */
+  --page-text: 45rem;
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(var(--page-gutter), 1fr)
+    minmax(0, var(--page-wide))
+    minmax(var(--page-gutter), 1fr);
+  padding-block: var(--sp-6);
+  /* A link to the page's own id stops below the sticky top bar. */
+  scroll-margin-top: var(--topbar-h);
+}
+
+/* Keyboard focus must not land under the sticky top bar, or under the library's
+   sticky toolbar where there is one. :where() lets a page override it. */
+:where(.page) :is(a, button, input, select, textarea) {
+  scroll-margin-top: calc(var(--topbar-h) + var(--catalog-toolbar-h, 0px) + 2 * var(--sp-2));
+}
+
+/* The bulk bar floats over the bottom of the window and publishes its measured
+   height, so the last row can still scroll out from under it (#1756). */
+.bulkBarOpen {
+  padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
+}
+
+.header {
+  position: relative;
+  grid-column: 2;
+  min-width: 0;
+  margin-bottom: var(--sp-4);
+}
+
+/* The way back sits in the page's top padding, so a page that has one keeps its
+   title level with a page that hasn't. */
+.back {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  max-width: 100%;
+  min-height: 24px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+.back:hover { color: var(--accent); }
+.back svg { flex: none; }
+.back:dir(rtl) svg { transform: scaleX(-1); }
+.back span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Every box in this row is at least one control high and lines up at the top, so
+   neither a count, a button nor a second line of title moves the first line. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-1) var(--sp-3);
+}
+.heading {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  flex: 1 1 10rem;
+  max-width: 100%;
+}
+.icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 44px;
+  color: var(--accent);
+  /* A smart shelf's emoji. */
+  font-size: 20px;
+  line-height: 1;
+}
+.titles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-3);
+  min-width: 0;
+  min-height: 44px;
+}
+/* A bare number stays beside the title when a long one takes two lines. */
+.titles:has(> .number) { flex-wrap: nowrap; }
+.title {
+  min-width: 0;
+  max-width: 100%;
+  padding-block: 4px;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  line-height: 36px;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+.title:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 4px; }
+.count {
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.hint {
+  max-width: var(--page-text);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.body { grid-column: 2; min-width: 0; }
+/* Starts under the title like the rest, and runs on to the edge of the window. For
+   lists that are the page and are wide: the book table, the column value editor. */
+.full > .body { grid-column: 2 / -1; padding-inline-end: var(--page-gutter); }
+
+/* The header stops with the text, so its buttons stay beside what they act on. */
+.text > .header, .text > .body { max-width: var(--page-text); }
+
+@media (max-width: 600px) {
+  .page { --page-gutter: var(--sp-3); }
+  .header { margin-bottom: var(--sp-3); }
+}

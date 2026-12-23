@@ -4,21 +4,19 @@ import { useShelves, useMe } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Shelves.module.css';
 
 export function Shelves() {
   const t = useT();
   const { data, isLoading, error } = useShelves();
   const me = useMe().data;
-  return <div className={styles.container}>
-    <div className={styles.header}>
-      <h1 className={styles.title}>{t('Shelves')}</h1>
-      {data && <span className={styles.count}>{data.items.length}</span>}
-      {me?.id && !me.role.anonymous && <Link href="/shelves/new" className={styles.createButton}>
-        <Plus size={16} aria-hidden="true" focusable={false} /> {t('Create shelf')}
-      </Link>}
-    </div>
-    <p className={styles.hint}>{t('Collect books in shelves. Use settings to rename, share or choose device visibility.')}</p>
+  return <PageLayout title={t('Shelves')} icon={PAGE_ICONS.shelves} count={data?.items.length}
+    actions={me?.id && !me.role.anonymous && <Link href="/shelves/new" className={styles.createButton}>
+      <Plus size={16} aria-hidden="true" focusable={false} /> {t('Create shelf')}
+    </Link>}
+    hint={t('Collect books in shelves. Use settings to rename, share or choose device visibility.')}>
     {isLoading ? <SpinnerCentered size={36} /> : error ? <EmptyState message={error.message} />
       : !data?.items.length ? <EmptyState message={t('No shelves yet. Create a shelf to start collecting books.')} /> :
         <ul className={styles.grid}>{data.items.map((shelf) => <li key={shelf.id} className={styles.tile}>
@@ -39,5 +37,5 @@ export function Shelves() {
             <Settings size={16} aria-hidden="true" focusable={false} /> {t('Settings')}
           </Link>}
         </li>)}</ul>}
-  </div>;
+  </PageLayout>;
 }

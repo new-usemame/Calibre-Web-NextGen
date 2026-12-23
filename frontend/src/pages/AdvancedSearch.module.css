@@ -3,34 +3,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.container {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-/* Room to scroll the last row out from under the floating bulk bar. */
-.containerBulkActive {
-  padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  min-height: 44px;
-  color: var(--accent);
-  font-size: var(--fs-sm);
-}
-.back:hover { text-decoration: underline; }
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
-  margin-bottom: var(--sp-5);
-}
-
 .form {
   background: var(--surface-1);
   border: 1px solid var(--border);

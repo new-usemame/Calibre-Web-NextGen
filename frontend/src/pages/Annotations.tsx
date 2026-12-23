@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, Download, Highlighter, MoreHorizontal, Upload as UploadIcon } from 'lucide-react';
+import { AlertTriangle, Download, MoreHorizontal, Upload as UploadIcon } from 'lucide-react';
 import { apiGet, apiPatch, apiPost, apiUrl } from '../lib/api';
 import { useBook, useMe, useKoboTwoWayAnnotations, selectKoboTwoWayBook } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -12,6 +12,8 @@ import { EmptyState } from '../components/EmptyState';
 import { BulkSelectionBar } from '../components/BulkBar';
 import { VirtualizedList } from '../components/VirtualizedList';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Annotations.module.css';
 
 interface Annotation {
@@ -190,7 +192,11 @@ export function Annotations({ id }: { id: string }) {
     setToast(null); setSelected(new Set()); setFailed(new Set());
   };
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = {
+    width: 'text', title: `${t('Highlights and notes')}${book ? ` — ${book.title}` : ''}`,
+    icon: PAGE_ICONS.annotations, back: { href: `/book/${id}`, label: t('Back to book') },
+  } as const;
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   /* A colour we cannot name is announced as unknown, never as a specific one.
    * Two shapes reach here: null (the column is empty, or the device's colour
    * code was one we cannot resolve) and a non-null token this palette has no
@@ -223,9 +229,7 @@ export function Annotations({ id }: { id: string }) {
   };
 
   return (
-    <main className={styles.container}>
-      <Link href={`/book/${id}`} className={styles.back}><ChevronLeft size={16} aria-hidden="true" /> {t('Back to book')}</Link>
-      <div className={styles.header}><Highlighter size={22} aria-hidden="true" /><h1>{t('Highlights and notes')}{book ? ` — ${book.title}` : ''}</h1><span>{annotations.length}</span></div>
+    <PageLayout {...layout} count={annotations.length}>
       {/* Stage 0 per-book two-way state, surfaced honestly (a toggle alone
           would look broken: opted-in ≠ synced). Only shown when the user has
           opted in and this book has pipeline state. */}
@@ -344,6 +348,6 @@ export function Annotations({ id }: { id: string }) {
         {toast.undo && Object.keys(toast.undo).length > 0 && <button type="button" onClick={() => void undo()}>{t('Undo')}</button>}
         {toast.failed ? <button type="button" onClick={() => void applyBulk(toast.target ?? null)}>{t('Retry')}</button> : null}
       </div>}
-    </main>
+    </PageLayout>
   );
 }

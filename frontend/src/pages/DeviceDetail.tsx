@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Smartphone } from 'lucide-react';
 import { apiGet } from '../lib/api';
 import { clampOffset, clampPage } from '../lib/pagination';
 import { useT } from '../lib/i18n';
@@ -11,6 +10,8 @@ import { DeviceSummary } from '../components/DeviceSummary';
 import { DeviceSleepScreen } from '../components/DeviceSleepScreen';
 import { EmptyState } from '../components/EmptyState';
 import { SpinnerCentered } from '../components/Spinner';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './DeviceDetail.module.css';
 
 type AnnotationType = 'highlight' | 'note' | 'dogear';
@@ -288,26 +289,26 @@ export function DeviceDetail({ publicId }: { publicId: string }) {
     buttons[next]?.focus();
   };
 
-  if (!device && (registry.isLoading || positions.isLoading || annotations.isLoading)) return <SpinnerCentered size={40} />;
+  const layout = {
+    width: 'text', icon: PAGE_ICONS.devices, back: { href: '/account/devices', label: t('E-readers') },
+  } as const;
+  if (!device && (registry.isLoading || positions.isLoading || annotations.isLoading)) {
+    return <PageLayout {...layout} title="…"><SpinnerCentered size={40} /></PageLayout>;
+  }
   if (!device) {
     return (
-      <main className={styles.container}>
-        <h1>{t('E-reader not found')}</h1>
+      <PageLayout {...layout} title={t('E-reader not found')}>
         <EmptyState message={t('This e-reader is unavailable or belongs to another account.')} />
-      </main>
+      </PageLayout>
     );
   }
   const activePanelId = `device-panel-${tab}`;
   const browserName = registry.data?.share_place_gates === true ? t('Web reader') : t('Browser');
   return (
-    <main className={styles.container}>
-      <Link href="/account/devices" className={styles.back}>
-        <ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('E-readers')}
-      </Link>
-      <header className={styles.header}>
-        <Smartphone aria-hidden="true" focusable={false} />
-        <div><h1>{device.type === 'webreader' && device.label === 'Browser' ? browserName : device.label}</h1><p>{device.type === 'webreader' ? (registry.data?.share_place_gates === true ? browserName : t('Browser reading source')) : device.kind_label || device.type}</p></div>
-      </header>
+    <PageLayout {...layout} title={device.type === 'webreader' && device.label === 'Browser' ? browserName : device.label}
+      hint={device.type === 'webreader'
+        ? (registry.data?.share_place_gates === true ? browserName : t('Browser reading source'))
+        : device.kind_label || device.type}>
       {device.type === 'koreader' && device.active && <button ref={sleepInvokerRef} type="button" className={styles.sleepScreenAction}
         onClick={() => setSleepDevice({ ...device })}>{t('Sleep screen')}</button>}
       <section className={styles.summary} aria-label={t('Device summary')}>
@@ -402,6 +403,6 @@ export function DeviceDetail({ publicId }: { publicId: string }) {
         )}
       </section>
       {sleepDevice && <DeviceSleepScreen key={sleepDevice.public_id} device={sleepDevice} onClose={closeSleepScreen} />}
-    </main>
+    </PageLayout>
   );
 }

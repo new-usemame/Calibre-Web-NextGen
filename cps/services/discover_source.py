@@ -185,7 +185,7 @@ def settings_payload(user):
         options.append({"value": f"shelf:{record.id}", "name": record.name or "", "kind": "shelf"})
 
     smart_records = magic_shelf.get_visible_magic_shelves_for_user(uid)
-    smart_records.sort(key=lambda record: ((record.name or "").casefold(), record.id))
+    magic_shelf.sort_for_viewer(smart_records, user)
     for record in smart_records:
         name = magic_shelf.system_magic_shelf_display_name(record)
         options.append({"value": f"smart:{record.id}", "name": name or "", "kind": "smart"})

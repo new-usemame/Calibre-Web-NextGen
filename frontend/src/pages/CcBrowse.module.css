@@ -1,34 +1,3 @@
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-/* Edit mode gets the whole viewport width. Value lists are wide (long dotted
-   paths, a checkbox per row) and the 1400px cap left the editor looking like a
-   half-screen panel next to empty space. Only the WIDTH is relaxed; the reading
-   surfaces keep their measure, because a 3,000px-wide book grid reads worse. */
-.containerFull {
-  max-width: none;
-  width: 100%;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-5);
-  flex-wrap: wrap;
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
 /* ── books-placement toolbar (after-tree / after-children) ────────────── */
 
 .toolbar {
@@ -80,17 +49,6 @@
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-4);
-}
-.back:hover { color: var(--text); }
-.back:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
 
 /* ── column list (no column selected) ─────────────────────────────────── */
 
@@ -321,13 +279,6 @@ div.treeSummary:hover { background: transparent; }
   min-width: 80px;
   text-align: center;
 }
-
-.hint {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-4);
-}
-
 
 .profile { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-text); text-decoration: underline; }
 .profile:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }

@@ -129,6 +129,19 @@ def test_sidebar_visibility_unknown_key_400():
     assert json.loads(resp[0].get_data())["error"]["code"] == "invalid_request"
 
 
+@pytest.mark.unit
+def test_smart_shelves_can_be_hidden_and_shown_again():
+    """They have no classic setting, so they must not touch the shared bits."""
+    from cps.api.serializers import serialize_sidebar_visibility
+    u = _FakeUser(sidebar_view=5)
+    assert serialize_sidebar_visibility(u)["smart_shelves"] is True
+    for shown in (False, True):
+        body = _call({"visibility": {"smart_shelves": shown}, "order": ["smart_shelves", "shelves"]}, u).get_json()
+        assert body["sidebar"]["smart_shelves"] is shown
+        assert body["sidebar_order"] == ["smart_shelves", "shelves"]
+    assert u.sidebar_view == 5
+
+
 # ── endpoint: write order ────────────────────────────────────────────────────
 
 @pytest.mark.unit
@@ -177,7 +190,7 @@ def test_orderable_keys_match_spa_entries():
     # browse-by + discovery + the shelves block token
     expected = {"author", "series", "category", "publisher", "language",
                 "rating", "format", "favorites", "hot", "random", "best_rated",
-                "archived", "shelves"}
+                "archived", "shelves", "smart_shelves"}
     assert set(ORDERABLE_SIDEBAR_KEYS) == expected
 
 

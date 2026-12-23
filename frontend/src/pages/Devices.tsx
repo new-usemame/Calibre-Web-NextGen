@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
-import { ChevronLeft, Globe, MoreHorizontal, Pencil, Smartphone } from 'lucide-react';
+import { Globe, MoreHorizontal, Pencil, Smartphone } from 'lucide-react';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../lib/api';
 import { useMe } from '../lib/queries';
 import { clampOffset } from '../lib/pagination';
@@ -14,6 +14,8 @@ import { DeviceInventory, type Device } from '../components/DeviceInventory';
 import { KoboPairing } from '../components/KoboPairing';
 import { DeviceBookScope } from '../components/DeviceBookScope';
 import { DeviceSleepScreen } from '../components/DeviceSleepScreen';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Devices.module.css';
 
 interface Counts { origin_count: number; assigned_count: number }
@@ -258,9 +260,8 @@ export function Devices() {
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / DEVICE_PAGE_SIZE));
   const currentPage = Math.floor(deviceOffset / DEVICE_PAGE_SIZE) + 1;
   return (
-    <div className={styles.container}>
-      <Link href="/account" className={styles.back}><ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Account')}</Link>
-      <h1 className={styles.title}>{t('Devices and browsers')}</h1>
+    <PageLayout width="text" title={t('Devices and browsers')} icon={PAGE_ICONS.devices}
+      back={{ href: '/account', label: t('Account') }}>
       {isLoading || staleDevicePage ? <SpinnerCentered size={40} /> : error ? (
         <div className={styles.loadError}>
           <p role="alert">{t('Could not load devices and browsers.')}</p>
@@ -513,6 +514,6 @@ export function Devices() {
         onCancel={cancelRemoval} pending={remove.isPending} error={remove.isError}
         onRemove={() => { if (!remove.isPending) remove.mutate(removing.device); }} />}
       {sleepDevice && <DeviceSleepScreen key={sleepDevice.public_id} device={sleepDevice} onClose={closeSleepScreen} />}
-    </div>
+    </PageLayout>
   );
 }

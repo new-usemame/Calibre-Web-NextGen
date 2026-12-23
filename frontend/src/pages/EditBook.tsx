@@ -26,6 +26,8 @@ import {
 } from '../lib/customColumnMultiline';
 import { ApiError, resourceUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './EditBook.module.css';
 import { canDeleteBooks } from '../lib/permissions';
 
@@ -190,28 +192,32 @@ export function EditBook({ id }: { id: string }) {
     });
   }, [meta]);
 
+  const layout = {
+    width: 'text', title: t('Edit metadata'), icon: PAGE_ICONS.editBook,
+    back: queue ? undefined : { href: `/book/${id}`, label: t('Back to book') },
+  } as const;
   if (finished) {
     const { saved, skipped } = tally(finished);
     return (
-      <main className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState icon={Sparkles} title={t('That was the last book')}
           message={t('{saved} saved, {skipped} left as they were.', { saved, skipped })}>
           <Button type="button" autoFocus onClick={() => navigate(finished.returnTo)}>{t('Back to your books')}</Button>
         </EmptyState>
-      </main>
+      </PageLayout>
     );
   }
 
   if (isLoading || !form) {
     if (error) {
       return (
-        <main className={styles.container}>
+        <PageLayout {...layout}>
           {reviewBar}
           <EmptyState message={error instanceof Error ? error.message : t('Could not load metadata.')} />
-        </main>
+        </PageLayout>
       );
     }
-    return <SpinnerCentered size={40} />;
+    return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   }
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
@@ -340,25 +346,16 @@ export function EditBook({ id }: { id: string }) {
   };
 
   return (
-    <main className={styles.container}>
-      {reviewBar || (
-        <Link href={`/book/${id}`} className={styles.back}>
-          <ChevronLeft size={16} /> {t('Back to book')}
-        </Link>
-      )}
-      <div className={styles.pageHeader}>
-        <h1 className={styles.title}>{t('Edit metadata')}</h1>
-        {canDeleteBooks(me) && (
-          <Button type="button" variant="danger" data-testid="edit-book-delete"
-            aria-label={t('Delete book')} disabled={deleteBook.isPending} onClick={onDeleteBook}>
-            <Trash2 size={16} aria-hidden="true" focusable={false} />
-            {deleteBook.isPending ? t('Deleting…') : t('Delete book')}
-          </Button>
-        )}
-      </div>
-      {book?.original_filename && (
-        <p className={styles.hint}>{t('Imported as')}: {book.original_filename}</p>
-      )}
+    <PageLayout {...layout}
+      hint={book?.original_filename && <>{t('Imported as')}: {book.original_filename}</>}
+      actions={canDeleteBooks(me) && (
+        <Button type="button" variant="danger" data-testid="edit-book-delete"
+          aria-label={t('Delete book')} disabled={deleteBook.isPending} onClick={onDeleteBook}>
+          <Trash2 size={16} aria-hidden="true" focusable={false} />
+          {deleteBook.isPending ? t('Deleting…') : t('Delete book')}
+        </Button>
+      )}>
+      {reviewBar}
       {deleteError && <p className={styles.deleteErr} role="alert">{deleteError}</p>}
 
       <CoverManager id={id} pending={pendingCover} reviewing={!!queue} />
@@ -506,7 +503,7 @@ export function EditBook({ id }: { id: string }) {
           <span className={banner ? (banner.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">{banner?.text}</span>
         </div>
       </form>
-    </main>
+    </PageLayout>
   );
 }
 

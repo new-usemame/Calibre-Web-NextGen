@@ -54,7 +54,7 @@ def test_management_overview_includes_hidden_but_never_other_private_shelves(man
     assert {s['id'] for s in client.get('/api/v1/magicshelves').json['items']} == {2, 4}
 
 @pytest.mark.unit
-def test_sidebar_list_follows_the_saved_order_mode_but_manage_stays_alphabetical(management):
+def test_sidebar_list_and_overview_follow_the_saved_order_mode(management):
     """#2824: the new-UI sidebar honours Smart shelves "Order Mode" like classic."""
     from cps.api import magicshelves as api
     client, _, _, _ = management
@@ -75,9 +75,14 @@ def test_sidebar_list_follows_the_saved_order_mode_but_manage_stays_alphabetical
     # Malformed saved settings fall back to A->Z instead of failing the sidebar.
     api.current_user.view_settings = ['not', 'a', 'dict']
     assert ids() == [4, 2]
-    # The manage list is a management surface and keeps its A->Z order.
-    api.current_user.view_settings = {'magic_shelves': {'order_mode': 'manual', 'order': [2, 4]}}
-    assert ids('/api/v1/magicshelves?manage=1') == [4, 1, 2]
+    # The Smart shelves page adds the hidden shelf and shares the one order
+    # (#3281): A->Z until the user chooses otherwise.
+    overview = '/api/v1/magicshelves?manage=1'
+    api.current_user.view_settings = {}
+    assert ids(overview) == [4, 1, 2]
+    api.current_user.view_settings = {'magic_shelves': {'order_mode': 'manual', 'order': [2, 1, 4]}}
+    assert ids(overview) == [2, 1, 4]
+    assert ids() == [2, 4]
 
 @pytest.mark.unit
 def test_sidebar_count_modes_sort_on_each_shelfs_book_count(management, monkeypatch):

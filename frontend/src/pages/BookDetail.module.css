@@ -1,22 +1,3 @@
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-.back {
-  display: inline-block;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  text-decoration: none;
-  margin-bottom: var(--sp-5);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.back:hover {
-  color: var(--text);
-}
-
 /* Two-column layout: cover left, info right */
 .layout {
   display: grid;
@@ -302,7 +283,6 @@
   font-size: var(--fs-sm, 0.85rem);
   min-width: 8rem;
 }
-
 
 /* Actions row — leads the page under the back link, above the cover/title
    block (operator ruling 2026-09-14), spanning the container width. */
@@ -696,7 +676,6 @@
 
 /* Mobile adjustments */
 @media (max-width: 700px) {
-  .container { padding: var(--sp-4) var(--sp-3); }
   .layout { grid-template-columns: minmax(105px, 34vw) minmax(0, 1fr); gap: var(--sp-4); }
   .infoCol { display: contents; }
   .infoCol > :first-child { grid-column: 2; }

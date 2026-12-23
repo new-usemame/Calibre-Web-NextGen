@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'wouter';
 import { useI18n, type TFunction } from '../lib/i18n';
 import { markWhatsNewSeen } from '../lib/whatsNew';
 import { browserLocale } from '../lib/locale';
 import { WHATS_NEW, type WhatsNewCategory, type WhatsNewRelease } from '../data/whatsNew';
 import { EmptyState } from '../components/EmptyState';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './WhatsNew.module.css';
 
 /** Category → CSS-module chip class. Each category gets a subtle, distinct tint
@@ -98,19 +100,8 @@ export function WhatsNew() {
   }, []);
 
   return (
-    <main className={styles.container}>
-      <header className={styles.header}>
-        <div className={styles.headerIconWrap} aria-hidden="true">
-          <Sparkles size={22} />
-        </div>
-        <div>
-          <h1 className={styles.title}>{t("What's new")}</h1>
-          <p className={styles.subtitle}>
-            {t('The latest features and fixes in Calibre-Web NextGen — newest first.')}
-          </p>
-        </div>
-      </header>
-
+    <PageLayout width="text" title={t("What's new")} icon={PAGE_ICONS.whatsNew}
+      hint={t('The latest features and fixes in Calibre-Web NextGen — newest first.')}>
       {WHATS_NEW.length === 0 ? (
         <EmptyState message={t('No release notes yet — check back after the next update.')} />
       ) : (
@@ -131,6 +122,6 @@ export function WhatsNew() {
           </p>
         </>
       )}
-    </main>
+    </PageLayout>
   );
 }

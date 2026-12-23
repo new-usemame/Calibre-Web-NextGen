@@ -4,12 +4,12 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import {
-  ChevronLeft, Globe, Lock, Pencil, Trash2, Check, X, ArrowUpDown, ArrowUp, ArrowDown, Smartphone,
+  Globe, Lock, Pencil, Trash2, Check, X, ArrowUpDown, ArrowUp, ArrowDown, Smartphone,
   Info, ListChecks, Plus,
 } from 'lucide-react';
 import {
   useShelf, useUpdateShelf, useDeleteShelf, useShelfMembership, useReorderShelfBooks, useMe,
-  useUpdateProfile,
+  useUpdateProfile, useShelves,
 } from '../lib/queries';
 import { BulkBar } from '../components/BulkBar';
 import { ShelfAddBooks } from '../components/ShelfAddBooks';
@@ -25,6 +25,8 @@ import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useMeasuredGridColumns } from '../lib/useMeasuredGridColumns';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Shelf.module.css';
 import { useCardDisplay } from '../lib/useCardDisplay';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
@@ -115,6 +117,7 @@ export function Shelf({ id }: { id: string }) {
   const perPage = pageSizeRef.current;
 
   const { data, isLoading, isFetching, isPlaceholderData, error } = useShelf(id, page, sort, revision, perPage, gridMeasured);
+  const shelves = useShelves();
   const updateShelf = useUpdateShelf(id);
   const deleteShelf = useDeleteShelf();
   const reorder = useReorderShelfBooks(id);
@@ -212,25 +215,30 @@ export function Shelf({ id }: { id: string }) {
     enabled: !!data && books.length < data.total && !isFetching,
   });
 
+  // The sidebar's list usually knows the name before the shelf itself arrives.
+  const knownName = data?.name ?? shelves.data?.items.find((shelf) => String(shelf.id) === id)?.name;
+  const layout = {
+    title: knownName ?? (error ? t('Shelves') : '…'),
+    icon: PAGE_ICONS.shelves,
+    back: { href: '/shelves', label: t('All shelves') },
+  };
+
   // The loading state is itself a grid so there is something to measure before
   // the first request is allowed to go out.
   if ((isLoading || !gridMeasured) && !data) {
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <div ref={gridRef} className={`${styles.grid} ${styles[`density_${density}`]}`}>
           <div className={styles.gridLoading}><SpinnerCentered size={40} /></div>
         </div>
-      </div>
+      </PageLayout>
     );
   }
   if (error || !data) {
     return (
-      <div className={styles.container}>
-        <Link href="/shelves" className={styles.back}>
-          <ChevronLeft size={16} /> {t('All shelves')}
-        </Link>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Shelf not found.')} />
-      </div>
+      </PageLayout>
     );
   }
 
@@ -329,58 +337,50 @@ export function Shelf({ id }: { id: string }) {
   };
 
   return (
-    <div className={`${styles.container} ${selecting && selected.size > 0 ? styles.containerBulkActive : ''}`}>
-      <Link href="/shelves" className={styles.back}>
-        <ChevronLeft size={16} /> {t('All shelves')}
-      </Link>
-
-      <div className={styles.header}>
-        <div className={styles.titleRow}>
-          {editing ? (
-            <div className={styles.renameRow}>
-              <input
-                className={styles.renameInput}
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') saveRename();
-                  if (e.key === 'Escape') setEditing(false);
-                }}
-                autoFocus
-                aria-label={t('Shelf name')}
-                maxLength={120}
-              />
-              <button className={styles.iconBtn} onClick={saveRename} aria-label={t('Save name')} title={t('Save')}>
-                <Check size={18} />
-              </button>
-              <button
-                className={styles.iconBtn}
-                onClick={() => setEditing(false)}
-                aria-label={t('Cancel rename')}
-                title={t('Cancel')}
-              >
-                <X size={18} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <h1 data-testid="shelf-heading" tabIndex={-1} className={styles.title}>{data.name}</h1>
-              <span
-                className={styles.visibility}
-                title={data.is_public ? t('Public shelf') : t('Private shelf')}
-              >
-                {data.is_public ? <Globe size={16} /> : <Lock size={16} />}
-              </span>
-            </>
-          )}
-        </div>
-
-        <div className={styles.subRow}>
-          <span className={styles.count}>
-            {total === 1
-              ? t('{count} book', { count: total })
-              : t('{count} books', { count: total })}
+    <PageLayout {...layout} titleTestId="shelf-heading" titleFocusable titleHidden={editing}
+      bulkBarOpen={selecting && selected.size > 0} count={<>
+        {editing ? (
+          <div className={styles.renameRow}>
+            <input
+              className={styles.renameInput}
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') saveRename();
+                if (e.key === 'Escape') setEditing(false);
+              }}
+              autoFocus
+              aria-label={t('Shelf name')}
+              maxLength={120}
+            />
+            <button className={styles.iconBtn} onClick={saveRename} aria-label={t('Save name')} title={t('Save')}>
+              <Check size={18} />
+            </button>
+            <button
+              className={styles.iconBtn}
+              onClick={() => setEditing(false)}
+              aria-label={t('Cancel rename')}
+              title={t('Cancel')}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        ) : (
+          <span
+            className={styles.visibility}
+            title={data.is_public ? t('Public shelf') : t('Private shelf')}
+          >
+            {data.is_public ? <Globe size={16} /> : <Lock size={16} />}
           </span>
+        )}
+        <span className={styles.count}>
+          {total === 1
+            ? t('{count} book', { count: total })
+            : t('{count} books', { count: total })}
+        </span>
+      </>}>
+      <div className={styles.controls}>
+        <div className={styles.subRow}>
           <button type="button"
             className={selecting ? styles.manageBtnActive : styles.manageBtn}
             aria-pressed={selecting} disabled={bulkBusy} title={t('Select multiple')}
@@ -560,6 +560,6 @@ export function Shelf({ id }: { id: string }) {
         <ShelfAddBooks shelfId={Number(id)} onClose={() => setAddingBooks(false)}
           onAdded={() => refreshAfterBulk([])} />
       )}
-    </div>
+    </PageLayout>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { Files, Merge, RefreshCw, X } from 'lucide-react';
+import { Merge, RefreshCw, X } from 'lucide-react';
 import {
   useDuplicates, useDismissDuplicate, useMe, useMergeBooks, useTriggerDuplicateScan,
   type DuplicateGroup,
@@ -11,6 +11,8 @@ import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { DuplicateAutoResolve } from '../components/DuplicateAutoResolve';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Duplicates.module.css';
 
 /** Native duplicate-books view: groups of likely-duplicate titles with each
@@ -27,23 +29,20 @@ export function Duplicates() {
   // card that ran it) on the next fetch.
   const [mergeMessage, setMergeMessage] = useState('');
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = { title: t('Duplicate books'), icon: PAGE_ICONS.duplicates };
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !data) {
     return (
-      <main className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Could not load duplicates.')} />
-      </main>
+      </PageLayout>
     );
   }
 
   return (
-    <main className={styles.container}>
-      <div className={styles.header}>
-        <Files size={22} className={styles.headerIcon} />
-        <h1 className={styles.title}>{t('Duplicate books')}</h1>
-        <span className={styles.count}>{data.items.length}</span>
-        {/* #1048 — the SPA had no way to run a scan; the classic button lives on
-            the legacy /duplicates page this route shadows. */}
+    // #1048 — the SPA had no way to run a scan; the classic button lives on
+    // the legacy /duplicates page this route shadows.
+    <PageLayout {...layout} count={data.items.length} actions={
         <button type="button" className={styles.scanBtn}
           onClick={() => scan.mutate()}
           disabled={scan.isPending}>
@@ -52,7 +51,7 @@ export function Duplicates() {
           </span>
           <span>{scan.isPending ? t('Starting scan…') : t('Scan for duplicates')}</span>
         </button>
-      </div>
+      }>
 
       <p className={styles.status} role="status" aria-live="polite">
         {scan.isError
@@ -82,7 +81,7 @@ export function Duplicates() {
         </div>
         </>
       )}
-    </main>
+    </PageLayout>
   );
 }
 

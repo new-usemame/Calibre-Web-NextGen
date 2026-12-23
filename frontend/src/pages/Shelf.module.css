@@ -3,59 +3,17 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-/* Match the catalog: leave room for the floating bar at its measured height. */
-.containerBulkActive {
-  padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-3);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.back:hover { color: var(--accent); }
-
-.header {
-  margin-bottom: var(--sp-5);
-}
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-.title {
-  /* An unbroken shelf name must not expand the mobile layout viewport: fixed
-     bulk controls would then be positioned beyond the visible phone screen. */
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
-}
-
 .visibility {
   color: var(--text-faint);
   display: inline-flex;
 }
 
+.controls { margin-bottom: var(--sp-5); }
+
 .subRow {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
   flex-wrap: wrap;
 }
 
@@ -106,7 +64,6 @@
 }
 
 @media (max-width: 420px) {
-  .container { padding-inline: var(--sp-3); }
   .subRow, .manage { width: 100%; }
   .manageBtn, .manageBtnDanger, .manageBtnActive { min-height: 36px; max-width: 100%; white-space: normal; }
   .renameRow { min-width: 0; width: 100%; }
@@ -256,5 +213,3 @@
 }
 .koboNoticeBtn:disabled { opacity: 0.65; cursor: default; }
 .koboNoticeLink { color: var(--accent); font-size: var(--fs-sm); text-decoration: underline; }
-
-.title:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 4px; }

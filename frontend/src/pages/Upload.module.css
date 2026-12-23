@@ -1,22 +1,3 @@
-.container {
-  max-width: 680px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
-  margin-bottom: var(--sp-2);
-}
-
-.subtitle {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-5);
-}
-
 .dropzone, .dropzoneActive {
   display: flex;
   flex-direction: column;

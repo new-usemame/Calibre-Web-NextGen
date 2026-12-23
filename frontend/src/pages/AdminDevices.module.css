@@ -1,11 +1,6 @@
-.container { max-width: 1400px; margin: 0 auto; padding: var(--sp-6) var(--sp-5); color: var(--text); }
-.back { display: inline-flex; align-items: center; gap: var(--sp-1); margin-bottom: var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); transition: color var(--dur-fast) var(--ease); }
-.back:hover { color: var(--accent); }
-.heading { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-/* Same page-header idiom as User administration: 22px accent icon, display h1. */
-.heading > svg { color: var(--accent); width: 22px; height: 22px; }
-.heading h1, .card h2, .card h3, .card p { margin: 0; }
-.heading h1 { font-family: var(--font-display); font-size: var(--fs-xl); }
+.card h2,
+.card h3,
+.card p { margin: 0; }
 .countLine { margin: 0 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
 
 .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; gap: var(--sp-4); margin: 0; padding: 0; }
@@ -121,7 +116,6 @@
 .pagination span { color: var(--text-muted); font-size: var(--fs-sm); }
 
 @media (max-width: 600px) {
-  .container { padding: var(--sp-4) var(--sp-3); }
   .card { padding: var(--sp-4); }
   .details dl { gap: var(--sp-2) var(--sp-3); }
   .pagination { justify-content: space-between; }

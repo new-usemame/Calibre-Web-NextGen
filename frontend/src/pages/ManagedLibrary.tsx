@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'wouter';
-import { BookMinus, BookPlus, ChevronLeft, Search } from 'lucide-react';
+import { BookMinus, BookPlus, Search } from 'lucide-react';
 import { BookCard } from '../components/BookCard';
 import { SelectControls, useBookSelection } from '../components/BookSelection';
 import { BulkSelectionBar } from '../components/BulkBar';
@@ -13,6 +12,8 @@ import {
   managedLibraryIds, useChangeManagedLibrary, useManagedLibrary, type ManagedLibraryQuery,
 } from '../lib/queries';
 import { useBulkReport } from '../lib/useBulkReport';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import barStyles from '../components/BulkBar.module.css';
 import catalogStyles from './Catalog.module.css';
 import globalStyles from './GlobalLibrary.module.css';
@@ -58,35 +59,29 @@ export function ManagedLibrary({ userId }: { userId: number }) {
     });
   };
 
-  const back = (
-    <Link href="/admin" className={styles.back}>
-      <ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Admin')}
-    </Link>
-  );
+  const layout = {
+    title: name ? t("{name}'s library", { name }) : t('My Library'),
+    icon: PAGE_ICONS.adminUsers,
+    back: { href: '/admin', label: t('Admin') },
+  };
 
   // No such account, or one without a selection of its own.
   if (listing.error && !name) {
     return (
-      <main className={catalogStyles.container}>
-        {back}
+      <PageLayout {...layout}>
         <EmptyState message={listing.error instanceof Error ? listing.error.message : t('Failed to load books.')} />
-      </main>
+      </PageLayout>
     );
   }
 
   return (
-    <main className={`${catalogStyles.container} ${selection.active ? catalogStyles.containerBulkActive : ''}`}>
-      {back}
-      <div className={catalogStyles.header}>
-        <h1 className={`${catalogStyles.title} ${styles.title}`}>{name ? t("{name}'s library", { name }) : t('My Library')}</h1>
-        {total > 0 && <span className={catalogStyles.count} role="status">{total === 1
-          ? t('{count} book', { count: total })
-          : t('{count} books', { count: total })}</span>}
-      </div>
-      <p className={globalStyles.intro}>{scope === 'chosen'
+    <PageLayout {...layout} bulkBarOpen={selection.active}
+      count={total > 0 && <span className={catalogStyles.count} role="status">{total === 1
+        ? t('{count} book', { count: total })
+        : t('{count} books', { count: total })}</span>}
+      hint={scope === 'chosen'
         ? t('The books chosen for this account. Select the ones to take out.')
-        : t('Books this account may have but does not. Select the ones to add.')}</p>
-
+        : t('Books this account may have but does not. Select the ones to add.')}>
       <div className={catalogStyles.toolbar}>
         <div className={globalStyles.scope} role="group" aria-label={t('Library scope')}>
           <button type="button" aria-pressed={scope === 'chosen'} disabled={locked}
@@ -113,8 +108,9 @@ export function ManagedLibrary({ userId }: { userId: number }) {
           <option value="authaz">{t('Author A–Z')}</option>
           <option value="seriesaz">{t('Series A–Z')}</option>
         </select>
-        {total > 0 && <SelectControls selection={selection} total={total}
-          disabled={listing.isFetching || change.isPending} />}
+        {total > 0 && <div className={catalogStyles.selection}>
+          <SelectControls selection={selection} total={total} disabled={listing.isFetching || change.isPending} />
+        </div>}
       </div>
 
       {selection.error && <p className={catalogStyles.refreshStatusError}>{selection.error}</p>}
@@ -151,6 +147,6 @@ export function ManagedLibrary({ userId }: { userId: number }) {
           </button>
         </BulkSelectionBar>
       )}
-    </main>
+    </PageLayout>
   );
 }

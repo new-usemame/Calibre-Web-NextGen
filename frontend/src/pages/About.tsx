@@ -1,20 +1,23 @@
-import { Info, BookOpen, Users, Layers, Tag } from 'lucide-react';
+import { BookOpen, Users, Layers, Tag } from 'lucide-react';
 import { useAbout } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './About.module.css';
 
 export function About() {
   const { data, isLoading, error } = useAbout();
   const t = useT();
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = { width: 'text', title: t('About'), icon: PAGE_ICONS.about } as const;
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !data) {
     return (
-      <main className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Could not load stats.')} />
-      </main>
+      </PageLayout>
     );
   }
 
@@ -31,12 +34,7 @@ export function About() {
   ];
 
   return (
-    <main className={styles.container}>
-      <div className={styles.header}>
-        <Info size={22} className={styles.headerIcon} />
-        <h1 className={styles.title}>{t('About')}</h1>
-      </div>
-
+    <PageLayout {...layout}>
       <div className={styles.statGrid}>
         {stats.map(({ label, value, icon: Icon }) => (
           <div key={label} className={styles.statCard}>
@@ -60,6 +58,6 @@ export function About() {
           </dl>
         </>
       )}
-    </main>
+    </PageLayout>
   );
 }

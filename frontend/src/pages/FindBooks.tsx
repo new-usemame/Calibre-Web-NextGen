@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertTriangle, BookOpen, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X,
-} from 'lucide-react';
+import { AlertTriangle, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
 import {
   ACQUISITION_CANCELLABLE_STATES,
   cancelAcquisitionJob,
@@ -36,6 +34,8 @@ import { EmptyState } from '../components/EmptyState';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
 import { AcquisitionBundleChoices } from '../components/AcquisitionBundleChoices';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './FindBooks.module.css';
 import { AcquisitionSearch } from './AcquisitionSearch';
 
@@ -288,7 +288,11 @@ export function FindBooks() {
     }]);
   };
 
-  if (bootstrap.isLoading) return <SpinnerCentered />;
+  const layout = {
+    title: t('Find books'), icon: PAGE_ICONS.findBooks,
+    hint: t('Browse the catalogs your administrator has added. A book you pick is imported into the library here — it is not just downloaded to your device.'),
+  };
+  if (bootstrap.isLoading) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
 
   // Only when there is nothing to draw. A refresh-on-focus that fails behind
   // a page the user is already browsing must not replace it with "this is
@@ -307,7 +311,7 @@ export function FindBooks() {
     // to an administrator who finds nothing to fix.
     const gated = errorCode(bootstrap.error) === 'not_found';
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <div role="alert">
           <EmptyState
             icon={AlertTriangle}
@@ -329,20 +333,12 @@ export function FindBooks() {
             )}
           </EmptyState>
         </div>
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className={styles.container}>
-      <header className={styles.heading}>
-        <BookOpen aria-hidden="true" focusable={false} />
-        <h1>{t('Find books')}</h1>
-      </header>
-      <p className={styles.lede}>
-        {t('Browse the catalogs your administrator has added. A book you pick is imported into the library here — it is not just downloaded to your device.')}
-      </p>
-
+    <PageLayout {...layout}>
       {/* Reached only with catalogs still on screen from an earlier, good
           read. Keep them — they are stale, not gone — and say so. */}
       {bootstrapView.showError && (
@@ -628,7 +624,7 @@ export function FindBooks() {
           </ul>
         ) : null}
       </section>
-    </div>
+    </PageLayout>
   );
 }
 

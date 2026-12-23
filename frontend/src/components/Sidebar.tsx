@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import {
-  Library, Globe, BookCopy, BookPlus, Tag,
-  Info, ListChecks, Table2, Wand2, Files, SlidersHorizontal, Check, RotateCcw, X, Pin, PinOff, ChevronDown, Plus,
+  Table2, SlidersHorizontal, Check, RotateCcw, X, Pin, PinOff, ChevronDown, Plus,
   Unplug, ExternalLink,
 } from 'lucide-react';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import { useShelves, useMe, useMagicShelves, useUpdateSidebar } from '../lib/queries';
 import { useT } from '../lib/i18n';
 import { useDevices, isPresent } from '../lib/device';
@@ -24,8 +24,8 @@ import styles from './Sidebar.module.css';
 
 // Lower-frequency info pages (pinned; not customizable).
 const SYSTEM = [
-  { href: '/tasks', label: 'Tasks', icon: ListChecks },
-  { href: '/about', label: 'About', icon: Info },
+  { href: '/tasks', label: 'Tasks', icon: PAGE_ICONS.tasks },
+  { href: '/about', label: 'About', icon: PAGE_ICONS.about },
 ];
 
 const DESKTOP_RAIL_QUERY = '(min-width: 768px) and (hover: hover) and (pointer: fine)';
@@ -187,7 +187,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
           className={isActive(location, '/shelves', true) ? styles.itemActive : styles.item}
           onClick={onNavigate}
         >
-          <BookCopy size={16} className={styles.icon} aria-hidden="true" focusable={false} />
+          <PAGE_ICONS.shelves size={16} className={styles.icon} aria-hidden="true" focusable={false} />
           <span>{t('Shelves')}</span>
         </Link>
         <button className={styles.sectionControl} aria-label={t('Toggle shelf list')}
@@ -233,7 +233,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                   aria-current={isActive(location, '/magic', true) ? 'page' : undefined}
                   onClick={onNavigate}
                 >
-                  <Wand2 size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                  <PAGE_ICONS.smartShelves size={18} className={styles.icon} aria-hidden="true" focusable={false} />
                   <span>{t('Smart shelves')}</span>
                 </Link>
                 <button className={styles.sectionControl} aria-label={t('Toggle smart shelf list')}
@@ -373,7 +373,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                   aria-current={isActive(location, '/', true) ? 'page' : undefined}
                   onClick={onNavigate}
                 >
-                  <Library size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                  <PAGE_ICONS.library size={18} className={styles.icon} aria-hidden="true" focusable={false} />
                   <span>{t(personalLibrary ? 'My Library' : 'Library')}</span>
                 </Link>
               </li>
@@ -427,7 +427,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                     className={isActive(location, '/global') ? styles.itemActive : styles.item}
                     aria-current={isActive(location, '/global') ? 'page' : undefined}
                     onClick={onNavigate}>
-                    <Globe size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                    <PAGE_ICONS.globalLibrary size={18} className={styles.icon} aria-hidden="true" focusable={false} />
                     <span>{t('Global Library')}</span>
                   </Link>
                 </li>
@@ -438,7 +438,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                     className={isActive(location, '/find-books', true) ? styles.itemActive : styles.item}
                     aria-current={isActive(location, '/find-books', true) ? 'page' : undefined}
                     onClick={onNavigate}>
-                    <BookPlus size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                    <PAGE_ICONS.findBooks size={18} className={styles.icon} aria-hidden="true" focusable={false} />
                     <span>{t('Find books')}</span>
                   </Link>
                 </li>
@@ -460,7 +460,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                     aria-current={isActive(location, '/cc') ? 'page' : undefined}
                     onClick={onNavigate}
                   >
-                    <Tag size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                    <PAGE_ICONS.customColumns size={18} className={styles.icon} aria-hidden="true" focusable={false} />
                     <span>{t('Custom columns')}</span>
                   </Link>
                 </li>
@@ -477,7 +477,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                     aria-current={isActive(location, '/table', true) ? 'page' : undefined}
                     onClick={onNavigate}
                   >
-                    <Table2 size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                    <PAGE_ICONS.table size={18} className={styles.icon} aria-hidden="true" focusable={false} />
                     <span>{t('Table view')}</span>
                   </Link>
                 </li>
@@ -490,7 +490,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                     aria-current={isActive(location, '/duplicates', true) ? 'page' : undefined}
                     onClick={onNavigate}
                   >
-                    <Files size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                    <PAGE_ICONS.duplicates size={18} className={styles.icon} aria-hidden="true" focusable={false} />
                     <span>{t('Duplicates')}</span>
                   </Link>
                 </li>

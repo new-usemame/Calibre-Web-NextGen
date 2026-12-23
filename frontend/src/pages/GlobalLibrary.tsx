@@ -15,6 +15,8 @@ import { useCardDisplay } from '../lib/useCardDisplay';
 import { useStickyToolbar } from '../lib/useStickyToolbar';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import catalogStyles from './Catalog.module.css';
 import styles from './GlobalLibrary.module.css';
 
@@ -81,7 +83,8 @@ export function GlobalLibrary() {
     setSort(listing.data.sort);
   }, [listing.data, listing.isPlaceholderData, sort]);
 
-  if (me?.library_mode === 'monolibrary') return <SpinnerCentered size={40} />;
+  const layout = { title: t('Global Library'), icon: PAGE_ICONS.globalLibrary };
+  if (me?.library_mode === 'monolibrary') return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
 
   const denied = listing.error instanceof ApiError && listing.error.status === 403;
   const total = listing.data?.total ?? 0;
@@ -100,15 +103,11 @@ export function GlobalLibrary() {
   ];
 
   return (
-    <main className={`${catalogStyles.container} ${selection.active ? catalogStyles.containerBulkActive : ''}`}
-      data-testid="global-library-page">
-      <div className={catalogStyles.header}>
-        <h1 className={catalogStyles.title}>{t('Global Library')}</h1>
-        {total > 0 && <span className={catalogStyles.count} role="status">{total === 1
-          ? t('{count} book', { count: total })
-          : t('{count} books', { count: total })}</span>}
-      </div>
-      <p className={styles.intro}>{t('The whole archive. Add books to your library from here.')}</p>
+    <PageLayout {...layout} data-testid="global-library-page" bulkBarOpen={selection.active}
+      count={total > 0 && <span className={catalogStyles.count} role="status">{total === 1
+        ? t('{count} book', { count: total })
+        : t('{count} books', { count: total })}</span>}
+      hint={t('The whole archive. Add books to your library from here.')}>
 
       <div ref={markerRef} aria-hidden="true" />
       <div ref={toolbarRef} className={catalogStyles.toolbar}>
@@ -180,6 +179,6 @@ export function GlobalLibrary() {
       <SelectionBar selection={selection} books={books}
         onChanged={() => { setPage(1); setRevision((value) => value + 1); }} />
       <Link href="/" className={styles.back}>{t('My Library')}</Link>
-    </main>
+    </PageLayout>
   );
 }

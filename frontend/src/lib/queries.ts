@@ -42,7 +42,7 @@ export type ReadFilter = 'all' | 'read' | 'unread' | 'in_progress' | 'did_not_fi
 export type DiscoveryView = 'hot' | 'discover' | 'rated' | 'favorites' | 'archived';
 
 /** Map a singular entity kind to its plural browse endpoint/route segment. */
-export const ENTITY_PLURAL: Record<EntityKind, string> = {
+export const ENTITY_PLURAL = {
   author: 'authors',
   series: 'series',
   tag: 'tags',
@@ -50,7 +50,7 @@ export const ENTITY_PLURAL: Record<EntityKind, string> = {
   language: 'languages',
   rating: 'ratings',
   format: 'formats',
-};
+} as const satisfies Record<EntityKind, string>;
 
 export interface BooksQuery {
   tagPath?: string;

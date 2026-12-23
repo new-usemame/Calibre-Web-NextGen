@@ -67,3 +67,9 @@ export const AUTH_ROUTES = {
 } as const;
 
 export const SPA_ROUTE_PATTERNS = Object.values(SPA_ROUTES);
+
+export type AppRoutePattern =
+  | (typeof SPA_ROUTES)[keyof typeof SPA_ROUTES]
+  | (typeof AUTH_ROUTES)[keyof typeof AUTH_ROUTES];
+
+export type SpaRouteName = keyof typeof SPA_ROUTES;

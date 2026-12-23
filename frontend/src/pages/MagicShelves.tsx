@@ -7,6 +7,8 @@ import { EmptyState } from '../components/EmptyState';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useGridSort } from '../lib/useGridSort';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Shelves.module.css';
 
 export function MagicShelves() {
@@ -33,15 +35,11 @@ export function MagicShelves() {
     },
   });
   const canReorder = !!me?.id && !me.role.anonymous && shelves.length > 1;
-  return <div className={styles.container}>
-    <div className={styles.header}>
-      <h1 className={styles.title}>{t('Smart shelves')}</h1>
-      {data && <span className={styles.count}>{data.items.length}</span>}
-      {me?.id && !me.role.anonymous && <Link href="/magic/new" className={styles.createButton}>
-        <Plus size={16} aria-hidden="true" focusable={false} /> {t('Create smart shelf')}
-      </Link>}
-    </div>
-    <p className={styles.hint}>{t('Smart shelves collect books automatically using rules. Hidden shelves stay here so you can show them again.')}</p>
+  return <PageLayout title={t('Smart shelves')} icon={PAGE_ICONS.smartShelves} count={data?.items.length}
+    actions={me?.id && !me.role.anonymous && <Link href="/magic/new" className={styles.createButton}>
+      <Plus size={16} aria-hidden="true" focusable={false} /> {t('Create smart shelf')}
+    </Link>}
+    hint={t('Smart shelves collect books automatically using rules. Hidden shelves stay here so you can show them again.')}>
     {canReorder && <div className={styles.orderRow}>
       <p className={styles.hint}>{t('Drag shelves into the order you want. The sidebar uses the same order.')}</p>
       {data?.order_mode && data.order_mode !== 'name_asc' && <button type="button" className={styles.sortButton}
@@ -90,5 +88,5 @@ export function MagicShelves() {
             </button>}
           </div>
         </li>)}</ul>}
-  </div>;
+  </PageLayout>;
 }

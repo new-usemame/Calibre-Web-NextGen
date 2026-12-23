@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useLocation } from 'wouter';
-import { ChevronLeft, Wand2, Plus, Trash2 } from 'lucide-react';
+import { useLocation } from 'wouter';
+import { Wand2, Plus, Trash2 } from 'lucide-react';
 import {
   useMagicShelfPreview, useCreateMagicShelf, useEditMagicShelf,
   useMagicShelfBooks, useMagicShelfRuleSchema, useMe,
@@ -14,6 +14,9 @@ import { ShelfOptions } from '../components/ShelfOptions';
 import { Button } from '../components/Button';
 import { useT } from '../lib/i18n';
 import { ApiError } from '../lib/api';
+import { SpinnerCentered } from '../components/Spinner';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './MagicShelf.module.css';
 
 let _rid = 0;
@@ -259,26 +262,22 @@ export function MagicShelf({ editId }: { editId?: string }) {
   };
   const saving = create.isPending || edit.isPending;
 
+  const layout = {
+    width: 'text', title: editId ? t('Edit smart shelf') : t('New smart shelf'), icon: PAGE_ICONS.smartShelves,
+    back: { href: editId ? `/magic/${editId}` : '/magic', label: t('Back') },
+  } as const;
   if (editId && !existing.isLoading && (existing.error || !existing.data?.can_edit)) {
-    return <div className={styles.container}><p role="alert">{t('You are not allowed to edit this shelf')}</p></div>;
+    return <PageLayout {...layout}><p role="alert">{t('You are not allowed to edit this shelf')}</p></PageLayout>;
   }
   if (schemaQuery.isLoading || (editId && !seeded)) {
-    return <div className={styles.container}><h1 className={styles.title}>{t('Loading…')}</h1></div>;
+    return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   }
   if (schemaQuery.isError || fields.length === 0) {
-    return <div className={styles.container}><p role="alert">{t('Could not load smart-shelf rules.')}</p></div>;
+    return <PageLayout {...layout}><p role="alert">{t('Could not load smart-shelf rules.')}</p></PageLayout>;
   }
 
   return (
-    <div className={styles.container}>
-      <Link href={editId ? `/magic/${editId}` : '/magic'} className={styles.back}>
-        <ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Back')}
-      </Link>
-      <div className={styles.header}>
-        <Wand2 size={22} className={styles.headerIcon} aria-hidden="true" focusable={false} />
-        <h1 className={styles.title}>{editId ? t('Edit smart shelf') : t('New smart shelf')}</h1>
-      </div>
-
+    <PageLayout {...layout}>
       <div className={styles.topRow}>
         <label className={styles.iconField}>
           <span>{t('Icon')}</span>
@@ -327,6 +326,6 @@ export function MagicShelf({ editId }: { editId?: string }) {
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={saving}>{t('Cancel')}</Button>
       </div>
-    </div>
+    </PageLayout>
   );
 }

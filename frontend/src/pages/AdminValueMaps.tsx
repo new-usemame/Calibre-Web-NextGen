@@ -1,12 +1,14 @@
 import { Link } from 'wouter';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, ChevronLeft, Download, Plus, RotateCcw, Trash2, Upload, Wand2 } from 'lucide-react';
+import { ArrowRight, Check, Download, Plus, RotateCcw, Trash2, Upload, Wand2 } from 'lucide-react';
 import { ApiError, apiGet, apiPost, apiPut } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { useT } from '../lib/i18n';
 import { EmptyState } from '../components/EmptyState';
 import { SpinnerCentered } from '../components/Spinner';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './AdminValueMaps.module.css';
 
 type Field = 'tags';
@@ -485,17 +487,9 @@ export function AdminValueMaps() {
   };
 
   return (
-    <div className={styles.container}>
-      <Link href="/admin" className={styles.back}>
-        <ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Admin')}
-      </Link>
-      <div className={styles.heading}>
-        <Wand2 aria-hidden="true" focusable="false" />
-        <h1>{t('Metadata clean-up')}</h1>
-      </div>
-      <p className={styles.intro}>
-        {t('One map per field. A rule turns a value into another (rename), several (split) or none (drop), matching regardless of case and accents. Books already in the library only change when you apply the preview.')}
-      </p>
+    <PageLayout width="text" title={t('Metadata clean-up')} icon={PAGE_ICONS.metadataCleanup}
+      back={{ href: '/admin', label: t('Admin') }}
+      hint={t('One map per field. A rule turns a value into another (rename), several (split) or none (drop), matching regardless of case and accents. Books already in the library only change when you apply the preview.')}>
       <div className={styles.tabs} role="tablist" aria-label={t('Field')} onKeyDown={onTabKeyDown}>
         {FIELDS.map((item) => (
           <button key={item.id} id={`value-map-tab-${item.id}`} type="button" role="tab"
@@ -509,6 +503,6 @@ export function AdminValueMaps() {
         className={styles.panel}>
         <FieldPanel key={field} field={field} />
       </div>
-    </div>
+    </PageLayout>
   );
 }

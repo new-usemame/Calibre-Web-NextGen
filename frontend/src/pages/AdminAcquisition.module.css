@@ -1,17 +1,3 @@
-.container { max-width: 900px; margin: 0 auto; padding: var(--sp-6) var(--sp-5); color: var(--text); }
-
-.back {
-  display: inline-flex; align-items: center; gap: var(--sp-1); margin-bottom: var(--sp-3);
-  color: var(--text-muted); font-size: var(--fs-sm);
-  transition: color var(--dur-fast) var(--ease);
-}
-.back:hover { color: var(--accent); }
-
-.heading { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-2); }
-.heading > svg { color: var(--accent); width: 22px; height: 22px; flex: none; }
-.heading h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); }
-
-.lede { margin: 0 0 var(--sp-4); color: var(--text-muted); font-size: var(--fs-sm); max-width: 70ch; }
 .hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .bad { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
 
@@ -119,7 +105,6 @@
 .primary:disabled, .secondary:disabled { opacity: 0.55; cursor: not-allowed; }
 
 @media (max-width: 600px) {
-  .container { padding: var(--sp-4) var(--sp-3); }
   .fields { grid-template-columns: 1fr; }
   .connection, .grantRow { align-items: flex-start; }
   .connectionActions { width: 100%; }

@@ -25,6 +25,8 @@ import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
 import { useT } from '../lib/i18n';
 import { authorityLabel, authorityTone, opaqueLabel } from '../lib/koboTwoWay';
 import { shelfMarkAudience } from '../lib/ereaderWording';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Account.module.css';
 import { useAnnouncer } from '../lib/a11y/announcer';
 
@@ -115,12 +117,13 @@ export function Account() {
     setUiFontDisplay(account.ui_font_display || '');
   }, [account]);
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = { width: 'text', title: t('Account'), icon: PAGE_ICONS.account } as const;
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !account) {
     return (
-      <main className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Could not load your account.')} />
-      </main>
+      </PageLayout>
     );
   }
 
@@ -272,9 +275,7 @@ export function Account() {
   };
 
   return (
-    <main className={styles.container}>
-      <h1 className={styles.title}>{t('Account')}</h1>
-
+    <PageLayout {...layout}>
       {/* Identity */}
       <section className={styles.card}>
         <div className={styles.identity}>
@@ -839,6 +840,6 @@ export function Account() {
           <a href={apiUrl('/me')} className={styles.pairLink}>{t('Open the classic profile page')}</a>
         </div>
       </section>
-    </main>
+    </PageLayout>
   );
 }

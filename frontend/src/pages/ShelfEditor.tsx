@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ChevronLeft } from 'lucide-react';
 import { useCreateShelf, useUpdateShelf, useShelf, useMe } from '../lib/queries';
 import { ShelfOptions } from '../components/ShelfOptions';
 import { Button } from '../components/Button';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Shelves.module.css';
 
 export function ShelfEditor({ id }: { id?: string }) {
@@ -32,10 +33,14 @@ export function ShelfEditor({ id }: { id?: string }) {
     setSeeded(true);
   }, [id, seeded, existing.data]);
   const destination = id ? `/shelf/${id}` : '/shelves';
-  if (id && existing.isLoading) return <SpinnerCentered />;
-  if (id && (existing.error || !existing.data?.can_edit)) return <div className={styles.formPage}>
-    <Link href={destination} className={styles.back}><ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Back')}</Link><EmptyState message={t('You are not allowed to edit this shelf')} />
-  </div>;
+  const layout = {
+    width: 'text', title: id ? t('Shelf settings') : t('Create shelf'), icon: PAGE_ICONS.shelves,
+    back: { href: destination, label: t('Back') },
+  } as const;
+  if (id && existing.isLoading) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
+  if (id && (existing.error || !existing.data?.can_edit)) return <PageLayout {...layout}>
+    <EmptyState message={t('You are not allowed to edit this shelf')} />
+  </PageLayout>;
   const owner = !id || !!existing.data?.is_owner;
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,9 +53,7 @@ export function ShelfEditor({ id }: { id?: string }) {
     if (id) update.mutate(payload, callbacks);
     else create.mutate(payload, callbacks);
   };
-  return <div className={styles.formPage}>
-    <Link href={destination} className={styles.back}><ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Back')}</Link>
-    <h1 className={styles.title}>{id ? t('Shelf settings') : t('Create shelf')}</h1>
+  return <PageLayout {...layout}>
     <form onSubmit={save} className={styles.editor}>
       <label className={styles.field}>{t('Name')}
         <input className={styles.createInput} value={name} maxLength={120} required
@@ -66,5 +69,5 @@ export function ShelfEditor({ id }: { id?: string }) {
         <Link href={destination}>{t('Cancel')}</Link>
       </div>
     </form>
-  </div>;
+  </PageLayout>;
 }

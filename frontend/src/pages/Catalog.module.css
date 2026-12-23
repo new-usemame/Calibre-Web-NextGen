@@ -9,43 +9,6 @@
   }
 }
 
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-/* Focus scrolling must keep catalog controls clear of the sticky TopBar.
-   This also applies to card controls nested below the wrapping toolbar. */
-.container :is(a, button, input, select, textarea) {
-  scroll-margin-top: calc(var(--topbar-h) + var(--catalog-toolbar-h, 0px) + 2 * var(--sp-2));
-}
-
-/* #1756 — while a multi-selection is active the bulk bar floats fixed over the
-   bottom of the viewport. Without extra bottom room the last cover row can
-   never scroll out from under it (and neither can the sentinel behind it).
-   --bulk-bar-h is published by the floating bar itself via ResizeObserver, so
-   the clearance is the bar's real wrapped height plus its bottom offset
-   (var(--sp-5)) plus a small gap — never a guessed constant. The 56px fallback
-   covers a single-row bar if the variable is somehow absent. */
-.containerBulkActive {
-  padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-3);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.back:hover {
-  color: var(--accent);
-}
-
 /* Saved default library view (#928): a quiet strip above the library heading —
    it explains the subset without competing with the page title. Wraps rather
    than overflowing at 375px, where the label + both actions don't fit a row. */
@@ -75,30 +38,6 @@
 .defaultFilterEdit:hover {
   color: var(--text);
 }
-
-.header, .headingDetails {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-1) var(--sp-3);
-}
-.header { margin-bottom: var(--sp-5); }
-.header:has(.headingDetails) {
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.header .uploadLink {
-  margin-inline-start: auto;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  flex-shrink: 0;
-  max-width: 45%;
-}
-.headingDetails {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .viewControls {
   min-width: 0;
   display: flex;
@@ -118,12 +57,6 @@
   font-weight: var(--fw-semi);
   color: var(--accent);
   align-self: center;
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
 }
 .renameForm { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
 .renameInput { min-width: 0; width: min(22rem, 58vw); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-1); color: var(--text); font: inherit; }
@@ -276,9 +209,6 @@
 /* Tabbing through it brings the hidden rows back, so focus is never covered. */
 .toolbar:has(:focus-visible) { top: calc(var(--topbar-h) + var(--sp-2)); }
 @media (max-width: 600px) {
-  /* Two rows: reading status, then the sort box with the icon buttons. */
-  .header { align-items: center; column-gap: var(--sp-2); margin-bottom: var(--sp-3); }
-  .header .uploadLink { padding-inline: 10px; }
   .toolbar { gap: var(--sp-2); margin-bottom: var(--sp-4); }
   .toolbar .segmented { flex: 1 1 100%; }
   .toolbar .viewControls:has(.sortSelect) { flex: 1 1 190px; }
@@ -412,7 +342,6 @@
 }
 p.count { margin: 0 0 var(--sp-3); }
 @media (max-width: 600px) {
-  .container { padding-inline: var(--sp-3); }
   /* Doubled class beats the density selectors above (0,2,0), so the 0px
      minimum actually lands on the fixed-track mobile layouts. */
   .grid.grid { --catalog-grid-min: 0px; }
@@ -679,5 +608,3 @@ p.count { margin: 0 0 var(--sp-3); }
 .dangerButton { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding-inline: var(--sp-2); border-radius: var(--r-md); color: var(--danger); background: var(--surface-1); border: 1px solid var(--danger); }
 .dangerButton:hover:not(:disabled) { background: var(--danger); color: var(--surface-1); }
 .dangerButton:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
-
-.title:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 4px; }

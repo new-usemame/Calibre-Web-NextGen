@@ -1,43 +1,5 @@
-.container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
 .anchorSection {
   scroll-margin-top: calc(var(--topbar-h) + var(--sp-4));
-}
-
-/* Same mobile gutters as the other settings pages (Devices, DeviceDetail). */
-@media (max-width: 600px) {
-  .container { padding: var(--sp-4) var(--sp-3); }
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-5);
-}
-
-/* One action group absorbing the free space, not an auto margin per button —
-   two auto margins split the space and stranded "New user" mid-page, and on
-   narrow viewports crushed the second button into a one-word-per-line column. */
-.headerActions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.headerIcon { color: var(--accent); }
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
 }
 
 .addBtn {

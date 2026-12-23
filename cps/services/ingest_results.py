@@ -32,6 +32,8 @@ def _explain(row):
         return _("Added to the library.")
     if result == "imported_unconverted":
         return _("Added in its original format, because converting it did not work.")
+    if result == "imported_large_scan":
+        return _("Added as a PDF. It was not converted, because its scanned pages are too large.")
     if result == "format_added":
         return _("Added to a book as another format.")
     if result in ("kept_existing", "already_imported"):
@@ -76,7 +78,8 @@ def recent():
         "time": row["timestamp"],
         "filename": row["filename"],
         "result": row["result"],
-        "added": row["result"] in ("imported", "imported_unconverted", "format_added"),
+        "added": row["result"] in (
+            "imported", "imported_unconverted", "imported_large_scan", "format_added"),
         "message": _explain(row),
         "book": ({"id": row["book_id"], "title": titles[row["book_id"]]}
                  if row["book_id"] in titles else None),

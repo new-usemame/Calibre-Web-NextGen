@@ -3870,6 +3870,10 @@ def main(filepath=None):
                 elif _is_heavy_scan(filepath):
                     print(f"\n[ingest-processor]: {nbp.filename} is a scan whose page images are too large to convert in a reasonable time, so it is imported as a PDF.", flush=True)
                     nbp.add_book_to_library(filepath)
+                    if getattr(nbp, "ingest_result", None) is None and getattr(nbp, "last_added_book_ids", None):
+                        nbp.ingest_result = {
+                            "result": ingest_results.IMPORTED_LARGE_SCAN, "book_id": nbp.last_added_book_ids[-1],
+                        }
                     convert_successful = False
                 elif nbp.target_format == "kepub": # File is not in the convert ignore list and target is kepub, so we start the kepub conversion process
                     # A ticket takes this route too: convert_to_kepub() first fulfils

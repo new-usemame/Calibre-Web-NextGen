@@ -200,6 +200,20 @@ def test_the_same_bytes_again_are_reported_as_already_imported(world):
     assert Path(row["saved_to"]).is_file()
 
 
+@pytest.mark.parametrize("ignored, result", [([], "imported_large_scan"), (["pdf"], "imported")])
+def test_a_scan_too_large_to_convert_is_reported_as_that(world, monkeypatch, ignored, result):
+    """#3293: not as a failed conversion, nor when the settings leave PDFs alone."""
+    world.is_target_format, world.auto_convert_on = False, True
+    world.target_format, world.convert_ignored_formats = "epub", ignored
+    monkeypatch.setattr(world.module, "_is_heavy_scan", lambda _path: True)
+    world.helper_says(status="added", added_ids=[7], book_ids=[7])
+
+    assert world.run() == 0
+
+    row = _only_result(world)
+    assert (row["result"], row["book_id"]) == (result, 7)
+
+
 def test_a_new_book_is_reported_and_its_upload_sidecar_removed(world):
     sidecar = Path(f"{world.source}.cwa.json")
     sidecar.write_text(json.dumps({"action": "import", "original_filename": "Field Guide.pdf"}))
@@ -377,6 +391,18 @@ def test_people_see_their_own_uploads_without_server_paths(people):
     assert "copy of your file was kept" in item["message"]
     assert item["saved_to"] is None and item["detail"] is None
     assert _items(world, "other") == []
+
+
+def test_the_uploader_is_told_why_a_scan_was_not_converted(people, temp_cwa_db):
+    world, uploader, _other = people
+    temp_cwa_db.ingest_result_add(
+        ingest_path="/in/new_2_x.pdf", filename="scan.pdf", result="imported_large_scan", book_id=1,
+        uploader_user_id=uploader.id)
+
+    scan = _items(world, "uploader")[0]
+
+    assert scan["added"] is True
+    assert "scanned pages are too large" in scan["message"]
 
 
 def test_an_admin_sees_every_file_and_where_its_copy_is(people):

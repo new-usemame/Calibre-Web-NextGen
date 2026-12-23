@@ -3176,6 +3176,14 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
+"Your Kobo then shows its books as not downloaded, so you have to download "
+"the ones you want again."
+msgstr ""
+"Votre Kobo affiche ensuite ses livres comme non téléchargés : vous devrez "
+"télécharger à nouveau ceux que vous voulez."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
 "syncs to finish. Forcing another full sync part-way through starts again "
 "from the beginning."
@@ -9716,6 +9724,10 @@ msgid "Date read, oldest first"
 msgstr "Date de lecture, du plus ancien au plus récent"
 
 #: cps/spa_strings.py
+msgid "First page"
+msgstr "Première page"
+
+#: cps/spa_strings.py
 msgid "Newest"
 msgstr "Plus récent"
 
@@ -10242,6 +10254,22 @@ msgid "Give each Kobo its own highlights back"
 msgstr "Rendre à chaque Kobo ses propres surlignages"
 
 #: cps/spa_strings.py
+msgid "Go to page"
+msgstr "Aller à la page"
+
+#: cps/spa_strings.py
+msgid "Last page"
+msgstr "Dernière page"
+
+#: cps/spa_strings.py
+msgid "Load more as you scroll"
+msgstr "Charger la suite en faisant défiler"
+
+#: cps/spa_strings.py
+msgid "Long lists"
+msgstr "Longues listes"
+
+#: cps/spa_strings.py
 msgid ""
 "Opting in does not sync a book straight away. Each book is set up and "
 "checked first — its real state is shown here."
@@ -10300,6 +10328,15 @@ msgstr "Page {number}"
 #, python-brace-format
 msgid "Page {page} of {pages}"
 msgstr "Page {page} sur {pages}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Pages of {count} books"
+msgstr "Pages de {count} livres"
+
+#: cps/spa_strings.py
+msgid "Pages"
+msgstr "Pages"
 
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 msgid "Pagination"
@@ -13708,6 +13745,10 @@ msgstr ""
 #, python-brace-format
 msgid "{title} — {protocol}{search}"
 msgstr "{title} — {protocol}{search}"
+
+#: cps/spa_strings.py
+msgid "“Books per page” in the server settings decides how many."
+msgstr "Le nombre vient de « Livres par page » dans les paramètres du serveur."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format

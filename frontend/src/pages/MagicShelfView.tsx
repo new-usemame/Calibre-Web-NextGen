@@ -1,4 +1,4 @@
-import { CardDisplayToggles, DensityChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
+import { CardDisplayToggles, DensityChoice, PagingChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useShelfDragSelection } from '../components/ShelfDrag';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -23,8 +23,11 @@ import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Shelf.module.css';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
+import { pageCount, useCatalogPaging, useUrlPage } from '../lib/catalogPaging';
+import { Pager } from '../components/Pager';
 import { useMeasuredGridColumns } from '../lib/useMeasuredGridColumns';
 import { useCardDisplay } from '../lib/useCardDisplay';
+import { SORT_OPTIONS } from '../lib/bookSortOptions';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 import { shelfMarkAudience, shelfMarksReachDevices } from '../lib/ereaderWording';
 import {
@@ -59,7 +62,13 @@ export function MagicShelfView({ id }: { id: string }) {
   const t = useT();
   const announce = useAnnouncer();
   const [, navigate] = useLocation();
-  const [page, setPage] = useState(1);
+  // Pages instead of endless scrolling (#1625): the address then holds the page.
+  const [paging, setPaging] = useCatalogPaging();
+  const paged = paging === 'pages';
+  const [urlPage, setUrlPage] = useUrlPage();
+  const [scrolledPage, setScrolledPage] = useState(1);
+  const page = paged ? urlPage : scrolledPage;
+  const firstPage = () => { setScrolledPage(1); setUrlPage(1, { replace: true }); };
   // The Library's density choice, like regular shelves (#980).
   const [density, setDensity] = useCatalogDensity();
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -83,7 +92,7 @@ export function MagicShelfView({ id }: { id: string }) {
     const changed = new Set(changedIds);
     setSelected((previous) => new Set([...previous].filter((bookId) => !changed.has(bookId))));
     setBooks([]);
-    setPage(1);
+    setScrolledPage(1);
     setRevision((value) => value + 1);
   };
   const [sortState, setSortState] = useState(() => ({
@@ -115,7 +124,8 @@ export function MagicShelfView({ id }: { id: string }) {
   // books, and the next sort, bulk change or shelf starts afresh at page 1.
   const pageSizeRef = useRef(rowsPerLoad * columns);
   if (page === 1) pageSizeRef.current = rowsPerLoad * columns;
-  const perPage = pageSizeRef.current;
+  const booksPerPage = useMe().data?.display?.books_per_page || MAGIC_SHELF_FALLBACK_PER_PAGE;
+  const perPage = paged ? booksPerPage : pageSizeRef.current;
   const magicShelves = useMagicShelves();
   const { data, isLoading, isFetching, isPlaceholderData, error } = useMagicShelfBooks(
     id, page, sort, revision, perPage, gridMeasured,
@@ -160,7 +170,7 @@ export function MagicShelfView({ id }: { id: string }) {
     selectAllRequest.current += 1;
     setSelectAllBusy(false);
     setSelectAllError('');
-    setPage(1);
+    setScrolledPage(1);
     setSelected(new Set());
     setSelecting(false);
     setBooks([]);
@@ -192,7 +202,7 @@ export function MagicShelfView({ id }: { id: string }) {
       sort, data.sort, isPlaceholderData, data.sort_persistable,
     );
     if (!adoption) return;
-    setPage(1);
+    setScrolledPage(1);
     setSortState({ shelfId: id, ...adoption });
   }, [data, id, isPlaceholderData, sort]);
 
@@ -201,16 +211,28 @@ export function MagicShelfView({ id }: { id: string }) {
   useEffect(() => {
     if (!data || isPlaceholderData) return;
     const key = `${id}:${sort}:${revision}`;
-    if (key !== accKey.current || data.page === 1) { setBooks(data.items); accKey.current = key; }
+    if (paged || key !== accKey.current || data.page === 1) { setBooks(data.items); accKey.current = key; }
     else setBooks((p) => dedupAppend(p, data.items));
-  }, [data, id, sort, isPlaceholderData, revision]);
+  }, [data, id, sort, isPlaceholderData, revision, paged]);
+
+  // The books that made up the last page are gone, or the bookmark is old.
+  const pages = pageCount(data?.total ?? 0, booksPerPage);
+  useEffect(() => {
+    if (paged && data && !isPlaceholderData && page > pages) setUrlPage(pages, { replace: true });
+  }, [paged, data, isPlaceholderData, page, pages, setUrlPage]);
+  const topRef = useRef<HTMLDivElement>(null);
+  const turnPage = (next: number) => {
+    setUrlPage(next);
+    if (topRef.current && topRef.current.getBoundingClientRect().top < 0) topRef.current.scrollIntoView();
+    announce(t('Page {page} of {pages}', { page: next, pages }));
+  };
 
   // Infinite-scroll sentinel. Called before the conditional early returns below
   // so the hook order stays stable across the loading→loaded transition; `data`
   // is undefined on the first render, so guard `enabled` null-safely (#784).
   const sentinelRef = useIntersectionObserver({
-    onIntersect: () => setPage((p) => p + 1),
-    enabled: !!data && books.length < data.total && !isFetching,
+    onIntersect: () => setScrolledPage((p) => p + 1),
+    enabled: !paged && !!data && books.length < data.total && !isFetching,
   });
 
   // The loading state is itself a grid so there is something to measure before
@@ -238,12 +260,13 @@ export function MagicShelfView({ id }: { id: string }) {
   }
 
   const total = data.total;
-  const hasMore = books.length < total;
+  const hasMore = !paged && books.length < total;
   const sortOptions = [
-    { value: 'new', label: t('Newest') },
-    { value: 'old', label: t('Oldest') },
-    { value: 'abc', label: t('Title A–Z') },
-    { value: 'zyx', label: t('Title Z–A') },
+    // The Library's own choices, minus "Recent": a smart shelf has no reading
+    // activity order. A guest has no ratings to sort by.
+    ...SORT_OPTIONS.filter(({ value }) => value !== 'recent'
+      && !(me?.role?.anonymous && value.startsWith('rating')))
+      .map(({ value, label }) => ({ value, label: t(label) })),
     ...customMagicShelfSortOptions(data.custom_sort_options),
   ];
 
@@ -288,7 +311,7 @@ export function MagicShelfView({ id }: { id: string }) {
     <PageLayout {...layout} bulkBarOpen={selecting && selected.size > 0} count={total === 1
       ? t('{count} book', { count: total })
       : t('{count} books', { count: total })}>
-      <div className={styles.controls}>
+      <div ref={topRef} className={styles.controls}>
         <div className={styles.subRow}>
           <button type="button"
             className={selecting ? styles.manageBtnActive : styles.manageBtn}
@@ -315,7 +338,7 @@ export function MagicShelfView({ id }: { id: string }) {
             onChange={(event) => {
               selectAllRequest.current += 1;
               setSelectAllBusy(false);
-              setPage(1);
+              firstPage();
               setSortState({ shelfId: id, value: event.target.value, persist: true });
             }}
             aria-label={t('Sort order')} disabled={bulkBusy}
@@ -360,6 +383,7 @@ export function MagicShelfView({ id }: { id: string }) {
             exportSource={{ source: 'smart_shelf', id: Number(id), params: { sort } }}
             triggerClassName={styles.manageBtn} toggles={<CardDisplayToggles display={cardDisplay} />}>
             <DensityChoice density={density} onChange={setDensity} />
+            <PagingChoice paging={paging} onChange={setPaging} booksPerPage={booksPerPage} />
           </ViewSettingsMenu>}
         </div>
         {actionError && <p className={styles.actionError}>{actionError}</p>}
@@ -412,6 +436,7 @@ export function MagicShelfView({ id }: { id: string }) {
                 style={{ animationDelay: i < 24 ? `${i * 35}ms` : '0ms' }} />
             ))}
           </div>
+          {paged && <Pager page={page} pages={pages} busy={isPlaceholderData} onPage={turnPage} />}
           {hasMore && (
             <div ref={sentinelRef} className={styles.loadMore}>
               {isFetching && (<><Spinner size={16} /> {t('Loading…')}</>)}

@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react';
 import { BookListExport, type BookExportSource } from './BookListExport';
 import { useShelfDrag } from './ShelfDrag';
 import type { CatalogDensity } from '../lib/catalogDensity';
+import type { CatalogPaging } from '../lib/catalogPaging';
 import { useT } from '../lib/i18n';
 import type { CardDisplay } from '../lib/useCardDisplay';
 import { useTouchInput } from '../lib/useMediaQuery';
@@ -211,6 +212,28 @@ const DENSITY_OPTIONS = [
   { value: 'compact', label: 'Compact' },
   { value: 'dense', label: 'Dense' },
 ] as const;
+
+export function PagingChoice({ paging, onChange, booksPerPage }: {
+  paging: CatalogPaging; onChange: (paging: CatalogPaging) => void; booksPerPage: number;
+}) {
+  const t = useT();
+  return (
+    <fieldset className={styles.densityField}>
+      <legend>{t('Long lists')}</legend>
+      {([['scroll', t('Load more as you scroll')],
+        ['pages', t('Pages of {count} books', { count: booksPerPage })]] as const).map(([value, label]) => (
+        <label key={value} className={styles.settingsItem}>
+          <input type="radio" name="catalog-paging" value={value} className={styles.settingsCheck}
+            checked={paging === value} onChange={() => onChange(value)} />
+          <span>{label}</span>
+        </label>
+      ))}
+      {paging === 'pages' && <p className={styles.settingsNote}>
+        {t('“Books per page” in the server settings decides how many.')}
+      </p>}
+    </fieldset>
+  );
+}
 
 export function DensityChoice({ density, onChange }: {
   density: CatalogDensity; onChange: (density: CatalogDensity) => void;

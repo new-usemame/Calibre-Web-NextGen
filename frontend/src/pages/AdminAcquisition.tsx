@@ -215,6 +215,21 @@ export function AdminAcquisition() {
     },
   });
 
+  const probeErrorText = (code: string | undefined, opds: boolean) => {
+    if (code && !opds && code !== 'source_unavailable') return protocolErrorText(code);
+    switch (code) {
+      case 'needs_auth': return t('The other server asks for a sign-in, or did not accept this one. Edit the connection and check the username and password or the token.');
+      case 'network_not_allowed': return t('This connection is not allowed to reach that address. If it is on your own network, edit the connection and turn on “This connection is on my home or local network”.');
+      case 'source_unreachable':
+      case 'transfer_timeout': return t('Nothing answered at that address. Check the address and the port, and that the other server is running.');
+      case 'not_a_catalog': return t('That address answered, but not with an OPDS catalog. Many servers keep theirs at an address ending in /opds.');
+      case 'source_unavailable': return t('The connection did not answer with a response we can read.');
+      case undefined: return t('The connection test failed.');
+      default: return protocolErrorText(code);
+    }
+  };
+  const isOpds = (id: string) => connections.data?.connections.find((row) => row.id === id)?.adapter === 'opds';
+
   const probe = useMutation({
     mutationFn: probeAcquisitionConnection,
     onSuccess: (result, id) => {
@@ -224,9 +239,7 @@ export function AdminAcquisition() {
     onError: (error, id) => {
       setProbes((current) => ({
         ...current,
-        [id]: { error: errorCode(error) === 'source_unavailable'
-          ? t('The connection did not answer with a response we can read.')
-          : errorCode(error) ? protocolErrorText(errorCode(error)!) : t('The connection test failed.') },
+        [id]: { error: probeErrorText(errorCode(error), isOpds(id)) },
       }));
     },
   });
@@ -407,7 +420,7 @@ export function AdminAcquisition() {
 
         {actionErrors.feature && <p className={styles.bad} role="alert">{actionErrors.feature}</p>}
 
-        {runtime && (runtime.available ? (
+        {runtime && (runtime.available ? enabled && (
           <p className={styles.status} data-ok={true}>{t('Ready to run requests.')}</p>
         ) : (
           <div className={styles.status} data-ok={false}>

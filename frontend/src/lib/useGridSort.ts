@@ -167,7 +167,7 @@ export function useGridSort({ ids, onReorder, onPickUp }: {
     };
     const cancel = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !d.active) return;
-      swallowClick();
+      swallowClickOnRelease();
       d.stop();
     };
     const d: Drag = {
@@ -233,4 +233,17 @@ function swallowClick() {
   const stop = (event: MouseEvent) => { event.preventDefault(); event.stopPropagation(); };
   window.addEventListener('click', stop, { capture: true, once: true });
   window.setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+}
+
+/** After Escape the button is still down, and comes up whenever the reader lets go. */
+function swallowClickOnRelease() {
+  const release = (event: PointerEvent) => {
+    for (const type of ['pointerup', 'pointercancel', 'pointerdown'] as const) {
+      window.removeEventListener(type, release, { capture: true });
+    }
+    if (event.type === 'pointerup') swallowClick();
+  };
+  for (const type of ['pointerup', 'pointercancel', 'pointerdown'] as const) {
+    window.addEventListener(type, release, { capture: true });
+  }
 }

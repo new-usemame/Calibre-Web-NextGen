@@ -80,6 +80,18 @@ test('dragging a card by mouse reorders the page and the sidebar, and it stays',
   await page.mouse.up();
   expect(await pageOrder(page)).toEqual(wanted);
 
+  // Also when the button comes up later, with the pointer still over that card.
+  // (Once the cards have slid home, or the press and the release hit different ones.)
+  await page.waitForTimeout(400);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 12, from.y, { steps: 3 });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  await expect(page, 'letting go after Escape does not open the shelf').toHaveURL(/\/app\/magic$/);
+
   await page.getByRole('button', { name: 'Sort A–Z' }).click();
   await expect.poll(() => pageOrder(page)).toEqual(own);
   await expect.poll(() => sidebarOrder(page)).toEqual(own);

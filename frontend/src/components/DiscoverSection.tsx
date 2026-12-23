@@ -8,14 +8,15 @@ import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import styles from './DiscoverSection.module.css';
 import { canReadBooks } from '../lib/permissions';
+import type { CatalogDensity } from '../lib/catalogDensity';
 
 const STRIP_COUNT = 12;
 
 /** A boxed, visually-distinct strip of random book picks at the top of the
  *  library. Reshuffle for a fresh set, or dismiss with the × (the parent
  *  persists the hidden state and offers a "Show Discover section" toggle). */
-export function DiscoverSection({ onClose, closeDisabled = false, hideActions = false, hideReadingTags = false, hideShelfTags = false, actionsDisabled = false }:
-  { onClose: () => void; closeDisabled?: boolean; hideActions?: boolean; hideReadingTags?: boolean; hideShelfTags?: boolean; actionsDisabled?: boolean }) {
+export function DiscoverSection({ onClose, density, closeDisabled = false, hideActions = false, hideReadingTags = false, hideShelfTags = false, actionsDisabled = false }:
+  { onClose: () => void; density: CatalogDensity; closeDisabled?: boolean; hideActions?: boolean; hideReadingTags?: boolean; hideShelfTags?: boolean; actionsDisabled?: boolean }) {
   const t = useT();
   const announce = useAnnouncer();
   const [nonce, setNonce] = useState(0);
@@ -107,7 +108,7 @@ export function DiscoverSection({ onClose, closeDisabled = false, hideActions = 
       {error ? <div className={styles.message}><p role="alert">{t('Failed to load books.')}</p><button type="button" onClick={() => void refetch()}>{t('Retry')}</button></div> : isLoading ? (
         <div className={styles.loading}><Spinner size={22} /></div>
       ) : books.length === 0 ? <p className={styles.message}>{t('No unread books in this Discover source.')}</p> : (
-        <div className={styles.strip}>
+        <div className={`${styles.strip} ${styles[`density_${density}`]}`}>
           {books.map((b) => (
             <div className={styles.item} key={b.id}>
               <BookCard book={b} selectionDisabled={actionsDisabled} hideActions={hideActions} hideReadingTags={hideReadingTags}

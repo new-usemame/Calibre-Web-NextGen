@@ -1520,6 +1520,17 @@ class NewBookProcessor:
             print(f"[ingest-processor] WARN: Could not register title_sort function: {e}", flush=True)
             return False
 
+    def _calibre_may_make_up_cover(self) -> bool:
+        """Whether a book without a cover may get the one Calibre invents (#1664)."""
+        try:
+            if _CPS_ROOT not in sys.path:
+                sys.path.insert(0, _CPS_ROOT)
+            from cps.services import cover_generator
+            return cover_generator.settings_from_app_db(str(app_paths.app_db_path())).calibre_may_make_up_covers
+        except Exception as error:
+            print(f"[ingest-processor] WARN: could not read the cover settings: {error}", flush=True)
+            return True
+
     def generate_missing_cover_if_enabled(self, book_id) -> bool:
         """Design a cover for an imported book that arrived without one.
 
@@ -2139,7 +2150,10 @@ class NewBookProcessor:
         target_filepath = f"{self.tmp_conversion_dir}{Path(presented).stem}.{end_format}"
         try:
             t_convert_book_start = time.time()
-            _run_converter_streaming(['ebook-convert', input_path, target_filepath],
+            command = ['ebook-convert', input_path, target_filepath]
+            if end_format == "epub" and not self._calibre_may_make_up_cover():
+                command.append('--no-default-epub-cover')
+            _run_converter_streaming(command,
                                      env=self.calibre_env,
                                      timeout=conversion_budget_remaining())
             t_convert_book_end = time.time()
@@ -2418,6 +2432,8 @@ class NewBookProcessor:
         ]
         if getattr(self, "acquisition_intent", None):
             command.append("--acquisition")
+        if not self._calibre_may_make_up_cover():
+            command.append("--no-made-up-cover")
         database_override = self.calibre_env.get("CALIBRE_OVERRIDE_DATABASE_PATH")
         if database_override:
             command.extend(["--database-path", database_override])

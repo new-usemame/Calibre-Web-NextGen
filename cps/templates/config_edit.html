@@ -211,6 +211,11 @@
       {% endif %}
     </div>
     <div class="form-group">
+      <input type="checkbox" id="config_import_no_made_up_covers" name="config_import_no_made_up_covers" {% if config.config_import_no_made_up_covers %}checked{% endif %}>
+      <label for="config_import_no_made_up_covers">{{_('Leave a new book without a cover if its file has none')}}</label>
+      <p class="help-block">{{_('Otherwise an EPUB without a cover gets a picture of its first page, and a converted book gets a plain title card. With this on, you can list such books in a smart shelf and add covers yourself. A PDF still uses its first page.')}}</p>
+    </div>
+    <div class="form-group">
         <input type="checkbox" id="config_anonbrowse" name="config_anonbrowse" {% if config.config_anonbrowse %}checked{% endif %}>
         <label for="config_anonbrowse">{{_('Enable Anonymous Browsing')}}</label>
     </div>

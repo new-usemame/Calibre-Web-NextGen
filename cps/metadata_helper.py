@@ -222,15 +222,7 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
         if (cwa_settings.get('auto_metadata_update_authors', True) and
             metadata.authors and len(metadata.authors) > 0 and
             not (use_smart_application and _has_meaningful_authors(book))):
-            # Clear existing authors
-            book.authors.clear()
-            for author_name in metadata.authors:
-                if author_name and author_name.strip():
-                    author = calibre_db_instance.get_author_by_name(author_name.strip())
-                    if not author:
-                        author = db.Authors(author_name.strip(), author_name.strip())
-                        calibre_db_instance.session.add(author)
-                    book.authors.append(author)
+            _replace_authors(book, metadata.authors, calibre_db_instance)
             updated = True
             
         # Update description - only if enabled in settings
@@ -487,6 +479,25 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
             cover_stage.discard()
         book.has_cover, book.last_modified = previous_cover_metadata
         return False
+
+
+def _replace_authors(book, names, calibre_db_instance):
+    """Give ``book`` these authors, with the sort names an edit would give them."""
+    from cps import helper
+    # calibre stores a comma inside an author's name as "|".
+    names = helper.uniq([name.strip().replace(',', '|') for name in names if name and name.strip()])
+    if not names:
+        return
+    authors = []
+    for name in names:
+        author = calibre_db_instance.get_author_by_name(name)
+        if not author:
+            author = db.Authors(name, helper.get_sorted_author(name.replace('|', ',')))
+            calibre_db_instance.session.add(author)
+        if author not in authors:
+            authors.append(author)
+    book.authors = authors
+    book.author_sort = ' & '.join(author.sort or author.name for author in authors)
 
 
 def _queue_metadata_enforcement(book, changed):

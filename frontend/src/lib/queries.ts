@@ -1236,6 +1236,8 @@ export interface SecurityConfig {
   ssl: { use_https: boolean; certfile: string; keyfile: string };
   remote_login: boolean;
   reverse_proxy: { enabled: boolean; header_name: string; auto_create_users: boolean };
+  /** On save: the proxy's account is no admin, so this browser kept its sign-in (#3289). */
+  kept_from_proxy_account?: string | null;
   reboot_required?: boolean;
 }
 // The POST shape mirrors the GET shape but secrets are plain (write-only) fields.

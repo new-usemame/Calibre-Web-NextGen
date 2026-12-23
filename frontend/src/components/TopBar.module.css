@@ -193,6 +193,9 @@
   top: calc(100% + 8px);
   right: 0;
   min-width: 188px;
+  /* As wide as its longest label, so a label wraps only when it has to. */
+  width: max-content;
+  max-width: min(280px, calc(100vw - 2 * var(--sp-3)));
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--r-md);

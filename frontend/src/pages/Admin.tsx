@@ -807,7 +807,9 @@ function SecurityConfigForm() {
     }
     update.mutate(body, {
       onSuccess: (data) => {
-        setMsg({ ok: true, text: t('Security settings saved.') });
+        setMsg({ ok: true, text: [t('Security settings saved.'), data.kept_from_proxy_account
+          && t('Your proxy signs you in as “{name}”, who is not an admin, so this browser keeps its current sign-in. Sign out to switch.',
+            { name: data.kept_from_proxy_account })].filter(Boolean).join(' ') });
         setLdapPw(''); setOauthSecret(''); setProviderSecrets({});
         setReboot(Boolean(data.reboot_required));
       },

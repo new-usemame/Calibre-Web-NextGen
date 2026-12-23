@@ -1,4 +1,5 @@
-// Pure geometry helpers for the Customize sidebar drag-reorder. No DOM, no React
+// Pure geometry helpers for drag-reorder: the Customize sidebar list and the
+// Smart shelves grid. No DOM, no React
 // — the single source of truth for "where does the dragged row belong now", and
 // unit-testable in isolation. This replaces the old elementFromPoint()-per-pixel
 // approach, whose reorder-on-every-frame caused visible jitter at row boundaries.
@@ -59,4 +60,26 @@ export function shiftMap(fromIndex: number, targetIndex: number): Map<number, -1
     for (let i = targetIndex; i < fromIndex; i++) out.set(i, 1);
   }
   return out;
+}
+
+/** `slotForCenter` for a wrapping grid: the resting slot nearest the dragged
+ *  card's live center. Measured against resting positions only, so a card that
+ *  slides aside never changes the answer. */
+export function slotForPoint(
+  centers: readonly { x: number; y: number }[], x: number, y: number,
+): number {
+  let best = 0;
+  let bestDistance = Infinity;
+  centers.forEach((center, i) => {
+    const distance = (center.x - x) ** 2 + (center.y - y) ** 2;
+    if (distance < bestDistance) { best = i; bestDistance = distance; }
+  });
+  return best;
+}
+
+/** Items in the given id order; ones it doesn't name keep their order, last. */
+export function inSavedOrder<T extends { id: number }>(items: readonly T[], order: readonly number[]): T[] {
+  const place = new Map(order.map((id, i) => [id, i]));
+  return items.slice().sort((a, b) =>
+    (place.get(a.id) ?? order.length) - (place.get(b.id) ?? order.length));
 }

@@ -2279,6 +2279,7 @@ def delete_magic_shelf(shelf_id):
         ub.session.query(ub.OpdsMagicShelfExposure).filter_by(shelf_id=shelf_id).delete()
         # Delete any hide records for this shelf
         ub.session.query(ub.HiddenMagicShelfTemplate).filter_by(shelf_id=shelf_id).delete()
+        magic_shelf.forget_in_saved_orders([shelf_id])
         # Delete the shelf
         ub.session.delete(shelf)
         ub.session_commit()

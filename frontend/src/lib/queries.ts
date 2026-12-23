@@ -2,8 +2,9 @@ import type { ReaderBookmark } from "./readerResume";
 import type { ReaderFontCatalog } from './readerFonts';
 import { keepPreviousData, queryOptions, useQuery, useInfiniteQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { refreshBookCoverViews } from './bookCoverCache';
+import { inSavedOrder } from './dragSort';
 import {
   apiGet, apiPost, apiPut, apiDelete, apiUpload, apiPostForm, apiPostDownload, ApiError,
   navigateToLogout, noteSessionIdentity, TASK_FINISHED,
@@ -2286,10 +2287,59 @@ export interface MagicShelfItem {
   is_hidden?: boolean;
 }
 
+export interface MagicShelfList {
+  items: MagicShelfItem[];
+  /** The user's Order Mode: `manual` once they have placed shelves themselves. */
+  order_mode?: string;
+}
+
+/** Save the user's own smart-shelf order (#3281): shelf ids, or null for A to Z.
+ *
+ *  The page and the sidebar are two cached lists of one order, so both change
+ *  the moment a shelf is dropped. Saves go out one at a time, and a failed one
+ *  puts both lists back to the last order the server accepted. */
+export function useReorderMagicShelves(onFailed: () => void) {
+  const qc = useQueryClient();
+  const pending = useRef(0);
+  const accepted = useRef<[readonly unknown[], MagicShelfList | undefined][]>([]);
+  const lists = () => qc.getQueriesData<MagicShelfList>({ queryKey: ['magicshelves'] })
+    .filter(([, data]) => Array.isArray(data?.items));
+  const show = (order: number[], order_mode: string) => {
+    for (const [key, data] of lists()) {
+      if (data) qc.setQueryData(key, { ...data, order_mode, items: inSavedOrder(data.items, order) });
+    }
+  };
+  return useMutation({
+    // Without this an offline save waits silently instead of failing.
+    networkMode: 'always',
+    scope: { id: 'magicshelf-order' },
+    mutationFn: (order: number[] | null) =>
+      apiPost<{ order: number[]; order_mode: string }>('/api/v1/magicshelves/order', { order }),
+    onMutate: (order) => {
+      if (pending.current++ === 0) accepted.current = lists();
+      // A list already on its way would put the old order back.
+      void qc.cancelQueries({ queryKey: ['magicshelves'] });
+      if (order) show(order, 'manual');
+    },
+    onSuccess: (saved) => {
+      accepted.current = accepted.current.map(([key, data]) => [key, data && {
+        ...data, order_mode: saved.order_mode, items: inSavedOrder(data.items, saved.order) }]);
+      if (pending.current === 1) show(saved.order, saved.order_mode);
+    },
+    onError: () => {
+      if (pending.current === 1) for (const [key, data] of accepted.current) qc.setQueryData(key, data);
+      onFailed();
+    },
+    onSettled: () => {
+      if (--pending.current === 0) void qc.invalidateQueries({ queryKey: ['magicshelves'] });
+    },
+  });
+}
+
 export function useMagicShelves(manage = false) {
-  return useQuery<{ items: MagicShelfItem[] }>({
+  return useQuery<MagicShelfList>({
     queryKey: ['magicshelves', { manage }],
-    queryFn: () => apiGet<{ items: MagicShelfItem[] }>(`/api/v1/magicshelves${manage ? '?manage=1' : ''}`),
+    queryFn: () => apiGet<MagicShelfList>(`/api/v1/magicshelves${manage ? '?manage=1' : ''}`),
     staleTime: 30000,
   });
 }

@@ -309,6 +309,7 @@ def test_feed_search_passes_opds_filter_to_search_results(monkeypatch):
     monkeypatch.setattr(opds.auth, "current_user", lambda: basic_user)
     monkeypatch.setattr(opds, "render_xml_template", lambda *_args, **kwargs: kwargs)
     monkeypatch.setattr(opds.config, "config_books_per_page", 60, raising=False)
+    monkeypatch.setattr(opds, "_", lambda text: text)  # translations may not be set up yet
 
     with app.test_request_context("/opds/search?query=space"):
         result = opds.feed_search("space")

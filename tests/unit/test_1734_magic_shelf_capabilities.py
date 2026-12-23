@@ -64,6 +64,9 @@ class _RouteQuery:
     def first(self):
         return None
 
+    def all(self):
+        return []
+
     def delete(self):
         self.session.deleted_query_entities.append(self.entity)
 

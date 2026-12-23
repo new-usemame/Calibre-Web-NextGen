@@ -74,28 +74,6 @@ def _shelf_item(shelf, viewer):
     }
 
 
-def _sort_for_navigation(shelves, viewer):
-    """Order the sidebar list the way the classic sidebar does (#2824).
-
-    The classic sidebar (cps/__init__.py) sorts with the user's saved Smart
-    shelves "Order Mode" (manual drag order, name, book count, created,
-    modified).  The SPA used to hard-code A->Z, so every mode other than
-    name_asc was ignored in the new UI.
-    """
-    try:
-        settings = (getattr(viewer, 'view_settings', None) or {}).get('magic_shelves') or {}
-        if settings.get('order_mode') in ('book_count_asc', 'book_count_desc'):
-            # The count modes sort on shelf.book_count, which the classic
-            # sidebar fills in before sorting; do the same.
-            for shelf in shelves:
-                shelf.book_count = magic_shelf.cached_book_count_for_magic_shelf(
-                    viewer.id, shelf.id)
-        magic_shelf.sort_magic_shelves_for_user(shelves, viewer)
-    except Exception as e:
-        log.warning("Failed to sort magic shelves for user %s: %s", viewer.id, e)
-        shelves.sort(key=lambda s: (s.name or "").casefold())
-
-
 @api_v1.route("/magicshelves")
 @login_required_if_no_ano
 def list_magic_shelves():
@@ -106,24 +84,71 @@ def list_magic_shelves():
     honours the same hidden_magic_shelf_templates filtering the classic sidebar
     (cps/__init__.py) and OPDS already apply — one source of truth. Anonymous
     callers have no user row to hide against, so they get the public shelves.
+
+    ``?manage=1`` is the Smart shelves page: hidden shelves too, in the same
+    saved order as the sidebar, because dragging there sets both (#3281).
     """
+    order_mode = magic_shelf.DEFAULT_MAGIC_SHELF_ORDER_MODE
     uid = _uid()
     if uid is not None:
         shelves = magic_shelf.get_visible_magic_shelves_for_user(uid)
         visible_ids = {shelf.id for shelf in shelves}
         if request.args.get('manage') == '1':
-            shelves = ub.session.query(ub.MagicShelf).filter(or_(
-                ub.MagicShelf.user_id == uid, ub.MagicShelf.is_public == 1)).all()
-            shelves.sort(key=lambda s: (s.name or "").casefold())
-        else:
-            _sort_for_navigation(shelves, current_user)
+            shelves = _accessible_shelves(uid)
+        magic_shelf.sort_for_viewer(shelves, current_user)
+        order_mode = magic_shelf.saved_order_mode(current_user)
     else:
         shelves = ub.session.query(ub.MagicShelf).filter(
             ub.MagicShelf.is_public == 1).order_by(ub.MagicShelf.name).all()
     items = [{**_shelf_item(s, current_user),
               "is_hidden": uid is not None and s.id not in visible_ids}
              for s in shelves]
-    return jsonify({"items": items})
+    return jsonify({"items": items, "order_mode": order_mode})
+
+
+def _accessible_shelves(uid):
+    """Every smart shelf this user may open, hidden from navigation or not."""
+    return ub.session.query(ub.MagicShelf).filter(or_(
+        ub.MagicShelf.user_id == uid, ub.MagicShelf.is_public == 1)).all()
+
+
+@api_v1.route("/magicshelves/order", methods=["POST"])
+@user_login_required
+def set_magic_shelf_order():
+    """Save the caller's own smart-shelf order (#3281).
+
+    Body: ``{"order": [shelf_id, ...]}`` for a manual order, or
+    ``{"order": null}`` to go back to A to Z. It is the preference behind
+    "Order Mode" on the classic profile page, so both sidebars follow it.
+
+    Ids the caller cannot open are dropped without a word, whether the shelf
+    was deleted, unshared, never existed or is somebody else's private one:
+    a list loaded a minute ago must still save, and the answer must not tell
+    those cases apart. Shelves missing from the list go after the listed ones.
+    """
+    if current_user.is_anonymous:
+        # Guests share one user row, so nobody may set an order on it.
+        return _err("unauthorized", "You must be signed in", 401)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "order" not in data:
+        return _err("invalid_request", "order is required", 400)
+    order = data["order"]
+    if order is not None and (not isinstance(order, list)
+                              or any(type(item) is not int for item in order)):
+        return _err("invalid_request", "order must be a list of shelf ids", 400)
+    try:
+        shelves = _accessible_shelves(_uid())
+        if order is not None:
+            order = magic_shelf.normalize_magic_shelf_order(order, [s.id for s in shelves])
+        magic_shelf.save_order(current_user, order)
+        magic_shelf.sort_for_viewer(shelves, current_user)
+        saved = [s.id for s in shelves]
+        ub.session.commit()
+    except SQLAlchemyError:
+        ub.session.rollback()
+        log.exception("Could not save smart-shelf order")
+        return _err("db_error", _("Could not update shelf."), 500)
+    return jsonify({"order": saved, "order_mode": magic_shelf.saved_order_mode(current_user)})
 
 
 @api_v1.route("/magicshelves/rule-schema")

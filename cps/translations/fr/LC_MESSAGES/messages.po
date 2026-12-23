@@ -5705,6 +5705,12 @@ msgid "Title and subtitle, on the panel"
 msgstr "Titre et sous-titre, sur le panneau"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr ""
+"Pour essayer avec des livres gratuits, ajoutez le Projet Gutenberg : {url}"
+
+#: cps/spa_strings.py
 msgid "Top and bottom of the wash"
 msgstr "Haut et bas du lavis"
 
@@ -6502,6 +6508,7 @@ msgid "Book requested. An administrator has to approve it."
 msgstr "Livre demandé. Un administrateur doit approuver la demande."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "Book requests to approve: {count}"
 msgstr "Demandes de livres à approuver : {count}"
 
@@ -9042,17 +9049,13 @@ msgid "Kobo sync on"
 msgstr "Synchronisation Kobo activée"
 
 #: cps/spa_strings.py
-msgid "Kobo two-way annotation sync"
-msgstr "Synchronisation bidirectionnelle des annotations Kobo"
-
-#: cps/spa_strings.py
-msgid "Kobo two-way sync"
-msgstr "Synchronisation bidirectionnelle Kobo"
+msgid "Kobo highlight restore"
+msgstr "Restauration des surlignages Kobo"
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "Kobo two-way sync: {state}"
-msgstr "Synchronisation bidirectionnelle Kobo : {state}"
+msgid "Kobo highlight restore: {state}"
+msgstr "Restauration des surlignages Kobo : {state}"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
@@ -10051,12 +10054,16 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Off by default. While in beta, opting in only records your preference and "
-"recovery evidence — it does not change what your Kobo receives yet."
+"Off by default. When this is on, a Kobo that loses a book’s highlights, for "
+"example because you downloaded the book again, gets them back. Each Kobo "
+"only gets the highlights made on it. You see the highlights from all your "
+"devices together on the book’s highlights page and in the web reader."
 msgstr ""
-"Désactivé par défaut. Pendant la bêta, l'activation enregistre seulement "
-"votre préférence et des preuves de récupération — cela ne change pas encore "
-"ce que votre Kobo reçoit."
+"Désactivé par défaut. Lorsque cette option est activée, une Kobo qui perd "
+"les surlignages d’un livre, par exemple parce que vous avez téléchargé le "
+"livre à nouveau, les récupère. Chaque Kobo ne reçoit que les surlignages "
+"faits sur elle. Vous voyez les surlignages de tous vos appareils réunis sur "
+"la page des surlignages du livre et dans le lecteur web."
 
 #: cps/spa_strings.py
 msgid "Oldest"
@@ -10231,8 +10238,8 @@ msgstr ""
 "connexions liées et l’ordre du menu OPDS."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Opt in to Kobo two-way annotation sync"
-msgstr "Activer la synchronisation bidirectionnelle des annotations Kobo"
+msgid "Give each Kobo its own highlights back"
+msgstr "Rendre à chaque Kobo ses propres surlignages"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12308,12 +12315,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"The server-wide option is also off, so nothing can sync yet. An "
-"administrator can enable it in the classic server settings."
+"This is still off for the whole server. An administrator can allow it in the "
+"classic server settings."
 msgstr ""
-"L'option au niveau du serveur est également désactivée, donc rien ne peut "
-"encore se synchroniser. Un administrateur peut l'activer dans les paramètres "
-"classiques du serveur."
+"Cette option est encore désactivée pour tout le serveur. Un administrateur "
+"peut l’autoriser dans les paramètres classiques du serveur."
 
 #: cps/spa_strings.py
 msgid "The setting could not be changed."
@@ -12816,12 +12822,8 @@ msgstr ""
 "passe d’application, que vous pouvez révoquer sur la page de votre compte."
 
 #: cps/spa_strings.py
-msgid "Two-way sync active"
-msgstr "Synchronisation bidirectionnelle active"
-
-#: cps/spa_strings.py
-msgid "Two-way sync preference saved."
-msgstr "Préférence de synchronisation bidirectionnelle enregistrée."
+msgid "Highlight restore setting saved."
+msgstr "Réglage de restauration des surlignages enregistré."
 
 #: cps/spa_strings.py
 msgid ""
@@ -13119,10 +13121,6 @@ msgid ""
 "Your Kobo then shows its books as not downloaded, so you have to download the ones you want again."
 msgstr ""
 "Votre Kobo affiche ensuite ses livres comme non téléchargés : vous devrez télécharger à nouveau ceux que vous voulez."
-
-#: cps/spa_strings.py
-msgid "To try it with free books, add Project Gutenberg: {url}"
-msgstr "Pour essayer avec des livres gratuits, ajoutez le Projet Gutenberg : {url}"
 
 #: cps/spa_strings.py
 msgid "Waiting for approval"
@@ -17320,20 +17318,20 @@ msgstr ""
 "profil (lien Livres masqués)."
 
 #: cps/templates/config_edit.html
-msgid "Allow Kobo two-way annotation sync"
-msgstr "Autoriser la synchronisation bidirectionnelle des annotations Kobo"
+msgid "Allow Kobo highlight restore"
+msgstr "Autoriser la restauration des surlignages Kobo"
 
 #: cps/templates/config_edit.html
 msgid ""
-"Stage 0 records exact Kobo annotation evidence only. Device responses remain "
-"unchanged. This opt-in defaults off and must also be enabled for each user "
-"before a later rollout stage can use local authority."
+"Lets a Kobo that loses a book’s highlights, for example after the book is "
+"downloaded again, get them back from this server. Each Kobo only gets the "
+"highlights made on it. Off by default, and each user also has to turn it on "
+"for their own account."
 msgstr ""
-"L’étape 0 enregistre uniquement les éléments exacts relatifs aux annotations "
-"Kobo. Les réponses de l’appareil restent inchangées. Cette option, "
-"désactivée par défaut, doit également être activée pour chaque utilisateur "
-"avant qu’une étape ultérieure du déploiement puisse utiliser l’autorité "
-"locale."
+"Permet à une Kobo qui perd les surlignages d’un livre, par exemple après un "
+"nouveau téléchargement du livre, de les récupérer depuis ce serveur. Chaque "
+"Kobo ne reçoit que les surlignages faits sur elle. Désactivé par défaut ; "
+"chaque utilisateur doit aussi l’activer pour son propre compte."
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -22898,14 +22896,14 @@ msgstr ""
 
 #: cps/templates/user_edit.html
 msgid ""
-"Defaults off. Stage 0 only captures recovery evidence and does not change "
-"annotations returned to your Kobo. The administrator must separately enable "
-"the instance-level opt-in."
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
 msgstr ""
-"Désactivé par défaut. L’étape 0 ne fait que recueillir des éléments utiles à "
-"la récupération et ne modifie pas les annotations renvoyées à votre liseuse "
-"Kobo. L’administrateur doit activer séparément l’option au niveau de "
-"l’instance."
+"Désactivé par défaut. Une Kobo qui perd les surlignages d’un livre, par "
+"exemple après un nouveau téléchargement du livre, les récupère. Chaque Kobo "
+"ne reçoit que les surlignages faits sur elle. Un administrateur doit aussi "
+"l’autoriser pour le serveur."
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -23229,33 +23227,64 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
-msgid "Kobo highlight restore"
-msgstr "Restauration des surlignages Kobo"
+#~ msgid "Kobo two-way annotation sync"
+#~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"
+
+#~ msgid "Kobo two-way sync"
+#~ msgstr "Synchronisation bidirectionnelle Kobo"
 
 #, python-brace-format
-msgid "Kobo highlight restore: {state}"
-msgstr "Restauration des surlignages Kobo : {state}"
+#~ msgid "Kobo two-way sync: {state}"
+#~ msgstr "Synchronisation bidirectionnelle Kobo : {state}"
 
-msgid "Give each Kobo its own highlights back"
-msgstr "Rendre à chaque Kobo ses propres surlignages"
+#~ msgid ""
+#~ "Off by default. While in beta, opting in only records your preference and "
+#~ "recovery evidence — it does not change what your Kobo receives yet."
+#~ msgstr ""
+#~ "Désactivé par défaut. Pendant la bêta, l'activation enregistre seulement "
+#~ "votre préférence et des preuves de récupération — cela ne change pas "
+#~ "encore ce que votre Kobo reçoit."
 
-msgid "Highlight restore setting saved."
-msgstr "Réglage de restauration des surlignages enregistré."
+#~ msgid "Opt in to Kobo two-way annotation sync"
+#~ msgstr "Activer la synchronisation bidirectionnelle des annotations Kobo"
 
-msgid "Off by default. When this is on, a Kobo that loses a book’s highlights, for example because you downloaded the book again, gets them back. Each Kobo only gets the highlights made on it. You see the highlights from all your devices together on the book’s highlights page and in the web reader."
-msgstr "Désactivé par défaut. Lorsque cette option est activée, une Kobo qui perd les surlignages d’un livre, par exemple parce que vous avez téléchargé le livre à nouveau, les récupère. Chaque Kobo ne reçoit que les surlignages faits sur elle. Vous voyez les surlignages de tous vos appareils réunis sur la page des surlignages du livre et dans le lecteur web."
+#~ msgid ""
+#~ "The server-wide option is also off, so nothing can sync yet. An "
+#~ "administrator can enable it in the classic server settings."
+#~ msgstr ""
+#~ "L'option au niveau du serveur est également désactivée, donc rien ne peut "
+#~ "encore se synchroniser. Un administrateur peut l'activer dans les "
+#~ "paramètres classiques du serveur."
 
-msgid "This is still off for the whole server. An administrator can allow it in the classic server settings."
-msgstr "Cette option est encore désactivée pour tout le serveur. Un administrateur peut l’autoriser dans les paramètres classiques du serveur."
+#~ msgid "Two-way sync active"
+#~ msgstr "Synchronisation bidirectionnelle active"
 
-msgid "Allow Kobo highlight restore"
-msgstr "Autoriser la restauration des surlignages Kobo"
+#~ msgid "Two-way sync preference saved."
+#~ msgstr "Préférence de synchronisation bidirectionnelle enregistrée."
 
-msgid "Lets a Kobo that loses a book’s highlights, for example after the book is downloaded again, get them back from this server. Each Kobo only gets the highlights made on it. Off by default, and each user also has to turn it on for their own account."
-msgstr "Permet à une Kobo qui perd les surlignages d’un livre, par exemple après un nouveau téléchargement du livre, de les récupérer depuis ce serveur. Chaque Kobo ne reçoit que les surlignages faits sur elle. Désactivé par défaut ; chaque utilisateur doit aussi l’activer pour son propre compte."
+#~ msgid "Allow Kobo two-way annotation sync"
+#~ msgstr "Autoriser la synchronisation bidirectionnelle des annotations Kobo"
 
-msgid "Off by default. A Kobo that loses a book’s highlights, for example after the book is downloaded again, gets them back. Each Kobo only gets the highlights made on it. An administrator also has to allow this for the server."
-msgstr "Désactivé par défaut. Une Kobo qui perd les surlignages d’un livre, par exemple après un nouveau téléchargement du livre, les récupère. Chaque Kobo ne reçoit que les surlignages faits sur elle. Un administrateur doit aussi l’autoriser pour le serveur."
+#~ msgid ""
+#~ "Stage 0 records exact Kobo annotation evidence only. Device responses "
+#~ "remain unchanged. This opt-in defaults off and must also be enabled for "
+#~ "each user before a later rollout stage can use local authority."
+#~ msgstr ""
+#~ "L’étape 0 enregistre uniquement les éléments exacts relatifs aux "
+#~ "annotations Kobo. Les réponses de l’appareil restent inchangées. Cette "
+#~ "option, désactivée par défaut, doit également être activée pour chaque "
+#~ "utilisateur avant qu’une étape ultérieure du déploiement puisse utiliser "
+#~ "l’autorité locale."
+
+#~ msgid ""
+#~ "Defaults off. Stage 0 only captures recovery evidence and does not change "
+#~ "annotations returned to your Kobo. The administrator must separately "
+#~ "enable the instance-level opt-in."
+#~ msgstr ""
+#~ "Désactivé par défaut. L’étape 0 ne fait que recueillir des éléments "
+#~ "utiles à la récupération et ne modifie pas les annotations renvoyées à "
+#~ "votre liseuse Kobo. L’administrateur doit activer séparément l’option au "
+#~ "niveau de l’instance."
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "Découvrir (Livres au hasard)"

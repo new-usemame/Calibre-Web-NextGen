@@ -31,6 +31,27 @@ def test_fetched_authors_get_sort_names(harness, library, monkeypatch):  # noqa:
     assert book.author_sort == "Doe, Jane & Roe the Elder & King, Jr."
 
 
+def test_a_book_without_an_author_is_searched_by_title_and_gets_no_placeholder(harness, library, monkeypatch):  # noqa: F811
+    unknown = db.Authors("Unknown", "Unknown")
+    harness["book"].authors = [unknown]
+    library.commit()
+    harness["settings"] = _settings(auto_metadata_smart_application=False, auto_metadata_update_authors=True,
+                                    metadata_provider_hierarchy='["fake"]')
+    asked = []
+
+    def search(query, *_args):
+        asked.append(query)
+        return [_meta(title="Book 1", authors=["unknown author"])]
+
+    monkeypatch.setattr(m, "metadata_providers", [SimpleNamespace(
+        __id__="fake", __name__="Fake", active=True, search=search)])
+    monkeypatch.setattr(m.db, "CalibreDB", type("CDB", (), {
+        "session_factory": True, "__new__": lambda cls, **_kw: harness["cdb"]}))
+    m.fetch_and_apply_metadata(1)
+    assert asked[0] == "Book 1"
+    assert [a.name for a in library.get(db.Books, 1).authors] == ["Unknown"]
+
+
 @pytest.mark.parametrize("fetched, folder", [(True, "Karel Capek/Valka s mloky (1)"), (False, "Unknown/scan (1)")])
 def test_ascii_file_names_follow_a_fetch(ingest_processor, tmp_path, monkeypatch, fetched, folder):  # noqa: F811
     processor = _processor(ingest_processor, tmp_path)

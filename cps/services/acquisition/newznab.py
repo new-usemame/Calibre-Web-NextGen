@@ -137,10 +137,12 @@ class IndexerService:
         if query is not None and (not isinstance(query, str) or not query.strip() or len(query) > 500):
             raise IndexerError('invalid_search')
         caps = parse_caps(self._document(config, t='caps').body, config['category'])
-        search = self.repository.create_offer(owner_id, connection_id, {'kind': 'indexer_search'}, expected_revision=revision)
+        page = self.repository.offer_page(owner_id, connection_id, expected_revision=revision)
+        search = page.add({'kind': 'indexer_search'})
         result = {'title': caps['title'], 'protocol': config['preset'], 'publications': [],
             'navigation': [], 'pagination': [], 'searches': [{'title': '', 'selection': search}], 'groups': [], 'facets': []}
         if query is None:
+            page.save()
             return result
         document = self._document(config, t=caps['mode'], q=query.strip(), cat=config['category'], limit='50', offset=str(offset))
         root = xml_document(document.body)
@@ -171,11 +173,11 @@ class IndexerService:
                     publication['unavailable_reason'] = 'untrusted_release_origin'
                     result['publications'].append(publication)
                     continue
-                selection = self.repository.create_offer(owner_id, connection_id, {
+                selection = page.add({
                     'kind': 'acquisition', 'transport': transport, 'href': descriptor,
                     'media_type': 'application/x-nzb' if transport == 'nzb' else 'application/x-bittorrent',
                     'title': title, 'release_key': release_key,
-                    'client_id': client.id, 'client_revision': client.revision}, expected_revision=revision)
+                    'client_id': client.id, 'client_revision': client.revision})
                 publication['offers'] = [{'format': 'NZB' if transport == 'nzb' else 'Torrent', 'label': None, 'identity': release_key,
                     'relation': 'download', 'offer_id': selection}]
             else:
@@ -189,7 +191,7 @@ class IndexerService:
         count = min(50, len(root.findall('./channel/item')))
         has_next = count > 0 and (total is not None and offset + count < total or total is None and count == 50)
         if has_next and offset + count <= 1000000:
-            page = self.repository.create_offer(owner_id, connection_id,
-                {'kind': 'indexer_page', 'query': query.strip(), 'offset': offset + count}, expected_revision=revision)
-            result['pagination'].append({'title': 'Next', 'relations': ['next'], 'selection': page})
+            following = page.add({'kind': 'indexer_page', 'query': query.strip(), 'offset': offset + count})
+            result['pagination'].append({'title': 'Next', 'relations': ['next'], 'selection': following})
+        page.save()
         return result

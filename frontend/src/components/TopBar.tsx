@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
-import { BookMarked, KeyRound, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Shield, LifeBuoy, FileArchive } from 'lucide-react';
+import { BookMarked, BookPlus, KeyRound, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Shield, LifeBuoy, FileArchive } from 'lucide-react';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
@@ -313,6 +313,9 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
   // Gated on the role AND the admin's "Enable Uploads" switch, exactly as
   // layout.html gates the classic button.
   const canUpload = canUploadBooks(me);
+  // People's book requests stand still until an administrator decides, so say so here.
+  const requestsWaiting = me?.book_requests_waiting ?? 0;
+  const requestsLabel = t('Book requests to approve: {count}', { count: requestsWaiting });
   return (
     <div className={styles.menu} {...wrapperProps}>
       <button
@@ -322,15 +325,22 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
         aria-haspopup="true"
         aria-expanded={open}
         // The visible userName label is display:none <420px; keep a stable name.
-        aria-label={t('Account: {name}', { name: userName })}
+        aria-label={requestsWaiting
+          ? `${t('Account: {name}', { name: userName })}. ${requestsLabel}`
+          : t('Account: {name}', { name: userName })}
         onClick={onTriggerClick}
       >
         <Avatar src={avatar} size={20} className={styles.triggerLeadIcon} />
         <span className={styles.triggerLabel}>{userName}</span>
         <ChevronDown size={15} className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" focusable={false} />
+        {requestsWaiting > 0 && <span className={styles.triggerDot} aria-hidden="true" />}
       </button>
       {open && (
         <div className={styles.panel}>
+          {requestsWaiting > 0 && (
+            <MenuItem icon={<BookPlus size={15} />} label={requestsLabel} to="/admin/acquisition"
+              trailing={<span className={styles.itemDot} aria-hidden="true" />} onSelect={close} />
+          )}
           {!isGuest && (
             <MenuItem icon={<PAGE_ICONS.account size={15} />} label={t('My account')} to="/account" onSelect={close} />
           )}

@@ -6502,6 +6502,10 @@ msgid "Book requested. An administrator has to approve it."
 msgstr "Livre demandé. Un administrateur doit approuver la demande."
 
 #: cps/spa_strings.py
+msgid "Book requests to approve: {count}"
+msgstr "Demandes de livres à approuver : {count}"
+
+#: cps/spa_strings.py
 msgid "Book sources"
 msgstr "Sources de livres"
 
@@ -13109,6 +13113,10 @@ msgid "Waiting for a Kobo or KOReader to sync with this account."
 msgstr ""
 "En attente de la synchronisation d’une liseuse Kobo ou équipée de KOReader "
 "avec ce compte."
+
+#: cps/spa_strings.py
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr "Pour essayer avec des livres gratuits, ajoutez le Projet Gutenberg : {url}"
 
 #: cps/spa_strings.py
 msgid "Waiting for approval"
@@ -23214,6 +23222,34 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+msgid "Kobo highlight restore"
+msgstr "Restauration des surlignages Kobo"
+
+#, python-brace-format
+msgid "Kobo highlight restore: {state}"
+msgstr "Restauration des surlignages Kobo : {state}"
+
+msgid "Give each Kobo its own highlights back"
+msgstr "Rendre à chaque Kobo ses propres surlignages"
+
+msgid "Highlight restore setting saved."
+msgstr "Réglage de restauration des surlignages enregistré."
+
+msgid "Off by default. When this is on, a Kobo that loses a book’s highlights, for example because you downloaded the book again, gets them back. Each Kobo only gets the highlights made on it. You see the highlights from all your devices together on the book’s highlights page and in the web reader."
+msgstr "Désactivé par défaut. Lorsque cette option est activée, une Kobo qui perd les surlignages d’un livre, par exemple parce que vous avez téléchargé le livre à nouveau, les récupère. Chaque Kobo ne reçoit que les surlignages faits sur elle. Vous voyez les surlignages de tous vos appareils réunis sur la page des surlignages du livre et dans le lecteur web."
+
+msgid "This is still off for the whole server. An administrator can allow it in the classic server settings."
+msgstr "Cette option est encore désactivée pour tout le serveur. Un administrateur peut l’autoriser dans les paramètres classiques du serveur."
+
+msgid "Allow Kobo highlight restore"
+msgstr "Autoriser la restauration des surlignages Kobo"
+
+msgid "Lets a Kobo that loses a book’s highlights, for example after the book is downloaded again, get them back from this server. Each Kobo only gets the highlights made on it. Off by default, and each user also has to turn it on for their own account."
+msgstr "Permet à une Kobo qui perd les surlignages d’un livre, par exemple après un nouveau téléchargement du livre, de les récupérer depuis ce serveur. Chaque Kobo ne reçoit que les surlignages faits sur elle. Désactivé par défaut ; chaque utilisateur doit aussi l’activer pour son propre compte."
+
+msgid "Off by default. A Kobo that loses a book’s highlights, for example after the book is downloaded again, gets them back. Each Kobo only gets the highlights made on it. An administrator also has to allow this for the server."
+msgstr "Désactivé par défaut. Une Kobo qui perd les surlignages d’un livre, par exemple après un nouveau téléchargement du livre, les récupère. Chaque Kobo ne reçoit que les surlignages faits sur elle. Un administrateur doit aussi l’autoriser pour le serveur."
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "Découvrir (Livres au hasard)"

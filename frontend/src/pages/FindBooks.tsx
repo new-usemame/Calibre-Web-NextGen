@@ -28,7 +28,8 @@ import {
 import { ApiError } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { useMe } from '../lib/queries';
-import { useT } from '../lib/i18n';
+import { useI18n, useT } from '../lib/i18n';
+import { languageName } from '../lib/locale';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { EmptyState } from '../components/EmptyState';
 import { SectionError } from '../components/SectionError';
@@ -680,11 +681,12 @@ function CatalogView({ catalog, query, canAcquire, requestsPaused, pendingOffer,
         <section key={section.title || `section-${index}`} className={styles.section}>
           {section.title && <h2>{section.title}</h2>}
           {section.navigation.length > 0 && (
-            <ul className={styles.navList} role="list">
+            <ul className={section.navigation.some((nav) => nav.detail) ? styles.navCards : styles.navList} role="list">
               {section.navigation.map((nav) => (
                 <li key={nav.selection}>
                   <button type="button" className={styles.navChip} onClick={() => onOpen(nav)}>
-                    {nav.title || t('Browse')}
+                    <span>{nav.title || t('Browse')}</span>
+                    {nav.detail && <span className={styles.navDetail}>{nav.detail}</span>}
                   </button>
                 </li>
               ))}
@@ -730,6 +732,7 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
   onRequest: (offerId: string, format: string) => void;
 }) {
   const t = useT();
+  const { locale } = useI18n();
   // ' & ', not ', ' -- an author display name can itself contain a comma
   // ("Leckie, Ann"), so a comma separator makes the list ambiguous (#948).
   // Languages below are a plain comma list on purpose: those values have no
@@ -740,7 +743,7 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
       <h3>{publication.title}</h3>
       {authors && <p className={styles.authors}>{authors}</p>}
       {publication.languages.length > 0 && (
-        <p className={styles.muted}>{publication.languages.join(', ')}</p>
+        <p className={styles.muted}>{publication.languages.map((code) => languageName(code, locale)).join(', ')}</p>
       )}
       {publication.description && <p className={styles.description}>{publication.description}</p>}
 

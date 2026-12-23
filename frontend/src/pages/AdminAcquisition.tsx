@@ -196,7 +196,7 @@ export function AdminAcquisition() {
   });
   const reject = useMutation({
     mutationFn: rejectAcquisitionJob,
-    onSuccess: () => { succeeded('queue'); refresh('queue'); announce(t('Request rejected.')); },
+    onSuccess: () => { succeeded('queue'); refresh('queue'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request rejected.')); },
     onError: () => { failed('queue', t('The request could not be rejected. It may have already moved on.')); refresh('queue'); },
   });
 
@@ -272,7 +272,7 @@ export function AdminAcquisition() {
 
   const approve = useMutation({
     mutationFn: approveAcquisitionJob,
-    onSuccess: () => { succeeded('queue'); refresh('queue'); announce(t('Request approved.')); },
+    onSuccess: () => { succeeded('queue'); refresh('queue'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request approved.')); },
     onError: (error) => {
       const code = errorCode(error);
       failed('queue',
@@ -375,6 +375,65 @@ export function AdminAcquisition() {
         />
       )}
 
+      {/* Shown when there is something to approve OR when we could not find
+          out. The old condition was "more than zero rows", and a failed read
+          produces zero rows — so a 502 on this endpoint silently removed the
+          entire approval queue and the administrator was never told that
+          people were waiting. An genuinely empty queue stays hidden. */}
+      {enabled && (queueView.body === 'ready' || queueView.showError) && (
+        <section className={styles.card} aria-labelledby={`${formId}-queue`}>
+          <h2 id={`${formId}-queue`}>{t('Waiting for approval')}</h2>
+          {actionErrors.queue && <p className={styles.bad} role="alert">{actionErrors.queue}</p>}
+          {queueView.showError && (
+            <SectionError
+              message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
+              onRetry={() => void queue.refetch()}
+              retrying={queue.isFetching}
+            />
+          )}
+          <ul className={styles.grants} role="list">
+            {queueRows.map((job) => {
+              // Approving is a decision about a person as much as a book, so
+              // name the requester. The grants list is the only place their
+              // display name exists, and it is a separate request that can
+              // still be in flight — so "we do not know yet" is kept distinct
+              // from "this account is gone". Claiming the latter about a live
+              // user is a statement an administrator may act on.
+              const requester = acquisitionRequesterLabel({
+                ownerId: job.owner_id, names: ownerNames, resolved: grants.data !== undefined,
+              });
+              return (
+                <li key={job.id} className={styles.grantRow}>
+                  <span className={styles.queueName}>
+                    {job.title || t('Untitled book')}
+                    <span className={styles.queueRequester}>
+                      {requester.kind === 'named'
+                        ? t('Requested by {name}', { name: requester.name })
+                        : requester.kind === 'removed'
+                          ? t('Requested by a removed account')
+                          : grants.isError
+                            ? t('Could not look up who asked')
+                            : t('Looking up who asked…')}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
+                    onClick={() => approve.mutate(job.id)}
+                  >
+                    {t('Approve')}
+                  </button>
+                  <button type="button" className={styles.secondary}
+                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
+                    onClick={() => reject.mutate(job.id)}>{t('Reject')}</button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {migration === 'needs_review' && (
         <div className={styles.notice} role="status">
           <AlertTriangle size={16} aria-hidden="true" focusable={false} />
@@ -437,7 +496,12 @@ export function AdminAcquisition() {
 
         {connectionsView.body === 'loading' ? <SpinnerCentered size={24} />
           : connectionsView.body === 'empty' ? (
-          <p className={styles.hint}>{t('No catalogs yet.')}</p>
+          <p className={styles.hint}>
+            {t('No catalogs yet.')}{' '}
+            {t('To try it with free books, add Project Gutenberg: {url}', {
+              url: 'https://www.gutenberg.org/ebooks/search.opds/',
+            })}
+          </p>
         ) : connectionsView.body === 'ready' ? (
           <ul className={styles.connections} role="list">
             {rows.map((connection) => {
@@ -757,65 +821,6 @@ export function AdminAcquisition() {
             </ul>
           ) : null}
       </section>
-
-      {/* Shown when there is something to approve OR when we could not find
-          out. The old condition was "more than zero rows", and a failed read
-          produces zero rows — so a 502 on this endpoint silently removed the
-          entire approval queue and the administrator was never told that
-          people were waiting. An genuinely empty queue stays hidden. */}
-      {enabled && (queueView.body === 'ready' || queueView.showError) && (
-        <section className={styles.card} aria-labelledby={`${formId}-queue`}>
-          <h2 id={`${formId}-queue`}>{t('Waiting for approval')}</h2>
-          {actionErrors.queue && <p className={styles.bad} role="alert">{actionErrors.queue}</p>}
-          {queueView.showError && (
-            <SectionError
-              message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
-              onRetry={() => void queue.refetch()}
-              retrying={queue.isFetching}
-            />
-          )}
-          <ul className={styles.grants} role="list">
-            {queueRows.map((job) => {
-              // Approving is a decision about a person as much as a book, so
-              // name the requester. The grants list is the only place their
-              // display name exists, and it is a separate request that can
-              // still be in flight — so "we do not know yet" is kept distinct
-              // from "this account is gone". Claiming the latter about a live
-              // user is a statement an administrator may act on.
-              const requester = acquisitionRequesterLabel({
-                ownerId: job.owner_id, names: ownerNames, resolved: grants.data !== undefined,
-              });
-              return (
-                <li key={job.id} className={styles.grantRow}>
-                  <span className={styles.queueName}>
-                    {job.title || t('Untitled book')}
-                    <span className={styles.queueRequester}>
-                      {requester.kind === 'named'
-                        ? t('Requested by {name}', { name: requester.name })
-                        : requester.kind === 'removed'
-                          ? t('Requested by a removed account')
-                          : grants.isError
-                            ? t('Could not look up who asked')
-                            : t('Looking up who asked…')}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.primary}
-                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
-                    onClick={() => approve.mutate(job.id)}
-                  >
-                    {t('Approve')}
-                  </button>
-                  <button type="button" className={styles.secondary}
-                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
-                    onClick={() => reject.mutate(job.id)}>{t('Reject')}</button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
     </PageLayout>
   );
 }

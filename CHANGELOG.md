@@ -16,6 +16,86 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.94] - 2026-12-23
+
+### Added
+
+- **Admins see when someone's book request is waiting.** The account button gets
+  a dot and its menu says how many requests to approve. Before, a request showed
+  only at the bottom of the Book sources page. It now comes first there.
+
+- **Books without a cover can stay without one.** Importing an EPUB with no
+  cover gave it a picture of its first page, and a converted book got a plain
+  title card, so a smart shelf could not list the books still missing a cover.
+  A new setting, "Leave a new book without a cover if its file has none", stops
+  that. It is off unless you turn it on. Asked for by @TangentFoxy.
+
+- **Put your smart shelves in the order you want.** Drag a card on the Smart shelves page, by mouse or by its handle on a phone, and the sidebar follows. The arrow keys move a shelf from its handle too. The order is saved to your account, so it is the same on every device and nobody else's changes. New shelves go last, and **Sort A–Z** puts everything back. Requested by @iroQuai.
+
+- **You can sign in with a password when your reverse proxy signs you in.** Choose **Sign in with a password** in the account menu, or open `/login?local=1`, and that browser asks for a username and password. An admin with a local account no longer has to go around the proxy. **Continue as** on the sign-in page goes back to the proxy's account, and so does signing out.
+
+- **Turning on the proxy sign-in no longer locks you out of the settings.** If the proxy's account isn't an admin, the browser you saved from keeps its sign-in and tells you so.
+
+- **Smart shelves have their own place in the sidebar.** Customize lets you drag
+  the Smart shelves section anywhere, apart from Shelves, or hide it. Asked for
+  by @alva-seal.
+
+### Changed
+
+- **Every page in the new interface now has the same layout.** The title stays in the same spot and at the same size as you move around, with the icon you clicked in the menu beside it. It also stays put while a page loads, when there is nothing to show and when something goes wrong. Grids and tables share one width, forms and reading pages a narrower one. Reported by @chloeroform.
+
+- **Installing without Docker on Python 3.14 now stops at once and says why.** Before, pip failed partway through compiling a package. Python 3.11 to 3.13 work. On Windows use 3.11 or 3.12, where nothing has to be compiled.
+
+- **The Smart shelves page uses the Order Mode from your profile.** It was always alphabetical, even when your sidebar was not. The smart shelf choices for Discover and for an e-reader's books follow the same order.
+
+- **The Tasks page says when a scanned PDF was not converted, and why.** Under Recent imports such a file now reads "Added as a PDF. It was not converted, because its scanned pages are too large." Before, only the container log said so. Reported by @budget-coder.
+
+- **"Kobo two-way annotation sync" is now called "Kobo highlight restore".** The old name sounded as if it shared highlights between your e-readers. It gives a Kobo its own highlights back, for example after you download a book again. You still see the highlights from all your devices together on the book's highlights page and in the web reader. Reported by @nioc.
+
+### Fixed
+
+- **Find books no longer sits on a spinner on a slow disk.** Opening a catalog
+  page saved every link on it separately, which could take over 40 seconds and
+  held up other changes meanwhile. It now saves the page once.
+
+- **Searching Project Gutenberg in Find books works.** Gutenberg points apps to
+  a search file it no longer has, so every search failed. Its results also name
+  the author now, so editions with the same title can be told apart, and a
+  book's language is written out instead of shown as a code like "eng".
+
+- **The My Library card no longer pushes the User administration title down the page.** The card now comes below the title, so the page starts where the others do.
+
+- **Choosing books for an account no longer scrolls sideways on a phone.** The **Select all** button gets its own line there.
+
+- **Discover follows the Book density setting.** Its covers stayed the same size
+  whichever size you chose for the Library. Reported by @TangentFoxy.
+
+- **The stand-in for a missing cover stays readable when it is small.** In
+  Discover and in dense grids the title ran into the author's name.
+
+- **"Design a cover for books that arrive without one" now designs them.** The
+  picture made from an EPUB's first page counted as a cover, so many books never
+  got the design you had chosen.
+
+- **Searching for metadata follows your provider list.** The search screen
+  listed providers alphabetically, whatever order you had saved. Databáze knih
+  and Wikidata also stayed on offer there while the settings page showed them
+  unticked. Change anything in the list and save, and what you see is what the
+  search offers. Reported by @iroQuai.
+
+- **A Kobo opens at the right chapter when KOReader stops at a chapter's title image.** At a chapter that starts with an image, a line or a hidden anchor, the Kobo got the new percentage but opened at the old page. It now opens at that chapter's first words, and a Kobo's title image reaches KOReader the same way. (#324)
+
+- **Authors found by automatic metadata fetch sort by last name.** A new book whose author was fetched kept "Unknown" as its author sort, and a new author was filed under their first name. Libraries set to ASCII file names also kept the old folder, for example `Unknown/`, after a fetch; it now follows the new title and author. (#3287)
+
+- **New books without an author are matched better.** Automatic metadata fetch searched for the title plus the word "Unknown", which found junk records and could file the book under "unknown author". It now searches for the title alone and ignores such names. (#3287)
+
+- **A PDF downloads exactly as it is in your library.** With **Embed Metadata to Ebook File** on, which is the default, Calibre rewrote every PDF to add its title and author. That was slow and could make the file many times larger: one 3 MB PDF arrived as 81 MB. Downloads and email now send the stored file. EPUB and the other formats still get the current metadata. (#3288)
+
+- **Adding a tag such as `to_read` no longer renames another tag.** `_` and `%` in a new tag, author, series, publisher or custom column value worked as wildcards, so `to_read` could match the existing `to-read` and rename it on every book. They are now ordinary characters.
+
+- **View settings on a phone no longer ignores a tap.** After using a keyboard,
+  the menu could move as you touched an option, and nothing changed.
+
 ## [v4.1.93] - 2026-12-23
 
 ### Added

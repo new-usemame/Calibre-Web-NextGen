@@ -56,6 +56,86 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.94',
+    date: '2026-12-23',
+    items: [
+      {
+        title: 'Your smart shelves, in your order',
+        body: 'Drag a card on the Smart shelves page and the sidebar follows. The whole section can also move in the sidebar, or be hidden: choose Customize navigation.',
+        category: 'Library',
+        link: { to: '/magic', label: 'Smart shelves' },
+      },
+      {
+        title: 'Find free books, and hear about requests',
+        body: 'Find books opens faster and can search Project Gutenberg again. When someone asks for a book, admins get a dot on their account button. To start, add a catalog under Admin, Book sources.',
+        category: 'Library',
+        link: { to: '/admin/acquisition', label: 'Book sources' },
+      },
+      {
+        title: 'Every page is laid out the same way',
+        body: 'The title stays in the same spot and at the same size as you move around, while a page loads and when something goes wrong.',
+        category: 'Library',
+      },
+      {
+        title: 'Books without a cover can stay that way',
+        body: 'Importing a book with no cover used to give it a made-up one, so you couldn’t find the books still missing a cover. In Basic Configuration, turn on “Leave a new book without a cover if its file has none”.',
+        category: 'Admin',
+      },
+      {
+        title: 'KOReader and Kobo agree at the start of a chapter',
+        body: 'When you stopped at a chapter that opens with an image, the Kobo got the new percentage but opened at the old page. Now it opens at that chapter.',
+        category: 'Sync',
+      },
+      {
+        title: 'Adding a tag no longer renames another one',
+        body: 'A new tag such as to_read could rename an existing to-read on every book. The same went for authors, series, publishers and custom columns.',
+        category: 'Library',
+      },
+      {
+        title: 'Sign in with a password behind a proxy',
+        body: 'If your reverse proxy signs you in, you can now switch to a username and password. Choose Sign in with a password in the account menu.',
+        category: 'Account',
+      },
+      {
+        title: 'PDFs download exactly as you stored them',
+        body: 'Every PDF used to be rewritten on the way out, which was slow and could make it many times larger.',
+        category: 'Library',
+      },
+      {
+        title: 'Better matches for books without an author',
+        body: 'Automatic metadata fetch no longer searches for the word “Unknown”, and authors it finds are filed by last name.',
+        category: 'Library',
+      },
+      {
+        title: 'Metadata search follows your provider list',
+        body: 'The search screen now has the same providers in the same order as the settings page. If you haven’t changed that list yet, change something in it once and save.',
+        category: 'Admin',
+      },
+      {
+        title: 'See why a scanned PDF wasn’t converted',
+        body: 'The Tasks page now says when a PDF was added as it is because its pages are too large to convert.',
+        category: 'Admin',
+      },
+      {
+        title: 'Kobo two-way sync is now called highlight restore',
+        body: 'The old name sounded as if it shared highlights between e-readers. It gives a Kobo its own highlights back, for example after you download a book again. Highlights from all your devices still show together on the book’s highlights page.',
+        category: 'Sync',
+        link: { to: '/account', label: 'Open account settings' },
+      },
+      {
+        title: 'Discover follows your cover size',
+        body: 'Its covers now change with Book density, like the rest of the library. Small stand-in covers are easier to read too.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Small fixes on phones',
+        body: 'View settings no longer misses a tap after you use a keyboard, and choosing books for an account no longer scrolls sideways.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.93',
     date: '2026-12-23',
     items: [

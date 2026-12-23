@@ -289,6 +289,23 @@ def test_me_acquisition_capability_tracks_current_database_not_cached_user(api,m
     assert client.get('/api/v1/auth/me').get_json()['acquisition_access'] is False
 
 
+def test_only_administrators_are_told_how_many_requests_wait(api,monkeypatch):
+    from cps import constants,ub
+    from cps.api import auth
+    client,repo,actor,module,connection,offer,database=api
+    user=ub.User();user.id=1;user.name='Admin';user.locale='en';user.theme=1;user.role=constants.ROLE_ADMIN
+    monkeypatch.setattr(auth,'current_user',user)
+    waiting=lambda:client.get('/api/v1/auth/me').get_json()['book_requests_waiting']
+    assert waiting()==0
+    job=repo.create_job(2,offer,'needs-a-decision',requires_approval=True)
+    assert waiting()==1
+    user.role=0
+    assert waiting()==0
+    user.role=constants.ROLE_ADMIN
+    repo.reject(job.id,admin_actor=1)
+    assert waiting()==0
+
+
 def test_job_response_uses_existing_private_cache_protection(api):
     from cps import protect_user_specific_catalog_responses
     client,repo,actor,module,connection,offer,database=api

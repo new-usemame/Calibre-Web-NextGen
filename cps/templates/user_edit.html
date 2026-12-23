@@ -392,8 +392,8 @@
           <div style="margin-top: 12px;">
             <input type="hidden" name="kobo_two_way_annotation_sync_present" value="1">
             <input type="checkbox" name="kobo_two_way_annotation_sync" id="kobo_two_way_annotation_sync" {% if content.kobo_two_way_annotation_sync %}checked{% endif %} aria-describedby="kobo-two-way-user-help" style="accent-color: var(--color-secondary);">
-            <label for="kobo_two_way_annotation_sync">{{_('Opt in to Kobo two-way annotation sync')}}</label>
-            <p id="kobo-two-way-user-help" class="help-block">{{_('Defaults off. Stage 0 only captures recovery evidence and does not change annotations returned to your Kobo. The administrator must separately enable the instance-level opt-in.')}}</p>
+            <label for="kobo_two_way_annotation_sync">{{_('Give each Kobo its own highlights back')}}</label>
+            <p id="kobo-two-way-user-help" class="help-block">{{_('Off by default. A Kobo that loses a book’s highlights, for example after the book is downloaded again, gets them back. Each Kobo only gets the highlights made on it. An administrator also has to allow this for the server.')}}</p>
           </div>
         </div>
         {% endif %}

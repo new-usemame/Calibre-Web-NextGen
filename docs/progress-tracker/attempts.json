@@ -1629,11 +1629,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
+  "outcome": "no_reply",
+  "basis": "nothing heard",
   "quote": "",
   "evidence": "",
-  "judged_by": "review",
+  "judged_by": "rule",
   "id": "crocodilestick/Calibre-Web-Automated#1295@2026-05-13T18:37:02Z"
  },
  {
@@ -1789,7 +1789,7 @@
   "basis": "reply: not_fixed",
   "quote": "All my volumes were SMB/CIFS and had this problem, including with @new-usemame image (v4.1.19).",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1072#issuecomment-5054965819",
-  "judged_by": "deepseek-v4.1-flash",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "crocodilestick/Calibre-Web-Automated#1072@2026-05-14T03:51:54Z"
  },
  {
@@ -2064,8 +2064,8 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "not_fixed",
-  "basis": "reply: not_fixed",
+  "outcome": "unread",
+  "basis": "reply not judged yet",
   "quote": "I am actually using the latest build of your FABULOUS Nextgen repo.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1307#issuecomment-4700887622",
   "judged_by": "review",
@@ -2260,8 +2260,8 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "happy",
-  "basis": "reply: fixed",
+  "outcome": "unread",
+  "basis": "reply not judged yet",
   "quote": "All is fine, and stable without any problems, and restored functionality for lubimyczytac.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1334#issuecomment-4474629619",
   "judged_by": "deepseek-v4.1-flash",
@@ -2948,8 +2948,8 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "happy",
-  "basis": "reply: content",
+  "outcome": "unread",
+  "basis": "reply not judged yet",
   "quote": "Thank you, that was remarkably fast :)",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1364#issuecomment-4511493751",
   "judged_by": "deepseek-v4.1-flash",
@@ -5478,7 +5478,8 @@
   "title": "[bug] CWASync not accurately syncing most updated position.",
   "person": "Glalith121",
   "delivered_via": [
-   "PR #813"
+   "PR #813",
+   "closed"
   ],
   "outcome": "happy",
   "basis": "reply: fixed",
@@ -7004,7 +7005,8 @@
   "person": "uschi1",
   "delivered_via": [
    "PR #1118",
-   "PR #1272"
+   "PR #1272",
+   "closed"
   ],
   "outcome": "happy",
   "basis": "reply: fixed",
@@ -8065,7 +8067,8 @@
   "title": "[bug] Naming inconsistencies",
   "person": "chloeroform",
   "delivered_via": [
-   "PR #1512"
+   "PR #1512",
+   "closed"
   ],
   "outcome": "happy",
   "basis": "reaction",
@@ -8081,7 +8084,8 @@
   "person": "briffaantoine",
   "delivered_via": [
    "PR #1500",
-   "PR #1573"
+   "PR #1573",
+   "PR #3284"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
@@ -8273,7 +8277,8 @@
   "person": "jdaybell",
   "delivered_via": [
    "PR #1602",
-   "PR #1609"
+   "PR #1609",
+   "closed"
   ],
   "outcome": "happy",
   "basis": "reply: fixed",
@@ -9744,8 +9749,7 @@
   "title": "[Feature Request] Make \"Reconnection of Calibre Database\" obsolete",
   "person": "Dirk71",
   "delivered_via": [
-   "PR #2325",
-   "closed"
+   "PR #2325"
   ],
   "outcome": "happy",
   "basis": "reply: fixed",
@@ -10500,6 +10504,21 @@
  },
  {
   "date": "2026-10-05",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2291",
+  "title": "[Feature Request] Make \"Reconnection of Calibre Database\" obsolete",
+  "person": "Dirk71",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "The fix also works on NFS.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2291#issuecomment-7981978801",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#2291@2026-10-05T00:45:06Z"
+ },
+ {
+  "date": "2026-10-05",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2435",
   "title": "Auto metadata fetch on ingest: UNIQUE constraint failed: ratings.rating poisons the session, every later provider fails",
   "person": "Godferdom",
@@ -11043,7 +11062,8 @@
   "title": "[bug] Internal Server Error since latest update",
   "person": "Glennza1962",
   "delivered_via": [
-   "PR #2627"
+   "PR #2627",
+   "PR #2631"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
@@ -13500,9 +13520,9 @@
   ],
   "outcome": "happy",
   "basis": "reply: fixed",
-  "quote": "It appears to be retrieving information from google books without issue.",
+  "quote": "I have just recreated my container using your Calibre-Web-NextGen and have found the Google API field in the settings.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1681#issuecomment-7082004722",
-  "judged_by": "review",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "crocodilestick/Calibre-Web-Automated#1681@2026-11-22T14:05:01Z"
  },
  {
@@ -14044,13 +14064,14 @@
   "title": "[Bug report] Kobo annotations (bookmarks + highlights) disappear after sync: annotation GET/PATCH get 401, Reading Services answers 401",
   "person": "Thomas-Spd",
   "delivered_via": [
-   "PR #3058"
+   "PR #3058",
+   "PR #3082"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "not_fixed",
+  "basis": "reply: partial",
+  "quote": "The fix from #3082 needs `new_after_cursor`, so it does not cover books from a Kobo's first sync, or older library books that are put on a synced shelf later. Their annotation GET still goes to Kobo and is refused.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3035#issuecomment-7910929997",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3035@2026-12-04T05:58:31Z"
  },
  {
@@ -14486,8 +14507,8 @@
   "delivered_via": [
    "PR #3154"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
+  "outcome": "happy",
+  "basis": "reaction",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
@@ -14501,11 +14522,11 @@
   "delivered_via": [
    "PR #3178"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Thanks yes it works for me like i would like it to.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2522#issuecomment-7883781786",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#2522@2026-12-13T14:58:31Z"
  },
  {
@@ -14531,11 +14552,11 @@
   "delivered_via": [
    "PR #3172"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Bulk send to device works like a charm. Much obliged!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2530#issuecomment-7901504549",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#2530@2026-12-13T13:48:20Z"
  },
  {
@@ -14606,11 +14627,11 @@
   "delivered_via": [
    "PR #3192"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Looks good to me. Thank you!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2791#issuecomment-7891136138",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#2791@2026-12-13T19:12:54Z"
  },
  {
@@ -14654,9 +14675,9 @@
   ],
   "outcome": "not_fixed",
   "basis": "reply: not_fixed",
-  "quote": "I’ve just updated everything (the plugin and CWNG), and now nothing synchronizes at all—neither when I open or close a book on the Pocketbook, nor when I click \"synchronize now\" in the CWNG plugin",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2972#issuecomment-7866728062",
-  "judged_by": "deepseek-v4.1-flash",
+  "quote": "That’s precisely the problem—it no longer synchronizes automatically.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2972#issuecomment-7888651765",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#2972@2026-12-13T07:25:08Z"
  },
  {
@@ -14727,11 +14748,11 @@
   "delivered_via": [
    "PR #3175"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Looking great. Haven't had time to test everything yet but I think this covers everything. Thank you so much.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3028#issuecomment-7883104971",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3028@2026-12-13T16:01:01Z"
  },
  {
@@ -14740,13 +14761,14 @@
   "title": "Add a setting to keep author name order as entered",
   "person": "daBigR--",
   "delivered_via": [
-   "PR #3163"
+   "PR #3163",
+   "closed"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "I tested as thoroughly as I can I found no errors.  Thanks for the fix, certainly much better than my patches.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3062#issuecomment-7893911941",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3062@2026-12-13T11:47:33Z"
  },
  {
@@ -14757,11 +14779,11 @@
   "delivered_via": [
    "PR #3164"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "I can confirm that it works as described when inspecting the container logs",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3070#issuecomment-7966911069",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3070@2026-12-13T12:03:08Z"
  },
  {
@@ -14770,13 +14792,14 @@
   "title": "Bundled `/usr/bin/kepubify` is built with Go 1.17.8 and old dependencies (many stdlib CVEs flagged)",
   "person": "carfesh",
   "delivered_via": [
-   "PR #3161"
+   "PR #3161",
+   "closed"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "I can confirm that the KEV has been fixed by this change",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3090#issuecomment-7882048209",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3090@2026-12-13T11:47:07Z"
  },
  {
@@ -14833,11 +14856,11 @@
   "delivered_via": [
    "PR #3160"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Wonderful! Exactly what I wanted! Thanks.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3105#issuecomment-7887023805",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3105@2026-12-13T12:27:34Z"
  },
  {
@@ -14864,11 +14887,11 @@
   "delivered_via": [
    "PR #3168"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Yup this is fixed, thanks so much!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3121#issuecomment-7876696141",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3121@2026-12-13T12:27:47Z"
  },
  {
@@ -14907,13 +14930,14 @@
   "title": "OPDS: send EPUBs optimized for small e-ink readers (CrossPoint / Xteink X4, X3)",
   "person": "edoren",
   "delivered_via": [
-   "PR #3173"
+   "PR #3173",
+   "closed"
   ],
   "outcome": "happy",
-  "basis": "reaction",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "basis": "reply: fixed",
+  "quote": "Now it works, after downloading the book through OPDS on a Xteink x4 Pro with CrossPoint 2.1 the images renders properly and faster.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3170#issuecomment-7922764062",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3170@2026-12-13T14:07:31Z"
  },
  {
@@ -15053,6 +15077,21 @@
  },
  {
   "date": "2026-12-19",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3217",
+  "title": "Keep imported books in server order after Upload → Back and Refresh library",
+  "person": "aakashsethi20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3217@2026-12-19T22:01:48Z"
+ },
+ {
+  "date": "2026-12-19",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3220",
   "title": "Keep library reading filters on one row on phones",
   "person": "aakashsethi20",
@@ -15096,5 +15135,637 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#3222@2026-12-19T19:06:28Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1695",
+  "title": "declutter metadata provider settings tab",
+  "person": "iroQuai",
+  "delivered_via": [
+   "PR #3201"
+  ],
+  "outcome": "not_fixed",
+  "basis": "reply: partial",
+  "quote": "So on the settings page things seem to be working correctly, but the order and visibility isnt reflected in the search metadata screen...",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1695#issuecomment-7889616309",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#1695@2026-12-20T06:42:02Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1716",
+  "title": "Read status pills in list view",
+  "person": "JamesHACS",
+  "delivered_via": [
+   "PR #3200"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1716@2026-12-20T13:30:01Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1721",
+  "title": "Add list view to other categories",
+  "person": "JamesHACS",
+  "delivered_via": [
+   "PR #3200"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1721@2026-12-20T13:30:01Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2073",
+  "title": "[bug] has_cover / path / data.name silently drift from disk state (partial-write, not caught by existing lock retry)",
+  "person": "noahphex",
+  "delivered_via": [
+   "PR #3208"
+  ],
+  "outcome": "happy",
+  "basis": "reaction",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2073@2026-12-20T12:31:26Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2555",
+  "title": "Messy mobile layout",
+  "person": "iroQuai",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2555@2026-12-20T08:00:18Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2572",
+  "title": "[bug] New UI: accounts created by reverse proxy header login can't set a password",
+  "person": "splitsec2",
+  "delivered_via": [
+   "PR #2676"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2572@2026-12-20T12:23:23Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2648",
+  "title": "[Bug report] on /app/:seg book sources settings not available",
+  "person": "misko903",
+  "delivered_via": [
+   "PR #2666"
+  ],
+  "outcome": "happy",
+  "basis": "reaction",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2648@2026-12-20T05:23:33Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2718",
+  "title": "[bug] Ingest folder labels keep files",
+  "person": "iroQuai",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2718@2026-12-20T08:00:20Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2791",
+  "title": "Add \"My Library\" option to auto-add any new books",
+  "person": "DBendit",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reaction",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2791@2026-12-20T17:46:45Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2972",
+  "title": "No synchronization when the pocketbook is switched off.",
+  "person": "uschi1",
+  "delivered_via": [
+   "PR #3243",
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "I just tried it out: I turned on the reader, read a few pages, and then simply switched it off—without any manual syncing or anything similar—and it worked!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2972#issuecomment-7909712574",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#2972@2026-12-20T17:37:46Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/548",
+  "title": "[Feature request] Enable Wizarr for invitations to book server",
+  "person": "mstewart14",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#548@2026-12-20T04:28:04Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3082",
+  "title": "Kobo: answer annotation PATCH and GET locally for books new to a Kobo, store proxy off (#3035)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Highlight made, book closed and reopened before the next sync: still there. After the next sync and a reopen: still there.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3082#issuecomment-7969364659",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "pr#3082@2026-12-20T00:12:04Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3211",
+  "title": "Add scoped service tokens so invitation services can manage accounts (#548)",
+  "person": "mstewart14",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thank you for approving... it will be nice to have Wizarr manage my users quickly and easily and in one place, despite separate identities in each system of my homelab.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3211#issuecomment-7880502325",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "pr#3211@2026-12-20T04:28:03Z"
+ },
+ {
+  "date": "2026-12-20",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3214",
+  "title": "feat(frontend): download a book from its cover and card menu",
+  "person": "rfsbraz",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3214@2026-12-20T01:58:03Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2475",
+  "title": "Move drag-and-drop and export controls into the grid settings menu",
+  "person": "kanjieater",
+  "delivered_via": [
+   "PR #3264",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2475@2026-12-21T18:07:07Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2719",
+  "title": "Smart shelves that ignore \"my library\"",
+  "person": "iroQuai",
+  "delivered_via": [
+   "PR #3257",
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "This works beautify!!! Thanks a lot, this is exactly as i hoped it would work",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2719#issuecomment-7922707083",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#2719@2026-12-21T09:40:10Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3035",
+  "title": "[Bug report] Kobo annotations (bookmarks + highlights) disappear after sync: annotation GET/PATCH get 401, Reading Services answers 401",
+  "person": "Thomas-Spd",
+  "delivered_via": [
+   "PR #3262",
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Highlight made, book closed and reopened before the next sync: still there. After the next sync and a reopen: still there.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3082#issuecomment-7969364659",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#3035@2026-12-21T14:14:46Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3091",
+  "title": "[bug] Kobo sync fails when \"Forward unknown Kobo requests to the Kobo Store\"",
+  "person": "mkelderm",
+  "delivered_via": [
+   "PR #3254"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3091@2026-12-21T06:04:53Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3232",
+  "title": "[bug] Description is missing for books in library to Koreader",
+  "person": "alva-seal",
+  "delivered_via": [
+   "PR #3253"
+  ],
+  "outcome": "not_fixed",
+  "basis": "reply: partial",
+  "quote": "In the cwng library it shows the description \nFor the file in the book library it did not. \nEven after deleting and redownloading.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3232#issuecomment-7913082605",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#3232@2026-12-21T10:29:31Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3246",
+  "title": "Allow custom file extensions in the ingest service",
+  "person": "fernando-mesquita",
+  "delivered_via": [
+   "PR #3267",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3246@2026-12-21T17:10:44Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324",
+  "title": "Progress sync between Kobo + KOReader + Web Reader",
+  "person": "jrodrigoferreira",
+  "delivered_via": [
+   "PR #3252",
+   "PR #3256"
+  ],
+  "outcome": "not_fixed",
+  "basis": "reply: partial",
+  "quote": "Kobo home screen displays the updated %, but opening the book opens to the old position at the start of Chapter 34 instead of the current position at the start of Chapter 35.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-7969354084",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#324@2026-12-21T04:25:24Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3258",
+  "title": "[bug] Every ingested book walks the whole library with find/chown (53 s per book on an 87k-book library)",
+  "person": "leelists",
+  "delivered_via": [
+   "PR #3263",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3258@2026-12-21T15:45:27Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3265",
+  "title": "[bug] Kobo collection is missing after the device moves to another account, and a forced full sync does not bring it back",
+  "person": "Domoel",
+  "delivered_via": [
+   "PR #3268",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3265@2026-12-21T19:21:37Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3248",
+  "title": "fix: don't enforce SESSION_COOKIE_SECURE if oauth is enabled",
+  "person": "komachi",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3248@2026-12-21T03:25:34Z"
+ },
+ {
+  "date": "2026-12-21",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3260",
+  "title": "Update messages.po (PT-PT V10)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3260@2026-12-21T11:58:06Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1285",
+  "title": "[bug] Smart shelves cannot use \"Format\" as a selector",
+  "person": "auspex",
+  "delivered_via": [
+   "PR #3280",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1285@2026-12-22T15:35:43Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1671",
+  "title": "[bug] Classic theme grid/list cards render RTL metadata LTR",
+  "person": "raphaelbahat",
+  "delivered_via": [
+   "PR #3280",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1671@2026-12-22T15:35:43Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3232",
+  "title": "[bug] Description is missing for books in library to Koreader",
+  "person": "alva-seal",
+  "delivered_via": [
+   "PR #3276"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "After looking at the description in the cwng library I see for the local book file too. Thanks for the fast fix 👍",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3232#issuecomment-7985409963",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#3232@2026-12-22T06:18:21Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3269",
+  "title": "[bug] Mobile library UI: selection controls, Advanced Search, refresh feedback, and result count",
+  "person": "aakashsethi20",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reaction",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3269@2026-12-22T00:01:35Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3270",
+  "title": "Add typeahead suggestions to the navbar library search",
+  "person": "aakashsethi20",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3270@2026-12-22T01:05:59Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/705",
+  "title": "[Feature] Display of Random Books & Books Per Page",
+  "person": "Andrew-H2O",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#705@2026-12-22T14:28:40Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3272",
+  "title": "Keep mobile library controls readable and make Advanced Search easier to reach",
+  "person": "aakashsethi20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3272@2026-12-22T00:01:33Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3273",
+  "title": "Suggest matching titles and authors in library search",
+  "person": "aakashsethi20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3273@2026-12-22T01:05:57Z"
+ },
+ {
+  "date": "2026-12-22",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3279",
+  "title": "Update messages.po (PT-PT V11)",
+  "person": "SLLIM20",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3279@2026-12-22T14:07:56Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1415",
+  "title": "[bug] Harmonize the layout of the pages",
+  "person": "chloeroform",
+  "delivered_via": [
+   "PR #3309",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1415@2026-12-23T11:32:48Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1629",
+  "title": "[Bug report] New UI: Discover doesn't scale with interface settings",
+  "person": "TangentFoxy",
+  "delivered_via": [
+   "PR #3309",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1629@2026-12-23T11:32:48Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1664",
+  "title": "[bug] Newly uploaded books always have a placeholder cover added if they have no cover",
+  "person": "TangentFoxy",
+  "delivered_via": [
+   "PR #3309",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1664@2026-12-23T11:32:48Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1695",
+  "title": "declutter metadata provider settings tab",
+  "person": "iroQuai",
+  "delivered_via": [
+   "PR #3309",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1695@2026-12-23T11:32:48Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1736",
+  "title": "[bug] Duplicate imports reported as successful, and post-import steps applied to an unrelated book",
+  "person": "mysterfr",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1736@2026-12-23T09:00:04Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3281",
+  "title": "manual (smart) shelves ordering?",
+  "person": "iroQuai",
+  "delivered_via": [
+   "PR #3309",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3281@2026-12-23T11:32:48Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/585",
+  "title": "NEW UI: Sidebar",
+  "person": "alva-seal",
+  "delivered_via": [
+   "PR #3309",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#585@2026-12-23T11:32:48Z"
  }
 ]

@@ -37,6 +37,8 @@ export interface CatalogSnapshot {
    *  grid measures a column fewer or more (#2903). */
   perPage?: number;
   layoutChoice?: string;
+  /** Saved in pages mode: `books` is one page, not everything up to `page` (#1625). */
+  paged?: boolean;
 }
 
 const _cache = new Map<string, CatalogSnapshot>();

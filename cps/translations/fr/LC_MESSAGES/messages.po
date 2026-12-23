@@ -10993,6 +10993,39 @@ msgid "Right"
 msgstr "Droite"
 
 #: cps/spa_strings.py
+msgid "First page"
+msgstr "Première page"
+
+#: cps/spa_strings.py
+msgid "Go to page"
+msgstr "Aller à la page"
+
+#: cps/spa_strings.py
+msgid "Last page"
+msgstr "Dernière page"
+
+#: cps/spa_strings.py
+msgid "Load more as you scroll"
+msgstr "Charger la suite en faisant défiler"
+
+#: cps/spa_strings.py
+msgid "Long lists"
+msgstr "Longues listes"
+
+#: cps/spa_strings.py
+msgid "Pages"
+msgstr "Pages"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Pages of {count} books"
+msgstr "Pages de {count} livres"
+
+#: cps/spa_strings.py
+msgid "“Books per page” in the server settings decides how many."
+msgstr "Le nombre vient de « Livres par page » dans les paramètres du serveur."
+
+#: cps/spa_strings.py
 msgid "Rows per load"
 msgstr "Lignes par chargement"
 

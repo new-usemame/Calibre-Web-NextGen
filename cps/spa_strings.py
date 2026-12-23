@@ -30,6 +30,7 @@ def _(message):  # noqa: E743 - intentional gettext extraction marker, not the b
 
 
 _("A pack is already being prepared. Please wait a few seconds, then try again.")
+_("Your Kobo then shows its books as not downloaded, so you have to download the ones you want again.")
 _("A large library then arrives about 100 books per sync, so it can take many syncs to finish. Forcing another full sync part-way through starts again from the beginning.")
 _("Added to new books uploaded in the browser. Separate several with commas.")
 _("Allow direct DRM-free MOBI 6 books")

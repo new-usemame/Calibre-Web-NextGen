@@ -62,7 +62,9 @@ from .services.annotation_colors import (
     to_display_name,
     to_storage_color,
 )
-from .services import calibre_annotations, device_capabilities, device_delivery, device_registry
+from .services import (
+    calibre_annotations, device_capabilities, device_delivery, device_registry, highlight_sharing,
+)
 from .services.kobo_import import (
     KoboUploadError,
     MAX_KOBO_DATABASE_UPLOAD_BYTES,
@@ -271,6 +273,8 @@ def _device_json(device, annotation_count=0, inventory_report=None, storage_snap
         "active": bool(device.active),
         "share_place": bool(device.share_place),
         "align_percent": bool(device.align_percent),
+        "share_highlights": bool(device.share_highlights),
+        "can_share_highlights": highlight_sharing.can_share(device),
         "place_control": device_registry.place_control(device),
         "book_scope": scope_payload,
     }
@@ -813,6 +817,10 @@ class InvalidSharePlace(ValueError):
     """The sharing setting must be a JSON boolean, not a truthy value."""
 
 
+class InvalidShareHighlights(ValueError):
+    """The highlight setting must be a JSON boolean, for a device that can share."""
+
+
 class InvalidAlignPercent(ValueError):
     """The percentage setting must be a JSON boolean, for a Kobo only."""
 
@@ -820,7 +828,8 @@ class InvalidAlignPercent(ValueError):
 def rename_annotation_device(public_id, *, user_id, label=_DEVICE_SETTING_UNSET,
                              share_place=_DEVICE_SETTING_UNSET,
                              book_scope=_DEVICE_SETTING_UNSET,
-                             align_percent=_DEVICE_SETTING_UNSET, session, commit):
+                             align_percent=_DEVICE_SETTING_UNSET,
+                             share_highlights=_DEVICE_SETTING_UNSET, session, commit):
     """Update the owner's label and/or sharing choice in a single commit.
 
     Resolve ownership before validation and validate every field before any
@@ -835,13 +844,18 @@ def rename_annotation_device(public_id, *, user_id, label=_DEVICE_SETTING_UNSET,
     if align_percent is not _DEVICE_SETTING_UNSET and (
             not isinstance(align_percent, bool) or device.kind != "kobo"):
         raise InvalidAlignPercent("align_percent must be a boolean, for a Kobo")
+    if share_highlights is not _DEVICE_SETTING_UNSET and (
+            not isinstance(share_highlights, bool)
+            or share_highlights and not highlight_sharing.can_share(device)):
+        raise InvalidShareHighlights("this device cannot share highlights")
     from .services import device_book_scope
     if book_scope is not _DEVICE_SETTING_UNSET:
         book_scope = device_book_scope.validate(
             book_scope, _device_owner(device, session), device, session)
     if (label is _DEVICE_SETTING_UNSET and share_place is _DEVICE_SETTING_UNSET
             and book_scope is _DEVICE_SETTING_UNSET
-            and align_percent is _DEVICE_SETTING_UNSET):
+            and align_percent is _DEVICE_SETTING_UNSET
+            and share_highlights is _DEVICE_SETTING_UNSET):
         raise ValueError("device label or share_place is required")
     if label is not _DEVICE_SETTING_UNSET:
         if not isinstance(label, str) or label != label.strip() or not 1 <= len(label) <= 60:
@@ -853,6 +867,8 @@ def rename_annotation_device(public_id, *, user_id, label=_DEVICE_SETTING_UNSET,
         device.display_name = label
     if align_percent is not _DEVICE_SETTING_UNSET:
         device.align_percent = align_percent
+    if share_highlights is not _DEVICE_SETTING_UNSET:
+        device.share_highlights = share_highlights
     if book_scope is not _DEVICE_SETTING_UNSET:
         device.book_scope = (None if book_scope["mode"] == "unset"
                              else json.dumps(book_scope, sort_keys=True))
@@ -1472,6 +1488,7 @@ def annotation_device_rename(public_id):
             share_place=data.get("share_place", _DEVICE_SETTING_UNSET),
             book_scope=data.get("book_scope", _DEVICE_SETTING_UNSET),
             align_percent=data.get("align_percent", _DEVICE_SETTING_UNSET),
+            share_highlights=data.get("share_highlights", _DEVICE_SETTING_UNSET),
             session=ub.session, commit=ub.session_commit,
         )
     except device_book_scope.InvalidBookScope:
@@ -1480,6 +1497,8 @@ def annotation_device_rename(public_id):
         return jsonify({"error": "invalid_share_place"}), 400
     except InvalidAlignPercent:
         return jsonify({"error": "invalid_align_percent"}), 400
+    except InvalidShareHighlights:
+        return jsonify({"error": "invalid_share_highlights"}), 400
     except ValueError as error:
         return jsonify({"error": "invalid_label", "message": str(error)}), 400
     except (RuntimeError, SQLAlchemyError):

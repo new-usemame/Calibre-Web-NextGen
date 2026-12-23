@@ -34,7 +34,7 @@ export function About() {
     <main className={styles.container}>
       <div className={styles.header}>
         <Info size={22} className={styles.headerIcon} />
-        <h1 className={styles.title}>{t('Statistics')}</h1>
+        <h1 className={styles.title}>{t('About')}</h1>
       </div>
 
       <div className={styles.statGrid}>

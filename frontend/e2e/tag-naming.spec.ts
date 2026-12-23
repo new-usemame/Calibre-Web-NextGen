@@ -6,7 +6,7 @@ test('Statistics and tag browsing use the same Calibre field name', async ({ pag
   const errors = collectPageErrors(page);
   await page.goto('/app/about');
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Statistics', exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'About', exact: true })).toBeVisible();
   await expect(main.getByText('Tags', { exact: true })).toBeVisible();
   await expect(main.getByText('Categories', { exact: true })).toHaveCount(0);
   await assertNoHorizontalOverflow(page);

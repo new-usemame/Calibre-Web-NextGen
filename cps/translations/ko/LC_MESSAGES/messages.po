@@ -12805,6 +12805,41 @@ msgid "Select all books"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"The other server asks for a sign-in, or did not accept this one. Edit the "
+"connection and check the username and password or the token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This connection is not allowed to reach that address. If it is on your own "
+"network, edit the connection and turn on “This connection is on my home or "
+"local network”."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Nothing answered at that address. Check the address and the port, and that "
+"the other server is running."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"That address answered, but not with an OPDS catalog. Many servers keep "
+"theirs at an address ending in /opds."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Upload your first books, or copy them into the ingest folder and they are "
+"added for you."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Upload your first books to get started."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Find moved book files"
 msgstr ""
 

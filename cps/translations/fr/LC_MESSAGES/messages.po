@@ -3176,6 +3176,14 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
+"Your Kobo then shows its books as not downloaded, so you have to download "
+"the ones you want again."
+msgstr ""
+"Votre Kobo affiche ensuite ses livres comme non téléchargés : vous devrez "
+"télécharger à nouveau ceux que vous voulez."
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
 "syncs to finish. Forcing another full sync part-way through starts again "
 "from the beginning."
@@ -13115,12 +13123,6 @@ msgid "Waiting for a Kobo or KOReader to sync with this account."
 msgstr ""
 "En attente de la synchronisation d’une liseuse Kobo ou équipée de KOReader "
 "avec ce compte."
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid ""
-"Your Kobo then shows its books as not downloaded, so you have to download the ones you want again."
-msgstr ""
-"Votre Kobo affiche ensuite ses livres comme non téléchargés : vous devrez télécharger à nouveau ceux que vous voulez."
 
 #: cps/spa_strings.py
 msgid "Waiting for approval"

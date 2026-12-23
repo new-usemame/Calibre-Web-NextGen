@@ -154,9 +154,15 @@ def do_calibre_export(book_id, book_format):
 
     The acquisition request remains synchronous for UI, OPDS, and Kobo
     clients, while ``ThreadPool.apply`` yields its calling greenlet so health
-    checks and unrelated requests continue to run during a slow Calibre PDF
+    checks and unrelated requests continue to run during a slow Calibre
     metadata rewrite.
+
+    ``(None, None)`` means "deliver the stored file". That is always the answer
+    for a PDF: Calibre rewrites the whole document to add a title and author,
+    and has turned 3 MB into 81 MB doing it (#3288).
     """
+    if book_format.lower() == "pdf":
+        return None, None
     if not _EXPORT_SLOTS.acquire(blocking=False):
         log.warning(
             "Metadata embed capacity reached for book %s (%s); "

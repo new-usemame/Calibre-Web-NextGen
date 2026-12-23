@@ -9603,6 +9603,10 @@ msgid "Date read, oldest first"
 msgstr "Data de leitura, mais antigos primeiro"
 
 #: cps/spa_strings.py
+msgid "First page"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Newest"
 msgstr "Mais recentes"
 
@@ -10118,6 +10122,22 @@ msgid "Give each Kobo its own highlights back"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Go to page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Last page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Load more as you scroll"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Long lists"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Opting in does not sync a book straight away. Each book is set up and "
 "checked first — its real state is shown here."
@@ -10176,6 +10196,15 @@ msgstr "Página {number}"
 #, python-brace-format
 msgid "Page {page} of {pages}"
 msgstr "Página {page} de {pages}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Pages of {count} books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Pages"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 msgid "Pagination"
@@ -13552,6 +13581,10 @@ msgstr ""
 #, python-brace-format
 msgid "{title} — {protocol}{search}"
 msgstr "{title} — {protocol}{search}"
+
+#: cps/spa_strings.py
+msgid "“Books per page” in the server settings decides how many."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format

@@ -25,6 +25,7 @@ import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
 import { useMeasuredGridColumns } from '../lib/useMeasuredGridColumns';
 import { useCardDisplay } from '../lib/useCardDisplay';
+import { SORT_OPTIONS } from '../lib/bookSortOptions';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 import { shelfMarkAudience, shelfMarksReachDevices } from '../lib/ereaderWording';
 import {
@@ -240,10 +241,11 @@ export function MagicShelfView({ id }: { id: string }) {
   const total = data.total;
   const hasMore = books.length < total;
   const sortOptions = [
-    { value: 'new', label: t('Newest') },
-    { value: 'old', label: t('Oldest') },
-    { value: 'abc', label: t('Title A–Z') },
-    { value: 'zyx', label: t('Title Z–A') },
+    // The Library's own choices, minus "Recent": a smart shelf has no reading
+    // activity order. A guest has no ratings to sort by.
+    ...SORT_OPTIONS.filter(({ value }) => value !== 'recent'
+      && !(me?.role?.anonymous && value.startsWith('rating')))
+      .map(({ value, label }) => ({ value, label: t(label) })),
     ...customMagicShelfSortOptions(data.custom_sort_options),
   ];
 

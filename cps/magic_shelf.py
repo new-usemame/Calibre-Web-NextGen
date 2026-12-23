@@ -290,6 +290,72 @@ def normalize_magic_shelf_order(order_list, available_ids):
     return normalized
 
 
+def _saved_order_settings(user):
+    """The user's ``view_settings['magic_shelves']``, or {} when unset or malformed."""
+    view_settings = getattr(user, 'view_settings', None)
+    settings = view_settings.get('magic_shelves') if isinstance(view_settings, dict) else None
+    return settings if isinstance(settings, dict) else {}
+
+
+def saved_order_mode(user):
+    """How this user orders smart shelves: one of ``MAGIC_SHELF_ORDER_MODES``."""
+    mode = _saved_order_settings(user).get('order_mode')
+    return (mode if isinstance(mode, str) and mode in MAGIC_SHELF_ORDER_MODES
+            else DEFAULT_MAGIC_SHELF_ORDER_MODE)
+
+
+def sort_for_viewer(shelves, viewer):
+    """Put ``shelves`` in the viewer's one saved smart-shelf order, in place.
+
+    Every list of smart shelves in the new UI goes through here (#2824, #3281).
+    Unusable saved settings mean A to Z, never a failed list.
+    """
+    try:
+        if saved_order_mode(viewer) in ('book_count_asc', 'book_count_desc'):
+            # The count modes sort on shelf.book_count, which the classic
+            # sidebar fills in before sorting; do the same.
+            for shelf in shelves:
+                shelf.book_count = cached_book_count_for_magic_shelf(viewer.id, shelf.id)
+        sort_magic_shelves_for_user(shelves, viewer)
+    except Exception as e:
+        log.warning("Failed to sort magic shelves for user %s: %s", viewer.id, e)
+        shelves.sort(key=lambda s: (s.name or "").casefold())
+
+
+def save_order(user, order=None):
+    """Set the user's own smart-shelf order. Does not commit.
+
+    ``order`` is a list of shelf ids (manual mode); None goes back to A to Z.
+    """
+    view_settings = user.view_settings if isinstance(user.view_settings, dict) else {}
+    settings = {'order_mode': DEFAULT_MAGIC_SHELF_ORDER_MODE}
+    if order is not None:
+        settings = {'order_mode': 'manual', 'order': list(order)}
+    # A new dict, so SQLAlchemy sees the JSON column change.
+    user.view_settings = {**view_settings, 'magic_shelves': settings}
+
+
+def forget_in_saved_orders(shelf_ids, session=None):
+    """Drop deleted shelves from every user's saved order. Does not commit.
+
+    SQLite hands a deleted shelf's id to the next one created, which would
+    otherwise turn up in the old shelf's place.
+    """
+    session = session if session is not None else ub.session
+    gone = {str(shelf_id) for shelf_id in shelf_ids}
+    if not gone:
+        return
+    for user in session.query(ub.User).all():
+        settings = _saved_order_settings(user)
+        order = settings.get('order')
+        if not isinstance(order, list):
+            continue
+        kept = [shelf_id for shelf_id in order if str(shelf_id) not in gone]
+        if len(kept) != len(order):
+            user.view_settings = {**user.view_settings,
+                                  'magic_shelves': {**settings, 'order': kept}}
+
+
 def sort_magic_shelves_for_user(shelves, user):
     """Sort magic shelves for a user based on view settings."""
     settings = (getattr(user, 'view_settings', None) or {}).get('magic_shelves', {})

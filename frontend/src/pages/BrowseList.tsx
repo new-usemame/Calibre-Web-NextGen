@@ -12,11 +12,13 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { usePersistentBool } from '../lib/usePersistentBool';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { browserLocale } from '../lib/locale';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './BrowseList.module.css';
 
 interface BrowseListProps {
   /** Endpoint/route segment, e.g. "authors". */
-  plural: string;
+  plural: 'authors' | 'series' | 'tags' | 'publishers' | 'languages' | 'ratings' | 'formats';
   /** Heading, e.g. "Authors". */
   title: string;
 }
@@ -223,12 +225,7 @@ function BrowseListContent({ plural, title }: BrowseListProps) {
   });
 
   return (
-    <main className={styles.container}>
-      <div className={styles.header}>
-        <div className={styles.heading}>
-          <h1 className={styles.title}>{t(title)}</h1>
-          {data && <span className={styles.count}>{totalItems}</span>}
-        </div>
+    <PageLayout title={t(title)} icon={PAGE_ICONS[plural]} count={data && totalItems} actions={
         <div className={styles.viewToggle} role="group" aria-label={t('View')}>
           <button type="button" onClick={() => setCompact(false)} aria-pressed={!compact} aria-label={t('Grid view')}>
             <LayoutGrid size={17} aria-hidden="true" focusable={false} />
@@ -237,7 +234,7 @@ function BrowseListContent({ plural, title }: BrowseListProps) {
             <List size={17} aria-hidden="true" focusable={false} />
           </button>
         </div>
-      </div>
+      }>
 
       {data && (hasBookCountFilter || data.items.length > 8) && (
         <div className={styles.filters}>
@@ -310,6 +307,6 @@ function BrowseListContent({ plural, title }: BrowseListProps) {
         <div ref={sentinelRef} style={{ height: 1 }} aria-hidden="true" />
       )}
       {paged && pages.isFetchingNextPage && <SpinnerCentered size={24} />}
-    </main>
+    </PageLayout>
   );
 }

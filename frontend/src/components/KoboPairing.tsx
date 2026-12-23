@@ -91,6 +91,8 @@ export function KoboPairing({ devices, enabled, koreaderEnabled, isAdmin }: {
     if (!window.confirm(
       t('Send every book to your Kobo again on its next sync? Books already on it are sent again too.')
       + ' '
+      + t('Your Kobo then shows its books as not downloaded, so you have to download the ones you want again.')
+      + ' '
       + t('A large library then arrives about 100 books per sync, so it can take many syncs to finish. Forcing another full sync part-way through starts again from the beginning.'),
     )) return;
     fullSync.mutate(undefined, {

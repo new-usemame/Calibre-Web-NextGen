@@ -2211,6 +2211,14 @@ def font_sample(font_id: str, binaries_dir: str = "",
 class GeneratorSettings:
     auto_enabled: bool
     default_preset: str
+    no_made_up_covers: bool = False
+
+    @property
+    def calibre_may_make_up_covers(self) -> bool:
+        """Whether an import may keep the first-page picture or title card
+        Calibre makes for a book without a cover. Designing our own cover needs
+        the book to arrive without one, so that setting rules it out too."""
+        return not (self.no_made_up_covers or self.auto_enabled)
 
 
 def settings_from_app_db(app_db_path: str) -> GeneratorSettings:
@@ -2231,13 +2239,19 @@ def settings_from_app_db(app_db_path: str) -> GeneratorSettings:
             "SELECT config_cover_generator_auto_enabled, config_cover_generator_default_preset "
             "FROM settings"
         ).fetchone()
+        try:
+            leave_bare = connection.execute(
+                "SELECT config_import_no_made_up_covers FROM settings").fetchone()
+        except sqlite3.Error:  # not migrated yet
+            leave_bare = None
     except sqlite3.Error:
         return GeneratorSettings(False, DEFAULT_PRESET)
     finally:
         connection.close()
     if not row:
         return GeneratorSettings(False, DEFAULT_PRESET)
-    return GeneratorSettings(bool(row[0]), str(row[1] or DEFAULT_PRESET))
+    return GeneratorSettings(bool(row[0]), str(row[1] or DEFAULT_PRESET),
+                             bool(leave_bare and leave_bare[0]))
 
 
 def _publish_cover_without_replacement(staging, destination):

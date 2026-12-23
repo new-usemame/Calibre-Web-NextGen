@@ -9,6 +9,8 @@ import { canUploadBooks } from '../lib/permissions';
 import type { UploadResult } from '../lib/api';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Upload.module.css';
 
 export function Upload() {
@@ -47,25 +49,20 @@ export function Upload() {
   // instead — canUploadBooks is meant to gate ALL upload controls, this
   // included. (Rendered before the dropzone so drag-and-drop is gone too, not
   // merely the file input.)
+  const layout = { width: 'text', title: t('Upload books'), icon: PAGE_ICONS.upload } as const;
   if (!canUploadBooks(me)) {
     return (
-      <main className={styles.container}>
-        <h1 className={styles.title}>{t('Upload books')}</h1>
+      <PageLayout {...layout}>
         <EmptyState message={t('Uploading is not available for your account on this server.')} />
         <div className={styles.afterActions}>
           <Link href="/"><Button variant="ghost">{t('Back to library')}</Button></Link>
         </div>
-      </main>
+      </PageLayout>
     );
   }
 
   return (
-    <main className={styles.container}>
-      <h1 className={styles.title}>{t('Upload books')}</h1>
-      <p className={styles.subtitle}>
-        {t("Files are queued for the library's ingest process and appear once imported.")}
-      </p>
-
+    <PageLayout {...layout} hint={t("Files are queued for the library's ingest process and appear once imported.")}>
       <label
         className={dragover ? styles.dropzoneActive : styles.dropzone}
         onDragOver={(e) => { e.preventDefault(); if (!upload.isPending) setDragover(true); }}
@@ -139,6 +136,6 @@ export function Upload() {
           )}
         </>}
       </div>
-    </main>
+    </PageLayout>
   );
 }

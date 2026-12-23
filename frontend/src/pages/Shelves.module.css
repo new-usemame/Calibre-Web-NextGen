@@ -3,49 +3,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-/* Create shelf and Shelf settings: the same column as the smart shelf form. */
-.formPage {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-3);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.back:hover { color: var(--accent); }
-
-.header {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-5);
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
-}
-
-.count {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-}
-
 /* Create form */
 .createForm {
   display: flex;
@@ -169,15 +126,31 @@
   border-radius: var(--r-full);
   padding: 2px var(--sp-2);
 }
-
-.header { flex-wrap: wrap; align-items: center; }
-.createButton { margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); min-height: 40px; font-weight: var(--fw-semi); }
+.createButton { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); min-height: 40px; font-weight: var(--fw-semi); }
 .tile { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-1); overflow: hidden; }
 .tile .card { border: 0; border-radius: 0; }
 .tileActions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .settingsButton { display: inline-flex; align-items: center; gap: var(--sp-2); margin: 0 var(--sp-3) var(--sp-3); padding: var(--sp-2); min-height: 36px; border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); background: var(--surface-2); font-size: var(--fs-sm); }
 .settingsButton:hover { background: var(--surface-3); }
 .settingsButton:disabled { opacity: .6; }
+
+/* Smart shelves: drag cards into your own order (#3281). */
+.orderRow { display: flex; flex-wrap: wrap; align-items: center; min-height: 36px; gap: var(--sp-2) var(--sp-4); }
+.sortButton { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); background: var(--surface-2); font-size: var(--fs-sm); }
+.sortButton:hover { background: var(--surface-3); }
+.sortButton:disabled { opacity: .6; }
+/* The entrance animation would replay on every card that moves, and it holds
+   the transform the drag needs. */
+.sortable { position: relative; animation: none; user-select: none; -webkit-user-select: none; }
+.sortable a { -webkit-user-drag: none; }
+.sortable .bookCount { padding-right: var(--sp-6); }
+/* Pulled up over the end of the card link, under the lock or globe, so a card
+   keeps its size and the handle never wraps in a longer language. */
+.dragHandle { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -46px 2px 2px auto; border-radius: var(--r-md); color: var(--text-muted); cursor: grab; touch-action: none; }
+.dragHandle:hover { color: var(--text); background: var(--surface-3); }
+.dragging, .dragging * { cursor: grabbing; }
+.dragging { border-color: var(--accent); box-shadow: 0 10px 24px rgba(0, 0, 0, .32), 0 2px 6px rgba(0, 0, 0, .24); }
+.dragging .card:hover { transform: none; }
 .hint { color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; }
 .editor { max-width: 640px; display: grid; gap: var(--sp-5); margin-top: var(--sp-5); }
 .field { display: grid; gap: var(--sp-2); color: var(--text); }
@@ -187,4 +160,4 @@
 .option input { accent-color: var(--accent); width: 18px; height: 18px; flex-shrink: 0; }
 .actions { display: flex; align-items: center; gap: var(--sp-4); }
 .shelfName { overflow-wrap: anywhere; }
-@media (max-width: 480px) { .container { padding: var(--sp-4); } .grid { grid-template-columns: 1fr; } .createButton { margin-left: 0; } }
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }

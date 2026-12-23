@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertTriangle, BookOpen, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X,
-} from 'lucide-react';
+import { AlertTriangle, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
 import {
   ACQUISITION_CANCELLABLE_STATES,
   cancelAcquisitionJob,
@@ -30,12 +28,15 @@ import {
 import { ApiError } from '../lib/api';
 import { formatAuthors } from '../lib/authors';
 import { useMe } from '../lib/queries';
-import { useT } from '../lib/i18n';
+import { useI18n, useT } from '../lib/i18n';
+import { languageName } from '../lib/locale';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { EmptyState } from '../components/EmptyState';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
 import { AcquisitionBundleChoices } from '../components/AcquisitionBundleChoices';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './FindBooks.module.css';
 import { AcquisitionSearch } from './AcquisitionSearch';
 
@@ -288,7 +289,11 @@ export function FindBooks() {
     }]);
   };
 
-  if (bootstrap.isLoading) return <SpinnerCentered />;
+  const layout = {
+    title: t('Find books'), icon: PAGE_ICONS.findBooks,
+    hint: t('Browse the catalogs your administrator has added. A book you pick is imported into the library here — it is not just downloaded to your device.'),
+  };
+  if (bootstrap.isLoading) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
 
   // Only when there is nothing to draw. A refresh-on-focus that fails behind
   // a page the user is already browsing must not replace it with "this is
@@ -307,7 +312,7 @@ export function FindBooks() {
     // to an administrator who finds nothing to fix.
     const gated = errorCode(bootstrap.error) === 'not_found';
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <div role="alert">
           <EmptyState
             icon={AlertTriangle}
@@ -329,20 +334,12 @@ export function FindBooks() {
             )}
           </EmptyState>
         </div>
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className={styles.container}>
-      <header className={styles.heading}>
-        <BookOpen aria-hidden="true" focusable={false} />
-        <h1>{t('Find books')}</h1>
-      </header>
-      <p className={styles.lede}>
-        {t('Browse the catalogs your administrator has added. A book you pick is imported into the library here — it is not just downloaded to your device.')}
-      </p>
-
+    <PageLayout {...layout}>
       {/* Reached only with catalogs still on screen from an earlier, good
           read. Keep them — they are stale, not gone — and say so. */}
       {bootstrapView.showError && (
@@ -628,7 +625,7 @@ export function FindBooks() {
           </ul>
         ) : null}
       </section>
-    </div>
+    </PageLayout>
   );
 }
 
@@ -684,11 +681,12 @@ function CatalogView({ catalog, query, canAcquire, requestsPaused, pendingOffer,
         <section key={section.title || `section-${index}`} className={styles.section}>
           {section.title && <h2>{section.title}</h2>}
           {section.navigation.length > 0 && (
-            <ul className={styles.navList} role="list">
+            <ul className={section.navigation.some((nav) => nav.detail) ? styles.navCards : styles.navList} role="list">
               {section.navigation.map((nav) => (
                 <li key={nav.selection}>
                   <button type="button" className={styles.navChip} onClick={() => onOpen(nav)}>
-                    {nav.title || t('Browse')}
+                    <span>{nav.title || t('Browse')}</span>
+                    {nav.detail && <span className={styles.navDetail}>{nav.detail}</span>}
                   </button>
                 </li>
               ))}
@@ -734,6 +732,7 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
   onRequest: (offerId: string, format: string) => void;
 }) {
   const t = useT();
+  const { locale } = useI18n();
   // ' & ', not ', ' -- an author display name can itself contain a comma
   // ("Leckie, Ann"), so a comma separator makes the list ambiguous (#948).
   // Languages below are a plain comma list on purpose: those values have no
@@ -744,7 +743,7 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
       <h3>{publication.title}</h3>
       {authors && <p className={styles.authors}>{authors}</p>}
       {publication.languages.length > 0 && (
-        <p className={styles.muted}>{publication.languages.join(', ')}</p>
+        <p className={styles.muted}>{publication.languages.map((code) => languageName(code, locale)).join(', ')}</p>
       )}
       {publication.description && <p className={styles.description}>{publication.description}</p>}
 

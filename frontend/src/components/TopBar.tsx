@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
-import { BookMarked, LogIn, LogOut, Menu, Search, SlidersHorizontal, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud, LifeBuoy, FileArchive } from 'lucide-react';
+import { BookMarked, BookPlus, KeyRound, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Shield, LifeBuoy, FileArchive } from 'lucide-react';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
 import { KofiMark, KOFI_URL } from './KofiMark';
@@ -239,7 +240,7 @@ function HelpMenu() {
           <div className={`${styles.panel} ${styles.panelHelp}`}>
             <p className={styles.panelHead}>{t('Help & support')}</p>
             <MenuItem
-              icon={<Sparkles size={15} />}
+              icon={<PAGE_ICONS.whatsNew size={15} />}
               label={t("What's new")}
               to="/whats-new"
               trailing={unread ? <span className={styles.itemDot} aria-hidden="true" /> : undefined}
@@ -312,6 +313,9 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
   // Gated on the role AND the admin's "Enable Uploads" switch, exactly as
   // layout.html gates the classic button.
   const canUpload = canUploadBooks(me);
+  // People's book requests stand still until an administrator decides, so say so here.
+  const requestsWaiting = me?.book_requests_waiting ?? 0;
+  const requestsLabel = t('Book requests to approve: {count}', { count: requestsWaiting });
   return (
     <div className={styles.menu} {...wrapperProps}>
       <button
@@ -321,29 +325,41 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
         aria-haspopup="true"
         aria-expanded={open}
         // The visible userName label is display:none <420px; keep a stable name.
-        aria-label={t('Account: {name}', { name: userName })}
+        aria-label={requestsWaiting
+          ? `${t('Account: {name}', { name: userName })}. ${requestsLabel}`
+          : t('Account: {name}', { name: userName })}
         onClick={onTriggerClick}
       >
         <Avatar src={avatar} size={20} className={styles.triggerLeadIcon} />
         <span className={styles.triggerLabel}>{userName}</span>
         <ChevronDown size={15} className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" focusable={false} />
+        {requestsWaiting > 0 && <span className={styles.triggerDot} aria-hidden="true" />}
       </button>
       {open && (
         <div className={styles.panel}>
+          {requestsWaiting > 0 && (
+            <MenuItem icon={<BookPlus size={15} />} label={requestsLabel} to="/admin/acquisition"
+              trailing={<span className={styles.itemDot} aria-hidden="true" />} onSelect={close} />
+          )}
           {!isGuest && (
-            <MenuItem icon={<User size={15} />} label={t('My account')} to="/account" onSelect={close} />
+            <MenuItem icon={<PAGE_ICONS.account size={15} />} label={t('My account')} to="/account" onSelect={close} />
           )}
           {canUpload && (
-            <MenuItem icon={<UploadCloud size={15} />} label={t('Upload books')} to="/upload" onSelect={close} />
+            <MenuItem icon={<PAGE_ICONS.upload size={15} />} label={t('Upload books')} to="/upload" onSelect={close} />
           )}
           {isAdmin && (
             <MenuItem icon={<Shield size={15} />} label={t('Admin')} to="/admin" onSelect={close} />
           )}
           {isGuest ? (
             <MenuItem icon={<LogIn size={15} />} label={t('Sign in')} to={AUTH_ROUTES.login} onSelect={close} />
-          ) : (
+          ) : (<>
+            {/* The proxy signs every request in, so Sign out alone never reaches the form (#3289). */}
+            {me?.can_choose_local_sign_in && (
+              <MenuItem icon={<KeyRound size={15} />} label={t('Sign in with a password')}
+                href={apiUrl('/login?local=1')} sameTab onSelect={close} />
+            )}
             <MenuItem icon={<LogOut size={15} />} label={t('Sign out')} danger onClick={onLogout} onSelect={close} />
-          )}
+          </>)}
         </div>
       )}
     </div>
@@ -477,7 +493,7 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
         {location !== SPA_ROUTES.global && (
           <Link href="/search" className={styles.advancedLink} onClick={() => setMobileSearchOpen(false)}
             title={t('Advanced search')} aria-label={t('Advanced search')}>
-            <SlidersHorizontal size={18} aria-hidden="true" />
+            <PAGE_ICONS.search size={18} aria-hidden="true" />
           </Link>
         )}
       </form>

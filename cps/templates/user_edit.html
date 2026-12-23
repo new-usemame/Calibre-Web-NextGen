@@ -360,7 +360,7 @@
         <div>
           <button type="button" class="btn btn-default" id="kobo_full_sync"
                   data-value="{% if current_user.role_admin() %}{{ content.id }}{% else %}0{% endif %}"
-                  data-confirm-message="{{ _("Are you sure you want delete Calibre-Web NextGen's sync database to force a full sync with your Kobo Reader?") }} {{ _("A large library then arrives about 100 books per sync, so it can take many syncs to finish. Forcing another full sync part-way through starts again from the beginning.") }}"
+                  data-confirm-message="{{ _("Are you sure you want delete Calibre-Web NextGen's sync database to force a full sync with your Kobo Reader?") }} {{ _("Your Kobo then shows its books as not downloaded, so you have to download the ones you want again.") }} {{ _("A large library then arrives about 100 books per sync, so it can take many syncs to finish. Forcing another full sync part-way through starts again from the beginning.") }}"
                   {% if not content.remote_auth_token.first() %}style="display: none;"{% endif %}>{{_('Force full kobo sync')}}</button>
         </div>
         {% if current_user.role_admin() or current_user.id == content.id %}
@@ -392,8 +392,8 @@
           <div style="margin-top: 12px;">
             <input type="hidden" name="kobo_two_way_annotation_sync_present" value="1">
             <input type="checkbox" name="kobo_two_way_annotation_sync" id="kobo_two_way_annotation_sync" {% if content.kobo_two_way_annotation_sync %}checked{% endif %} aria-describedby="kobo-two-way-user-help" style="accent-color: var(--color-secondary);">
-            <label for="kobo_two_way_annotation_sync">{{_('Opt in to Kobo two-way annotation sync')}}</label>
-            <p id="kobo-two-way-user-help" class="help-block">{{_('Defaults off. Stage 0 only captures recovery evidence and does not change annotations returned to your Kobo. The administrator must separately enable the instance-level opt-in.')}}</p>
+            <label for="kobo_two_way_annotation_sync">{{_('Give each Kobo its own highlights back')}}</label>
+            <p id="kobo-two-way-user-help" class="help-block">{{_('Off by default. A Kobo that loses a book’s highlights, for example after the book is downloaded again, gets them back. Each Kobo only gets the highlights made on it. An administrator also has to allow this for the server.')}}</p>
           </div>
         </div>
         {% endif %}

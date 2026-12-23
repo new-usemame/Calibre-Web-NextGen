@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Shield, Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
+import { Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
 import { Link } from 'wouter';
 import { useEffect } from 'react';
 import {
@@ -27,6 +27,8 @@ import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { THEMES, DEFAULT_THEME } from '../lib/themes';
 import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Admin.module.css';
 
 // Default-role checkboxes auto-granted to new OAuth users. Keys MUST match
@@ -71,12 +73,15 @@ export function Admin() {
   const [modeHelpOpen, setModeHelpOpen] = useState<Record<number, boolean>>({});
   const [startEmpty, setStartEmpty] = useState<Record<number, boolean>>({});
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = {
+    id: 'user-administration', width: 'text', title: t('User administration'), icon: PAGE_ICONS.adminUsers,
+  } as const;
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !data) {
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Could not load users.')} />
-      </div>
+      </PageLayout>
     );
   }
 
@@ -167,24 +172,15 @@ export function Admin() {
   };
 
   return (
-    <div id="user-administration" className={`${styles.container} ${styles.anchorSection}`}>
-      {/* Server-wide rollout card: bulk-enables My Library with a real undo.
-          Its bulk action replaces the old header button entirely. */}
-      <MyLibraryIntro />
-      <div className={styles.header}>
-        <Shield size={22} className={styles.headerIcon} aria-hidden="true" focusable={false} />
-        <h1 className={styles.title}>{t('User administration')}</h1>
-        <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.addBtn}
-            onClick={() => { setShowNew((v) => !v); setBanner(null); }}
-          >
-            <UserPlus size={16} aria-hidden="true" focusable={false} /> {t('New user')}
-          </button>
-        </div>
-      </div>
-
+    <PageLayout {...layout} actions={
+      <button
+        type="button"
+        className={styles.addBtn}
+        onClick={() => { setShowNew((v) => !v); setBanner(null); }}
+      >
+        <UserPlus size={16} aria-hidden="true" focusable={false} /> {t('New user')}
+      </button>
+    }>
       <p className={banner ? (banner.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">{banner?.text}</p>
 
       {showNew && (
@@ -229,6 +225,10 @@ export function Admin() {
           </div>
         </form>
       )}
+
+      {/* Server-wide rollout card: bulk-enables My Library with a real undo.
+          Its bulk action replaces the old header button entirely. */}
+      <MyLibraryIntro />
 
       <div className={styles.users}>
         {data.items.map((user) => {
@@ -362,7 +362,7 @@ export function Admin() {
       <MailConfigForm />
       <SecurityConfigForm />
       <ServiceTokensAdmin />
-    </div>
+    </PageLayout>
   );
 }
 
@@ -807,7 +807,9 @@ function SecurityConfigForm() {
     }
     update.mutate(body, {
       onSuccess: (data) => {
-        setMsg({ ok: true, text: t('Security settings saved.') });
+        setMsg({ ok: true, text: [t('Security settings saved.'), data.kept_from_proxy_account
+          && t('Your proxy signs you in as “{name}”, who is not an admin, so this browser keeps its current sign-in. Sign out to switch.',
+            { name: data.kept_from_proxy_account })].filter(Boolean).join(' ') });
         setLdapPw(''); setOauthSecret(''); setProviderSecrets({});
         setReboot(Boolean(data.reboot_required));
       },

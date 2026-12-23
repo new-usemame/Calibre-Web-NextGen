@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { Router, Route, Switch, useLocation, useSearch } from 'wouter';
+import { Router, Route as WouterRoute, Switch, useLocation, useSearch, type RouteProps } from 'wouter';
 import { Notice } from './lib/a11y/announcer';
 import { RouteA11y } from './lib/a11y/useRouteA11y';
 import { BASE_PREFIX, type AdvancedSearchParams } from './lib/api';
@@ -47,7 +47,7 @@ import { RoutedErrorBoundary } from './components/ErrorBoundary';
 import { SpinnerCentered } from './components/Spinner';
 import { I18nProvider } from './lib/i18n';
 import { usePostAuthRedirect } from './lib/authRedirect';
-import { AUTH_ROUTES, SPA_ROUTES } from './lib/routes';
+import { AUTH_ROUTES, SPA_ROUTES, type AppRoutePattern } from './lib/routes';
 import { recordOrigin } from './lib/backLink';
 
 // The reader pulls in epub.js (large) — load it only when a book is opened so it
@@ -55,6 +55,10 @@ import { recordOrigin } from './lib/backLink';
 const Reader = lazy(() => import('./pages/Reader').then((m) => ({ default: m.Reader })));
 // Native multi-format reader (PDF/audio/text) — also lazy, full-screen.
 const NativeReader = lazy(() => import('./pages/NativeReader').then((m) => ({ default: m.NativeReader })));
+
+// A page's path has to come from the route table: page-layout.spec.ts walks that
+// table to check that every page sits in the shared layout (#1415).
+const Route = WouterRoute as <P extends AppRoutePattern>(props: RouteProps<undefined, P>) => ReactNode;
 
 // The SPA is mounted at <prefix>/app — where <prefix> is the reverse-proxy mount
 // path (empty at the domain root). wouter needs the full base so client-side

@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react';
-import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, CheckCircle2, Globe, Plus, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Plus, Users } from 'lucide-react';
 import {
   approveAcquisitionJob,
   rejectAcquisitionJob,
@@ -34,6 +33,8 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { SpinnerCentered } from '../components/Spinner';
 import { SectionError } from '../components/SectionError';
 import { PasswordInput } from '../components/PasswordInput';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './AdminAcquisition.module.css';
 
 function errorCode(error: unknown): string | undefined {
@@ -195,7 +196,7 @@ export function AdminAcquisition() {
   });
   const reject = useMutation({
     mutationFn: rejectAcquisitionJob,
-    onSuccess: () => { succeeded('queue'); refresh('queue'); announce(t('Request rejected.')); },
+    onSuccess: () => { succeeded('queue'); refresh('queue'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request rejected.')); },
     onError: () => { failed('queue', t('The request could not be rejected. It may have already moved on.')); refresh('queue'); },
   });
 
@@ -271,7 +272,7 @@ export function AdminAcquisition() {
 
   const approve = useMutation({
     mutationFn: approveAcquisitionJob,
-    onSuccess: () => { succeeded('queue'); refresh('queue'); announce(t('Request approved.')); },
+    onSuccess: () => { succeeded('queue'); refresh('queue'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request approved.')); },
     onError: (error) => {
       const code = errorCode(error);
       failed('queue',
@@ -283,7 +284,12 @@ export function AdminAcquisition() {
     },
   });
 
-  if (settings.isLoading) return <SpinnerCentered />;
+  const layout = {
+    width: 'text', title: t('Book sources'), icon: PAGE_ICONS.bookSources,
+    back: { href: '/admin', label: t('Admin') },
+    hint: t('Let people request books from an OPDS catalog or an indexer connected to a download client. A requested book is imported into this library through the normal ingest path, credited to the account that asked for it.'),
+  } as const;
+  if (settings.isLoading) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
 
   // Without the settings payload every control below is drawn from `undefined`
   // — the feature reads as off, the migration reads as not-ready, and every
@@ -309,15 +315,7 @@ export function AdminAcquisition() {
 
   if (settingsView.body === 'error') {
     return (
-      <div className={styles.container}>
-        <Link href="/admin" className={styles.back}>
-          <ChevronLeft size={16} aria-hidden="true" focusable={false} />
-          <span>{t('Admin')}</span>
-        </Link>
-        <header className={styles.heading}>
-          <Globe aria-hidden="true" focusable={false} />
-          <h1>{t('Book sources')}</h1>
-        </header>
+      <PageLayout {...layout}>
         <SectionError
           message={errorCode(settings.error) === 'forbidden'
             ? t('This account is no longer an administrator.')
@@ -325,7 +323,7 @@ export function AdminAcquisition() {
           onRetry={() => void settings.refetch()}
           retrying={settings.isFetching}
         />
-      </div>
+      </PageLayout>
     );
   }
 
@@ -364,20 +362,7 @@ export function AdminAcquisition() {
   const ownerNames = new Map(grantRows.map((user) => [user.id, user.name]));
 
   return (
-    <div className={styles.container}>
-      <Link href="/admin" className={styles.back}>
-        <ChevronLeft size={16} aria-hidden="true" focusable={false} />
-        <span>{t('Admin')}</span>
-      </Link>
-
-      <header className={styles.heading}>
-        <Globe aria-hidden="true" focusable={false} />
-        <h1>{t('Book sources')}</h1>
-      </header>
-      <p className={styles.lede}>
-        {t('Let people request books from an OPDS catalog or an indexer connected to a download client. A requested book is imported into this library through the normal ingest path, credited to the account that asked for it.')}
-      </p>
-
+    <PageLayout {...layout}>
       {/* Reached only with settings still on screen from an earlier, good
           read. The page stays up — losing it to a transient refresh failure
           would cost the administrator more than the staleness does — but the
@@ -388,6 +373,65 @@ export function AdminAcquisition() {
           onRetry={() => void settings.refetch()}
           retrying={settings.isFetching}
         />
+      )}
+
+      {/* Shown when there is something to approve OR when we could not find
+          out. The old condition was "more than zero rows", and a failed read
+          produces zero rows — so a 502 on this endpoint silently removed the
+          entire approval queue and the administrator was never told that
+          people were waiting. An genuinely empty queue stays hidden. */}
+      {enabled && (queueView.body === 'ready' || queueView.showError) && (
+        <section className={styles.card} aria-labelledby={`${formId}-queue`}>
+          <h2 id={`${formId}-queue`}>{t('Waiting for approval')}</h2>
+          {actionErrors.queue && <p className={styles.bad} role="alert">{actionErrors.queue}</p>}
+          {queueView.showError && (
+            <SectionError
+              message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
+              onRetry={() => void queue.refetch()}
+              retrying={queue.isFetching}
+            />
+          )}
+          <ul className={styles.grants} role="list">
+            {queueRows.map((job) => {
+              // Approving is a decision about a person as much as a book, so
+              // name the requester. The grants list is the only place their
+              // display name exists, and it is a separate request that can
+              // still be in flight — so "we do not know yet" is kept distinct
+              // from "this account is gone". Claiming the latter about a live
+              // user is a statement an administrator may act on.
+              const requester = acquisitionRequesterLabel({
+                ownerId: job.owner_id, names: ownerNames, resolved: grants.data !== undefined,
+              });
+              return (
+                <li key={job.id} className={styles.grantRow}>
+                  <span className={styles.queueName}>
+                    {job.title || t('Untitled book')}
+                    <span className={styles.queueRequester}>
+                      {requester.kind === 'named'
+                        ? t('Requested by {name}', { name: requester.name })
+                        : requester.kind === 'removed'
+                          ? t('Requested by a removed account')
+                          : grants.isError
+                            ? t('Could not look up who asked')
+                            : t('Looking up who asked…')}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
+                    onClick={() => approve.mutate(job.id)}
+                  >
+                    {t('Approve')}
+                  </button>
+                  <button type="button" className={styles.secondary}
+                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
+                    onClick={() => reject.mutate(job.id)}>{t('Reject')}</button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {migration === 'needs_review' && (
@@ -452,7 +496,12 @@ export function AdminAcquisition() {
 
         {connectionsView.body === 'loading' ? <SpinnerCentered size={24} />
           : connectionsView.body === 'empty' ? (
-          <p className={styles.hint}>{t('No catalogs yet.')}</p>
+          <p className={styles.hint}>
+            {t('No catalogs yet.')}{' '}
+            {t('To try it with free books, add Project Gutenberg: {url}', {
+              url: 'https://www.gutenberg.org/ebooks/search.opds/',
+            })}
+          </p>
         ) : connectionsView.body === 'ready' ? (
           <ul className={styles.connections} role="list">
             {rows.map((connection) => {
@@ -772,65 +821,6 @@ export function AdminAcquisition() {
             </ul>
           ) : null}
       </section>
-
-      {/* Shown when there is something to approve OR when we could not find
-          out. The old condition was "more than zero rows", and a failed read
-          produces zero rows — so a 502 on this endpoint silently removed the
-          entire approval queue and the administrator was never told that
-          people were waiting. An genuinely empty queue stays hidden. */}
-      {enabled && (queueView.body === 'ready' || queueView.showError) && (
-        <section className={styles.card} aria-labelledby={`${formId}-queue`}>
-          <h2 id={`${formId}-queue`}>{t('Waiting for approval')}</h2>
-          {actionErrors.queue && <p className={styles.bad} role="alert">{actionErrors.queue}</p>}
-          {queueView.showError && (
-            <SectionError
-              message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
-              onRetry={() => void queue.refetch()}
-              retrying={queue.isFetching}
-            />
-          )}
-          <ul className={styles.grants} role="list">
-            {queueRows.map((job) => {
-              // Approving is a decision about a person as much as a book, so
-              // name the requester. The grants list is the only place their
-              // display name exists, and it is a separate request that can
-              // still be in flight — so "we do not know yet" is kept distinct
-              // from "this account is gone". Claiming the latter about a live
-              // user is a statement an administrator may act on.
-              const requester = acquisitionRequesterLabel({
-                ownerId: job.owner_id, names: ownerNames, resolved: grants.data !== undefined,
-              });
-              return (
-                <li key={job.id} className={styles.grantRow}>
-                  <span className={styles.queueName}>
-                    {job.title || t('Untitled book')}
-                    <span className={styles.queueRequester}>
-                      {requester.kind === 'named'
-                        ? t('Requested by {name}', { name: requester.name })
-                        : requester.kind === 'removed'
-                          ? t('Requested by a removed account')
-                          : grants.isError
-                            ? t('Could not look up who asked')
-                            : t('Looking up who asked…')}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.primary}
-                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
-                    onClick={() => approve.mutate(job.id)}
-                  >
-                    {t('Approve')}
-                  </button>
-                  <button type="button" className={styles.secondary}
-                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
-                    onClick={() => reject.mutate(job.id)}>{t('Reject')}</button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-    </div>
+    </PageLayout>
   );
 }

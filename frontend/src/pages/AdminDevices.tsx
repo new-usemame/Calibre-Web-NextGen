@@ -1,7 +1,6 @@
-import { Link } from 'wouter';
 import { Fragment, useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronLeft, Smartphone, Users } from 'lucide-react';
+import { ChevronDown, Users } from 'lucide-react';
 import { apiGet } from '../lib/api';
 import { clampOffset } from '../lib/pagination';
 import { relativeWhen } from '../lib/relativeTime';
@@ -10,6 +9,8 @@ import { type Device } from '../components/DeviceInventory';
 import { DeviceSummary } from '../components/DeviceSummary';
 import { EmptyState } from '../components/EmptyState';
 import { SpinnerCentered } from '../components/Spinner';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './AdminDevices.module.css';
 
 interface AdminDevice extends Device {
@@ -143,7 +144,10 @@ export function AdminDevices() {
   useEffect(() => {
     if (stalePage) setOffset(correctedOffset);
   }, [correctedOffset, stalePage]);
-  if (isLoading || stalePage) return <SpinnerCentered size={40} />;
+  const layout = {
+    title: t('Device administration'), icon: PAGE_ICONS.devices, back: { href: '/admin', label: t('Admin') },
+  };
+  if (isLoading || stalePage) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   const devices = data?.devices ?? [];
   // The API sorts by user, so a user's devices are contiguous on the page;
   // regroup here to render a header per account (presentational only).
@@ -157,14 +161,7 @@ export function AdminDevices() {
   // grouped, and directly under the page h1 when a single account fills the page.
   const DeviceTitle = groups.length > 1 ? 'h3' : 'h2';
   return (
-    <div className={styles.container}>
-      <Link href="/admin" className={styles.back}>
-        <ChevronLeft size={16} aria-hidden="true" focusable={false} /> {t('Admin')}
-      </Link>
-      <div className={styles.heading}>
-        <Smartphone aria-hidden="true" focusable="false" />
-        <h1>{t('Device administration')}</h1>
-      </div>
+    <PageLayout {...layout}>
       {error ? (
         <EmptyState message={t('Could not load the device board.')} />
       ) : devices.length === 0 ? (
@@ -220,6 +217,6 @@ export function AdminDevices() {
           )}
         </>
       )}
-    </div>
+    </PageLayout>
   );
 }

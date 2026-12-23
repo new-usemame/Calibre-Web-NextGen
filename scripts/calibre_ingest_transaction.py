@@ -15,6 +15,7 @@ callers preserve the prior file separately for that reason.
 """
 
 import argparse
+import contextlib
 import gc
 import hashlib
 import json
@@ -499,11 +500,24 @@ def apply_overrides(metadata, values):
         metadata.cover = None
 
 
-def prepare_book(path, overrides):
+def without_rendered_covers():
+    """Read a book's metadata without Calibre picturing the first page of an
+    EPUB that has no cover (#1664)."""
+    from calibre.ebooks.metadata import epub as epub_metadata
+    if hasattr(epub_metadata, "epub_metadata_settings"):
+        return epub_metadata.epub_metadata_settings(allow_rendered_cover=False)
+    # Older Calibre has no setting for it. This process imports one book and
+    # exits, so replacing the function lasts no longer than that.
+    epub_metadata.render_cover = lambda *args, **kwargs: None
+    return contextlib.nullcontext()
+
+
+def prepare_book(path, overrides, made_up_cover=True):
     with TemporaryDirectory("cwng-ingest-add") as temp_dir, run_import_plugins_before_metadata(temp_dir):
         imported_path = run_import_plugins([path])[0]
         extension = os.path.splitext(imported_path)[1].lstrip(".").lower() or "unknown"
-        with open(imported_path, "rb") as stream:
+        covers = contextlib.nullcontext() if made_up_cover else without_rendered_covers()
+        with open(imported_path, "rb") as stream, covers:
             metadata = get_metadata(stream, stream_type=extension, use_libprs_metadata=True)
         if not metadata.title:
             metadata.title = os.path.splitext(os.path.basename(imported_path))[0]
@@ -833,7 +847,9 @@ def run(args):
             }
 
         overrides = json.loads(args.metadata_json)
-        for metadata, extension, imported_path in prepare_book(args.path, overrides):
+        for metadata, extension, imported_path in prepare_book(
+            args.path, overrides, made_up_cover=not getattr(args, "no_made_up_cover", False)
+        ):
             if args.action == "inspect":
                 return {
                     "status": "inspect",
@@ -921,6 +937,7 @@ def parse_args(argv):
     parser.add_argument("--automerge", choices=("disabled", "ignore", "new_record", "overwrite"), required=True)
     parser.add_argument("--metadata-json", default="{}")
     parser.add_argument("--acquisition", action="store_true")
+    parser.add_argument("--no-made-up-cover", action="store_true")
     parser.add_argument("--fail-before-commit", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 

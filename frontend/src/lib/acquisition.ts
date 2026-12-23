@@ -53,6 +53,8 @@ export interface AcquisitionOffer {
 
 export interface AcquisitionNavigation {
   title: string;
+  /** The catalog's own line about this entry: an author, or what the list holds. */
+  detail?: string | null;
   relations: string[];
   /** Opaque server-side cursor; pass back as `?selection=`. */
   selection: string;

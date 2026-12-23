@@ -76,6 +76,9 @@ class _Kepub:
 def span_to_xpointer(epub_path, kepub_path, source: str, span_id: str) -> Optional[str]:
     """The XPointer, in ``epub_path``, of the first character of a Kobo span.
 
+    A chapter's title image is a span without text: it gives the text after
+    it in that document, and None when there is none.
+
     ``source`` names the KEPUB document the span is in (a Kobo's
     ``Location.Source``); ``kepub_path`` is the KEPUB the Kobo holds.
     """
@@ -83,6 +86,9 @@ def span_to_xpointer(epub_path, kepub_path, source: str, span_id: str) -> Option
     if found is None:
         return None
     (members, texts, offsets), index = found
+    document = _document(_kepub(kepub_path), source)
+    if index >= document.offset + document.length:
+        return None  # never the next chapter's text
     k = bisect_right(offsets, index) - 1
     return kx.xpointer_at_solid_index(epub_path, members[k], index - offsets[k], texts[k])
 
@@ -95,10 +101,9 @@ def span_book_percent(epub_path, kepub_path, source: str, span_id: str) -> Optio
     by its page (``Epub::calculateProgress``). The span's offset in the text
     of its EPUB document stands in for the page, since the pages follow that
     text. A span with no text, such as a chapter title image, is placed where
-    the text after it starts. Otherwise None where ``span_to_xpointer`` gives
-    None.
+    the text after it starts. None where the books don't align.
     """
-    found = _span_start(epub_path, kepub_path, source, span_id, allow_empty=True)
+    found = _span_start(epub_path, kepub_path, source, span_id)
     sizes = _member_sizes(epub_path) if found is not None else None
     if sizes is None:
         return None
@@ -112,11 +117,10 @@ def span_book_percent(epub_path, kepub_path, source: str, span_id: str) -> Optio
     return 100 * (sum(weights[:k]) + within * weights[k]) / total
 
 
-def _span_start(epub_path, kepub_path, source, span_id, *, allow_empty=False):
+def _span_start(epub_path, kepub_path, source, span_id):
     """``(aligned EPUB spine, index)`` of a Kobo span's first character, or None.
 
-    A span with no text gives None, unless ``allow_empty``. Then it gives the
-    index of the text after it.
+    A span with no text gives the index of the text after it.
     """
     if not isinstance(span_id, str) or not _SPAN_ID.fullmatch(span_id):
         return None
@@ -126,9 +130,7 @@ def _span_start(epub_path, kepub_path, source, span_id, *, allow_empty=False):
     document = _document(kepub, source)
     if document is None or span_id not in document.spans:
         return None
-    start, end = document.spans[span_id]
-    if start == end and not allow_empty:
-        return None  # a span without text of its own
+    start, _end = document.spans[span_id]
     epub = _aligned_epub(epub_path, kepub)
     if epub is None:
         return None

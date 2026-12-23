@@ -252,6 +252,25 @@ def _serialize_write(conn):
         conn.exec_driver_sql('BEGIN IMMEDIATE')
 
 
+class OfferPage:
+    """Selections shown together. Their ids are usable only after save()."""
+
+    def __init__(self, repository, owner_id, connection_id, lifetime, expected_revision):
+        self._repository, self._owner_id, self._connection_id = repository, owner_id, connection_id
+        self._limits = dict(lifetime=lifetime, expected_revision=expected_revision)
+        self._offers = []
+
+    def add(self, payload):
+        identifier = random_secrets.token_urlsafe(32)
+        self._offers.append((identifier, payload))
+        return identifier
+
+    def save(self):
+        offers, self._offers = self._offers, []
+        if offers:
+            self._repository._store_offers(self._owner_id, self._connection_id, offers, **self._limits)
+
+
 class Repository(BundleChoicesMixin):
     def __init__(self, engine, tables, secret_box, *, clock=time.time):
         self.engine, self.tables, self.box, self.clock = engine, tables, secret_box, clock
@@ -416,21 +435,34 @@ class Repository(BundleChoicesMixin):
             return self._cleanup_expired_offers(conn, owner_id, self._now(), limit)
 
     def create_offer(self, owner_id, connection_id, payload, *, lifetime=900, expected_revision=None):
-        owner_id = _user(owner_id)
+        page = self.offer_page(owner_id, connection_id, lifetime=lifetime, expected_revision=expected_revision)
+        identifier = page.add(payload)
+        page.save()
+        return identifier
+
+    def offer_page(self, owner_id, connection_id, *, lifetime=900, expected_revision=None):
+        """Collect every selection of one page; save() stores them together.
+
+        Each commit waits for the disk and holds the application database's
+        write lock, so a page must cost one commit however many links it has.
+        """
+        return OfferPage(self, _user(owner_id), connection_id, lifetime, expected_revision)
+
+    def _store_offers(self, owner_id, connection_id, offers, *, lifetime, expected_revision):
         now = self._now()
         if type(lifetime) not in (int, float) or not math.isfinite(lifetime) or not 0 < lifetime <= 86400:
             raise StorageError("Invalid offer lifetime")
-        identifier = random_secrets.token_urlsafe(32)
         with self.engine.begin() as conn:
             _serialize_write(conn)
             # First statement is a write, even when there are no expired rows.
             # SQLite therefore serializes count + insertion across connections;
             # a SELECT-first limit check could admit concurrent excess offers.
-            self._cleanup_expired_offers(conn, owner_id, now, EXPIRED_OFFER_CLEANUP_BATCH)
+            # Remove at least as many as we add, so expired rows cannot pile up.
+            self._cleanup_expired_offers(conn, owner_id, now, max(EXPIRED_OFFER_CLEANUP_BATCH, len(offers)))
             active = conn.execute(select(func.count()).select_from(self.tables.offers).where(
                 self.tables.offers.c.owner_id == owner_id,
                 self.tables.offers.c.expires_at > now)).scalar_one()
-            if active >= MAX_ACTIVE_OFFERS_PER_OWNER:
+            if active + len(offers) > MAX_ACTIVE_OFFERS_PER_OWNER:
                 raise SelectionLimit()
             connection = conn.execute(select(self.tables.connections).where(
                 self.tables.connections.c.id == connection_id,
@@ -438,12 +470,12 @@ class Repository(BundleChoicesMixin):
             if connection is None or expected_revision is not None and connection["revision"] != expected_revision:
                 raise NotFound("Connection is unavailable")
             scope = f"user:{owner_id}:connection:{connection_id}:revision:{connection['revision']}"
-            values = dict(id=identifier, owner_id=owner_id, connection_id=connection_id,
-                          connection_revision=connection["revision"], created_at=now, expires_at=now + lifetime)
-            values.update(_sealed_values("payload", self._encode(
-                payload, scope=scope, identity=identifier, field_name="offer")))
-            conn.execute(self.tables.offers.insert().values(**values))
-        return identifier
+            conn.execute(self.tables.offers.insert(), [
+                dict(id=identifier, owner_id=owner_id, connection_id=connection_id,
+                     connection_revision=connection["revision"], created_at=now, expires_at=now + lifetime,
+                     **_sealed_values("payload", self._encode(
+                         payload, scope=scope, identity=identifier, field_name="offer")))
+                for identifier, payload in offers])
 
     def create_job(self, owner_id, offer_id, idempotency_key, *, requires_approval=True, add_to_my_library=True, connection_id=None, validate_offer=None):
         """Commit local intent before a worker may perform an external effect.

@@ -246,7 +246,7 @@ def test_original_source_labels_apply_to_new_book_and_marker_replay_unions_value
     first_source.write_bytes(b"source copy")
     second_source.write_bytes(b"source copy")
     monkeypatch.setattr(
-        helper, "prepare_book", lambda path, _overrides: iter([(object(), "epub", path)])
+        helper, "prepare_book", lambda path, _overrides, **_kwargs: iter([(object(), "epub", path)])
     )
     add_calls = []
 
@@ -287,7 +287,7 @@ def test_missing_configured_column_fails_before_a_book_is_added(monkeypatch, tmp
     source = tmp_path / "source.epub"
     source.write_bytes(b"source")
     monkeypatch.setattr(
-        helper, "prepare_book", lambda path, _overrides: iter([(object(), "epub", path)])
+        helper, "prepare_book", lambda path, _overrides, **_kwargs: iter([(object(), "epub", path)])
     )
     add_calls = []
     monkeypatch.setattr(helper, "add_with_automerge", lambda *args: add_calls.append(args))

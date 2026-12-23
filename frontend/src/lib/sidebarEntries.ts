@@ -2,11 +2,9 @@
 // by Sidebar.tsx (live render) and SidebarCustomize.tsx (the editor). The stable
 // `key` matches the server's visibility + order keys (cps/api/serializers.py:
 // SIDEBAR_VISIBILITY_BITS / ORDERABLE_SIDEBAR_KEYS). Library / Upload / Admin /
-// Table / Smart-shelves / Duplicates / Tasks / About are pinned and NOT here.
-import {
-  Users, Layers, Tag, Building2, Languages, Star, FileType,
-  Flame, Shuffle, Archive, BookCopy,
-} from 'lucide-react';
+// Table / Duplicates / Tasks / About are pinned and NOT here.
+import { PAGE_ICONS } from './pageIcons';
+import type { LucideIcon } from 'lucide-react';
 
 export interface SidebarEntryDef {
   /** Stable key — matches server visibility/order keys. */
@@ -14,7 +12,7 @@ export interface SidebarEntryDef {
   href: string;
   /** English label; wrapped with t() at render time. */
   label: string;
-  icon: typeof Users;
+  icon: LucideIcon;
   /** exact-match highlight (discovery views) vs prefix-match (browse-by lists,
    *  so /authors/5 still highlights Authors). Preserves pre-#585 behavior. */
   exact?: boolean;
@@ -24,19 +22,20 @@ export interface SidebarEntryDef {
 }
 
 export const ORDERABLE_ENTRIES: SidebarEntryDef[] = [
-  { key: 'author', href: '/authors', label: 'Authors', icon: Users },
-  { key: 'series', href: '/series', label: 'Series', icon: Layers },
-  { key: 'category', href: '/tags', label: 'Tags', icon: Tag },
-  { key: 'publisher', href: '/publishers', label: 'Publishers', icon: Building2 },
-  { key: 'language', href: '/languages', label: 'Languages', icon: Languages },
-  { key: 'rating', href: '/ratings', label: 'Ratings', icon: Star },
-  { key: 'format', href: '/formats', label: 'Formats', icon: FileType },
-  { key: 'favorites', href: '/favorites', label: 'Favorites', icon: Star, exact: true },
-  { key: 'hot', href: '/hot', label: 'Hot', icon: Flame, exact: true },
-  { key: 'random', href: '/discover', label: 'Discover', icon: Shuffle, exact: true },
-  { key: 'best_rated', href: '/rated', label: 'Top Rated', icon: Star, exact: true },
-  { key: 'archived', href: '/archived', label: 'Archived', icon: Archive, exact: true },
-  { key: 'shelves', href: '/shelves', label: 'Shelves', icon: BookCopy, exact: true, isShelvesBlock: true },
+  { key: 'author', href: '/authors', label: 'Authors', icon: PAGE_ICONS.authors },
+  { key: 'series', href: '/series', label: 'Series', icon: PAGE_ICONS.series },
+  { key: 'category', href: '/tags', label: 'Tags', icon: PAGE_ICONS.tags },
+  { key: 'publisher', href: '/publishers', label: 'Publishers', icon: PAGE_ICONS.publishers },
+  { key: 'language', href: '/languages', label: 'Languages', icon: PAGE_ICONS.languages },
+  { key: 'rating', href: '/ratings', label: 'Ratings', icon: PAGE_ICONS.ratings },
+  { key: 'format', href: '/formats', label: 'Formats', icon: PAGE_ICONS.formats },
+  { key: 'favorites', href: '/favorites', label: 'Favorites', icon: PAGE_ICONS.favorites, exact: true },
+  { key: 'hot', href: '/hot', label: 'Hot', icon: PAGE_ICONS.hot, exact: true },
+  { key: 'random', href: '/discover', label: 'Discover', icon: PAGE_ICONS.discover, exact: true },
+  { key: 'best_rated', href: '/rated', label: 'Top Rated', icon: PAGE_ICONS.rated, exact: true },
+  { key: 'archived', href: '/archived', label: 'Archived', icon: PAGE_ICONS.archived, exact: true },
+  { key: 'shelves', href: '/shelves', label: 'Shelves', icon: PAGE_ICONS.shelves, exact: true, isShelvesBlock: true },
+  { key: 'smart_shelves', href: '/magic', label: 'Smart shelves', icon: PAGE_ICONS.smartShelves, exact: true },
 ];
 
 export const DEFAULT_SIDEBAR_ORDER: string[] = ORDERABLE_ENTRIES.map((e) => e.key);
@@ -59,7 +58,10 @@ export function resolveSidebarOrder(saved: string[] | undefined | null): Sidebar
     }
   }
   for (const e of ORDERABLE_ENTRIES) {
-    if (!seen.has(e.key)) out.push(e);
+    if (seen.has(e.key)) continue;
+    // Smart shelves moved along with Shelves until they got a place of their own.
+    const at = e.key === 'smart_shelves' ? out.findIndex((x) => x.key === 'shelves') : -1;
+    if (at >= 0) out.splice(at + 1, 0, e); else out.push(e);
   }
   return out;
 }

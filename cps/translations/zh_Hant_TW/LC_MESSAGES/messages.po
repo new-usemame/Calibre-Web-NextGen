@@ -863,6 +863,13 @@ msgid ""
 msgstr "KEPUB 轉換未加入佇列。請檢查首選項和 Kepubify 路徑是否已啟用"
 
 #: cps/admin.py
+#, python-format
+msgid ""
+"Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+
+#: cps/admin.py
 msgid "Database Settings updated"
 msgstr "資料庫設定已更新"
 
@@ -2845,6 +2852,12 @@ msgstr "手動（向下拖曳）"
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "A pack is already being prepared. Please wait a few seconds, then try again."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Your Kobo then shows its books as not downloaded, so you have to download "
+"the ones you want again."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
@@ -5208,6 +5221,11 @@ msgid "Title and subtitle, on the panel"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "To try it with free books, add Project Gutenberg: {url}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Top and bottom of the wash"
 msgstr ""
 
@@ -5936,6 +5954,11 @@ msgstr "書籍排序"
 
 #: cps/spa_strings.py
 msgid "Book requested. An administrator has to approve it."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Book requests to approve: {count}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8336,17 +8359,13 @@ msgid "Kobo sync on"
 msgstr "Kobo 同步已開啟"
 
 #: cps/spa_strings.py
-msgid "Kobo two-way annotation sync"
-msgstr "Kobo 雙向註釋同步"
-
-#: cps/spa_strings.py
-msgid "Kobo two-way sync"
+msgid "Kobo highlight restore"
 msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "Kobo two-way sync: {state}"
-msgstr "Kobo 雙向同步：{state}"
+msgid "Kobo highlight restore: {state}"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
@@ -9277,8 +9296,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Off by default. While in beta, opting in only records your preference and "
-"recovery evidence — it does not change what your Kobo receives yet."
+"Off by default. When this is on, a Kobo that loses a book’s highlights, for "
+"example because you downloaded the book again, gets them back. Each Kobo "
+"only gets the highlights made on it. You see the highlights from all your "
+"devices together on the book’s highlights page and in the web reader."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9430,8 +9451,8 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Opt in to Kobo two-way annotation sync"
-msgstr "選擇加入 Kobo 雙向註釋同步"
+msgid "Give each Kobo its own highlights back"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10765,6 +10786,22 @@ msgstr "側邊欄已取消釘選。"
 msgid "Sign in with a magic link"
 msgstr "使用魔術連結登入"
 
+#: cps/spa_strings.py cps/templates/layout.html
+msgid "Sign in with a password"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Continue as {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Your proxy signs you in as “{name}”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Sign out"
 msgstr "登出"
@@ -11358,8 +11395,8 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"The server-wide option is also off, so nothing can sync yet. An "
-"administrator can enable it in the classic server settings."
+"This is still off for the whole server. An administrator can allow it in the "
+"classic server settings."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11788,12 +11825,8 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Two-way sync active"
-msgstr "雙向同步已啟用"
-
-#: cps/spa_strings.py
-msgid "Two-way sync preference saved."
-msgstr "雙向同步偏好設定已儲存。"
+msgid "Highlight restore setting saved."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -12825,6 +12858,22 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Upload your first books to get started."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Drag shelves into the order you want. The sidebar uses the same order."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the new order. The shelves are back where they were."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sort A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Shelves sorted A–Z."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14150,6 +14199,12 @@ msgstr ""
 
 #: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Added as a PDF. It was not converted, because its scanned pages are too "
+"large."
 msgstr ""
 
 #: cps/services/ingest_results.py
@@ -15870,6 +15925,18 @@ msgid ""
 msgstr ""
 
 #: cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"Otherwise an EPUB without a cover gets a picture of its first page, and a "
+"converted book gets a plain title card. With this on, you can list such "
+"books in a smart shelf and add covers yourself. A PDF still uses its first "
+"page."
+msgstr ""
+
+#: cps/templates/config_edit.html
 msgid "Enable Anonymous Browsing"
 msgstr "允許匿名瀏覽"
 
@@ -15898,14 +15965,15 @@ msgid ""
 msgstr ""
 
 #: cps/templates/config_edit.html
-msgid "Allow Kobo two-way annotation sync"
-msgstr "允許 Kobo 雙向註釋同步"
+msgid "Allow Kobo highlight restore"
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid ""
-"Stage 0 records exact Kobo annotation evidence only. Device responses remain "
-"unchanged. This opt-in defaults off and must also be enabled for each user "
-"before a later rollout stage can use local authority."
+"Lets a Kobo that loses a book’s highlights, for example after the book is "
+"downloaded again, get them back from this server. Each Kobo only gets the "
+"highlights made on it. Off by default, and each user also has to turn it on "
+"for their own account."
 msgstr ""
 
 #: cps/templates/config_edit.html
@@ -19977,6 +20045,11 @@ msgid "Log in with SSO"
 msgstr "通過 SSO 連接登入"
 
 #: cps/templates/login.html
+#, python-format
+msgid "Continue as %(name)s"
+msgstr ""
+
+#: cps/templates/login.html
 msgid ""
 "Standard login is disabled. Please use one of the alternative login methods."
 msgstr ""
@@ -20903,9 +20976,9 @@ msgstr ""
 
 #: cps/templates/user_edit.html
 msgid ""
-"Defaults off. Stage 0 only captures recovery evidence and does not change "
-"annotations returned to your Kobo. The administrator must separately enable "
-"the instance-level opt-in."
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
 msgstr ""
 
 #: cps/templates/user_edit.html
@@ -21217,6 +21290,25 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "Kobo two-way annotation sync"
+#~ msgstr "Kobo 雙向註釋同步"
+
+#, python-brace-format
+#~ msgid "Kobo two-way sync: {state}"
+#~ msgstr "Kobo 雙向同步：{state}"
+
+#~ msgid "Opt in to Kobo two-way annotation sync"
+#~ msgstr "選擇加入 Kobo 雙向註釋同步"
+
+#~ msgid "Two-way sync active"
+#~ msgstr "雙向同步已啟用"
+
+#~ msgid "Two-way sync preference saved."
+#~ msgstr "雙向同步偏好設定已儲存。"
+
+#~ msgid "Allow Kobo two-way annotation sync"
+#~ msgstr "允許 Kobo 雙向註釋同步"
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "發現(隨機書籍)"

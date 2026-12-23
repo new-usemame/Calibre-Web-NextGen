@@ -52,15 +52,15 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 25 open, 2,151 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 10 open, 2,221 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 311 happy, 86 not fixed, 588 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 330 happy, 89 not fixed, 607 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On December 19, 2026, 25 pull requests were open and 2,151 closed, 1,972 of them merged. Of 985 fixes delivered to a person, 32% heard back happy, 9% not fixed and 60% got no reply. When someone did answer, the answer was happy 78% of the time. 2 replies wait to be judged and are left out.
+On December 23, 2026, 10 pull requests were open and 2,221 closed, 2,028 of them merged. Of 1,026 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 79% of the time. 4 replies wait to be judged and are left out.
 
 A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
@@ -68,14 +68,14 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 
 | Month | PRs opened | PRs closed | Open, daily average | Happy | Not fixed | No reply |
 |---|---:|---:|---:|---:|---:|---:|
-| May 2026 | 270 | 266 | 2 | 38 | 16 | 168 |
+| May 2026 | 270 | 266 | 2 | 36 | 15 | 169 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
 | Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
 | Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
-| Oct 2026 | 277 | 239 | 34 | 43 | 7 | 58 |
+| Oct 2026 | 277 | 239 | 34 | 44 | 7 | 58 |
 | Nov 2026 | 175 | 201 | 43 | 25 | 5 | 104 |
-| Dec 2026 | 125 | 124 | 27 | 9 | 1 | 72 |
+| Dec 2026 | 180 | 194 | 25 | 29 | 5 | 90 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -560,6 +560,10 @@ Separate entries with commas or spaces. `private` stands for the default list, s
 
 A `Rejected cross-site` warning comes from the New UI's API Origin guard. The guard accepts a same-host HTTPS origin even when the proxy-derived URL is HTTP, so TLS terminated upstream doesn't block writes, but an HTTP origin against an HTTPS-derived URL is still rejected. Check `TRUSTED_PROXY_COUNT` and the forwarded headers first. If the proxy rewrites Host without keeping the public host in `X-Forwarded-Host`, set `CWNG_TRUSTED_ORIGINS` to your public origin (comma-separated for several). Generated URLs and other scheme-sensitive behavior still need correct proxy headers.
 
+#### Signing in through the proxy, and with a password
+
+If your proxy signs people in with a header such as `Remote-User`, every request arrives as that account. To use another account in one browser, open the account menu and choose **Sign in with a password**, or go to `/login?local=1`. You still need that account's password. **Continue as** on the sign-in page takes you back to the proxy's account, and so does signing out.
+
 ### Reverse proxy with a prefix
 
 To serve CWNG under a path such as `/cwa/`, the proxy forwards requests to the container and strips the prefix, and the app is told what the prefix is. With nginx:
@@ -824,35 +828,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Portuguese (`pt`) | `████████████████████` 100% | 4719/4726 | 0 |
-| French (`fr`) | `████████████████████` 98% | 4653/4726 | 0 |
-| Hungarian (`hu`) | `███████████████████░` 94% | 4430/4726 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `███████████████████░` 93% | 4409/4726 | 0 |
-| German (`de`) | `███████████████████░` 93% | 4409/4726 | 0 |
-| Slovak (`sk`) | `███████████████████░` 93% | 4410/4726 | 0 |
-| Russian (`ru`) | `█████████████████░░░` 86% | 4066/4726 | 0 |
-| ca (`ca`) | `█████████████████░░░` 86% | 4066/4726 | 0 |
-| Dutch (`nl`) | `████████████████░░░░` 78% | 3698/4726 | 277 |
-| Swedish (`sv`) | `██████████████░░░░░░` 69% | 3276/4726 | 0 |
-| Italian (`it`) | `█████████████░░░░░░░` 65% | 3087/4726 | 0 |
-| Spanish (`es`) | `█████████████░░░░░░░` 65% | 3072/4726 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 56% | 2653/4726 | 170 |
-| Polish (`pl`) | `███████████░░░░░░░░░` 54% | 2558/4726 | 0 |
-| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 31% | 1455/4726 | 0 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 30% | 1418/4726 | 294 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1321/4726 | 232 |
-| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1217/4726 | 299 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 20% | 966/4726 | 253 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 703/4726 | 339 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4726 | 340 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 11% | 536/4726 | 377 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 508/4726 | 386 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 477/4726 | 355 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 462/4726 | 414 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4726 | 335 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 388/4726 | 368 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 322/4726 | 366 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 240/4726 | 327 |
+| Portuguese (`pt`) | `████████████████████` 99% | 4708/4739 | 0 |
+| French (`fr`) | `████████████████████` 98% | 4666/4739 | 0 |
+| Hungarian (`hu`) | `███████████████████░` 93% | 4419/4739 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `███████████████████░` 93% | 4398/4739 | 0 |
+| German (`de`) | `███████████████████░` 93% | 4398/4739 | 0 |
+| Slovak (`sk`) | `███████████████████░` 93% | 4399/4739 | 0 |
+| Russian (`ru`) | `█████████████████░░░` 86% | 4055/4739 | 0 |
+| ca (`ca`) | `█████████████████░░░` 86% | 4055/4739 | 0 |
+| Dutch (`nl`) | `████████████████░░░░` 78% | 3714/4739 | 277 |
+| Swedish (`sv`) | `██████████████░░░░░░` 69% | 3265/4739 | 0 |
+| Italian (`it`) | `█████████████░░░░░░░` 65% | 3077/4739 | 0 |
+| Spanish (`es`) | `█████████████░░░░░░░` 65% | 3062/4739 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 56% | 2647/4739 | 170 |
+| Polish (`pl`) | `███████████░░░░░░░░░` 54% | 2558/4739 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 31% | 1455/4739 | 0 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 30% | 1418/4739 | 294 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1321/4739 | 232 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1217/4739 | 299 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 20% | 966/4739 | 253 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4739 | 340 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 703/4739 | 339 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 11% | 536/4739 | 377 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 508/4739 | 386 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 477/4739 | 355 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 462/4739 | 414 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4739 | 335 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 388/4739 | 368 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 322/4739 | 366 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 240/4739 | 327 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

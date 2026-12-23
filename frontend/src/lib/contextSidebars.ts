@@ -5,17 +5,14 @@ import {
   Database,
   FileText,
   Files,
-  Globe,
   Mail,
   Server,
   Settings,
   Shield,
   SlidersHorizontal,
-  Smartphone,
   Table2,
-  Users,
-  Wand2,
 } from 'lucide-react';
+import { PAGE_ICONS } from './pageIcons';
 
 export interface ContextSidebarItem {
   key: string;
@@ -58,7 +55,7 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           key: 'users',
           href: '/admin#user-administration',
           label: 'Users',
-          icon: Users,
+          icon: PAGE_ICONS.adminUsers,
           spa: true,
           defaultForPath: true,
           under: '/admin/users/',
@@ -67,7 +64,7 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           key: 'devices',
           href: '/admin/devices',
           label: 'Devices',
-          icon: Smartphone,
+          icon: PAGE_ICONS.devices,
           spa: true,
         },
       ],
@@ -129,14 +126,14 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           key: 'acquisition-settings',
           href: '/admin/acquisition',
           label: 'Book sources',
-          icon: Globe,
+          icon: PAGE_ICONS.bookSources,
           spa: true,
         },
         {
           key: 'metadata-cleanup',
           href: '/admin/metadata-cleanup',
           label: 'Metadata clean-up',
-          icon: Wand2,
+          icon: PAGE_ICONS.metadataCleanup,
           spa: true,
         },
       ],

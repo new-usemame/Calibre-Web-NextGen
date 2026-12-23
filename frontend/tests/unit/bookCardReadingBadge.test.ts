@@ -97,7 +97,7 @@ test('Read now has a desktop target and leaves a touch tap to the cover or its v
     const touchCard = renderCard(state, true);
     assert.doesNotMatch(touchCard, /aria-label="Read now"/);
     assert.match(touchCard, /href="\/book\/1702"/);
-    assert.match(touchCard, /aria-label="Actions for \{title\}"/);
+    assert.match(touchCard, /aria-label="Actions for The Test Book"/);
   } finally {
     delete globals.window;
   }

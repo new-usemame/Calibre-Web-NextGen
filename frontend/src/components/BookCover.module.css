@@ -5,6 +5,7 @@
    inherits one border instead of stacking a second one inside it. */
 .wrap {
   aspect-ratio: 2 / 3;
+  container-type: inline-size;
   width: 100%;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -73,6 +74,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   width: 100%;
+}
+
+/* The words keep their height; a small cover shows fewer of them instead of
+   squeezing the title into the author. */
+.fallback > * { flex: none; }
+@container (max-width: 150px) {
+  .fallback { padding: var(--sp-2); padding-block-start: max(var(--sp-3), var(--fallback-cover-top, 0px)); }
+  .fallbackTitle { font-size: var(--fs-sm); -webkit-line-clamp: 3; }
+  .fallbackAuthor { font-size: var(--fs-xs); margin-top: var(--sp-1); }
+  .fallback > .fallbackMark { display: none; }
 }
 
 .fallbackMark {

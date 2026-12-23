@@ -36,6 +36,7 @@ import { hasRecipients, splitAddresses, toggleRecipients } from '../lib/sendReci
 import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
 } from '../lib/permissions';
+import { PageLayout } from '../components/PageLayout';
 import styles from './BookDetail.module.css';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
@@ -584,15 +585,16 @@ export function BookDetail() {
   const shelfMembership = useBookShelves(id, { enabled: inLibrary }).data;
   const visibleShelves = useShelves({ enabled: inLibrary }).data;
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  // The title belongs to the cover here, so the page brings its own.
+  const layout = { ownTitle: true, back: {
+    href: bookBackTarget.href, label: bookBackTarget.isOrigin ? t('← Back') : t('← Library'), chevron: false,
+  } } as const;
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !book) {
     return (
-      <main className={styles.container}>
-        <Link href={bookBackTarget.href} className={styles.back}>
-          {bookBackTarget.isOrigin ? t('← Back') : t('← Library')}
-        </Link>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Book not found.')} />
-      </main>
+      </PageLayout>
     );
   }
 
@@ -857,10 +859,7 @@ export function BookDetail() {
   }
 
   return (
-    <main className={styles.container}>
-      <Link href={bookBackTarget.href} className={styles.back}>
-        {bookBackTarget.isOrigin ? t('← Back') : t('← Library')}
-      </Link>
+    <PageLayout {...layout}>
 
       {/* The action row is deliberately ordered by the reader's next likely
           step: read, send, edit, organise, then compact personal state.
@@ -1326,7 +1325,7 @@ export function BookDetail() {
               if (!inLibrary || !twoWay.data?.enabled || !twoWayBook) return null;
               return (
                 <>
-                  <dt className={styles.metaLabel}>{t('Kobo two-way sync')}</dt>
+                  <dt className={styles.metaLabel}>{t('Kobo highlight restore')}</dt>
                   <dd className={styles.metaValue}>
                     <Link href="/account" className={styles.metaLink}>
                       {authorityLabel(t, twoWayBook, twoWay.data.scope)}
@@ -1400,7 +1399,7 @@ export function BookDetail() {
           delete/convert/add-format controls that used to sit at the foot of
           the edit-metadata page. Last on the page by design. */}
       <FilesSection id={id} canAccessBook={canAccessBook} />
-    </main>
+    </PageLayout>
   );
 }
 

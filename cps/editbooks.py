@@ -1576,11 +1576,21 @@ def identifier_list(to_save, book):
     return result
 
 
+def _same_name(column, name):
+    """Match ``name`` whatever its case or accents.
+
+    "_" and "%" are ordinary characters in a name. Left as wildcards, adding
+    the tag "to_read" found "to-read" and renamed it on every book.
+    """
+    escaped = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return func.lower(column).ilike(escaped, escape="\\")
+
+
 def select_existing_author(candidates, in_aut):
     """Pick the existing author that ``in_aut`` refers to, from a candidate set.
 
     The author lookup in :func:`prepare_authors` filters with
-    ``func.lower(db.Authors.name).ilike(in_aut)``. The registered ``lower``
+    ``_same_name(db.Authors.name, in_aut)``. The registered ``lower``
     SQLite UDF is ``unidecode.unidecode(s.lower())`` (see ``cps/db.py``), so it
     strips accents and transliterates: "Pólya" and "Polya" both fold to
     "polya"; "姚尧" and "妖妖" both fold to "yao yao". Those are *distinct*
@@ -1644,7 +1654,7 @@ def prepare_authors(authr):
         # SQLite's lower UDF strips accents. Prefer the exact name or a real
         # case variant before renaming an existing row (#3403).
         candidates = calibre_db.session.query(db.Authors).filter(
-            func.lower(db.Authors.name).ilike(name)).all()
+            _same_name(db.Authors.name, name)).all()
         author = select_existing_author(candidates, name)
         if author is None or name == author.name:
             continue
@@ -1712,7 +1722,7 @@ def prepare_authors_on_upload(title, authr):
         # upload by one author isn't attached to a transliteration twin (#3403).
         stored_author = select_existing_author(
             calibre_db.session.query(db.Authors).filter(
-                func.lower(db.Authors.name).ilike(inp)).all(),
+                _same_name(db.Authors.name, inp)).all(),
             inp)
         if not stored_author:
             if not db_author:
@@ -2829,7 +2839,7 @@ def add_objects(db_book_object, db_object, db_session, db_type, add_elements):
     for add_element in add_elements:
         # check if an element with that name exists
         changed = True
-        db_element = db_session.query(db_object).filter((func.lower(db_filter).ilike(add_element))).all()
+        db_element = db_session.query(db_object).filter(_same_name(db_filter, add_element)).all()
         # if no element is found add it
         if not db_element:
             if db_type == 'author':

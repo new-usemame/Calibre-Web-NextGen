@@ -78,6 +78,8 @@ test('user generates settings, copies them, and confirms the first device check-
   await expect(pairing.getByRole('status')).toContainText('Device seen: Kitchen Kobo');
   await expect(pairing.getByRole('status')).toContainText('Pairing is working.');
 
+  // From the top: a field scrolled half under the sticky bar counts as too small.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
     .analyze();

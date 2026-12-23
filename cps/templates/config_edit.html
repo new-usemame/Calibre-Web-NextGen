@@ -211,6 +211,11 @@
       {% endif %}
     </div>
     <div class="form-group">
+      <input type="checkbox" id="config_import_no_made_up_covers" name="config_import_no_made_up_covers" {% if config.config_import_no_made_up_covers %}checked{% endif %}>
+      <label for="config_import_no_made_up_covers">{{_('Leave a new book without a cover if its file has none')}}</label>
+      <p class="help-block">{{_('Otherwise an EPUB without a cover gets a picture of its first page, and a converted book gets a plain title card. With this on, you can list such books in a smart shelf and add covers yourself. A PDF still uses its first page.')}}</p>
+    </div>
+    <div class="form-group">
         <input type="checkbox" id="config_anonbrowse" name="config_anonbrowse" {% if config.config_anonbrowse %}checked{% endif %}>
         <label for="config_anonbrowse">{{_('Enable Anonymous Browsing')}}</label>
     </div>
@@ -241,8 +246,8 @@
     <div data-related="kobo-settings">
       <div class="form-group" style="margin-left:10px;">
         <input type="checkbox" id="config_kobo_two_way_annotation_sync" name="config_kobo_two_way_annotation_sync" {% if config.config_kobo_two_way_annotation_sync %}checked{% endif %} aria-describedby="kobo-two-way-annotation-help">
-        <label for="config_kobo_two_way_annotation_sync">{{_('Allow Kobo two-way annotation sync')}}</label>
-        <p id="kobo-two-way-annotation-help" class="help-block">{{_('Stage 0 records exact Kobo annotation evidence only. Device responses remain unchanged. This opt-in defaults off and must also be enabled for each user before a later rollout stage can use local authority.')}}</p>
+        <label for="config_kobo_two_way_annotation_sync">{{_('Allow Kobo highlight restore')}}</label>
+        <p id="kobo-two-way-annotation-help" class="help-block">{{_('Lets a Kobo that loses a book’s highlights, for example after the book is downloaded again, get them back from this server. Each Kobo only gets the highlights made on it. Off by default, and each user also has to turn it on for their own account.')}}</p>
         {% if kobo_two_way_emergency_disabled %}
         <p class="help-block" role="status">{{_('The CWNG_KOBO_TWO_WAY_ANNOTATIONS emergency override currently forces this feature off.')}}</p>
         {% endif %}

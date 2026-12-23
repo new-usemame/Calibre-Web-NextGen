@@ -25,6 +25,8 @@ import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
 import { useT } from '../lib/i18n';
 import { authorityLabel, authorityTone, opaqueLabel } from '../lib/koboTwoWay';
 import { shelfMarkAudience } from '../lib/ereaderWording';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Account.module.css';
 import { useAnnouncer } from '../lib/a11y/announcer';
 
@@ -115,12 +117,13 @@ export function Account() {
     setUiFontDisplay(account.ui_font_display || '');
   }, [account]);
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = { width: 'text', title: t('Account'), icon: PAGE_ICONS.account } as const;
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !account) {
     return (
-      <main className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Could not load your account.')} />
-      </main>
+      </PageLayout>
     );
   }
 
@@ -232,7 +235,7 @@ export function Account() {
   const onTwoWaySave = (patch: { enabled?: boolean; scope?: 'all' | 'selected' }) => {
     setTwoWayMsg(null);
     updateTwoWay.mutate(patch, {
-      onSuccess: () => setTwoWayMsg({ ok: true, text: t('Two-way sync preference saved.') }),
+      onSuccess: () => setTwoWayMsg({ ok: true, text: t('Highlight restore setting saved.') }),
       onError: (err) =>
         setTwoWayMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') }),
     });
@@ -272,9 +275,7 @@ export function Account() {
   };
 
   return (
-    <main className={styles.container}>
-      <h1 className={styles.title}>{t('Account')}</h1>
-
+    <PageLayout {...layout}>
       {/* Identity */}
       <section className={styles.card}>
         <div className={styles.identity}>
@@ -571,7 +572,7 @@ export function Account() {
       {twoWay.data && (
         <section className={styles.card} aria-labelledby="kobo-two-way-title">
           <h2 id="kobo-two-way-title" className={styles.cardTitle}>
-            <PenLine size={16} aria-hidden="true" focusable={false} /> {t('Kobo two-way annotation sync')}
+            <PenLine size={16} aria-hidden="true" focusable={false} /> {t('Kobo highlight restore')}
             <span className={styles.betaPill}>{t('Beta')}</span>
           </h2>
 
@@ -588,14 +589,14 @@ export function Account() {
                   disabled={updateTwoWay.isPending}
                   onChange={(e) => onTwoWaySave({ enabled: e.target.checked })}
                 />
-                {t('Opt in to Kobo two-way annotation sync')}
+                {t('Give each Kobo its own highlights back')}
               </label>
               <p className={styles.hint}>
-                {t('Off by default. While in beta, opting in only records your preference and recovery evidence — it does not change what your Kobo receives yet.')}
+                {t('Off by default. When this is on, a Kobo that loses a book’s highlights, for example because you downloaded the book again, gets them back. Each Kobo only gets the highlights made on it. You see the highlights from all your devices together on the book’s highlights page and in the web reader.')}
               </p>
               {!twoWay.data.instance_enabled && (
                 <p className={styles.hint}>
-                  {t('The server-wide option is also off, so nothing can sync yet. An administrator can enable it in the classic server settings.')}
+                  {t('This is still off for the whole server. An administrator can allow it in the classic server settings.')}
                 </p>
               )}
               {twoWay.data.emergency_disabled && (
@@ -839,6 +840,6 @@ export function Account() {
           <a href={apiUrl('/me')} className={styles.pairLink}>{t('Open the classic profile page')}</a>
         </div>
       </section>
-    </main>
+    </PageLayout>
   );
 }

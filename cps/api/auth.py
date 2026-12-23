@@ -17,6 +17,7 @@ from ..config_sql import uploads_enabled
 from ..progress_syncing.settings import is_koreader_sync_enabled
 from ..cw_login import current_user, login_user
 from ..logout import cleanup_local_logout
+from ..usermanagement import can_choose_local_sign_in, proxy_account_to_return_to
 from ..ui_themes import config_theme_code
 from ..ui_font_preferences import seed_new_user_ui_font_defaults
 from ..helper import (
@@ -235,12 +236,18 @@ def _me_payload(user):
         getattr(user, "opds_only_shelves_sync", False)
     )
     payload["features"] = _server_features()
-    from ..services.acquisition.admission import instance_enabled, account_allowed
+    # Signed in by the reverse proxy, with a password form to switch to (#3289).
+    payload["can_choose_local_sign_in"] = can_choose_local_sign_in()
+    from ..services.acquisition.admission import instance_enabled, account_allowed, requests_waiting
     payload["acquisition_access"] = bool(
         getattr(user, "is_authenticated", False)
         and not getattr(user, "is_anonymous", True)
         and instance_enabled(ub.app_DB_path)
         and account_allowed(ub.app_DB_path, user.id)
+    )
+    payload["book_requests_waiting"] = (
+        requests_waiting(ub.app_DB_path)
+        if user.role_admin() and instance_enabled(ub.app_DB_path) else 0
     )
     payload["instance_name"] = _instance_name()
     payload["avatar"] = _user_avatar(user.name)
@@ -430,6 +437,8 @@ def auth_config():
         "oauth_providers": _oauth_providers(),
         "remote_login": remote_login,
         "remote_login_url": remote_login_url,
+        # Only ever the name this caller's own proxy sent (#3289).
+        "proxy_account": proxy_account_to_return_to(),
     })
 
 

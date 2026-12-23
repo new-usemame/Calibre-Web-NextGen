@@ -1,8 +1,8 @@
 import { CardDisplayToggles, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useState, useEffect, useRef, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation, useSearch } from 'wouter';
-import { ChevronLeft, Search as SearchIcon, RotateCcw } from 'lucide-react';
+import { useLocation, useSearch } from 'wouter';
+import { Search as SearchIcon, RotateCcw } from 'lucide-react';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import { useSearchOptions, useAdvancedSearch, useAddToMyLibrary, useMe } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -17,6 +17,8 @@ import { apiPost, type Book, type AdvancedSearchParams, type Me, type SearchCust
 import { advancedSearchFromQuery, advancedSearchScope, advancedSearchToQuery, MAX_SHELF_COUNT } from '../lib/advancedSearchUrl';
 import { SPA_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './AdvancedSearch.module.css';
 import { useCardDisplay } from '../lib/useCardDisplay';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
@@ -241,12 +243,8 @@ export function AdvancedSearch() {
   const formatOptions = (options?.formats ?? []).map((f) => ({ id: f, name: f }));
 
   return (
-    <main className={`${styles.container} ${selection.active ? styles.containerBulkActive : ''}`}>
-      <Link href="/" className={styles.back}>
-        <ChevronLeft size={16} aria-hidden="true" />{t('Back to library')}
-      </Link>
-      <h1 className={styles.title}>{t('Advanced search')}</h1>
-
+    <PageLayout title={t('Advanced search')} icon={PAGE_ICONS.search} bulkBarOpen={selection.active}
+      back={{ href: '/', label: t('Back to library') }}>
       <form className={styles.form} onSubmit={onSubmit} data-testid="advanced-search-form">
         <div className={styles.grid}>
           {canBrowseArchive && (
@@ -441,7 +439,7 @@ export function AdvancedSearch() {
         qc.removeQueries({ queryKey: ['adv-search'] });
         clearResults();
       }} />
-    </main>
+    </PageLayout>
   );
 }
 

@@ -1,15 +1,15 @@
-import { CardDisplayToggles, DensityChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
+import { CardDisplayToggles, DensityChoice, PagingChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useShelfDragSelection } from '../components/ShelfDrag';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
 import {
-  ChevronLeft, Globe, Lock, Pencil, Trash2, Check, X, ArrowUpDown, ArrowUp, ArrowDown, Smartphone,
+  Globe, Lock, Pencil, Trash2, Check, X, ArrowUpDown, ArrowUp, ArrowDown, Smartphone,
   Info, ListChecks, Plus,
 } from 'lucide-react';
 import {
   useShelf, useUpdateShelf, useDeleteShelf, useShelfMembership, useReorderShelfBooks, useMe,
-  useUpdateProfile,
+  useUpdateProfile, useShelves,
 } from '../lib/queries';
 import { BulkBar } from '../components/BulkBar';
 import { ShelfAddBooks } from '../components/ShelfAddBooks';
@@ -23,8 +23,12 @@ import { useT } from '../lib/i18n';
 import { useRangeSelection } from '../lib/useRangeSelection';
 import { useCatalogDensity } from '../lib/catalogDensity';
 import { useCatalogRowsPerLoad } from '../lib/catalogRowsPerLoad';
+import { pageCount, useCatalogPaging, useUrlPage } from '../lib/catalogPaging';
+import { Pager } from '../components/Pager';
 import { useMeasuredGridColumns } from '../lib/useMeasuredGridColumns';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Shelf.module.css';
 import { useCardDisplay } from '../lib/useCardDisplay';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
@@ -41,6 +45,8 @@ const SHELF_SORT_VALUES = new Set<string>(SHELF_SORT_OPTIONS.map((option) => opt
 const SHELF_SORT_KEY_PREFIX = 'cwng:shelf-sort-v1:';
 /** Books per request before the grid has been measured (the old fixed size). */
 const SHELF_FALLBACK_PER_PAGE = 24;
+/** Books per request while a paged shelf is loaded in full for reordering. */
+const REORDER_PER_PAGE = 200;
 
 function readShelfSort(shelfId: string): string {
   try {
@@ -62,7 +68,14 @@ export function Shelf({ id }: { id: string }) {
   const t = useT();
   const announce = useAnnouncer();
   const [, navigate] = useLocation();
-  const [page, setPage] = useState(1);
+  const [reordering, setReordering] = useState(false);
+  // Pages instead of endless scrolling (#1625): the address then holds the page.
+  // Reordering needs the whole shelf in one list, so it leaves the pages.
+  const [paging, setPaging] = useCatalogPaging();
+  const paged = paging === 'pages' && !reordering;
+  const [urlPage, setUrlPage] = useUrlPage();
+  const [scrolledPage, setScrolledPage] = useState(1);
+  const page = paged ? urlPage : scrolledPage;
   const [bulkBusy, setBulkBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [addingBooks, setAddingBooks] = useState(false);
@@ -85,7 +98,7 @@ export function Shelf({ id }: { id: string }) {
     const changed = new Set(changedIds);
     setSelected((previous) => new Set([...previous].filter((bookId) => !changed.has(bookId))));
     setBooks([]);
-    setPage(1);
+    setScrolledPage(1);
     setRevision((value) => value + 1);
   };
   const [books, setBooks] = useState<Book[]>([]);
@@ -112,9 +125,11 @@ export function Shelf({ id }: { id: string }) {
   // repeat books; the next sort, bulk change or shelf starts afresh at page 1.
   const pageSizeRef = useRef(rowsPerLoad * columns);
   if (page === 1) pageSizeRef.current = rowsPerLoad * columns;
-  const perPage = pageSizeRef.current;
+  const booksPerPage = useMe().data?.display?.books_per_page || SHELF_FALLBACK_PER_PAGE;
+  const perPage = paged ? booksPerPage : paging === 'pages' ? REORDER_PER_PAGE : pageSizeRef.current;
 
   const { data, isLoading, isFetching, isPlaceholderData, error } = useShelf(id, page, sort, revision, perPage, gridMeasured);
+  const shelves = useShelves();
   const updateShelf = useUpdateShelf(id);
   const deleteShelf = useDeleteShelf();
   const reorder = useReorderShelfBooks(id);
@@ -152,7 +167,6 @@ export function Shelf({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [reordering, setReordering] = useState(false);
 
   // Route reuse (/shelf/A -> /shelf/B keeps this component mounted): reset
   // paging and per-shelf UI modes when the shelf changes (#612).
@@ -163,7 +177,7 @@ export function Shelf({ id }: { id: string }) {
     setSelected(new Set());
     setSelecting(false);
     setSort(readShelfSort(id));
-    setPage(1);
+    setScrolledPage(1);
     setBooks([]);
     accKeyRef.current = '';
     setEditing(false);
@@ -181,14 +195,26 @@ export function Shelf({ id }: { id: string }) {
   // that settle out of order while a new request is in flight (#2059).
   useEffect(() => {
     if (!data || isPlaceholderData) return;
-    const key = `${id}:${sort}:${revision}`;
-    if (key !== accKeyRef.current || data.page === 1) {
+    const key = `${id}:${sort}:${revision}:${paged}`;
+    if (paged || key !== accKeyRef.current || data.page === 1) {
       setBooks(data.items);
       accKeyRef.current = key;
     } else {
       setBooks((prev) => dedupAppend(prev, data.items));
     }
-  }, [data, id, isPlaceholderData, sort, revision]);
+  }, [data, id, isPlaceholderData, sort, revision, paged]);
+
+  // The books that made up the last page are gone, or the bookmark is old.
+  const pages = pageCount(data?.total ?? 0, booksPerPage);
+  useEffect(() => {
+    if (paged && data && !isPlaceholderData && page > pages) setUrlPage(pages, { replace: true });
+  }, [paged, data, isPlaceholderData, page, pages, setUrlPage]);
+  const topRef = useRef<HTMLDivElement>(null);
+  const turnPage = (next: number) => {
+    setUrlPage(next);
+    if (topRef.current && topRef.current.getBoundingClientRect().top < 0) topRef.current.scrollIntoView();
+    announce(t('Page {page} of {pages}', { page: next, pages }));
+  };
 
   const changeSort = (nextSort: string) => {
     selectAllRequest.current += 1;
@@ -197,7 +223,8 @@ export function Shelf({ id }: { id: string }) {
     setReordering(false);
     setBooks([]);
     accKeyRef.current = '';
-    setPage(1);
+    setScrolledPage(1);
+    setUrlPage(1, { replace: true });
     setSort(safeSort);
   };
 
@@ -208,34 +235,46 @@ export function Shelf({ id }: { id: string }) {
   // the post-guard `total`/`hasMore` (#784: calling it after the guards made the
   // hook count jump loading→loaded and crashed the shelf to a blank screen).
   const sentinelRef = useIntersectionObserver({
-    onIntersect: () => setPage((p) => p + 1),
-    enabled: !!data && books.length < data.total && !isFetching,
+    onIntersect: () => setScrolledPage((p) => p + 1),
+    enabled: !paged && !!data && books.length < data.total && !isFetching,
   });
+
+  // The reorder list has nothing to scroll towards, so load the rest at once.
+  const loadingRest = reordering && !!data && books.length < data.total;
+  useEffect(() => {
+    if (loadingRest && !isFetching && !isPlaceholderData && data.page === scrolledPage
+        && scrolledPage * perPage < data.total) setScrolledPage(scrolledPage + 1);
+  }, [loadingRest, isFetching, isPlaceholderData, data, scrolledPage, perPage]);
+
+  // The sidebar's list usually knows the name before the shelf itself arrives.
+  const knownName = data?.name ?? shelves.data?.items.find((shelf) => String(shelf.id) === id)?.name;
+  const layout = {
+    title: knownName ?? (error ? t('Shelves') : '…'),
+    icon: PAGE_ICONS.shelves,
+    back: { href: '/shelves', label: t('All shelves') },
+  };
 
   // The loading state is itself a grid so there is something to measure before
   // the first request is allowed to go out.
   if ((isLoading || !gridMeasured) && !data) {
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <div ref={gridRef} className={`${styles.grid} ${styles[`density_${density}`]}`}>
           <div className={styles.gridLoading}><SpinnerCentered size={40} /></div>
         </div>
-      </div>
+      </PageLayout>
     );
   }
   if (error || !data) {
     return (
-      <div className={styles.container}>
-        <Link href="/shelves" className={styles.back}>
-          <ChevronLeft size={16} /> {t('All shelves')}
-        </Link>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Shelf not found.')} />
-      </div>
+      </PageLayout>
     );
   }
 
   const total = data.total;
-  const hasMore = books.length < total;
+  const hasMore = !paged && books.length < total;
   const canEdit = data.can_edit;
   const visibilityAction = getShelfVisibilityAction({
     canEdit,
@@ -329,58 +368,50 @@ export function Shelf({ id }: { id: string }) {
   };
 
   return (
-    <div className={`${styles.container} ${selecting && selected.size > 0 ? styles.containerBulkActive : ''}`}>
-      <Link href="/shelves" className={styles.back}>
-        <ChevronLeft size={16} /> {t('All shelves')}
-      </Link>
-
-      <div className={styles.header}>
-        <div className={styles.titleRow}>
-          {editing ? (
-            <div className={styles.renameRow}>
-              <input
-                className={styles.renameInput}
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') saveRename();
-                  if (e.key === 'Escape') setEditing(false);
-                }}
-                autoFocus
-                aria-label={t('Shelf name')}
-                maxLength={120}
-              />
-              <button className={styles.iconBtn} onClick={saveRename} aria-label={t('Save name')} title={t('Save')}>
-                <Check size={18} />
-              </button>
-              <button
-                className={styles.iconBtn}
-                onClick={() => setEditing(false)}
-                aria-label={t('Cancel rename')}
-                title={t('Cancel')}
-              >
-                <X size={18} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <h1 data-testid="shelf-heading" tabIndex={-1} className={styles.title}>{data.name}</h1>
-              <span
-                className={styles.visibility}
-                title={data.is_public ? t('Public shelf') : t('Private shelf')}
-              >
-                {data.is_public ? <Globe size={16} /> : <Lock size={16} />}
-              </span>
-            </>
-          )}
-        </div>
-
-        <div className={styles.subRow}>
-          <span className={styles.count}>
-            {total === 1
-              ? t('{count} book', { count: total })
-              : t('{count} books', { count: total })}
+    <PageLayout {...layout} titleTestId="shelf-heading" titleFocusable titleHidden={editing}
+      bulkBarOpen={selecting && selected.size > 0} count={<>
+        {editing ? (
+          <div className={styles.renameRow}>
+            <input
+              className={styles.renameInput}
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') saveRename();
+                if (e.key === 'Escape') setEditing(false);
+              }}
+              autoFocus
+              aria-label={t('Shelf name')}
+              maxLength={120}
+            />
+            <button className={styles.iconBtn} onClick={saveRename} aria-label={t('Save name')} title={t('Save')}>
+              <Check size={18} />
+            </button>
+            <button
+              className={styles.iconBtn}
+              onClick={() => setEditing(false)}
+              aria-label={t('Cancel rename')}
+              title={t('Cancel')}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        ) : (
+          <span
+            className={styles.visibility}
+            title={data.is_public ? t('Public shelf') : t('Private shelf')}
+          >
+            {data.is_public ? <Globe size={16} /> : <Lock size={16} />}
           </span>
+        )}
+        <span className={styles.count}>
+          {total === 1
+            ? t('{count} book', { count: total })
+            : t('{count} books', { count: total })}
+        </span>
+      </>}>
+      <div ref={topRef} className={styles.controls}>
+        <div className={styles.subRow}>
           <button type="button"
             className={selecting ? styles.manageBtnActive : styles.manageBtn}
             aria-pressed={selecting} disabled={bulkBusy} title={t('Select multiple')}
@@ -438,10 +469,10 @@ export function Shelf({ id }: { id: string }) {
                     : (data.kobo_sync ? t('Kobo sync on') : t('Enable Kobo sync'))}
                 </button>
               )}
-              {sort === 'stored' && books.length > 1 && !hasMore && (
+              {sort === 'stored' && total > 1 && (reordering || !hasMore) && (
                 <button className={reordering ? styles.manageBtnActive : styles.manageBtn}
                   disabled={bulkBusy}
-                  onClick={() => { clearSelection(); setReordering((v) => !v); }}>
+                  onClick={() => { clearSelection(); setScrolledPage(1); setReordering((v) => !v); }}>
                   <ArrowUpDown size={14} /> {reordering ? t('Done reordering') : t('Reorder')}
                 </button>
               )}
@@ -454,6 +485,7 @@ export function Shelf({ id }: { id: string }) {
             exportSource={{ source: 'shelf', id: Number(id), params: { sort } }}
             triggerClassName={styles.manageBtn} toggles={<CardDisplayToggles display={cardDisplay} />}>
             <DensityChoice density={density} onChange={setDensity} />
+            <PagingChoice paging={paging} onChange={setPaging} booksPerPage={booksPerPage} />
           </ViewSettingsMenu>}
         </div>
         {actionError && <p className={styles.actionError}>{actionError}</p>}
@@ -502,11 +534,11 @@ export function Shelf({ id }: { id: string }) {
               <span className={styles.reorderTitle}>{book.title}</span>
               <span className={styles.reorderControls}>
                 <button className={styles.iconBtn} onClick={() => moveBook(i, -1)}
-                  disabled={i === 0 || reorder.isPending} aria-label={t('Move up')}>
+                  disabled={i === 0 || loadingRest || reorder.isPending} aria-label={t('Move up')}>
                   <ArrowUp size={16} />
                 </button>
                 <button className={styles.iconBtn} onClick={() => moveBook(i, 1)}
-                  disabled={i === books.length - 1 || reorder.isPending} aria-label={t('Move down')}>
+                  disabled={i === books.length - 1 || loadingRest || reorder.isPending} aria-label={t('Move down')}>
                   <ArrowDown size={16} />
                 </button>
               </span>
@@ -537,6 +569,7 @@ export function Shelf({ id }: { id: string }) {
             ))}
           </div>
 
+          {paged && <Pager page={page} pages={pages} busy={isPlaceholderData} onPage={turnPage} />}
           {hasMore && (
             <div ref={sentinelRef} className={styles.loadMore}>
               {isFetching && (
@@ -560,6 +593,6 @@ export function Shelf({ id }: { id: string }) {
         <ShelfAddBooks shelfId={Number(id)} onClose={() => setAddingBooks(false)}
           onAdded={() => refreshAfterBulk([])} />
       )}
-    </div>
+    </PageLayout>
   );
 }

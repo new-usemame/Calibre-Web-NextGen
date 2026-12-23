@@ -138,6 +138,42 @@ def test_a_span_without_text_is_no_place(tmp_path):
     assert ka.span_to_xpointer(epub, kepub, "OEBPS/c0.xhtml", "kobo.1.2") is None
 
 
+@pytest.mark.parametrize("opening, xpointer", [
+    ('<h2><img src="o.png" alt=""/></h2>', "h2/img.0"),
+    ('<a id="top"></a>', "a"),
+    ("<hr/>", "hr.0"),
+    ("<p><br/></p>", "p[1]/br.0"),
+    ('<div><svg xmlns="http://www.w3.org/2000/svg"/></div>', "div/svg.0"),
+])
+def test_a_chapter_that_opens_without_text_is_a_place(tmp_path, opening, xpointer):
+    """The positions are what KOReader 2026.07.1 reports at such a page (#324)."""
+    epub = _book(tmp_path / "b.epub", ["<p>One.</p>", f"{opening}<p>Two.</p>"])
+    kepub = _book(tmp_path / "b.kepub.epub", [
+        '<p><span class="koboSpan" id="kobo.1.1">One.</span></p>',
+        f'{opening}<p><span class="koboSpan" id="kobo.2.1">Two.</span></p>'], spans=True)
+    assert ka.xpointer_to_span(epub, kepub, f"/body/DocFragment[2]/body/{xpointer}") == (
+        "OEBPS/c1.xhtml", "kobo.2.1")
+
+
+def test_a_title_image_on_the_kobo_opens_koreader_at_the_text_after_it(tmp_path):
+    epub = _book(tmp_path / "b.epub", ["<p>One.</p>", '<h2><img src="o.png" alt=""/></h2><p>Two.</p>'])
+    kepub = _book(tmp_path / "b.kepub.epub", [
+        '<p><span class="koboSpan" id="kobo.1.1">One.</span></p>',
+        '<h2><span class="koboSpan" id="kobo.1.1"><img src="o.png" alt=""/></span></h2>'
+        '<p><span class="koboSpan" id="kobo.2.1">Two.</span></p>'], spans=True)
+    assert ka.span_to_xpointer(epub, kepub, "OEBPS/c1.xhtml", "kobo.1.1") == (
+        "/body/DocFragment[2]/body/p/text().0")
+
+
+def test_an_image_ending_a_chapter_does_not_reach_the_next_one(tmp_path):
+    epub = _book(tmp_path / "b.epub", ['<p>One.</p><img src="o.png" alt=""/>', "<p>Two.</p>"])
+    kepub = _book(tmp_path / "b.kepub.epub", [
+        '<p><span class="koboSpan" id="kobo.1.1">One.</span></p><img src="o.png" alt=""/>',
+        '<p><span class="koboSpan" id="kobo.1.1">Two.</span></p>'], spans=True)
+    assert ka.xpointer_to_span(epub, kepub, "/body/DocFragment[1]/body/img.0") == (
+        "OEBPS/c0.xhtml", "kobo.1.1")
+
+
 def test_a_chapter_split_in_two_maps_into_the_right_piece(tmp_path):
     epub = _book(tmp_path / "b.epub", ["<h1>I</h1><p>Alpha beta.</p><h1>II</h1><p>Gamma.</p>"])
     kepub = _book(tmp_path / "b.kepub.epub", [

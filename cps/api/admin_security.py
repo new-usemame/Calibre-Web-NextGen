@@ -39,7 +39,7 @@ from flask import current_app, jsonify, request
 from . import api_v1
 from .. import ub, config, constants, logger, oauth_config
 from ..cw_login import current_user
-from ..usermanagement import login_required_if_no_ano
+from ..usermanagement import keep_admin_signed_in_locally, login_required_if_no_ano
 from .admin import _require_admin, _err
 from ..admin import (
     _config_int, _config_string, _config_checkbox,
@@ -421,5 +421,7 @@ def admin_update_security():
             log.warning("apply_https_runtime_config failed after SPA security update: %s", ex)
 
     payload = _security_payload()
+    payload["kept_from_proxy_account"] = (
+        keep_admin_signed_in_locally() if "reverse_proxy" in data else None)
     payload["reboot_required"] = bool(reboot_required)
     return jsonify(payload)

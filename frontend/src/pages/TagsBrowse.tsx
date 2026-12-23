@@ -11,6 +11,8 @@ import { Catalog } from './Catalog';
 import { NotFound } from './NotFound';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './CcBrowse.module.css';
 
 interface TagNode {
@@ -63,8 +65,7 @@ export function TagsBrowse() {
     enabled: !flat,
   });
   if (flat || tree.data?.hierarchical === false) return <BrowseList plural="tags" title="Tags" />;
-  return <div className={styles.container}>
-    <h1>{t('Tags')}</h1>
+  return <PageLayout title={t('Tags')} icon={PAGE_ICONS.tags}>
     <p><Link href="/tags?view=flat">{t('All tags')}</Link></p>
     {tree.isPending ? <SpinnerCentered /> : tree.isError
       ? <SectionError message={t('Could not load tags. Please try again.')}
@@ -75,7 +76,7 @@ export function TagsBrowse() {
             {tree.data?.items.map(node => <Node key={JSON.stringify([node.path, node.id])} node={node} />)}
           </ul>
         </>}
-  </div>;
+  </PageLayout>;
 }
 
 export function TagGroup() {

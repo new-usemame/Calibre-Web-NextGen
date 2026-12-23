@@ -1407,8 +1407,9 @@ document.addEventListener('DOMContentLoaded', function() {
     item.dataset.providerId = provider.id;
     item.dataset.providerName = provider.name;
     item.classList.toggle('metadata-provider-off', !on);
-    // Until someone decides about a provider that is off by default, saving the
-    // page must neither switch it on nor take it out of manual searches.
+    // Until someone changes this list, saving the page for another setting must
+    // neither switch on a provider that is off by default nor take it out of
+    // manual searches.
     if (saved !== undefined) item.dataset.saved = saved;
     if (ordered || !provider.requires_ingest_opt_in) item.dataset.ordered = '';
 
@@ -1423,14 +1424,22 @@ document.addEventListener('DOMContentLoaded', function() {
     checkbox.type = 'checkbox';
     checkbox.checked = on;
     checkbox.addEventListener('change', () => {
-      item.dataset.saved = checkbox.checked;
-      item.dataset.ordered = '';
+      decideList();
       item.classList.toggle('metadata-provider-off', !checkbox.checked);
       storeProviders();
     });
     label.append(checkbox, provider.name);
     item.append(handle, label);
     providerList.append(item);
+  }
+
+  // Changing anything in the list settles all of it as shown: a provider left
+  // unticked is then off in manual searches too, as the text above it says (#1695).
+  function decideList() {
+    providerList.querySelectorAll('.metadata-provider-item').forEach(item => {
+      item.dataset.saved = item.querySelector('input').checked;
+      item.dataset.ordered = '';
+    });
   }
 
   function storeProviders() {
@@ -1461,7 +1470,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const box = item.getBoundingClientRect();
         return event.clientY < box.top + box.height / 2;
       }) || null;
-      if (next !== dragged.nextElementSibling) providerList.insertBefore(dragged, next);
+      if (next !== dragged.nextElementSibling) {
+        providerList.insertBefore(dragged, next);
+        decideList();
+      }
     });
     const drop = () => {
       if (!dragged) return;
@@ -1481,6 +1493,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!other) return;
       if (event.key === 'ArrowUp') other.before(item); else other.after(item);
       handle.focus();
+      decideList();
       storeProviders();
       const place = [...providerList.children].indexOf(item) + 1;
       document.getElementById('metadata_provider_moved').textContent =

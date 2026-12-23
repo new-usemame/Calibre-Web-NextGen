@@ -1005,6 +1005,16 @@ msgstr ""
 "préférence est activée et que le chemin de Kepubify est défini."
 
 #: cps/admin.py
+#, python-format
+msgid ""
+"Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+"Votre proxy vous connecte en tant que « %(name)s », qui n’est pas "
+"administrateur : ce navigateur garde donc sa connexion actuelle. Déconnectez-"
+"vous pour changer de compte."
+
+#: cps/admin.py
 msgid "Database Settings updated"
 msgstr "La configuration de la base de données a été mise à jour"
 
@@ -11615,27 +11625,24 @@ msgstr "Barre latérale détachée."
 msgid "Sign in with a magic link"
 msgstr "Se connecter avec un lien magique"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/layout.html
 msgid "Sign in with a password"
 msgstr "Se connecter avec un mot de passe"
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "Continue as {name}"
 msgstr "Continuer en tant que {name}"
 
 #: cps/spa_strings.py
-msgid "Your proxy signs you in as “{name}”, who is not an admin, so this browser keeps its current sign-in. Sign out to switch."
-msgstr "Votre proxy vous connecte en tant que « {name} », qui n’est pas administrateur : ce navigateur garde donc sa connexion actuelle. Déconnectez-vous pour changer de compte."
-
-#: cps/admin.py cps/templates/login.html
-#, python-format
-msgid "Continue as %(name)s"
-msgstr "Continuer en tant que %(name)s"
-
-#: cps/admin.py cps/templates/login.html
-#, python-format
-msgid "Your proxy signs you in as “%(name)s”, who is not an admin, so this browser keeps its current sign-in. Sign out to switch."
-msgstr "Votre proxy vous connecte en tant que « %(name)s », qui n’est pas administrateur : ce navigateur garde donc sa connexion actuelle. Déconnectez-vous pour changer de compte."
+#, python-brace-format
+msgid ""
+"Your proxy signs you in as “{name}”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+"Votre proxy vous connecte en tant que « {name} », qui n’est pas "
+"administrateur : ce navigateur garde donc sa connexion actuelle. Déconnectez-"
+"vous pour changer de compte."
 
 #: cps/spa_strings.py
 msgid "Sign out"
@@ -13942,11 +13949,14 @@ msgstr "Téléversez vos premiers livres pour commencer."
 
 #: cps/spa_strings.py
 msgid "Drag shelves into the order you want. The sidebar uses the same order."
-msgstr "Faites glisser les étagères dans l’ordre voulu. La barre latérale suit le même ordre."
+msgstr ""
+"Faites glisser les étagères dans l’ordre voulu. La barre latérale suit le "
+"même ordre."
 
 #: cps/spa_strings.py
 msgid "Could not save the new order. The shelves are back where they were."
-msgstr "Impossible d’enregistrer le nouvel ordre. Les étagères ont repris leur place."
+msgstr ""
+"Impossible d’enregistrer le nouvel ordre. Les étagères ont repris leur place."
 
 #: cps/spa_strings.py
 msgid "Sort A–Z"
@@ -15372,12 +15382,16 @@ msgid "Added to the library."
 msgstr "Ajouté à la bibliothèque."
 
 #: cps/services/ingest_results.py
-msgid "Added as a PDF. It was not converted, because its scanned pages are too large."
-msgstr "Ajouté en PDF. Il n’a pas été converti, car ses pages numérisées sont trop volumineuses."
-
-#: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
 msgstr "Ajouté dans son format d’origine, car la conversion a échoué."
+
+#: cps/services/ingest_results.py
+msgid ""
+"Added as a PDF. It was not converted, because its scanned pages are too "
+"large."
+msgstr ""
+"Ajouté en PDF. Il n’a pas été converti, car ses pages numérisées sont trop "
+"volumineuses."
 
 #: cps/services/ingest_results.py
 msgid "Added to a book as another format."
@@ -17217,14 +17231,6 @@ msgstr ""
 "pour les couvertures générées automatiquement."
 
 #: cps/templates/config_edit.html
-msgid "Leave a new book without a cover if its file has none"
-msgstr "Laisser un nouveau livre sans couverture si son fichier n’en a pas"
-
-#: cps/templates/config_edit.html
-msgid "Otherwise an EPUB without a cover gets a picture of its first page, and a converted book gets a plain title card. With this on, you can list such books in a smart shelf and add covers yourself. A PDF still uses its first page."
-msgstr "Sinon, un EPUB sans couverture reçoit une image de sa première page, et un livre converti une simple page de titre. Avec cette option, vous pouvez réunir ces livres dans une étagère intelligente et ajouter les couvertures vous-même. Un PDF utilise toujours sa première page."
-
-#: cps/templates/config_edit.html
 msgid "Design a cover for books that arrive without one"
 msgstr "Créer une couverture pour les livres qui arrivent sans couverture"
 
@@ -17245,6 +17251,22 @@ msgid ""
 msgstr ""
 "Aucun moteur de rendu de couverture n’est disponible sur cette "
 "installation : aucune couverture ne peut être créée."
+
+#: cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr "Laisser un nouveau livre sans couverture si son fichier n’en a pas"
+
+#: cps/templates/config_edit.html
+msgid ""
+"Otherwise an EPUB without a cover gets a picture of its first page, and a "
+"converted book gets a plain title card. With this on, you can list such "
+"books in a smart shelf and add covers yourself. A PDF still uses its first "
+"page."
+msgstr ""
+"Sinon, un EPUB sans couverture reçoit une image de sa première page, et un "
+"livre converti une simple page de titre. Avec cette option, vous pouvez "
+"réunir ces livres dans une étagère intelligente et ajouter les couvertures "
+"vous-même. Un PDF utilise toujours sa première page."
 
 #: cps/templates/config_edit.html
 msgid "Enable Anonymous Browsing"
@@ -21851,6 +21873,11 @@ msgstr ""
 #: cps/templates/login.html
 msgid "Log in with SSO"
 msgstr "Se connecter avec SSO"
+
+#: cps/templates/login.html
+#, python-format
+msgid "Continue as %(name)s"
+msgstr "Continuer en tant que %(name)s"
 
 #: cps/templates/login.html
 msgid ""

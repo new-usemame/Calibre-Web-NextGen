@@ -908,6 +908,13 @@ msgstr ""
 "sökvägen till Kepubify är aktiverade."
 
 #: cps/admin.py
+#, python-format
+msgid ""
+"Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+
+#: cps/admin.py
 msgid "Database Settings updated"
 msgstr "Databasinställningarna har uppdaterats"
 
@@ -11087,6 +11094,22 @@ msgstr "Sidopanelen är lossad."
 msgid "Sign in with a magic link"
 msgstr "Logga in med en magisk länk"
 
+#: cps/spa_strings.py cps/templates/layout.html
+msgid "Sign in with a password"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Continue as {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Your proxy signs you in as “{name}”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Sign out"
 msgstr "Logga ut"
@@ -13201,6 +13224,22 @@ msgid "Upload your first books to get started."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Drag shelves into the order you want. The sidebar uses the same order."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the new order. The shelves are back where they were."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sort A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Shelves sorted A–Z."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Find moved book files"
 msgstr ""
 
@@ -14524,6 +14563,12 @@ msgstr ""
 
 #: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Added as a PDF. It was not converted, because its scanned pages are too "
+"large."
 msgstr ""
 
 #: cps/services/ingest_results.py
@@ -16303,6 +16348,18 @@ msgid ""
 msgstr ""
 "Ingen omslagsrenderare är tillgänglig i den här installationen, så inga "
 "omslag kan skapas."
+
+#: cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"Otherwise an EPUB without a cover gets a picture of its first page, and a "
+"converted book gets a plain title card. With this on, you can list such "
+"books in a smart shelf and add covers yourself. A PDF still uses its first "
+"page."
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid "Enable Anonymous Browsing"
@@ -20709,6 +20766,11 @@ msgstr ""
 #: cps/templates/login.html
 msgid "Log in with SSO"
 msgstr "Logga in med SSO"
+
+#: cps/templates/login.html
+#, python-format
+msgid "Continue as %(name)s"
+msgstr ""
 
 #: cps/templates/login.html
 msgid ""

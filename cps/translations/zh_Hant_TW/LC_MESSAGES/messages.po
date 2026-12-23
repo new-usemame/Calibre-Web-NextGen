@@ -863,6 +863,13 @@ msgid ""
 msgstr "KEPUB 轉換未加入佇列。請檢查首選項和 Kepubify 路徑是否已啟用"
 
 #: cps/admin.py
+#, python-format
+msgid ""
+"Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+
+#: cps/admin.py
 msgid "Database Settings updated"
 msgstr "資料庫設定已更新"
 
@@ -10765,6 +10772,22 @@ msgstr "側邊欄已取消釘選。"
 msgid "Sign in with a magic link"
 msgstr "使用魔術連結登入"
 
+#: cps/spa_strings.py cps/templates/layout.html
+msgid "Sign in with a password"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Continue as {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Your proxy signs you in as “{name}”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Sign out"
 msgstr "登出"
@@ -12828,6 +12851,22 @@ msgid "Upload your first books to get started."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Drag shelves into the order you want. The sidebar uses the same order."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the new order. The shelves are back where they were."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sort A–Z"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Shelves sorted A–Z."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Find moved book files"
 msgstr ""
 
@@ -14150,6 +14189,12 @@ msgstr ""
 
 #: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
+msgstr ""
+
+#: cps/services/ingest_results.py
+msgid ""
+"Added as a PDF. It was not converted, because its scanned pages are too "
+"large."
 msgstr ""
 
 #: cps/services/ingest_results.py
@@ -15867,6 +15912,18 @@ msgstr ""
 msgid ""
 "No cover renderer is available on this installation, so no cover can be "
 "generated."
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"Otherwise an EPUB without a cover gets a picture of its first page, and a "
+"converted book gets a plain title card. With this on, you can list such "
+"books in a smart shelf and add covers yourself. A PDF still uses its first "
+"page."
 msgstr ""
 
 #: cps/templates/config_edit.html
@@ -19975,6 +20032,11 @@ msgstr "通過魔法連接登入"
 #: cps/templates/login.html
 msgid "Log in with SSO"
 msgstr "通過 SSO 連接登入"
+
+#: cps/templates/login.html
+#, python-format
+msgid "Continue as %(name)s"
+msgstr ""
 
 #: cps/templates/login.html
 msgid ""

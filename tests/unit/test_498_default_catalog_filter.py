@@ -11,7 +11,7 @@ def test_me_payload_exposes_saved_default_catalog_filter(monkeypatch):
     monkeypatch.setattr(auth, "_instance_name", lambda: "Library")
     monkeypatch.setattr(auth, "_user_avatar", lambda _name: None)
 
-    user = SimpleNamespace(
+    user = SimpleNamespace(role_admin=lambda: False,
         name="reader",
         view_settings={"catalog": {"default_filter": {"exclude_tag": [12], "read_status": "all"}}},
     )
@@ -27,6 +27,6 @@ def test_me_payload_normalizes_invalid_default_catalog_filter(monkeypatch):
     monkeypatch.setattr(auth, "_instance_name", lambda: "Library")
     monkeypatch.setattr(auth, "_user_avatar", lambda _name: None)
 
-    user = SimpleNamespace(name="reader", view_settings={"catalog": {"default_filter": 42}})
+    user = SimpleNamespace(role_admin=lambda: False, name="reader", view_settings={"catalog": {"default_filter": 42}})
 
     assert auth._me_payload(user)["catalog"]["default_filter"] is None

@@ -206,8 +206,10 @@
   pointer-events: none;
 }
 .toolbar[data-stuck]::before { opacity: 1; }
-/* Tabbing through it brings the hidden rows back, so focus is never covered. */
-.toolbar:has(:focus-visible) { top: calc(var(--topbar-h) + var(--sp-2)); }
+/* Tabbing through it brings the hidden rows back, so focus is never covered.
+   The settings menu is never in those rows. Counting it would move the menu
+   when a tap follows a key press, and the tap would miss its option. */
+.toolbar:has(:focus-visible):not(:has(.settingsWrap :focus-visible)) { top: calc(var(--topbar-h) + var(--sp-2)); }
 @media (max-width: 600px) {
   .toolbar { gap: var(--sp-2); margin-bottom: var(--sp-4); }
   .toolbar .segmented { flex: 1 1 100%; }

@@ -69,6 +69,9 @@ def drain_acquisition_jobs():
     try:
         if not worker_available()['available']:
             return
+        # The key is made with the first source, so until then there is nothing to open.
+        if not admission.has_connections(ub.app_DB_path):
+            return
         with open_repository(ub.app_DB_path) as repository:
             worker = AcquisitionWorker(repository,
                 Path(ub.app_DB_path).parent / 'acquisition-staging', constants.ingest_folder(),

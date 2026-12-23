@@ -17,9 +17,10 @@ msgstr ""
 "X-Loco-Parser: loco_parse_po\n"
 "X-Generator: Poedit 3.9\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Statistiche"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Informazioni su"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2459,6 +2460,7 @@ msgid "The latest Books"
 msgstr "Gli ultimi libri"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Libri casuali"
 
@@ -2563,8 +2565,8 @@ msgstr "Scaffali"
 msgid "Books organized in shelves"
 msgstr "Libri organizzati in scaffali"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Scaffali intelligenti"
 
@@ -5762,10 +5764,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "Chiavi API"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Informazioni su"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11288,6 +11286,10 @@ msgstr "Lettura iniziata"
 msgid "Starting scan…"
 msgstr "Avvio della ricerca in corso…"
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Statistiche"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13998,10 +14000,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Nessuna informazione disponibile sulla versione"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Libri casuali"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -17338,10 +17336,6 @@ msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
 "Pattern Regex per nascondere le colonne personalizzate dalla visualizzazione "
 "nell'interfaccia utente."
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
-msgstr "Scaffali magici"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -22230,6 +22224,12 @@ msgstr "Sincronizza gli scaffali selezionati con OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra sezione Libri letti e Libri da leggere"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Libri casuali"
+
+#~ msgid "Magic Shelves"
+#~ msgstr "Scaffali magici"
 
 #~ msgid "Series view"
 #~ msgstr "Vista serie"

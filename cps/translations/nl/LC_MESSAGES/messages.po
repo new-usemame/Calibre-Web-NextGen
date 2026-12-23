@@ -16822,6 +16822,14 @@ msgstr ""
 "gebruikt voor automatisch gegenereerde omslagen."
 
 #: cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr "Een nieuw boek zonder omslag laten als het bestand er geen heeft"
+
+#: cps/templates/config_edit.html
+msgid "Otherwise an EPUB without a cover gets a picture of its first page, and a converted book gets a plain title card. With this on, you can list such books in a smart shelf and add covers yourself. A PDF still uses its first page."
+msgstr "Anders krijgt een EPUB zonder omslag een afbeelding van de eerste pagina, en een geconverteerd boek een eenvoudige titelkaart. Met deze optie kunt u zulke boeken in een slimme plank verzamelen en zelf omslagen toevoegen. Een pdf gebruikt nog steeds de eerste pagina."
+
+#: cps/templates/config_edit.html
 msgid "Design a cover for books that arrive without one"
 msgstr "Een omslag ontwerpen voor boeken die zonder omslag binnenkomen"
 

@@ -73,7 +73,9 @@ from .services.worker import WorkerThread
 from .services.parallel import run_blocking as _run_blocking
 from .services.s6_status import CRITICAL_LONGRUNS as _CRITICAL_LONGRUNS, check_s6_service_status as _check_s6_service_status
 from .tasks_status import render_task_status
-from .usermanagement import user_login_required
+from .usermanagement import (
+    LOCAL_SIGN_IN_KEY, can_choose_local_sign_in, proxy_account_to_return_to, user_login_required,
+)
 from .string_helper import strip_whitespaces
 from .logout import cleanup_local_logout
 from .reader_settings import (
@@ -775,6 +777,12 @@ def _sortable_custom_columns():
 def classic_sort_template_context():
     # Resolve only when a compatible book organizer renders its menu.
     return {"classic_sort_columns": _sortable_custom_columns}
+
+
+@web.app_context_processor
+def reverse_proxy_sign_in_context():
+    return {"can_choose_local_sign_in": can_choose_local_sign_in(),
+            "proxy_account_to_return_to": proxy_account_to_return_to}
 
 
 def cwa_get_library_location() -> str:
@@ -3444,6 +3452,25 @@ def _oauth_auto_forward_enabled():
 
 @web.route('/login', methods=['GET'])
 def login():
+    # #3289: with header login on, the proxy signs every request in. ``?local=1``
+    # signs this browser out and shows the password form; ``?local=0`` goes back.
+    if oauth_auto_redirect.local_login_requested(request.args) and can_choose_local_sign_in():
+        # An older session may lie under the proxy's: end it, so what follows is
+        # always a fresh sign-in.
+        cleanup_local_logout()
+        g.flask_httpauth_user = None
+        flask_session[LOCAL_SIGN_IN_KEY] = True
+        if spa.preferred_spa_html_request():
+            # Straight to the form: with guest browsing on, the shell itself
+            # would open the library.
+            next_url = oauth_auto_redirect.validated_relative_next(request.args)
+            query = "?" + urlencode({"next": next_url}) if next_url else ""
+            return redirect(f"{spa.spa_shell_url()}login{query}")
+        return render_login()
+    if request.args.get(oauth_auto_redirect.LOCAL_LOGIN_PARAMETER) == oauth_auto_redirect.LOCAL_LOGIN_OFF_VALUE:
+        flask_session.pop(LOCAL_SIGN_IN_KEY, None)
+        return redirect(url_for('web.index'))
+
     if current_user is not None and current_user.is_authenticated:
         oauth_auto_redirect.clear_auto_redirect_state(flask_session)
         return redirect(url_for('web.index'))

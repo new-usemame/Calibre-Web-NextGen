@@ -12,6 +12,7 @@ from sqlalchemy.sql.expression import func
 from .cw_login import login_required
 
 from flask import request, g, make_response
+from flask import session as flask_session
 from flask_httpauth import HTTPBasicAuth
 from werkzeug.datastructures import Authorization
 from werkzeug.security import check_password_hash
@@ -427,21 +428,69 @@ def user_login_required(func):
     return decorated_view
 
 
+# Set in a browser's signed session when it chose the password sign-in over the
+# proxy's (#3289). It only ever switches the header login off: whoever holds it
+# is signed out until they sign in some other way.
+LOCAL_SIGN_IN_KEY = "_cwng_local_sign_in"
+
+
+def reverse_proxy_username(req):
+    """The account name the reverse proxy sent with this request, or None."""
+    if not config.config_reverse_proxy_login_header_name:
+        return None
+    return (req.headers.get(config.config_reverse_proxy_login_header_name) or "").strip() or None
+
+
+def _header_login_enabled():
+    # Bootstrap and test configs may lack the setting; missing means off.
+    return bool(getattr(config, "config_allow_reverse_proxy_header_login", False))
+
+
+def local_sign_in_chosen():
+    """Whether this browser chose the password sign-in. Ignored while there is no
+    password form to offer, so nobody is left without a way in."""
+    return bool(flask_session.get(LOCAL_SIGN_IN_KEY)) and not config.standard_login_disabled()
+
+
+def can_choose_local_sign_in():
+    """Whether the proxy signed this request in and the password form is on offer."""
+    return bool(_header_login_enabled()
+                and g.get("flask_httpauth_user") is not None
+                and g.get("api_basic_auth_user") is None
+                and not config.standard_login_disabled())
+
+
+def proxy_account_to_return_to():
+    """The proxy's account name, for a browser that chose the password sign-in."""
+    if _header_login_enabled() and local_sign_in_chosen():
+        return reverse_proxy_username(request)
+    return None
+
+
+def keep_admin_signed_in_locally():
+    """Called after header login was switched on or changed. The proxy's account
+    takes over from the next request; when it isn't an admin, the admin who saved
+    would lose these pages. Keep this browser on its own sign-in instead and
+    return the proxy's account name."""
+    if (not _header_login_enabled() or config.standard_login_disabled()
+            or g.get("flask_httpauth_user") is not None or flask_session.get(LOCAL_SIGN_IN_KEY)):
+        return None
+    name = reverse_proxy_username(request)
+    if not name:
+        return None
+    user = ub.session.query(ub.User).filter(func.lower(ub.User.name) == name.lower()).first()
+    if user.role_admin() if user else not config.config_reverse_proxy_auto_create_users:
+        return None  # an admin, or a name nobody will be signed in as
+    flask_session[LOCAL_SIGN_IN_KEY] = True
+    return name
+
+
 def load_user_from_reverse_proxy_header(req):
     """Load user from reverse proxy header, optionally creating new users"""
-    rp_header_name = config.config_reverse_proxy_login_header_name
-    if not rp_header_name:
+    rp_header_username = reverse_proxy_username(req)
+    if not rp_header_username or local_sign_in_chosen():
         return None
-        
-    rp_header_username = req.headers.get(rp_header_name)
-    if not rp_header_username:
-        return None
-        
-    # Clean username (strip whitespace, etc.)
-    rp_header_username = rp_header_username.strip()
-    if not rp_header_username:
-        return None
-    
+
     # Look for existing user first
     user = _fresh_user(ub.session.query(ub.User).filter(func.lower(ub.User.name) == rp_header_username.lower()).first())
     if user:

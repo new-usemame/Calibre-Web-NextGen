@@ -6,6 +6,7 @@ from flask import session as flask_session
 
 from . import config, oauth_auto_redirect, spa, ub
 from .cw_login import current_user, logout_user
+from .usermanagement import LOCAL_SIGN_IN_KEY
 
 
 def cleanup_local_logout():
@@ -21,6 +22,8 @@ def cleanup_local_logout():
         ub.delete_user_session(current_user.id, flask_session.get('_id', ""))
         logout_user()
 
+    # Signing out of a local account hands the browser back to the proxy (#3289).
+    flask_session.pop(LOCAL_SIGN_IN_KEY, None)
     flask_session.pop(oauth_auto_redirect.LOGIN_REDIRECT_COUNT_KEY, None)
     oauth_auto_redirect.clear_auto_redirect_state(flask_session)
     oauth_auto_redirect.clear_provider_oauth_states(flask_session)

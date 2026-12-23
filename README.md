@@ -560,6 +560,10 @@ Separate entries with commas or spaces. `private` stands for the default list, s
 
 A `Rejected cross-site` warning comes from the New UI's API Origin guard. The guard accepts a same-host HTTPS origin even when the proxy-derived URL is HTTP, so TLS terminated upstream doesn't block writes, but an HTTP origin against an HTTPS-derived URL is still rejected. Check `TRUSTED_PROXY_COUNT` and the forwarded headers first. If the proxy rewrites Host without keeping the public host in `X-Forwarded-Host`, set `CWNG_TRUSTED_ORIGINS` to your public origin (comma-separated for several). Generated URLs and other scheme-sensitive behavior still need correct proxy headers.
 
+#### Signing in through the proxy, and with a password
+
+If your proxy signs people in with a header such as `Remote-User`, every request arrives as that account. To use another account in one browser, open the account menu and choose **Sign in with a password**, or go to `/login?local=1`. You still need that account's password. **Continue as** on the sign-in page takes you back to the proxy's account, and so does signing out.
+
 ### Reverse proxy with a prefix
 
 To serve CWNG under a path such as `/cwa/`, the proxy forwards requests to the container and strips the prefix, and the app is told what the prefix is. With nginx:

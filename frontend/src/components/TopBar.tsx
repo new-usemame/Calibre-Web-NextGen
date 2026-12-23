@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
-import { BookMarked, LogIn, LogOut, Menu, Search, SlidersHorizontal, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud, LifeBuoy, FileArchive } from 'lucide-react';
+import { BookMarked, KeyRound, LogIn, LogOut, Menu, Search, SlidersHorizontal, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud, LifeBuoy, FileArchive } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
 import { KofiMark, KOFI_URL } from './KofiMark';
@@ -341,9 +341,14 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
           )}
           {isGuest ? (
             <MenuItem icon={<LogIn size={15} />} label={t('Sign in')} to={AUTH_ROUTES.login} onSelect={close} />
-          ) : (
+          ) : (<>
+            {/* The proxy signs every request in, so Sign out alone never reaches the form (#3289). */}
+            {me?.can_choose_local_sign_in && (
+              <MenuItem icon={<KeyRound size={15} />} label={t('Sign in with a password')}
+                href={apiUrl('/login?local=1')} sameTab onSelect={close} />
+            )}
             <MenuItem icon={<LogOut size={15} />} label={t('Sign out')} danger onClick={onLogout} onSelect={close} />
-          )}
+          </>)}
         </div>
       )}
     </div>

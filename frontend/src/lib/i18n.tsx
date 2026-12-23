@@ -24,11 +24,11 @@ interface I18nValue {
   ready: boolean;
 }
 
-// Default value = identity translator, so a component used outside the provider
+// Default value = no translation, only placeholders filled in, so a component used outside the provider
 // (or before the catalog loads) renders its English source strings rather than
 // crashing or showing keys.
 const I18nContext = createContext<I18nValue>({
-  t: (key) => key,
+  t: interpolate,
   locale: 'en',
   ready: true,
 });

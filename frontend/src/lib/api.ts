@@ -115,6 +115,8 @@ export interface Me {
    *  because the mark does nothing until it is on. Absent on older servers →
    *  stay quiet rather than warn wrongly. */
   kobo_only_shelves_sync?: boolean;
+  /** Signed in by the reverse proxy, with a password form to switch to (#3289). */
+  can_choose_local_sign_in?: boolean;
   opds_only_shelves_sync?: boolean;
   features?: ServerFeatures;
   instance_name?: string;
@@ -816,6 +818,8 @@ export interface AuthConfig {
   oauth_providers: OAuthProvider[];
   remote_login: boolean;
   remote_login_url: string;
+  /** The reverse proxy's account, while this browser chose the password sign-in (#3289). */
+  proxy_account?: string | null;
 }
 
 export interface AboutInfo {

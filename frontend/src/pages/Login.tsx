@@ -6,7 +6,7 @@ import { BrandName } from '../components/BrandName';
 import { Spinner } from '../components/Spinner';
 import { VisuallyHidden } from '../components/VisuallyHidden';
 import { useLogin, useAuthConfig, useRegister, useForgotPassword } from '../lib/queries';
-import { ApiError } from '../lib/api';
+import { ApiError, apiUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { usePostAuthRedirect } from '../lib/authRedirect';
 import styles from './Login.module.css';
@@ -181,6 +181,17 @@ export function Login() {
               {providers.map((p) => (
                 <a key={p.id} href={p.url} className={styles.loginWithBtn}>{p.name}</a>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* This browser chose the password form over the reverse proxy's account (#3289). */}
+        {mode === 'login' && cfg?.proxy_account && (
+          <div className={styles.loginWith}>
+            <div className={styles.loginWithActions}>
+              <a href={apiUrl('/login?local=0')} className={styles.loginWithBtn}>
+                {t('Continue as {name}', { name: cfg.proxy_account })}
+              </a>
             </div>
           </div>
         )}

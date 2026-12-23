@@ -66,7 +66,7 @@ from .services import cover_flag_repair
 from .services.calibre_db_lock import metadata_db_write_lock
 from .services.sidebar_links import validate_links_text
 from .services.support_policy import validate_support_settings
-from .usermanagement import user_login_required
+from .usermanagement import keep_admin_signed_in_locally, user_login_required
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults, validate_default_font_updates
 from .cw_babel import (get_available_locale,
@@ -3787,10 +3787,15 @@ def _configuration_update_helper():
             or hardcover_token_available != prev_hardcover_token_available):
         schedule.refresh_hardcover_auto_fetch()
     apply_https_runtime_config()
+    proxy_warning = None
+    if kept_from := keep_admin_signed_in_locally():
+        proxy_warning = _("Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
+                          "keeps its current sign-in. Sign out to switch.", name=kept_from)
     if reboot_required:
         web_server.stop(True)
 
-    return _configuration_result(None, reboot_required, " ".join(filter(None, [unrar_warning, arch_warning])))
+    return _configuration_result(None, reboot_required, " ".join(filter(
+        None, [unrar_warning, arch_warning, proxy_warning])))
 
 
 @admi.route("/admin/config/clear_calibre_server_password", methods=['POST'])

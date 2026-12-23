@@ -95,6 +95,10 @@
       if generic_login_button %}{{ generic_login_button }}{% else %}{{_('Log in with SSO')}}{% endif %}</a>
     {% endif %}
     {% endif %}
+    {% set proxy_account = proxy_account_to_return_to() %}
+    {% if proxy_account %}
+    <a class="btn btn-default" href="{{url_for('web.login', local=0)}}">{{_('Continue as %(name)s', name=proxy_account)}}</a>
+    {% endif %}
     {% if config.standard_login_disabled() %}
     <div class="alert alert-info alert-dismissible" style="margin-top: 15px;">
       <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span

@@ -461,6 +461,14 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     layoutChoiceRef.current = layoutChoice;
     perPageSettledRef.current = false;
   }
+  // The grid loads its second page before anyone scrolls, and that must not leave
+  // the list loading in grid-sized steps. Further down, switching keeps the size,
+  // because a new one would send the reader back to the top.
+  const gridShown = useRef(usesGrid);
+  if (gridShown.current !== usesGrid) {
+    gridShown.current = usesGrid;
+    if (window.scrollY < window.innerHeight / 2) perPageSettledRef.current = false;
+  }
   // A library-scope or Discover-source change requests page 1 in this same render
   // (requestPage below), before setPage(1) lands, so it takes the live size now
   // rather than fetching page 1 at the held size and again at the live one.

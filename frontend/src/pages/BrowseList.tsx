@@ -11,6 +11,7 @@ import { useI18n } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { usePersistentBool } from '../lib/usePersistentBool';
 import { useIntersectionObserver } from '../lib/useIntersectionObserver';
+import { browserLocale } from '../lib/locale';
 import styles from './BrowseList.module.css';
 
 interface BrowseListProps {
@@ -183,11 +184,7 @@ function BrowseListContent({ plural, title }: BrowseListProps) {
   const [compact, setCompact] = usePersistentBool('cwng:browse-list-compact', false);
   const translatedItems = useMemo(() => {
     const translated = t(title);
-    try {
-      return translated.toLocaleLowerCase((locale || 'en').replace('_', '-'));
-    } catch {
-      return translated.toLocaleLowerCase();
-    }
+    return translated.toLocaleLowerCase(browserLocale(locale));
   }, [locale, t, title]);
 
   // #1396 — the per-row rename/delete buttons (#973) only render for an editor,

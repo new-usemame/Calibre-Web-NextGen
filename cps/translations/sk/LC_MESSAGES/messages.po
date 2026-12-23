@@ -19,9 +19,10 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2);\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Štatistika"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "O programe"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2463,6 +2464,7 @@ msgid "The latest Books"
 msgstr "Najnovšie knihy"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Objaviť"
 
@@ -2567,8 +2569,8 @@ msgstr "Police"
 msgid "Books organized in shelves"
 msgstr "Knihy organizované v policiach"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Inteligentné police"
 
@@ -5770,10 +5772,6 @@ msgstr "Kľúč API"
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "API kľúče"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "O programe"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11410,6 +11408,10 @@ msgstr "Začaté čítanie"
 msgid "Starting scan…"
 msgstr "Spúšťa sa hľadanie…"
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Štatistika"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -14247,10 +14249,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Nie je dostupná informácia o vydaní"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Objaviť (Náhodné knihy)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -17583,10 +17581,6 @@ msgstr "Regulárny výraz pre ignorované stĺpce"
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
 "Regulárny výraz na skrytie vlastných stĺpcov pred zobrazením v rozhraní."
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
-msgstr "Magické police"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -22445,6 +22439,12 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Objaviť (Náhodné knihy)"
+
+#~ msgid "Magic Shelves"
+#~ msgstr "Magické police"
 
 #~ msgid "Series view"
 #~ msgstr "Zobrazenie sérií"

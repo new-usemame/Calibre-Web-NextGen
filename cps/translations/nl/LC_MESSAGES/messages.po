@@ -23,9 +23,10 @@ msgstr ""
 "Generated-By: Babel 2.13.1\n"
 "X-Generator: Poedit 3.9\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Statistieken"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Informatie"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2429,6 +2430,7 @@ msgid "The latest Books"
 msgstr "Nieuwe boeken"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Willekeurige boeken"
 
@@ -2534,8 +2536,8 @@ msgstr "Boekenplanken"
 msgid "Books organized in shelves"
 msgstr "Boeken georganiseerd op boekenplanken"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Slimme boekenplanken"
 
@@ -5795,10 +5797,6 @@ msgstr "API-sleutel"
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "API-sleutels"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Informatie"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11505,6 +11503,10 @@ msgstr "Begonnen met lezen"
 msgid "Starting scan…"
 msgstr "Scan starten…"
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Statistieken"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13620,24 +13622,47 @@ msgid "Select all books"
 msgstr "Alle boeken selecteren"
 
 #: cps/spa_strings.py
-msgid "The other server asks for a sign-in, or did not accept this one. Edit the connection and check the username and password or the token."
-msgstr "De andere server vraagt om in te loggen of accepteerde deze gegevens niet. Bewerk de verbinding en controleer de gebruikersnaam en het wachtwoord, of het token."
+msgid ""
+"The other server asks for a sign-in, or did not accept this one. Edit the "
+"connection and check the username and password or the token."
+msgstr ""
+"De andere server vraagt om in te loggen of accepteerde deze gegevens niet. "
+"Bewerk de verbinding en controleer de gebruikersnaam en het wachtwoord, of "
+"het token."
 
 #: cps/spa_strings.py
-msgid "This connection is not allowed to reach that address. If it is on your own network, edit the connection and turn on “This connection is on my home or local network”."
-msgstr "Deze verbinding mag dat adres niet bereiken. Staat het op je eigen netwerk, bewerk dan de verbinding en zet “Deze verbinding staat op mijn thuisnetwerk of lokale netwerk” aan."
+msgid ""
+"This connection is not allowed to reach that address. If it is on your own "
+"network, edit the connection and turn on “This connection is on my home or "
+"local network”."
+msgstr ""
+"Deze verbinding mag dat adres niet bereiken. Staat het op je eigen netwerk, "
+"bewerk dan de verbinding en zet “Deze verbinding staat op mijn thuisnetwerk "
+"of lokale netwerk” aan."
 
 #: cps/spa_strings.py
-msgid "Nothing answered at that address. Check the address and the port, and that the other server is running."
-msgstr "Op dat adres kwam geen antwoord. Controleer het adres en de poort, en of de andere server draait."
+msgid ""
+"Nothing answered at that address. Check the address and the port, and that "
+"the other server is running."
+msgstr ""
+"Op dat adres kwam geen antwoord. Controleer het adres en de poort, en of de "
+"andere server draait."
 
 #: cps/spa_strings.py
-msgid "That address answered, but not with an OPDS catalog. Many servers keep theirs at an address ending in /opds."
-msgstr "Dat adres antwoordde, maar niet met een OPDS-catalogus. Veel servers hebben die op een adres dat eindigt op /opds."
+msgid ""
+"That address answered, but not with an OPDS catalog. Many servers keep "
+"theirs at an address ending in /opds."
+msgstr ""
+"Dat adres antwoordde, maar niet met een OPDS-catalogus. Veel servers hebben "
+"die op een adres dat eindigt op /opds."
 
 #: cps/spa_strings.py
-msgid "Upload your first books, or copy them into the ingest folder and they are added for you."
-msgstr "Upload je eerste boeken, of kopieer ze naar de importmap en ze worden vanzelf toegevoegd."
+msgid ""
+"Upload your first books, or copy them into the ingest folder and they are "
+"added for you."
+msgstr ""
+"Upload je eerste boeken, of kopieer ze naar de importmap en ze worden "
+"vanzelf toegevoegd."
 
 #: cps/spa_strings.py
 msgid "Upload your first books to get started."
@@ -14158,8 +14183,12 @@ msgid "Blocked"
 msgstr "Geblokkeerd"
 
 #: cps/spa_strings.py
-msgid "Goodreads asked for a browser check instead of answering. Try again later or use another source."
-msgstr "Goodreads vroeg om een browsercontrole in plaats van te antwoorden. Probeer het later opnieuw of gebruik een andere bron."
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
+"Goodreads vroeg om een browsercontrole in plaats van te antwoorden. Probeer "
+"het later opnieuw of gebruik een andere bron."
 
 #: cps/spa_strings.py
 msgid "Needs a key"
@@ -14415,10 +14444,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Geen update-informatie beschikbaar"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Verkennen (willekeurige boeken)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -17669,11 +17694,6 @@ msgstr "Reguliere expressie om kolommen te negeren"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -22314,6 +22334,13 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Verkennen (willekeurige boeken)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 
 #~ msgid "Add book to this library"
 #~ msgstr "Boek aan deze bibliotheek toevoegen"

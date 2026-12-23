@@ -19,9 +19,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Statisztika"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Névjegy"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2481,6 +2482,7 @@ msgid "The latest Books"
 msgstr "A legfrissebb könyvek"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Felfedezés"
 
@@ -2585,8 +2587,8 @@ msgstr "Polcok"
 msgid "Books organized in shelves"
 msgstr "Polcokra rendezett könyvek"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Intelligens polcok"
 
@@ -5808,10 +5810,6 @@ msgstr "API-kulcs"
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "API kulcsok"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Névjegy"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11492,6 +11490,10 @@ msgstr "Olvasás megkezdve"
 msgid "Starting scan…"
 msgstr "Átvizsgálás indítása…"
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Statisztika"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -14343,10 +14345,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Megjelenési információ nem érhető el"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Felfedezés (könyvek találomra)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -17708,10 +17706,6 @@ msgstr "Reguláris kifejezés oszlopok kihagyásához"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr "Regex minta az egyéni oszlopok elrejtéséhez a felületen."
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
-msgstr "Varázspolcok"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -22624,6 +22618,12 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Felfedezés (könyvek találomra)"
+
+#~ msgid "Magic Shelves"
+#~ msgstr "Varázspolcok"
 
 #~ msgid "Series view"
 #~ msgstr "Sorozatnézet"

@@ -16,9 +16,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Estatísticas"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Sobre"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2375,6 +2376,7 @@ msgid "The latest Books"
 msgstr "Os últimos Livros"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Descubra"
 
@@ -2479,8 +2481,8 @@ msgstr "Estantes"
 msgid "Books organized in shelves"
 msgstr "Livros organizados em Estantes"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Estantes inteligentes"
 
@@ -5552,10 +5554,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr ""
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Sobre"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -10982,6 +10980,10 @@ msgstr "Início da leitura"
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Estatísticas"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13635,10 +13637,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Não há informações de lançamento disponíveis"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Descobrir (Livros Aleatórios)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16853,11 +16851,6 @@ msgstr "Expressão Regular para Ignorar Colunas"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "Sincronizar Estantes Selecionadas com Kobo"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21496,6 +21489,13 @@ msgstr "Sincronizar Estantes Selecionadas com Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Mostrar seção de lidos/não lidos"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Descobrir (Livros Aleatórios)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "Sincronizar Estantes Selecionadas com Kobo"
 
 #~ msgid "Series view"
 #~ msgstr "Visualização da série"

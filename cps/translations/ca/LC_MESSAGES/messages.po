@@ -16,9 +16,10 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Estadístiques"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Sobre"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2503,6 +2504,7 @@ msgid "The latest Books"
 msgstr "Els llibres més recents"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Descobreix"
 
@@ -2607,8 +2609,8 @@ msgstr "Prestatges"
 msgid "Books organized in shelves"
 msgstr "Llibres organitzats en prestatges"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Prestatges intel·ligents"
 
@@ -5820,10 +5822,6 @@ msgstr "Clau de l’API"
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "Claus de l’API"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Sobre"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11501,6 +11499,10 @@ msgstr "Inici de la lectura"
 msgid "Starting scan…"
 msgstr "S'està iniciant la cerca…"
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Estadístiques"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -14341,10 +14343,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "No hi ha informació de la versió disponible"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Descobreix (llibres aleatoris)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -17726,10 +17724,6 @@ msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
 "Patró d'expressió regular per ocultar les columnes personalitzades perquè no "
 "es mostrin a la interfície d'usuari."
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
-msgstr ""
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -22618,6 +22612,9 @@ msgstr "Mostra els prestatges seleccionats a OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra la secció de llibres llegits i no llegits"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Descobreix (llibres aleatoris)"
 
 #~ msgid "Series view"
 #~ msgstr "Vista de la sèrie"

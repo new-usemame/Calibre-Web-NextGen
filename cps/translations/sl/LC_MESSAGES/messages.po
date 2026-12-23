@@ -23,9 +23,10 @@ msgstr ""
 "X-Loco-Parser: loco_parse_po\n"
 "X-Loco-Source-Locale: sl_SI\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Statistika"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "O programu"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2431,6 +2432,7 @@ msgid "The latest Books"
 msgstr "Najnovejše knjige"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Odkrivanje"
 
@@ -2536,8 +2538,8 @@ msgstr "Police"
 msgid "Books organized in shelves"
 msgstr "Knjige, urejene po policah"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Pametne police"
 
@@ -5589,10 +5591,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr ""
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "O programu"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11015,6 +11013,10 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Statistika"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13665,10 +13667,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Informacije o izdaji niso na voljo"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Odkrivanje (naključne knjige)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16909,11 +16907,6 @@ msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
 "Regex vzorec za prikritje po meri nastavljenih stolpcev v uporabniškem "
 "vmesniku."
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "Čarobne police ✨"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21641,6 +21634,13 @@ msgstr "Usklajevanje izbrane police s Kobo"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Prikaži razdelek Prebrano/neprebrano"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Odkrivanje (naključne knjige)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "Čarobne police ✨"
 
 #~ msgid "Auto Metadata Fetch Provider Hierarchy"
 #~ msgstr "Hierarhija ponudnikov za samodejno pridobivanje metapodatkov"

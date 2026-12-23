@@ -19,9 +19,10 @@ msgstr ""
 "Generated-By: Babel 2.13.1\n"
 "X-Generator: Poedit 3.7\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "통계"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "서재 정보"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2319,6 +2320,7 @@ msgid "The latest Books"
 msgstr "최신 책"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "둘러보기"
 
@@ -2424,8 +2426,8 @@ msgstr "서재"
 msgid "Books organized in shelves"
 msgstr "서재별 정렬"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "스마트 책장"
 
@@ -5480,10 +5482,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr ""
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "서재 정보"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -10905,6 +10903,10 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "통계"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13554,10 +13556,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "업데이트 정보가 없습니다."
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "추천 (무작위)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16719,11 +16717,6 @@ msgstr "열을 무시하는 정규식"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "선택한 서재 Kobo 동기화"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21309,6 +21302,13 @@ msgstr "선택한 서재 Kobo 동기화"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "읽음/읽지 않음 표시"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "추천 (무작위)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "선택한 서재 Kobo 동기화"
 
 #, fuzzy
 #~ msgid "Error scheduling EPUB Fixer"

@@ -15108,6 +15108,10 @@ msgid "Added to the library."
 msgstr "Toegevoegd aan de bibliotheek."
 
 #: cps/services/ingest_results.py
+msgid "Added as a PDF. It was not converted, because its scanned pages are too large."
+msgstr "Toegevoegd als pdf. Het is niet geconverteerd, omdat de gescande pagina’s te groot zijn."
+
+#: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
 msgstr ""
 "Toegevoegd in het oorspronkelijke formaat, omdat het converteren niet lukte."

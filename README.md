@@ -517,7 +517,7 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
    docker logs calibre-web 2>&1 | grep "Registered Calibre plugin"
    ```
 
-Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input an Adobe login) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/DeACSM/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart.
+Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input a ByteBooks ID) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/ACSMInput/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart. If you still use DeACSM, see [Moving from DeACSM to ACSM Input](docs/calibre-plugins.md#moving-from-deacsm-to-acsm-input) before June 2027.
 
 #### Adding or updating a plugin after first setup
 

@@ -2,6 +2,9 @@ import { test, expect } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 import { libraryCards } from './utils';
 
+// The next page of books may still be loading when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 /* Hover and press feedback on the cover buttons has to keep the icon visible
    in every theme, and a pressed chooser row has to keep its text readable. */
 const THEMES = ['light', 'sepia', 'dark', 'midnight', 'high-contrast'];

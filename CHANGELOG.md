@@ -16,6 +16,55 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.93] - 2026-12-23
+
+### Added
+
+- **Smart shelves can filter on file format.** Pick Format in either rule
+  builder to collect, say, every PDF. The picker lists the formats your library
+  actually has, and "is empty" finds books with no files at all. In the new
+  interface, choosing any field with a picker now uses the option you see
+  straight away; before, the rule stayed empty until you
+  changed it. ([#1285](https://github.com/new-usemame/Calibre-Web-NextGen/issues/1285))
+
+### Changed
+
+- **The next books load before you reach them.** Long lists in the new interface now fetch more books one screen ahead, instead of when you've already scrolled to the end. (#628)
+
+- **The Account page starts with you.** Your name, picture and profile settings come first in the new interface, followed by your devices and library settings, and the email message box sits with the other email settings. (#628)
+
+### Fixed
+
+- **Converting a book to KEPUB can no longer delete its EPUB.** With **Embed Metadata to Ebook File** on, which is the default, the conversion works on a temporary copy and removes it afterwards. When Calibre couldn't make that copy, because it was busy, timed out or failed, the EPUB in your library was removed instead. This could happen since v4.1.5. A book it happened to still lists EPUB, but the download fails: restore the file from a backup or upload it again.
+
+- **Arabic, Hebrew and Farsi titles read correctly on classic theme book cards.**
+  Titles, authors and series now follow their own language's direction on the
+  library, search, shelf, author and series pages, so they line up on the right
+  and punctuation stays at the correct end. ([#1671](https://github.com/new-usemame/Calibre-Web-NextGen/issues/1671))
+
+- **Fetching metadata from Goodreads finds books again.** Goodreads changed its
+  site, so searches came back with no results and the books it did find had no
+  description, tags, publisher, date or series. Those are filled in again. A
+  book with an ISBN is looked up by it first. When Goodreads turns the server
+  away, the search now says so instead of "No results". Goodreads is still off
+  until you turn it on. Reported by @briffaantoine. (#303)
+
+- **Books downloaded in KOReader show their description outside the CWNG library too.** When a book's file has no description, the plugin now keeps your library's description beside it, so **Book description** works in KOReader's file browser, inside the book and offline. The book file isn't changed, a description you wrote in KOReader is kept, and books already on the device get theirs the next time you open their description in the CWNG library. (#3232)
+
+- **The first reading progress of a book reaches Hardcover.** Progress was dropped when the book was new to your Hardcover library or on Want to Read, and a book you finished before its first sync stayed on Reading. Both now show the right page and status. (#3237)
+
+- **A contributor's pull request no longer opens with a failed check.** The check
+  on who committed the work is only about our own branches, but it failed every
+  pull request from a fork until a maintainer added a label. (#3278)
+
+- **The Tasks page opens in Chinese again.** With the language set to Simplified or Traditional Chinese, the new interface showed an error there as soon as a book had been uploaded. Dates in What's New are written in your language too. Reported by @atogumo, who also found the cause. (#3286)
+
+- **The same name in more places.** The page behind **About** is now headed About, and in the classic theme the Discover page and the smart shelf sorting setting no longer use the older names "Random Books" and "Magic Shelves". (#1097)
+
+- **Setting up a book source tells you what to fix.** A failed connection test now says whether the other server wants a sign-in, the address is on your own network and not allowed yet, nothing answered, or the address isn't a catalog. A sign-in added while editing a connection is now sent to the other server; before, it was saved and never used. A new server no longer lists missing parts under **Book sources** before you've switched it on.
+
+- **An empty library says how to add your first books.** Accounts that can upload get a button for it, and administrators are pointed to the ingest folder.
+
 ## [v4.1.92] - 2026-12-22
 
 ### Added

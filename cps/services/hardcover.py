@@ -238,12 +238,14 @@ class HardcoverClient:
                          "Pick an edition for the book on Hardcover to enable page-based progress.")
             if pages:
                 pages_read = round(pages * (progress_percent / 100))
-                read = next(iter(book.get("user_book_reads")), None)
+                read = next(iter(book.get("user_book_reads") or []), None)
                 if not read:
-                    # read = self.add_read(book, pages_read)
-                    # No read exists for some reason, return since we can't update anything.
-                    log.info("Hardcover user_book %s has no read in progress; progress not synced. "
-                             "Start reading the book on Hardcover once to create it.", book.get("id"))
+                    # A book just added, or moved from Want to Read, has no
+                    # read yet: open one, or its first progress is lost (#3237).
+                    read = self.add_read(dict(book, edition=edition), pages_read)
+                if not read:
+                    if progress_percent == MAX_PROGRESS_PERCENTAGE:
+                        self.change_book_status(book, STATUS_READ)
                     return
                 else:
                     mutation = """
@@ -781,7 +783,10 @@ class HardcoverClient:
             "startedAt": datetime.now().strftime("%Y-%m-%d"),
         }
         response = self.execute(query=mutation, variables=variables)
-        return (response.get("insert_user_book_read") or {}).get("user_book_read")
+        result = response.get("insert_user_book_read") or {}
+        if result.get("error"):
+            log.warning(f"Hardcover insert_user_book_read error: {result['error']}")
+        return result.get("user_book_read")
 
     def parse_identifiers(self, identifiers):
         if type(identifiers) != dict:

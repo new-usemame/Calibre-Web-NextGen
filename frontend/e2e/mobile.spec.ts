@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+// The next page of books may still be loading when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 /*
  * Touch drawer — the #576 surface (transparent drawer + scroll-through +
  * lower nav items unreachable). Runs under both off-canvas drawer projects.

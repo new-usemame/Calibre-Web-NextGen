@@ -275,6 +275,175 @@ export function Account() {
     <main className={styles.container}>
       <h1 className={styles.title}>{t('Account')}</h1>
 
+      {/* Identity */}
+      <section className={styles.card}>
+        <div className={styles.identity}>
+          <Avatar src={avatar} size={48} className={styles.avatar} />
+          <div>
+            <p className={styles.name}>{account.name}</p>
+            <div className={styles.roles}>
+              {activeRoles.map(([key]) => (
+                <span key={key} className={styles.roleBadge}>{t(ROLE_LABELS[key] ?? key)}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Profile */}
+      <form className={styles.card} onSubmit={onSaveProfile}>
+        <h2 className={styles.cardTitle}><Mail size={16} aria-hidden="true" focusable={false} /> {t('Profile')}</h2>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="acc-email">{t('Email')}</label>
+          <input id="acc-email" type="email" className={styles.input}
+            value={email} onChange={(e) => setEmail(e.target.value)} />
+          {account.email_to_confirm && (
+            <>
+              <p id="acc-email-code-hint" className={styles.emailCodeHint}>
+                {t('We sent a code to {email}. Enter it here to change your email address.', { email: account.email_to_confirm })}
+              </p>
+              {/* Inside the profile form, so Enter must not save the profile. */}
+              <div className={styles.emailCodeRow}>
+                <input id="acc-email-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+                  className={styles.input} maxLength={20} value={emailCode}
+                  aria-label={t('Confirmation code')} aria-describedby="acc-email-code-hint"
+                  placeholder={t('Confirmation code')}
+                  onChange={(e) => setEmailCode(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onConfirmEmail(); } }} />
+                <Button type="button" onClick={onConfirmEmail}
+                  disabled={confirmNewEmail.isPending || !emailCode.trim()}>{t('Confirm address')}</Button>
+              </div>
+            </>
+          )}
+          <span className={emailCodeMsg ? (emailCodeMsg.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">
+            {emailCodeMsg?.text}
+          </span>
+        </div>
+
+        <div className={styles.row}>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="acc-kindle">{t('Send-to-eReader email')}</label>
+            <input id="acc-kindle" type="text" className={styles.input}
+              value={kindleMail} onChange={(e) => setKindleMail(e.target.value)}
+              placeholder="kindle@kindle.com" />
+          </div>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="acc-ksubj">{t('eReader email subject')}</label>
+            <input id="acc-ksubj" type="text" className={styles.input}
+              value={kindleSubject} onChange={(e) => setKindleSubject(e.target.value)}
+              placeholder="(default)" />
+          </div>
+        </div>
+
+        {account.mail_body_text !== null && (
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="acc-mail-body">{t('Email Message Body')}</label>
+            <textarea
+              id="acc-mail-body"
+              className={styles.input}
+              rows={4}
+              maxLength={1000}
+              value={mailBody}
+              onChange={(e) => setMailBody(e.target.value)}
+              placeholder={t('This Email has been sent via Calibre-Web NextGen.')}
+            />
+          </div>
+        )}
+
+        <div className={styles.field}>
+          <label className={styles.toggle}>
+            <input type="checkbox" aria-describedby="acc-kobo-sync-help" checked={koboSync} onChange={(e) => setKoboSync(e.target.checked)} />
+            {shelfMarkAudience(me?.features) === 'ereader'
+              ? t('Sync only selected shelves to e-readers (Kobo and KOReader)')
+              : t('Sync only selected shelves to Kobo')}
+          </label>
+          <p id="acc-kobo-sync-help" className={styles.hint}>
+            {t('New accounts sync only selected shelves. If no books arrive, add books to a shelf and enable its e-reader sync mark. Uncheck this to sync your whole library.')}
+          </p>
+          <label className={styles.toggle}>
+            <input type="checkbox" checked={opdsSync} onChange={(e) => setOpdsSync(e.target.checked)} />
+            {t('Expose only selected shelves over OPDS')}
+          </label>
+        </div>
+
+        <div className={styles.row}>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="acc-locale"><Globe size={13} aria-hidden="true" focusable={false} /> {t('Interface language')}</label>
+            <select id="acc-locale" className={styles.input}
+              value={locale} onChange={(e) => setLocale(e.target.value)}>
+              {account.locales.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </div>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="acc-lang">{t('Show books in language')}</label>
+            <select id="acc-lang" className={styles.input}
+              value={defaultLanguage} onChange={(e) => setDefaultLanguage(e.target.value)}>
+              {account.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="acc-theme">{t('Theme')}</label>
+          <select id="acc-theme" className={styles.input}
+            disabled={updateProfile.isPending}
+            value={theme} onChange={(e) => onThemeChange(e.target.value)}>
+            {THEMES.map((o) => <option key={o.slug} value={o.slug}>{t(o.label)}</option>)}
+          </select>
+          {selectedTheme?.hint && (
+            <p className={styles.hint}>{t(selectedTheme.hint)}</p>
+          )}
+          <span
+            id="acc-theme-msg"
+            className={themeMsg ? (themeMsg.ok ? styles.msgOk : styles.msgErr) : undefined}
+            role="status"
+          >
+            {themeMsg?.text}
+          </span>
+        </div>
+
+        {/* #701 — per-user UI fonts. Each option previews in its own family
+            (honoured by Firefox/Safari; Chrome shows the label plainly). */}
+        <div className={styles.row}>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="acc-font-body">{t('UI body font')}</label>
+            <select id="acc-font-body" className={styles.input}
+              style={{ fontFamily: uiFontBody ? UI_BODY_FONTS.find((f) => f.key === uiFontBody)?.stack : undefined }}
+              value={uiFontBody} onChange={(e) => setUiFontBody(e.target.value)}>
+              {UI_BODY_FONTS.map((f) => (
+                <option key={f.key || 'default'} value={f.key}
+                  style={{ fontFamily: f.stack || undefined }}>{t(f.label)}</option>
+              ))}
+            </select>
+          </div>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="acc-font-display">{t('UI display font')}</label>
+            <select id="acc-font-display" className={styles.input}
+              style={{ fontFamily: uiFontDisplay ? UI_DISPLAY_FONTS.find((f) => f.key === uiFontDisplay)?.stack : undefined }}
+              value={uiFontDisplay} onChange={(e) => setUiFontDisplay(e.target.value)}>
+              {UI_DISPLAY_FONTS.map((f) => (
+                <option key={f.key || 'default'} value={f.key}
+                  style={{ fontFamily: f.stack || undefined }}>{t(f.label)}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className={styles.actions}>
+          <Button type="submit" disabled={updateProfile.isPending}>
+            <Check size={16} aria-hidden="true" focusable={false} /> {t('Save profile')}
+          </Button>
+          {/* Persistent live region so the save result is announced (SC 4.1.3). */}
+          <span
+            className={profileMsg ? (profileMsg.ok ? styles.msgOk : styles.msgErr) : undefined}
+            role="status"
+          >
+            {profileMsg?.text}
+          </span>
+        </div>
+      </form>
+
       <section className={styles.card} aria-labelledby="account-ereaders-title">
         <h2 id="account-ereaders-title" className={styles.cardTitle}><Smartphone size={16} aria-hidden="true" focusable={false} /> {t('Devices and browsers')}</h2>
         {devices.isLoading ? (
@@ -524,175 +693,6 @@ export function Account() {
           )}
         </section>
       )}
-
-      {/* Identity */}
-      <section className={styles.card}>
-        <div className={styles.identity}>
-          <Avatar src={avatar} size={48} className={styles.avatar} />
-          <div>
-            <p className={styles.name}>{account.name}</p>
-            <div className={styles.roles}>
-              {activeRoles.map(([key]) => (
-                <span key={key} className={styles.roleBadge}>{t(ROLE_LABELS[key] ?? key)}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {account.mail_body_text !== null && (
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="acc-mail-body">{t('Email Message Body')}</label>
-            <textarea
-              id="acc-mail-body"
-              className={styles.input}
-              rows={4}
-              maxLength={1000}
-              value={mailBody}
-              onChange={(e) => setMailBody(e.target.value)}
-              placeholder={t('This Email has been sent via Calibre-Web NextGen.')}
-            />
-          </div>
-        )}
-      </section>
-
-      {/* Profile */}
-      <form className={styles.card} onSubmit={onSaveProfile}>
-        <h2 className={styles.cardTitle}><Mail size={16} aria-hidden="true" focusable={false} /> {t('Profile')}</h2>
-
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="acc-email">{t('Email')}</label>
-          <input id="acc-email" type="email" className={styles.input}
-            value={email} onChange={(e) => setEmail(e.target.value)} />
-          {account.email_to_confirm && (
-            <>
-              <p id="acc-email-code-hint" className={styles.emailCodeHint}>
-                {t('We sent a code to {email}. Enter it here to change your email address.', { email: account.email_to_confirm })}
-              </p>
-              {/* Inside the profile form, so Enter must not save the profile. */}
-              <div className={styles.emailCodeRow}>
-                <input id="acc-email-code" type="text" inputMode="numeric" autoComplete="one-time-code"
-                  className={styles.input} maxLength={20} value={emailCode}
-                  aria-label={t('Confirmation code')} aria-describedby="acc-email-code-hint"
-                  placeholder={t('Confirmation code')}
-                  onChange={(e) => setEmailCode(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onConfirmEmail(); } }} />
-                <Button type="button" onClick={onConfirmEmail}
-                  disabled={confirmNewEmail.isPending || !emailCode.trim()}>{t('Confirm address')}</Button>
-              </div>
-            </>
-          )}
-          <span className={emailCodeMsg ? (emailCodeMsg.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">
-            {emailCodeMsg?.text}
-          </span>
-        </div>
-
-        <div className={styles.row}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="acc-kindle">{t('Send-to-eReader email')}</label>
-            <input id="acc-kindle" type="text" className={styles.input}
-              value={kindleMail} onChange={(e) => setKindleMail(e.target.value)}
-              placeholder="kindle@kindle.com" />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="acc-ksubj">{t('eReader email subject')}</label>
-            <input id="acc-ksubj" type="text" className={styles.input}
-              value={kindleSubject} onChange={(e) => setKindleSubject(e.target.value)}
-              placeholder="(default)" />
-          </div>
-        </div>
-
-        <div className={styles.field}>
-          <label className={styles.toggle}>
-            <input type="checkbox" aria-describedby="acc-kobo-sync-help" checked={koboSync} onChange={(e) => setKoboSync(e.target.checked)} />
-            {shelfMarkAudience(me?.features) === 'ereader'
-              ? t('Sync only selected shelves to e-readers (Kobo and KOReader)')
-              : t('Sync only selected shelves to Kobo')}
-          </label>
-          <p id="acc-kobo-sync-help" className={styles.hint}>
-            {t('New accounts sync only selected shelves. If no books arrive, add books to a shelf and enable its e-reader sync mark. Uncheck this to sync your whole library.')}
-          </p>
-          <label className={styles.toggle}>
-            <input type="checkbox" checked={opdsSync} onChange={(e) => setOpdsSync(e.target.checked)} />
-            {t('Expose only selected shelves over OPDS')}
-          </label>
-        </div>
-
-        <div className={styles.row}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="acc-locale"><Globe size={13} aria-hidden="true" focusable={false} /> {t('Interface language')}</label>
-            <select id="acc-locale" className={styles.input}
-              value={locale} onChange={(e) => setLocale(e.target.value)}>
-              {account.locales.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="acc-lang">{t('Show books in language')}</label>
-            <select id="acc-lang" className={styles.input}
-              value={defaultLanguage} onChange={(e) => setDefaultLanguage(e.target.value)}>
-              {account.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-          </div>
-        </div>
-
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="acc-theme">{t('Theme')}</label>
-          <select id="acc-theme" className={styles.input}
-            disabled={updateProfile.isPending}
-            value={theme} onChange={(e) => onThemeChange(e.target.value)}>
-            {THEMES.map((o) => <option key={o.slug} value={o.slug}>{t(o.label)}</option>)}
-          </select>
-          {selectedTheme?.hint && (
-            <p className={styles.hint}>{t(selectedTheme.hint)}</p>
-          )}
-          <span
-            id="acc-theme-msg"
-            className={themeMsg ? (themeMsg.ok ? styles.msgOk : styles.msgErr) : undefined}
-            role="status"
-          >
-            {themeMsg?.text}
-          </span>
-        </div>
-
-        {/* #701 — per-user UI fonts. Each option previews in its own family
-            (honoured by Firefox/Safari; Chrome shows the label plainly). */}
-        <div className={styles.row}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="acc-font-body">{t('UI body font')}</label>
-            <select id="acc-font-body" className={styles.input}
-              style={{ fontFamily: uiFontBody ? UI_BODY_FONTS.find((f) => f.key === uiFontBody)?.stack : undefined }}
-              value={uiFontBody} onChange={(e) => setUiFontBody(e.target.value)}>
-              {UI_BODY_FONTS.map((f) => (
-                <option key={f.key || 'default'} value={f.key}
-                  style={{ fontFamily: f.stack || undefined }}>{t(f.label)}</option>
-              ))}
-            </select>
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="acc-font-display">{t('UI display font')}</label>
-            <select id="acc-font-display" className={styles.input}
-              style={{ fontFamily: uiFontDisplay ? UI_DISPLAY_FONTS.find((f) => f.key === uiFontDisplay)?.stack : undefined }}
-              value={uiFontDisplay} onChange={(e) => setUiFontDisplay(e.target.value)}>
-              {UI_DISPLAY_FONTS.map((f) => (
-                <option key={f.key || 'default'} value={f.key}
-                  style={{ fontFamily: f.stack || undefined }}>{t(f.label)}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className={styles.actions}>
-          <Button type="submit" disabled={updateProfile.isPending}>
-            <Check size={16} aria-hidden="true" focusable={false} /> {t('Save profile')}
-          </Button>
-          {/* Persistent live region so the save result is announced (SC 4.1.3). */}
-          <span
-            className={profileMsg ? (profileMsg.ok ? styles.msgOk : styles.msgErr) : undefined}
-            role="status"
-          >
-            {profileMsg?.text}
-          </span>
-        </div>
-      </form>
 
       {/* Password */}
       {account.can_change_password && (

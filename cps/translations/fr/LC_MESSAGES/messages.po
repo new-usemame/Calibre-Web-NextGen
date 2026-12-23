@@ -13919,6 +13919,22 @@ msgid "Upload your first books to get started."
 msgstr "Téléversez vos premiers livres pour commencer."
 
 #: cps/spa_strings.py
+msgid "Drag shelves into the order you want. The sidebar uses the same order."
+msgstr "Faites glisser les étagères dans l’ordre voulu. La barre latérale suit le même ordre."
+
+#: cps/spa_strings.py
+msgid "Could not save the new order. The shelves are back where they were."
+msgstr "Impossible d’enregistrer le nouvel ordre. Les étagères ont repris leur place."
+
+#: cps/spa_strings.py
+msgid "Sort A–Z"
+msgstr "Trier de A à Z"
+
+#: cps/spa_strings.py
+msgid "Shelves sorted A–Z."
+msgstr "Étagères triées de A à Z."
+
+#: cps/spa_strings.py
 msgid "Find moved book files"
 msgstr "Retrouver les fichiers de livres déplacés"
 

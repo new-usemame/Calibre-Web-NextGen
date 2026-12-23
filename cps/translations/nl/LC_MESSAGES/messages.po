@@ -13669,6 +13669,22 @@ msgid "Upload your first books to get started."
 msgstr "Upload je eerste boeken om te beginnen."
 
 #: cps/spa_strings.py
+msgid "Drag shelves into the order you want. The sidebar uses the same order."
+msgstr "Sleep de planken in de gewenste volgorde. Het zijpaneel gebruikt dezelfde volgorde."
+
+#: cps/spa_strings.py
+msgid "Could not save the new order. The shelves are back where they were."
+msgstr "Kan de nieuwe volgorde niet opslaan. De planken staan weer op hun oude plek."
+
+#: cps/spa_strings.py
+msgid "Sort A–Z"
+msgstr "Sorteer A–Z"
+
+#: cps/spa_strings.py
+msgid "Shelves sorted A–Z."
+msgstr "Planken gesorteerd A–Z."
+
+#: cps/spa_strings.py
 msgid "Find moved book files"
 msgstr "Verplaatste boekbestanden zoeken"
 

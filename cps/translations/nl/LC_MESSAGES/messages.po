@@ -9506,6 +9506,10 @@ msgid "Date read, oldest first"
 msgstr "Leesdatum, oudste eerst"
 
 #: cps/spa_strings.py
+msgid "First page"
+msgstr "Eerste pagina"
+
+#: cps/spa_strings.py
 msgid "Newest"
 msgstr "Nieuwste"
 
@@ -10024,6 +10028,22 @@ msgid "Give each Kobo its own highlights back"
 msgstr "Elke Kobo zijn eigen markeringen teruggeven"
 
 #: cps/spa_strings.py
+msgid "Go to page"
+msgstr "Ga naar pagina"
+
+#: cps/spa_strings.py
+msgid "Last page"
+msgstr "Laatste pagina"
+
+#: cps/spa_strings.py
+msgid "Load more as you scroll"
+msgstr "Meer laden tijdens het scrollen"
+
+#: cps/spa_strings.py
+msgid "Long lists"
+msgstr "Lange lijsten"
+
+#: cps/spa_strings.py
 msgid ""
 "Opting in does not sync a book straight away. Each book is set up and "
 "checked first — its real state is shown here."
@@ -10083,6 +10103,15 @@ msgstr "Pagina {number}"
 #, python-brace-format
 msgid "Page {page} of {pages}"
 msgstr "Pagina {page} van {pages}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Pages of {count} books"
+msgstr "Pagina's van {count} boeken"
+
+#: cps/spa_strings.py
+msgid "Pages"
+msgstr "Pagina's"
 
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 msgid "Pagination"
@@ -10759,39 +10788,6 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Right"
 msgstr "Rechts"
-
-#: cps/spa_strings.py
-msgid "First page"
-msgstr "Eerste pagina"
-
-#: cps/spa_strings.py
-msgid "Go to page"
-msgstr "Ga naar pagina"
-
-#: cps/spa_strings.py
-msgid "Last page"
-msgstr "Laatste pagina"
-
-#: cps/spa_strings.py
-msgid "Load more as you scroll"
-msgstr "Meer laden tijdens het scrollen"
-
-#: cps/spa_strings.py
-msgid "Long lists"
-msgstr "Lange lijsten"
-
-#: cps/spa_strings.py
-msgid "Pages"
-msgstr "Pagina's"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Pages of {count} books"
-msgstr "Pagina's van {count} boeken"
-
-#: cps/spa_strings.py
-msgid "“Books per page” in the server settings decides how many."
-msgstr "Het aantal komt uit “Aantal boeken per pagina” in de serverinstellingen."
 
 #: cps/spa_strings.py
 msgid "Rows per load"
@@ -13499,6 +13495,11 @@ msgstr ""
 #, python-brace-format
 msgid "{title} — {protocol}{search}"
 msgstr "{title} — {protocol}{search}"
+
+#: cps/spa_strings.py
+msgid "“Books per page” in the server settings decides how many."
+msgstr ""
+"Het aantal komt uit “Aantal boeken per pagina” in de serverinstellingen."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format

@@ -138,8 +138,8 @@ test('on a phone a finger drags by the handle, past the edge of the screen', asy
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
     expect(await pageOrder(page)).toEqual(own);
 
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(300);
+    // Opened again: the swipe above can still be coasting, and moves the handle.
+    await open(page);
     const end = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     const at = await centre(handle(page, own[0]));
     await touch('touchStart', [at]);

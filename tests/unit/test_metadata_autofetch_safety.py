@@ -48,6 +48,7 @@ class _Ident:
 class _Author:
     def __init__(self, name):
         self.name = name
+        self.sort = name
 
 
 class _Book:

@@ -56,10 +56,10 @@ def fetch_and_apply_metadata(book_id: int, user_enabled: bool = False) -> bool:
             return False
             
         # Create search query from book title and author
-        search_query = book.title
-        if book.authors:
-            author_names = [author.name for author in book.authors]
-            search_query += " " + " ".join(author_names)
+        # A placeholder is not a name: searching for "Emma Unknown" finds junk
+        # records by "unknown author" (#3287).
+        search_query = " ".join([book.title] + [
+            author.name for author in book.authors if not _is_placeholder_author(author.name)])
 
         # The book's existing ISBN is used to pick the matching edition from the
         # provider's results instead of blindly taking the first one (fork #402).
@@ -222,16 +222,8 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
         if (cwa_settings.get('auto_metadata_update_authors', True) and
             metadata.authors and len(metadata.authors) > 0 and
             not (use_smart_application and _has_meaningful_authors(book))):
-            # Clear existing authors
-            book.authors.clear()
-            for author_name in metadata.authors:
-                if author_name and author_name.strip():
-                    author = calibre_db_instance.get_author_by_name(author_name.strip())
-                    if not author:
-                        author = db.Authors(author_name.strip(), author_name.strip())
-                        calibre_db_instance.session.add(author)
-                    book.authors.append(author)
-            updated = True
+            if _replace_authors(book, metadata.authors, calibre_db_instance):
+                updated = True
             
         # Update description - only if enabled in settings
         if (cwa_settings.get('auto_metadata_update_description', True) and 
@@ -487,6 +479,30 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
             cover_stage.discard()
         book.has_cover, book.last_modified = previous_cover_metadata
         return False
+
+
+def _replace_authors(book, names, calibre_db_instance):
+    """Give ``book`` these authors, with the sort names an edit would give them.
+
+    Returns False, changing nothing, when none of ``names`` is a real name.
+    """
+    from cps import helper
+    # calibre stores a comma inside an author's name as "|".
+    names = helper.uniq([name.strip().replace(',', '|') for name in names
+                         if not _is_placeholder_author(name)])
+    if not names:
+        return False
+    authors = []
+    for name in names:
+        author = calibre_db_instance.get_author_by_name(name)
+        if not author:
+            author = db.Authors(name, helper.get_sorted_author(name.replace('|', ',')))
+            calibre_db_instance.session.add(author)
+        if author not in authors:
+            authors.append(author)
+    book.authors = authors
+    book.author_sort = ' & '.join(author.sort or author.name for author in authors)
+    return True
 
 
 def _queue_metadata_enforcement(book, changed):
@@ -869,7 +885,12 @@ def _title_similarity(left, right):
     return SequenceMatcher(None, a, b).ratio()
 
 
-_PLACEHOLDER_AUTHORS = frozenset(("", "unknown"))
+# Calibre's "Unknown", and what sources send for a record without an author.
+_PLACEHOLDER_AUTHORS = frozenset(("", "unknown", "unknown author", "-no-name-"))
+
+
+def _is_placeholder_author(name):
+    return (name or "").strip().lower() in _PLACEHOLDER_AUTHORS
 
 
 def _author_name_tokens(authors):
@@ -894,7 +915,7 @@ def _author_name_tokens(authors):
         # Calibre's "Unknown" placeholder is not a name (same rule as
         # _has_meaningful_authors). Counted as one, it disagreed with every
         # candidate, so a book with no author could never be filled in.
-        if (name or "").strip().lower() in _PLACEHOLDER_AUTHORS:
+        if _is_placeholder_author(name):
             continue
         tokens.update(w for w in _normalize_title(name).split() if len(w) > 2)
     return tokens
@@ -994,8 +1015,7 @@ def _has_meaningful_authors(book):
     """True if the book already has a real author (not empty / not the Calibre
     'Unknown' placeholder), so smart mode won't overwrite it (fork #403)."""
     authors = getattr(book, "authors", None) or []
-    return any((getattr(a, "name", "") or "").strip().lower() not in _PLACEHOLDER_AUTHORS
-               for a in authors)
+    return any(not _is_placeholder_author(getattr(a, "name", "")) for a in authors)
 
 
 def _has_pubdate(book):

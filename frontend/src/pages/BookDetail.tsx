@@ -1325,7 +1325,7 @@ export function BookDetail() {
               if (!inLibrary || !twoWay.data?.enabled || !twoWayBook) return null;
               return (
                 <>
-                  <dt className={styles.metaLabel}>{t('Kobo two-way sync')}</dt>
+                  <dt className={styles.metaLabel}>{t('Kobo highlight restore')}</dt>
                   <dd className={styles.metaValue}>
                     <Link href="/account" className={styles.metaLink}>
                       {authorityLabel(t, twoWayBook, twoWay.data.scope)}

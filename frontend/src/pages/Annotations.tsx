@@ -236,7 +236,7 @@ export function Annotations({ id }: { id: string }) {
       {twoWay.data?.enabled && twoWayBook && (
         <p className={styles.twoWayChip}>
           <Link href="/account">
-            {t('Kobo two-way sync: {state}', { state: authorityLabel(t, twoWayBook, twoWay.data.scope) })}
+            {t('Kobo highlight restore: {state}', { state: authorityLabel(t, twoWayBook, twoWay.data.scope) })}
           </Link>
           {opaqueLabel(t, twoWayBook) && <span className={styles.twoWayBlocked}>{opaqueLabel(t, twoWayBook)}</span>}
         </p>

@@ -88,9 +88,9 @@ send to the e-reader appear too, even if they aren't on those shelves.
   highlights are sent to CWNG. There's nothing to press.
 - **Open a book** and it picks up where you left off on another device or in the web
   reader.
-- **Highlights and notes made in CWNG's web reader or on another KOReader e-reader**
-  appear in the book when you open it, and the ones you make here appear in the web
-  reader. Delete one here and it stays deleted.
+- **Highlights and notes** you make here appear in CWNG's web reader, together with the
+  ones from your other devices. This e-reader only shows its own. Delete one here and
+  it stays deleted.
 - **No Wi-Fi?** Nothing is lost. It's sent the next time the e-reader is online. The
   plugin doesn't turn Wi-Fi on for this unless you choose **Turn on Wi-Fi to send my
   place**. That helps on e-readers that switch Wi-Fi off while you read, such as

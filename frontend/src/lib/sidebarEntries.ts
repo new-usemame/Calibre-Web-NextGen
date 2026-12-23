@@ -2,7 +2,7 @@
 // by Sidebar.tsx (live render) and SidebarCustomize.tsx (the editor). The stable
 // `key` matches the server's visibility + order keys (cps/api/serializers.py:
 // SIDEBAR_VISIBILITY_BITS / ORDERABLE_SIDEBAR_KEYS). Library / Upload / Admin /
-// Table / Smart-shelves / Duplicates / Tasks / About are pinned and NOT here.
+// Table / Duplicates / Tasks / About are pinned and NOT here.
 import { PAGE_ICONS } from './pageIcons';
 import type { LucideIcon } from 'lucide-react';
 
@@ -35,6 +35,7 @@ export const ORDERABLE_ENTRIES: SidebarEntryDef[] = [
   { key: 'best_rated', href: '/rated', label: 'Top Rated', icon: PAGE_ICONS.rated, exact: true },
   { key: 'archived', href: '/archived', label: 'Archived', icon: PAGE_ICONS.archived, exact: true },
   { key: 'shelves', href: '/shelves', label: 'Shelves', icon: PAGE_ICONS.shelves, exact: true, isShelvesBlock: true },
+  { key: 'smart_shelves', href: '/magic', label: 'Smart shelves', icon: PAGE_ICONS.smartShelves, exact: true },
 ];
 
 export const DEFAULT_SIDEBAR_ORDER: string[] = ORDERABLE_ENTRIES.map((e) => e.key);
@@ -57,7 +58,10 @@ export function resolveSidebarOrder(saved: string[] | undefined | null): Sidebar
     }
   }
   for (const e of ORDERABLE_ENTRIES) {
-    if (!seen.has(e.key)) out.push(e);
+    if (seen.has(e.key)) continue;
+    // Smart shelves moved along with Shelves until they got a place of their own.
+    const at = e.key === 'smart_shelves' ? out.findIndex((x) => x.key === 'shelves') : -1;
+    if (at >= 0) out.splice(at + 1, 0, e); else out.push(e);
   }
   return out;
 }

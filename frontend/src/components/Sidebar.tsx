@@ -178,7 +178,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
     announce(t('Sidebar reset to default.'));
   };
 
-  // ── normal-mode ordered region (browse/discovery + Shelves block, in order) ─
+  // ── normal-mode ordered region (browse/discovery + the two shelf blocks, in order) ─
   const renderShelvesBlock = () => (
     <Fragment key="shelves-block">
       <div className={styles.sectionHeader}>
@@ -226,6 +226,11 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
         </ul>
       )}
       </div>
+    </Fragment>
+  );
+
+  const renderSmartShelvesBlock = () => (
+    <Fragment key="smart-shelves-block">
       <div className={styles.sectionHeader}>
                 <Link
                   href="/magic"
@@ -300,6 +305,10 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
       if (entry.isShelvesBlock) {
         flushRun(String(idx));
         nodes.push(renderShelvesBlock());
+      } else if (entry.key === 'smart_shelves') {
+        if (!isVisible(entry.key)) return;
+        flushRun(String(idx));
+        nodes.push(renderSmartShelvesBlock());
       } else if (isVisible(entry.key)) {
         run.push(entry);
       }
@@ -445,7 +454,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
               )}
             </ul>
 
-            {/* Customizable region (browse-by + discovery + Shelves), in saved order. */}
+            {/* Customizable region (browse-by + discovery + shelves + smart shelves), in saved order. */}
             {renderOrderedRegion()}
 
             {/* Custom columns (tag-like text/enumeration; a hierarchical one
@@ -467,7 +476,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
               </ul>
             )}
 
-            {/* Smart shelves + power features (pinned). */}
+            {/* Power features (pinned). */}
             <ul className={styles.list} role="list">
               {showList && (
                 <li>

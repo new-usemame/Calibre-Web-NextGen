@@ -598,8 +598,10 @@
   font-size: var(--fs-xs);
   color: var(--text-faint);
   padding: 0 var(--sp-1);
-  white-space: nowrap;
-  flex: none;
+  /* Two short lines, so the section's own name stays whole. */
+  flex: 0 1 min-content;
+  line-height: 1.15;
+  text-align: end;
 }
 .editDeleteBtn, .editRestoreBtn {
   display: inline-flex;

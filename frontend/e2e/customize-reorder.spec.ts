@@ -29,8 +29,8 @@ async function openSidebar(page: Page) {
 
 async function enterEdit(page: Page) {
   await page.getByRole('button', { name: 'Customize navigation' }).click();
-  // 13 orderable rows become draggable handles once edit mode is live.
-  await expect(page.locator('nav li[data-key]')).toHaveCount(13);
+  // 14 orderable rows become draggable handles once edit mode is live.
+  await expect(page.locator('nav li[data-key]')).toHaveCount(14);
 }
 
 function keys(page: Page): Promise<string[]> {
@@ -78,7 +78,7 @@ test.describe('customize sidebar reorder', () => {
     const afterDrag = await keys(page);
     expect(afterDrag, 'drag changed the order').not.toEqual(initial);
     expect(afterDrag[0], 'author left the top slot').not.toBe('author');
-    expect(afterDrag, 'no row lost or duplicated').toHaveLength(13);
+    expect(afterDrag, 'no row lost or duplicated').toHaveLength(14);
     expect([...afterDrag].sort(), 'same set of rows').toEqual([...initial].sort());
 
     // ── keyboard: focus a handle and ArrowUp moves that row up one ──

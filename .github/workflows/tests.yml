@@ -159,7 +159,8 @@ jobs:
         # 25, not 15: by 2026-11-19 a healthy run of this step took 12-15 min on
         # main and killed two PRs whose tests were still passing (90% done). The
         # job cap moves from 25 to 35 to keep room for the installs before it.
-        timeout-minutes: 25
+        # ci-time-budget 2026-12-22: raise 25 -> 30 min; p50 16.0, p95 18.0, max 18.7 min over 45 main runs; p90 17.7 min is 71% of the 25-min limit.
+        timeout-minutes: 30
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/scripts
           # The whole-suite lane audit in test_ci_test_lanes.py (~85 s) runs on

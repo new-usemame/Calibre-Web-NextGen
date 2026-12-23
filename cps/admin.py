@@ -24,7 +24,7 @@ import tempfile
 from types import SimpleNamespace
 
 from flask import Blueprint, current_app, flash, redirect, url_for, abort, request, make_response, send_from_directory, g, Response, jsonify
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from .cw_login import current_user
 from flask_babel import gettext as _, lazy_gettext as N_
@@ -3790,7 +3790,7 @@ def _configuration_update_helper():
     proxy_warning = None
     if kept_from := keep_admin_signed_in_locally():
         proxy_warning = _("Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
-                          "keeps its current sign-in. Sign out to switch.", name=kept_from)
+                          "keeps its current sign-in. Sign out to switch.", name=escape(kept_from))  # shown as HTML
     if reboot_required:
         web_server.stop(True)
 

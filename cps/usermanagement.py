@@ -430,7 +430,8 @@ def user_login_required(func):
 
 # Set in a browser's signed session when it chose the password sign-in over the
 # proxy's (#3289). It only ever switches the header login off: whoever holds it
-# is signed out until they sign in some other way.
+# is signed out until they sign in some other way. The value is the proxy's
+# account that made the choice, so it ends when the proxy names someone else.
 LOCAL_SIGN_IN_KEY = "_cwng_local_sign_in"
 
 
@@ -450,6 +451,15 @@ def local_sign_in_chosen():
     """Whether this browser chose the password sign-in. Ignored while there is no
     password form to offer, so nobody is left without a way in."""
     return bool(flask_session.get(LOCAL_SIGN_IN_KEY)) and not config.standard_login_disabled()
+
+
+def end_local_sign_in_of_another_proxy_account(req):
+    """On a shared browser, the next person the proxy names must not find the last
+    one's password sign-in: end that session together with the choice."""
+    chosen_by, name = flask_session.get(LOCAL_SIGN_IN_KEY), reverse_proxy_username(req)
+    if chosen_by and name and name.lower() != chosen_by:
+        from .logout import cleanup_local_logout
+        cleanup_local_logout()
 
 
 def can_choose_local_sign_in():
@@ -481,12 +491,13 @@ def keep_admin_signed_in_locally():
     user = ub.session.query(ub.User).filter(func.lower(ub.User.name) == name.lower()).first()
     if user.role_admin() if user else not config.config_reverse_proxy_auto_create_users:
         return None  # an admin, or a name nobody will be signed in as
-    flask_session[LOCAL_SIGN_IN_KEY] = True
+    flask_session[LOCAL_SIGN_IN_KEY] = name.lower()
     return name
 
 
 def load_user_from_reverse_proxy_header(req):
     """Load user from reverse proxy header, optionally creating new users"""
+    end_local_sign_in_of_another_proxy_account(req)
     rp_header_username = reverse_proxy_username(req)
     if not rp_header_username or local_sign_in_chosen():
         return None

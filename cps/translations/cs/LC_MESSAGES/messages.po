@@ -18,9 +18,10 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2);\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Statistika"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "O knihovně"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2346,6 +2347,7 @@ msgid "The latest Books"
 msgstr "Nejnovější knihy"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Objevte"
 
@@ -2451,8 +2453,8 @@ msgstr "Police"
 msgid "Books organized in shelves"
 msgstr "Knihy organizované v policích"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Chytré police"
 
@@ -5515,10 +5517,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr ""
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "O knihovně"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -10941,6 +10939,10 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Statistika"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13591,10 +13593,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Nejsou k dispozici žádné informace o verzi"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Objevte (Náhodné knihy)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16800,11 +16798,6 @@ msgstr "Regulární výraz pro ignorování sloupců"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "Veřejná police"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21420,6 +21413,13 @@ msgstr ""
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Zobrazit výběr sérií"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Objevte (Náhodné knihy)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "Veřejná police"
 
 #, fuzzy
 #~ msgid "Error scheduling EPUB Fixer"

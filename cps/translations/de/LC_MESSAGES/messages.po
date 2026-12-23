@@ -18,9 +18,10 @@ msgstr ""
 "X-Loco-Parser: loco_parse_po\n"
 "X-Loco-Source-Locale: de_DE\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Statistiken"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Über"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2515,6 +2516,7 @@ msgid "The latest Books"
 msgstr "Die neuesten Bücher"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Entdecken"
 
@@ -2619,8 +2621,8 @@ msgstr "Regale"
 msgid "Books organized in shelves"
 msgstr "Bücher in Regalen organisiert"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Intelligente Regale"
 
@@ -5890,10 +5892,6 @@ msgstr "API-Schlüssel"
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "API Schlüssel"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Über"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11660,6 +11658,10 @@ msgstr "Mit dem Lesen begonnen"
 msgid "Starting scan…"
 msgstr "Scan wird gestartet…"
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Statistiken"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -14592,10 +14594,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Keine Release-Informationen verfügbar"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Entdecken (Zufällige Bücher)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -18014,10 +18012,6 @@ msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
 "Regex-Muster, um benutzerdefinierte Spalten in der Benutzeroberfläche "
 "auszublenden."
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
-msgstr "Magische Regale"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -22976,6 +22970,12 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Entdecken (Zufällige Bücher)"
+
+#~ msgid "Magic Shelves"
+#~ msgstr "Magische Regale"
 
 #~ msgid "Series view"
 #~ msgstr "Reihen Ansicht"

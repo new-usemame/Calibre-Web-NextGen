@@ -22,9 +22,10 @@ msgstr ""
 "Generated-By: Babel 2.13.1\n"
 "X-Generator: Poedit 3.9\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Statystyki"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Informacje"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2450,6 +2451,7 @@ msgid "The latest Books"
 msgstr "Ostatnie książki"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Odkrywaj"
 
@@ -2554,8 +2556,8 @@ msgstr "Półki"
 msgid "Books organized in shelves"
 msgstr "Książki ułożone na półkach"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Inteligentne półki"
 
@@ -5642,10 +5644,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "Klucze API"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Informacje"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11100,6 +11098,10 @@ msgstr "Rozpoczęto czytanie"
 msgid "Starting scan…"
 msgstr "Rozpoczynanie skanowania…"
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Statystyki"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13760,10 +13762,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Brak dostępnych informacji o wersji"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Odkrywaj (losowe książki)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -17032,10 +17030,6 @@ msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr ""
 "Wzorzec wyrażenia regularnego ukrywający kolumny niestandardowe przed "
 "wyświetleniem w interfejsie."
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
-msgstr "Magiczne Półki"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21816,6 +21810,12 @@ msgstr "Udostępniaj wybrane półki przez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Pokaż sekcję przeczytane/nieprzeczytane"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Odkrywaj (losowe książki)"
+
+#~ msgid "Magic Shelves"
+#~ msgstr "Magiczne Półki"
 
 #~ msgid "Series view"
 #~ msgstr "Widok cykli"

@@ -19,9 +19,10 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "统计"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "关于"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2316,6 +2317,7 @@ msgid "The latest Books"
 msgstr "最新书籍"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "发现"
 
@@ -2420,8 +2422,8 @@ msgstr "书架列表"
 msgid "Books organized in shelves"
 msgstr "书架上的书"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "智能书架"
 
@@ -5541,10 +5543,6 @@ msgstr "API 密钥"
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "API 密钥"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "关于"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11056,6 +11054,10 @@ msgstr "开始阅读"
 msgid "Starting scan…"
 msgstr "开始扫描..."
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "统计"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13770,10 +13772,6 @@ msgstr "有新的更新。单击下面的按钮以更新到版本: %(version)s"
 #: cps/updater.py
 msgid "No release information available"
 msgstr "无可用发布信息"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "发现 (随机书籍)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16969,11 +16967,6 @@ msgstr "可忽略的自定义栏目（正则表达式）"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr "隐藏自定义列不在 UI 中显示的正则表达式模式。"
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "同步所选书架到 Kobo"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21608,6 +21601,13 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "发现 (随机书籍)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "同步所选书架到 Kobo"
 
 #~ msgid "Series view"
 #~ msgstr "丛书视图"

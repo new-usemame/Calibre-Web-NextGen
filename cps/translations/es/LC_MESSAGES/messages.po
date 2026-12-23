@@ -24,10 +24,10 @@ msgstr ""
 "Generated-By: Babel 2.13.1\n"
 "X-Generator: Poedit 3.8\n"
 
-# "Last-Translator: victorhck <victorhck@mailbox.org>\n"
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "Estadísticas"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "Acerca de"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2484,6 +2484,7 @@ msgid "The latest Books"
 msgstr "Los últimos Libros"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "Descubrir"
 
@@ -2588,8 +2589,8 @@ msgstr "Estanterías"
 msgid "Books organized in shelves"
 msgstr "Libros organizados en estanterías"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "Estanterías inteligentes"
 
@@ -5761,10 +5762,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr "Claves de API"
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "Acerca de"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -11269,6 +11266,11 @@ msgstr "Empezado a leer"
 msgid "Starting scan…"
 msgstr "Iniciando escaneo…"
 
+# "Last-Translator: victorhck <victorhck@mailbox.org>\n"
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "Estadísticas"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13975,10 +13977,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "No hay información del lanzamiento disponible"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "Descubrir (Libros al Azar)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -17322,10 +17320,6 @@ msgstr "Expresión regular para ignorar columnas"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr "Patrón regex para ocultar columnas personalizadas en la interfaz."
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
-msgstr "Estanterías mágicas"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -22193,6 +22187,12 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "Descubrir (Libros al Azar)"
+
+#~ msgid "Magic Shelves"
+#~ msgstr "Estanterías mágicas"
 
 #~ msgid "Series view"
 #~ msgstr "Vista de series"

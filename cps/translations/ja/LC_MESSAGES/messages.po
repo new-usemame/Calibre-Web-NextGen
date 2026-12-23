@@ -19,9 +19,10 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.13.1\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
-msgstr "統計"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
+msgstr "このサイトについて"
 
 #: cps/admin.py
 msgid "Calibre database unavailable. Please reconfigure the library path."
@@ -2390,6 +2391,7 @@ msgid "The latest Books"
 msgstr "最新の本"
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr "見つける"
 
@@ -2495,8 +2497,8 @@ msgstr "本棚"
 msgid "Books organized in shelves"
 msgstr "本棚に整理された本"
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr "スマート本棚"
 
@@ -5558,10 +5560,6 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
 msgstr ""
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
-msgstr "このサイトについて"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -10984,6 +10982,10 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr "統計"
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13638,10 +13640,6 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "リリース情報がありません"
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
-msgstr "本を見つける (ランダムに表示)"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16837,11 +16835,6 @@ msgstr "無視するカラムの正規表現"
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
 msgstr "UIでの表示からカスタムカラムを非表示にする正規表現パターン。"
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Magic Shelves"
-msgstr "Magic Shelves ✨"
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
@@ -21543,6 +21536,13 @@ msgstr "選択した本棚をKoboと同期"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "既読/未読セクションを表示"
+
+#~ msgid "Discover (Random Books)"
+#~ msgstr "本を見つける (ランダムに表示)"
+
+#, fuzzy
+#~ msgid "Magic Shelves"
+#~ msgstr "Magic Shelves ✨"
 
 #~ msgid "Auto Metadata Fetch Provider Hierarchy"
 #~ msgstr "メタデータ自動取得プロバイダー階層"

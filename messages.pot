@@ -19,8 +19,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: cps/about.py cps/spa_strings.py
-msgid "Statistics"
+#: cps/about.py cps/spa_strings.py cps/templates/layout.html
+#: cps/templates/stats.html
+msgid "About"
 msgstr ""
 
 #: cps/admin.py
@@ -2277,6 +2278,7 @@ msgid "The latest Books"
 msgstr ""
 
 #: cps/opds.py cps/render_template.py cps/spa_strings.py
+#: cps/templates/index.html cps/web.py
 msgid "Discover"
 msgstr ""
 
@@ -2381,8 +2383,8 @@ msgstr ""
 msgid "Books organized in shelves"
 msgstr ""
 
-#: cps/opds.py cps/spa_strings.py cps/templates/feed.xml
-#: cps/templates/layout.html
+#: cps/opds.py cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/feed.xml cps/templates/layout.html
 msgid "Smart shelves"
 msgstr ""
 
@@ -5435,10 +5437,6 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "API keys"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/layout.html cps/templates/stats.html
-msgid "About"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10864,6 +10862,10 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Statistics"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 #: cps/templates/tasks.html
 msgid "Status"
@@ -13506,10 +13508,6 @@ msgstr ""
 
 #: cps/updater.py
 msgid "No release information available"
-msgstr ""
-
-#: cps/templates/index.html cps/web.py
-msgid "Discover (Random Books)"
 msgstr ""
 
 #: cps/web.py
@@ -16591,10 +16589,6 @@ msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid "Regex pattern to hide custom columns from being displayed in the UI."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Magic Shelves"
 msgstr ""
 
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html

@@ -858,6 +858,9 @@ def push_annotations():
             origin_device_id = register_koreader_device_best_effort(
                 user_id=user.id, device_id=data.get("device_id"),
                 device_name=data.get("device"),
+                # The plugin named itself in the header its pulls carry too, so
+                # this device's settings can be honored.
+                header_seen=request.headers.get("X-CWNG-Device-ID") == data.get("device_id"),
             )
     except Exception:
         log.warning("KOReader annotation attribution failed", exc_info=True)

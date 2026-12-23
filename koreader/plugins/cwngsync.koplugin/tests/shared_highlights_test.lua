@@ -103,4 +103,4 @@ Foreign.forget(settings, plugin, { "web-1" })
 eq(Foreign.proofs(settings, plugin)["web-1"], nil, "may be sent again")
 eq(Foreign.proofs(settings, plugin)["web-2"], true, "the other stays another device's")
 
-print("shared_highlights_test: ok")
+print("shared_highlights_test passed")

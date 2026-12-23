@@ -143,3 +143,13 @@ def test_the_setting_is_offered_only_where_it_works(shared):
         save(shared.web, "yes")
     save(shared.web, False)
     assert set(_pull(shared, "kindle-a")[0]) == {"a-own", "b-own"}
+
+
+def test_syncing_highlights_alone_is_enough_to_be_offered_the_setting(shared):
+    from cps.services.highlight_sharing import can_share
+    assert not can_share(shared.a)
+
+    _push(shared, annotations=[_stale_copy("a-own")], **_from("kindle-a"))
+
+    shared.session.expire_all()
+    assert can_share(shared.session.get(ub.Device, shared.a.id))

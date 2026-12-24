@@ -20,6 +20,7 @@ import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
+import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { MovedFilesAdmin } from '../components/MovedFilesAdmin';
 import { ServiceTokensAdmin } from '../components/ServiceTokensAdmin';
 import type { AdminUser, SidebarLink } from '../lib/api';
@@ -576,9 +577,9 @@ function AdminConfigForm() {
       </div>
       <div className={styles.field}>
         <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
-        <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}
-          aria-describedby="upload-tags-help"
-          onChange={(e) => set('config_upload_tags', e.target.value)} />
+        <MetadataTypeahead id="upload-tags" field="tags" multi maxLength={1024}
+          value={String(form.config_upload_tags ?? '')} aria-describedby="upload-tags-help"
+          onChange={(value) => set('config_upload_tags', value)} />
         <p id="upload-tags-help" className={styles.fieldHint}>
           {t('Added to new books uploaded in the browser. Separate several with commas.')}
         </p>

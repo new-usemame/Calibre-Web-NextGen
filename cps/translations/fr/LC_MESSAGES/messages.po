@@ -579,6 +579,20 @@ msgid "Invalid Action"
 msgstr "Action invalide"
 
 #: cps/admin.py
+msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
+msgstr ""
+
+#: cps/admin.py
+msgid "The Cloudflare Access team domain must start with https://"
+msgstr ""
+
+#: cps/admin.py
+#, python-format
+msgid ""
+"Could not get signing keys from that Cloudflare Access team domain: %(error)s"
+msgstr ""
+
+#: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
 msgstr "client_secrets.json n'est pas configuré pour l'application Web"
 
@@ -5794,12 +5808,24 @@ msgid "Could not save Share my highlights. Try again."
 msgstr "Impossible d’enregistrer Partager mes surlignages. Réessayez."
 
 #: cps/spa_strings.py
-msgid "Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there."
-msgstr "Les appareils qui partagent leurs surlignages affichent ceux des autres. Modifier ou supprimer un surlignage le fait sur tous. Le lecteur Web affiche toujours tous les surlignages ; sa case partage ceux que vous y faites."
+msgid ""
+"Devices sharing highlights show the ones made on each other. Changing or "
+"deleting one changes it on all of them. The web reader always shows every "
+"highlight; its box shares the ones you make there."
+msgstr ""
+"Les appareils qui partagent leurs surlignages affichent ceux des autres. "
+"Modifier ou supprimer un surlignage le fait sur tous. Le lecteur Web affiche "
+"toujours tous les surlignages ; sa case partage ceux que vous y faites."
 
 #: cps/spa_strings.py
-msgid "A Kobo shows them when you open a book or sync, once you have made a highlight on that Kobo. If a book stays without them, remove its download on the Kobo and download it again."
-msgstr "Une Kobo les affiche quand vous ouvrez un livre ou synchronisez, dès que vous avez surligné un passage sur cette Kobo. Si un livre reste sans eux, supprimez son téléchargement de la Kobo et téléchargez-le à nouveau."
+msgid ""
+"A Kobo shows them when you open a book or sync, once you have made a "
+"highlight on that Kobo. If a book stays without them, remove its download on "
+"the Kobo and download it again."
+msgstr ""
+"Une Kobo les affiche quand vous ouvrez un livre ou synchronisez, dès que "
+"vous avez surligné un passage sur cette Kobo. Si un livre reste sans eux, "
+"supprimez son téléchargement de la Kobo et téléchargez-le à nouveau."
 
 #: cps/spa_strings.py
 msgid ""
@@ -6899,6 +6925,14 @@ msgstr "Secret client (laisser vide pour conserver)"
 #: cps/spa_strings.py
 msgid "Close reader"
 msgstr "Fermer le lecteur"
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr "Étiquette AUD de Cloudflare Access"
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr "Domaine d’équipe Cloudflare Access"
 
 #: cps/spa_strings.py
 msgid "Code"
@@ -11455,6 +11489,19 @@ msgid ""
 msgstr ""
 "Indiquez une URL de métadonnées pour remplir automatiquement les points "
 "d’accès ci-dessous, ou saisissez-les manuellement."
+
+#: cps/spa_strings.py
+msgid ""
+"Set both to check the signed Cloudflare Access token on every header login; "
+"the header must match the email in that token. Leave both empty to trust the "
+"header as before. A wrong AUD tag refuses every header login, so keep an "
+"admin account with a local password."
+msgstr ""
+"Renseignez les deux champs pour vérifier le jeton Cloudflare Access signé à "
+"chaque connexion par en-tête ; l’en-tête doit correspondre à l’e-mail de ce "
+"jeton. Laissez les deux vides pour faire confiance à l’en-tête comme avant. "
+"Une étiquette AUD erronée refuse toute connexion par en-tête : gardez donc "
+"un compte administrateur avec un mot de passe local."
 
 #: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
@@ -17772,6 +17819,26 @@ msgstr ""
 "de votre proxy inverse est correctement sécurisée."
 
 #: cps/templates/config_edit.html
+msgid "Cloudflare Access Team Domain"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Application AUD Tag"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"If you use Cloudflare Access, set both fields to check the signed Cf-Access-"
+"Jwt-Assertion token on every header login. The header must then match the "
+"email in that token. Without this, anyone who can reach this server without "
+"going through Cloudflare can log in as any user by sending the header. Leave "
+"both empty to trust the header as before. The team domain is checked when "
+"you save; the AUD tag can only be checked by a real login, and a wrong one "
+"refuses every header login, so keep an admin account with a local password "
+"to fix it."
+msgstr ""
+
+#: cps/templates/config_edit.html
 msgid "Login type"
 msgstr "Type de connexion"
 
@@ -23343,18 +23410,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-#: cps/spa_strings.py
-msgid "Cloudflare Access AUD tag"
-msgstr "Étiquette AUD de Cloudflare Access"
-
-#: cps/spa_strings.py
-msgid "Cloudflare Access team domain"
-msgstr "Domaine d’équipe Cloudflare Access"
-
-#: cps/spa_strings.py
-msgid "Set both to check the signed Cloudflare Access token on every header login; the header must match the email in that token. Leave both empty to trust the header as before. A wrong AUD tag refuses every header login, so keep an admin account with a local password."
-msgstr "Renseignez les deux champs pour vérifier le jeton Cloudflare Access signé à chaque connexion par en-tête ; l’en-tête doit correspondre à l’e-mail de ce jeton. Laissez les deux vides pour faire confiance à l’en-tête comme avant. Une étiquette AUD erronée refuse toute connexion par en-tête : gardez donc un compte administrateur avec un mot de passe local."
 
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"

@@ -501,6 +501,20 @@ msgid "Invalid Action"
 msgstr "无效的动作"
 
 #: cps/admin.py
+msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
+msgstr ""
+
+#: cps/admin.py
+msgid "The Cloudflare Access team domain must start with https://"
+msgstr ""
+
+#: cps/admin.py
+#, python-format
+msgid ""
+"Could not get signing keys from that Cloudflare Access team domain: %(error)s"
+msgstr ""
+
+#: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
 msgstr "client_secrets.json 未为 Web 应用程序配置"
 
@@ -6416,6 +6430,14 @@ msgid "Close reader"
 msgstr "关闭阅读器"
 
 #: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Code"
 msgstr "代码"
 
@@ -10774,6 +10796,14 @@ msgstr "服务密码（留空以保留）"
 msgid ""
 "Set a metadata URL to auto-fill the endpoints below, or enter them manually."
 msgstr "设置元数据网址以自动填充下方端点，或手动输入。"
+
+#: cps/spa_strings.py
+msgid ""
+"Set both to check the signed Cloudflare Access token on every header login; "
+"the header must match the email in that token. Leave both empty to trust the "
+"header as before. A wrong AUD tag refuses every header login, so keep an "
+"admin account with a local password."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
@@ -16606,6 +16636,26 @@ msgid ""
 msgstr ""
 "当接收到有效的反向代理头时自动创建用户帐户。仅在您的反向代理身份验证已受到妥"
 "善保护时才启用。"
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Team Domain"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Application AUD Tag"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"If you use Cloudflare Access, set both fields to check the signed Cf-Access-"
+"Jwt-Assertion token on every header login. The header must then match the "
+"email in that token. Without this, anyone who can reach this server without "
+"going through Cloudflare can log in as any user by sending the header. Leave "
+"both empty to trust the header as before. The team domain is checked when "
+"you save; the AUD tag can only be checked by a real login, and a wrong one "
+"refuses every header login, so keep an admin account with a local password "
+"to fix it."
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid "Login type"

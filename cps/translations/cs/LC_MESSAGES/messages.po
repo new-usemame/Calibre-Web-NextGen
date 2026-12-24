@@ -498,6 +498,20 @@ msgid "Invalid Action"
 msgstr ""
 
 #: cps/admin.py
+msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
+msgstr ""
+
+#: cps/admin.py
+msgid "The Cloudflare Access team domain must start with https://"
+msgstr ""
+
+#: cps/admin.py
+#, python-format
+msgid ""
+"Could not get signing keys from that Cloudflare Access team domain: %(error)s"
+msgstr ""
+
+#: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
 msgstr "client_secrets.json není nakonfigurováno pro webové aplikace"
 
@@ -6375,6 +6389,14 @@ msgid "Close reader"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Code"
 msgstr ""
 
@@ -10667,6 +10689,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "Set a metadata URL to auto-fill the endpoints below, or enter them manually."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Set both to check the signed Cloudflare Access token on every header login; "
+"the header must match the email in that token. Leave both empty to trust the "
+"header as before. A wrong AUD tag refuses every header login, so keep an "
+"admin account with a local password."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -16440,6 +16470,26 @@ msgid ""
 "Automatically create user accounts when valid reverse proxy headers are "
 "received. Only enable if your reverse proxy authentication is properly "
 "secured."
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Team Domain"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Application AUD Tag"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"If you use Cloudflare Access, set both fields to check the signed Cf-Access-"
+"Jwt-Assertion token on every header login. The header must then match the "
+"email in that token. Without this, anyone who can reach this server without "
+"going through Cloudflare can log in as any user by sending the header. Leave "
+"both empty to trust the header as before. The team domain is checked when "
+"you save; the AUD tag can only be checked by a real login, and a wrong one "
+"refuses every header login, so keep an admin account with a local password "
+"to fix it."
 msgstr ""
 
 #: cps/templates/config_edit.html

@@ -524,6 +524,20 @@ msgid "Invalid Action"
 msgstr "Ogiltig åtgärd"
 
 #: cps/admin.py
+msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
+msgstr ""
+
+#: cps/admin.py
+msgid "The Cloudflare Access team domain must start with https://"
+msgstr ""
+
+#: cps/admin.py
+#, python-format
+msgid ""
+"Could not get signing keys from that Cloudflare Access team domain: %(error)s"
+msgstr ""
+
+#: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
 msgstr "client_secrets.json är inte konfigurerad för webbapplikation"
 
@@ -6567,6 +6581,14 @@ msgid "Close reader"
 msgstr "Stäng läsaren"
 
 #: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Code"
 msgstr "Kod"
 
@@ -10926,6 +10948,14 @@ msgid ""
 msgstr ""
 "Ange en metadatawebbadress för att automatiskt fylla i ändpunkterna nedan, "
 "eller ange dem manuellt."
+
+#: cps/spa_strings.py
+msgid ""
+"Set both to check the signed Cloudflare Access token on every header login; "
+"the header must match the email in that token. Leave both empty to trust the "
+"header as before. A wrong AUD tag refuses every header login, so keep an "
+"admin account with a local password."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
@@ -16812,6 +16842,26 @@ msgstr ""
 "Skapa användarkonton automatiskt när giltiga rubriker från omvänd proxy tas "
 "emot. Aktivera endast om autentiseringen i den omvända proxyn är ordentligt "
 "säkrad."
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Team Domain"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Application AUD Tag"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"If you use Cloudflare Access, set both fields to check the signed Cf-Access-"
+"Jwt-Assertion token on every header login. The header must then match the "
+"email in that token. Without this, anyone who can reach this server without "
+"going through Cloudflare can log in as any user by sending the header. Leave "
+"both empty to trust the header as before. The team domain is checked when "
+"you save; the AUD tag can only be checked by a real login, and a wrong one "
+"refuses every header login, so keep an admin account with a local password "
+"to fix it."
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid "Login type"

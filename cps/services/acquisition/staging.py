@@ -190,6 +190,20 @@ def persist_capability(path, token):
             temporary.unlink(missing_ok=True)
 
 
+def _announce(book):
+    """Tell the ingest service that this book is complete.
+
+    It reads a new link as finished only while the file still has a second name,
+    and ours is gone once the temporary folder is. A service busy with another
+    book looked too late, and the request then waited forever. Closing a file
+    opened for writing sends the event it takes for any finished copy.
+    """
+    try:
+        os.close(os.open(book, os.O_WRONLY | getattr(os, 'O_NOFOLLOW', 0)))
+    except FileNotFoundError:
+        pass  # Already imported.
+
+
 def publish(source, ingest_dir, permit, extension, *, checkpoint=lambda: None):
     """Sidecar first, complete ebook last, with exclusive atomic publication.
 
@@ -220,6 +234,7 @@ def publish(source, ingest_dir, permit, extension, *, checkpoint=lambda: None):
         check_sidecar()
         if digest(destination) != permit.source_sha256:
             raise StagingError('publication_conflict')
+        _announce(destination)
         return destination
     checkpoint()
     with tempfile.TemporaryDirectory(prefix='.cwng-publication-', dir=directory) as temporary:
@@ -250,6 +265,7 @@ def publish(source, ingest_dir, permit, extension, *, checkpoint=lambda: None):
             if digest(destination) != permit.source_sha256:
                 raise StagingError('publication_conflict') from None
         _sync_directory(directory)
+    _announce(destination)
     return destination
 
 

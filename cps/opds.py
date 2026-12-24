@@ -68,7 +68,7 @@ def _opds_paged_url(offset):
     OPDS client paging through a Hungarian feed via ``?lang=hu`` flipped
     back to English on the next page.
     """
-    from urllib.parse import urlencode
+    from urllib.parse import quote, urlencode
 
     args = []
     seen_offset = False
@@ -80,7 +80,9 @@ def _opds_paged_url(offset):
             args.append((key, value))
     if offset is not None:
         args.append(('offset', str(offset)))
-    base = request.script_root + request.path
+    # Flask gives us a decoded path. Escape delimiters such as '#' and '?'
+    # before appending the query so they stay part of the selected feed path.
+    base = quote(request.script_root + request.path, safe="/!$&'()*+,;=:@")
     if not args:
         return base
     return base + '?' + urlencode(args)

@@ -2442,6 +2442,32 @@ def _config_checkbox_int(to_save, x):
     return config.set_from_dictionary(to_save, x, lambda y: 1 if (y == "on") else 0, 0)
 
 
+def _cloudflare_access_error(to_save):
+    """Check the submitted Cloudflare Access fields. Return an error message, or None.
+
+    This only reads. A refused save does not roll back values already set on config,
+    so the fields are validated here before _config_string applies them.
+    """
+    team = strip_whitespaces(to_save.get("config_reverse_proxy_access_team_domain",
+                                         config.config_reverse_proxy_access_team_domain) or "")
+    aud = strip_whitespaces(to_save.get("config_reverse_proxy_access_aud",
+                                        config.config_reverse_proxy_access_aud) or "")
+    if bool(team) != bool(aud):
+        return _('Cloudflare Access verification needs both a team domain and an AUD tag')
+    # A wrong team domain would refuse every header login, so check it can serve
+    # signing keys before saving. Only when it changed, so other saves don't call out.
+    if team and team != (config.config_reverse_proxy_access_team_domain or ""):
+        from . import cloudflare_access
+        # Cloudflare serves the keys over http too, but its tokens name the https
+        # address as issuer, so an http team domain would pass here and refuse every login.
+        if not cloudflare_access.normalize_team_domain(team).lower().startswith("https://"):
+            return _('The Cloudflare Access team domain must start with https://')
+        problem = cloudflare_access.team_domain_problem(team)
+        if problem:
+            return _('Could not get signing keys from that Cloudflare Access team domain: %(error)s', error=problem)
+    return None
+
+
 def _config_string(to_save, x):
     return config.set_from_dictionary(to_save, x, lambda y: strip_whitespaces(y) if y else y)
 
@@ -3673,6 +3699,13 @@ def _configuration_update_helper():
         _config_checkbox(to_save, "config_allow_reverse_proxy_header_login")
         _config_string(to_save, "config_reverse_proxy_login_header_name")
         _config_checkbox(to_save, "config_reverse_proxy_auto_create_users")
+
+        # Validate the Cloudflare Access fields before applying them
+        access_error = _cloudflare_access_error(to_save)
+        if access_error:
+            return _configuration_result(access_error)
+        _config_string(to_save, "config_reverse_proxy_access_team_domain")
+        _config_string(to_save, "config_reverse_proxy_access_aud")
 
         # Validate reverse proxy configuration
         if config.config_reverse_proxy_auto_create_users and not config.config_allow_reverse_proxy_header_login:

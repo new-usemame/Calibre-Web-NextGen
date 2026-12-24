@@ -289,7 +289,15 @@ podman run -d --name calibre-web \
   ghcr.io/new-usemame/calibre-web-nextgen:latest
 ```
 
-Rootless Podman remaps user IDs, so if the container can't write to your volumes, add `--userns=keep-id` or run it rootful. Podman also has its own automatic updates with rollback (`podman auto-update`). A step-by-step guide will follow once this recipe has been verified against the image.
+**Rootless Podman:** let the container run as your own user, so your books and settings stay yours. Replace the `PUID`/`PGID` line (they have no effect here) with:
+
+```bash
+  --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 -e TZ=America/New_York \
+```
+
+The config, library and ingest folders must be writable by your user. A user of the image runs it this way on Podman 6.
+
+Podman also has its own automatic updates with rollback (`podman auto-update`).
 
 ---
 

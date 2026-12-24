@@ -107,6 +107,7 @@
 @media (max-width: 600px) {
   .fields { grid-template-columns: 1fr; }
   .connection, .grantRow { align-items: flex-start; }
+  .grantRow { flex-direction: column; }
   .connectionActions { width: 100%; }
   .primary, .secondary { width: 100%; }
   .connectionActions .secondary { width: auto; flex: 1 1 auto; }

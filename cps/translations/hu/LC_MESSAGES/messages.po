@@ -5605,6 +5605,28 @@ msgid "Could not save Share my place. Try again."
 msgstr "Az olvasási pozíció megosztása nem menthető. Próbáld újra."
 
 #: cps/spa_strings.py
+msgid "Share my highlights"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save Share my highlights. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Devices sharing highlights show the ones made on each other. Changing or "
+"deleting one changes it on all of them. The web reader always shows every "
+"highlight; its box shares the ones you make there."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A Kobo shows them when you open a book or sync, once you have made a "
+"highlight on that Kobo. If a book stays without them, remove its download on "
+"the Kobo and download it again."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Always shares its place. Install or update the NextGen Sync plugin on this "
 "device to choose."

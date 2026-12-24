@@ -58,6 +58,20 @@ let
         dontCheckRuntimeDeps = true;
         pythonImportsCheck = [ "flask_limiter" ];
       };
+      # The Cloudflare Access check needs PyJWT 2.15 or newer; nixpkgs has 2.14.
+      pyjwt = final.buildPythonPackage rec {
+        pname = "pyjwt";
+        version = "2.15.1";
+        format = "wheel";
+        src = fetchPypi {
+          inherit pname version format;
+          dist = "py3";
+          python = "py3";
+          hash = "sha256-QtWdYx93aKECimTH/1gam/dRmATa+R/FtsVuMO7F4ZM=";
+        };
+        dependencies = [ final.cryptography ];
+        pythonImportsCheck = [ "jwt" ];
+      };
     };
   };
 

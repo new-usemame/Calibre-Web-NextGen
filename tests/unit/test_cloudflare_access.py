@@ -160,14 +160,16 @@ def test_jwk_client_is_built_once_per_team_from_the_certs_url():
     assert first is second
 
 
-def test_reverse_proxy_login_stops_before_the_user_lookup_when_refused():
+def test_reverse_proxy_login_stops_before_the_user_lookup_when_refused(babel_request_app):
     """The check sits in load_user_from_reverse_proxy_header, ahead of any DB query."""
     req = SimpleNamespace(headers={"Cf-Access-Authenticated-User-Email": EMAIL})
     with mock.patch.object(config, "config_reverse_proxy_login_header_name", "Cf-Access-Authenticated-User-Email", create=True), \
             mock.patch.object(config, "config_reverse_proxy_access_team_domain", TEAM, create=True), \
             mock.patch.object(config, "config_reverse_proxy_access_aud", AUD, create=True), \
             mock.patch.object(usermanagement.ub, "session") as session:
-        assert usermanagement.load_user_from_reverse_proxy_header(req) is None
+        # The sign-in choice of #3289 is read from the session, so this needs a request.
+        with babel_request_app.test_request_context("/"):
+            assert usermanagement.load_user_from_reverse_proxy_header(req) is None
     session.query.assert_not_called()
 
 

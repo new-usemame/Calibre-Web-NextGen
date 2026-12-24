@@ -2458,6 +2458,10 @@ def _cloudflare_access_error(to_save):
     # signing keys before saving. Only when it changed, so other saves don't call out.
     if team and team != (config.config_reverse_proxy_access_team_domain or ""):
         from . import cloudflare_access
+        # Cloudflare serves the keys over http too, but its tokens name the https
+        # address as issuer, so an http team domain would pass here and refuse every login.
+        if not cloudflare_access.normalize_team_domain(team).lower().startswith("https://"):
+            return _('The Cloudflare Access team domain must start with https://')
         problem = cloudflare_access.team_domain_problem(team)
         if problem:
             return _('Could not get signing keys from that Cloudflare Access team domain: %(error)s', error=problem)

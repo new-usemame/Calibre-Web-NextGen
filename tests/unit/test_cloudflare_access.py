@@ -38,6 +38,7 @@ OTHER_PRIVATE = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 
 def _claims(**overrides):
+    """Claims of a valid Access token; an override of None leaves that claim out."""
     now = int(time.time())
     claims = {"aud": [AUD], "iss": TEAM, "email": EMAIL, "iat": now, "nbf": now, "exp": now + 600}
     claims.update(overrides)
@@ -49,6 +50,7 @@ def _token(private=PRIVATE, **overrides):
 
 
 def _req(token=None):
+    """A request carrying the token, or no Access header at all."""
     return SimpleNamespace(headers={} if token is None else {cloudflare_access.ACCESS_JWT_HEADER: token})
 
 
@@ -57,6 +59,7 @@ def _config(team=TEAM, aud=AUD):
 
 
 def _permitted(token, header=EMAIL, config=None):
+    """Whether a header login with this token is let through."""
     return cloudflare_access.header_login_permitted(_req(token), header, config or _config())
 
 
@@ -245,6 +248,16 @@ def test_save_with_an_unreachable_team_domain_is_refused_and_changes_nothing(adm
     assert _live() == ("", "")
 
 
+@pytest.mark.parametrize("team", ["http://example.cloudflareaccess.com", "HTTP://example.cloudflareaccess.com"])
+def test_save_with_an_http_team_domain_is_refused(admin_save, team):
+    """Cloudflare answers on http too, but its tokens name the https issuer."""
+    cps_admin, problem = admin_save
+    error = cps_admin._cloudflare_access_error({"config_reverse_proxy_access_team_domain": team,
+                                                "config_reverse_proxy_access_aud": AUD})
+    assert "https://" in error
+    problem.assert_not_called()
+
+
 def test_save_with_a_working_team_domain_is_accepted(admin_save):
     cps_admin, problem = admin_save
     assert cps_admin._cloudflare_access_error({"config_reverse_proxy_access_team_domain": TEAM,
@@ -312,6 +325,7 @@ def real_client():
 
 
 def test_non_json_certs_response_is_reported_on_save(certs_server):
+    """A certs URL answering 200 with something else is caught when the settings are saved."""
     certs_server.body = "<html>not json</html>"
     problem = cloudflare_access.team_domain_problem(certs_server.url)
     assert problem and "JSON" in problem

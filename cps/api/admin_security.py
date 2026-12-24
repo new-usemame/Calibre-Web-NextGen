@@ -251,6 +251,16 @@ def admin_update_security():
         if target_lt not in {o["id"] for o in _LOGIN_TYPES}:
             return _err("invalid_request", "Unknown login type", 400)
 
+    # Checked before anything below changes config: the new UI sends every section
+    # at once, and a refused save here does not reload the stored settings.
+    access = {}
+    if "reverse_proxy" in data:
+        rp = data.get("reverse_proxy") or {}
+        access = {field: str(rp[key] or "") for key, field in ACCESS_FIELDS if key in rp}
+        access_error = _cloudflare_access_error(access) if access else None
+        if access_error:
+            return _err("invalid_request", str(access_error), 400)
+
     # --- LDAP (only when LDAP is the target login type) ---------------------
     if target_lt == constants.LOGIN_LDAP:
         ldap = data.get("ldap") or {}
@@ -401,10 +411,6 @@ def admin_update_security():
         if eff_auto and not eff_header:
             return _err("invalid_request",
                         "Auto-creating reverse-proxy users requires a header name", 400)
-        access = {field: str(rp[key] or "") for key, field in ACCESS_FIELDS if key in rp}
-        access_error = _cloudflare_access_error(access)
-        if access_error:
-            return _err("invalid_request", str(access_error), 400)
         put_bool("config_allow_reverse_proxy_header_login", rp.get("enabled"))
         for field, value in access.items():
             to_save[field] = value

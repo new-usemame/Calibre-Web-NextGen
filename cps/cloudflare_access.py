@@ -44,6 +44,7 @@ def normalize_team_domain(value):
 
 
 def _jwk_client(team_domain):
+    """Return the shared signing-key client for a team, creating it on first use."""
     with _clients_lock:
         client = _clients.get(team_domain)
         if client is None:

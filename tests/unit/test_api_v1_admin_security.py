@@ -251,14 +251,15 @@ def test_get_exposes_cloudflare_access_fields():
 
 @pytest.mark.unit
 def test_cloudflare_access_team_without_aud_rejected_before_mutation():
-    """One of the two Access fields alone must 400 before any setting is applied."""
+    """One of the two Access fields alone must 400 before any setting is applied, in any section."""
     from cps.api import admin_security as mod
     from cps.api import admin as admin_mod
     import unittest.mock as um
     string_spy = um.MagicMock(return_value=False)
     cfg = _fake_config()
     with _ctx(method="POST",
-              body={"reverse_proxy": {"access_team_domain": "https://t.cloudflareaccess.com"}}):
+              body={"ssl": {"certfile": "/new.pem"},
+                    "reverse_proxy": {"access_team_domain": "https://t.cloudflareaccess.com"}}):
         with patch.object(admin_mod, "current_user", _admin()), \
              patch.object(mod, "config", cfg), \
              patch("cps.admin.config", cfg), \

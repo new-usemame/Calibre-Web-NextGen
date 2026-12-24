@@ -2722,6 +2722,7 @@ _("The other server did not accept the API key or password. Edit the connection 
 _("SABnzbd refused the request. Check the API key. If it is right, add the host name from the address to host_whitelist, in SABnzbd under Config → Special.")
 _("That address answered, but not the way this connection type should. The address usually looks like {example}")
 _("The indexer works, but its download client did not pass its test. Test the download client to see why.")
+_("Search for a title or author. This source has no list to browse.")
 _("The download client has no category with that name. Create it there, or edit the connection and enter one that exists.")
 _("The download client saves this category to a different folder. Edit the connection and check “Completed folder as the download client sees it”.")
 _("CWNG cannot open the folder entered under “Same completed folder inside CWNG”. Mount the download client’s completed folder into the CWNG container and enter that path.")

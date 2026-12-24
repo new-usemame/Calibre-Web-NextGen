@@ -22496,6 +22496,10 @@ msgstr "De downloadclient bewaart deze categorie in een andere map. Bewerk de ve
 msgid "CWNG cannot open the folder entered under “Same completed folder inside CWNG”. Mount the download client’s completed folder into the CWNG container and enter that path."
 msgstr "CWNG kan de map niet openen die is ingevuld bij “Dezelfde map met voltooide downloads binnen CWNG”. Koppel de map met voltooide downloads van de downloadclient aan de CWNG-container en vul dat pad in."
 
+#: cps/spa_strings.py
+msgid "Search for a title or author. This source has no list to browse."
+msgstr "Zoek op titel of auteur. Deze bron heeft geen lijst om door te bladeren."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"
 

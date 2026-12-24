@@ -23290,6 +23290,10 @@ msgstr "Le client de téléchargement enregistre cette catégorie dans un autre 
 msgid "CWNG cannot open the folder entered under “Same completed folder inside CWNG”. Mount the download client’s completed folder into the CWNG container and enter that path."
 msgstr "CWNG ne peut pas ouvrir le dossier indiqué sous « Même dossier des téléchargements terminés dans CWNG ». Montez le dossier des téléchargements terminés du client dans le conteneur CWNG et indiquez ce chemin."
 
+#: cps/spa_strings.py
+msgid "Search for a title or author. This source has no list to browse."
+msgstr "Cherchez un titre ou un auteur. Cette source n'a pas de liste à parcourir."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"
 

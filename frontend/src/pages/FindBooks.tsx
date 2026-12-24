@@ -673,7 +673,9 @@ function CatalogView({ catalog, query, canAcquire, requestsPaused, pendingOffer,
           icon={FolderOpen}
           message={catalogEmptyListingKind(query) === 'no-search-results'
             ? t('No books on this catalog matched that search.')
-            : t('This catalog page is empty.')}
+            : ['newznab', 'torznab', 'prowlarr', 'jackett'].includes(catalog.protocol)
+              ? t('Search for a title or author. This source has no list to browse.')
+              : t('This catalog page is empty.')}
         />
       )}
 

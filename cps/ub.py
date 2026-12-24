@@ -635,6 +635,27 @@ class KOReaderPairing(Base):
                                                  ondelete='SET NULL'))
 
 
+class BrowserSignIn(Base):
+    """One new browser asking a signed-in one to let it in (the magic link).
+
+    ``device_code_hash`` is the digest of the secret the new browser polls
+    with. Rows live ten minutes. See ``cps/services/browser_sign_in.py``.
+    """
+    __tablename__ = 'browser_sign_in'
+
+    id = Column(Integer, primary_key=True)
+    user_code = Column(String(8), nullable=False, unique=True)
+    device_code_hash = Column(String(64), nullable=False, unique=True)
+    browser = Column(String(40))
+    system = Column(String(40))
+    requester_ip = Column(String(64))
+    requester_net = Column(String(64), index=True)
+    status = Column(String(16), nullable=False, default="pending")
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), index=True)
+    created_at = Column(DateTime, nullable=False)
+    expires_at = Column(DateTime, nullable=False, index=True)
+
+
 # Baseclass representing Shelfs in calibre-web in app.db
 class Shelf(Base):
     __tablename__ = 'shelf'
@@ -4375,6 +4396,13 @@ def migrate_koreader_pairing_table(engine, _session):
     )
 
 
+def migrate_browser_sign_in_table(engine, _session):
+    """Create the magic-link request table on upgraded app.db files."""
+    Base.metadata.create_all(
+        engine, tables=[BrowserSignIn.__table__], checkfirst=True,
+    )
+
+
 def migrate_service_token_table(engine, _session):
     """Create the service-token table (#548) on upgraded app.db files."""
     Base.metadata.create_all(
@@ -6145,6 +6173,7 @@ def migrate_Database(_session):
     migrate_book_cover_preview_table(engine, _session)
     migrate_user_book_cover_table(engine, _session)
     migrate_koreader_pairing_table(engine, _session)
+    migrate_browser_sign_in_table(engine, _session)
     migrate_user_app_password_digest(engine, _session)
     migrate_service_token_table(engine, _session)
     migrate_cover_design_preset_tables(engine, _session)
@@ -6242,6 +6271,9 @@ def clean_database(_session):
         # Pairing requests are useless once expired; stored times are UTC.
         _session.query(KOReaderPairing).filter(
             KOReaderPairing.expires_at
+            < datetime.now(timezone.utc).replace(tzinfo=None)).delete()
+        _session.query(BrowserSignIn).filter(
+            BrowserSignIn.expires_at
             < datetime.now(timezone.utc).replace(tzinfo=None)).delete()
         _session.commit()
     except exc.OperationalError:  # Database is not writeable

@@ -16,7 +16,7 @@ import styles from './MagicLink.module.css';
 
 const POLL_MS = 3000;
 
-type Phase = 'starting' | 'waiting' | 'success' | 'expired' | 'error' | 'poll_error';
+type Phase = 'starting' | 'waiting' | 'success' | 'denied' | 'expired' | 'error' | 'poll_error';
 
 function fmtCountdown(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -36,6 +36,7 @@ export function MagicLink() {
   const [phase, setPhase] = useState<Phase>('starting');
   const [token, setToken] = useState<string | null>(null);
   const [verifyUrl, setVerifyUrl] = useState('');
+  const [userCode, setUserCode] = useState('');
   const [qrcode, setQrcode] = useState('');
   const [expiresAt, setExpiresAt] = useState(0);
   const [remaining, setRemaining] = useState(0);
@@ -54,6 +55,7 @@ export function MagicLink() {
       onSuccess: (s) => {
         setToken(s.token);
         setVerifyUrl(s.verify_url);
+        setUserCode(s.user_code);
         setQrcode(s.qrcode);
         const at = Date.now() + s.expires_in_minutes * 60 * 1000;
         setExpiresAt(at);
@@ -101,6 +103,11 @@ export function MagicLink() {
           // a stale timer sent deep-link logins back to the library.
           setPhase('success');
           redirectAfterAuth();
+          return;
+        }
+        if (r.status === 'denied') {
+          setPhase('denied');
+          announce(t('The other device declined this sign-in.'), { assertive: true });
           return;
         }
         if (r.status === 'expired' || r.status === 'not_found') {
@@ -183,6 +190,9 @@ export function MagicLink() {
             </button>
             {copied && <span className={styles.copied}>{t('Copied to clipboard')}</span>}
 
+            <p className={styles.codeHint}>{t('Only go on there if it shows this code:')}</p>
+            <strong className={styles.userCode} data-testid="magic-link-code">{userCode}</strong>
+
             <div className={styles.statusRow}>
               <Spinner size={15} />
               <span>{t('Waiting for you to authorise…')}</span>
@@ -202,10 +212,12 @@ export function MagicLink() {
           </div>
         )}
 
-        {(phase === 'expired' || phase === 'error' || phase === 'poll_error') && (
+        {(phase === 'denied' || phase === 'expired' || phase === 'error' || phase === 'poll_error') && (
           <div className={styles.center}>
             <p className={styles.muted}>
-              {phase === 'expired'
+              {phase === 'denied'
+                ? t('The other device declined this sign-in.')
+                : phase === 'expired'
                 ? t('This magic link expired. Generate a new one to try again.')
                 : phase === 'poll_error'
                   ? pollErrorMessage

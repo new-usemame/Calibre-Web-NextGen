@@ -14,6 +14,7 @@ from flask import (
     current_app,
     jsonify,
     redirect,
+    url_for,
     has_request_context,
     session as flask_session,
 )
@@ -521,6 +522,10 @@ def pair_shortcut():
     from .services.koreader_pairing import normalize_user_code
     query = {"pair": "1"}
     code = normalize_user_code(request.args.get("code", ""))
+    if config.config_remote_login:
+        # A new browser shows a code as well (the magic link). That page takes
+        # either kind and passes an e-reader's code on to the e-readers page.
+        return redirect(url_for("remotelogin.verify_token", code=code))
     if code:
         query["code"] = code
     target = "%saccount/devices?%s" % (spa_shell_url(), urlencode(query))

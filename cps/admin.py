@@ -3671,7 +3671,8 @@ def _configuration_update_helper():
         # Remote login configuration
         _config_checkbox(to_save, "config_remote_login")
         if not config.config_remote_login:
-            ub.session.query(ub.RemoteAuthToken).filter(ub.RemoteAuthToken.token_type == 0).delete()
+            from .services import browser_sign_in
+            browser_sign_in.drop_all()
 
         # Goodreads configuration
         _config_checkbox(to_save, "config_use_goodreads")

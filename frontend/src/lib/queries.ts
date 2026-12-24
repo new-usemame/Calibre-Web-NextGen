@@ -192,6 +192,8 @@ export function useLogin() {
 
 export interface MagicLinkSession {
   token: string;
+  /** What a signed-in person compares or types, like K7M4-QX2P. */
+  user_code: string;
   verify_url: string;
   qrcode: string;
   expires_in_minutes: number;
@@ -199,6 +201,7 @@ export interface MagicLinkSession {
 
 export type MagicLinkPoll =
   | { status: 'not_verified' }
+  | { status: 'denied' }
   | { status: 'expired' }
   | { status: 'not_found' }
   | { status: 'success'; user: Me };

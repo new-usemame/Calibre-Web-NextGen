@@ -138,10 +138,12 @@ def test_an_e_reader_code_still_reaches_the_e_readers_page(world):
 def test_few_wrong_tries_and_no_secret_in_the_log(world, caplog):
     with caplog.at_level(logging.DEBUG):
         new, alice = NewBrowser(world, "classic"), world.browser("alice")
+        right = [alice.get(new.link).status_code for _ in range(12)]
         tries = [alice.get("/verify/BBBB-222%d" % n).status_code for n in range(2, 10)] \
             + [alice.get("/verify/CCCC-2222").status_code for _ in range(4)]
         answer(world.browser("bob"), world.browser("bob").get(new.link), "approve")
         assert new.poll() == "success"
+    assert right == [200] * 12, "a right code isn't a try"
     assert tries == [404] * 10 + [429] * 2
     assert new.token not in caplog.text and new.code.replace("-", "") not in caplog.text
 

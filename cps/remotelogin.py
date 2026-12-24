@@ -94,6 +94,11 @@ def _user_key():
     return "browser-sign-in:%s" % getattr(current_user, "id", "")
 
 
+def _was_a_wrong_code(response):
+    """Only codes nothing waits with count towards the limit on tries."""
+    return response.status_code == 404
+
+
 def _page(status=200, **context):
     """The confirmation page. The same in both interfaces, so it stands alone."""
     response = make_response(render_template(
@@ -132,8 +137,8 @@ def _koreader_waits(code):
 @remotelogin.route('/verify/<code>', methods=['GET', 'POST'])
 @remote_login_required
 @user_login_required
-@limiter.limit("60/hour", key_func=_user_key)
-@limiter.limit("10/minute", key_func=_user_key)
+@limiter.limit("60/hour", key_func=_user_key, deduct_when=_was_a_wrong_code)
+@limiter.limit("10/minute", key_func=_user_key, deduct_when=_was_a_wrong_code)
 def verify_token(code=None):
     if not current_user.is_authenticated or current_user.is_anonymous:
         return current_app.login_manager.unauthorized()

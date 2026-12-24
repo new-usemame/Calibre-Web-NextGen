@@ -122,7 +122,21 @@ local function toPortable(annotation)
         return portable
     end
     local rolling = type(annotation.page) == "string"
+    -- Made here, and shared with other devices: name what was not changed here
+    -- since the server's copy was last taken, so an edit made elsewhere in the
+    -- meantime is not put back to this older copy.
+    local unchanged
+    if type(annotation.cwng_base) == "table" then
+        unchanged = {}
+        if noteOrNil(annotation.note) == noteOrNil(annotation.cwng_base.note) then
+            unchanged[#unchanged + 1] = "note_text"
+        end
+        if annotation.color == annotation.cwng_base.drawn_color then unchanged[#unchanged + 1] = "color" end
+        -- An empty list would be sent as an object; the anchor never changes.
+        unchanged[#unchanged + 1] = "anchor"
+    end
     return {
+        unchanged = unchanged,
         annotation_id = stableId(annotation),
         highlighted_text = annotation.text,
         note_text = annotation.note,
@@ -269,8 +283,9 @@ local function applyNative(portables, deletions)
         if item and portable.hidden == true then
             -- Only a highlight this device received from the server. One the
             -- user made here is deleted here, by them: tombstones written
-            -- before #920 are not proof that anyone deleted it.
-            if item.cwng_id then
+            -- before #920 are not proof that anyone deleted it. The server
+            -- says when another device sharing its highlights did.
+            if item.cwng_id or portable.edited_elsewhere == true then
                 for index, candidate in ipairs(annotations) do
                     if candidate == item then
                         ui.bookmark:removeItemByIndex(index)
@@ -280,7 +295,16 @@ local function applyNative(portables, deletions)
                 by_id[id] = nil
                 changed = changed + 1
             end
-        elseif item and item.cwng_id and type(item.cwng_base) == "table" then
+        elseif item and not item.cwng_id and type(portable.edited_elsewhere) == "boolean"
+                and type(item.cwng_base) ~= "table" and not portable.edited_elsewhere then
+            -- Made here and shared: from now on edits go both ways.
+            item.cwng_base = { note = noteOrNil(portable.note_text), color = stringOrNil(portable.color),
+                drawn_color = koreaderColor(portable.color) }
+        elseif item and (item.cwng_id and type(item.cwng_base) == "table"
+                or not item.cwng_id and type(portable.edited_elsewhere) == "boolean") then
+            -- Edited elsewhere before this device ever saw the server's copy:
+            -- the server kept that edit, so it counts here too.
+            item.cwng_base = item.cwng_base or { note = noteOrNil(item.note), drawn_color = item.color }
             local note_event = mergeNote(item, item.cwng_base, portable.note_text)
             local color_event = mergeColor(item, item.cwng_base, portable.color)
             if note_event or color_event then
@@ -339,7 +363,17 @@ function Provider.applyToDevice(portables, volume_id, deletions)
     -- belong in KoboReader.sqlite, so stock Nickel shows them (the shipped
     -- Kobo bridge).
     if volume_id and KoboProvider.available() then
-        return KoboProvider.applyToDevice(portables, volume_id)
+        local bridged, shared = {}, {}
+        for _, portable in ipairs(portables or {}) do
+            -- Highlights shared between devices stay out of stock Nickel's
+            -- database: Nickel would upload them as this Kobo's own.
+            local list = (portable.shared == true or portable.edited_elsewhere ~= nil) and shared or bridged
+            list[#list + 1] = portable
+        end
+        local applied = KoboProvider.applyToDevice(bridged, volume_id)
+        if #shared == 0 or not Provider.available() then return applied end
+        local changed, drawn = applyNative(shared, deletions)
+        return (applied or 0) + changed, drawn
     end
     if not Provider.available() then return 0 end
     return applyNative(portables, deletions)

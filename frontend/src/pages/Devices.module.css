@@ -314,6 +314,7 @@
 .sharePlaceError { flex-basis: 100%; padding: var(--sp-2) var(--sp-3); color: var(--text); background: var(--danger-soft); border: 1px solid var(--danger-border); border-radius: var(--r-md); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .sharePlaceError:empty { display: none; }
 .sharePlaceHelp { margin: calc(-1 * var(--sp-2)) 0 var(--sp-5); color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-base); }
+.sharePlaceHelp strong { color: var(--text); font-weight: var(--fw-medium); }
 .sharePlaceNote { margin: var(--sp-3) 0 0; padding-top: var(--sp-2); border-top: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-base); }
 .bookScope {
   min-width: 0;

@@ -25,6 +25,8 @@ interface DevicePage {
   share_place_gates?: boolean;
 }
 
+type DeviceFlag = 'share_place' | 'share_highlights' | 'align_percent';
+
 const DEVICE_PAGE_SIZE = 100;
 
 function formatStorage(bytes: number): string {
@@ -97,10 +99,9 @@ export function Devices() {
   const [deviceOffset, setDeviceOffset] = useState(0);
   const [preflightError, setPreflightError] = useState(false);
   const [preflightPending, setPreflightPending] = useState(false);
-  const [sharePending, setSharePending] = useState<ReadonlySet<string>>(() => new Set());
-  const [shareError, setShareError] = useState<string | null>(null);
-  const [alignPending, setAlignPending] = useState<ReadonlySet<string>>(() => new Set());
-  const [alignError, setAlignError] = useState<string | null>(null);
+  // Each box is `${flag}:${device id}`.
+  const [flagPending, setFlagPending] = useState<ReadonlySet<string>>(() => new Set());
+  const [flagError, setFlagError] = useState<string | null>(null);
   const preflightRef = useRef(false);
   const undoRef = useRef<HTMLButtonElement>(null);
   const focusedUndoRef = useRef<Device | null>(null);
@@ -168,55 +169,46 @@ export function Devices() {
     },
   });
 
-  // Share my place: the checkbox flips at once; a failed save puts it back
-  // and says so beside it. One request per device at a time.
-  const setCachedSharePlace = (id: string, value: boolean) => {
+  // A device's checkboxes: each flips at once; a failed save puts it back and
+  // says so beside it. One request per box at a time.
+  const setCachedFlag = (id: string, flag: DeviceFlag, value: boolean) => {
     queryClient.setQueryData<DevicePage>(['annotation-devices', deviceOffset], (old) => old && {
       ...old,
-      devices: old.devices.map(item => (item.public_id === id ? { ...item, share_place: value } : item)),
+      devices: old.devices.map(item => (item.public_id === id ? { ...item, [flag]: value } : item)),
     });
   };
-  const toggleSharePlace = async (device: Device, next: boolean) => {
+  const toggleFlag = async (device: Device, flag: DeviceFlag, next: boolean) => {
     const id = device.public_id;
-    if (sharePending.has(id)) return;
-    setShareError(null);
-    setSharePending(prev => new Set(prev).add(id));
+    const box = `${flag}:${id}`;
+    if (flagPending.has(box)) return;
+    setFlagError(null);
+    setFlagPending(prev => new Set(prev).add(box));
     await queryClient.cancelQueries({ queryKey: ['annotation-devices'] });
-    setCachedSharePlace(id, next);
+    setCachedFlag(id, flag, next);
     try {
-      const updated = await apiPatch<Partial<Device>>(`/api/annotations/devices/${id}`, { share_place: next });
-      setCachedSharePlace(id, typeof updated?.share_place === 'boolean' ? updated.share_place : next);
+      const saved = (await apiPatch<Partial<Device>>(`/api/annotations/devices/${id}`, { [flag]: next }))?.[flag];
+      setCachedFlag(id, flag, typeof saved === 'boolean' ? saved : next);
     } catch {
-      setCachedSharePlace(id, !next);
-      setShareError(id);
+      setCachedFlag(id, flag, !next);
+      setFlagError(box);
     } finally {
-      setSharePending((prev) => { const rest = new Set(prev); rest.delete(id); return rest; });
+      setFlagPending((prev) => { const rest = new Set(prev); rest.delete(box); return rest; });
     }
   };
-
-  // Align percentage (Kobo only): the same flow as Share my place.
-  const setCachedAlignPercent = (id: string, value: boolean) => {
-    queryClient.setQueryData<DevicePage>(['annotation-devices', deviceOffset], (old) => old && {
-      ...old,
-      devices: old.devices.map(item => (item.public_id === id ? { ...item, align_percent: value } : item)),
-    });
-  };
-  const toggleAlignPercent = async (device: Device, next: boolean) => {
-    const id = device.public_id;
-    if (alignPending.has(id)) return;
-    setAlignError(null);
-    setAlignPending(prev => new Set(prev).add(id));
-    await queryClient.cancelQueries({ queryKey: ['annotation-devices'] });
-    setCachedAlignPercent(id, next);
-    try {
-      const updated = await apiPatch<Partial<Device>>(`/api/annotations/devices/${id}`, { align_percent: next });
-      setCachedAlignPercent(id, typeof updated?.align_percent === 'boolean' ? updated.align_percent : next);
-    } catch {
-      setCachedAlignPercent(id, !next);
-      setAlignError(id);
-    } finally {
-      setAlignPending((prev) => { const rest = new Set(prev); rest.delete(id); return rest; });
-    }
+  const flagBox = (device: Device, flag: DeviceFlag, idPrefix: string, label: string, failed: string, helpId: string) => {
+    const box = `${flag}:${device.public_id}`;
+    const errorId = `${idPrefix}-error-${device.public_id}`;
+    return <>
+      <label className={styles.sharePlaceLabel}>
+        <input type="checkbox" checked={device[flag] === true}
+          disabled={flagPending.has(box)}
+          aria-labelledby={`${idPrefix}-${device.public_id} device-name-${device.public_id}`}
+          aria-describedby={flagError === box ? `${errorId} ${helpId}` : helpId}
+          onChange={event => void toggleFlag(device, flag, event.currentTarget.checked)} />
+        <span id={`${idPrefix}-${device.public_id}`}>{label}</span>
+      </label>
+      <span id={errorId} role="alert" className={styles.sharePlaceError}>{flagError === box ? failed : ''}</span>
+    </>;
   };
 
   const removePendingRef = useRef(false);
@@ -388,39 +380,23 @@ export function Devices() {
               )}
               {sharePlaceGates && device.place_control === 'per_device' && (
                 <div className={styles.sharePlace}>
-                  <label className={styles.sharePlaceLabel}>
-                    <input type="checkbox" checked={device.share_place === true}
-                      disabled={sharePending.has(device.public_id)}
-                      aria-labelledby={`share-place-${device.public_id} device-name-${device.public_id}`}
-                      aria-describedby={shareError === device.public_id
-                        ? `share-place-error-${device.public_id} share-place-help`
-                        : 'share-place-help'}
-                      onChange={event => void toggleSharePlace(device, event.currentTarget.checked)} />
-                    <span id={`share-place-${device.public_id}`}>{t('Share my place')}</span>
-                  </label>
-                  <span id={`share-place-error-${device.public_id}`} role="alert" className={styles.sharePlaceError}>
-                    {shareError === device.public_id ? t('Could not save Share my place. Try again.') : ''}
-                  </span>
+                  {flagBox(device, 'share_place', 'share-place', t('Share my place'),
+                    t('Could not save Share my place. Try again.'), 'share-place-help')}
                 </div>
               )}
               {sharePlaceGates && device.place_control === 'always_shared' && (
                 <p className={styles.sharePlaceNote}>{t('Always shares its place. Install or update the NextGen Sync plugin on this device to choose.')}</p>
               )}
+              {device.can_share_highlights && (
+                <div className={styles.sharePlace}>
+                  {flagBox(device, 'share_highlights', 'share-highlights', t('Share my highlights'),
+                    t('Could not save Share my highlights. Try again.'), 'share-highlights-help')}
+                </div>
+              )}
               {device.kind === 'kobo' && (
                 <div className={styles.sharePlace}>
-                  <label className={styles.sharePlaceLabel}>
-                    <input type="checkbox" checked={device.align_percent === true}
-                      disabled={alignPending.has(device.public_id)}
-                      aria-labelledby={`align-percent-${device.public_id} device-name-${device.public_id}`}
-                      aria-describedby={alignError === device.public_id
-                        ? `align-percent-error-${device.public_id} align-percent-help-${device.public_id}`
-                        : `align-percent-help-${device.public_id}`}
-                      onChange={event => void toggleAlignPercent(device, event.currentTarget.checked)} />
-                    <span id={`align-percent-${device.public_id}`}>{t("Align this Kobo's percentage with CrossPoint")}</span>
-                  </label>
-                  <span id={`align-percent-error-${device.public_id}`} role="alert" className={styles.sharePlaceError}>
-                    {alignError === device.public_id ? t('Could not save the percentage setting. Try again.') : ''}
-                  </span>
+                  {flagBox(device, 'align_percent', 'align-percent', t("Align this Kobo's percentage with CrossPoint"),
+                    t('Could not save the percentage setting. Try again.'), `align-percent-help-${device.public_id}`)}
                   <p id={`align-percent-help-${device.public_id}`} className={styles.sharePlaceNote}>
                     {t("Off by default. When on, and this Kobo holds the current KEPUB, its place is shared as the percentage CrossPoint shows there, not the whole number the Kobo reports. KOReader, CrossPoint, Hardcover and the book page get that percentage, so the page Hardcover shows changes. The Kobo keeps its own value.")}
                   </p>
@@ -447,8 +423,14 @@ export function Devices() {
           </ul>
             </section>;
           })}
-          {sharePlaceGates && <p id="share-place-help" className={styles.sharePlaceHelp}>
-            {t('Devices with this on open each book where you last stopped on any of them. Turn it off for a device someone else reads on.')}
+          {sharePlaceGates && <p className={styles.sharePlaceHelp}>
+            <strong>{t('Share my place')}</strong>{' '}
+            <span id="share-place-help">{t('Devices with this on open each book where you last stopped on any of them. Turn it off for a device someone else reads on.')}</span>
+          </p>}
+          {data?.devices.some(device => device.can_share_highlights) && <p className={styles.sharePlaceHelp}>
+            <strong>{t('Share my highlights')}</strong>{' '}
+            <span id="share-highlights-help">{t('Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there.')}
+              {data.devices.some(device => device.kind === 'kobo') && <>{' '}{t('A Kobo shows them when you open a book or sync, once you have made a highlight on that Kobo. If a book stays without them, remove its download on the Kobo and download it again.')}</>}</span>
           </p>}
           {(data?.total ?? 0) > DEVICE_PAGE_SIZE && (
             <nav className={styles.pagination} aria-label={t('Devices and browsers')}>

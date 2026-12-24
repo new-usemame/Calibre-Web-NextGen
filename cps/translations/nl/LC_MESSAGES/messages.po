@@ -5592,6 +5592,22 @@ msgid "Could not save Share my place. Try again."
 msgstr "Kan Mijn plek delen niet opslaan. Probeer het opnieuw."
 
 #: cps/spa_strings.py
+msgid "Share my highlights"
+msgstr "Mijn markeringen delen"
+
+#: cps/spa_strings.py
+msgid "Could not save Share my highlights. Try again."
+msgstr "Kan Mijn markeringen delen niet opslaan. Probeer het opnieuw."
+
+#: cps/spa_strings.py
+msgid "Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there."
+msgstr "Apparaten die markeringen delen, tonen ook die van elkaar. Wijzig of verwijder je er een, dan gebeurt dat op alle apparaten. De weblezer toont altijd alle markeringen; met het vakje daar deel je wat je er zelf markeert."
+
+#: cps/spa_strings.py
+msgid "A Kobo shows them when you open a book or sync, once you have made a highlight on that Kobo. If a book stays without them, remove its download on the Kobo and download it again."
+msgstr "Een Kobo toont ze als je een boek opent of synchroniseert, zodra je op die Kobo iets hebt gemarkeerd. Blijven ze weg bij een boek, verwijder dan de download van de Kobo en download het opnieuw."
+
+#: cps/spa_strings.py
 msgid ""
 "Always shares its place. Install or update the NextGen Sync plugin on this "
 "device to choose."
@@ -13731,6 +13747,72 @@ msgid ""
 msgstr ""
 "Dat adres antwoordde, maar niet met een OPDS-catalogus. Veel servers hebben "
 "die op een adres dat eindigt op /opds."
+
+#: cps/spa_strings.py
+msgid ""
+"The other server did not accept the API key or password. Edit the connection "
+"and enter it again."
+msgstr ""
+"De andere server accepteerde de API-sleutel of het wachtwoord niet. Bewerk "
+"de verbinding en voer het opnieuw in."
+
+#: cps/spa_strings.py
+msgid ""
+"SABnzbd refused the request. Check the API key. If it is right, add the host "
+"name from the address to host_whitelist, in SABnzbd under Config → Special."
+msgstr ""
+"SABnzbd weigerde het verzoek. Controleer de API-sleutel. Klopt die, voeg dan "
+"de hostnaam uit het adres toe aan host_whitelist, in SABnzbd onder Config → "
+"Special."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"That address answered, but not the way this connection type should. The "
+"address usually looks like {example}"
+msgstr ""
+"Dat adres antwoordde, maar niet zoals dit type verbinding hoort te doen. Het "
+"adres ziet er meestal zo uit: {example}"
+
+#: cps/spa_strings.py
+msgid ""
+"The indexer works, but its download client did not pass its test. Test the "
+"download client to see why."
+msgstr ""
+"De indexer werkt, maar de bijbehorende downloadclient kwam niet door de "
+"test. Test de downloadclient om te zien waarom."
+
+#: cps/spa_strings.py
+msgid "Search for a title or author. This source has no list to browse."
+msgstr ""
+"Zoek op titel of auteur. Deze bron heeft geen lijst om door te bladeren."
+
+#: cps/spa_strings.py
+msgid ""
+"The download client has no category with that name. Create it there, or edit "
+"the connection and enter one that exists."
+msgstr ""
+"De downloadclient heeft geen categorie met die naam. Maak die daar aan, of "
+"bewerk de verbinding en vul een bestaande in."
+
+#: cps/spa_strings.py
+msgid ""
+"The download client saves this category to a different folder. Edit the "
+"connection and check “Completed folder as the download client sees it”."
+msgstr ""
+"De downloadclient bewaart deze categorie in een andere map. Bewerk de "
+"verbinding en controleer “Map met voltooide downloads zoals de "
+"downloadclient die ziet”."
+
+#: cps/spa_strings.py
+msgid ""
+"CWNG cannot open the folder entered under “Same completed folder inside "
+"CWNG”. Mount the download client’s completed folder into the CWNG container "
+"and enter that path."
+msgstr ""
+"CWNG kan de map niet openen die is ingevuld bij “Dezelfde map met voltooide "
+"downloads binnen CWNG”. Koppel de map met voltooide downloads van de "
+"downloadclient aan de CWNG-container en vul dat pad in."
 
 #: cps/spa_strings.py
 msgid ""

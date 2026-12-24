@@ -1540,6 +1540,8 @@ def test_fork_prs_run_e2e_but_do_not_hard_gate_on_it_yet(frontend: bool, concurr
         "needs.changed_paths.outputs.build": str(concurrency).lower(),
         # Keep the tag-only notification unreachable even if its secret exists.
         "env.DISCORD_WEBHOOK": "configured",
+        # Reach the second image build, so its steps are checked too.
+        "steps.image_build_2_first.outcome": "failure",
         "failed": False,
     }
     assert _evaluate_e2e_condition(job.get("if", True), context), "Fork PR must run E2E"

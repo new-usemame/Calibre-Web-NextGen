@@ -53,7 +53,7 @@ from .helper import get_download_link
 from .services import SyncToken as SyncToken, hardcover
 from .services import cover_preview, ereader_scope, parallel, user_cover
 from .services import device_reading_position as device_positions
-from .services import kobo_removal, device_book_scope
+from .services import kobo_removal, device_book_scope, kobo_shared_highlights
 from .services import kobo_first_offer, kobo_place_gate
 from .services import hardcover_progress
 from .fs import FileSystem
@@ -2770,6 +2770,12 @@ def HandleSyncRequest():
         book_snapshot_ids, sync_token.reading_state_last_modified,
     )
 
+    # Read marks from before the Kobo rows existed have nothing to send, so a
+    # Kobo that is set up again would show those books as unread (#1606).
+    add_missing_reading_states_for_kobo(
+        book_snapshot_ids, sync_token.reading_state_last_modified,
+    )
+
     reading_state_book_ids_emitted = []
     # Share my place: a Kobo whose box is off is sent no shared reading
     # state from any emission site below, while its reading-state frontier
@@ -4811,6 +4817,7 @@ def HandleStateRequest(book_uuid):
         return redirect_or_proxy_request()
 
     device_id = getattr(g, "annotation_origin_device_id", None)
+    kobo_shared_highlights.note_state_request(device_id, book.id, request.method)
     place_mode = kobo_place_gate.kobo_place_mode(current_user.id, device_id)
     if request.method == 'GET' and kobo_removal.own_restore_pending(device_id, book.id):
         position = ub.session.query(ub.DeviceReadingPosition).filter_by(
@@ -5421,6 +5428,61 @@ def get_read_status_for_kobo(ub_book_read):
     return enum_to_string_map[ub_book_read.read_status]
 
 
+def _add_reading_state(book_read):
+    """Give a read mark the rows that carry it to a Kobo, with no place in them."""
+    state = ub.KoboReadingState(user_id=book_read.user_id, book_id=book_read.book_id)
+    state.current_bookmark = ub.KoboBookmark()
+    state.statistics = ub.KoboStatistics()
+    book_read.kobo_reading_state = state
+    return state
+
+
+def _stamp_added_reading_states(states, reading_state_cursor):
+    """Give rows added during this sync clocks that its frontier query will find."""
+    # Populate onupdate/default clocks before the ordered frontier query.
+    ub.session.flush()
+    # SQLite reloads DateTime columns as UTC-naive values, which is also
+    # the sync-token cursor basis.  Newly flushed ORM objects retain the
+    # aware Python defaults until expiration, so normalize this request's
+    # instances before the frontier's max comparisons. Give bulk-created
+    # rows distinct microseconds too: the token is timestamp-only, so
+    # >100 equal clocks would otherwise be skipped after page one.
+    clock = max(
+        books_cursor_datetime(reading_state_cursor),
+        datetime.now(timezone.utc).replace(tzinfo=None),
+    )
+    for offset, state in enumerate(states, start=1):
+        state_clock = clock + timedelta(microseconds=offset)
+        state.last_modified = state_clock
+        state.priority_timestamp = state_clock
+    ub.session.flush()
+
+
+def add_missing_reading_states_for_kobo(book_ids, reading_state_cursor):
+    """Let read and reading marks that predate the Kobo rows reach a Kobo.
+
+    Only the books this sync offers are looked at. With a Calibre read column
+    that column decides, and ``reconcile_custom_read_column_for_kobo`` does this.
+    """
+    if getattr(config, "config_read_column", 0) or not book_ids:
+        return 0
+    marks = {}
+    for start in range(0, len(book_ids), 500):
+        marks.update((row.book_id, row) for row in ub.session.query(ub.ReadBook).filter(
+            ub.ReadBook.user_id == int(current_user.id),
+            ub.ReadBook.book_id.in_(book_ids[start:start + 500]),
+            ub.ReadBook.read_status.in_(
+                (ub.ReadBook.STATUS_FINISHED, ub.ReadBook.STATUS_IN_PROGRESS)),
+            ~ub.ReadBook.kobo_reading_state.has(),
+        ))
+    # In the order the books go out, so a page of states matches its books.
+    states = [_add_reading_state(marks[book_id]) for book_id in book_ids if book_id in marks]
+    if states:
+        _stamp_added_reading_states(states, reading_state_cursor)
+        log.debug("Kobo Sync: added %d missing reading states", len(states))
+    return len(states)
+
+
 def reconcile_custom_read_column_for_kobo(book_ids, reading_state_cursor):
     """Mirror changed Calibre read markers into timestamped Kobo state rows.
 
@@ -5491,33 +5553,12 @@ def reconcile_custom_read_column_for_kobo(book_ids, reading_state_cursor):
             if not needs_state:
                 continue
             if book_read.kobo_reading_state is None:
-                state = ub.KoboReadingState(
-                    user_id=user_id, book_id=book.id,
-                )
-                state.current_bookmark = ub.KoboBookmark()
-                state.statistics = ub.KoboStatistics()
-                book_read.kobo_reading_state = state
+                _add_reading_state(book_read)
             reconciled_states.append(book_read.kobo_reading_state)
             reconciled += 1
 
     if reconciled:
-        # Populate onupdate/default clocks before the ordered frontier query.
-        ub.session.flush()
-        # SQLite reloads DateTime columns as UTC-naive values, which is also
-        # the sync-token cursor basis.  Newly flushed ORM objects retain the
-        # aware Python defaults until expiration, so normalize this request's
-        # instances before the frontier's max comparisons. Give bulk-created
-        # rows distinct microseconds too: the token is timestamp-only, so
-        # >100 equal clocks would otherwise be skipped after page one.
-        clock = max(
-            books_cursor_datetime(reading_state_cursor),
-            datetime.now(timezone.utc).replace(tzinfo=None),
-        )
-        for offset, state in enumerate(reconciled_states, start=1):
-            state_clock = clock + timedelta(microseconds=offset)
-            state.last_modified = state_clock
-            state.priority_timestamp = state_clock
-        ub.session.flush()
+        _stamp_added_reading_states(reconciled_states, reading_state_cursor)
         log.debug(
             "Kobo Sync: reconciled %d configured read-column states",
             reconciled,

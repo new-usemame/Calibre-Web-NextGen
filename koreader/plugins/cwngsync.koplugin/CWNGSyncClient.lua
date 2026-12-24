@@ -845,6 +845,7 @@ function CWNGSyncClient:push_annotations(username, password, document, annotatio
         username = username,
         password = password,
     })
+    self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
     socketutil:set_timeout(ANNOTATION_TIMEOUTS[1], ANNOTATION_TIMEOUTS[2])
     local co = coroutine.create(function()
         local ok, res = pcall(function()

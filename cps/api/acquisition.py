@@ -35,6 +35,8 @@ def _error(code, status):
         'network_not_allowed':'This connection may not reach that network address',
         'source_unreachable':'The catalog did not answer', 'transfer_timeout':'The catalog did not answer in time',
         'not_a_catalog':'The address answered with something that is not an OPDS catalog',
+        'wrong_endpoint':'The address answered with something this connection type does not understand',
+        'client_test_failed':'The indexer works, but its download client did not pass its test',
         'rate_limit_exceeded':'Too many requests; try again later',
         'private_network_not_allowed':'Only a home or local network range can be allowed. '
             'Loopback, link-local and cloud metadata addresses cannot.',
@@ -51,8 +53,13 @@ CONFIG_ERRORS = frozenset({'private_network_not_allowed', 'invalid_network_polic
 
 
 # What a failed connection test can tell the administrator to change.
-PROBE_ERRORS = frozenset({'needs_auth', 'network_not_allowed', 'source_unreachable', 'transfer_timeout', 'not_a_catalog'})
-NOT_A_CATALOG = frozenset({'source_http_error', 'empty_response', 'redirect_loop', 'redirect_limit', 'file_too_large'})
+PROBE_ERRORS = frozenset({'needs_auth', 'network_not_allowed', 'source_unreachable', 'transfer_timeout', 'not_a_catalog',
+    'wrong_endpoint', 'client_test_failed', 'source_busy', 'book_category_unavailable', 'search_unavailable',
+    'client_category_unavailable', 'client_path_mapping_mismatch', 'client_path_mapping_unverified',
+    'completed_path_unreadable', 'unsupported_client_version'})
+# Something answered, but not the service this connection type talks to.
+WRONG_ANSWER = frozenset({'source_http_error', 'empty_response', 'redirect_loop', 'redirect_limit', 'file_too_large',
+    'invalid_client_response', 'invalid_indexer_response'})
 
 
 def _owner():
@@ -314,16 +321,23 @@ def acquisition_admin_connection(connection_id):
 @_endpoint(admin=True)
 def acquisition_admin_probe(connection_id):
     database=ub.app_DB_path
+    adapter=None
     def probe():
+        nonlocal adapter
         with runtime.open_repository(database) as repo:
             row = _require_connection(repo,connection_id,include_disabled=True)
+            adapter = row.adapter
             value = repo.connection_config(connection_id,include_disabled=True).config
             if row.adapter in CLIENT_KINDS:
                 return CLIENTS[row.adapter](value).probe()
             if row.adapter == 'newznab':
                 result = IndexerService(repo).probe(value)
                 client = _require_connection(repo, value['client_id'], include_disabled=True)
-                CLIENTS[client.adapter](repo.connection_config(client.id, include_disabled=True).config).probe()
+                try:
+                    CLIENTS[client.adapter](repo.connection_config(client.id, include_disabled=True).config).probe()
+                except TransportError:
+                    # Its own test says why; here it would read as the indexer's fault.
+                    raise TransportError('client_test_failed') from None
                 result['client_verified'] = True
                 return result
             return CatalogService(repo).probe(value)
@@ -334,7 +348,9 @@ def acquisition_admin_probe(connection_id):
     except TransportError as error:
         # Only the administrator who owns the connection gets the cause, and
         # only as a code: no address, header or body from the other server.
-        code = 'not_a_catalog' if error.code in NOT_A_CATALOG else error.code
+        code = error.code
+        if code in WRONG_ANSWER:
+            code = 'not_a_catalog' if adapter == 'opds' else 'wrong_endpoint'
         return _error(code if code in PROBE_ERRORS else 'source_unavailable', 502)
 
 

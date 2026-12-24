@@ -107,10 +107,12 @@ test.describe('SPA post-auth destination', () => {
     await page.goto(`/app/magic-link?next=${encodeURIComponent(bookHref!)}`);
     const started = await startResponse;
     expect(started.ok()).toBeTruthy();
-    const { verify_url: verifyUrl } = await started.json() as { verify_url: string };
+    const { verify_url: verifyUrl, user_code: userCode } = await started.json() as { verify_url: string; user_code: string };
     expect(verifyUrl).toBeTruthy();
 
     await verifierPage.goto(verifyUrl);
+    await expect(verifierPage.getByText(userCode)).toBeVisible();
+    await verifierPage.getByRole('button', { name: 'Yes, let it in' }).click();
 
     await expect(page).toHaveURL(new RegExp(`${bookHref!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/?$`), { timeout: 20_000 });
     await page.waitForTimeout(700);

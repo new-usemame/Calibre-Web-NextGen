@@ -23419,6 +23419,73 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "Let a new device in"
+msgstr "Autoriser un nouvel appareil"
+
+msgid "Let this device in?"
+msgstr "Autoriser cet appareil ?"
+
+#, python-format
+msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
+msgstr "%(browser)s sur %(system)s demande à se connecter en tant que %(account)s."
+
+#, python-format
+msgid "A device using %(name)s wants to sign in as %(account)s."
+msgstr "Un appareil utilisant %(name)s demande à se connecter en tant que %(account)s."
+
+#, python-format
+msgid "A device of an unknown kind wants to sign in as %(account)s."
+msgstr "Un appareil de type inconnu demande à se connecter en tant que %(account)s."
+
+msgid "Only go on if the device in front of you shows this code:"
+msgstr "Ne continuez que si l’appareil devant vous affiche ce code :"
+
+msgid "This request came from a different network than the one you are using. If you did not just ask to sign in on another device, choose No."
+msgstr "Cette demande vient d’un autre réseau que le vôtre. Si vous ne venez pas de demander à vous connecter sur un autre appareil, choisissez Non."
+
+msgid "It will be able to do everything you can do here."
+msgstr "Il pourra faire tout ce que vous pouvez faire ici."
+
+#, python-format
+msgid "Asked from %(address)s."
+msgstr "Demande envoyée depuis %(address)s."
+
+msgid "Yes, let it in"
+msgstr "Oui, l’autoriser"
+
+msgid "Code on the new device"
+msgstr "Code affiché sur le nouvel appareil"
+
+msgid "The device is let in"
+msgstr "L’appareil est autorisé"
+
+msgid "It signs in by itself in a few seconds. You can close this page."
+msgstr "Il se connecte tout seul dans quelques secondes. Vous pouvez fermer cette page."
+
+msgid "The device was turned away"
+msgstr "L’appareil a été refusé"
+
+msgid "It was not signed in. You can close this page."
+msgstr "Il n’a pas été connecté. Vous pouvez fermer cette page."
+
+msgid "Back to the library"
+msgstr "Retour à la bibliothèque"
+
+msgid "Too many sign-ins are waiting on this network. Try again in ten minutes."
+msgstr "Trop de connexions sont en attente sur ce réseau. Réessayez dans dix minutes."
+
+msgid "Nothing is waiting with this code. Check it, or get a new code on the other device."
+msgstr "Rien n’est en attente avec ce code. Vérifiez-le ou demandez un nouveau code sur l’autre appareil."
+
+msgid "The other device declined this sign-in."
+msgstr "L’autre appareil a refusé cette connexion."
+
+msgid "Only go on there if it shows this code:"
+msgstr "Ne continuez là-bas que si ce code s’affiche :"
+
+msgid "No camera? Open {url} there and type the code."
+msgstr "Pas d’appareil photo ? Ouvrez {url} là-bas et saisissez le code."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"
 

@@ -183,3 +183,20 @@
   .card { padding: var(--sp-6) var(--sp-4); }
   .qr { width: 160px; height: 160px; }
 }
+
+/* What the person compares with the question on their signed-in device. */
+.codeHint {
+  margin: var(--sp-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.userCode {
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--surface-3);
+  border-radius: var(--r-md);
+  color: var(--text);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-xl, 1.5rem);
+  letter-spacing: 0.08em;
+}

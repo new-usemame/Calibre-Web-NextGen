@@ -22625,6 +22625,73 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
+msgid "Let a new device in"
+msgstr "Een nieuw apparaat toelaten"
+
+msgid "Let this device in?"
+msgstr "Dit apparaat toelaten?"
+
+#, python-format
+msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
+msgstr "%(browser)s op %(system)s wil inloggen als %(account)s."
+
+#, python-format
+msgid "A device using %(name)s wants to sign in as %(account)s."
+msgstr "Een apparaat met %(name)s wil inloggen als %(account)s."
+
+#, python-format
+msgid "A device of an unknown kind wants to sign in as %(account)s."
+msgstr "Een onbekend soort apparaat wil inloggen als %(account)s."
+
+msgid "Only go on if the device in front of you shows this code:"
+msgstr "Ga alleen verder als het apparaat voor je deze code toont:"
+
+msgid "This request came from a different network than the one you are using. If you did not just ask to sign in on another device, choose No."
+msgstr "Dit verzoek komt van een ander netwerk dan dat van jou. Kies Nee als je niet net zelf op een ander apparaat wilde inloggen."
+
+msgid "It will be able to do everything you can do here."
+msgstr "Het kan daarna alles doen wat jij hier kunt doen."
+
+#, python-format
+msgid "Asked from %(address)s."
+msgstr "Gevraagd vanaf %(address)s."
+
+msgid "Yes, let it in"
+msgstr "Ja, toelaten"
+
+msgid "Code on the new device"
+msgstr "Code op het nieuwe apparaat"
+
+msgid "The device is let in"
+msgstr "Het apparaat is toegelaten"
+
+msgid "It signs in by itself in a few seconds. You can close this page."
+msgstr "Het logt binnen een paar seconden vanzelf in. Je kunt deze pagina sluiten."
+
+msgid "The device was turned away"
+msgstr "Het apparaat is geweigerd"
+
+msgid "It was not signed in. You can close this page."
+msgstr "Het is niet ingelogd. Je kunt deze pagina sluiten."
+
+msgid "Back to the library"
+msgstr "Terug naar de bibliotheek"
+
+msgid "Too many sign-ins are waiting on this network. Try again in ten minutes."
+msgstr "Er wachten te veel inlogpogingen op dit netwerk. Probeer het over tien minuten opnieuw."
+
+msgid "Nothing is waiting with this code. Check it, or get a new code on the other device."
+msgstr "Er wacht niets met deze code. Controleer hem of vraag een nieuwe code op het andere apparaat."
+
+msgid "The other device declined this sign-in."
+msgstr "Het andere apparaat heeft deze inlog geweigerd."
+
+msgid "Only go on there if it shows this code:"
+msgstr "Ga daar alleen verder als deze code te zien is:"
+
+msgid "No camera? Open {url} there and type the code."
+msgstr "Geen camera? Open daar {url} en typ de code."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"
 

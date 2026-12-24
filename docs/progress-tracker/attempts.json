@@ -2260,11 +2260,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
+  "outcome": "happy",
+  "basis": "reply: fixed",
   "quote": "All is fine, and stable without any problems, and restored functionality for lubimyczytac.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1334#issuecomment-4474629619",
-  "judged_by": "deepseek-v4.1-flash",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "crocodilestick/Calibre-Web-Automated#1334@2026-05-18T01:39:54Z"
  },
  {
@@ -2948,11 +2948,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
+  "outcome": "happy",
+  "basis": "reply: content",
   "quote": "Thank you, that was remarkably fast :)",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1364#issuecomment-4511493751",
-  "judged_by": "deepseek-v4.1-flash",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "crocodilestick/Calibre-Web-Automated#1364@2026-05-21T04:03:40Z"
  },
  {
@@ -5191,7 +5191,8 @@
   "title": "[bug]Kobo Sync duplicating books",
   "person": "Chronosmage-alt",
   "delivered_via": [
-   "PR #731"
+   "PR #731",
+   "closed"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
@@ -10338,11 +10339,11 @@
   "delivered_via": [
    "PR #2415"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "This should work, I doubt many would manually change their font after the default.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/751#issuecomment-7677345768",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#751@2026-10-02T11:49:04Z"
  },
  {
@@ -14266,8 +14267,8 @@
   "delivered_via": [
    "closed"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
+  "outcome": "unread",
+  "basis": "reply not judged yet",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
@@ -14841,11 +14842,11 @@
   "delivered_via": [
    "PR #3184"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Awesome. I can confirm uploading via the interface adds the tags.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3104#issuecomment-8038174016",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3104@2026-12-13T17:12:27Z"
  },
  {
@@ -15451,9 +15452,9 @@
    "PR #3256"
   ],
   "outcome": "not_fixed",
-  "basis": "reply: partial",
-  "quote": "Kobo home screen displays the updated %, but opening the book opens to the old position at the start of Chapter 34 instead of the current position at the start of Chapter 35.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-7969354084",
+  "basis": "reply: not_fixed",
+  "quote": "No joy.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-8038049309",
   "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#324@2026-12-21T04:25:24Z"
  },
@@ -15675,6 +15676,22 @@
  },
  {
   "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1625",
+  "title": "[Bug report] New UI: Books per page setting is not respected, and infinite scroll happens",
+  "person": "TangentFoxy",
+  "delivered_via": [
+   "PR #3314",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1625@2026-12-23T20:18:46Z"
+ },
+ {
+  "date": "2026-12-23",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1629",
   "title": "[Bug report] New UI: Discover doesn't scale with interface settings",
   "person": "TangentFoxy",
@@ -15738,11 +15755,11 @@
  },
  {
   "date": "2026-12-23",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3281",
-  "title": "manual (smart) shelves ordering?",
-  "person": "iroQuai",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3275",
+  "title": "Sort By Author in Smart Libraries",
+  "person": "imagineit83",
   "delivered_via": [
-   "PR #3309",
+   "PR #3313",
    "closed"
   ],
   "outcome": "no_reply",
@@ -15750,7 +15767,56 @@
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
+  "id": "issue#3275@2026-12-23T19:17:40Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3281",
+  "title": "manual (smart) shelves ordering?",
+  "person": "iroQuai",
+  "delivered_via": [
+   "PR #3309",
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Yesss this works great on mobile!! Havent tested it on desktop yet but i trust it works the same. Thanks for the fast work!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3281#issuecomment-8025908065",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3281@2026-12-23T11:32:48Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3310",
+  "title": "[feature] \"two-way annotation sync\" should share highlights on multiples Kobo",
+  "person": "nioc",
+  "delivered_via": [
+   "PR #3311",
+   "PR #3320",
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "I think this is a Kobo limitation and is not a major issue",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3310#issuecomment-8039973410",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#3310@2026-12-23T13:52:46Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3315",
+  "title": "[Bug report] on /app/book/:id",
+  "person": "jaimedomoticaiot-maker",
+  "delivered_via": [
+   "PR #3317",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3315@2026-12-23T22:41:11Z"
  },
  {
   "date": "2026-12-23",
@@ -15761,11 +15827,206 @@
    "PR #3309",
    "closed"
   ],
+  "outcome": "happy",
+  "basis": "reaction",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#585@2026-12-23T11:32:48Z"
+ },
+ {
+  "date": "2026-12-23",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3316",
+  "title": "Find duplicates in hybrid scans when only one copy lists a second author",
+  "person": "jusbenny0",
+  "delivered_via": [
+   "merged"
+  ],
   "outcome": "no_reply",
   "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "issue#585@2026-12-23T11:32:48Z"
+  "id": "pr#3316@2026-12-23T21:49:49Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1606",
+  "title": "[bug] Reading status sync glitches on reset Kobo",
+  "person": "stripeymonkey",
+  "delivered_via": [
+   "PR #3326"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#1606@2026-12-24T06:04:28Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2233",
+  "title": "[bug] os.killpg on Windows",
+  "person": "Rol3333",
+  "delivered_via": [
+   "PR #3333"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2233@2026-12-24T12:52:45Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2480",
+  "title": "Optionally verify the Cloudflare Access JWT on reverse-proxy header login",
+  "person": "splitsec2",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2480@2026-12-24T08:57:12Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2601",
+  "title": "Issues present for users on Windows platform",
+  "person": "Rol3333",
+  "delivered_via": [
+   "PR #3333"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2601@2026-12-24T12:52:45Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3104",
+  "title": "Set default tag for ingested/uploaded works",
+  "person": "darkmatterpelican",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Thanks!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3104#issuecomment-8039809155",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#3104@2026-12-24T16:06:31Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3126",
+  "title": "How to update Calibre plugins?",
+  "person": "nrbeaton",
+  "delivered_via": [
+   "PR #3336"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3126@2026-12-24T17:05:49Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3318",
+  "title": "[bug] Acquisition worker warns every 5 seconds when Book sources is enabled with no sources",
+  "person": "sgreadly",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "happy",
+  "basis": "reaction",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3318@2026-12-24T01:58:49Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3337",
+  "title": "Guest user should be prevented from marking books read",
+  "person": "valankar",
+  "delivered_via": [
+   "PR #3340"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3337@2026-12-24T16:39:47Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3319",
+  "title": "Keep the acquisition worker quiet until a source exists (#3318)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3319@2026-12-24T01:58:48Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3324",
+  "title": "Optionally verify the Cloudflare Access JWT on reverse-proxy header login",
+  "person": "splitsec2",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3324@2026-12-24T08:57:10Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3332",
+  "title": "Embed the current library cover on metadata export",
+  "person": "rfsbraz",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3332@2026-12-24T11:46:39Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3334",
+  "title": "Fix Exclude Languages filter in advanced search",
+  "person": "jusbenny0",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3334@2026-12-24T14:38:16Z"
  }
 ]

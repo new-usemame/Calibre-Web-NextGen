@@ -76,6 +76,7 @@ USER_ACCOUNT_MODELS = (
     # Credentials, sessions and sign-in links.
     "UserAppPassword",
     "KOReaderPairing",
+    "BrowserSignIn",
     "RemoteAuthToken",
     "User_Sessions",
     "OAuth",
@@ -176,6 +177,7 @@ def purge_user_account(user_id, session=None):
     koreader_pairing.forget_user(user_id, session=session)
     _delete(session, ub.UserAppPassword, ub.UserAppPassword.user_id == user_id)
     _delete(session, ub.RemoteAuthToken, ub.RemoteAuthToken.user_id == user_id)
+    _delete(session, ub.BrowserSignIn, ub.BrowserSignIn.user_id == user_id)
     _delete(session, ub.User_Sessions, ub.User_Sessions.user_id == user_id)
     oauth = getattr(ub, "OAuth", None)  # absent without flask-dance
     if oauth is not None:

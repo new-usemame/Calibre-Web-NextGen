@@ -36,8 +36,12 @@ _fetch_failed_at = {}
 
 
 def normalize_team_domain(value):
-    """Return the team domain as an https origin without a trailing slash, or ''."""
-    value = (value or "").strip().rstrip("/")
+    """Return the team domain as an https origin without a trailing slash, or ''.
+
+    Lower case, because the token's issuer is compared letter by letter: a domain
+    typed with capitals can serve its keys and still refuse every login.
+    """
+    value = (value or "").strip().rstrip("/").lower()
     if value and "://" not in value:
         value = "https://" + value
     return value

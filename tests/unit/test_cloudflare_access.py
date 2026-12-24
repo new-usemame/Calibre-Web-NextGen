@@ -369,3 +369,7 @@ def test_a_key_dropped_from_the_certs_stops_being_trusted_after_the_cache_lifeti
         certs_server.body = _jwks(OTHER_PRIVATE.public_key(), "k2")
         time.sleep(0.4)
         assert not cloudflare_access.header_login_permitted(_req(token), EMAIL, config)
+
+
+def test_a_team_domain_typed_with_capitals_matches_the_token_issuer():
+    assert cloudflare_access.normalize_team_domain(" MyTeam.CloudflareAccess.com/ ") == "https://myteam.cloudflareaccess.com"

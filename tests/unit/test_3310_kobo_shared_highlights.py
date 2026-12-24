@@ -158,6 +158,12 @@ def test_the_book_is_named_once_after_a_change_elsewhere(kobo):
     assert _open(kobo) == []
 
 
+def test_a_note_added_elsewhere_to_its_own_highlight_is_sent_as_a_note(kobo):
+    _note(kobo, "a-1", "added on the Kindle")
+    row = _fetch(kobo)["a-1"]
+    assert (row["type"], row["noteText"]) == ("note", "added on the Kindle")
+
+
 def test_its_own_new_highlight_does_not_name_the_book(kobo):
     _fetch(kobo)
     _stored(kobo.session, "a-1").note_text = "written on the Kobo"

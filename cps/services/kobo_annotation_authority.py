@@ -175,6 +175,11 @@ def _fallback_object(annotation, entitlement_id):
     if native_type not in {"highlight", "dogear", "note"}:
         reasons.append("unknown_annotation_type")
         native_type = native_type or "note"
+    elif native_type != "dogear":
+        # A note written or removed on another device leaves the stored type as
+        # the Kobo sent it, and a Kobo shows no note on a plain "highlight"
+        # (measured on a Clara BW, 2026-12-23).
+        native_type = "note" if annotation.note_text else "highlight"
 
     dogear = native_type == "dogear"
     span = _span(annotation, entitlement_id, dogear=dogear)

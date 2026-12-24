@@ -56,6 +56,69 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.95',
+    date: '2026-12-24',
+    items: [
+      {
+        title: 'Share highlights between your own devices',
+        body: 'Your KOReader devices, Kobos and the web reader can now show each other’s highlights and notes. It’s off until you tick Share my highlights on each device you want to include. Update the NextGen Sync plugin in KOReader first.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Browse your library page by page',
+        body: 'Prefer pages to endless scrolling? Choose it under View settings, Long lists. Back, a reload and a bookmark return you to the same page. Shelves follow the same choice.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'More ways to sort a smart shelf',
+        body: 'Sort by author, series, publication date or your own rating. Each shelf remembers what you picked.',
+        category: 'Library',
+        link: { to: '/magic', label: 'Smart shelves' },
+      },
+      {
+        title: 'Comics, PDFs and audiobooks keep your place',
+        body: 'They used to open at the start, or remember your page in one browser only. Your place is now saved in your account, so you can carry on from another computer or phone.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Your old read marks reach a new Kobo',
+        body: 'Books you marked as read long ago came back as unread on a new or reset Kobo. They now arrive as read when Share my place is on for that Kobo.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'Marking a book unread sticks',
+        body: 'In the classic reader, a finished book you had marked unread jumped back to the last page and became read again. It now opens at the beginning.',
+        category: 'Reading',
+      },
+      {
+        title: 'Book sources are easier to set up',
+        body: 'SABnzbd and NZBGet now work from request to finished book. A failed connection test says what to fix, and the admin who switches the feature on can use it straight away.',
+        category: 'Admin',
+        link: { to: '/admin/acquisition', label: 'Book sources' },
+      },
+      {
+        title: 'Extra protection behind Cloudflare Access',
+        body: 'If Cloudflare Access signs people in for you, CWNG can now check its signed token as well as the name in the header. Fill in the two new fields under Admin, Security.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Edits survive a restored library file',
+        body: 'After you replaced metadata.db with an identical copy, new edits could fail or quietly get lost. The server now notices the new file by itself.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'An interrupted first start fixes itself',
+        body: 'A new server that was stopped while setting itself up never started again. Now it simply sets up again.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.94',
     date: '2026-12-23',
     items: [

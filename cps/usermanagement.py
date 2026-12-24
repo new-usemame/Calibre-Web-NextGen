@@ -17,7 +17,7 @@ from flask_httpauth import HTTPBasicAuth
 from werkzeug.datastructures import Authorization
 from werkzeug.security import check_password_hash
 
-from . import lm, ub, config, logger, limiter, constants, services, rate_limits
+from . import lm, ub, config, logger, limiter, constants, services, rate_limits, cloudflare_access
 from .services import app_passwords
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults
@@ -500,6 +500,9 @@ def load_user_from_reverse_proxy_header(req):
     end_local_sign_in_of_another_proxy_account(req)
     rp_header_username = reverse_proxy_username(req)
     if not rp_header_username or local_sign_in_chosen():
+        return None
+
+    if not cloudflare_access.header_login_permitted(req, rp_header_username, config):
         return None
 
     # Look for existing user first

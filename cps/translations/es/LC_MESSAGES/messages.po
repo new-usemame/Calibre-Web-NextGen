@@ -537,6 +537,20 @@ msgid "Invalid Action"
 msgstr "Acción no válida"
 
 #: cps/admin.py
+msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
+msgstr ""
+
+#: cps/admin.py
+msgid "The Cloudflare Access team domain must start with https://"
+msgstr ""
+
+#: cps/admin.py
+#, python-format
+msgid ""
+"Could not get signing keys from that Cloudflare Access team domain: %(error)s"
+msgstr ""
+
+#: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
 msgstr "client_secrets.json no está configurado para la aplicación web"
 
@@ -5583,6 +5597,28 @@ msgid "Could not save Share my place. Try again."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Share my highlights"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save Share my highlights. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Devices sharing highlights show the ones made on each other. Changing or "
+"deleting one changes it on all of them. The web reader always shows every "
+"highlight; its box shares the ones you make there."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A Kobo shows them when you open a book or sync, once you have made a "
+"highlight on that Kobo. If a book stays without them, remove its download on "
+"the Kobo and download it again."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Always shares its place. Install or update the NextGen Sync plugin on this "
 "device to choose."
@@ -6600,6 +6636,14 @@ msgstr "Secreto de cliente (déjalo en blanco para mantenerlo)"
 #: cps/spa_strings.py
 msgid "Close reader"
 msgstr "Cerrar lector"
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Code"
@@ -10960,6 +11004,14 @@ msgstr ""
 "introdúcelos manualmente."
 
 #: cps/spa_strings.py
+msgid ""
+"Set both to check the signed Cloudflare Access token on every header login; "
+"the header must match the email in that token. Leave both empty to trust the "
+"header as before. A wrong AUD tag refuses every header login, so keep an "
+"admin account with a local password."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Configura primero la sincronización con Kobo; después esta preferencia "
@@ -13307,6 +13359,54 @@ msgstr ""
 msgid ""
 "That address answered, but not with an OPDS catalog. Many servers keep "
 "theirs at an address ending in /opds."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The other server did not accept the API key or password. Edit the connection "
+"and enter it again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"SABnzbd refused the request. Check the API key. If it is right, add the host "
+"name from the address to host_whitelist, in SABnzbd under Config → Special."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"That address answered, but not the way this connection type should. The "
+"address usually looks like {example}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The indexer works, but its download client did not pass its test. Test the "
+"download client to see why."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search for a title or author. This source has no list to browse."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The download client has no category with that name. Create it there, or edit "
+"the connection and enter one that exists."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The download client saves this category to a different folder. Edit the "
+"connection and check “Completed folder as the download client sees it”."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"CWNG cannot open the folder entered under “Same completed folder inside "
+"CWNG”. Mount the download client’s completed folder into the CWNG container "
+"and enter that path."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -16846,6 +16946,26 @@ msgstr ""
 "Crea cuentas de usuario automáticamente cuando se reciben cabeceras válidas "
 "del proxy inverso. Actívalo solo si la autenticación del proxy inverso está "
 "correctamente protegida."
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Team Domain"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Application AUD Tag"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"If you use Cloudflare Access, set both fields to check the signed Cf-Access-"
+"Jwt-Assertion token on every header login. The header must then match the "
+"email in that token. Without this, anyone who can reach this server without "
+"going through Cloudflare can log in as any user by sending the header. Leave "
+"both empty to trust the header as before. The team domain is checked when "
+"you save; the AUD tag can only be checked by a real login, and a wrong one "
+"refuses every header login, so keep an admin account with a local password "
+"to fix it."
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid "Login type"

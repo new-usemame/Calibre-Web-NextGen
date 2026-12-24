@@ -544,6 +544,20 @@ msgid "Invalid Action"
 msgstr "Ongeldige actie"
 
 #: cps/admin.py
+msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
+msgstr ""
+
+#: cps/admin.py
+msgid "The Cloudflare Access team domain must start with https://"
+msgstr ""
+
+#: cps/admin.py
+#, python-format
+msgid ""
+"Could not get signing keys from that Cloudflare Access team domain: %(error)s"
+msgstr ""
+
+#: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
 msgstr "client_secrets.json is niet geconfigureerd voor webapplicatie"
 
@@ -5592,6 +5606,34 @@ msgid "Could not save Share my place. Try again."
 msgstr "Kan Mijn plek delen niet opslaan. Probeer het opnieuw."
 
 #: cps/spa_strings.py
+msgid "Share my highlights"
+msgstr "Mijn markeringen delen"
+
+#: cps/spa_strings.py
+msgid "Could not save Share my highlights. Try again."
+msgstr "Kan Mijn markeringen delen niet opslaan. Probeer het opnieuw."
+
+#: cps/spa_strings.py
+msgid ""
+"Devices sharing highlights show the ones made on each other. Changing or "
+"deleting one changes it on all of them. The web reader always shows every "
+"highlight; its box shares the ones you make there."
+msgstr ""
+"Apparaten die markeringen delen, tonen ook die van elkaar. Wijzig of "
+"verwijder je er een, dan gebeurt dat op alle apparaten. De weblezer toont "
+"altijd alle markeringen; met het vakje daar deel je wat je er zelf markeert."
+
+#: cps/spa_strings.py
+msgid ""
+"A Kobo shows them when you open a book or sync, once you have made a "
+"highlight on that Kobo. If a book stays without them, remove its download on "
+"the Kobo and download it again."
+msgstr ""
+"Een Kobo toont ze als je een boek opent of synchroniseert, zodra je op die "
+"Kobo iets hebt gemarkeerd. Blijven ze weg bij een boek, verwijder dan de "
+"download van de Kobo en download het opnieuw."
+
+#: cps/spa_strings.py
 msgid ""
 "Always shares its place. Install or update the NextGen Sync plugin on this "
 "device to choose."
@@ -6686,6 +6728,14 @@ msgstr "Client geheim (laat leeg om te behouden)"
 #: cps/spa_strings.py
 msgid "Close reader"
 msgstr "Lezer sluiten"
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access AUD tag"
+msgstr "AUD-tag van Cloudflare Access"
+
+#: cps/spa_strings.py
+msgid "Cloudflare Access team domain"
+msgstr "Teamdomein van Cloudflare Access"
 
 #: cps/spa_strings.py
 msgid "Code"
@@ -11205,6 +11255,19 @@ msgstr ""
 "vullen, of voer ze handmatig in."
 
 #: cps/spa_strings.py
+msgid ""
+"Set both to check the signed Cloudflare Access token on every header login; "
+"the header must match the email in that token. Leave both empty to trust the "
+"header as before. A wrong AUD tag refuses every header login, so keep an "
+"admin account with a local password."
+msgstr ""
+"Vul beide in om het ondertekende Cloudflare Access-token bij elke header-"
+"login te controleren; de header moet overeenkomen met het e-mailadres in dat "
+"token. Laat beide leeg om de header te vertrouwen zoals voorheen. Een "
+"onjuiste AUD-tag weigert elke header-login, houd dus een beheerdersaccount "
+"met een lokaal wachtwoord."
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Stel eerst Kobo-synchronisatie in — daarna wordt deze voorkeur beschikbaar."
@@ -13731,6 +13794,72 @@ msgid ""
 msgstr ""
 "Dat adres antwoordde, maar niet met een OPDS-catalogus. Veel servers hebben "
 "die op een adres dat eindigt op /opds."
+
+#: cps/spa_strings.py
+msgid ""
+"The other server did not accept the API key or password. Edit the connection "
+"and enter it again."
+msgstr ""
+"De andere server accepteerde de API-sleutel of het wachtwoord niet. Bewerk "
+"de verbinding en voer het opnieuw in."
+
+#: cps/spa_strings.py
+msgid ""
+"SABnzbd refused the request. Check the API key. If it is right, add the host "
+"name from the address to host_whitelist, in SABnzbd under Config → Special."
+msgstr ""
+"SABnzbd weigerde het verzoek. Controleer de API-sleutel. Klopt die, voeg dan "
+"de hostnaam uit het adres toe aan host_whitelist, in SABnzbd onder Config → "
+"Special."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"That address answered, but not the way this connection type should. The "
+"address usually looks like {example}"
+msgstr ""
+"Dat adres antwoordde, maar niet zoals dit type verbinding hoort te doen. Het "
+"adres ziet er meestal zo uit: {example}"
+
+#: cps/spa_strings.py
+msgid ""
+"The indexer works, but its download client did not pass its test. Test the "
+"download client to see why."
+msgstr ""
+"De indexer werkt, maar de bijbehorende downloadclient kwam niet door de "
+"test. Test de downloadclient om te zien waarom."
+
+#: cps/spa_strings.py
+msgid "Search for a title or author. This source has no list to browse."
+msgstr ""
+"Zoek op titel of auteur. Deze bron heeft geen lijst om door te bladeren."
+
+#: cps/spa_strings.py
+msgid ""
+"The download client has no category with that name. Create it there, or edit "
+"the connection and enter one that exists."
+msgstr ""
+"De downloadclient heeft geen categorie met die naam. Maak die daar aan, of "
+"bewerk de verbinding en vul een bestaande in."
+
+#: cps/spa_strings.py
+msgid ""
+"The download client saves this category to a different folder. Edit the "
+"connection and check “Completed folder as the download client sees it”."
+msgstr ""
+"De downloadclient bewaart deze categorie in een andere map. Bewerk de "
+"verbinding en controleer “Map met voltooide downloads zoals de "
+"downloadclient die ziet”."
+
+#: cps/spa_strings.py
+msgid ""
+"CWNG cannot open the folder entered under “Same completed folder inside "
+"CWNG”. Mount the download client’s completed folder into the CWNG container "
+"and enter that path."
+msgstr ""
+"CWNG kan de map niet openen die is ingevuld bij “Dezelfde map met voltooide "
+"downloads binnen CWNG”. Koppel de map met voltooide downloads van de "
+"downloadclient aan de CWNG-container en vul dat pad in."
 
 #: cps/spa_strings.py
 msgid ""
@@ -17281,6 +17410,26 @@ msgid ""
 "Automatically create user accounts when valid reverse proxy headers are "
 "received. Only enable if your reverse proxy authentication is properly "
 "secured."
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Team Domain"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid "Cloudflare Access Application AUD Tag"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"If you use Cloudflare Access, set both fields to check the signed Cf-Access-"
+"Jwt-Assertion token on every header login. The header must then match the "
+"email in that token. Without this, anyone who can reach this server without "
+"going through Cloudflare can log in as any user by sending the header. Leave "
+"both empty to trust the header as before. The team domain is checked when "
+"you save; the AUD tag can only be checked by a real login, and a wrong one "
+"refuses every header login, so keep an admin account with a local password "
+"to fix it."
 msgstr ""
 
 #: cps/templates/config_edit.html

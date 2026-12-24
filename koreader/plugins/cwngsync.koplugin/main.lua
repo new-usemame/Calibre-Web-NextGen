@@ -48,7 +48,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.93",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.95",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -2719,6 +2719,15 @@ function CWNGSync:syncAnnotations(interactive)
             end
             local remote = body.annotations or {}
 
+            local shared_ids = {}
+            for _, a in ipairs(remote) do
+                if a.shared == true and a.annotation_id then shared_ids[#shared_ids + 1] = a.annotation_id end
+            end
+            local doc_settings = self.ui and self.ui.doc_settings
+            if #shared_ids > 0 and doc_settings then
+                require("cwng_foreign_annotations").forget(doc_settings, self, shared_ids)
+            end
+
             if type(provider.removeForeign) == "function" then
                 local cleaned, forgotten, removed = pcall(provider.removeForeign, body.foreign_annotation_ids, self.device_id)
                 if not cleaned then return end
@@ -2733,7 +2742,7 @@ function CWNGSync:syncAnnotations(interactive)
             -- server carries in content_id as "<uuid>!!<chapter>".
             local volume_id
             for _, a in ipairs(remote) do
-                if a.content_id then
+                if a.content_id and a.shared ~= true then
                     volume_id = a.content_id:match("^(.-)!!")
                     if volume_id then break end
                 end

@@ -137,6 +137,25 @@ def test_web_reader_records_its_exact_cfi_even_when_resolved_progress_is_lower(
     assert journal.cfi == "epubcfi(/6/8!/4/6:2)"
 
 
+@pytest.mark.parametrize("gates", ["0", "1"])
+def test_a_comic_page_number_never_becomes_an_epub_location(position_session, monkeypatch, gates):
+    """#3315: a comic's bookmark is a page number, and the journal's cfi is read back as an EPUB place."""
+    from cps.services import reading_position
+
+    monkeypatch.setenv("CWNG_SHARE_PLACE_GATES", gates)
+    session, (_kobo, browser) = position_session
+
+    reading_position.record_web_reader_progress(
+        SimpleNamespace(id=USER_ID), BOOK_ID, 41.7,
+        origin_device_id=browser.id, cfi="4", fmt="cbz",
+    )
+    session.commit()
+
+    row = session.query(ub.DeviceReadingPosition).one()
+    assert row.progress_percent == 41.7
+    assert row.cfi is None
+
+
 def test_source_preview_continuation_records_only_the_browser_journal(
         position_session, monkeypatch):
     from cps.services import reading_position

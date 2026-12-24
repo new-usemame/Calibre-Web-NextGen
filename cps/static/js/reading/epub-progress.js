@@ -268,6 +268,19 @@ qFinished(()=>{
             try {
                 local = JSON.parse(localStorage.getItem("calibre.reader.cfi." + bookKey) || 'null');
             } catch (_) { /* corrupt cache falls through */ }
+            // The account had this place and has none now: it was cleared, by marking
+            // the book unread for instance. Going back to it would mark a finished
+            // book as read again (#1626). A guest's place is only ever kept here.
+            let cleared = !!(local && local.cfi && !local.dirty && !window.calibre.bookmark
+                && window.calibre.useBookmarks === "true");
+            if (cleared) {
+                local = null;
+                savedProgress = null;
+                if (!window.calibre.lookupMode) {
+                    localStorage.removeItem("calibre.reader.cfi." + bookKey);
+                    localStorage.removeItem("calibre.reader.progress." + bookKey);
+                }
+            }
             if (local && local.dirty && local.cfi) {
                 restoreCfi = local.cfi;
                 persistCfi(local.cfi, false);
@@ -294,6 +307,8 @@ qFinished(()=>{
             if (restoreCfi) {
                 return Promise.resolve(reader.rendition.display(restoreCfi));
             }
+            // The reader library reopened its own copy of the old place already.
+            if (cleared) return Promise.resolve(reader.rendition.display());
         }
     }).catch(() => {
         // A malformed stale CFI must not prevent the reader's normal progress

@@ -175,6 +175,11 @@ def _fallback_object(annotation, entitlement_id):
     if native_type not in {"highlight", "dogear", "note"}:
         reasons.append("unknown_annotation_type")
         native_type = native_type or "note"
+    elif native_type != "dogear":
+        # A note written or removed on another device leaves the stored type as
+        # the Kobo sent it, and a Kobo shows no note on a plain "highlight"
+        # (measured on a Clara BW, 2026-12-23).
+        native_type = "note" if annotation.note_text else "highlight"
 
     dogear = native_type == "dogear"
     span = _span(annotation, entitlement_id, dogear=dogear)
@@ -293,7 +298,7 @@ def _simple_annotation_rows(user_id, book_id, page_limit):
     ]
 
 
-def _device_pull_rows(rows, device_id):
+def _device_pull_rows(rows, user_id, book_id, device_id):
     """Own-origin rows and legacy Kobo rows at the device render boundary.
 
     The caller has already read/proved a complete set. Filter afterwards so
@@ -303,9 +308,36 @@ def _device_pull_rows(rows, device_id):
     """
     if device_id is None:
         return rows
-    return [(row, materialization) for row, materialization in rows
-            if row.origin_device_id == device_id
-            or (row.origin_device_id is None and row.source == "kobo")]
+    own = [(row, materialization) for row, materialization in rows
+           if row.origin_device_id == device_id
+           or (row.origin_device_id is None and row.source == "kobo")]
+    served = _DeviceRows(own)
+    try:
+        from cps.services import kobo_shared_highlights as sharing
+        shared = sharing.rows_for_kobo(rows, device_id)
+        mark = sharing.contribution_of(rows, user_id, book_id, device_id)
+    except Exception:
+        # This Kobo's own highlights must be served whatever happens to others'.
+        # Without a mark the Kobo is told to fetch the rest at a later check.
+        _safe_rollback()
+        from cps import logger
+        logger.create().exception(
+            "Could not add shared highlights for device_id=%s", device_id)
+        return served
+    held = {row.annotation_id for row, _ in own}
+    served.extend(pair for pair in shared if pair[0].annotation_id not in held)
+    served.shared_mark = mark
+    return served
+
+
+class _DeviceRows(list):
+    """Rows for one Kobo, with the mark of what other devices contributed (#3310)."""
+    shared_mark = ""
+
+
+def _marked(etag, rows):
+    mark = getattr(rows, "shared_mark", "")
+    return etag[:-1] + ":S" + mark + '"' if mark else etag
 
 
 def _normalized_entitlement_id(entitlement_id):
@@ -338,17 +370,17 @@ def _transient_generation(user_id, book_id, normalized_content_id):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, seed))
 
 
-def _transient_etag(user_id, book_id, normalized_content_id, digest):
+def _transient_etag(user_id, book_id, normalized_content_id, digest, rows=()):
     # When state cannot be persisted, make both the generation and revision a
     # function of stable request identity + returned bytes.  The same degraded
     # set gets the same ETag and any set change necessarily changes both the
     # digest suffix and numeric revision (subject only to SHA-256 collision).
     revision = int(digest, 16) or 1
-    return 'W/"CWNG:{}:{}:{}"'.format(
+    return _marked('W/"CWNG:{}:{}:{}"'.format(
         _transient_generation(user_id, book_id, normalized_content_id),
         revision,
         digest[:16],
-    )
+    ), rows)
 
 
 def _state_for_book(user_id, book_id):
@@ -1113,7 +1145,8 @@ def load_last_served_complete_set(*, user_id, book_id, log, device_id=None):
         return None
 
 
-def _commit_complete_render(*, state, body, digest, annotation_count, device_id=None):
+def _commit_complete_render(*, state, body, digest, annotation_count, device_id=None,
+                            rows=()):
     """Atomically bind complete fallback bytes to their device scope.
 
     The book keeps a single latest snapshot. Another device must rebuild
@@ -1125,9 +1158,9 @@ def _commit_complete_render(*, state, body, digest, annotation_count, device_id=
         state.last_mutation_at = datetime.now(timezone.utc)
     revision = max(1, state.authority_revision or 0)
     state.authority_revision = revision
-    etag = 'W/"CWNG:{}:{}:{}"'.format(
+    etag = _marked('W/"CWNG:{}:{}:{}"'.format(
         state.generation_id, revision, digest[:16],
-    )
+    ), rows)
     state.current_etag = etag
     state.etag_kind = "cwng_revision"
     state.last_served_device_id = device_id
@@ -1138,6 +1171,8 @@ def _commit_complete_render(*, state, body, digest, annotation_count, device_id=
     state.last_served_authority_revision = revision
     state.last_served_set_digest = digest
     state.last_served_at = datetime.now(timezone.utc)
+    from cps.services.kobo_shared_highlights import remember_served
+    remember_served(state, device_id, etag)
     # State, ETag, and fallback bytes become durable together before Flask can
     # begin sending the replacement-set response.
     ub.session.commit()
@@ -1177,7 +1212,7 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
         row_ids={annotation.annotation_id for annotation, _ in rows},
     ):
         return None
-    rows = _device_pull_rows(rows, device_id)
+    rows = _device_pull_rows(rows, user_id, book_id, device_id)
     reasons = [reason]
     if query_reason is not None:
         reasons.append(query_reason)
@@ -1213,7 +1248,7 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
             _safe_rollback()
             return None
         etag = _transient_etag(
-            user_id, book_id, normalized_content_id, digest,
+            user_id, book_id, normalized_content_id, digest, rows
         )
     else:
         try:
@@ -1231,7 +1266,7 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
                     return None
             etag = _commit_complete_render(
                 state=state, body=body, digest=digest,
-                annotation_count=len(rows), device_id=device_id,
+                annotation_count=len(rows), device_id=device_id, rows=rows,
             )
         except Exception as error:
             _safe_rollback()
@@ -1246,7 +1281,7 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
             # snapshot. Persistence failure may degrade durability, but must
             # never replace known-complete live membership with an older set.
             etag = _transient_etag(
-                user_id, book_id, normalized_content_id, digest,
+                user_id, book_id, normalized_content_id, digest, rows
             )
     # ``expected``: the caller chose this render on purpose (store proxy off),
     # so the reason alone is not a degradation; any failure reason still logs.
@@ -1270,7 +1305,7 @@ def _render_owned_annotations(*, user_id, book_id, entitlement_id, page_limit,
         row_ids={annotation.annotation_id for annotation, _ in rows},
     ):
         return None
-    rows = _device_pull_rows(rows, device_id)
+    rows = _device_pull_rows(rows, user_id, book_id, device_id)
     # A single malformed row or serializer bug cannot abort a
     # replacement-set GET.  Preserve at least its id and user text.
     objects = _render_rows(rows, entitlement_id, reasons)
@@ -1286,13 +1321,13 @@ def _render_owned_annotations(*, user_id, book_id, entitlement_id, page_limit,
 
     if state is None:
         etag = _transient_etag(
-            user_id, book_id, normalized_content_id, digest,
+            user_id, book_id, normalized_content_id, digest, rows
         )
     else:
         try:
             etag = _commit_complete_render(
                 state=state, body=body, digest=digest,
-                annotation_count=len(rows), device_id=device_id,
+                annotation_count=len(rows), device_id=device_id, rows=rows,
             )
         except Exception as error:
             _safe_rollback()
@@ -1300,7 +1335,7 @@ def _render_owned_annotations(*, user_id, book_id, entitlement_id, page_limit,
             # Never discard the current complete render in favor of a prior
             # snapshot merely because its persistence/ETag commit failed.
             etag = _transient_etag(
-                user_id, book_id, normalized_content_id, digest,
+                user_id, book_id, normalized_content_id, digest, rows
             )
 
     _log_degraded(
@@ -1353,7 +1388,7 @@ def reanchor_after_download(*, user_id, book_id, device_id, log, reanchor):
         return None
     try:
         rows = _simple_annotation_rows(user_id, book_id, 2 ** 31 - 2)
-        rows = _device_pull_rows(rows, device_id)
+        rows = _device_pull_rows(rows, user_id, book_id, device_id)
         annotations = [row[0] for row in rows]
         if annotations:
             reanchor(annotations)
@@ -1435,7 +1470,7 @@ def render_post_download_restore(*, user_id, book_id, entitlement_id, device_id,
     # empty by construction, so this device's own rows are the complete
     # answer. With none of its own, that answer is a valid empty set; the
     # upstream body would carry another Kobo's highlights.
-    rows = _device_pull_rows(rows, device_id)
+    rows = _device_pull_rows(rows, user_id, book_id, device_id)
 
     if defer_while_downloading and ledger.download_in_flight(device_id, book_id):
         # The answer replaces the Kobo's set. Wait for proof that this same
@@ -1464,7 +1499,7 @@ def render_post_download_restore(*, user_id, book_id, entitlement_id, device_id,
         reasons.append(state_reason)
 
     if state is None:
-        etag = _transient_etag(user_id, book_id, normalized_content_id, digest)
+        etag = _transient_etag(user_id, book_id, normalized_content_id, digest, rows)
     else:
         now = datetime.now(timezone.utc)
         state.authority_status = "authoritative"
@@ -1475,12 +1510,12 @@ def render_post_download_restore(*, user_id, book_id, entitlement_id, device_id,
         try:
             etag = _commit_complete_render(
                 state=state, body=body, digest=digest, annotation_count=len(rows),
-                device_id=device_id,
+                device_id=device_id, rows=rows,
             )
         except Exception as error:
             _safe_rollback()
             reasons.append(_failure_reason("book_state_commit", error))
-            etag = _transient_etag(user_id, book_id, normalized_content_id, digest)
+            etag = _transient_etag(user_id, book_id, normalized_content_id, digest, rows)
 
     try:
         # A served empty own set is still the device's complete answer:
@@ -1509,7 +1544,7 @@ def render_refused_get(*, user_id, book_id, entitlement_id, device_id, log):
     would save nothing, so the caller passes the refusal on as before.
     """
     rows = _device_pull_rows(
-        _annotation_rows(user_id, book_id, 2 ** 31 - 2), device_id,
+        _annotation_rows(user_id, book_id, 2 ** 31 - 2), user_id, book_id, device_id,
     )
     if not rows:
         return None

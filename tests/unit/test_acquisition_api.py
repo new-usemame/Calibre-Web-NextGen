@@ -237,6 +237,25 @@ def test_admin_enable_refreshes_scheduler_and_reports_actual_unavailability(api,
     actor.id=2;assert post_job(api).status_code==503
 
 
+@pytest.mark.parametrize('nobody_has_access',[True,False])
+def test_switching_on_grants_only_the_first_admin(api,monkeypatch,nobody_has_access):
+    from cps import constants,schedule
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    with repo.engine.begin() as con:
+        con.execute(text('UPDATE settings SET config_acquisition_enabled=0'))
+        if nobody_has_access:con.execute(text('UPDATE user SET role=CASE id WHEN 1 THEN :admin ELSE 0 END'),{'admin':constants.ROLE_ADMIN})
+    cfg=SimpleNamespace(config_acquisition_enabled=False)
+    def save():
+        with repo.engine.begin() as con:con.execute(text('UPDATE settings SET config_acquisition_enabled=1'))
+    cfg.save=save;monkeypatch.setattr(module,'config',cfg)
+    monkeypatch.setattr(schedule,'register_acquisition_task',lambda:None)
+    before=module.admission.account_grants(database)
+    assert client.patch('/api/v1/admin/acquisition',json={'enabled':True}).status_code==200
+    after={row['id']:(row['access'],row['auto_approve']) for row in module.admission.account_grants(database)}
+    if nobody_has_access:assert after=={1:(True,True),2:(False,False),3:(False,False)}
+    else:assert module.admission.account_grants(database)==before
+
+
 def test_admin_reads_do_not_create_initial_acquisition_key(api):
     client,repo,actor,module,connection,offer,database=api;actor.id=1
     with repo.engine.begin() as con:
@@ -549,6 +568,28 @@ def test_stale_admin_form_cannot_send_rotated_key_to_old_endpoint(api):
         'expected_revision':1,'label':'Old form','config':{'endpoint':original['endpoint']}})
     assert response.status_code==409 and response.get_json()['error']['code']=='connection_changed'
     assert repo.connection_config(connection.id,include_disabled=True).config['endpoint']=='https://new.invalid/feed'
+
+
+@pytest.mark.parametrize('raised,shown',[
+    ('client_category_unavailable','client_category_unavailable'),
+    ('completed_path_unreadable','completed_path_unreadable'),
+    ('redirect_limit','wrong_endpoint'),('invalid_client_response','wrong_endpoint'),
+    ('some_new_cause','source_unavailable')])
+def test_a_failed_client_test_names_the_cause_for_it_and_for_its_indexer(api,monkeypatch,raised,shown):
+    from cps.services.acquisition.http import TransportError
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    sab=repo.create_connection('Client','sabnzbd',{},enabled=False)
+    indexer=repo.create_connection('Indexer','newznab',{'client_id':sab.id},enabled=False)
+    class Failing:
+        def __init__(self,config):pass
+        def probe(self):raise TransportError(raised)
+    monkeypatch.setitem(module.CLIENTS,'sabnzbd',Failing)
+    monkeypatch.setattr(module.IndexerService,'probe',lambda *args:{'title':'Indexer'})
+    def code(row):
+        response=client.post(f'/api/v1/admin/acquisition/connections/{row.id}/probe',json={})
+        assert response.status_code==502
+        return response.get_json()['error']['code']
+    assert (code(sab),code(indexer))==(shown,'client_test_failed')
 
 
 def test_removing_download_origin_revokes_only_its_derived_private_scope(api):

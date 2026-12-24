@@ -290,6 +290,16 @@ wait_for_stable_file() {
         return 1
 }
 
+# Nothing has written to the file, or put it here, for a minute. A backlog found
+# at startup is made of these, and watching each one's size for 2.5 s adds up to
+# hours over thousands of books (#2907).
+is_settled_file() {
+        local file="$1" changed now
+        changed=$(stat -c '%Y %Z' "$file" 2>/dev/null || stat -f '%m %c' "$file" 2>/dev/null) || return 1
+        now=$(date +%s)
+        [ -n "$changed" ] && [ $((now - ${changed% *})) -ge 60 ] && [ $((now - ${changed#* })) -ge 60 ]
+}
+
 append_retry_entry_to_file() {
         local destination="$1"
         local path="$2"
@@ -953,7 +963,7 @@ startup_ingest_sweep() {
                 # file with no temp suffix. If it is still growing, skip it --
                 # the watcher is already live by now, so its close_write will
                 # bring it in complete rather than us importing half a book.
-                wait_for_stable_file "$candidate" || {
+                is_settled_file "$candidate" || wait_for_stable_file "$candidate" || {
                         echo "[cwa-ingest-service] Startup sweep: still being written, leaving to the watcher: $candidate"
                         continue
                 }

@@ -4529,7 +4529,8 @@ def show_book(book_id):
         # Offer sending only where send_mail sends: a book reached through a
         # public shelf opens here without membership, but it is not sent.
         entry.email_share_list = (check_send_to_ereader(entry)
-                                  if get_sendable_book(book_id, current_user) else [])
+                                  if config.get_mail_server_configured()
+                                  and get_sendable_book(book_id, current_user) else [])
         entry.reader_list = check_read_formats(entry)
         # Such a book is not in the reader's library either, so the page keeps
         # the library's own controls (shelves, favorite, read and archive

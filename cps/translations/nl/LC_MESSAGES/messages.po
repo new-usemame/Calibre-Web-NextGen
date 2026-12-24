@@ -22617,6 +22617,12 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
+msgid "Languages — exclude"
+msgstr "Talen — uitsluiten"
+
+msgid "Series — exclude"
+msgstr "Reeks — uitsluiten"
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"
 

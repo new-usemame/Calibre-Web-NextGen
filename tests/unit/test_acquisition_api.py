@@ -237,6 +237,25 @@ def test_admin_enable_refreshes_scheduler_and_reports_actual_unavailability(api,
     actor.id=2;assert post_job(api).status_code==503
 
 
+@pytest.mark.parametrize('nobody_has_access',[True,False])
+def test_switching_on_grants_only_the_first_admin(api,monkeypatch,nobody_has_access):
+    from cps import constants,schedule
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    with repo.engine.begin() as con:
+        con.execute(text('UPDATE settings SET config_acquisition_enabled=0'))
+        if nobody_has_access:con.execute(text('UPDATE user SET role=CASE id WHEN 1 THEN :admin ELSE 0 END'),{'admin':constants.ROLE_ADMIN})
+    cfg=SimpleNamespace(config_acquisition_enabled=False)
+    def save():
+        with repo.engine.begin() as con:con.execute(text('UPDATE settings SET config_acquisition_enabled=1'))
+    cfg.save=save;monkeypatch.setattr(module,'config',cfg)
+    monkeypatch.setattr(schedule,'register_acquisition_task',lambda:None)
+    before=module.admission.account_grants(database)
+    assert client.patch('/api/v1/admin/acquisition',json={'enabled':True}).status_code==200
+    after={row['id']:(row['access'],row['auto_approve']) for row in module.admission.account_grants(database)}
+    if nobody_has_access:assert after=={1:(True,True),2:(False,False),3:(False,False)}
+    else:assert module.admission.account_grants(database)==before
+
+
 def test_admin_reads_do_not_create_initial_acquisition_key(api):
     client,repo,actor,module,connection,offer,database=api;actor.id=1
     with repo.engine.begin() as con:

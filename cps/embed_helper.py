@@ -56,12 +56,44 @@ def _embed_timeout():
     return timeout if timeout > 0 else DEFAULT_EMBED_TIMEOUT
 
 
+def _remove_export_cover_sidecar(directory, stem, book_format):
+    """Delete the unused cover image Calibre writes next to an export.
+
+    Older Calibre builds only embed the current library cover when export
+    is allowed to save that sidecar. The download needs the book file, not
+    the extra JPEG, so remove it after a successful export. A JPEG book is
+    left alone.
+    """
+    if not directory or not stem:
+        return
+    fmt = str(book_format).lower()
+    if fmt in ("jpg", "jpeg"):
+        return
+    sidecar = os.path.join(directory, stem + ".jpg")
+    book_path = os.path.join(directory, stem + "." + fmt)
+    if os.path.abspath(sidecar) == os.path.abspath(book_path):
+        return
+    try:
+        os.remove(sidecar)
+    except FileNotFoundError:
+        pass
+    except OSError as ex:
+        log.warning("Could not remove exported cover sidecar %s: %s", sidecar, ex)
+
+
 def _kill_export_tree(p):
     """Kill a timed-out export and its children (calibre-parallel)."""
     try:
-        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
-    except (AttributeError, OSError):
-        # Windows (no killpg) or the group is already gone
+        if os.name == "nt":
+            # p.kill() stops only calibredb there. taskkill finds the children
+            # through their parent, so it has to run while calibredb is alive.
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=10, check=True)
+        else:
+            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        # The group is already gone, or taskkill could not do it
         try:
             p.kill()
         except OSError:
@@ -94,7 +126,11 @@ def _do_calibre_export_blocking(book_id, book_format):
         with metadata_db_write_lock(timeout=embed_timeout):
             target = content_server.library_target()
             library_args = target.args or ['--with-library', library_path]
-            opf_command = ([calibredb_binarypath, 'export', '--dont-write-opf', '--dont-save-cover']
+            # Older Calibre builds skip embedding the library cover when
+            # export is told not to save the cover sidecar, so OPDS downloads
+            # keep the previous image. Allow the sidecar and delete it after
+            # a successful export.
+            opf_command = ([calibredb_binarypath, 'export', '--dont-write-opf']
                            + library_args
                            + ['--to-dir', tmp_dir, '--formats', book_format, "--template", "{}".format(temp_file_name),
                               str(book_id)])
@@ -126,6 +162,7 @@ def _do_calibre_export_blocking(book_id, book_format):
                 if filename.lower().endswith('.' + book_format.lower()):
                     # Found the exported file - return the directory and the filename without extension
                     actual_filename = os.path.splitext(filename)[0]
+                    _remove_export_cover_sidecar(export_dir, actual_filename, book_format)
                     return export_dir, actual_filename
 
             log.warning(f'No {book_format} file found in export directory: {export_dir}')
@@ -136,6 +173,7 @@ def _do_calibre_export_blocking(book_id, book_format):
             for filename in os.listdir(tmp_dir):
                 if filename.lower() == expected_filename.lower():
                     actual_filename = os.path.splitext(filename)[0]
+                    _remove_export_cover_sidecar(tmp_dir, actual_filename, book_format)
                     return tmp_dir, actual_filename
 
             log.warning(f'No file named {expected_filename} found in {tmp_dir}')

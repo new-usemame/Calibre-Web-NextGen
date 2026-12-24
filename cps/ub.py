@@ -6293,6 +6293,20 @@ def purge_orphaned_accounts(_session):
         log.error("Could not remove data left by deleted accounts: %s", e)
 
 
+def remove_guest_read_marks(_session):
+    # Guests share one account and could mark books read for each other until
+    # #3337. They can't change marks any more, so what they left goes.
+    try:
+        guests = _session.query(User.id).filter(
+            User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)
+        for mark in _session.query(ReadBook).filter(ReadBook.user_id.in_(guests.subquery().select())):
+            _session.delete(mark)
+        _session.commit()
+    except Exception as e:  # never block startup over old marks
+        _session.rollback()
+        log.error("Could not remove read marks left by guests: %s", e)
+
+
 # Save downloaded books per user in calibre-web's own database
 def update_download(book_id, user_id, _session=None):
     s = _session if _session else session
@@ -6559,6 +6573,7 @@ def init_db(app_db_path):
         migrate_Database(session)
         clean_database(session)
         purge_orphaned_accounts(session)
+        remove_guest_read_marks(session)
     else:
         Base.metadata.create_all(engine)
         migrate_hardcover_match_queue_dedup(engine, session)

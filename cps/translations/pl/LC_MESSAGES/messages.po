@@ -8616,6 +8616,10 @@ msgid "Language"
 msgstr "Język"
 
 #: cps/spa_strings.py
+msgid "Languages — exclude"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Languages — include"
 msgstr "Języki — uwzględnij"
 
@@ -10782,6 +10786,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Used on every page where you have not picked one yourself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Series — exclude"
 msgstr ""
 
 #: cps/spa_strings.py

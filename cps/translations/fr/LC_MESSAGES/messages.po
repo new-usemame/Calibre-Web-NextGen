@@ -9121,6 +9121,10 @@ msgid "Language"
 msgstr "Langue"
 
 #: cps/spa_strings.py
+msgid "Languages — exclude"
+msgstr "Langues — exclure"
+
+#: cps/spa_strings.py
 msgid "Languages — include"
 msgstr "Langues — inclure"
 
@@ -11420,6 +11424,10 @@ msgstr "Afficher les livres en"
 msgid "Used on every page where you have not picked one yourself."
 msgstr ""
 "Utilisé sur toutes les pages où vous n’avez pas fait votre propre choix."
+
+#: cps/spa_strings.py
+msgid "Series — exclude"
+msgstr "Séries — exclure"
 
 #: cps/spa_strings.py
 msgid "Series — include"

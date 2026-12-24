@@ -703,7 +703,7 @@ export function BookDetail() {
       }, testId: 'menu-clear-position',
     });
   }
-  if (inLibrary) {
+  if (inLibrary && !me?.role?.anonymous) {
     menuItems.push({
       id: 'read-toggle',
       label: book.read ? t('Mark as unread') : t('Mark as read'),

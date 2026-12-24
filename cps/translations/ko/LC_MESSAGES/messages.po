@@ -2486,22 +2486,41 @@ msgstr "{} Stars"
 msgid "Search"
 msgstr "검색"
 
+#: cps/remotelogin.py
+msgid ""
+"Too many sign-ins are waiting on this network. Try again in ten minutes."
+msgstr ""
+
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
 msgid "Login"
 msgstr "로그인"
 
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "Too many attempts. Wait a minute and try again."
+msgstr ""
+
 #: cps/remotelogin.py
-msgid "Token not found"
-msgstr "토큰을 찾을 수 없습니다."
+msgid ""
+"Nothing is waiting with this code. Check it, or get a new code on the other "
+"device."
+msgstr ""
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "This code has already been approved or declined."
+msgstr ""
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "The other device declined this sign-in."
+msgstr ""
 
 #: cps/remotelogin.py
 msgid "Token has expired"
 msgstr "토큰이 만료되었습니다."
 
 #: cps/remotelogin.py
-msgid "Success! Please return to your device"
-msgstr "인증되었습니다. 기기로 돌아가 주세요."
+msgid "Token not found"
+msgstr "토큰을 찾을 수 없습니다."
 
 #: cps/render_template.py
 msgid ""
@@ -3670,7 +3689,7 @@ msgstr "예"
 
 #: cps/api/search.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/kobo_reconcile.html cps/templates/modal_dialogs.html
-#: cps/templates/search_form.html
+#: cps/templates/remote_login_confirm.html cps/templates/search_form.html
 msgid "No"
 msgstr "아니오"
 
@@ -6455,7 +6474,7 @@ msgstr ""
 msgid "Contacting the source"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/remote_login_confirm.html
 msgid "Continue"
 msgstr ""
 
@@ -9380,6 +9399,15 @@ msgstr ""
 msgid "Oldest published"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/remote_login.html
+msgid "Only go on there if it shows this code:"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/remote_login.html
+#, python-brace-format
+msgid "No camera? Open {url} there and type the code."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid ""
 "On another device where you’re already signed in, scan this code or open the "
@@ -11642,10 +11670,6 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "This code has already been approved or declined."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "This connection is on my home or local network"
 msgstr ""
 
@@ -11856,10 +11880,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Token URL"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Too many attempts. Wait a minute and try again."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/_book_list_export.html
@@ -20648,6 +20668,76 @@ msgstr "승인되면 자동으로 로그인 됩니다."
 msgid "This verification link will expire in 10 minutes."
 msgstr "인증 링크는 10분 후 만료됩니다."
 
+#: cps/templates/remote_login_confirm.html
+msgid "Let a new device in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Let this device in?"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device using %(name)s wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device of an unknown kind wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Only go on if the device in front of you shows this code:"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid ""
+"This request came from a different network than the one you are using. If "
+"you did not just ask to sign in on another device, choose No."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It will be able to do everything you can do here."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "Asked from %(address)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Yes, let it in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Code on the new device"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device is let in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It signs in by itself in a few seconds. You can close this page."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device was turned away"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It was not signed in. You can close this page."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Back to the library"
+msgstr ""
+
 #: cps/templates/schedule_edit.html
 msgid ""
 "Automatically refresh all thumbnails during scheduled maintenance. "
@@ -21536,6 +21626,9 @@ msgstr "선택한 서재 Kobo 동기화"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "읽음/읽지 않음 표시"
+
+#~ msgid "Success! Please return to your device"
+#~ msgstr "인증되었습니다. 기기로 돌아가 주세요."
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "추천 (무작위)"

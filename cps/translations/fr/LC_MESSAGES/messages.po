@@ -2767,22 +2767,44 @@ msgstr "{} étoiles"
 msgid "Search"
 msgstr "Rechercher"
 
+#: cps/remotelogin.py
+msgid ""
+"Too many sign-ins are waiting on this network. Try again in ten minutes."
+msgstr ""
+"Trop de connexions sont en attente sur ce réseau. Réessayez dans dix minutes."
+
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
 msgid "Login"
 msgstr "Connexion"
 
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "Too many attempts. Wait a minute and try again."
+msgstr "Trop de tentatives. Patientez une minute, puis réessayez."
+
 #: cps/remotelogin.py
-msgid "Token not found"
-msgstr "Jeton non trouvé"
+msgid ""
+"Nothing is waiting with this code. Check it, or get a new code on the other "
+"device."
+msgstr ""
+"Rien n’est en attente avec ce code. Vérifiez-le ou demandez un nouveau code "
+"sur l’autre appareil."
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "This code has already been approved or declined."
+msgstr "Ce code a déjà été approuvé ou refusé."
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "The other device declined this sign-in."
+msgstr "L’autre appareil a refusé cette connexion."
 
 #: cps/remotelogin.py
 msgid "Token has expired"
 msgstr "Jeton expiré"
 
 #: cps/remotelogin.py
-msgid "Success! Please return to your device"
-msgstr "Succès ! Veuillez retourner sur votre appareil"
+msgid "Token not found"
+msgstr "Jeton non trouvé"
 
 #: cps/render_template.py
 msgid ""
@@ -4098,7 +4120,7 @@ msgstr "Oui"
 
 #: cps/api/search.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/kobo_reconcile.html cps/templates/modal_dialogs.html
-#: cps/templates/search_form.html
+#: cps/templates/remote_login_confirm.html cps/templates/search_form.html
 msgid "No"
 msgstr "Non"
 
@@ -7039,7 +7061,7 @@ msgstr "La connexion fonctionne."
 msgid "Contacting the source"
 msgstr "Connexion à la source en cours"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/remote_login_confirm.html
 msgid "Continue"
 msgstr "Continuer"
 
@@ -10139,6 +10161,15 @@ msgstr "Plus ancien"
 msgid "Oldest published"
 msgstr "Date de publication (croissant)"
 
+#: cps/spa_strings.py cps/templates/remote_login.html
+msgid "Only go on there if it shows this code:"
+msgstr "Ne continuez là-bas que si ce code s’affiche :"
+
+#: cps/spa_strings.py cps/templates/remote_login.html
+#, python-brace-format
+msgid "No camera? Open {url} there and type the code."
+msgstr "Pas d’appareil photo ? Ouvrez {url} là-bas et saisissez le code."
+
 #: cps/spa_strings.py
 msgid ""
 "On another device where you’re already signed in, scan this code or open the "
@@ -12600,10 +12631,6 @@ msgstr ""
 "accès au livre la voit."
 
 #: cps/spa_strings.py
-msgid "This code has already been approved or declined."
-msgstr "Ce code a déjà été approuvé ou refusé."
-
-#: cps/spa_strings.py
 msgid "This connection is on my home or local network"
 msgstr "Cette connexion est sur mon réseau domestique ou local"
 
@@ -12851,10 +12878,6 @@ msgstr "Jeton"
 #: cps/spa_strings.py
 msgid "Token URL"
 msgstr "URL du jeton"
-
-#: cps/spa_strings.py
-msgid "Too many attempts. Wait a minute and try again."
-msgstr "Trop de tentatives. Patientez une minute, puis réessayez."
 
 #: cps/spa_strings.py cps/templates/_book_list_export.html
 msgid "Too many books to export. Narrow the filters and try again."
@@ -22463,6 +22486,84 @@ msgstr ""
 msgid "This verification link will expire in 10 minutes."
 msgstr "Ce lien de vérification expirera dans 10 minutes."
 
+#: cps/templates/remote_login_confirm.html
+msgid "Let a new device in"
+msgstr "Autoriser un nouvel appareil"
+
+#: cps/templates/remote_login_confirm.html
+msgid "Let this device in?"
+msgstr "Autoriser cet appareil ?"
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
+msgstr ""
+"%(browser)s sur %(system)s demande à se connecter en tant que %(account)s."
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device using %(name)s wants to sign in as %(account)s."
+msgstr ""
+"Un appareil utilisant %(name)s demande à se connecter en tant que "
+"%(account)s."
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device of an unknown kind wants to sign in as %(account)s."
+msgstr ""
+"Un appareil de type inconnu demande à se connecter en tant que %(account)s."
+
+#: cps/templates/remote_login_confirm.html
+msgid "Only go on if the device in front of you shows this code:"
+msgstr "Ne continuez que si l’appareil devant vous affiche ce code :"
+
+#: cps/templates/remote_login_confirm.html
+msgid ""
+"This request came from a different network than the one you are using. If "
+"you did not just ask to sign in on another device, choose No."
+msgstr ""
+"Cette demande vient d’un autre réseau que le vôtre. Si vous ne venez pas de "
+"demander à vous connecter sur un autre appareil, choisissez Non."
+
+#: cps/templates/remote_login_confirm.html
+msgid "It will be able to do everything you can do here."
+msgstr "Il pourra faire tout ce que vous pouvez faire ici."
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "Asked from %(address)s."
+msgstr "Demande envoyée depuis %(address)s."
+
+#: cps/templates/remote_login_confirm.html
+msgid "Yes, let it in"
+msgstr "Oui, l’autoriser"
+
+#: cps/templates/remote_login_confirm.html
+msgid "Code on the new device"
+msgstr "Code affiché sur le nouvel appareil"
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device is let in"
+msgstr "L’appareil est autorisé"
+
+#: cps/templates/remote_login_confirm.html
+msgid "It signs in by itself in a few seconds. You can close this page."
+msgstr ""
+"Il se connecte tout seul dans quelques secondes. Vous pouvez fermer cette "
+"page."
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device was turned away"
+msgstr "L’appareil a été refusé"
+
+#: cps/templates/remote_login_confirm.html
+msgid "It was not signed in. You can close this page."
+msgstr "Il n’a pas été connecté. Vous pouvez fermer cette page."
+
+#: cps/templates/remote_login_confirm.html
+msgid "Back to the library"
+msgstr "Retour à la bibliothèque"
+
 #: cps/templates/schedule_edit.html
 msgid ""
 "Automatically refresh all thumbnails during scheduled maintenance. "
@@ -23419,72 +23520,8 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
-msgid "Let a new device in"
-msgstr "Autoriser un nouvel appareil"
-
-msgid "Let this device in?"
-msgstr "Autoriser cet appareil ?"
-
-#, python-format
-msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
-msgstr "%(browser)s sur %(system)s demande à se connecter en tant que %(account)s."
-
-#, python-format
-msgid "A device using %(name)s wants to sign in as %(account)s."
-msgstr "Un appareil utilisant %(name)s demande à se connecter en tant que %(account)s."
-
-#, python-format
-msgid "A device of an unknown kind wants to sign in as %(account)s."
-msgstr "Un appareil de type inconnu demande à se connecter en tant que %(account)s."
-
-msgid "Only go on if the device in front of you shows this code:"
-msgstr "Ne continuez que si l’appareil devant vous affiche ce code :"
-
-msgid "This request came from a different network than the one you are using. If you did not just ask to sign in on another device, choose No."
-msgstr "Cette demande vient d’un autre réseau que le vôtre. Si vous ne venez pas de demander à vous connecter sur un autre appareil, choisissez Non."
-
-msgid "It will be able to do everything you can do here."
-msgstr "Il pourra faire tout ce que vous pouvez faire ici."
-
-#, python-format
-msgid "Asked from %(address)s."
-msgstr "Demande envoyée depuis %(address)s."
-
-msgid "Yes, let it in"
-msgstr "Oui, l’autoriser"
-
-msgid "Code on the new device"
-msgstr "Code affiché sur le nouvel appareil"
-
-msgid "The device is let in"
-msgstr "L’appareil est autorisé"
-
-msgid "It signs in by itself in a few seconds. You can close this page."
-msgstr "Il se connecte tout seul dans quelques secondes. Vous pouvez fermer cette page."
-
-msgid "The device was turned away"
-msgstr "L’appareil a été refusé"
-
-msgid "It was not signed in. You can close this page."
-msgstr "Il n’a pas été connecté. Vous pouvez fermer cette page."
-
-msgid "Back to the library"
-msgstr "Retour à la bibliothèque"
-
-msgid "Too many sign-ins are waiting on this network. Try again in ten minutes."
-msgstr "Trop de connexions sont en attente sur ce réseau. Réessayez dans dix minutes."
-
-msgid "Nothing is waiting with this code. Check it, or get a new code on the other device."
-msgstr "Rien n’est en attente avec ce code. Vérifiez-le ou demandez un nouveau code sur l’autre appareil."
-
-msgid "The other device declined this sign-in."
-msgstr "L’autre appareil a refusé cette connexion."
-
-msgid "Only go on there if it shows this code:"
-msgstr "Ne continuez là-bas que si ce code s’affiche :"
-
-msgid "No camera? Open {url} there and type the code."
-msgstr "Pas d’appareil photo ? Ouvrez {url} là-bas et saisissez le code."
+#~ msgid "Success! Please return to your device"
+#~ msgstr "Succès ! Veuillez retourner sur votre appareil"
 
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"

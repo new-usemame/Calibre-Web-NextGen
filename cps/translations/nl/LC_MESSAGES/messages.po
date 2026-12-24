@@ -2598,22 +2598,45 @@ msgstr "{} sterren"
 msgid "Search"
 msgstr "Zoeken"
 
+#: cps/remotelogin.py
+msgid ""
+"Too many sign-ins are waiting on this network. Try again in ten minutes."
+msgstr ""
+"Er wachten te veel inlogpogingen op dit netwerk. Probeer het over tien "
+"minuten opnieuw."
+
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
 msgid "Login"
 msgstr "Inloggen"
 
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "Too many attempts. Wait a minute and try again."
+msgstr "Te veel pogingen. Wacht een minuut en probeer het opnieuw."
+
 #: cps/remotelogin.py
-msgid "Token not found"
-msgstr "Toegangssleutel niet gevonden"
+msgid ""
+"Nothing is waiting with this code. Check it, or get a new code on the other "
+"device."
+msgstr ""
+"Er wacht niets met deze code. Controleer hem of vraag een nieuwe code op het "
+"andere apparaat."
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "This code has already been approved or declined."
+msgstr "Deze code is al goedgekeurd of geweigerd."
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "The other device declined this sign-in."
+msgstr "Het andere apparaat heeft deze inlog geweigerd."
 
 #: cps/remotelogin.py
 msgid "Token has expired"
 msgstr "Toegangssleutel is verlopen"
 
 #: cps/remotelogin.py
-msgid "Success! Please return to your device"
-msgstr "Gelukt! Ga terug naar je apparaat"
+msgid "Token not found"
+msgstr "Toegangssleutel niet gevonden"
 
 #: cps/render_template.py
 msgid ""
@@ -3918,7 +3941,7 @@ msgstr "Ja"
 
 #: cps/api/search.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/kobo_reconcile.html cps/templates/modal_dialogs.html
-#: cps/templates/search_form.html
+#: cps/templates/remote_login_confirm.html cps/templates/search_form.html
 msgid "No"
 msgstr "Nee"
 
@@ -6841,7 +6864,7 @@ msgstr "De verbinding werkt."
 msgid "Contacting the source"
 msgstr "Contact maken met de bron"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/remote_login_confirm.html
 msgid "Continue"
 msgstr "Doorgaan"
 
@@ -9914,6 +9937,15 @@ msgstr "Oudste"
 msgid "Oldest published"
 msgstr "Oudst gepubliceerd"
 
+#: cps/spa_strings.py cps/templates/remote_login.html
+msgid "Only go on there if it shows this code:"
+msgstr "Ga daar alleen verder als deze code te zien is:"
+
+#: cps/spa_strings.py cps/templates/remote_login.html
+#, python-brace-format
+msgid "No camera? Open {url} there and type the code."
+msgstr "Geen camera? Open daar {url} en typ de code."
+
 #: cps/spa_strings.py
 msgid ""
 "On another device where you’re already signed in, scan this code or open the "
@@ -12356,10 +12388,6 @@ msgstr ""
 "tot het boek heeft, ziet deze."
 
 #: cps/spa_strings.py
-msgid "This code has already been approved or declined."
-msgstr "Deze code is al goedgekeurd of geweigerd."
-
-#: cps/spa_strings.py
 msgid "This connection is on my home or local network"
 msgstr "Deze verbinding staat op mijn thuisnetwerk of lokale netwerk"
 
@@ -12605,10 +12633,6 @@ msgstr "Token"
 #: cps/spa_strings.py
 msgid "Token URL"
 msgstr "Token URL"
-
-#: cps/spa_strings.py
-msgid "Too many attempts. Wait a minute and try again."
-msgstr "Te veel pogingen. Wacht een minuut en probeer het opnieuw."
 
 #: cps/spa_strings.py cps/templates/_book_list_export.html
 msgid "Too many books to export. Narrow the filters and try again."
@@ -21717,6 +21741,79 @@ msgstr "Na controle wordt je automatisch op dit apparaat ingelogd."
 msgid "This verification link will expire in 10 minutes."
 msgstr "De link vervalt na 10 minuten."
 
+#: cps/templates/remote_login_confirm.html
+msgid "Let a new device in"
+msgstr "Een nieuw apparaat toelaten"
+
+#: cps/templates/remote_login_confirm.html
+msgid "Let this device in?"
+msgstr "Dit apparaat toelaten?"
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
+msgstr "%(browser)s op %(system)s wil inloggen als %(account)s."
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device using %(name)s wants to sign in as %(account)s."
+msgstr "Een apparaat met %(name)s wil inloggen als %(account)s."
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device of an unknown kind wants to sign in as %(account)s."
+msgstr "Een onbekend soort apparaat wil inloggen als %(account)s."
+
+#: cps/templates/remote_login_confirm.html
+msgid "Only go on if the device in front of you shows this code:"
+msgstr "Ga alleen verder als het apparaat voor je deze code toont:"
+
+#: cps/templates/remote_login_confirm.html
+msgid ""
+"This request came from a different network than the one you are using. If "
+"you did not just ask to sign in on another device, choose No."
+msgstr ""
+"Dit verzoek komt van een ander netwerk dan dat van jou. Kies Nee als je niet "
+"net zelf op een ander apparaat wilde inloggen."
+
+#: cps/templates/remote_login_confirm.html
+msgid "It will be able to do everything you can do here."
+msgstr "Het kan daarna alles doen wat jij hier kunt doen."
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "Asked from %(address)s."
+msgstr "Gevraagd vanaf %(address)s."
+
+#: cps/templates/remote_login_confirm.html
+msgid "Yes, let it in"
+msgstr "Ja, toelaten"
+
+#: cps/templates/remote_login_confirm.html
+msgid "Code on the new device"
+msgstr "Code op het nieuwe apparaat"
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device is let in"
+msgstr "Het apparaat is toegelaten"
+
+#: cps/templates/remote_login_confirm.html
+msgid "It signs in by itself in a few seconds. You can close this page."
+msgstr ""
+"Het logt binnen een paar seconden vanzelf in. Je kunt deze pagina sluiten."
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device was turned away"
+msgstr "Het apparaat is geweigerd"
+
+#: cps/templates/remote_login_confirm.html
+msgid "It was not signed in. You can close this page."
+msgstr "Het is niet ingelogd. Je kunt deze pagina sluiten."
+
+#: cps/templates/remote_login_confirm.html
+msgid "Back to the library"
+msgstr "Terug naar de bibliotheek"
+
 #: cps/templates/schedule_edit.html
 msgid ""
 "Automatically refresh all thumbnails during scheduled maintenance. "
@@ -22625,72 +22722,8 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
-msgid "Let a new device in"
-msgstr "Een nieuw apparaat toelaten"
-
-msgid "Let this device in?"
-msgstr "Dit apparaat toelaten?"
-
-#, python-format
-msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
-msgstr "%(browser)s op %(system)s wil inloggen als %(account)s."
-
-#, python-format
-msgid "A device using %(name)s wants to sign in as %(account)s."
-msgstr "Een apparaat met %(name)s wil inloggen als %(account)s."
-
-#, python-format
-msgid "A device of an unknown kind wants to sign in as %(account)s."
-msgstr "Een onbekend soort apparaat wil inloggen als %(account)s."
-
-msgid "Only go on if the device in front of you shows this code:"
-msgstr "Ga alleen verder als het apparaat voor je deze code toont:"
-
-msgid "This request came from a different network than the one you are using. If you did not just ask to sign in on another device, choose No."
-msgstr "Dit verzoek komt van een ander netwerk dan dat van jou. Kies Nee als je niet net zelf op een ander apparaat wilde inloggen."
-
-msgid "It will be able to do everything you can do here."
-msgstr "Het kan daarna alles doen wat jij hier kunt doen."
-
-#, python-format
-msgid "Asked from %(address)s."
-msgstr "Gevraagd vanaf %(address)s."
-
-msgid "Yes, let it in"
-msgstr "Ja, toelaten"
-
-msgid "Code on the new device"
-msgstr "Code op het nieuwe apparaat"
-
-msgid "The device is let in"
-msgstr "Het apparaat is toegelaten"
-
-msgid "It signs in by itself in a few seconds. You can close this page."
-msgstr "Het logt binnen een paar seconden vanzelf in. Je kunt deze pagina sluiten."
-
-msgid "The device was turned away"
-msgstr "Het apparaat is geweigerd"
-
-msgid "It was not signed in. You can close this page."
-msgstr "Het is niet ingelogd. Je kunt deze pagina sluiten."
-
-msgid "Back to the library"
-msgstr "Terug naar de bibliotheek"
-
-msgid "Too many sign-ins are waiting on this network. Try again in ten minutes."
-msgstr "Er wachten te veel inlogpogingen op dit netwerk. Probeer het over tien minuten opnieuw."
-
-msgid "Nothing is waiting with this code. Check it, or get a new code on the other device."
-msgstr "Er wacht niets met deze code. Controleer hem of vraag een nieuwe code op het andere apparaat."
-
-msgid "The other device declined this sign-in."
-msgstr "Het andere apparaat heeft deze inlog geweigerd."
-
-msgid "Only go on there if it shows this code:"
-msgstr "Ga daar alleen verder als deze code te zien is:"
-
-msgid "No camera? Open {url} there and type the code."
-msgstr "Geen camera? Open daar {url} en typ de code."
+#~ msgid "Success! Please return to your device"
+#~ msgstr "Gelukt! Ga terug naar je apparaat"
 
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"

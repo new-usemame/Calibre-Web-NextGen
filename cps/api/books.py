@@ -1877,6 +1877,10 @@ def book_detail(book_id):
 @api_v1.route("/books/<int:book_id>/read", methods=["POST"])
 @login_required_if_no_ano
 def toggle_book_read(book_id):
+    if _real_user_id() is None:
+        # Every guest shares one account, so one guest's mark would show for all (#3337).
+        return jsonify({"error": {"code": "forbidden",
+                                   "message": "A user account is required"}}), 403
     data = request.get_json(silent=True) or {}
     read = bool(data.get("read", True))
     edit_book_read_status(book_id, read)

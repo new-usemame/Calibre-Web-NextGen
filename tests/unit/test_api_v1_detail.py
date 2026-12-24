@@ -443,7 +443,8 @@ def test_detail_endpoint_archived_book():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.unit
-def test_read_toggle_true():
+def test_read_toggle_true(monkeypatch):
+    monkeypatch.setattr("cps.api.books._real_user_id", lambda: 7)
     from cps.api import books as books_mod
 
     app = flask.Flask(__name__)
@@ -466,7 +467,8 @@ def test_read_toggle_true():
 
 
 @pytest.mark.unit
-def test_read_toggle_false():
+def test_read_toggle_false(monkeypatch):
+    monkeypatch.setattr("cps.api.books._real_user_id", lambda: 7)
     from cps.api import books as books_mod
 
     app = flask.Flask(__name__)
@@ -488,8 +490,9 @@ def test_read_toggle_false():
 
 
 @pytest.mark.unit
-def test_read_toggle_default_is_true():
+def test_read_toggle_default_is_true(monkeypatch):
     """Empty body → default read=True."""
+    monkeypatch.setattr("cps.api.books._real_user_id", lambda: 7)
     from cps.api import books as books_mod
 
     app = flask.Flask(__name__)

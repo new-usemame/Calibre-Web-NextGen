@@ -81,7 +81,7 @@ _DELETE_ID_CHUNK_SIZE = 900
 
 # Between devices that share highlights, one device's delete reaches a
 # highlight whichever of them made it.
-_SHARED_SOURCES = {"koreader", "textquote", "crosspoint", "webreader"}
+_SHARED_SOURCES = {"koreader", "textquote", "crosspoint", "webreader", "kobo"}
 
 
 def _now():
@@ -298,19 +298,23 @@ def _add_device_xpointers(rows, annotations, book, book_format) -> None:
     words.
     """
     from ...annotations import _book_format_path, _cfi_source_path
+    from ...services.kobo_shared_placement import koreader_range
     from ...services.koreader_xpointer import derive_xpointers
 
     device_path = _book_format_path(book, book_format)
     if not device_path:
         return
     for row, wire in zip(rows, annotations):
-        if (row.hidden or not row.cfi_range or not row.highlighted_text
+        if (row.hidden or not row.highlighted_text
                 or wire.get("start_xpointer") or wire.get("end_xpointer")):
             continue
         try:
-            if _cfi_source_path(row, book) != device_path:
+            if row.cfi_range and _cfi_source_path(row, book) == device_path:
+                pair = derive_xpointers(device_path, row.cfi_range, row.highlighted_text)
+            elif wire.get("shared") and row.source == "kobo":
+                pair = koreader_range(row, book, device_path)
+            else:
                 continue
-            pair = derive_xpointers(device_path, row.cfi_range, row.highlighted_text)
         except Exception:  # pragma: no cover - a derived anchor is optional
             log.warning("KOReader pull: could not derive XPointers for %s",
                         row.annotation_id, exc_info=True)

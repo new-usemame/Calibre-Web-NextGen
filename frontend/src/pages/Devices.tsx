@@ -429,7 +429,8 @@ export function Devices() {
           </p>}
           {data?.devices.some(device => device.can_share_highlights) && <p className={styles.sharePlaceHelp}>
             <strong>{t('Share my highlights')}</strong>{' '}
-            <span id="share-highlights-help">{t('Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there.')}</span>
+            <span id="share-highlights-help">{t('Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there.')}
+              {data.devices.some(device => device.kind === 'kobo') && <>{' '}{t('A Kobo shows them when you open a book or sync, once you have made a highlight on that Kobo. If a book stays without them, remove its download on the Kobo and download it again.')}</>}</span>
           </p>}
           {(data?.total ?? 0) > DEVICE_PAGE_SIZE && (
             <nav className={styles.pagination} aria-label={t('Devices and browsers')}>

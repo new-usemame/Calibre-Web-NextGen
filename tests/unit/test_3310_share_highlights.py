@@ -3,7 +3,8 @@
 """#3310: devices with "Share my highlights" ticked hold one set of highlights.
 
 Through the real KOReader routes, the way the plugin calls them. Kindle A,
-Kindle B and the web reader share; Kindle C does not, and neither does the Kobo.
+Kindle B and the web reader share; Kindle C and the Kobo do not. A Kobo that does
+is in test_3310_kobo_shared_highlights.py.
 """
 
 import pytest
@@ -137,12 +138,14 @@ def test_the_setting_is_offered_only_where_it_works(shared):
             device.public_id, user_id=shared.reader.id, share_highlights=value,
             session=shared.session, commit=shared.session.commit)
 
+    word_client = _device(shared, "koreader", "Never named itself")
     with pytest.raises(annotations.InvalidShareHighlights):
-        save(shared.kobo, True)
+        save(word_client, True)
     with pytest.raises(annotations.InvalidShareHighlights):
         save(shared.web, "yes")
     save(shared.web, False)
-    assert set(_pull(shared, "kindle-a")[0]) == {"a-own", "b-own"}
+    save(shared.kobo, True)
+    assert set(_pull(shared, "kindle-a")[0]) == {"a-own", "b-own", "kobo-own"}
 
 
 def test_syncing_highlights_alone_is_enough_to_be_offered_the_setting(shared):

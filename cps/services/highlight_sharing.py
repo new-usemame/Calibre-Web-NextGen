@@ -10,8 +10,8 @@ highlights made on any of them. An unticked device neither gives nor takes.
 A device removed from the Devices page keeps its choice, so replacing a broken
 reader doesn't take its highlights off the others.
 
-Kobo's own reader isn't offered this yet: it replaces its whole set for a book
-with whatever it is sent, which needs its own proof.
+Kobo's own reader replaces its whole set for a book with whatever it is sent;
+``kobo_shared_highlights`` decides when that is safe.
 """
 
 from sqlalchemy import and_, false, or_
@@ -20,8 +20,8 @@ from .. import ub
 
 
 def can_share(device) -> bool:
-    """The web reader, and a KOReader whose plugin names itself on every request."""
-    return device.kind == "webreader" or (
+    """The web reader, a Kobo, and a KOReader whose plugin names itself on every request."""
+    return device.kind in ("webreader", "kobo") or (
         device.kind == "koreader" and device.cwng_header_seen_at is not None)
 
 
@@ -39,7 +39,11 @@ def shared_rows(device, session):
     if not ids:
         return false()
     rows = and_(ub.Annotation.origin_device_id.isnot(None),
-                ub.Annotation.origin_device_id.in_(sorted(ids)))
+                ub.Annotation.origin_device_id.in_(sorted(ids)),
+                # A Kobo's page corners and stylus drawings mean nothing elsewhere.
+                or_(ub.Annotation.source.is_(None), ub.Annotation.source != "kobo",
+                    and_(ub.Annotation.highlighted_text.isnot(None),
+                         ub.Annotation.highlighted_text != "")))
     if session.query(ub.Device.id).filter(
             ub.Device.id.in_(sorted(ids)), ub.Device.kind == "webreader").first():
         # Made before origins were recorded; an account has one web reader.

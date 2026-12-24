@@ -1009,7 +1009,7 @@ def _owned_annotation_get_response(capture_session, ownership, entitlement_id):
     )
     g.annotation_get_sticky = None
     g.annotation_get_proxied = False
-    response = _serve_owned_annotation_get(
+    response = _shared_change_answer(ownership, entitlement_id) or _serve_owned_annotation_get(
         capture_session, ownership, entitlement_id,
     )
     sticky = g.annotation_get_sticky
@@ -1551,16 +1551,34 @@ def _dispatch_kobo_annotation_deletes(
         # Nickel can only name annotations Kobo created: CWNG has no annotation
         # writeback to Kobo. If F-3b565b implements writeback, this provenance
         # authority must be revisited.
+        # The exception is what the person's other sharing devices made (#3310).
+        from cps.services.kobo_shared_highlights import shared_annotation_ids
+        device_id = getattr(g, "annotation_origin_device_id", None)
+        shared = shared_annotation_ids(current_user.id, book.id, device_id, deleted)
         kwargs = {
             "book_id": book.id,
             "deletable_sources": {"kobo"},
         }
+        if shared:
+            kwargs.update(shared_ids=shared, editor_device_id=device_id)
         if not commit or deferred_effects is not None:
             kwargs.update(commit=commit, deferred_effects=deferred_effects)
         return annotation_sync.dispatch_annotation_deletes(
             deleted, current_user, **kwargs,
         )
     return True
+
+
+def _keep_shared_places(updated, book):
+    """Take only a note or colour change on a highlight another device made."""
+    if not isinstance(updated, list):
+        return updated
+    from cps.services.kobo_shared_highlights import own_change, shared_annotation_ids
+    ids = [item.get("id") for item in updated if isinstance(item, dict)]
+    shared = shared_annotation_ids(
+        current_user.id, book.id, getattr(g, "annotation_origin_device_id", None), ids)
+    return [own_change(item) if isinstance(item, dict) and item.get("id") in shared
+            else item for item in updated]
 
 
 class _AtomicOwnedPatchRefused(RuntimeError):
@@ -1750,6 +1768,7 @@ def handle_annotations(entitlement_id):
                 from cps.services import annotation_sync
                 updated = data.get("updatedAnnotations")
                 deleted = data.get("deletedAnnotationIds")
+                updated = _keep_shared_places(updated, book)
                 deterministic_update_rejection = (
                     bool(updated) and not isinstance(updated, list)
                 )
@@ -1893,6 +1912,10 @@ def handle_annotations(entitlement_id):
             )
         finally:
             _mark_patch_spool_outcome(patch_spool_ticket, patch_spool_outcome)
+            if book is not None and book is not OWNERSHIP_UNKNOWN:
+                from cps.services.kobo_shared_highlights import note_upload
+                note_upload(getattr(g, "annotation_origin_device_id", None), book.id,
+                            stored=patch_spool_outcome == "dispatch_completed")
     return _proxy_annotation_request(capture_session, book, entitlement_id)
 
 
@@ -1931,8 +1954,11 @@ def _handle_check_for_changes():
                 action="suppressed" if is_filtered or not proxy_enabled else "proxied",
             )
     outbound_entries = _filter_check_for_changes_entries(entries, filtered_ids)
+    # Only books this Kobo must fetch again because another of the person's
+    # sharing devices changed their highlights; every other owned book stays out.
+    named = _books_with_shared_changes(entries)
     if not outbound_entries:
-        return jsonify([])
+        return jsonify(named)
     if not proxy_enabled:
         # With the store proxy off the device's bearer token is one CWNG issued
         # on /oauth/token, which readingservices.kobo.com always rejects with
@@ -1943,7 +1969,7 @@ def _handle_check_for_changes():
             "Kobo store proxy is off; answering checkforchanges locally for "
             "%d non-library content id(s)", len(outbound_entries),
         )
-        return jsonify([])
+        return jsonify(named)
 
     outbound_body = json.dumps(
         outbound_entries, separators=(",", ":")
@@ -1954,7 +1980,7 @@ def _handle_check_for_changes():
         upstream = proxy_to_kobo_reading_services(
             data=outbound_body, capture_session=capture_session,
         )
-    if upstream.status_code in (401, 403):
+    if upstream.status_code in (401, 403) and not named:
         # An auth error is not a successful changed-ContentIds answer, even if
         # its body happens to parse as a list. Propagate it so Nickel can
         # re-authenticate without triggering a destructive annotation GET.
@@ -1963,7 +1989,7 @@ def _handle_check_for_changes():
     response_ids = _check_for_changes_response_content_ids(upstream_entries)
     if response_ids is None:
         log.warning("Discarding an unrecognized Kobo checkforchanges response")
-        return jsonify([])
+        return jsonify(named)
 
     for index, content_id in enumerate(response_ids):
         ownership = resolve_entitlement_ownership(content_id)
@@ -1979,7 +2005,74 @@ def _handle_check_for_changes():
                 authority_status=_capture_authority_status(ownership),
                 action="suppressed" if is_filtered else "returned",
             )
-    return jsonify(_filter_check_for_changes_entries(upstream_entries, filtered_ids))
+    return jsonify(
+        _filter_check_for_changes_entries(upstream_entries, filtered_ids) + named)
+
+
+def _books_with_shared_changes(entries):
+    """ContentIds of the library books this Kobo should fetch again (#3310)."""
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    if device_id is None:
+        return []
+    from cps.services import kobo_shared_highlights as sharing
+    from cps.services.kobo_annotation_authority import render_authoritative_complete_set
+    named = []
+    for entry in entries:
+        content_id, etag = entry["ContentId"], entry.get("etag")
+        if not sharing.may_need_new_set(device_id, etag):
+            continue
+        try:
+            book = resolve_entitlement_ownership(content_id)
+            if book is None or book is OWNERSHIP_UNKNOWN or not sharing.needs_new_set(
+                    user_id=current_user.id, book_id=book.id, device_id=device_id,
+                    etag=etag, single=len(entries) == 1):
+                continue
+            # Rendered first: a book is named only when its answer is ready.
+            rendered = render_authoritative_complete_set(
+                user_id=current_user.id, book_id=book.id, entitlement_id=content_id,
+                page_limit=2 ** 31 - 2, device_id=device_id, log=log,
+                reason="shared_highlights_changed", expected=True)
+        except Exception:
+            log.exception("Could not check shared highlights of %s", content_id)
+            continue
+        if rendered is None:
+            continue
+        sharing.stage(device_id, book.id, rendered)
+        log.info("Shared highlights changed; asking the Kobo to fetch them "
+                 "user_id=%s book_id=%s device_id=%s", current_user.id, book.id, device_id)
+        named.append(content_id)
+    return named
+
+
+def _shared_change_answer(ownership, entitlement_id):
+    """The set for a book named because of a shared change, or ``None``.
+
+    Always CWNG's own: Kobo's would leave out what was shared, and a refusal
+    would empty the book.
+    """
+    from cps.services import kobo_post_download_restore, kobo_shared_highlights as sharing
+    from cps.services.kobo_annotation_authority import render_authoritative_complete_set
+    device_id = getattr(g, "annotation_origin_device_id", None)
+    if device_id is None or request.args.get("pageOffsetToken") is not None:
+        return None
+    ready = sharing.staged(device_id, ownership.id)
+    if ready is None or kobo_post_download_restore.pending_download(
+            device_id=device_id, book_id=ownership.id) is not None:
+        return None
+    try:
+        rendered = render_authoritative_complete_set(
+            user_id=current_user.id, book_id=ownership.id, entitlement_id=entitlement_id,
+            page_limit=2 ** 31 - 2, device_id=device_id, log=log,
+            reason="shared_highlights_changed", expected=True) or ready
+    except Exception:
+        log.exception("Serving the shared highlights rendered when book %s was named", ownership.id)
+        rendered = ready
+    body, etag = rendered
+    response = make_response(body, 200)
+    response.headers["Content-Type"] = "application/json"
+    response.headers["Content-Length"] = str(len(body))
+    response.headers["ETag"] = etag
+    return response
 
 
 @csrf.exempt

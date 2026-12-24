@@ -192,6 +192,9 @@ export function MagicLink() {
 
             <p className={styles.codeHint}>{t('Only go on there if it shows this code:')}</p>
             <strong className={styles.userCode} data-testid="magic-link-code">{userCode}</strong>
+            <p className={styles.codeHint}>
+              {t('No camera? Open {url} there and type the code.', { url: verifyUrl.replace(/\/verify\/[^/]*$/, '/pair') })}
+            </p>
 
             <div className={styles.statusRow}>
               <Spinner size={15} />

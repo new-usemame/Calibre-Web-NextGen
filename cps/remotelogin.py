@@ -86,6 +86,7 @@ def remote_login():
     link = verify_link(started.user_code)
     return render_title_template('remote_login.html', title=_("Login"), page="remotelogin",
                                  token=started.device_code, verify_url=link,
+                                 pair_url=url_for('spa.pair_shortcut', _external=True),
                                  user_code=display_user_code(started.user_code),
                                  qrcode_url=qr_data_url(link))
 

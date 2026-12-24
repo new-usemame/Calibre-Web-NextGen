@@ -1690,6 +1690,7 @@ _("Off by default. When this is on, a Kobo that loses a book’s highlights, for
 _("Oldest")
 _("Oldest published")
 _("Only go on there if it shows this code:")
+_("No camera? Open {url} there and type the code.")
 _("On another device where you’re already signed in, scan this code or open the link below to authorise this device.")
 _("On hold")
 _("On shelf")

@@ -23475,6 +23475,9 @@ msgstr "L’autre appareil a refusé cette connexion."
 msgid "Only go on there if it shows this code:"
 msgstr "Ne continuez là-bas que si ce code s’affiche :"
 
+msgid "No camera? Open {url} there and type the code."
+msgstr "Pas d’appareil photo ? Ouvrez {url} là-bas et saisissez le code."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"
 

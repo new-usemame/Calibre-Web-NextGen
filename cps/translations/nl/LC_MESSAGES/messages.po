@@ -22681,6 +22681,9 @@ msgstr "Het andere apparaat heeft deze inlog geweigerd."
 msgid "Only go on there if it shows this code:"
 msgstr "Ga daar alleen verder als deze code te zien is:"
 
+msgid "No camera? Open {url} there and type the code."
+msgstr "Geen camera? Open daar {url} en typ de code."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"
 

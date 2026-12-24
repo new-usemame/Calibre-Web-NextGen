@@ -189,6 +189,7 @@
   margin: var(--sp-2) 0 0;
   color: var(--text-muted);
   font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
 }
 .userCode {
   padding: var(--sp-2) var(--sp-4);

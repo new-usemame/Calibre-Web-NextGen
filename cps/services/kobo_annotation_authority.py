@@ -293,7 +293,7 @@ def _simple_annotation_rows(user_id, book_id, page_limit):
     ]
 
 
-def _device_pull_rows(rows, device_id):
+def _device_pull_rows(rows, user_id, book_id, device_id):
     """Own-origin rows and legacy Kobo rows at the device render boundary.
 
     The caller has already read/proved a complete set. Filter afterwards so
@@ -310,7 +310,7 @@ def _device_pull_rows(rows, device_id):
     try:
         from cps.services import kobo_shared_highlights as sharing
         shared = sharing.rows_for_kobo(rows, device_id)
-        mark = sharing.contribution_of(rows, device_id)
+        mark = sharing.contribution_of(rows, user_id, book_id, device_id)
     except Exception:
         # This Kobo's own highlights must be served whatever happens to others'.
         # Without a mark the Kobo is told to fetch the rest at a later check.
@@ -1166,6 +1166,8 @@ def _commit_complete_render(*, state, body, digest, annotation_count, device_id=
     state.last_served_authority_revision = revision
     state.last_served_set_digest = digest
     state.last_served_at = datetime.now(timezone.utc)
+    from cps.services.kobo_shared_highlights import remember_served
+    remember_served(state, device_id, etag)
     # State, ETag, and fallback bytes become durable together before Flask can
     # begin sending the replacement-set response.
     ub.session.commit()
@@ -1205,7 +1207,7 @@ def _emergency_render(*, user_id, book_id, entitlement_id, page_limit,
         row_ids={annotation.annotation_id for annotation, _ in rows},
     ):
         return None
-    rows = _device_pull_rows(rows, device_id)
+    rows = _device_pull_rows(rows, user_id, book_id, device_id)
     reasons = [reason]
     if query_reason is not None:
         reasons.append(query_reason)
@@ -1298,7 +1300,7 @@ def _render_owned_annotations(*, user_id, book_id, entitlement_id, page_limit,
         row_ids={annotation.annotation_id for annotation, _ in rows},
     ):
         return None
-    rows = _device_pull_rows(rows, device_id)
+    rows = _device_pull_rows(rows, user_id, book_id, device_id)
     # A single malformed row or serializer bug cannot abort a
     # replacement-set GET.  Preserve at least its id and user text.
     objects = _render_rows(rows, entitlement_id, reasons)
@@ -1381,7 +1383,7 @@ def reanchor_after_download(*, user_id, book_id, device_id, log, reanchor):
         return None
     try:
         rows = _simple_annotation_rows(user_id, book_id, 2 ** 31 - 2)
-        rows = _device_pull_rows(rows, device_id)
+        rows = _device_pull_rows(rows, user_id, book_id, device_id)
         annotations = [row[0] for row in rows]
         if annotations:
             reanchor(annotations)
@@ -1463,7 +1465,7 @@ def render_post_download_restore(*, user_id, book_id, entitlement_id, device_id,
     # empty by construction, so this device's own rows are the complete
     # answer. With none of its own, that answer is a valid empty set; the
     # upstream body would carry another Kobo's highlights.
-    rows = _device_pull_rows(rows, device_id)
+    rows = _device_pull_rows(rows, user_id, book_id, device_id)
 
     if defer_while_downloading and ledger.download_in_flight(device_id, book_id):
         # The answer replaces the Kobo's set. Wait for proof that this same
@@ -1537,7 +1539,7 @@ def render_refused_get(*, user_id, book_id, entitlement_id, device_id, log):
     would save nothing, so the caller passes the refusal on as before.
     """
     rows = _device_pull_rows(
-        _annotation_rows(user_id, book_id, 2 ** 31 - 2), device_id,
+        _annotation_rows(user_id, book_id, 2 ** 31 - 2), user_id, book_id, device_id,
     )
     if not rows:
         return None

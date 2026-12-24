@@ -357,7 +357,8 @@ def _upsert_annotation(
         )
         session.add(ann)
     else:
-        if ann.origin_device_id is None and origin_device_id is not None:
+        if (ann.origin_device_id is None and origin_device_id is not None
+                and ann.source in (None, "kobo")):  # not a web highlight edited here (#3310)
             # A complete upstream seed is the first durable evidence available
             # for most legacy rows. Attribute only rows whose original device
             # is still unknown; never overwrite another writer's origin.

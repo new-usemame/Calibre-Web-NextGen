@@ -1552,9 +1552,14 @@ def _dispatch_kobo_annotation_deletes(
         # writeback to Kobo. If F-3b565b implements writeback, this provenance
         # authority must be revisited.
         # The exception is what the person's other sharing devices made (#3310).
-        from cps.services.kobo_shared_highlights import shared_annotation_ids
+        from cps.services.kobo_shared_highlights import (
+            foreign_annotation_ids, shared_annotation_ids,
+        )
         device_id = getattr(g, "annotation_origin_device_id", None)
         shared = shared_annotation_ids(current_user.id, book.id, device_id, deleted)
+        foreign = foreign_annotation_ids(current_user.id, book.id, device_id, deleted)
+        if foreign:
+            deleted = [i for i in deleted if not isinstance(i, str) or i not in foreign]
         kwargs = {
             "book_id": book.id,
             "deletable_sources": {"kobo"},
@@ -1570,15 +1575,20 @@ def _dispatch_kobo_annotation_deletes(
 
 
 def _keep_shared_places(updated, book):
-    """Take only a note or colour change on a highlight another device made."""
+    """Take only a note or colour change on a highlight another device made, and
+    nothing once that isn't shared with this Kobo any more."""
     if not isinstance(updated, list):
         return updated
-    from cps.services.kobo_shared_highlights import own_change, shared_annotation_ids
+    from cps.services.kobo_shared_highlights import (
+        foreign_annotation_ids, own_change, shared_annotation_ids,
+    )
     ids = [item.get("id") for item in updated if isinstance(item, dict)]
-    shared = shared_annotation_ids(
-        current_user.id, book.id, getattr(g, "annotation_origin_device_id", None), ids)
-    return [own_change(item) if isinstance(item, dict) and item.get("id") in shared
-            else item for item in updated]
+    key = (current_user.id, book.id, getattr(g, "annotation_origin_device_id", None), ids)
+    shared, foreign = shared_annotation_ids(*key), foreign_annotation_ids(*key)
+    if not shared and not foreign:
+        return updated
+    return [own_change(item) if isinstance(item, dict) and item.get("id") in shared else item
+            for item in updated if not (isinstance(item, dict) and item.get("id") in foreign)]
 
 
 class _AtomicOwnedPatchRefused(RuntimeError):
@@ -1669,6 +1679,9 @@ def handle_annotations(entitlement_id):
     interrupted local capture can be replayed server-side. Local persistence is
     independent of whether any external sync target is enabled.
     """
+    from cps.services.kobo_shared_highlights import note_upload
+    if request.method == "PATCH":
+        note_upload(getattr(g, "annotation_origin_device_id", None), entitlement_id, stored=False)
     try:
         raw_body = request.get_data(cache=True)
     except Exception:
@@ -1912,10 +1925,9 @@ def handle_annotations(entitlement_id):
             )
         finally:
             _mark_patch_spool_outcome(patch_spool_ticket, patch_spool_outcome)
-            if book is not None and book is not OWNERSHIP_UNKNOWN:
-                from cps.services.kobo_shared_highlights import note_upload
-                note_upload(getattr(g, "annotation_origin_device_id", None), book.id,
-                            stored=patch_spool_outcome == "dispatch_completed")
+            if patch_spool_outcome == "dispatch_completed":
+                note_upload(getattr(g, "annotation_origin_device_id", None), entitlement_id,
+                            stored=True)
     return _proxy_annotation_request(capture_session, book, entitlement_id)
 
 
@@ -2009,6 +2021,9 @@ def _handle_check_for_changes():
         _filter_check_for_changes_entries(upstream_entries, filtered_ids) + named)
 
 
+_NAMED_PER_CHECK = 10
+
+
 def _books_with_shared_changes(entries):
     """ContentIds of the library books this Kobo should fetch again (#3310)."""
     device_id = getattr(g, "annotation_origin_device_id", None)
@@ -2019,13 +2034,13 @@ def _books_with_shared_changes(entries):
     named = []
     for entry in entries:
         content_id, etag = entry["ContentId"], entry.get("etag")
-        if not sharing.may_need_new_set(device_id, etag):
-            continue
         try:
+            if not sharing.may_need_new_set(device_id, etag):
+                continue
             book = resolve_entitlement_ownership(content_id)
             if book is None or book is OWNERSHIP_UNKNOWN or not sharing.needs_new_set(
-                    user_id=current_user.id, book_id=book.id, device_id=device_id,
-                    etag=etag, single=len(entries) == 1):
+                    user_id=current_user.id, book_id=book.id, content_id=content_id,
+                    device_id=device_id, etag=etag, single=len(entries) == 1):
                 continue
             # Rendered first: a book is named only when its answer is ready.
             rendered = render_authoritative_complete_set(
@@ -2041,6 +2056,8 @@ def _books_with_shared_changes(entries):
         log.info("Shared highlights changed; asking the Kobo to fetch them "
                  "user_id=%s book_id=%s device_id=%s", current_user.id, book.id, device_id)
         named.append(content_id)
+        if len(named) >= _NAMED_PER_CHECK:
+            break  # the Kobo waits for this answer; the rest follow at the next check
     return named
 
 

@@ -62,7 +62,7 @@ def kobo(app, session, monkeypatch, tmp_path):  # noqa: F811
                         lambda content_id: book if content_id == OWNED else None)
     monkeypatch.setattr(rs, "get_book_by_entitlement_id", lambda _id: book)
     monkeypatch.setattr(sharing, "_STARTED", -10_000)
-    for store in (sharing._opened, sharing._failed, sharing._named):
+    for store in (sharing._opened, sharing._unstored, sharing._named):
         store.clear()
     _book_state(session, sticky=True)
     _rows(session)
@@ -73,7 +73,8 @@ def kobo(app, session, monkeypatch, tmp_path):  # noqa: F811
         row.content_id = row.start_container_path = row.end_container_path = None
         row.start_xpointer = "/body/DocFragment[1]/body/p[3]/text().%d" % start
         row.end_xpointer = "/body/DocFragment[1]/body/p[3]/text().%d" % (start + 12)
-        session.commit()
+    row = _stored(session, "b-1")
+    row.highlighted_text, row.start_offset = LINE.format(3)[:12], 0
     for device_id in (KOBO_A, KINDLE, BROWSER):
         session.get(ub.Device, device_id).share_highlights = True
     kobo_removal.record_upload(KOBO_A, BOOK_ID)
@@ -82,6 +83,7 @@ def kobo(app, session, monkeypatch, tmp_path):  # noqa: F811
 
 
 def _stored(session, name):  # noqa: F811
+    session.commit()
     session.expire_all()
     return session.query(ub.Annotation).filter_by(annotation_id=name).one()
 
@@ -174,6 +176,19 @@ def test_its_own_highlight_deleted_elsewhere_goes(kobo):
     assert _open(kobo) == []
 
 
+def test_it_settles_when_the_books_last_highlight_is_deleted_elsewhere(kobo):
+    kobo.session.query(ub.Annotation).filter(ub.Annotation.annotation_id != "a-1").delete()
+    kobo.session.commit()
+    _fetch(kobo)
+    row = _stored(kobo.session, "a-1")
+    row.hidden, row.last_editor_device_id = True, KINDLE
+    kobo.session.commit()
+
+    assert _open(kobo) == [OWNED]
+    assert _fetch(kobo) == {}
+    assert _open(kobo) == []
+
+
 def test_never_at_a_close_when_new_highlights_are_on_their_way(kobo):
     _fetch(kobo)
     _note(kobo, "kindle-1", "edited")
@@ -200,6 +215,27 @@ def test_never_after_an_upload_that_was_not_stored(kobo, monkeypatch):
         {"id": "a-new", "type": "highlight", "highlightedText": "x"}]) == 204
     assert _open(kobo) == [OWNED]
     assert "a-new" in _fetch(kobo)
+
+
+def test_never_after_an_upload_the_server_could_not_even_read(kobo, monkeypatch):
+    _fetch(kobo)
+    _note(kobo, "kindle-1", "edited")
+    monkeypatch.setattr(rs, "resolve_entitlement_ownership", lambda _id: rs.OWNERSHIP_UNKNOWN)
+    assert _patch(kobo, updatedAnnotations=[{"id": "a-new", "type": "highlight"}]) == 503
+    monkeypatch.setattr(rs, "resolve_entitlement_ownership",
+                        lambda _id: kobo_shared_placement._book(BOOK_ID))
+    assert _open(kobo) == []
+
+
+@pytest.mark.parametrize("change", [
+    lambda state: setattr(state, "generation_id", "11111111-0000-4000-8000-000000000000"),
+    lambda state: setattr(state, "authority_revision", 0)], ids=["new database", "older backup"])
+def test_never_when_another_database_served_the_kobo(kobo, change):
+    _fetch(kobo)
+    _note(kobo, "kindle-1", "edited")
+    change(kobo.session.query(ub.KoboAnnotationBookState).one())
+    kobo.session.commit()
+    assert _open(kobo) == []
 
 
 def test_never_before_one_of_its_uploads_has_arrived(kobo):
@@ -253,11 +289,22 @@ def test_deleting_another_devices_highlight_on_the_kobo(kobo):
     assert (row.hidden, row.last_editor_device_id) == (True, KOBO_A)
 
 
-def test_an_unticked_kobo_cannot_delete_it(kobo):
+def test_once_unticked_what_it_still_shows_is_no_longer_its_to_change(kobo):
+    kobo.session.get(ub.Device, KOBO_B).share_highlights = True
+    kobo.session.commit()
+    assert "b-1" in _fetch(kobo)
     kobo.session.get(ub.Device, KOBO_A).share_highlights = False
     kobo.session.commit()
-    _patch(kobo, deletedAnnotationIds=["kindle-1"])
-    assert not _stored(kobo.session, "kindle-1").hidden
+
+    assert _patch(kobo, deletedAnnotationIds=["b-1", "a-2"], updatedAnnotations=[
+        {"id": "kindle-1", "type": "note", "noteText": "x", "highlightedText": "x"},
+        {"id": "a-1", "type": "note", "noteText": "mine",
+         "clientLastModifiedUtc": "2026-12-23T23:00:00Z"}]) == 204
+
+    assert not _stored(kobo.session, "b-1").hidden
+    assert _stored(kobo.session, "kindle-1").note_text == "note of kindle-1"
+    assert _stored(kobo.session, "a-2").hidden
+    assert _stored(kobo.session, "a-1").note_text == "mine"
 
 
 def test_a_note_written_on_the_kobo_leaves_its_place_alone(kobo):
@@ -272,6 +319,25 @@ def test_a_note_written_on_the_kobo_leaves_its_place_alone(kobo):
     assert (row.note_text, row.source, row.origin_device_id) == ("from the Kobo", "koreader", KINDLE)
     assert (row.highlighted_text, row.start_xpointer) == ("quiet meadow", before)
     assert row.start_container_path is None
+
+
+def test_an_old_web_highlight_stays_the_web_readers_when_edited_on_the_kobo(kobo):
+    _patch(kobo, updatedAnnotations=[{"id": "legacy-web", "type": "note", "noteText": "new",
+                                      "clientLastModifiedUtc": "2026-12-23T23:00:00Z"}])
+    assert _stored(kobo.session, "legacy-web").origin_device_id is None
+    assert _fetch(kobo)["legacy-web"]["location"]["span"]["startPath"] == "span#kobo\\.3\\.1"
+
+
+def test_another_kobos_highlight_is_moved_or_left_out_when_its_position_is_on_other_words(kobo):
+    kobo.session.get(ub.Device, KOBO_B).share_highlights = True
+    row = _stored(kobo.session, "b-1")
+    row.highlighted_text, row.start_container_path = "Paragraph 4:", "span#kobo\\.2\\.1"
+    kobo.session.commit()
+    assert _fetch(kobo)["b-1"]["location"]["span"]["startPath"] == "span#kobo\\.4\\.1"
+
+    _stored(kobo.session, "b-1").highlighted_text = "words that are gone"
+    kobo.session.commit()
+    assert "b-1" not in _fetch(kobo)
 
 
 def test_the_named_book_is_answered_by_cwng_even_if_the_render_fails(kobo, monkeypatch):

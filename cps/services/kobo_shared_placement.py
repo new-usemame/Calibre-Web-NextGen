@@ -50,6 +50,20 @@ class Placer:
                 log.warning("Could not read the KEPUB of book %s to place shared "
                             "highlights", book_id, exc_info=True)
 
+    def holds(self, row):
+        """Whether another Kobo's own position is on the same words in this file."""
+        if self.index is None:
+            return True  # no KEPUB here, so nothing was converted again since
+        try:
+            name, start = _kobo_start(self.index, row)
+            chapter = self.index.chapters.get(name)
+            return start is not None and any(
+                hit == start for hit, _end in chapter.find(kepub.normalize(row.highlighted_text)))
+        except Exception:
+            log.warning("Could not check the place of shared highlight %s",
+                        row.annotation_id, exc_info=True)
+            return False
+
     def place(self, row):
         """Kobo location columns for ``row``, or ``None``."""
         if self.index is None or not self.index.order:
@@ -119,21 +133,27 @@ class Placer:
         return hits[0] if hits else None
 
 
+def _kobo_start(index, row):
+    """``(chapter name, position in its text)`` of a Kobo's highlight, or Nones."""
+    name = (row.content_id or "").partition("!!")[2].split("#", 1)[0]
+    span = (row.start_container_path or "").replace("span#", "").replace("\\.", ".")
+    chapter = index.chapters.get(name)
+    for span_id, start, _end in chapter.spans if chapter is not None else ():
+        if span_id == span:
+            return name, start + (row.start_offset or 0)
+    return name, None
+
+
 def koreader_range(row, book, device_path):
     """``(start, end)`` XPointers in ``device_path`` for a Kobo's highlight, or ``None``."""
     from cps.services import text_anchor
     path = kepub._kepub_path(book)
-    if not path or not os.path.isfile(path) or "!!" not in (row.content_id or ""):
+    if not path or not os.path.isfile(path):
         return None
-    name = row.content_id.split("!!", 1)[1].split("#", 1)[0]
-    chapter = _kepub_index(path).chapters.get(name)
-    span = (row.start_container_path or "").replace("span#", "").replace("\\.", ".")
-    if chapter is None:
+    index = _kepub_index(path)
+    name, start = _kobo_start(index, row)
+    if start is None:
         return None
-    for span_id, start, _end in chapter.spans:
-        if span_id == span:
-            index = len(_solid(chapter.text[:start + (row.start_offset or 0)]))
-            found = text_anchor.place_near_solid_index(
-                device_path, name, index, row.highlighted_text)
-            return found[:2] if found else None
-    return None
+    before = len(_solid(index.chapters[name].text[:start]))
+    found = text_anchor.place_near_solid_index(device_path, name, before, row.highlighted_text)
+    return found[:2] if found else None

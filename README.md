@@ -295,7 +295,7 @@ podman run -d --name calibre-web \
   --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 -e TZ=America/New_York \
 ```
 
-The config, library and ingest folders must be writable by your user. A user of the image runs it this way on Podman 6.
+The config, library and ingest folders must be writable by your user. A user reported this kind of setup working on Podman 6.1, with group 100 instead of 1000.
 
 Podman also has its own automatic updates with rollback (`podman auto-update`).
 

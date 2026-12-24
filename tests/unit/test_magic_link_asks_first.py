@@ -130,9 +130,10 @@ def test_the_code_can_be_typed_for_ten_minutes(world):
 
 def test_an_e_reader_code_still_reaches_the_e_readers_page(world):
     device = world.client.post("/kosync/pair/start", json={"device": "Kindle", "device_id": "k"}).get_json()
-    response = world.browser("alice").get("/pair", query_string={"code": device["user_code"]}, follow_redirects=False)
-    response = world.browser("alice").get(response.headers["Location"])
-    assert "account/devices?pair=1&code=%s" % device["user_code"].replace("-", "") in response.headers["Location"]
+    page = "account/devices?pair=1&code=%s" % device["user_code"].replace("-", "")
+    for address in ("/pair", "/verify"):  # scanned from the e-reader, typed on the code page
+        response = world.browser("alice").get(address, query_string={"code": device["user_code"]})
+        assert response.headers["Location"].endswith(page)
 
 
 def test_few_wrong_tries_and_no_secret_in_the_log(world, caplog):

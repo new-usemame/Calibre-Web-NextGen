@@ -151,4 +151,4 @@ def poll(device_code):
 
 def drop_all():
     """Forget every request, when an admin switches the magic link off. No commit."""
-    ub.session.query(ub.BrowserSignIn).delete(synchronize_session=False)
+    ub.session.query(ub.BrowserSignIn).delete()

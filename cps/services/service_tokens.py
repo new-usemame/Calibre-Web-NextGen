@@ -11,8 +11,9 @@ What a token can reach is decided here, in one table: :data:`ENDPOINT_SCOPES`
 maps each /api/v1 endpoint a token may call to the scope it needs. Every other
 endpoint refuses a token outright, and the endpoints it can reach add their
 own limits (see ``cps/api/admin.py``): a token never sees, changes or deletes
-the Guest account or an account that can administer the server or upload, edit
-or delete books, and never grants those rights.
+the Guest account or an account that can administer the server, and never
+grants that right. The same goes for accounts that can upload, edit or delete
+books, unless an admin allowed that role for the token (:func:`managed_roles`).
 
 The cleartext exists only in the response that creates it. app.db
 (``ub.ServiceToken``) keeps its SHA-256 in ``token_digest``. A fast digest is
@@ -55,6 +56,11 @@ ENDPOINT_SCOPES = {
     "api_v1.admin_delete_user": SCOPE_USERS_PROVISION,
     "api_v1.admin_reset_user_password": SCOPE_USERS_PROVISION,
 }
+
+# Roles an admin may let a token manage (#3350); none unless ticked. Only these
+# can ever be allowed: admin, Guest and automatic approval of book requests are
+# left out on purpose.
+MANAGEABLE_ROLES = ("upload", "edit", "delete_books")
 
 
 def note(g, text):
@@ -121,11 +127,32 @@ def clean_scopes(requested):
     return sorted(set(requested))
 
 
-def mint(label, scopes=None, *, session=None):
+def managed_roles(row):
+    """The :data:`MANAGEABLE_ROLES` an admin allowed for ``row``, in that order."""
+    stored = (row.managed_roles or "").split()
+    return [role for role in MANAGEABLE_ROLES if role in stored]
+
+
+def set_managed_roles(row, roles):
+    """Replace the roles ``row`` may manage. Does not commit.
+
+    Raises ``ValueError``, leaving ``row`` as it was, unless ``roles`` is a list
+    of names from :data:`MANAGEABLE_ROLES`. An empty list allows none.
+    """
+    if not isinstance(roles, list) or not all(isinstance(r, str) for r in roles):
+        raise ValueError("managed_roles must be a list of role names")
+    refused = sorted(set(roles) - set(MANAGEABLE_ROLES))
+    if refused:
+        raise ValueError("A token can't be allowed these roles: %s" % ", ".join(refused))
+    row.managed_roles = " ".join(r for r in MANAGEABLE_ROLES if r in roles)
+
+
+def mint(label, scopes=None, roles=None, *, session=None):
     """Add a new service token; return ``(row, cleartext)``.
 
-    Does not commit: the caller owns the transaction. Raises ``ValueError`` for
-    an empty or over-long label or a bad scope list.
+    ``roles`` is as for :func:`set_managed_roles`; None allows none. Does not
+    commit: the caller owns the transaction. Raises ``ValueError`` for an empty
+    or over-long label or a bad scope or role list.
     """
     label = " ".join(str(label or "").split())
     if not label or len(label) > LABEL_MAX:
@@ -134,18 +161,23 @@ def mint(label, scopes=None, *, session=None):
     cleartext = PREFIX + secrets.token_urlsafe(32)
     row = ub.ServiceToken(label=label, token_digest=token_digest(cleartext),
                           scopes=" ".join(scope_list))
+    set_managed_roles(row, [] if roles is None else roles)
     (session or ub.session).add(row)
     return row, cleartext
 
 
 def find(cleartext, *, session=None):
-    """The live token whose digest matches ``cleartext``, or None."""
+    """The live token whose digest matches ``cleartext``, or None.
+
+    Read from app.db even when this session already holds the row: another
+    process may have just taken a role away, and that counts at once.
+    """
     if not is_service_token(cleartext):
         return None
     return (session or ub.session).query(ub.ServiceToken).filter(
         ub.ServiceToken.token_digest == token_digest(cleartext),
         ub.ServiceToken.revoked == False,  # noqa: E712 - SQLAlchemy idiom
-    ).first()
+    ).populate_existing().first()
 
 
 def live(*, session=None):
@@ -188,6 +220,7 @@ def serialize(row):
         "id": row.id,
         "label": row.label,
         "scopes": sorted(scopes_of(row)),
+        "managed_roles": managed_roles(row),
         "created_at": stamp(row.created_at),
         "last_used_at": stamp(row.last_used_at),
     }

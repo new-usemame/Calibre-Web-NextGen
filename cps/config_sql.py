@@ -545,8 +545,11 @@ class ConfigSQL(object):
         return bool(oauth_check)
 
     def get_mail_server_configured(self):
-        return bool((self.mail_server != constants.DEFAULT_MAIL_SERVER and self.mail_server_type == 0)
-                    or (self.mail_gmail_token != {} and self.mail_server_type == 1))
+        # A cleared server field is stored as "", which is no more set up than
+        # the example address a new install starts with (#3345).
+        server = (self.mail_server or "").strip()
+        return bool((server not in ("", constants.DEFAULT_MAIL_SERVER) and self.mail_server_type == 0)
+                    or (self.mail_gmail_token and self.mail_server_type == 1))
 
     def get_scheduled_task_settings(self):
         return {k: v for k, v in self.__dict__.items() if k.startswith('schedule_')}

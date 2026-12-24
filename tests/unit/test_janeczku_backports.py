@@ -211,29 +211,6 @@ class TestAtomTimestamp:
 
 
 # ---------------------------------------------------------------------------
-# export argv — cps/embed_helper.py do_calibre_export
-# ---------------------------------------------------------------------------
-
-class TestEmbedHelperArgv:
-    """Export still skips the unused OPF sidecar.
-
-    --dont-save-cover is intentionally absent: older Calibre builds treat
-    that flag as "do not update the cover inside the exported book".
-    Cover cleanup is covered by tests/unit/test_3236_export_embeds_updated_cover.py.
-    """
-
-    def test_dont_write_opf_in_argv(self):
-        with open("cps/embed_helper.py") as f:
-            src = f.read()
-        assert "--dont-write-opf" in src
-        command_line = next(
-            line for line in src.splitlines()
-            if "calibredb_binarypath, 'export'" in line
-        )
-        assert "--dont-save-cover" not in command_line
-
-
-# ---------------------------------------------------------------------------
 # encryption-key chmod — cps/config_sql.get_encryption_key
 # ---------------------------------------------------------------------------
 

@@ -23411,6 +23411,12 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "Languages — exclude"
+msgstr "Langues — exclure"
+
+msgid "Series — exclude"
+msgstr "Séries — exclure"
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Synchronisation bidirectionnelle des annotations Kobo"
 

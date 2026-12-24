@@ -80,6 +80,9 @@ if [[ -n "${CWA_LOG_DIR//[[:space:]]/}" ]]; then
   esac
 fi
 
+# A first start that was interrupted leaves an app.db without settings. Move it aside, or setup never runs again.
+python3 /app/calibre-web-automated/scripts/unfinished_first_start.py /config/app.db
+
 if [[ ! -f /config/app.db ]]; then
   echo "First time run, creating app.db..."
   # Match svc-calibre-web-automated's import boundary exactly: -P excludes the

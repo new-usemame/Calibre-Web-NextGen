@@ -53,7 +53,7 @@ from .helper import get_download_link
 from .services import SyncToken as SyncToken, hardcover
 from .services import cover_preview, ereader_scope, parallel, user_cover
 from .services import device_reading_position as device_positions
-from .services import kobo_removal, device_book_scope
+from .services import kobo_removal, device_book_scope, kobo_shared_highlights
 from .services import kobo_first_offer, kobo_place_gate
 from .services import hardcover_progress
 from .fs import FileSystem
@@ -4817,6 +4817,7 @@ def HandleStateRequest(book_uuid):
         return redirect_or_proxy_request()
 
     device_id = getattr(g, "annotation_origin_device_id", None)
+    kobo_shared_highlights.note_state_request(device_id, book.id, request.method)
     place_mode = kobo_place_gate.kobo_place_mode(current_user.id, device_id)
     if request.method == 'GET' and kobo_removal.own_restore_pending(device_id, book.id):
         position = ub.session.query(ub.DeviceReadingPosition).filter_by(

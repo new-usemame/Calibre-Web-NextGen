@@ -122,3 +122,31 @@ test('with the server switch off the page shows no Share my place controls', asy
   await expect(page.getByText(PLUGIN_NOTE, { exact: true })).toHaveCount(0);
   expect(sent).toEqual([]);
 });
+
+test('Share my highlights is offered where it works and saves per device', async ({ page }) => {
+  const sent: unknown[] = [];
+  const devices = [{ ...kobo, can_share_highlights: false },
+    { ...koreader, place_control: 'per_device', can_share_highlights: true, share_highlights: false },
+    { ...browser, can_share_highlights: true, share_highlights: true }];
+  await page.route('**/api/annotations/devices?*', route => route.fulfill({ json: {
+    devices, total: 3, limit: 100, offset: 0, share_place_gates: true } }));
+  await page.route('**/api/annotations/devices/koreader-1', (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill(sent.length === 1 ? { json: { ...devices[1], share_highlights: true } } : { status: 500, json: {} });
+  });
+  await page.goto('/app/account/devices');
+  const box = (name: string) => page.getByRole('checkbox', { name: `Share my highlights ${name}`, exact: true });
+  await expect(box('Web reader')).toBeChecked();
+  await expect(box('Libra Colour')).toHaveCount(0);
+  await expect(box('Clara KOReader')).toHaveAccessibleDescription(/Changing or deleting one changes it on all of them/);
+
+  await box('Clara KOReader').click();
+  await expect(box('Clara KOReader')).toBeEnabled();
+  await expect(box('Clara KOReader')).toBeChecked();
+  // The second save fails: the box goes back and says so.
+  await box('Clara KOReader').click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not save Share my highlights. Try again.' })).toBeVisible();
+  await expect(box('Clara KOReader')).toBeChecked();
+  expect(sent).toEqual([{ share_highlights: true }, { share_highlights: false }]);
+  await assertNoHorizontalOverflow(page);
+});

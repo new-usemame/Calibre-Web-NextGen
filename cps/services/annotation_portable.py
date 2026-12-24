@@ -261,6 +261,8 @@ def apply_portable(payload, *, user_id, book, session, commit,
 
     anchor_before = _anchor(row)
 
+    content_before = (row.highlighted_text, row.note_text, row.highlight_color)
+
     # Content fields (only overwrite when present in the payload).
     if "highlighted_text" in payload:
         row.highlighted_text = payload.get("highlighted_text")
@@ -360,6 +362,11 @@ def apply_portable(payload, *, user_id, book, session, commit,
     # was invisible to a client comparing revisions, and Kobo replayed the
     # sidecar it held from before the edit (kobo_annotation_authority).
     row.server_modified_at = now
+    if origin_device_id is not None and (
+            created or action == "deleted"
+            or (row.highlighted_text, row.note_text, row.highlight_color) != content_before):
+        # Not for a filled-in anchor: that must not hide who last edited it.
+        row.last_editor_device_id = origin_device_id
     if not created:
         row.content_revision = (row.content_revision or 1) + 1
     try:

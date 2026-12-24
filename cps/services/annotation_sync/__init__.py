@@ -357,7 +357,8 @@ def _upsert_annotation(
         )
         session.add(ann)
     else:
-        if ann.origin_device_id is None and origin_device_id is not None:
+        if (ann.origin_device_id is None and origin_device_id is not None
+                and ann.source in (None, "kobo")):  # not a web highlight edited here (#3310)
             # A complete upstream seed is the first durable evidence available
             # for most legacy rows. Attribute only rows whose original device
             # is still unknown; never overwrite another writer's origin.
@@ -845,7 +846,7 @@ def dispatch_existing_annotation_sync(annotation, book, user) -> bool:
 
 def dispatch_annotation_deletes(
     deleted_ids, user, book_id=None, *, deletable_sources, commit=True,
-    deferred_effects=None,
+    deferred_effects=None, shared_ids=(), editor_device_id=None,
 ) -> bool:
     """For each annotation_id, transition non-tombstone sync_targets via
     handler.delete AND soft-delete the local Annotation row by setting
@@ -855,7 +856,8 @@ def dispatch_annotation_deletes(
     pass the sources that device can honestly name; a direct user action passes
     ``None`` to declare authority across sources. Requiring the keyword makes a
     new bridge choose an authority model instead of inheriting an unsafe
-    default.
+    default. ``shared_ids`` are the ones of another source the device may also
+    delete because their device shares highlights with it (#3310).
 
     Once authorised, local soft-delete happens independently of any enabled
     sync target. Recovery is symmetric: a subsequent create/update PATCH for
@@ -889,6 +891,7 @@ def dispatch_annotation_deletes(
             continue
         delete_authorized = (
             deletable_sources is None or ann.source in deletable_sources
+            or annotation_id in shared_ids
         )
         if not delete_authorized:
             # Keep device transports successful for compatibility, but never
@@ -916,6 +919,8 @@ def dispatch_annotation_deletes(
         ann.hidden = True
         ann.content_revision = (ann.content_revision or 1) + 1
         ann.server_modified_at = _now()
+        if editor_device_id is not None:
+            ann.last_editor_device_id = editor_device_id
         affected_ids.append(annotation_id)
         log.info(
             "annotation_sync: soft-delete annotation_id=%s (hidden=True)",

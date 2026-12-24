@@ -718,6 +718,10 @@ _("Display name for {name}")
 _("Share my place")
 _("Devices with this on open each book where you last stopped on any of them. Turn it off for a device someone else reads on.")
 _("Could not save Share my place. Try again.")
+_("Share my highlights")
+_("Could not save Share my highlights. Try again.")
+_("Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there.")
+_("A Kobo shows them when you open a book or sync, once you have made a highlight on that Kobo. If a book stays without them, remove its download on the Kobo and download it again.")
 _("Always shares its place. Install or update the NextGen Sync plugin on this device to choose.")
 
 # Align a Kobo's percentage with CrossPoint (Devices page, Kobo only).

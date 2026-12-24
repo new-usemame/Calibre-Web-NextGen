@@ -222,6 +222,11 @@ def acquisition_admin_settings():
             raise
         from ..schedule import register_acquisition_task
         register_acquisition_task()
+        if body['enabled'] and not previous and not any(
+                row['access'] for row in admission.account_grants(ub.app_DB_path)):
+            # Whoever sets this up can use it straight away, without approving
+            # their own requests. The list of people on the page shows it.
+            admission.update_account_grants(ub.app_DB_path,_owner(),_owner(),True,True)
     return jsonify(dict(admission.instance_state(ub.app_DB_path),runtime=worker_available()))
 
 

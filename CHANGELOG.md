@@ -16,6 +16,52 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.95] - 2026-12-24
+
+### Added
+
+- **Header login can check the Cloudflare Access token.** Admin > Security (and the classic Configuration page) has two new optional fields under reverse-proxy login, the Cloudflare Access team domain and the application AUD tag. When both are set, a header login is only accepted if the request also carries a valid `Cf-Access-Jwt-Assertion` for that team and application, and its email matches the header. Leave both empty and nothing changes; one without the other can't be saved. The team domain is checked when saved, and a token whose signing keys can't be fetched refuses the login instead of erroring. Adds PyJWT. Offered in #2480.
+
+- **You can share highlights between your own devices.** Tick "Share my highlights" under Account → Devices on each KOReader device and Kobo you want to include, and on the web reader. Those devices then show each other's highlights and notes, and changing or deleting one changes it on all of them. It's off for every device until you tick it. Update the NextGen Sync plugin on each KOReader device first. A Kobo shows the others' highlights when you open a book or sync, once you've made a highlight on that Kobo. Asked for by @nioc in #3310.
+
+- **The Library can show books in pages instead of loading more as you scroll.** Choose it under View settings, Long lists. Each page holds the number of books set as Books per page in the server settings, and you can step through the pages or type the one you want. The page is in the address, so Back, a reload and a bookmark all return to it. Shelves and smart shelves follow the same choice. Reported by @TangentFoxy in #1625.
+
+- **Smart shelves can be sorted by author, series, publication date and your rating.** The sort menu on a smart shelf only had Newest, Oldest and Title. It now has the Library's other choices too, and each shelf remembers the one you picked. Requested by @imagineit83 in #3275.
+
+### Changed
+
+- **Adding a download client is easier to fill in.** Name and address come first, the address field shows what each client's address looks like, and **This connection is on my home or local network** starts switched on for download clients.
+
+- **Book sources work for you as soon as you switch them on.** The admin who turned them on was still told that Find books wasn't available to their account, and then had to approve their own requests. They now get access right away, without needing approval. Everyone else still starts without access, and you can change both in the list on the same page.
+
+- **Force full Kobo sync now says what it does to the books on your Kobo.** The Kobo shows them as not downloaded afterwards, so you have to download the ones you want again. The question you confirm didn't mention that.
+
+### Fixed
+
+- **Books you marked as read long ago show as read on your Kobo.** Read marks from older versions were never sent, so after a reset, or on a new Kobo, those books came back as unread. They now arrive as read when **Share my place** is on for that Kobo (Account → Devices). Reported by @stripeymonkey in #1606.
+
+- **A finished book you mark as unread stays unread in the classic reader.** Opening it again jumped back to the last page and marked it as read once more, because the browser still had the old place. It now starts at the beginning. Reported by @TangentFoxy in #1626.
+
+- **Duplicate scans find a book when only one copy lists a second author.** With the hybrid scan method, a copy by one author and a copy that also names a co-author were kept apart and never compared. (#3238)
+
+- **Edits are saved again after `metadata.db` is replaced by an identical copy.** Restoring or re-copying the library file with its times kept left the server on the old file. With `NETWORK_SHARE_MODE` on, saving a title failed with "attempt to write a readonly database"; with it off, the edit looked saved but never reached the new file. The server now switches to the new file by itself within seconds, without **Reconnect Calibre Database**. Reported by @delightfuldude. (#3302)
+
+- **A note you add in the web reader to a highlight made on a Kobo now shows as a note on the Kobo.** The Kobo got the text but showed no note symbol for it.
+
+- **Comics, PDFs, text files and audiobooks remember where you were.** In the new interface, comics, text files and audiobooks opened at the start every time, and a PDF's page was only remembered in the browser you used. Your place is now kept in your account, so it's there on your other computers and phones too. If you share the web reader's place with your e-readers, these books count as well. Reported by @jaimedomoticaiot-maker in #3315.
+
+- **Turning on Book sources before adding a source no longer fills the log with warnings.** The background worker tried to open an encryption key that is only created with the first source, and warned every 5 seconds. The warning for other failures now names the exception type and where it was raised, without its message. (#3318)
+
+- **A requested book no longer stays on "Importing" forever.** The finished download was placed in the ingest folder, but the ingest service could miss it, and the book only arrived after a restart.
+
+- **Testing a download client or indexer now says what to fix.** Under **Admin → Book sources**, a missing category, a folder CWNG can't open or a wrong address all ended in "The connection did not answer with a response we can read". Each now has its own message, and an indexer whose download client fails says so.
+
+- **Find books no longer calls an indexer empty before you search.** An indexer has no list to browse, so the page now asks for a title or author.
+
+- **A server stopped during its very first start now sets itself up again.** Until now it stayed broken: every later start ended with "no such table: settings", and you had to delete `app.db` by hand. The incomplete file is kept next to the new one as `app.db.unfinished-` and the time. A database with settings, shelves or added accounts is never touched.
+
+- **Pressing Escape while dragging a smart shelf no longer opens it.** After Escape, letting go of the mouse over the same card counted as a click and opened the shelf.
+
 ## [v4.1.94] - 2026-12-23
 
 ### Added

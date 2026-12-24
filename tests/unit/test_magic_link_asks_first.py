@@ -117,7 +117,7 @@ def test_only_the_account_on_the_page_can_say_yes(world):
 
 
 def test_the_code_can_be_typed_for_ten_minutes(world):
-    new, alice = NewBrowser(world, "new", address="203.0.113.9"), world.browser("alice", address="192.168.1.50")
+    new, alice = NewBrowser(world, "new", address="8.8.8.8"), world.browser("alice", address="192.168.1.50")
     typed = alice.get("/pair", follow_redirects=True).get_data(as_text=True)
     assert 'name="code"' in typed
     page = alice.get("/verify", query_string={"code": new.code.lower().replace("-", " ")})

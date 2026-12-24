@@ -59,9 +59,16 @@ def _embed_timeout():
 def _kill_export_tree(p):
     """Kill a timed-out export and its children (calibre-parallel)."""
     try:
-        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
-    except (AttributeError, OSError):
-        # Windows (no killpg) or the group is already gone
+        if os.name == "nt":
+            # p.kill() stops only calibredb there. taskkill finds the children
+            # through their parent, so it has to run while calibredb is alive.
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=10, check=True)
+        else:
+            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        # The group is already gone, or taskkill could not do it
         try:
             p.kill()
         except OSError:

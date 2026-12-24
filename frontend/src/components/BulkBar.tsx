@@ -407,6 +407,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
           </button>
         )}
         {!canAdd && <>
+        {!me?.role?.anonymous && <>
         <button className={styles.action} disabled={actionsBusy}
           onClick={() => doMarkRead(true)}>
           <CheckCheck size={15} aria-hidden="true" focusable={false} /> {t('Mark read')}
@@ -415,6 +416,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
           onClick={() => doMarkRead(false)}>
           <Check size={15} aria-hidden="true" focusable={false} /> {t('Mark unread')}
         </button>
+        </>}
 
         <PickButton icon={<BookCopy size={15} aria-hidden="true" focusable={false} />}
           label={t('Add to shelf')} disabled={actionsBusy || editableShelves.length === 0}

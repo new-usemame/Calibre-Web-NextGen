@@ -278,6 +278,9 @@
   border-top: 1px solid var(--border);
 }
 
+/* Inside a titled group the legend already draws the separator. */
+.libraryMode .roles { border-top: 0; padding-top: var(--sp-2); }
+
 .roleToggle {
   display: flex;
   align-items: center;

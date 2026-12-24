@@ -10,12 +10,10 @@ import {
   createAcquisitionConnection,
   getAcquisitionApprovalQueue,
   getAcquisitionConnections,
-  getAcquisitionGrants,
   getAcquisitionSettings,
   probeAcquisitionConnection,
   setAcquisitionConnectionEnabled,
   setAcquisitionEnabled,
-  setAcquisitionGrant,
   type AcquisitionConnectionInput,
   type AcquisitionProbe,
 } from '../lib/acquisition';
@@ -28,13 +26,13 @@ import {
 } from '../lib/acquisitionViewState';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { useMe } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { SpinnerCentered } from '../components/Spinner';
 import { SectionError } from '../components/SectionError';
 import { PasswordInput } from '../components/PasswordInput';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
+import { useAcquisitionGrants, useSetAcquisitionGrant } from '../lib/useAcquisitionGrants';
 import styles from './AdminAcquisition.module.css';
 
 function errorCode(error: unknown): string | undefined {
@@ -106,18 +104,13 @@ export function AdminAcquisition() {
 
   const settings = useQuery({ queryKey: ['acquisition', 'admin', 'settings'], queryFn: getAcquisitionSettings });
   const connections = useQuery({ queryKey: ['acquisition', 'admin', 'connections'], queryFn: getAcquisitionConnections });
-  const { data: me } = useMe();
 
   const enabled = !!settings.data?.enabled;
   const migration = settings.data?.migration_status;
 
   // The grants and approval endpoints answer 404 while the feature is off, so
   // don't ask for them until it is on.
-  const grants = useQuery({
-    queryKey: ['acquisition', 'admin', 'grants'],
-    queryFn: getAcquisitionGrants,
-    enabled,
-  });
+  const grants = useAcquisitionGrants(enabled);
   const queue = useQuery({
     queryKey: ['acquisition', 'admin', 'queue'],
     queryFn: getAcquisitionApprovalQueue,
@@ -269,29 +262,14 @@ export function AdminAcquisition() {
     },
   });
 
-  const grant = useMutation({
-    mutationFn: (variables: { id: number; access: boolean; auto_approve: boolean }) =>
-      setAcquisitionGrant(variables.id, { access: variables.access, auto_approve: variables.auto_approve }),
-    onSuccess: (_result, variables) => {
-      succeeded('grant');
-      refresh('grants');
-      // An administrator granting themselves access changes their own nav gate.
-      // /me is what decides whether "Find books" is there at all, so without
-      // this they would not see the entry until a reload.
-      if (me && variables.id === me.id) {
-        void queryClient.invalidateQueries({ queryKey: ['me'] });
-        void queryClient.invalidateQueries({ queryKey: ['acquisition', 'bootstrap'] });
-      }
-    },
-    onError: () => {
-      // Every AdmissionError flattens to invalid_request on the wire, so the
-      // client cannot tell "auto-approve without access" (which this page's
-      // own checkboxes already prevent from being sent) from "the feature was
-      // switched off underneath you" — which is the one that actually happens.
-      // Don't assert a cause the response does not carry.
-      failed('grant', t('That permission could not be changed. Check that book sources are still switched on, then try again.'));
-      refresh('grants');
-    },
+  const grant = useSetAcquisitionGrant();
+  const changeGrant = (variables: { id: number; access: boolean; auto_approve: boolean }) => grant.mutate(variables, {
+    onSuccess: () => succeeded('grant'),
+    // Every AdmissionError flattens to invalid_request on the wire, so the
+    // client cannot tell "auto-approve without access" (which is never sent)
+    // from "the feature was switched off underneath you" — which is the one
+    // that actually happens. Don't assert a cause the response does not carry.
+    onError: () => failed('grant', t('That permission could not be changed. Check that book sources are still switched on, then try again.')),
   });
 
   const approve = useMutation({
@@ -820,12 +798,8 @@ export function AdminAcquisition() {
                     type="checkbox"
                     checked={user.access}
                     disabled={busy}
-                    onChange={(event) => grant.mutate({
-                      id: user.id,
-                      access: event.target.checked,
-                      // Auto-approve cannot outlive access; the server rejects
-                      // that combination, so drop it in the same call.
-                      auto_approve: event.target.checked && user.auto_approve,
+                    onChange={(event) => changeGrant({
+                      id: user.id, access: event.target.checked, auto_approve: user.auto_approve,
                     })}
                   />
                   <span>{t('Can browse and request')}</span>
@@ -835,7 +809,7 @@ export function AdminAcquisition() {
                     type="checkbox"
                     checked={user.auto_approve}
                     disabled={busy || !user.access}
-                    onChange={(event) => grant.mutate({
+                    onChange={(event) => changeGrant({
                       id: user.id, access: user.access, auto_approve: event.target.checked,
                     })}
                   />

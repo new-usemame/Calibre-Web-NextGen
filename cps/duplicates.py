@@ -833,7 +833,7 @@ def find_duplicate_candidate_ids_sql(use_title, use_author, user_id=None, min_bo
         norm_author_sort = func.lower(func.trim(func.coalesce(db.Books.author_sort, 'unknown')))
         primary_author = case(
             (func.instr(norm_author_sort, '&') > 0,
-             func.substr(norm_author_sort, 1, func.instr(norm_author_sort, '&') - 1)),
+             func.trim(func.substr(norm_author_sort, 1, func.instr(norm_author_sort, '&') - 1))),
             else_=norm_author_sort
         )
         group_by_fields.append(primary_author)

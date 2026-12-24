@@ -109,6 +109,11 @@ def record_web_reader_progress(user, book_id: int, percentage: float,
     if percentage is None or percentage <= MIN_PERCENT:
         return False
 
+    # Comics, PDFs, text and audio use the bookmark for a page number, a share or
+    # seconds (#3315). Only an EPUB's may reach a field that is read back as a CFI.
+    if (fmt or "").lower() not in ("epub", "kepub"):
+        cfi = None
+
     try:
         user_id = int(user.id)
     except (AttributeError, TypeError, ValueError):

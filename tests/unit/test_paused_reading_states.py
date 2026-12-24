@@ -557,3 +557,33 @@ def test_exact_pause_filter_survives_unavailable_shared_read_column(world, statu
     ids = [bid for (bid,) in world.session.query(db.Books.id)
            .filter(api_books._build_read_filter(status)).all()]
     assert ids == [42]
+
+
+def test_old_read_marks_get_the_rows_a_kobo_needs(world):
+    """#1606: marks older than the Kobo rows never reached a Kobo set up again."""
+    from cps import kobo
+
+    session = world.session
+    world.monkeypatch.setattr(kobo, "current_user", USER)
+    world.monkeypatch.setattr(kobo.config, "config_read_column", 0, raising=False)
+    for book_id, user_id, status in ((43, 7, ub.ReadBook.STATUS_FINISHED),
+                                     (44, 7, ub.ReadBook.STATUS_IN_PROGRESS),
+                                     (45, 7, ub.ReadBook.STATUS_UNREAD),
+                                     (46, 7, ub.ReadBook.STATUS_ON_HOLD),
+                                     (47, 8, ub.ReadBook.STATUS_FINISHED)):
+        session.add(ub.ReadBook(user_id=user_id, book_id=book_id, read_status=status))
+    session.commit()
+    kept = seed(world).kobo_reading_state
+    kept_clock = kept.last_modified
+    cursor = datetime(2099, 1, 1)
+
+    assert kobo.add_missing_reading_states_for_kobo(list(range(42, 50)), cursor) == 2
+    session.commit()
+    added = session.query(ub.KoboReadingState).filter(
+        ub.KoboReadingState.last_modified > cursor).order_by(ub.KoboReadingState.last_modified).all()
+    assert [(row.user_id, row.book_id) for row in added] == [(7, 43), (7, 44)]
+    assert kobo.get_status_info_response(added[0].book_read_link)["Status"] == "Finished"
+    assert added[0].current_bookmark.location_value is None
+    assert (kept.last_modified, kept.current_bookmark.location_value) == (kept_clock, "kobo.3.1")
+    # A second sync adds nothing and leaves the clocks alone.
+    assert kobo.add_missing_reading_states_for_kobo(list(range(42, 50)), cursor) == 0

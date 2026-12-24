@@ -22468,6 +22468,34 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
+#: cps/spa_strings.py
+msgid "The other server did not accept the API key or password. Edit the connection and enter it again."
+msgstr "De andere server accepteerde de API-sleutel of het wachtwoord niet. Bewerk de verbinding en voer het opnieuw in."
+
+#: cps/spa_strings.py
+msgid "SABnzbd refused the request. Check the API key. If it is right, add the host name from the address to host_whitelist, in SABnzbd under Config → Special."
+msgstr "SABnzbd weigerde het verzoek. Controleer de API-sleutel. Klopt die, voeg dan de hostnaam uit het adres toe aan host_whitelist, in SABnzbd onder Config → Special."
+
+#: cps/spa_strings.py
+msgid "That address answered, but not the way this connection type should. The address usually looks like {example}"
+msgstr "Dat adres antwoordde, maar niet zoals dit type verbinding hoort te doen. Het adres ziet er meestal zo uit: {example}"
+
+#: cps/spa_strings.py
+msgid "The indexer works, but its download client did not pass its test. Test the download client to see why."
+msgstr "De indexer werkt, maar de bijbehorende downloadclient kwam niet door de test. Test de downloadclient om te zien waarom."
+
+#: cps/spa_strings.py
+msgid "The download client has no category with that name. Create it there, or edit the connection and enter one that exists."
+msgstr "De downloadclient heeft geen categorie met die naam. Maak die daar aan, of bewerk de verbinding en vul een bestaande in."
+
+#: cps/spa_strings.py
+msgid "The download client saves this category to a different folder. Edit the connection and check “Completed folder as the download client sees it”."
+msgstr "De downloadclient bewaart deze categorie in een andere map. Bewerk de verbinding en controleer “Map met voltooide downloads zoals de downloadclient die ziet”."
+
+#: cps/spa_strings.py
+msgid "CWNG cannot open the folder entered under “Same completed folder inside CWNG”. Mount the download client’s completed folder into the CWNG container and enter that path."
+msgstr "CWNG kan de map niet openen die is ingevuld bij “Dezelfde map met voltooide downloads binnen CWNG”. Koppel de map met voltooide downloads van de downloadclient aan de CWNG-container en vul dat pad in."
+
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo-annotaties in twee richtingen synchroniseren"
 

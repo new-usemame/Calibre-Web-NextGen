@@ -551,6 +551,28 @@ def test_stale_admin_form_cannot_send_rotated_key_to_old_endpoint(api):
     assert repo.connection_config(connection.id,include_disabled=True).config['endpoint']=='https://new.invalid/feed'
 
 
+@pytest.mark.parametrize('raised,shown',[
+    ('client_category_unavailable','client_category_unavailable'),
+    ('completed_path_unreadable','completed_path_unreadable'),
+    ('redirect_limit','wrong_endpoint'),('invalid_client_response','wrong_endpoint'),
+    ('some_new_cause','source_unavailable')])
+def test_a_failed_client_test_names_the_cause_for_it_and_for_its_indexer(api,monkeypatch,raised,shown):
+    from cps.services.acquisition.http import TransportError
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    sab=repo.create_connection('Client','sabnzbd',{},enabled=False)
+    indexer=repo.create_connection('Indexer','newznab',{'client_id':sab.id},enabled=False)
+    class Failing:
+        def __init__(self,config):pass
+        def probe(self):raise TransportError(raised)
+    monkeypatch.setitem(module.CLIENTS,'sabnzbd',Failing)
+    monkeypatch.setattr(module.IndexerService,'probe',lambda *args:{'title':'Indexer'})
+    def code(row):
+        response=client.post(f'/api/v1/admin/acquisition/connections/{row.id}/probe',json={})
+        assert response.status_code==502
+        return response.get_json()['error']['code']
+    assert (code(sab),code(indexer))==(shown,'client_test_failed')
+
+
 def test_removing_download_origin_revokes_only_its_derived_private_scope(api):
     client,repo,actor,module,connection,offer,database=api;actor.id=1
     sab=repo.create_connection('Client','sabnzbd',{},enabled=True)

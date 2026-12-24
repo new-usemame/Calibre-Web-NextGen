@@ -14000,6 +14000,72 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"The other server did not accept the API key or password. Edit the connection "
+"and enter it again."
+msgstr ""
+"L'autre serveur a refusé la clé API ou le mot de passe. Modifiez la "
+"connexion et saisissez-les de nouveau."
+
+#: cps/spa_strings.py
+msgid ""
+"SABnzbd refused the request. Check the API key. If it is right, add the host "
+"name from the address to host_whitelist, in SABnzbd under Config → Special."
+msgstr ""
+"SABnzbd a refusé la requête. Vérifiez la clé API. Si elle est correcte, "
+"ajoutez le nom d'hôte de l'adresse à host_whitelist, dans SABnzbd sous "
+"Config → Special."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"That address answered, but not the way this connection type should. The "
+"address usually looks like {example}"
+msgstr ""
+"Cette adresse a répondu, mais pas comme ce type de connexion devrait le "
+"faire. L'adresse ressemble en général à {example}"
+
+#: cps/spa_strings.py
+msgid ""
+"The indexer works, but its download client did not pass its test. Test the "
+"download client to see why."
+msgstr ""
+"L'indexeur fonctionne, mais son client de téléchargement n'a pas réussi le "
+"test. Testez le client de téléchargement pour savoir pourquoi."
+
+#: cps/spa_strings.py
+msgid "Search for a title or author. This source has no list to browse."
+msgstr ""
+"Cherchez un titre ou un auteur. Cette source n'a pas de liste à parcourir."
+
+#: cps/spa_strings.py
+msgid ""
+"The download client has no category with that name. Create it there, or edit "
+"the connection and enter one that exists."
+msgstr ""
+"Le client de téléchargement n'a pas de catégorie de ce nom. Créez-la dans le "
+"client, ou modifiez la connexion et indiquez-en une qui existe."
+
+#: cps/spa_strings.py
+msgid ""
+"The download client saves this category to a different folder. Edit the "
+"connection and check “Completed folder as the download client sees it”."
+msgstr ""
+"Le client de téléchargement enregistre cette catégorie dans un autre "
+"dossier. Modifiez la connexion et vérifiez « Dossier terminé tel que le voit "
+"le client de téléchargement »."
+
+#: cps/spa_strings.py
+msgid ""
+"CWNG cannot open the folder entered under “Same completed folder inside "
+"CWNG”. Mount the download client’s completed folder into the CWNG container "
+"and enter that path."
+msgstr ""
+"CWNG ne peut pas ouvrir le dossier indiqué sous « Même dossier des "
+"téléchargements terminés dans CWNG ». Montez le dossier des téléchargements "
+"terminés du client dans le conteneur CWNG et indiquez ce chemin."
+
+#: cps/spa_strings.py
+msgid ""
 "Upload your first books, or copy them into the ingest folder and they are "
 "added for you."
 msgstr ""

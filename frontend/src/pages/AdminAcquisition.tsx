@@ -50,6 +50,23 @@ const EMPTY_CONNECTION: AcquisitionConnectionInput & { label: string } = {
   remote_path: '', local_path: '', download_origins: [],
 };
 
+const CLIENT_ADAPTERS = ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission'];
+
+/** What the address of each connection type usually looks like. */
+function endpointExample(adapter: string, preset?: string) {
+  switch (adapter) {
+    case 'sabnzbd': return 'http://sabnzbd:8080/api';
+    case 'nzbget': return 'http://nzbget:6789/jsonrpc';
+    case 'qbittorrent': return 'http://qbittorrent:8080/';
+    case 'transmission': return 'http://transmission:9091/transmission/rpc';
+    case 'newznab':
+      if (preset === 'prowlarr') return 'http://prowlarr:9696/1/api';
+      if (preset === 'jackett') return 'http://jackett:9117/api/v2.0/indexers/all/results/torznab/api';
+      return 'https://indexer.example/api';
+    default: return 'https://…';
+  }
+}
+
 /** Where a failed action's message belongs. Each one is rendered beside the
  *  control that caused it: a message at the top of the page for a switch far
  *  down it is a message the administrator does not connect to what they did. */
@@ -65,7 +82,7 @@ export function AdminAcquisition() {
 
   const [draft, setDraft] = useState(EMPTY_CONNECTION);
   const [adapter, setAdapter] = useState('opds');
-  const isClient = ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission'].includes(adapter);
+  const isClient = CLIENT_ADAPTERS.includes(adapter);
   const passwordClient = ['nzbget', 'qbittorrent', 'transmission'].includes(adapter);
   const [editing, setEditing] = useState<string | null>(null);
   const [loadedPolicy, setLoadedPolicy] = useState<{ endpoint: string; local: boolean; revision: number } | null>(null);
@@ -216,20 +233,27 @@ export function AdminAcquisition() {
     },
   });
 
-  const probeErrorText = (code: string | undefined, opds: boolean) => {
-    if (code && !opds && code !== 'source_unavailable') return protocolErrorText(code);
+  const probeErrorText = (code: string | undefined, connection?: { adapter: string }) => {
+    const kind = connection?.adapter ?? '';
     switch (code) {
-      case 'needs_auth': return t('The other server asks for a sign-in, or did not accept this one. Edit the connection and check the username and password or the token.');
+      case 'needs_auth':
+        if (kind === 'opds') return t('The other server asks for a sign-in, or did not accept this one. Edit the connection and check the username and password or the token.');
+        if (kind === 'sabnzbd') return t('SABnzbd refused the request. Check the API key. If it is right, add the host name from the address to host_whitelist, in SABnzbd under Config → Special.');
+        return t('The other server did not accept the API key or password. Edit the connection and enter it again.');
       case 'network_not_allowed': return t('This connection is not allowed to reach that address. If it is on your own network, edit the connection and turn on “This connection is on my home or local network”.');
       case 'source_unreachable':
       case 'transfer_timeout': return t('Nothing answered at that address. Check the address and the port, and that the other server is running.');
       case 'not_a_catalog': return t('That address answered, but not with an OPDS catalog. Many servers keep theirs at an address ending in /opds.');
+      case 'wrong_endpoint': return t('That address answered, but not the way this connection type should. The address usually looks like {example}', { example: endpointExample(kind) });
+      case 'client_test_failed': return t('The indexer works, but its download client did not pass its test. Test the download client to see why.');
+      case 'client_category_unavailable': return t('The download client has no category with that name. Create it there, or edit the connection and enter one that exists.');
+      case 'client_path_mapping_mismatch': return t('The download client saves this category to a different folder. Edit the connection and check “Completed folder as the download client sees it”.');
+      case 'completed_path_unreadable': return t('CWNG cannot open the folder entered under “Same completed folder inside CWNG”. Mount the download client’s completed folder into the CWNG container and enter that path.');
       case 'source_unavailable': return t('The connection did not answer with a response we can read.');
       case undefined: return t('The connection test failed.');
       default: return protocolErrorText(code);
     }
   };
-  const isOpds = (id: string) => connections.data?.connections.find((row) => row.id === id)?.adapter === 'opds';
 
   const probe = useMutation({
     mutationFn: probeAcquisitionConnection,
@@ -240,7 +264,7 @@ export function AdminAcquisition() {
     onError: (error, id) => {
       setProbes((current) => ({
         ...current,
-        [id]: { error: probeErrorText(errorCode(error), isOpds(id)) },
+        [id]: { error: probeErrorText(errorCode(error), connections.data?.connections.find((row) => row.id === id)) },
       }));
     },
   });
@@ -589,7 +613,9 @@ export function AdminAcquisition() {
               <span>{t('Connection type')}</span>
               <select aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={adapter} disabled={!!editing} onChange={(event) => {
                 setAdapter(event.target.value);
-                setDraft({ ...EMPTY_CONNECTION, label: draft.label, category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : 'none' });
+                setDraft({ ...EMPTY_CONNECTION, label: draft.label, category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : 'none',
+                  // A download client nearly always runs next to CWNG.
+                  allow_private_network: CLIENT_ADAPTERS.includes(event.target.value) });
               }}>
                 <option value="opds">{t('OPDS catalog')}</option>
                 <option value="newznab">{t('Newznab / Torznab indexer')}</option>
@@ -598,6 +624,30 @@ export function AdminAcquisition() {
                 <option value="qbittorrent">{t('qBittorrent download client')}</option>
                 <option value="transmission">{t('Transmission download client')}</option>
               </select>
+            </label>
+            <label className={styles.field}>
+              <span>{t('Name')}</span>
+              <input
+                aria-invalid={formError ? true : undefined}
+                aria-describedby={formError ? `${formId}-error` : undefined}
+                value={draft.label}
+                maxLength={200}
+                required
+                onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>{adapter === 'opds' ? t('Catalog address') : t('API endpoint')}</span>
+              <input
+                aria-invalid={formError ? true : undefined}
+                aria-describedby={formError ? `${formId}-error` : undefined}
+                type="url"
+                inputMode="url"
+                value={draft.endpoint}
+                required
+                placeholder={endpointExample(adapter, draft.preset)}
+                onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })}
+              />
             </label>
             {adapter === 'newznab' && <>
               <label className={styles.field}><span>{t('Indexer preset')}</span>
@@ -635,30 +685,6 @@ export function AdminAcquisition() {
                 <input aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={draft.local_path} required placeholder="/downloads/complete" onChange={(event) => setDraft({ ...draft, local_path: event.target.value })} />
               </label>
             </>}
-            <label className={styles.field}>
-              <span>{t('Name')}</span>
-              <input
-                aria-invalid={formError ? true : undefined}
-                aria-describedby={formError ? `${formId}-error` : undefined}
-                value={draft.label}
-                maxLength={200}
-                required
-                onChange={(event) => setDraft({ ...draft, label: event.target.value })}
-              />
-            </label>
-            <label className={styles.field}>
-              <span>{adapter === 'opds' ? t('Catalog address') : t('API endpoint')}</span>
-              <input
-                aria-invalid={formError ? true : undefined}
-                aria-describedby={formError ? `${formId}-error` : undefined}
-                type="url"
-                inputMode="url"
-                value={draft.endpoint}
-                required
-                placeholder="https://…"
-                onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })}
-              />
-            </label>
             {(adapter === 'opds' || adapter === 'transmission') && <label className={styles.field}>
               <span>{t('Sign-in')}</span>
               <select

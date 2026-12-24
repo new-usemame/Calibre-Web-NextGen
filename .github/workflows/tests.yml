@@ -406,9 +406,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e '.[dev]'
 
+      # GitHub's registry now and then refuses a base image (429). Layers already
+      # fetched or built are kept, so the second try repeats only what failed.
       - name: Build Docker image
+        id: image_build_1_first
+        continue-on-error: true
         uses: docker/build-push-action@v7
-        with:
+        with: &image_build_1
           context: .
           push: false
           load: true
@@ -429,6 +433,15 @@ jobs:
           # `ghcr`. Pinned byte-for-byte by tests/unit/test_dockerfile_contributor_build.py.
           build-args: |
             PBS_SOURCE=${{ github.event.pull_request.head.repo.fork == true && 'upstream' || 'ghcr' }}
+
+      - name: Wait before the second try
+        if: steps.image_build_1_first.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build Docker image, second try
+        if: steps.image_build_1_first.outcome == 'failure'
+        uses: docker/build-push-action@v7
+        with: *image_build_1
 
       - name: Set test UID/GID
         run: |
@@ -652,14 +665,18 @@ jobs:
       # For backend/build PRs, changed_paths already made integration-tests build
       # this exact tree; reuse its GHA cache and load a full-stack image. Forks
       # always build the checked-out head without private mirror credentials.
+      # GitHub's registry now and then refuses a base image (429). Layers already
+      # fetched or built are kept, so the second try repeats only what failed.
       - name: Build full-stack PR image
+        id: image_build_2_first
+        continue-on-error: true
         if: >-
           github.event_name == 'pull_request' &&
           (github.event.pull_request.head.repo.fork == true ||
            (needs.changed_paths.outputs.build == 'true' &&
             needs.changed_paths.outputs.concurrency != 'true'))
         uses: docker/build-push-action@v7
-        with:
+        with: &image_build_2
           context: .
           push: false
           load: true
@@ -668,6 +685,15 @@ jobs:
           cache-to: type=gha,mode=max
           build-args: |
             PBS_SOURCE=${{ github.event.pull_request.head.repo.fork == true && 'upstream' || 'ghcr' }}
+
+      - name: Wait before the second try
+        if: steps.image_build_2_first.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build full-stack PR image, second try
+        if: steps.image_build_2_first.outcome == 'failure'
+        uses: docker/build-push-action@v7
+        with: *image_build_2
 
       - name: Resolve image to test
         id: img

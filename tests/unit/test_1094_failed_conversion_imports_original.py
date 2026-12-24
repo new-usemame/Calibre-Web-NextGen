@@ -522,7 +522,7 @@ class TestShellDeadlineArithmetic:
                        CWA_INGEST_PROCESSING_DIR=str(tmp / 'processing'),
                        CWA_INGEST_RECENT_DIR=str(tmp / 'recent'),
                        CWA_INGEST_PROCESSOR_CMD='/observation-only',
-                       CWA_INGEST_BUDGET_HELPER=str(INGEST_SERVICE_RUN.parents[5] / 'scripts/ingest_budget.py'))
+                       CWA_INGEST_BUDGET_HELPER=str(Path(__file__).resolve().parents[2] / 'scripts/ingest_budget.py'))
             out = subprocess.run(['bash', '-c',
                                   'source "$1" >/dev/null; run_processor_with_timeout "$2" "$3"',
                                   'test', str(INGEST_SERVICE_RUN), str(safety_timeout), str(tmp / 'plain.txt')],

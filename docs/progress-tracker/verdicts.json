@@ -434,11 +434,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1334@2026-05-18T01:39:54Z": {
-  "hash": "8be1a14a741909a2",
+  "hash": "5b47e6fea0f426c0",
   "verdict": "fixed",
   "quote": "All is fine, and stable without any problems, and restored functionality for lubimyczytac.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1334#issuecomment-4474629619",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1335@2026-05-19T19:30:49Z": {
   "hash": "00360fccfb6be3cf",
@@ -511,11 +511,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1364@2026-05-21T04:03:40Z": {
-  "hash": "0f4975a4ad98a0fe",
+  "hash": "0ac3d0cdd0a53c52",
   "verdict": "content",
   "quote": "Thank you, that was remarkably fast :)",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/issues/1364#issuecomment-4511493751",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1369@2026-06-14T12:01:34Z": {
   "hash": "ed333a71f64c29e7",
@@ -2099,6 +2099,20 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3090#issuecomment-7882048209",
   "by": "ocg/deepseek-v4.1-flash"
  },
+ "issue#3104@2026-12-13T17:12:27Z": {
+  "hash": "c5d9d16b85b1b3b9",
+  "verdict": "fixed",
+  "quote": "Awesome. I can confirm uploading via the interface adds the tags.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3104#issuecomment-8038174016",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
+ "issue#3104@2026-12-24T16:06:31Z": {
+  "hash": "b3032778eb1f9bce",
+  "verdict": "content",
+  "quote": "Thanks!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3104#issuecomment-8039809155",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
  "issue#3105@2026-12-13T12:27:34Z": {
   "hash": "dc8c774f94d4eb6c",
   "verdict": "content",
@@ -2268,10 +2282,24 @@
   "by": "deepseek-v4.1-flash"
  },
  "issue#324@2026-12-21T04:25:24Z": {
-  "hash": "cc7213bcb95e3dc1",
-  "verdict": "partial",
-  "quote": "Kobo home screen displays the updated %, but opening the book opens to the old position at the start of Chapter 34 instead of the current position at the start of Chapter 35.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-7969354084",
+  "hash": "f743b09c5638b478",
+  "verdict": "not_fixed",
+  "quote": "No joy.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-8038049309",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
+ "issue#3281@2026-12-23T11:32:48Z": {
+  "hash": "905ae1a38eb1e9cd",
+  "verdict": "fixed",
+  "quote": "Yesss this works great on mobile!! Havent tested it on desktop yet but i trust it works the same. Thanks for the fast work!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3281#issuecomment-8025908065",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
+ "issue#3310@2026-12-23T13:52:46Z": {
+  "hash": "7a7225d48b1096d0",
+  "verdict": "fixed",
+  "quote": "I think this is a Kobo limitation and is not a major issue",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3310#issuecomment-8039973410",
   "by": "ocg/deepseek-v4.1-flash"
  },
  "issue#331@2026-05-27T05:31:40Z": {
@@ -2987,6 +3015,13 @@
   "quote": "It's okay in v4.1.18, thanks.",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/750#issuecomment-4931254380",
   "by": "deepseek-v4.1-flash"
+ },
+ "issue#751@2026-10-02T11:49:04Z": {
+  "hash": "4778ad02e5975be4",
+  "verdict": "content",
+  "quote": "This should work, I doubt many would manually change their font after the default.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/751#issuecomment-7677345768",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "issue#765@2026-07-14T02:14:13Z": {
   "hash": "3cee49302ec05608",

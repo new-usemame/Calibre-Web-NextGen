@@ -52,15 +52,15 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 10 open, 2,221 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 11 open, 2,246 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 330 happy, 89 not fixed, 607 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 339 happy, 89 not fixed, 617 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On December 23, 2026, 10 pull requests were open and 2,221 closed, 2,028 of them merged. Of 1,026 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 79% of the time. 4 replies wait to be judged and are left out.
+On December 24, 2026, 11 pull requests were open and 2,246 closed, 2,051 of them merged. Of 1,045 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 79% of the time. 2 replies wait to be judged and are left out.
 
 A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
@@ -68,14 +68,14 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 
 | Month | PRs opened | PRs closed | Open, daily average | Happy | Not fixed | No reply |
 |---|---:|---:|---:|---:|---:|---:|
-| May 2026 | 270 | 266 | 2 | 36 | 15 | 169 |
+| May 2026 | 270 | 266 | 2 | 38 | 15 | 169 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
 | Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
 | Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
-| Oct 2026 | 277 | 239 | 34 | 44 | 7 | 58 |
+| Oct 2026 | 277 | 239 | 34 | 45 | 7 | 58 |
 | Nov 2026 | 175 | 201 | 43 | 25 | 5 | 104 |
-| Dec 2026 | 180 | 194 | 25 | 29 | 5 | 90 |
+| Dec 2026 | 206 | 219 | 24 | 35 | 5 | 100 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -289,7 +289,15 @@ podman run -d --name calibre-web \
   ghcr.io/new-usemame/calibre-web-nextgen:latest
 ```
 
-Rootless Podman remaps user IDs, so if the container can't write to your volumes, add `--userns=keep-id` or run it rootful. Podman also has its own automatic updates with rollback (`podman auto-update`). A step-by-step guide will follow once this recipe has been verified against the image.
+**Rootless Podman:** let the container run as your own user, so your books and settings stay yours. Replace the `PUID`/`PGID` line (they have no effect here) with:
+
+```bash
+  --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 -e TZ=America/New_York \
+```
+
+The config, library and ingest folders must be writable by your user. A user reported this kind of setup working on Podman 6.1, with group 100 instead of 1000.
+
+Podman also has its own automatic updates with rollback (`podman auto-update`).
 
 ---
 
@@ -828,35 +836,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Portuguese (`pt`) | `████████████████████` 99% | 4708/4768 | 0 |
-| French (`fr`) | `████████████████████` 98% | 4689/4768 | 0 |
-| Hungarian (`hu`) | `███████████████████░` 93% | 4419/4768 | 0 |
-| Slovak (`sk`) | `██████████████████░░` 92% | 4399/4768 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `██████████████████░░` 92% | 4398/4768 | 0 |
-| German (`de`) | `██████████████████░░` 92% | 4398/4768 | 0 |
-| Russian (`ru`) | `█████████████████░░░` 85% | 4055/4768 | 0 |
-| ca (`ca`) | `█████████████████░░░` 85% | 4055/4768 | 0 |
-| Dutch (`nl`) | `████████████████░░░░` 78% | 3737/4768 | 277 |
-| Swedish (`sv`) | `██████████████░░░░░░` 68% | 3265/4768 | 0 |
-| Italian (`it`) | `█████████████░░░░░░░` 64% | 3077/4768 | 0 |
-| Spanish (`es`) | `█████████████░░░░░░░` 64% | 3062/4768 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 56% | 2647/4768 | 170 |
-| Polish (`pl`) | `███████████░░░░░░░░░` 54% | 2558/4768 | 0 |
-| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 30% | 1455/4768 | 0 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 30% | 1418/4768 | 294 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1321/4768 | 232 |
-| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1217/4768 | 299 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 20% | 966/4768 | 253 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4768 | 340 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 703/4768 | 339 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 11% | 536/4768 | 377 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 508/4768 | 386 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 477/4768 | 355 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 462/4768 | 414 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4768 | 335 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 388/4768 | 368 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 322/4768 | 366 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 240/4768 | 327 |
+| French (`fr`) | `████████████████████` 98% | 4711/4790 | 0 |
+| Portuguese (`pt`) | `████████████████████` 98% | 4707/4790 | 0 |
+| Hungarian (`hu`) | `██████████████████░░` 92% | 4418/4790 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `██████████████████░░` 92% | 4397/4790 | 0 |
+| German (`de`) | `██████████████████░░` 92% | 4397/4790 | 0 |
+| Slovak (`sk`) | `██████████████████░░` 92% | 4398/4790 | 0 |
+| Russian (`ru`) | `█████████████████░░░` 85% | 4054/4790 | 0 |
+| ca (`ca`) | `█████████████████░░░` 85% | 4054/4790 | 0 |
+| Dutch (`nl`) | `████████████████░░░░` 78% | 3759/4790 | 277 |
+| Swedish (`sv`) | `██████████████░░░░░░` 68% | 3264/4790 | 0 |
+| Italian (`it`) | `█████████████░░░░░░░` 64% | 3076/4790 | 0 |
+| Spanish (`es`) | `█████████████░░░░░░░` 64% | 3061/4790 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 55% | 2646/4790 | 170 |
+| Polish (`pl`) | `███████████░░░░░░░░░` 53% | 2557/4790 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 30% | 1454/4790 | 0 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 30% | 1417/4790 | 294 |
+| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1320/4790 | 232 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 25% | 1216/4790 | 299 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 20% | 965/4790 | 253 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 702/4790 | 339 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 703/4790 | 340 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 11% | 535/4790 | 377 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 507/4790 | 386 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 476/4790 | 355 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 461/4790 | 414 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 455/4790 | 335 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 387/4790 | 368 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 321/4790 | 366 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 239/4790 | 327 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

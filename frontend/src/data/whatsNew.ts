@@ -56,6 +56,43 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.96',
+    date: '2026-12-24',
+    items: [
+      {
+        title: 'The magic link asks before it lets a device in',
+        body: 'Opening the link or QR code now shows which device wants to sign in and the code on its screen. It gets in only after you choose Yes. No camera? Open /pair on a signed-in device and type the code. An administrator has to switch the magic link on first.',
+        category: 'Account',
+      },
+      {
+        title: 'Leave out languages and series in a search',
+        body: 'Advanced search can now exclude languages and series, as well as tags and formats. Excluding a language also works properly now: it used to hide books that belong to a series instead.',
+        category: 'Library',
+        link: { to: '/search', label: 'Advanced search' },
+      },
+      {
+        title: 'Guests can no longer mark books as read',
+        body: 'All guests share one account, so one person’s mark showed up for everyone. Marks that guests had already set are gone too.',
+        category: 'Library',
+      },
+      {
+        title: 'Downloads carry your current cover',
+        body: 'After you changed a cover, a downloaded copy could still contain the old one. It now has the cover you see in your library.',
+        category: 'Library',
+      },
+      {
+        title: 'Smoother imports',
+        body: 'A pile of books waiting when the server starts is imported sooner, and messages about Adobe .acsm files name the plugin you need today.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Works better directly on Windows',
+        body: 'Uploads, library refresh and conversion accept folders such as C:\\Books, and an export that takes too long is stopped completely.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.95',
     date: '2026-12-24',
     items: [

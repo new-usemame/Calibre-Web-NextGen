@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="{{ locale|replace('_', '-') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ _('Let a new device in') }} | {{ title }}</title>
+  <style>
+    :root { color-scheme: dark; --bg: #141c24; --card: #1b2530; --well: #2a3845; --line: #3a4a59; --text: #e8edf2; --muted: #a9b7c4; --accent: #e0902a; --warn: #ffb4a8; }
+    @media (prefers-color-scheme: light) {
+      :root { color-scheme: light; --bg: #f3f5f7; --card: #fff; --well: #eef1f4; --line: #bcc6cf; --text: #1b2530; --muted: #51606d; --accent: #cc7b19; --warn: #a32012; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+    main { width: 100%; max-width: 440px; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+    h1 { margin: 0 0 12px; font-size: 22px; line-height: 1.3; }
+    p { margin: 0 0 14px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .warn { color: var(--warn); }
+    .code { display: block; margin: 0 0 14px; padding: 12px; background: var(--well); border-radius: 10px; font: 600 28px/1.3 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 2px; text-align: center; }
+    label { display: block; margin-bottom: 6px; }
+    input[type=text] { width: 100%; min-height: 48px; margin-bottom: 14px; padding: 8px 12px; background: var(--well); color: var(--text); border: 1px solid var(--line); border-radius: 10px; font: 600 20px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    button { flex: 1 1 140px; min-height: 48px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font: 600 16px system-ui, sans-serif; cursor: pointer; }
+    button.yes { background: var(--accent); border-color: var(--accent); color: #141c24; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+{% if state == 'ask' %}
+  <h1>{{ _('Let this device in?') }}</h1>
+  <p>
+    {%- if browser and system %}{{ _('%(browser)s on %(system)s wants to sign in as %(account)s.', browser=browser, system=system, account=account) }}
+    {%- elif browser or system %}{{ _('A device using %(name)s wants to sign in as %(account)s.', name=browser or system, account=account) }}
+    {%- else %}{{ _('A device of an unknown kind wants to sign in as %(account)s.', account=account) }}{% endif -%}
+  </p>
+  <p>{{ _('Only go on if the device in front of you shows this code:') }}</p>
+  <strong class="code">{{ shown_code }}</strong>
+  {% if elsewhere %}<p class="warn">{{ _('This request came from a different network than the one you are using. If you did not just ask to sign in on another device, choose No.') }}</p>{% endif %}
+  <p class="muted">{{ _('It will be able to do everything you can do here.') }}{% if address %} {{ _('Asked from %(address)s.', address=address) }}{% endif %}</p>
+  <form method="post" action="{{ url_for('remotelogin.verify_token', code=code) }}" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="account" value="{{ account_id }}">
+    <button type="submit" name="answer" value="deny">{{ _('No') }}</button>
+    <button type="submit" name="answer" value="approve" class="yes">{{ _('Yes, let it in') }}</button>
+  </form>
+{% elif state == 'enter' %}
+  <h1>{{ _('Let a new device in') }}</h1>
+  {% if error %}<p class="warn" role="alert">{{ error }}</p>{% endif %}
+  <form method="get" action="{{ url_for('remotelogin.verify_token') }}">
+    <label for="code">{{ _('Code on the new device') }}</label>
+    <input id="code" name="code" type="text" maxlength="12" placeholder="K7M4-QX2P" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus>
+    <div class="actions"><button type="submit" class="yes">{{ _('Continue') }}</button></div>
+  </form>
+{% elif state == 'approved' %}
+  <h1>{{ _('The device is let in') }}</h1>
+  <p role="status">{{ _('It signs in by itself in a few seconds. You can close this page.') }}</p>
+{% else %}
+  <h1>{{ _('The device was turned away') }}</h1>
+  <p role="status">{{ _('It was not signed in. You can close this page.') }}</p>
+{% endif %}
+{% if state in ('approved', 'denied') %}<p><a href="{{ url_for('web.index') }}">{{ _('Back to the library') }}</a></p>{% endif %}
+</main>
+</body>
+</html>

@@ -38,6 +38,7 @@ def service_user(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS_DIR))
     for var in ("CWA_SERVICE_USER", "CWA_SERVICE_GROUP", "NETWORK_SHARE_MODE"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)  # only root changes owners
     module = importlib.import_module("service_user")
     return importlib.reload(module)
 
@@ -188,6 +189,7 @@ class TestChownToServiceUser:
 
         monkeypatch.setattr(os, "geteuid", lambda: 1000)
         service_user.chown_to_service_user(tmp_path, "[test]", skip_matching=True)
+        service_user.chown_to_service_user(tmp_path, "[test]")  # a `--user` container (#3212)
         assert commands == []
 
         monkeypatch.setattr(os, "geteuid", lambda: 0)

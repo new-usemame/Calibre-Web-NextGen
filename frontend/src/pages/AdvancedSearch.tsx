@@ -327,9 +327,18 @@ export function AdvancedSearch() {
             <MultiSelect options={options?.series ?? []} value={form.include_serie}
               onChange={(v) => set('include_serie', v)} placeholder={t('Any series')} />
           </Field>
+          <Field label={t('Series — exclude')}>
+            <MultiSelect options={options?.series ?? []} value={form.exclude_serie}
+              onChange={(v) => set('exclude_serie', v)} placeholder={t('None')} />
+          </Field>
+
           <Field label={t('Languages — include')}>
             <MultiSelect options={options?.languages ?? []} value={form.include_language}
               onChange={(v) => set('include_language', v)} placeholder={t('Any language')} />
+          </Field>
+          <Field label={t('Languages — exclude')}>
+            <MultiSelect options={options?.languages ?? []} value={form.exclude_language}
+              onChange={(v) => set('exclude_language', v)} placeholder={t('None')} />
           </Field>
 
           <Field label={t('Formats — include')}>

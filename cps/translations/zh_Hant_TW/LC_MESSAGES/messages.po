@@ -2468,22 +2468,41 @@ msgstr "{} 星"
 msgid "Search"
 msgstr "搜尋"
 
+#: cps/remotelogin.py
+msgid ""
+"Too many sign-ins are waiting on this network. Try again in ten minutes."
+msgstr ""
+
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
 msgid "Login"
 msgstr "登入"
 
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "Too many attempts. Wait a minute and try again."
+msgstr ""
+
 #: cps/remotelogin.py
-msgid "Token not found"
-msgstr "找不到權杖"
+msgid ""
+"Nothing is waiting with this code. Check it, or get a new code on the other "
+"device."
+msgstr ""
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "This code has already been approved or declined."
+msgstr ""
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "The other device declined this sign-in."
+msgstr ""
 
 #: cps/remotelogin.py
 msgid "Token has expired"
 msgstr "權杖已過期"
 
 #: cps/remotelogin.py
-msgid "Success! Please return to your device"
-msgstr "成功！請回到您的設備"
+msgid "Token not found"
+msgstr "找不到權杖"
 
 #: cps/render_template.py
 msgid ""
@@ -3650,7 +3669,7 @@ msgstr "確認"
 
 #: cps/api/search.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/kobo_reconcile.html cps/templates/modal_dialogs.html
-#: cps/templates/search_form.html
+#: cps/templates/remote_login_confirm.html cps/templates/search_form.html
 msgid "No"
 msgstr "沒有"
 
@@ -6437,7 +6456,7 @@ msgstr ""
 msgid "Contacting the source"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/remote_login_confirm.html
 msgid "Continue"
 msgstr ""
 
@@ -8417,6 +8436,10 @@ msgid "Language"
 msgstr "語言"
 
 #: cps/spa_strings.py
+msgid "Languages — exclude"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Languages — include"
 msgstr "語言 — 包含"
 
@@ -9357,6 +9380,15 @@ msgstr "最舊"
 #: cps/spa_strings.py
 msgid "Oldest published"
 msgstr "最早出版"
+
+#: cps/spa_strings.py cps/templates/remote_login.html
+msgid "Only go on there if it shows this code:"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/remote_login.html
+#, python-brace-format
+msgid "No camera? Open {url} there and type the code."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10574,6 +10606,10 @@ msgid "Used on every page where you have not picked one yourself."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Series — exclude"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Series — include"
 msgstr "叢書 — 包含"
 
@@ -11620,10 +11656,6 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "This code has already been approved or declined."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "This connection is on my home or local network"
 msgstr ""
 
@@ -11835,10 +11867,6 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Token URL"
 msgstr "Token URL"
-
-#: cps/spa_strings.py
-msgid "Too many attempts. Wait a minute and try again."
-msgstr ""
 
 #: cps/spa_strings.py cps/templates/_book_list_export.html
 msgid "Too many books to export. Narrow the filters and try again."
@@ -20569,6 +20597,76 @@ msgstr "驗證後，您將自動在新設備上登入。"
 msgid "This verification link will expire in 10 minutes."
 msgstr "此驗證連接將在10分鐘後失效。"
 
+#: cps/templates/remote_login_confirm.html
+msgid "Let a new device in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Let this device in?"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device using %(name)s wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device of an unknown kind wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Only go on if the device in front of you shows this code:"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid ""
+"This request came from a different network than the one you are using. If "
+"you did not just ask to sign in on another device, choose No."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It will be able to do everything you can do here."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "Asked from %(address)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Yes, let it in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Code on the new device"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device is let in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It signs in by itself in a few seconds. You can close this page."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device was turned away"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It was not signed in. You can close this page."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Back to the library"
+msgstr ""
+
 #: cps/templates/schedule_edit.html
 msgid ""
 "Automatically refresh all thumbnails during scheduled maintenance. "
@@ -21443,6 +21541,9 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "Success! Please return to your device"
+#~ msgstr "成功！請回到您的設備"
 
 #~ msgid "Kobo two-way annotation sync"
 #~ msgstr "Kobo 雙向註釋同步"

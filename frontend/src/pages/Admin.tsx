@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
 import { Link } from 'wouter';
 import { useEffect } from 'react';
@@ -20,10 +21,13 @@ import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
+import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { MovedFilesAdmin } from '../components/MovedFilesAdmin';
 import { ServiceTokensAdmin } from '../components/ServiceTokensAdmin';
 import type { AdminUser, SidebarLink } from '../lib/api';
 import { ApiError } from '../lib/api';
+import { getAcquisitionSettings } from '../lib/acquisition';
+import { useAcquisitionGrants, useSetAcquisitionGrant } from '../lib/useAcquisitionGrants';
 import { useT } from '../lib/i18n';
 import { THEMES, DEFAULT_THEME } from '../lib/themes';
 import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
@@ -67,6 +71,9 @@ export function Admin() {
   const resetPassword = useResetAdminUserPassword();
   const me = useMe().data;
   const passwordPolicy = useAccount().data?.password_policy;
+  const bookSources = useQuery({ queryKey: ['acquisition', 'admin', 'settings'], queryFn: getAcquisitionSettings });
+  const grants = useAcquisitionGrants(!!bookSources.data?.enabled);
+  const setGrant = useSetAcquisitionGrant();
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [form, setForm] = useState({ name: '', password: '', email: '', upload: false });
@@ -233,6 +240,7 @@ export function Admin() {
       <div className={styles.users}>
         {data.items.map((user) => {
           const isSelf = me?.id === user.id;
+          const sources = bookSources.data?.enabled ? grants.data?.users.find((row) => row.id === user.id) : undefined;
           return (
             <section key={user.id} className={styles.card}>
               <div className={styles.cardHead}>
@@ -274,6 +282,29 @@ export function Admin() {
                   </label>
                 ))}
               </div>
+              {sources && (
+                <fieldset className={styles.libraryMode}>
+                  <legend className={styles.legendRow}>{t('Book sources')}</legend>
+                  <div className={styles.roles}>
+                    <label className={styles.roleToggle}>
+                      <input type="checkbox" checked={sources.access} disabled={setGrant.isPending}
+                        onChange={(e) => setGrant.mutate({ id: user.id, access: e.target.checked, auto_approve: sources.auto_approve })} />
+                      {t('Can browse and request')}
+                    </label>
+                    <label className={styles.roleToggle}>
+                      <input type="checkbox" checked={sources.auto_approve} disabled={setGrant.isPending || !sources.access}
+                        onChange={(e) => setGrant.mutate({ id: user.id, access: sources.access, auto_approve: e.target.checked })} />
+                      {t('No approval needed')}
+                    </label>
+                  </div>
+                  {setGrant.isError && setGrant.variables.id === user.id && (
+                    <p className={styles.modeWarning} role="alert">
+                      <AlertTriangle size={13} aria-hidden="true" focusable={false} />
+                      {t('That permission could not be changed. Check that book sources are still switched on, then try again.')}
+                    </p>
+                  )}
+                </fieldset>
+              )}
               {!user.is_guest && (
                 <fieldset className={styles.libraryMode}
                   aria-labelledby={`library-mode-title-${user.id}`}>
@@ -576,9 +607,9 @@ function AdminConfigForm() {
       </div>
       <div className={styles.field}>
         <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
-        <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}
-          aria-describedby="upload-tags-help"
-          onChange={(e) => set('config_upload_tags', e.target.value)} />
+        <MetadataTypeahead id="upload-tags" field="tags" multi maxLength={1024}
+          value={String(form.config_upload_tags ?? '')} aria-describedby="upload-tags-help"
+          onChange={(value) => set('config_upload_tags', value)} />
         <p id="upload-tags-help" className={styles.fieldHint}>
           {t('Added to new books uploaded in the browser. Separate several with commas.')}
         </p>

@@ -145,6 +145,7 @@ class LibraryWorld:
         from cps.progress_syncing.protocols import kosync_pairing
 
         self.monkeypatch.setattr(config, "config_anonbrowse", 0, raising=False)
+        self.monkeypatch.setattr(config, "config_remote_login", False, raising=False)
         self.monkeypatch.setattr(kosync_pairing.spa, "spa_available", lambda: spa_available)
         self.app.config.update(WTF_CSRF_ENABLED=False, RATELIMIT_ENABLED=rate_limits,
                                RATELIMIT_STORAGE_URI="memory://")

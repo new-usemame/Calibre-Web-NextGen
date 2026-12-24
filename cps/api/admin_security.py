@@ -304,8 +304,8 @@ def admin_update_security():
         put_bool("config_remote_login", data.get("remote_login"))
         _config_checkbox(to_save, "config_remote_login")
         if not config.config_remote_login:
-            # Mirror legacy: drop outstanding remote-auth tokens when disabling.
-            ub.session.query(ub.RemoteAuthToken).filter(ub.RemoteAuthToken.token_type == 0).delete()
+            from ..services import browser_sign_in
+            browser_sign_in.drop_all()
 
     # --- OAuth (only when OAuth is the active login type) --------------------
     oauth = data.get("oauth") or {}

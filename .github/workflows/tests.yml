@@ -272,7 +272,7 @@ jobs:
 
       - name: Run ISBN extraction tests
         run: |
-          .\.venv-ci\Scripts\python.exe -u -m pytest tests/unit/test_isbn_validators.py tests/unit/test_file_isbn_extract.py tests/unit/test_isbn_platform_windows.py tests/unit/test_file_helper_windows_libmagic.py -q -p no:cacheprovider --timeout=30
+          .\.venv-ci\Scripts\python.exe -u -m pytest tests/unit/test_isbn_validators.py tests/unit/test_file_isbn_extract.py tests/unit/test_isbn_platform_windows.py tests/unit/test_file_helper_windows_libmagic.py tests/unit/test_2233_windows_server.py -q -p no:cacheprovider --timeout=30
 
   # ============================================================================
   # JOB 1b: Frontend Build (SPA bundle)

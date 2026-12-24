@@ -661,54 +661,6 @@ def test_magic_link_start_disabled_returns_403():
 
 
 @pytest.mark.unit
-def test_magic_link_start_mints_token():
-    app = _app()
-    fake_token = MagicMock()
-    fake_token.auth_token = "abc123"
-    anon = MagicMock()
-    anon.is_authenticated = False
-    with patch.object(cps.api.auth, "config") as cfg, \
-         patch.object(cps.api.auth, "ub") as ub, \
-         patch.object(cps.api.auth, "current_user", anon), \
-         patch.object(cps.api.auth, "url_for", return_value="http://x/verify/abc123"), \
-         patch.object(cps.api.auth, "_build_qr_data_url", return_value="data:image/jpeg;base64,QR"):
-        cfg.config_remote_login = True
-        ub.RemoteAuthToken.return_value = fake_token
-        d = app.test_client().post("/api/v1/auth/magic-link/start").get_json()
-    assert d["token"] == "abc123"
-    assert d["verify_url"] == "http://x/verify/abc123"
-    assert d["qrcode"] == "data:image/jpeg;base64,QR"
-    assert d["expires_in_minutes"] == 10
-
-
-@pytest.mark.unit
-def test_magic_link_poll_not_found_for_unknown_token():
-    app = _app()
-    with patch.object(cps.api.auth, "config") as cfg, \
-         patch.object(cps.api.auth, "ub") as ub:
-        cfg.config_remote_login = True
-        ub.session.query.return_value.filter.return_value.first.return_value = None
-        d = app.test_client().post("/api/v1/auth/magic-link/poll",
-                                   json={"token": "nope"}).get_json()
-    assert d["status"] == "not_found"
-
-
-@pytest.mark.unit
-def test_magic_link_poll_not_verified():
-    app = _app()
-    tok = MagicMock()
-    tok.verified = False
-    tok.expiration = datetime(2999, 1, 1)
-    with patch.object(cps.api.auth, "config") as cfg, \
-         patch.object(cps.api.auth, "ub") as ub:
-        cfg.config_remote_login = True
-        ub.session.query.return_value.filter.return_value.first.return_value = tok
-        d = app.test_client().post("/api/v1/auth/magic-link/poll",
-                                   json={"token": "t"}).get_json()
-    assert d["status"] == "not_verified"
-
-
-@pytest.mark.unit
 def test_magic_link_poll_allows_four_sessions_and_enforces_hourly_ceiling():
     """Four full sessions fit, but request 1001 from the same IP is throttled."""
     app = _app(rate_limits=True)
@@ -716,9 +668,8 @@ def test_magic_link_poll_allows_four_sessions_and_enforces_hourly_ceiling():
     sessions_per_shared_address = 4
 
     with patch.object(cps.api.auth, "config") as cfg, \
-         patch.object(cps.api.auth, "ub") as ub:
+         patch.object(cps.api.auth.browser_sign_in, "poll", return_value=("not_found", None)):
         cfg.config_remote_login = True
-        ub.session.query.return_value.filter.return_value.first.return_value = None
         client = app.test_client()
 
         def poll():
@@ -741,43 +692,6 @@ def test_magic_link_poll_allows_four_sessions_and_enforces_hourly_ceiling():
         response = poll()
         assert response.status_code == 429
         assert response.get_json()["error"]["code"] == "rate_limit_exceeded"
-
-
-@pytest.mark.unit
-def test_magic_link_poll_success_logs_in_and_consumes_token():
-    """A verified token logs the waiting device in, returns the serialized user,
-    and the token is deleted (consumed)."""
-    app = _app()
-    from cps import constants
-    tok = MagicMock()
-    tok.verified = True
-    tok.expiration = datetime(2999, 1, 1)
-    tok.user_id = 7
-    user = MagicMock()
-    user.id, user.name, user.locale, user.theme = 7, "alice", "en", 1
-    user.role = constants.ROLE_USER
-    user.role_anonymous.return_value = False
-    with patch.object(cps.api.auth, "config") as cfg, \
-         patch.object(cps.api.auth, "ub") as ub, \
-         patch.object(cps.api.auth, "login_user") as lu, \
-         patch.object(cps.api.auth, "serialize_user", return_value={"name": "alice"}), \
-         patch.object(cps.api.auth, "_server_features", return_value={}), \
-         patch.object(cps.api.auth, "_user_avatar", return_value=None):
-        cfg.config_remote_login = True
-        cfg.config_calibre_web_title = "Calibre-Web NextGen"
-        # token lookup, then user lookup
-        q = ub.session.query.return_value.filter.return_value
-        q.first.side_effect = [tok, user]
-        d = app.test_client().post("/api/v1/auth/magic-link/poll",
-                                   json={"token": "t"}).get_json()
-    assert d["status"] == "success"
-    assert d["user"]["name"] == "alice"
-    # #668: magic-link now returns the same me-shape as /me and login (built by
-    # the shared _me_payload), so instance_name + avatar are present.
-    assert d["user"]["instance_name"] == "Calibre-Web NextGen"
-    assert d["user"]["avatar"] is None
-    lu.assert_called_once_with(user)
-    ub.session.delete.assert_called_once_with(tok)
 
 
 @pytest.mark.unit

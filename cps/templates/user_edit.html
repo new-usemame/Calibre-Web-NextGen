@@ -500,7 +500,7 @@
         </div>
         <div>
           <input type="hidden" name="show_personal_rating_and_review_present" value="1">
-          <input type="checkbox" name="show_personal_rating_and_review" id="show_personal_rating_and_review" {% if content.get_view_property('preferences', 'show_personal_rating_and_review') is not sameas false %}checked{% endif %}>
+          <input type="checkbox" name="show_personal_rating_and_review" id="show_personal_rating_and_review" {% set own_ratings_chosen = content.get_view_property('preferences', 'show_personal_rating_and_review') %}{% if own_ratings_chosen if own_ratings_chosen is boolean else not g.hide_own_ratings %}checked{% endif %}>
           <label for="show_personal_rating_and_review">{{_('Show my rating and review on book pages')}}</label>
           <p class="help-block">{{_('Hiding these sections keeps your saved ratings, reviews and sharing settings intact.')}}</p>
         </div>

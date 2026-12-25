@@ -1133,6 +1133,7 @@ export interface AdminConfig {
   config_default_ui_font_display: string;
   config_author_sort_as_written: boolean;
   config_ignore_file_sort: boolean;
+  config_hide_own_ratings: boolean;
   config_server_announcement: string;
   config_opds_filename_template: string;
   config_crosspoint_pictures: boolean;

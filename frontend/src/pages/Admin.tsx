@@ -425,6 +425,7 @@ function AdminConfigForm() {
       config_default_ui_font_display: cfg.config_default_ui_font_display,
       config_author_sort_as_written: cfg.config_author_sort_as_written,
       config_ignore_file_sort: cfg.config_ignore_file_sort,
+      config_hide_own_ratings: cfg.config_hide_own_ratings,
       config_server_announcement: cfg.config_server_announcement,
       config_opds_filename_template: cfg.config_opds_filename_template,
       config_crosspoint_pictures: cfg.config_crosspoint_pictures,
@@ -583,6 +584,15 @@ function AdminConfigForm() {
           <span>{t('Ignore sort names in imported files')}</span>
         </label>
         <p id="file-sort-help" className={styles.fieldHint}>{t("New books always use this library's sorting, even if the file has its own sort title or author.")}</p>
+      </div>
+      <div>
+        <label className={styles.checkField}>
+          <input type="checkbox" checked={form.config_hide_own_ratings === true}
+            aria-describedby="own-ratings-help"
+            onChange={(e) => set('config_hide_own_ratings', e.target.checked)} />
+          <span>{t('Hide personal ratings and reviews on book pages')}</span>
+        </label>
+        <p id="own-ratings-help" className={styles.fieldHint}>{t('Applies to accounts that have not chosen for themselves. Each reader can turn them back on in their account.')}</p>
       </div>
       <label className={styles.field}>
         <span>{t('Server announcement (shown to all users)')}</span>

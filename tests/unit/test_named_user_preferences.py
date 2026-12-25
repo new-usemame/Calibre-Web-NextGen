@@ -88,6 +88,21 @@ def test_classic_book_page_keeps_personal_sections_separate_from_library_rating(
     assert ('id="detail-library-rating"' in html) == (library is not False)
 
 
+@pytest.mark.parametrize("chosen, shown", [(None, False), (False, False), (True, True)])
+def test_hiding_ratings_for_everyone_leaves_readers_their_own_choice(chosen, shown, monkeypatch):
+    """#3219: off for a household, on for the one reader who rates books."""
+    import cps
+    from cps.api.serializers import serialize_user
+    from tests.fixtures.detail_template import reader, render_detail
+
+    monkeypatch.setattr(cps.config, "config_hide_own_ratings", True, raising=False)
+    stored = {} if chosen is None else {"preferences": {"show_personal_rating_and_review": chosen}}
+    assert serialize_user(_serializable_user(stored))["preferences"]["show_personal_rating_and_review"] is shown
+    user = reader(get_view_property=lambda section, name: stored.get(section, {}).get(name))
+    page = SimpleNamespace(current_theme=0, shelves_access=[], user_hide_enabled=False, hide_own_ratings=True)
+    assert ('id="personal-rating"' in render_detail(user=user, g=page)) is shown
+
+
 def test_shelf_badge_preference_is_the_classic_grid_toggle():
     """#1254: the new UI's shelf-tag switch and the classic grid's "Hide shelf
     badges on covers" are one setting, so a user who hid them in one UI does

@@ -1070,6 +1070,16 @@ jobs:
         run: |
           version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      # The browsers need about 120 Ubuntu packages. Fetching them each time
+      # took 1 to 20 minutes depending on the mirror. The runner image's
+      # version is in the key, so the packages always fit what it has.
+      - name: Cache the browsers' Ubuntu packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/browser-debs
+          key: browser-debs-${{ steps.playwright-version.outputs.image }}-${{ runner.arch }}-${{ steps.playwright-version.outputs.version }}
 
       - name: Cache Playwright browsers
         uses: actions/cache@v6
@@ -1095,7 +1105,18 @@ jobs:
         # ci-time-budget 2026-12-25: back to 20 min; 25 quick runs set 10, then a slow mirror (106 kB/s, job 159897788636) ran out of time
         timeout-minutes: 20
         working-directory: frontend
-        run: npx playwright install --with-deps chromium webkit
+        run: |
+          debs="$HOME/.cache/browser-debs"
+          if ls "$debs"/*.deb >/dev/null 2>&1 && sudo dpkg -i "$debs"/*.deb >/dev/null; then
+            echo "Ubuntu packages came from the cache"
+            npx playwright install chromium webkit
+          else
+            mkdir -p "$debs/partial"
+            printf 'Dir::Cache::Archives "%s";\nAPT::Keep-Downloaded-Packages "true";\n' "$debs" | sudo tee /etc/apt/apt.conf.d/99browser-debs
+            npx playwright install --with-deps chromium webkit
+            sudo rm -rf "$debs/partial" "$debs/lock"
+            du -sh "$debs"
+          fi
 
       # Same-repo frontend-only PRs reuse a digest-pinned :dev backend to
       # avoid a full multi-arch build for a static-bundle change. Overlay their

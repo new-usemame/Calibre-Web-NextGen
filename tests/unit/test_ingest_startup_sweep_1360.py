@@ -237,36 +237,6 @@ def test_idle_timer_leaves_an_ordinary_failure_queue_untouched(harness):
     assert harness.retry_queue.read_text() == str(book) + "\n"
 
 
-#
-# `wait_for_stable_file` samples the size every STABLE_INTERVAL and calls a
-# file settled after two consecutive equal reads. This harness sets
-# STABLE_CHECKS=2 / STABLE_INTERVAL=0.05, so a writer whose own period is ALSO
-# 0.05s races the probe: the two samples sit exactly one writer-period apart
-# and scheduling jitter alone decides whether an append landed between them.
-# Under CI load it sometimes did not, the probe reported a growing file as
-# settled, and the test failed claiming a partial import.
-#
-# That is a defect in the test's sampling relationship, not in the script it
-# tests. It cost real work: on 2026-08-12 it went red on a main push and the
-# auto-revert opened #1575 against an unrelated frontend commit.
-#
-# So fix the relationship rather than the symptom — append an order of
-# magnitude faster than the probe reads, and the size cannot be equal across
-# two samples while the writer lives. The writer is killed the moment the probe
-# returns, so the generous iteration budget costs no wall-clock.
-WRITER_PERIOD = 0.005
-WRITER_ITERATIONS = 4000
-
-
-def _start_busy_writer(path) -> str:
-    """Bash that appends to `path` far faster than the probe samples it."""
-    return (
-        f'( for (( w=0; w<{WRITER_ITERATIONS}; w++ )); do '
-        f'printf "more" >> "{path}"; sleep {WRITER_PERIOD}; done ) & '
-        "WRITER=$!; "
-    )
-
-
 _STOP_BUSY_WRITER = (
     'kill "$WRITER" 2>/dev/null || true; wait "$WRITER" 2>/dev/null || true'
 )
@@ -452,10 +422,11 @@ def test_wait_for_stable_file_reports_failure_when_never_stable(harness):
     growing = harness.watch / "growing.epub"
     growing.write_text("start")
 
+    # The file grows each time the helper waits. A writer of its own did not
+    # always get its turn between two looks on a busy CI machine.
     out = harness(
-        _start_busy_writer(growing)
-        + f'if wait_for_stable_file "{growing}"; then echo STABLE; else echo UNSTABLE; fi >> "$PROCESSOR_LOG"; '
-        + _STOP_BUSY_WRITER
+        f'sleep() {{ printf "more" >> "{growing}"; command sleep "$@"; }}; '
+        f'if wait_for_stable_file "{growing}"; then echo STABLE; else echo UNSTABLE; fi >> "$PROCESSOR_LOG"'
     )
     assert "UNSTABLE" in out, (
         "wait_for_stable_file reported a continuously growing file as settled"

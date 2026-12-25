@@ -4925,6 +4925,26 @@ msgid "Bookmark added"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "From Wiktionary"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Look up"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Looking it up…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No definition found."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The dictionary could not be reached."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Bookmark removed"
 msgstr ""
 

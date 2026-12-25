@@ -455,7 +455,7 @@ def _next_solid_index(point) -> Optional[tuple[str, int]]:
         return None
     book, item, pos = point
     solid = _solid(pos.chapter)
-    reached = False
+    reached = pos.text is None and pos.element is pos.chapter.body
 
     def walk(el):
         nonlocal reached
@@ -1320,14 +1320,17 @@ def _parse_xpointer(xpointer):
 
 def _point_from_xpointer(book: _Book, xpointer, *, for_browser=True):
     """The point an XPointer names. ``for_browser`` refuses one whose CFI
-    steps a browser would count differently."""
+    steps a browser would count differently.
+
+    After a jump from the table of contents KOReader names the whole chapter,
+    ``/body/DocFragment[5].0`` (#324): that is the start of its body."""
     parsed = _parse_xpointer(xpointer)
     if parsed is None:
         return None
     steps, offset = parsed
-    if len(steps) < 3 or steps[0][0] != "body" or steps[0][1] not in (None, 1):
+    if len(steps) < 2 or steps[0][0] != "body" or steps[0][1] not in (None, 1):
         return None
-    if steps[1][0] != "DocFragment" or steps[2][0] != "body" or steps[2][1] not in (None, 1):
+    if steps[1][0] != "DocFragment" or steps[2:3] not in ([], [("body", None)], [("body", 1)]):
         return None
     number = steps[1][1]
     if number is None:
@@ -1365,8 +1368,7 @@ def _point_from_xpointer(book: _Book, xpointer, *, for_browser=True):
         node = same[(index or 1) - 1]
         if not _xhtml(node) and not (_local(node) == "svg" and position == len(rest) - 1):
             return None
-    if (offset not in (None, 0) or node is chapter.body
-            or (for_browser and not _browser_keeps_path(node))):
+    if offset not in (None, 0) or (for_browser and not _browser_keeps_path(node)):
         return None
     return book, item, _Pos(node, None, 0, chapter)
 
@@ -1500,7 +1502,7 @@ def _in_browser(pos: Optional[_Pos]) -> Optional[_Pos]:
     if browser is None:
         return pos
     if pos.text is None:
-        return None
+        return _Pos(browser.body, None, 0, pos.chapter) if pos.element is pos.chapter.body else None
     mapped = browser.to_browser.get((pos.text.parent, pos.text.ordinal))
     if mapped is None:
         return None

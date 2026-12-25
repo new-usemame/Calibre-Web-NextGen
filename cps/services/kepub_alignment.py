@@ -216,6 +216,12 @@ def xpointer_to_span(epub_path, kepub_path, xpointer: str) -> Optional[tuple[str
     return document.member, span_id
 
 
+def same_book_text(epub_path, kepub_path) -> bool:
+    """Whether the two files hold the same text, so places carry over."""
+    kepub = _kepub(kepub_path)
+    return kepub is not None and _aligned_epub(epub_path, kepub) is not None
+
+
 def _aligned_epub(epub_path, kepub: _Kepub):
     """``(members, texts, offsets)`` of the EPUB's spine, if its text is the KEPUB's."""
     spine = kx.spine_solid_texts(epub_path)

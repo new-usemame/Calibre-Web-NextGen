@@ -63,7 +63,7 @@ Line breaks and other control characters in a request are written as escapes suc
 
 ## Before you connect a service: roles for new users
 
-An account created without roles gets your **default settings for new users**, from the classic UI under **Admin → Edit UI Configuration → Default Settings for New Users**. On a new install that default allows nothing, not even reading, so an invited user could sign in and see an empty library.
+An account created without roles gets your **default settings for new users**, under **Admin → Library and display** (in the classic interface **Edit UI Configuration → Default Settings for New Users**). On a new install that default allows nothing, not even reading, so an invited user could sign in and see an empty library.
 
 Either tick the defaults you want there (usually **Allow Downloads** and **Allow eBook Viewer**), or have the service send the roles with each new account, as the examples below do.
 

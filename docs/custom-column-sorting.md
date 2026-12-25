@@ -1,7 +1,7 @@
 # Custom-column sorting and display
 
 Administrators can enable existing scalar integer, decimal and date custom
-columns under **Admin → UI Configuration → Custom columns → Sort by**. Create
+columns under **Admin → Library and display**, in the part about custom columns. Create
 these columns in Calibre first. Text, enumeration and multiple-value columns
 are excluded because this feature needs one numeric or date value per book.
 No columns are enabled by default. The existing custom-column ignore expression

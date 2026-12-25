@@ -5,7 +5,7 @@ Calibre-Web NextGen keeps serving its web UI. It is disabled by default. This is
 a separate Calibre service, with its own credentials and permissions; the web
 UI's user restrictions do not become Calibre content-server restrictions.
 
-Open **Admin → Basic Configuration**, enable **Calibre Content Server**, and
+Open **Admin → Basic settings**, enable **Calibre Content Server**, and
 choose its port, listen address, username and password. Use a port different
 from the web UI's port. Calibre's binaries must be installed at the configured
 binaries location. Save, then connect your Calibre client to that listen address

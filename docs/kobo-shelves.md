@@ -20,7 +20,7 @@ rules are the same; the API route `magicshelf` and setting key
 
 **1. Kobo sync itself — required for everything.**
 
-Admin → **Edit Basic Configuration** → **Enable Kobo sync**. This is the one you
+Admin → **Basic settings** → **Enable Kobo sync**. This is the one you
 turned on when you set the device up.
 
 **2. "Sync smart shelves to Kobo" — required for smart shelves, and it ships OFF.**
@@ -29,10 +29,9 @@ Ordinary shelves do not need this one. Smart shelves do, because they are comput
 from a rule rather than a fixed list of books. **It is disabled by default**, which
 is the single most common reason smart shelves don't reach a device.
 
-It lives on the NextGen settings page, at **`/cwa-settings`**. In the classic admin
-panel the button is labelled **NextGen Settings**; in the new UI the admin page lists
-it as **CWA settings (ingest/convert)**. Its own note says the rest: *"You must also
-enable Kobo Sync in Basic Configuration."*
+It is under Admin → **Import and automation** → **E-readers**. In the classic
+interface it is on the **NextGen Settings** page (`/cwa-settings`). It has no effect
+until setting 1 is on.
 
 **3. Sync only selected shelves — what stops your whole library going across.**
 

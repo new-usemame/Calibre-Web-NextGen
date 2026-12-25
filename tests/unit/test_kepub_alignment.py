@@ -144,6 +144,9 @@ def test_a_span_without_text_is_no_place(tmp_path):
     ("<hr/>", "hr.0"),
     ("<p><br/></p>", "p[1]/br.0"),
     ('<div><svg xmlns="http://www.w3.org/2000/svg"/></div>', "div/svg.0"),
+    # After a jump from the table of contents it names the whole chapter.
+    ("", ""),
+    ('<h2><img src="o.png" alt=""/></h2>', ""),
 ])
 def test_a_chapter_that_opens_without_text_is_a_place(tmp_path, opening, xpointer):
     """The positions are what KOReader 2026.07.1 reports at such a page (#324)."""
@@ -151,8 +154,8 @@ def test_a_chapter_that_opens_without_text_is_a_place(tmp_path, opening, xpointe
     kepub = _book(tmp_path / "b.kepub.epub", [
         '<p><span class="koboSpan" id="kobo.1.1">One.</span></p>',
         f'{opening}<p><span class="koboSpan" id="kobo.2.1">Two.</span></p>'], spans=True)
-    assert ka.xpointer_to_span(epub, kepub, f"/body/DocFragment[2]/body/{xpointer}") == (
-        "OEBPS/c1.xhtml", "kobo.2.1")
+    place = f"/body/DocFragment[2]/body/{xpointer}" if xpointer else "/body/DocFragment[2].0"
+    assert ka.xpointer_to_span(epub, kepub, place) == ("OEBPS/c1.xhtml", "kobo.2.1")
 
 
 def test_a_title_image_on_the_kobo_opens_koreader_at_the_text_after_it(tmp_path):

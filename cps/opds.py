@@ -58,6 +58,20 @@ def _opds_propagate_lang(endpoint, values):
         values['lang'] = lang
 
 
+def _opds_request_path():
+    """Return the current feed's path, escaped for use in a link."""
+    from urllib.parse import quote
+
+    path = request.path
+    if request.endpoint == 'opds.feed_cc_search':
+        # This route reads a bare "+" as a space, so link to the term it
+        # searched for: a space becomes %20 and a real plus sign %2B.
+        path = '/opds/search/' + g.opds_path_search_term
+    # Flask gives us a decoded path. Escape delimiters such as '#' and '?'
+    # so they stay part of the selected feed path.
+    return quote(request.script_root + path, safe="/!$&'()*,;=:@")
+
+
 def _opds_paged_url(offset):
     """Build a same-path URL for OPDS pagination links with the rest of the
     inbound query args preserved (most importantly ``?lang=``). ``offset``
@@ -80,7 +94,7 @@ def _opds_paged_url(offset):
             args.append((key, value))
     if offset is not None:
         args.append(('offset', str(offset)))
-    base = request.script_root + request.path
+    base = _opds_request_path()
     if not args:
         return base
     return base + '?' + urlencode(args)
@@ -656,6 +670,7 @@ def feed_cc_search(query):
         plus_query = unquote_plus(path_only)
     else:
         plus_query = query.replace('+', ' ')
+    g.opds_path_search_term = plus_query
     return feed_search(plus_query.strip())
 
 

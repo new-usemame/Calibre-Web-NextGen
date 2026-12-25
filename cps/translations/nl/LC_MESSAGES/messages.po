@@ -559,8 +559,8 @@ msgstr "Ongeldige actie"
 #: cps/admin.py
 msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
 msgstr ""
-"Voor controle via Cloudflare Access zijn zowel een teamdomein als een "
-"AUD-tag nodig"
+"Voor controle via Cloudflare Access zijn zowel een teamdomein als een AUD-"
+"tag nodig"
 
 #: cps/admin.py
 msgid "The Cloudflare Access team domain must start with https://"
@@ -571,8 +571,8 @@ msgstr "Het Cloudflare Access-teamdomein moet beginnen met https://"
 msgid ""
 "Could not get signing keys from that Cloudflare Access team domain: %(error)s"
 msgstr ""
-"Kan geen ondertekeningssleutels ophalen van dat Cloudflare "
-"Access-teamdomein: %(error)s"
+"Kan geen ondertekeningssleutels ophalen van dat Cloudflare Access-"
+"teamdomein: %(error)s"
 
 #: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
@@ -1740,8 +1740,8 @@ msgid ""
 "Ingest folder is not writable. Check your /cwa-book-ingest volume "
 "permissions."
 msgstr ""
-"De importmap is niet beschrijfbaar. Controleer de rechten van je volume "
-"/cwa-book-ingest."
+"De importmap is niet beschrijfbaar. Controleer de rechten van je volume /cwa-"
+"book-ingest."
 
 #: cps/editbooks.py
 msgid "Missing or invalid book id for format upload"
@@ -2386,9 +2386,9 @@ msgid ""
 "contact your administrator to create an account or link your existing "
 "account."
 msgstr ""
-"Inloggen mislukt: er is geen gebruikersaccount gekoppeld aan je "
-"%(provider)s-account. Vraag je beheerder om een account aan te maken of "
-"koppel je bestaande account."
+"Inloggen mislukt: er is geen gebruikersaccount gekoppeld aan je %(provider)s-"
+"account. Vraag je beheerder om een account aan te maken of koppel je "
+"bestaande account."
 
 #: cps/oauth_bb.py
 msgid ""
@@ -5242,6 +5242,26 @@ msgstr "Een pagina zonder tekst"
 #: cps/spa_strings.py
 msgid "Bookmark added"
 msgstr "Bladwijzer toegevoegd"
+
+#: cps/spa_strings.py
+msgid "From Wiktionary"
+msgstr "Bron: Wiktionary"
+
+#: cps/spa_strings.py
+msgid "Look up"
+msgstr "Opzoeken"
+
+#: cps/spa_strings.py
+msgid "Looking it up…"
+msgstr "Opzoeken…"
+
+#: cps/spa_strings.py
+msgid "No definition found."
+msgstr "Geen definitie gevonden."
+
+#: cps/spa_strings.py
+msgid "The dictionary could not be reached."
+msgstr "Het woordenboek is niet bereikbaar."
 
 #: cps/spa_strings.py
 msgid "Bookmark removed"
@@ -17061,9 +17081,9 @@ msgid ""
 "problem mounting your Calibre Database (metadata.db), or less likely, a "
 "problem with your app.db."
 msgstr ""
-"Als je na een update of migratie op deze pagina bent beland, kon je "
-"Calibre-database (metadata.db) niet worden geladen of is er, minder "
-"waarschijnlijk, een probleem met je app.db."
+"Als je na een update of migratie op deze pagina bent beland, kon je Calibre-"
+"database (metadata.db) niet worden geladen of is er, minder waarschijnlijk, "
+"een probleem met je app.db."
 
 #: cps/templates/config_db.html
 msgid "Common causes include:"
@@ -17115,8 +17135,8 @@ msgid ""
 "No other application, including Calibre, accesses the same Calibre Database "
 "while NextGen is running."
 msgstr ""
-"Geen enkele andere toepassing, ook Calibre niet, gebruikt dezelfde "
-"Calibre-database terwijl NextGen draait."
+"Geen enkele andere toepassing, ook Calibre niet, gebruikt dezelfde Calibre-"
+"database terwijl NextGen draait."
 
 #: cps/templates/config_db.html
 #, python-format
@@ -17184,16 +17204,15 @@ msgstr ""
 "NextGen gaat ervan uit dat je Calibre-database (het bestand "
 "<code>metadata.db</code>) altijd ergens in <code>/calibre-library</code> "
 "staat.\n"
-"        Bij het opstarten zoekt NextGen in de map die je in je "
-"docker-compose-bestand aan <code>/calibre-library</code> hebt gekoppeld naar "
+"        Bij het opstarten zoekt NextGen in de map die je in je docker-"
+"compose-bestand aan <code>/calibre-library</code> hebt gekoppeld naar "
 "bestaande Calibre-bibliotheken\n"
 "        (metadata.db-bestanden). Wordt er één bibliotheek gevonden, dan "
 "wordt die automatisch geladen. Zijn het er meer, dan wordt standaard\n"
 "        de grootste geladen, en als er geen is, wordt er automatisch een "
 "nieuwe aangemaakt en geladen. Meer informatie\n"
-"        <a "
-"href=\"https://github.com/crocodilestick/Calibre-Web-Automated/wiki/Configuration#database-configuration\">vind "
-"je hier</a>!"
+"        <a href=\"https://github.com/crocodilestick/Calibre-Web-Automated/"
+"wiki/Configuration#database-configuration\">vind je hier</a>!"
 
 #: cps/templates/config_db.html
 msgid ""
@@ -17233,9 +17252,9 @@ msgid ""
 msgstr ""
 "Voorbeeld: zolang het bestand <code>metadata.db</code> van je bibliotheek "
 "ergens in <code>/calibre-library</code> staat, kun je de map\n"
-"        met de bijbehorende boekbestanden koppelen aan bijvoorbeeld "
-"<code>/books</code>. Vul dan <code>/books</code> in het veld in dat "
-"hieronder verschijnt\n"
+"        met de bijbehorende boekbestanden koppelen aan bijvoorbeeld <code>/"
+"books</code>. Vul dan <code>/books</code> in het veld in dat hieronder "
+"verschijnt\n"
 "        zodra je de optie <b>Boekbestanden scheiden van bibliotheek</b> "
 "aanvinkt."
 
@@ -17403,8 +17422,8 @@ msgid ""
 "Embed Metadata to Ebook File on Download/Conversion/e-mail (needs Calibre/"
 "Kepubify binaries)"
 msgstr ""
-"Metadata in het e-bookbestand opnemen bij downloaden, converteren en "
-"e-mailen (vereist de programma’s van Calibre/Kepubify)"
+"Metadata in het e-bookbestand opnemen bij downloaden, converteren en e-"
+"mailen (vereist de programma’s van Calibre/Kepubify)"
 
 #: cps/templates/config_edit.html
 msgid "Enable Uploads"
@@ -17785,10 +17804,10 @@ msgid ""
 "at https://console.cloud.google.com — enable the \"Books API\" and create an "
 "API key."
 msgstr ""
-"Optioneel. Zonder sleutel staat Google Books zo’n 1.000 verzoeken per "
-"IP-adres per dag toe, en op gedeelde servers is dat snel op (HTTP 429). "
-"Gratis sleutel via https://console.cloud.google.com — schakel de \"Books "
-"API\" in en maak een API-sleutel aan."
+"Optioneel. Zonder sleutel staat Google Books zo’n 1.000 verzoeken per IP-"
+"adres per dag toe, en op gedeelde servers is dat snel op (HTTP 429). Gratis "
+"sleutel via https://console.cloud.google.com — schakel de \"Books API\" in "
+"en maak een API-sleutel aan."
 
 #: cps/templates/config_edit.html
 msgid "Allow Reverse Proxy Authentication"
@@ -17801,8 +17820,8 @@ msgid ""
 "below."
 msgstr ""
 "Vertrouwt voor het aanmelden op de header \"Remote-User\" van een reverse "
-"proxy. Dit is een aanmeldmethode en staat los van de "
-"HTTPS-beveiligingsinstelling hieronder."
+"proxy. Dit is een aanmeldmethode en staat los van de HTTPS-"
+"beveiligingsinstelling hieronder."
 
 #: cps/templates/config_edit.html
 msgid "Use via HTTPS"
@@ -18467,8 +18486,8 @@ msgid ""
 "Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
 msgstr ""
 "Beperkt welke boeken zichtbaar zijn op basis van de waarden in een "
-"aangepaste Calibre-kolom van het type tekst, opsomming of ja/nee. "
-"Ja/nee-kolommen maken onderscheid tussen Ja, Nee en Niet ingevuld."
+"aangepaste Calibre-kolom van het type tekst, opsomming of ja/nee. Ja/nee-"
+"kolommen maken onderscheid tussen Ja, Nee en Niet ingevuld."
 
 #: cps/templates/config_view_edit.html
 msgid "Regular Expression for Title Sorting"
@@ -18627,9 +18646,9 @@ msgid ""
 "Accept-Language header and the request does not include a ?lang= override. "
 "Authenticated users keep their own selected locale."
 msgstr ""
-"Wordt gebruikt voor anonieme OPDS-feeds als de client geen "
-"Accept-Language-header meestuurt en het verzoek geen ?lang= bevat. Ingelogde "
-"gebruikers houden hun eigen gekozen taal."
+"Wordt gebruikt voor anonieme OPDS-feeds als de client geen Accept-Language-"
+"header meestuurt en het verzoek geen ?lang= bevat. Ingelogde gebruikers "
+"houden hun eigen gekozen taal."
 
 #: cps/templates/config_view_edit.html
 msgid "OPDS Downloads"
@@ -19236,8 +19255,8 @@ msgstr ""
 "Als NextGen een nieuwe omslag in een EPUB schrijft, houdt de omslagpagina de "
 "verhoudingen van de afbeelding aan in plaats van die uit te rekken tot het "
 "hele scherm. Dit komt overeen met de optie ‘Preserve cover aspect ratio’ van "
-"Calibre zelf. Geldt voor omslagen die vanaf nu worden geschreven; "
-"KEPUB-bestanden veranderen niet."
+"Calibre zelf. Geldt voor omslagen die vanaf nu worden geschreven; KEPUB-"
+"bestanden veranderen niet."
 
 #: cps/templates/cwa_settings.html
 msgid "Enable NextGen Kindle EPUB Fixer"
@@ -19265,9 +19284,9 @@ msgid ""
 "\">kindle-epub-fix.netlify.app</a> tool made by <a href=\"https://github.com/"
 "innocenat\">innocenat</a>."
 msgstr ""
-"Dit hulpmiddel is gebaseerd op <a "
-"href=\"https://kindle-epub-fix.netlify.app/\">kindle-epub-fix.netlify.app</a> "
-"van <a href=\"https://github.com/innocenat\">innocenat</a>."
+"Dit hulpmiddel is gebaseerd op <a href=\"https://kindle-epub-fix.netlify.app/"
+"\">kindle-epub-fix.netlify.app</a> van <a href=\"https://github.com/"
+"innocenat\">innocenat</a>."
 
 #: cps/templates/cwa_settings.html
 msgid "Enable KOReader Sync (NextGen Plugin)"
@@ -19330,8 +19349,8 @@ msgstr ""
 "reeks, auteur en uitgever nooit worden overgenomen. Als dit aanstaat, wordt "
 "bij het importeren een kopie van het archief gemaakt met ComicInfo.xml in de "
 "hoofdmap — alleen als het bestand er is maar op de verkeerde plek staat, en "
-"nooit als het al goed staat. Alleen voor zip-archieven (.cbz); .cbr, .cb7 en "
-".cbt zijn geen zip-bestanden en blijven zoals ze zijn. Je oorspronkelijke "
+"nooit als het al goed staat. Alleen voor zip-archieven (.cbz); .cbr, .cb7 "
+"en .cbt zijn geen zip-bestanden en blijven zoals ze zijn. Je oorspronkelijke "
 "download wordt nooit gewijzigd, alleen de kopie die wordt geïmporteerd."
 
 #: cps/templates/cwa_settings.html
@@ -19700,8 +19719,8 @@ msgid ""
 "annotation sync."
 msgstr ""
 "Hardcover-synchronisatie en het automatisch ophalen van ID’s staan uit. Wil "
-"je leesvoortgang of annotaties synchroniseren, schakel "
-"Hardcover-synchronisatie dan apart in via de basisconfiguratie."
+"je leesvoortgang of annotaties synchroniseren, schakel Hardcover-"
+"synchronisatie dan apart in via de basisconfiguratie."
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -20388,8 +20407,8 @@ msgid ""
 "Reset every CWA setting to its default? All of your current CWA settings "
 "will be permanently lost."
 msgstr ""
-"Alle CWA-instellingen terugzetten naar de standaardwaarden? Je huidige "
-"CWA-instellingen gaan definitief verloren."
+"Alle CWA-instellingen terugzetten naar de standaardwaarden? Je huidige CWA-"
+"instellingen gaan definitief verloren."
 
 #: cps/templates/cwa_settings.html
 msgid "Reset All CWA Settings"
@@ -20890,10 +20909,9 @@ msgid ""
 "use a one-way hash of it for about a minute and never store it."
 msgstr ""
 "Wordt via HTTPS naar een server van ons gestuurd en alleen als feedback "
-"bewaard — als post zonder afzender. Aan de rand van het netwerk is je "
-"IP-adres heel even zichtbaar om spam tegen te houden; wij gebruiken er "
-"ongeveer een minuut lang alleen een onomkeerbare hash van en slaan het nooit "
-"op."
+"bewaard — als post zonder afzender. Aan de rand van het netwerk is je IP-"
+"adres heel even zichtbaar om spam tegen te houden; wij gebruiken er ongeveer "
+"een minuut lang alleen een onomkeerbare hash van en slaan het nooit op."
 
 #: cps/templates/cwng_feedback_popup.html
 msgid ""
@@ -23251,10 +23269,10 @@ msgid ""
 "app password at any time without affecting your active web session."
 msgstr ""
 "OPDS-lezers en KOReader kunnen niet inloggen via je identiteitsprovider "
-"(IdP) — ze ondersteunen alleen HTTP Basic-authenticatie. Maak hier een "
-"app-wachtwoord aan, geef het de naam van het apparaat dat het gaat gebruiken "
-"en kopieer het token dat daarna verschijnt. Je kunt elk app-wachtwoord op "
-"elk moment intrekken zonder dat je zelf wordt uitgelogd."
+"(IdP) — ze ondersteunen alleen HTTP Basic-authenticatie. Maak hier een app-"
+"wachtwoord aan, geef het de naam van het apparaat dat het gaat gebruiken en "
+"kopieer het token dat daarna verschijnt. Je kunt elk app-wachtwoord op elk "
+"moment intrekken zonder dat je zelf wordt uitgelogd."
 
 #: cps/templates/user_edit.html
 msgid "New app password"
@@ -23399,26 +23417,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-#: cps/spa_strings.py
-msgid "From Wiktionary"
-msgstr "Bron: Wiktionary"
-
-#: cps/spa_strings.py
-msgid "Look up"
-msgstr "Opzoeken"
-
-#: cps/spa_strings.py
-msgid "Looking it up…"
-msgstr "Opzoeken…"
-
-#: cps/spa_strings.py
-msgid "No definition found."
-msgstr "Geen definitie gevonden."
-
-#: cps/spa_strings.py
-msgid "The dictionary could not be reached."
-msgstr "Het woordenboek is niet bereikbaar."
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Gelukt! Ga terug naar je apparaat"

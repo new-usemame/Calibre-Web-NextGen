@@ -5365,6 +5365,26 @@ msgid "Bookmark added"
 msgstr "Signet ajouté"
 
 #: cps/spa_strings.py
+msgid "From Wiktionary"
+msgstr "Source : Wiktionary"
+
+#: cps/spa_strings.py
+msgid "Look up"
+msgstr "Définition"
+
+#: cps/spa_strings.py
+msgid "Looking it up…"
+msgstr "Recherche…"
+
+#: cps/spa_strings.py
+msgid "No definition found."
+msgstr "Aucune définition trouvée."
+
+#: cps/spa_strings.py
+msgid "The dictionary could not be reached."
+msgstr "Le dictionnaire est injoignable."
+
+#: cps/spa_strings.py
 msgid "Bookmark removed"
 msgstr "Signet supprimé"
 
@@ -18104,15 +18124,15 @@ msgid ""
 "to fix it."
 msgstr ""
 "Si vous utilisez Cloudflare Access, remplissez les deux champs pour vérifier "
-"le jeton signé Cf-Access-Jwt-Assertion à chaque connexion par en-tête. "
-"L’en-tête doit alors correspondre à l’adresse e-mail contenue dans ce jeton. "
-"Sans cette vérification, toute personne pouvant atteindre ce serveur sans "
-"passer par Cloudflare peut se connecter sous n’importe quel compte en "
-"envoyant l’en-tête. Laissez les deux champs vides pour faire confiance à "
-"l’en-tête comme avant. Le domaine d’équipe est vérifié à l’enregistrement ; "
-"la balise AUD ne peut l’être que lors d’une vraie connexion, et une balise "
-"erronée bloque toutes les connexions par en-tête. Gardez donc un compte "
-"administrateur avec un mot de passe local pour pouvoir la corriger."
+"le jeton signé Cf-Access-Jwt-Assertion à chaque connexion par en-tête. L’en-"
+"tête doit alors correspondre à l’adresse e-mail contenue dans ce jeton. Sans "
+"cette vérification, toute personne pouvant atteindre ce serveur sans passer "
+"par Cloudflare peut se connecter sous n’importe quel compte en envoyant l’en-"
+"tête. Laissez les deux champs vides pour faire confiance à l’en-tête comme "
+"avant. Le domaine d’équipe est vérifié à l’enregistrement ; la balise AUD ne "
+"peut l’être que lors d’une vraie connexion, et une balise erronée bloque "
+"toutes les connexions par en-tête. Gardez donc un compte administrateur avec "
+"un mot de passe local pour pouvoir la corriger."
 
 #: cps/templates/config_edit.html
 msgid "Login type"
@@ -23786,26 +23806,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-#: cps/spa_strings.py
-msgid "From Wiktionary"
-msgstr "Source : Wiktionary"
-
-#: cps/spa_strings.py
-msgid "Look up"
-msgstr "Définition"
-
-#: cps/spa_strings.py
-msgid "Looking it up…"
-msgstr "Recherche…"
-
-#: cps/spa_strings.py
-msgid "No definition found."
-msgstr "Aucune définition trouvée."
-
-#: cps/spa_strings.py
-msgid "The dictionary could not be reached."
-msgstr "Le dictionnaire est injoignable."
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"

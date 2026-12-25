@@ -56,6 +56,61 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.97',
+    date: '2026-12-25',
+    items: [
+      {
+        title: 'See how far you are in the chapter',
+        body: 'The web reader now shows the chapter, how many pages are left in it and how far through the book you are, in a line under the page.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Easier lines to read on a big screen',
+        body: 'Text in the web reader no longer runs across the whole window, and clicking beside the page turns it. Prefer the old layout? Choose "Full width" under Reading appearance.',
+        category: 'Reading',
+      },
+      {
+        title: 'Replaced a book’s file? It still opens',
+        body: 'If the new file was shorter, your saved place could stop the book from opening in the web reader. It now opens at the beginning. The Black theme is also black across the whole window.',
+        category: 'Reading',
+      },
+      {
+        title: 'Your Kobo stops getting the same collection again',
+        body: 'After you added a book to a shelf, a Kobo could be sent that collection on every sync until the shelf changed again.',
+        category: 'Sync',
+        link: { to: '/shelves', label: 'Open your shelves' },
+      },
+      {
+        title: '“Next” works when you search for C# in a reading app',
+        body: 'In apps that browse your library over OPDS, the next page of a search with characters such as # or + showed the wrong results.',
+        category: 'Sync',
+      },
+      {
+        title: 'Choose who can use Book sources',
+        body: 'With Book sources on, each account’s card in User administration has its two switches, next to the other permissions.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Let Wizarr manage people who upload or edit',
+        body: 'A service token used to reach plain reader accounts only. Tick Upload books, Edit metadata or Delete books on a token, and it can manage accounts with those rights too. Admins always stay out of reach.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Smaller things for administrators',
+        body: '“Tags for uploaded books” suggests the tags you already have. “Send to e-reader” is hidden when no mail server is set up. With metadata enforcement off, automatically fetched details now reach the metadata.opf file beside the book.',
+        category: 'Admin',
+      },
+      {
+        title: 'Running the container as an ordinary user',
+        body: 'With rootless Podman or --user, the log no longer fills with false errors about file owners and the time zone. Time zones such as America/Indiana/Knox are recognised too.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.96',
     date: '2026-12-24',
     items: [

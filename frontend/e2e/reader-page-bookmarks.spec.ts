@@ -13,10 +13,11 @@ const EPUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
   '../../tests/fixtures/koreader_xpointer/alice-222.epub');
 
 const pageStart = (page: Page) => page.evaluate(() => {
-  const frame = document.querySelector('iframe')!;
+  const frame = document.querySelector('iframe');
+  if (!frame?.contentDocument?.body) return ''; // the next chapter is still loading
   const shown = frame.closest('.epub-container')!.getBoundingClientRect();
   const shift = frame.getBoundingClientRect().left;
-  const doc = frame.contentDocument!;
+  const doc = frame.contentDocument;
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   let found = '';
   for (let node = walker.nextNode(); node && found.length < 40; node = walker.nextNode()) {

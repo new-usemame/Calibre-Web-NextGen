@@ -23787,6 +23787,26 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "From Wiktionary"
+msgstr "Source : Wiktionary"
+
+#: cps/spa_strings.py
+msgid "Look up"
+msgstr "Définition"
+
+#: cps/spa_strings.py
+msgid "Looking it up…"
+msgstr "Recherche…"
+
+#: cps/spa_strings.py
+msgid "No definition found."
+msgstr "Aucune définition trouvée."
+
+#: cps/spa_strings.py
+msgid "The dictionary could not be reached."
+msgstr "Le dictionnaire est injoignable."
+
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"
 

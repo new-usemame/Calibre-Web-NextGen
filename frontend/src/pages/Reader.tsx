@@ -10,7 +10,7 @@ import '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
   SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
-  Search, MapPin, Copy, Bookmark, BookmarkCheck,
+  Search, MapPin, Copy, Bookmark, BookmarkCheck, BookA,
 } from 'lucide-react';
 import {
   type ReaderSettings, isWorthResending, useBook, useBookmark, useReaderSettings,
@@ -22,6 +22,7 @@ import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { VisuallyHidden } from '../components/VisuallyHidden';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
+import { WordLookup } from '../components/WordLookup';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import {
@@ -332,6 +333,11 @@ function clearReaderSelection(rendition: any) {
   } catch { /* a disposed frame has no selection */ }
 }
 
+/** A word or a short phrase, rather than a passage. */
+function isLookupText(text: string): boolean {
+  return /\p{L}/u.test(text) && text.length <= 60 && text.trim().split(/\s+/).length <= 4;
+}
+
 function SelectionCopy({ text }: { text: string }) {
   const t = useT();
   const announce = useAnnouncer();
@@ -609,6 +615,7 @@ export function Reader({ id }: { id: string }) {
     : (spread === 'nonespread' ? 1 : 2) * (Math.round(40 * 16 * fontPct / 100) + margin * 2);
   // Pending text selection awaiting a highlight-color choice.
   const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string } | null>(null);
+  const [lookup, setLookup] = useState<{ word: string; language: string } | null>(null);
   // Existing highlight the user tapped — drives the edit/remove popover (#782).
   // `note` is the row's current note_text ('' when it has none).
   const [activeHl, setActiveHl] = useState<
@@ -748,6 +755,13 @@ export function Reader({ id }: { id: string }) {
     setChromeVisible(true);
     if (!coarsePointer && touchSelectionRef.current) closePendingSel();
   }, [id, coarsePointer, closePendingSel]);
+  const closeLookup = useCallback(() => setLookup(null), []);
+  const lookUpSelection = () => {
+    if (!pendingSel) return;
+    const metadata = bookRef.current?.packaging?.metadata || bookRef.current?.package?.metadata;
+    setLookup({ word: pendingSel.text, language: metadata?.language || '' });
+    closePendingSel();
+  };
   const closeActiveHl = useCallback(() => setActiveHl(null), []);
   const closeComposer = useCallback(() => setComposer(null), []);
   const closeAnnDrawer = useCallback(() => setAnnOpen(false), []);
@@ -1613,7 +1627,7 @@ export function Reader({ id }: { id: string }) {
   }
 
   function turnFromTouch(side: PageSide) {
-    if (pendingSel || activeHl || liveSelection(renditionRef.current)) return;
+    if (pendingSel || activeHl || lookup || liveSelection(renditionRef.current)) return;
     if (side === 'left') goLeft();
     else goRight();
   }
@@ -3050,12 +3064,20 @@ export function Reader({ id }: { id: string }) {
             <StickyNote size={15} aria-hidden="true" focusable={false} />
             <span>{t('Add note')}</span>
           </button>
+          {isLookupText(pendingSel.text) && (
+            <button className={styles.hiliteNote} onClick={lookUpSelection}>
+              <BookA size={15} aria-hidden="true" focusable={false} />
+              <span>{t('Look up')}</span>
+            </button>
+          )}
           {coarsePointer && pendingSel.text && <SelectionCopy key={pendingSel.cfiRange} text={pendingSel.text} />}
           <button className={styles.hiliteCancel} onClick={closePendingSel} aria-label={t('Cancel')}>
             <X size={16} aria-hidden="true" focusable={false} />
           </button>
         </div>
       )}
+
+      {lookup && <WordLookup {...lookup} onClose={closeLookup} />}
 
       {/* Edit/remove popover for a tapped existing highlight (#782).
           Swatches recolor (PATCH); the Remove button deletes (DELETE) + unpaints. */}

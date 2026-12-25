@@ -455,6 +455,7 @@ from . import admin_libraries  # noqa: E402,F401
 from . import admin_service_tokens  # noqa: E402,F401
 from . import annotations  # noqa: E402,F401
 from . import page_bookmarks  # noqa: E402,F401
+from . import dictionary  # noqa: E402,F401
 
 # #2842 part 2: convert_format lets a reader app ask for a format the book lacks
 # (an EPUB of an AZW3-only book); it keeps its own edit-role check, so an app

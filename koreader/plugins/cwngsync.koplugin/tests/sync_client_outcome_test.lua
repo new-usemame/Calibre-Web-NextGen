@@ -240,6 +240,21 @@ local function testDescriptionTransport()
     assertEqual(async, 1, "Turbo uses AsyncHTTP")
 end
 
+local function testARefusedSignInIsReportedToThePlugin()
+    local told = 0
+    CWNGSyncClient.on_sign_in_refused = function() told = told + 1 end
+    CWNGSyncClient._reportOutcome(function() end, true, { status = 401 }, "test")
+    assertEqual(told, 1, "HTTP 401")
+    CWNGSyncClient._reportOutcome(function() end, false, "401 not expected", "test")
+    assertEqual(told, 2, "a 401 the spec does not list")
+    CWNGSyncClient._reportOutcome(function() end, true, { status = 503 }, "test")
+    CWNGSyncClient._reportOutcome(function() end, false, "timeout", "test")
+    CWNGSyncClient._reportOutcome(function() end, true, { status = 401 }, "test", true)
+    assertEqual(told, 2, "other failures, and one on the way to sleep, say nothing")
+    CWNGSyncClient.on_sign_in_refused = nil
+end
+
+testARefusedSignInIsReportedToThePlugin()
 testDescriptionTransport()
 
 testDescribeFailureNamesEveryShape()

@@ -4,8 +4,8 @@ With KOReader and the CWNG plugin, the e-reader opens on your CWNG library: the 
 of your books, ready to tap. A book downloads when you open it, and your place in it,
 whether you've finished it, and your highlights go back to CWNG by themselves.
 
-This page assumes KOReader is already installed on the e-reader. CWNG doesn't change
-anything on the e-reader's own software.
+This page assumes KOReader is already installed on the e-reader, version 2025.04 or newer.
+CWNG doesn't change anything on the e-reader's own software.
 
 ## What you'll see
 

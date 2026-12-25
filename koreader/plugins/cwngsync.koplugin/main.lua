@@ -99,6 +99,8 @@ CWNGSync.default_settings = {
     -- The CWNG library folder (covers of every book in scope, downloaded on
     -- tap). Turned on by setup; an existing install keeps its folders.
     library_enabled = false,
+    -- Notices while an automatic sync brings the library up to date.
+    show_library_sync = false,
 }
 
 function CWNGSync:init()
@@ -562,6 +564,13 @@ function CWNGSync:getAdvancedMenuItems()
                         Home.closeFor(self.ui)
                     end
                 end,
+            },
+            {
+                text = _("Show progress of automatic library syncs"),
+                help_text = _([[A short notice while new books are added in the background, such as "Adding books to your library: 18 of 60". Sync now always shows it.]]),
+                enabled_func = function() return self:libraryEnabled() end,
+                checked_func = function() return self.settings.show_library_sync == true end,
+                callback = function() self.settings.show_library_sync = not self.settings.show_library_sync end,
             },
             {
                 text = _("Set NextGen Server"),

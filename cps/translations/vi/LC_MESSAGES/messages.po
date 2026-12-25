@@ -877,6 +877,16 @@ msgid "Password length has to be between 1 and 40"
 msgstr ""
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -4560,6 +4570,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr ""
 
@@ -4571,6 +4586,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) removed from your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) unarchived."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -4872,6 +4892,59 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Library refresh failed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "A page without text"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark added"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark removed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark this page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmarks"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Chapters"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load your bookmarks."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not open that bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not remove the bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove bookmark"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove bookmark: {place}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10068,6 +10141,16 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
 msgstr ""
 
 #: cps/spa_strings.py

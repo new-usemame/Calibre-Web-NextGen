@@ -27,6 +27,27 @@ def network_share_mode_enabled(environ=None):
     return environment_flag_enabled("NETWORK_SHARE_MODE", environ)
 
 
+def log_sqlite_modes(log):
+    """Say once, when the web server starts, what the two database settings do.
+
+    Every book import runs in a process of its own and opens both databases,
+    so a line where they are opened came back with each book (#2082).
+    """
+    network_share = network_share_mode_enabled()
+    if network_share:
+        log.info(
+            "NETWORK_SHARE_MODE is on: SQLite's WAL mode is off for every database, app.db "
+            "included, because it is unsafe on network filesystems.")
+    if environment_flag_enabled("DESKTOP_COMPAT_MODE"):
+        log.info(
+            "DESKTOP_COMPAT_MODE is on: each request opens its own database connection, so "
+            "Calibre desktop can use the library between requests.")
+        if not network_share:
+            log.warning(
+                "DESKTOP_COMPAT_MODE is on without NETWORK_SHARE_MODE. It should work on a "
+                "local library, but that combination is untested.")
+
+
 def copy_sqlite_database(source_path, destination_path, timeout=30, *, restore=False):
     """Copy a SQLite database transactionally, including committed WAL frames.
 

@@ -517,11 +517,21 @@ def membership_batch(add_one, remove_one):
 @login_required_if_no_ano
 def toggle_book_archived(book_id):
     """Archive/unarchive (sync-pause semantics). Reuses the legacy core so the
-    Kobo synced-books bookkeeping stays identical."""
+    Kobo synced-books bookkeeping stays identical.
+
+    Without a body it flips the book's state (the book page's button). With
+    ``{"archived": true|false}`` it sets it, so archiving a selection never
+    takes a book in it back out of the archive.
+    """
     guard = _require_real_user()
     if guard:
         return guard
-    archived = change_archived_books(book_id, message="Book {} archive bit toggled".format(book_id))
+    data = request.get_json(silent=True)
+    state = data.get("archived") if isinstance(data, dict) else None
+    if state is not None and not isinstance(state, bool):
+        return _err("invalid_request", "archived must be a boolean", 400)
+    archived = change_archived_books(
+        book_id, state=state, message="Book {} archive state changed".format(book_id))
     # Force a resync so the device picks up the archive change (matches legacy).
     remove_synced_book(book_id)
     return jsonify({"archived": bool(archived)})

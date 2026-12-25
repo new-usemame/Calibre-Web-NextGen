@@ -5,7 +5,7 @@ import { Link, useParams, useLocation } from 'wouter';
 import {
   Copy, Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon,
   Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw,
-  TabletSmartphone, Usb, Check, Settings, Upload as UploadIcon, ChevronDown,
+  TabletSmartphone, Usb, Check, Settings, Upload as UploadIcon, ChevronDown, Wrench,
 } from 'lucide-react';
 import {
   useBook, useToggleRead, useStopReading, useClearReadingPosition, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
@@ -28,7 +28,7 @@ import { AUTHOR_SEPARATOR } from '../lib/authors';
 import { SpinnerCentered, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import type { ReadingStatus, CustomColumn, CustomColumnValue, EntityRef, DeliveryDevice, OtherEreader } from '../lib/api';
-import { ApiError, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
+import { apiGet, ApiError, apiPost, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { formatCustomColumnDate, formatPublishedDate } from '../lib/customColumnDisplay';
 import { getPrimaryReadTarget, getReadTargets, withLookupMode } from '../lib/readerTarget';
@@ -1422,6 +1422,7 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
   const [converting, setConverting] = useState<{ taskId: string; to: string; at: number } | null>(null);
   const { task: conversion, gone: conversionGone } = useConversionTask(
     id, converting?.taskId ?? null, converting?.at);
+  const [repairing, setRepairing] = useState(false);
   const conversionStat = conversion?.stat;
   useEffect(() => {
     if (!converting) return;
@@ -1473,6 +1474,26 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
     e.target.value = '';
   };
 
+  // The job behind Admin ▸ Tools ▸ Repair EPUB files, for this one book.
+  const repair = async () => {
+    setMsg(null);
+    setRepairing(true);
+    try {
+      await apiPost('/cwa-epub-fixer/run-book', { book_id: id });
+      let job: { running: boolean; log: string } | undefined;
+      do {
+        await new Promise((resolve) => { setTimeout(resolve, 1500); });
+        job = (await apiGet<{ jobs: { key: string; running: boolean; log: string }[] }>('/api/v1/admin/tools')).jobs.find(({ key }) => key === 'repair');
+      } while (job?.running);
+      const fixed = Number(job?.log.match(/(\d+) issues fixed/)?.[1] ?? 0);
+      setMsg(fixed > 0 ? { ok: true, text: t('The EPUB is repaired. Problems fixed: {n}.', { n: fixed }) }
+        : job?.log.includes('No issues found') ? { ok: true, text: t('Nothing to repair in this EPUB.') }
+          : { ok: false, text: t('The EPUB could not be repaired. Admin ▸ Tools shows why.') });
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof ApiError ? err.message : t('The EPUB could not be repaired. Admin ▸ Tools shows why.') });
+    } finally { setRepairing(false); }
+  };
+
   const onConvert = (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
@@ -1512,6 +1533,13 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
                 {t('Download')}
               </a>
             )}
+            {me?.role?.admin && f.format.toUpperCase() === 'EPUB' && (
+              <button type="button" className={styles.fileAction} disabled={repairing} onClick={() => { void repair(); }}
+                title={t('Fixes faults that make a Kindle refuse a book or show it wrong.')}>
+                <Wrench size={14} aria-hidden="true" focusable={false} />
+                {repairing ? t('Repairing…') : t('Repair')}
+              </button>
+            )}
             {canDelete && (
               <button type="button" className={`${styles.fileAction} ${styles.fileDelete}`}
                 onClick={() => {
@@ -1537,6 +1565,7 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
           </li>
         ))}
       </ul>
+      <p className={msg ? (msg.ok ? styles.fileMsgOk : styles.fileMsgErr) : undefined} role="status">{msg?.text}</p>
       {canDelete && (
         <p className={styles.fileNote}>
           {t('The book record, metadata, shelves, and reading state stay available. If this is the last format, you can add a replacement later.')}
@@ -1576,7 +1605,6 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
           <input type="file" className={styles.fileInput} onChange={onAddFormat} disabled={addFormat.isPending} />
         </label>
       )}
-      <span className={msg ? (msg.ok ? styles.fileMsgOk : styles.fileMsgErr) : undefined} role="status">{msg?.text}</span>
     </section>
   );
 }

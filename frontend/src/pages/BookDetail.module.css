@@ -951,8 +951,9 @@
   border-color: var(--accent);
 }
 
-.fileMsgOk { color: var(--success); font-size: var(--fs-sm); }
-.fileMsgErr { color: var(--danger); font-size: var(--fs-sm); }
+.fileMsgOk, .fileMsgErr { font-size: var(--fs-sm); margin: calc(-1 * var(--sp-2)) 0 var(--sp-4); }
+.fileMsgOk { color: var(--success); }
+.fileMsgErr { color: var(--danger); }
 
 .readingStatusControl { display:flex; flex-direction:column; gap:6px; margin-block:12px; max-width:26rem; }
 .readingStatusControl select { height:44px; min-height:44px; max-width:100%; padding:8px; color:var(--text); background:var(--surface-1); border:1px solid var(--border); border-radius:6px; font:inherit; }

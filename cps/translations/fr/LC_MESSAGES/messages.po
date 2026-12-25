@@ -6748,6 +6748,135 @@ msgid "Find a setting"
 msgstr "Chercher un paramètre"
 
 #: cps/spa_strings.py
+msgid "Back up the details of every book"
+msgstr "Sauvegarder les informations de chaque livre"
+
+msgid "Changes to a book are not written into its files: the service for it is not running."
+msgstr "Les modifications d’un livre ne sont pas écrites dans ses fichiers : le service qui s’en charge n’est pas lancé."
+
+msgid "Check uncertain matches"
+msgstr "Vérifier les correspondances incertaines"
+
+msgid "Choose another format"
+msgstr "Choisir un autre format"
+
+msgid "Convert the library to {format}"
+msgstr "Convertir la bibliothèque en {format}"
+
+msgid "Could not load the tools."
+msgstr "Impossible de charger les outils."
+
+msgid "Download the support pack"
+msgstr "Télécharger le dossier d’assistance"
+
+msgid "Find books on Hardcover"
+msgstr "Trouver les livres sur Hardcover"
+
+msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
+msgstr "Corrige les défauts à cause desquels une Kindle refuse un livre ou l’affiche mal."
+
+msgid "For covers that look blurred, or are not the ones you chose."
+msgstr "Si des couvertures sont floues, ou ne sont pas celles que vous avez choisies."
+
+msgid "It holds the log and the settings without passwords, names and addresses. Making it can take a minute."
+msgstr "Il contient le journal et les réglages, sans mots de passe, noms ni adresses. Le préparer peut prendre une minute."
+
+msgid "Last run: {date}"
+msgstr "Dernière exécution : {date}"
+
+msgid "Looks up the Hardcover ID of books that have none."
+msgstr "Cherche l’identifiant Hardcover des livres qui n’en ont pas."
+
+msgid "Make the cover thumbnails again"
+msgstr "Refaire les vignettes des couvertures"
+
+msgid "Adds {format} to every book that does not have it yet."
+msgstr "Ajoute le format {format} à chaque livre qui ne l’a pas encore."
+
+msgid "Puts the cover, title, author and the rest, as you see them here, into the files of every book."
+msgstr "Écrit la couverture, le titre, l’auteur et le reste, tels que vous les voyez ici, dans les fichiers de chaque livre."
+
+msgid "Reconnect the library"
+msgstr "Reconnecter la bibliothèque"
+
+msgid "Reconnect when the library was changed or replaced from outside and the change does not show here."
+msgstr "Reconnectez si la bibliothèque a été modifiée ou remplacée de l’extérieur et que cela ne se voit pas ici."
+
+msgid "Repair EPUB files"
+msgstr "Réparer les fichiers EPUB"
+
+msgid "Nothing to repair in this EPUB."
+msgstr "Rien à réparer dans cet EPUB."
+
+msgid "Repair"
+msgstr "Réparer"
+
+msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
+msgstr "L’EPUB n’a pas pu être réparé. Administration ▸ Outils indique pourquoi."
+
+msgid "The EPUB is repaired. Problems fixed: {n}."
+msgstr "L’EPUB est réparé. Problèmes corrigés : {n}."
+
+msgid "Restart the server? Everyone has to wait for about a minute."
+msgstr "Redémarrer le serveur ? Tout le monde devra attendre environ une minute."
+
+msgid "Running…"
+msgstr "En cours…"
+
+msgid "Shut down"
+msgstr "Éteindre"
+
+msgid "Shut the server down? Nobody can use it until you start it again where it is installed."
+msgstr "Éteindre le serveur ? Personne ne pourra l’utiliser tant que vous ne l’aurez pas relancé là où il est installé."
+
+msgid "Something is wrong and you want to report it?"
+msgstr "Quelque chose ne va pas et vous voulez le signaler ?"
+
+msgid "Stopping…"
+msgstr "Arrêt en cours…"
+
+msgid "That did not work. Check the log."
+msgstr "Cela n’a pas fonctionné. Consultez le journal."
+
+msgid "The import and the service that updates book files are running."
+msgstr "L’import et le service qui met à jour les fichiers des livres fonctionnent."
+
+msgid "The import is not running: new files in the import folder stay there."
+msgstr "L’import n’est pas lancé : les nouveaux fichiers du dossier d’import y restent."
+
+msgid "The server"
+msgstr "Le serveur"
+
+msgid "The server has not come back yet. Check its log."
+msgstr "Le serveur n’est pas encore revenu. Consultez son journal."
+
+msgid "The server is back."
+msgstr "Le serveur est de retour."
+
+msgid "The server is restarting…"
+msgstr "Le serveur redémarre…"
+
+msgid "There is no such job."
+msgstr "Cette tâche n’existe pas."
+
+msgid "This goes through every book in the library and can take hours. Start it now?"
+msgstr "Cela passe en revue tous les livres de la bibliothèque et peut prendre des heures. Lancer maintenant ?"
+
+msgid "Tools"
+msgstr "Outils"
+
+msgid "What it is doing"
+msgstr "Ce qu’elle fait"
+
+msgid "Write covers and details into the files"
+msgstr "Écrire les couvertures et les informations dans les fichiers"
+
+msgid "Writes a metadata.opf next to each book, as Calibre does."
+msgstr "Écrit un metadata.opf à côté de chaque livre, comme le fait Calibre."
+
+msgid "{n} of {total} books"
+msgstr "{n} livres sur {total}"
+
 msgid "Library and display"
 msgstr "Bibliothèque et affichage"
 

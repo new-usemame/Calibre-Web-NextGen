@@ -6620,6 +6620,135 @@ msgid "Find a setting"
 msgstr "Zoek een instelling"
 
 #: cps/spa_strings.py
+msgid "Back up the details of every book"
+msgstr "De gegevens van elk boek opslaan"
+
+msgid "Changes to a book are not written into its files: the service for it is not running."
+msgstr "Wijzigingen aan een boek komen niet in de bestanden: de dienst daarvoor draait niet."
+
+msgid "Check uncertain matches"
+msgstr "Onzekere treffers nakijken"
+
+msgid "Choose another format"
+msgstr "Een ander formaat kiezen"
+
+msgid "Convert the library to {format}"
+msgstr "De bibliotheek omzetten naar {format}"
+
+msgid "Could not load the tools."
+msgstr "De hulpmiddelen konden niet worden geladen."
+
+msgid "Download the support pack"
+msgstr "Het ondersteuningspakket downloaden"
+
+msgid "Find books on Hardcover"
+msgstr "Boeken op Hardcover zoeken"
+
+msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
+msgstr "Herstelt fouten waardoor een Kindle een boek weigert of verkeerd toont."
+
+msgid "For covers that look blurred, or are not the ones you chose."
+msgstr "Voor omslagen die onscherp zijn, of niet de omslagen die je hebt gekozen."
+
+msgid "It holds the log and the settings without passwords, names and addresses. Making it can take a minute."
+msgstr "Het bevat het logboek en de instellingen, zonder wachtwoorden, namen en adressen. Het maken kan een minuut duren."
+
+msgid "Last run: {date}"
+msgstr "Laatst uitgevoerd: {date}"
+
+msgid "Looks up the Hardcover ID of books that have none."
+msgstr "Zoekt het Hardcover-ID van boeken die er geen hebben."
+
+msgid "Make the cover thumbnails again"
+msgstr "De miniaturen van de omslagen opnieuw maken"
+
+msgid "Adds {format} to every book that does not have it yet."
+msgstr "Voegt {format} toe aan elk boek dat dat formaat nog niet heeft."
+
+msgid "Puts the cover, title, author and the rest, as you see them here, into the files of every book."
+msgstr "Zet de omslag, titel, auteur en de rest, zoals je ze hier ziet, in de bestanden van elk boek."
+
+msgid "Reconnect the library"
+msgstr "De bibliotheek opnieuw verbinden"
+
+msgid "Reconnect when the library was changed or replaced from outside and the change does not show here."
+msgstr "Verbind opnieuw als de bibliotheek van buitenaf is gewijzigd of vervangen en dat hier niet te zien is."
+
+msgid "Repair EPUB files"
+msgstr "EPUB-bestanden herstellen"
+
+msgid "Nothing to repair in this EPUB."
+msgstr "Niets te herstellen in deze EPUB."
+
+msgid "Repair"
+msgstr "Herstellen"
+
+msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
+msgstr "De EPUB kon niet worden hersteld. Beheer ▸ Hulpmiddelen laat zien waarom."
+
+msgid "The EPUB is repaired. Problems fixed: {n}."
+msgstr "De EPUB is hersteld. Opgeloste problemen: {n}."
+
+msgid "Restart the server? Everyone has to wait for about a minute."
+msgstr "De server herstarten? Iedereen moet ongeveer een minuut wachten."
+
+msgid "Running…"
+msgstr "Bezig…"
+
+msgid "Shut down"
+msgstr "Uitzetten"
+
+msgid "Shut the server down? Nobody can use it until you start it again where it is installed."
+msgstr "De server uitzetten? Niemand kan hem gebruiken tot je hem weer start waar hij is geïnstalleerd."
+
+msgid "Something is wrong and you want to report it?"
+msgstr "Werkt er iets niet en wil je het melden?"
+
+msgid "Stopping…"
+msgstr "Bezig met stoppen…"
+
+msgid "That did not work. Check the log."
+msgstr "Dat is niet gelukt. Kijk in het logboek."
+
+msgid "The import and the service that updates book files are running."
+msgstr "De import en de dienst die boekbestanden bijwerkt draaien."
+
+msgid "The import is not running: new files in the import folder stay there."
+msgstr "De import draait niet: nieuwe bestanden in de importmap blijven daar staan."
+
+msgid "The server"
+msgstr "De server"
+
+msgid "The server has not come back yet. Check its log."
+msgstr "De server is nog niet terug. Kijk in het logboek."
+
+msgid "The server is back."
+msgstr "De server is terug."
+
+msgid "The server is restarting…"
+msgstr "De server herstart…"
+
+msgid "There is no such job."
+msgstr "Die taak bestaat niet."
+
+msgid "This goes through every book in the library and can take hours. Start it now?"
+msgstr "Dit gaat alle boeken in de bibliotheek langs en kan uren duren. Nu starten?"
+
+msgid "Tools"
+msgstr "Hulpmiddelen"
+
+msgid "What it is doing"
+msgstr "Wat er gebeurt"
+
+msgid "Write covers and details into the files"
+msgstr "Omslagen en gegevens in de bestanden zetten"
+
+msgid "Writes a metadata.opf next to each book, as Calibre does."
+msgstr "Schrijft een metadata.opf naast elk boek, zoals Calibre dat doet."
+
+msgid "{n} of {total} books"
+msgstr "{n} van {total} boeken"
+
 msgid "Library and display"
 msgstr "Bibliotheek en weergave"
 
@@ -18417,7 +18546,7 @@ msgstr ""
 
 #: cps/templates/admin.html
 msgid "Restart"
-msgstr "Calibre-Web herstarten"
+msgstr "Herstarten"
 
 #: cps/templates/admin.html
 msgid "Shutdown"

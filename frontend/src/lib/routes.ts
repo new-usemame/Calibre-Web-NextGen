@@ -51,6 +51,7 @@ export const SPA_ROUTES = {
   adminLibrary: '/admin/library',
   adminUser: '/admin/users/:id',
   adminLogs: '/admin/logs',
+  adminTools: '/admin/tools',
   adminAcquisition: '/admin/acquisition',
   adminValueMaps: '/admin/metadata-cleanup',
   adminUserLibrary: '/admin/users/:id/library',

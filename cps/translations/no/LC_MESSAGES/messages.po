@@ -18905,9 +18905,8 @@ msgstr "nedlasting"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html cps/templates/index.xml
-#, fuzzy
 msgid "Start"
-msgstr "Omstart"
+msgstr "Start"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid "Schedule 5m"

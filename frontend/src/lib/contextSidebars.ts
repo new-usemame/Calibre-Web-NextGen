@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  BarChart3, Clock, Database, FileText, Files, Mail, Settings, Shield, SlidersHorizontal, Wrench,
+  BarChart3, Clock, Database, FileText, Files, LayoutList, Mail, Settings, Shield, SlidersHorizontal, Wrench,
 } from 'lucide-react';
 import { PAGE_ICONS } from './pageIcons';
 
@@ -163,7 +163,8 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
         { key: 'database-config', href: '/admin/dbconfig', label: 'Database path', icon: Database, classic: true },
         { key: 'statistics', href: '/cwa-stats-show', label: 'Statistics', icon: BarChart3, classic: true },
         { key: 'logs', href: '/admin/logs', label: 'Logs', icon: FileText, spa: true },
-        { key: 'classic-admin', href: '/admin/view', label: 'More tools', icon: Wrench, classic: true },
+        { key: 'tools', href: '/admin/tools', label: 'Tools', icon: Wrench, spa: true },
+        { key: 'classic-admin', href: '/admin/view', label: 'More tools', icon: LayoutList, classic: true },
       ],
     },
   ],

@@ -836,7 +836,8 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| French (`fr`) | `████████████████████` 98% | 4752/4831 | 0 |
+| Dutch (`nl`) | `████████████████████` 100% | 4831/4831 | 0 |
+| French (`fr`) | `████████████████████` 100% | 4831/4831 | 0 |
 | Portuguese (`pt`) | `███████████████████░` 97% | 4706/4831 | 0 |
 | Hungarian (`hu`) | `██████████████████░░` 92% | 4418/4831 | 0 |
 | Chinese (Simplified, China) (`zh_Hans_CN`) | `██████████████████░░` 91% | 4397/4831 | 0 |
@@ -844,7 +845,6 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Slovak (`sk`) | `██████████████████░░` 91% | 4398/4831 | 0 |
 | Russian (`ru`) | `█████████████████░░░` 84% | 4054/4831 | 0 |
 | ca (`ca`) | `█████████████████░░░` 84% | 4054/4831 | 0 |
-| Dutch (`nl`) | `████████████████░░░░` 79% | 3800/4831 | 277 |
 | Swedish (`sv`) | `██████████████░░░░░░` 68% | 3264/4831 | 0 |
 | Italian (`it`) | `█████████████░░░░░░░` 64% | 3076/4831 | 0 |
 | Spanish (`es`) | `█████████████░░░░░░░` 63% | 3061/4831 | 0 |

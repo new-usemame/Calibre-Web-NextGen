@@ -307,6 +307,8 @@ msgstr "La base de données des paramètres n'est pas accessible en écriture"
 msgid ""
 "Could not save the custom column hierarchy setting for {count} column(s)."
 msgstr ""
+"Impossible d’enregistrer le réglage de hiérarchie de {count} colonne(s) "
+"personnalisée(s)."
 
 #: cps/admin.py
 #, python-format
@@ -581,16 +583,20 @@ msgstr "Action invalide"
 #: cps/admin.py
 msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
 msgstr ""
+"La vérification Cloudflare Access nécessite un domaine d’équipe et une "
+"balise AUD"
 
 #: cps/admin.py
 msgid "The Cloudflare Access team domain must start with https://"
-msgstr ""
+msgstr "Le domaine d’équipe Cloudflare Access doit commencer par https://"
 
 #: cps/admin.py
 #, python-format
 msgid ""
 "Could not get signing keys from that Cloudflare Access team domain: %(error)s"
 msgstr ""
+"Impossible d’obtenir les clés de signature auprès de ce domaine d’équipe "
+"Cloudflare Access : %(error)s"
 
 #: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
@@ -1469,6 +1475,8 @@ msgstr ""
 msgid ""
 "These can't be used as extra file extensions and were left out: %(names)s"
 msgstr ""
+"Ces éléments ne peuvent pas servir d’extensions de fichier supplémentaires "
+"et ont été ignorés : %(names)s"
 
 #: cps/cwa_functions.py
 msgid "Invalid cron expression for duplicate scans. Changes were not saved."
@@ -1629,23 +1637,24 @@ msgstr "Une erreur s'est produite"
 
 #: cps/cwa_functions.py
 msgid "Could not start the run."
-msgstr ""
+msgstr "Impossible de lancer la tâche."
 
 #: cps/cwa_functions.py
 msgid "A run is already in progress. Cancel it or wait for it to finish."
 msgstr ""
+"Une tâche est déjà en cours. Annulez-la ou attendez qu’elle se termine."
 
 #: cps/cwa_functions.py
 msgid "No run is in progress."
-msgstr ""
+msgstr "Aucune tâche n’est en cours."
 
 #: cps/cwa_functions.py
 msgid "Could not schedule the run."
-msgstr ""
+msgstr "Impossible de planifier la tâche."
 
 #: cps/cwa_functions.py
 msgid "The scheduler is unavailable."
-msgstr ""
+msgstr "Le planificateur n’est pas disponible."
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
@@ -1679,7 +1688,7 @@ msgstr "Fichier EPUB introuvable sur le disque."
 
 #: cps/cwa_functions.py
 msgid "An EPUB Fixer run is already in progress."
-msgstr ""
+msgstr "Une correction EPUB est déjà en cours."
 
 #: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
@@ -15414,166 +15423,174 @@ msgstr "Impossible de supprimer l’étiquette"
 
 #: cps/api/cc_values.py
 msgid "Name cannot be empty"
-msgstr ""
+msgstr "Le nom ne peut pas être vide"
 
 #: cps/api/cc_values.py
 msgid "Value cannot be empty"
-msgstr ""
+msgstr "La valeur ne peut pas être vide"
 
 #: cps/api/cc_values.py
 msgid "A node cannot be moved inside itself"
-msgstr ""
+msgstr "Une valeur ne peut pas être déplacée dans elle-même"
 
 #: cps/api/cc_values.py
 msgid "A value cannot be moved inside itself"
-msgstr ""
+msgstr "Une valeur ne peut pas être déplacée dans elle-même"
 
 #: cps/api/cc_values.py
 msgid "That value is already there"
-msgstr ""
+msgstr "Cette valeur s’y trouve déjà"
 
 #: cps/api/cc_values.py
 msgid "One of the selected values no longer exists"
-msgstr ""
+msgstr "L’une des valeurs sélectionnées n’existe plus"
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "“{name}” has sub-values. Delete those instead."
-msgstr ""
+msgstr "« {name} » a des sous-valeurs. Supprimez plutôt celles-ci."
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "“{name}” has sub-values. Move or rename it instead of merging."
 msgstr ""
+"« {name} » a des sous-valeurs. Déplacez ou renommez cette valeur au lieu de "
+"la fusionner."
 
 #: cps/api/cc_values.py
 msgid "A value cannot be merged into itself"
-msgstr ""
+msgstr "Une valeur ne peut pas être fusionnée avec elle-même"
 
 #: cps/api/cc_values.py
 msgid "A value cannot be merged into one of its sub-values"
-msgstr ""
+msgstr "Une valeur ne peut pas être fusionnée avec l’une de ses sous-valeurs"
 
 #: cps/api/cc_values.py
 msgid "That value cannot be changed"
-msgstr ""
+msgstr "Cette valeur ne peut pas être modifiée"
 
 #: cps/api/cc_values.py
 msgid "Pick a node to rename"
-msgstr ""
+msgstr "Choisissez une valeur à renommer"
 
 #: cps/api/cc_values.py
 msgid "A node name cannot contain a comma"
-msgstr ""
+msgstr "Le nom d’une valeur ne peut pas contenir de virgule"
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "This will merge {count} value(s) into existing ones. Continue?"
 msgstr ""
+"{count} valeur(s) seront fusionnées avec des valeurs existantes. Continuer ?"
 
 #: cps/api/cc_values.py
 msgid "That value name is already in use"
-msgstr ""
+msgstr "Ce nom est déjà utilisé"
 
 #: cps/api/cc_values.py
 msgid "The value could not be renamed"
-msgstr ""
+msgstr "Impossible de renommer la valeur"
 
 #: cps/api/cc_values.py
 msgid "Pick a value to move"
-msgstr ""
+msgstr "Choisissez une valeur à déplacer"
 
 #: cps/api/cc_values.py
 msgid "Pick a direction to move it"
-msgstr ""
+msgstr "Choisissez dans quel sens la déplacer"
 
 #: cps/api/cc_values.py cps/templates/cc_value_editor.html
 msgid "The values for this column could not be loaded."
-msgstr ""
+msgstr "Impossible de charger les valeurs de cette colonne."
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "That value is already at the {end} of its level."
-msgstr ""
+msgstr "Cette valeur est déjà {end} de son niveau."
 
 #: cps/api/cc_values.py
 msgid "top"
-msgstr ""
+msgstr "en haut"
 
 #: cps/api/cc_values.py
 msgid "bottom"
-msgstr ""
+msgstr "en bas"
 
 #: cps/api/cc_values.py
 msgid "The value could not be moved"
-msgstr ""
+msgstr "Impossible de déplacer la valeur"
 
 #: cps/api/cc_values.py
 msgid "Select at least one value to merge"
-msgstr ""
+msgstr "Sélectionnez au moins une valeur à fusionner"
 
 #: cps/api/cc_values.py
 msgid "Choose the value to merge into"
-msgstr ""
+msgstr "Choisissez la valeur dans laquelle fusionner"
 
 #: cps/api/cc_values.py
 msgid "Pick valid values to merge"
-msgstr ""
+msgstr "Choisissez des valeurs valides à fusionner"
 
 #: cps/api/cc_values.py
 msgid "The values could not be merged"
-msgstr ""
+msgstr "Impossible de fusionner les valeurs"
 
 #: cps/api/cc_values.py
 msgid "Select at least one value to delete"
-msgstr ""
+msgstr "Sélectionnez au moins une valeur à supprimer"
 
 #: cps/api/cc_values.py
 msgid "Pick valid values to delete"
-msgstr ""
+msgstr "Choisissez des valeurs valides à supprimer"
 
 #: cps/api/cc_values.py
 msgid "The values could not be deleted"
-msgstr ""
+msgstr "Impossible de supprimer les valeurs"
 
 #: cps/api/cc_values.py
 msgid "This column is a flat list; values cannot be moved."
 msgstr ""
+"Cette colonne est une simple liste ; ses valeurs ne peuvent pas être "
+"déplacées."
 
 #: cps/api/cc_values.py
 msgid "Choose where to move it"
-msgstr ""
+msgstr "Choisissez où la déplacer"
 
 #: cps/api/cc_values.py
 #, python-brace-format
 msgid "Moving there would merge {count} value(s). Move them one at a time."
 msgstr ""
+"Ce déplacement fusionnerait {count} valeur(s). Déplacez-les une par une."
 
 #: cps/api/cc_values.py
 msgid "A value with that name is already there"
-msgstr ""
+msgstr "Une valeur portant ce nom s’y trouve déjà"
 
 #: cps/api/cc_values.py
 msgid "Name the value to create"
-msgstr ""
+msgstr "Donnez un nom à la valeur à créer"
 
 #: cps/api/cc_values.py
 msgid "Pick a value to place the new one after"
-msgstr ""
+msgstr "Choisissez la valeur après laquelle placer la nouvelle"
 
 #: cps/api/cc_values.py
 msgid ""
 "A new value can only be placed beside the one it was created from, not in a "
 "different level."
 msgstr ""
+"Une nouvelle valeur ne peut être placée qu’à côté de celle à partir de "
+"laquelle elle a été créée, pas à un autre niveau."
 
 #: cps/api/cc_values.py
 msgid "That value already exists"
-msgstr ""
+msgstr "Cette valeur existe déjà"
 
 #: cps/api/cc_values.py
 msgid "The value could not be created"
-msgstr ""
+msgstr "Impossible de créer la valeur"
 
 #: cps/api/magicshelves.py
 msgid "You are not allowed to view this shelf"
@@ -17050,15 +17067,19 @@ msgid ""
 "{name} is ready to paste. Tick the value it should go under, then press "
 "Paste on that row."
 msgstr ""
+"{name} est prête à être collée. Cochez la valeur sous laquelle la placer, "
+"puis cliquez sur Coller sur cette ligne."
 
 #: cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "New name for {name}"
-msgstr ""
+msgstr "Nouveau nom pour {name}"
 
 #: cps/templates/cc_value_editor.html
 msgid "New value. Use dots for a hierarchy, e.g. Arts.Mystery."
 msgstr ""
+"Nouvelle valeur. Utilisez des points pour créer une hiérarchie, par ex. "
+"Arts.Mystère."
 
 #: cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -17066,10 +17087,14 @@ msgid ""
 "New value, placed just below {name}. Same level, so the name cannot contain "
 "a dot."
 msgstr ""
+"Nouvelle valeur, placée juste après {name}. Elle reste au même niveau : son "
+"nom ne peut donc pas contenir de point."
 
 #: cps/templates/cc_value_editor.html
 msgid "This will merge into existing value(s). There is no undo. Continue?"
 msgstr ""
+"Cette action fusionne avec une ou plusieurs valeurs existantes. Elle est "
+"irréversible. Continuer ?"
 
 #: cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -17077,22 +17102,29 @@ msgid ""
 "Remove {name}? The books are kept — they simply lose the value. There is no "
 "undo."
 msgstr ""
+"Supprimer {name} ? Les livres sont conservés — ils perdent simplement cette "
+"valeur. Cette action est irréversible."
 
 #: cps/templates/cc_value_editor.html
 msgid ""
 "Renaming renames everything below the value. To move one, tick it and press "
 "Cut, then tick the value it should go under and press Paste."
 msgstr ""
+"Renommer une valeur renomme tout ce qui se trouve en dessous. Pour déplacer "
+"une valeur, cochez-la et cliquez sur Couper, puis cochez la valeur sous "
+"laquelle la placer et cliquez sur Coller."
 
 #: cps/templates/cc_value_editor.html
 msgid ""
 "To merge, tick two or more values, then use Merge on the one that should "
 "survive."
 msgstr ""
+"Pour fusionner, cochez au moins deux valeurs, puis cliquez sur Fusionner sur "
+"celle à conserver."
 
 #: cps/templates/cc_value_editor.html
 msgid "Number of books"
-msgstr ""
+msgstr "Nombre de livres"
 
 #: cps/templates/config_db.html
 msgid "Troubleshooting your DB"
@@ -17909,11 +17941,11 @@ msgstr ""
 
 #: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
-msgstr ""
+msgstr "Domaine d’équipe Cloudflare Access"
 
 #: cps/templates/config_edit.html
 msgid "Cloudflare Access Application AUD Tag"
-msgstr ""
+msgstr "Balise AUD de l’application Cloudflare Access"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -17926,6 +17958,16 @@ msgid ""
 "refuses every header login, so keep an admin account with a local password "
 "to fix it."
 msgstr ""
+"Si vous utilisez Cloudflare Access, remplissez les deux champs pour vérifier "
+"le jeton signé Cf-Access-Jwt-Assertion à chaque connexion par en-tête. "
+"L’en-tête doit alors correspondre à l’adresse e-mail contenue dans ce jeton. "
+"Sans cette vérification, toute personne pouvant atteindre ce serveur sans "
+"passer par Cloudflare peut se connecter sous n’importe quel compte en "
+"envoyant l’en-tête. Laissez les deux champs vides pour faire confiance à "
+"l’en-tête comme avant. Le domaine d’équipe est vérifié à l’enregistrement ; "
+"la balise AUD ne peut l’être que lors d’une vraie connexion, et une balise "
+"erronée bloque toutes les connexions par en-tête. Gardez donc un compte "
+"administrateur avec un mot de passe local pour pouvoir la corriger."
 
 #: cps/templates/config_edit.html
 msgid "Login type"
@@ -18511,7 +18553,7 @@ msgstr "Trier par"
 
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
-msgstr ""
+msgstr "Hiérarchie des colonnes personnalisées"
 
 #: cps/templates/config_view_edit.html
 msgid ""
@@ -18519,14 +18561,18 @@ msgid ""
 "without that preference infer the hierarchy from their values. Choose an "
 "explicit mode to override it for this website."
 msgstr ""
+"Le mode Automatique suit la préférence de hiérarchie de Calibre. Pour les "
+"bibliothèques plus anciennes qui n’ont pas cette préférence, la hiérarchie "
+"est déduite des valeurs. Choisissez un autre mode pour définir un réglage "
+"propre à ce site."
 
 #: cps/templates/config_view_edit.html
 msgid "Always a hierarchy"
-msgstr ""
+msgstr "Toujours une hiérarchie"
 
 #: cps/templates/config_view_edit.html
 msgid "Never a hierarchy"
-msgstr ""
+msgstr "Jamais de hiérarchie"
 
 #: cps/templates/config_view_edit.html
 msgid "Link Read/Unread Status to Calibre Column"
@@ -18744,26 +18790,28 @@ msgstr "Ajouter les valeurs de colonnes personnalisées autorisées/refusées"
 #: cps/templates/cover_flag_repair.html
 #, python-format
 msgid "%(count)d covers were restored."
-msgstr ""
+msgstr "%(count)d couvertures ont été restaurées."
 
 #: cps/templates/cover_flag_repair.html
 #, python-format
 msgid "%(count)d books were skipped because they changed since the scan."
-msgstr ""
+msgstr "%(count)d livres ont été ignorés, car ils ont changé depuis l’analyse."
 
 #: cps/templates/cover_flag_repair.html
 #, python-format
 msgid "%(count)d books have a cover file but are marked as having no cover."
 msgstr ""
+"%(count)d livres ont un fichier de couverture, mais sont signalés comme n’en "
+"ayant pas."
 
 #: cps/templates/cover_flag_repair.html
 #, python-format
 msgid "Restore the cover of %(title)s"
-msgstr ""
+msgstr "Restaurer la couverture de %(title)s"
 
 #: cps/templates/cover_flag_repair.html
 msgid "Restore the covers of the selected books?"
-msgstr ""
+msgstr "Restaurer les couvertures des livres sélectionnés ?"
 
 #: cps/templates/cover_picker.html
 msgid ""
@@ -19317,7 +19365,7 @@ msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "Preserve cover aspect ratio in EPUBs"
-msgstr ""
+msgstr "Conserver les proportions des couvertures dans les EPUB"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -19326,6 +19374,11 @@ msgid ""
 "This matches Calibre's own 'Preserve cover aspect ratio' option. Applies to "
 "covers written from now on; KEPUB files are not changed."
 msgstr ""
+"Lorsque le service écrit une nouvelle couverture dans un EPUB, la page de "
+"couverture conserve les proportions de l’image au lieu de l’étirer pour "
+"remplir l’écran. Ce réglage équivaut à l’option « Preserve cover aspect "
+"ratio » de Calibre. Il s’applique aux couvertures écrites à partir de "
+"maintenant ; les fichiers KEPUB ne sont pas modifiés."
 
 #: cps/templates/cwa_settings.html
 msgid "Enable NextGen Kindle EPUB Fixer"
@@ -20176,6 +20229,7 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Ingest - Extra File Extensions"
 msgstr ""
+"Importation automatique NextGen — extensions de fichier supplémentaires"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -20185,10 +20239,16 @@ msgid ""
 "title comes from the file name. To upload these files in the browser too, "
 "add the extensions to Allowed Upload Fileformats in the Basic Configuration."
 msgstr ""
+"Les fichiers portant ces extensions sont importés tels quels depuis le "
+"dossier d’import et ne sont jamais convertis. Séparez-les par des virgules, "
+"par exemple : physical, print. Sans plugin Calibre capable de lire le "
+"format, le titre provient du nom du fichier. Pour pouvoir aussi téléverser "
+"ces fichiers depuis le navigateur, ajoutez les extensions aux Formats de "
+"fichiers autorisés pour le téléversement dans la configuration principale."
 
 #: cps/templates/cwa_settings.html
 msgid "Extra file extensions"
-msgstr ""
+msgstr "Extensions de fichier supplémentaires"
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Duplicate Detection System"
@@ -22864,11 +22924,11 @@ msgstr "Durée"
 
 #: cps/templates/tasks.html
 msgid "File"
-msgstr ""
+msgstr "Fichier"
 
 #: cps/templates/tasks.html
 msgid "Time"
-msgstr ""
+msgstr "Heure"
 
 #: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
@@ -23262,6 +23322,10 @@ msgid ""
 "and adds what they want from the global library, so they need the global-"
 "browse role. Not available for an account that already syncs books to a Kobo."
 msgstr ""
+"Ne s’applique que si vous choisissez Ma bibliothèque ci-dessus. "
+"L’utilisateur commence sans aucun livre et ajoute ceux qu’il souhaite depuis "
+"la bibliothèque globale ; il lui faut donc le rôle de consultation globale. "
+"Non disponible pour un compte qui synchronise déjà des livres avec une Kobo."
 
 #: cps/templates/user_edit.html
 msgid ""

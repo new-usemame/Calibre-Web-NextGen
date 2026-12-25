@@ -1011,6 +1011,20 @@ msgstr ""
 "La longueur du mot de passe doit être comprise entre 1 et 40 caractères"
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+"Conversion des KEPUB manquants en cours. Vous pouvez la suivre sous "
+"« Tâches »."
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+"Les KEPUB manquants sont déjà en cours de conversion. Vous pouvez la suivre "
+"sous « Tâches »."
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -4995,6 +5009,11 @@ msgstr "{n} livre(s) ajouté(s) à l’étagère."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr "{n} livre(s) archivé(s). Vous les retrouverez sous « Archivé »."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr "{n} livre(s) supprimé(s)."
 
@@ -5012,18 +5031,11 @@ msgstr "{n} livre(s) retiré(s) de votre bibliothèque."
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "{n} book(s) archived. You can find them under Archived."
-msgstr "{n} livre(s) archivé(s). Vous les retrouverez sous « Archivé »."
-
 msgid "{n} book(s) unarchived."
 msgstr "{n} livre(s) désarchivé(s)."
 
-msgid "Converting the missing KEPUBs. You can follow it under Tasks."
-msgstr "Conversion des KEPUB manquants en cours. Vous pouvez la suivre sous « Tâches »."
-
-msgid "The missing KEPUBs are already being converted. You can follow it under Tasks."
-msgstr "Les KEPUB manquants sont déjà en cours de conversion. Vous pouvez la suivre sous « Tâches »."
-
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} marked as read."
 msgstr "{n} marqué(s) comme lu(s)."
 
@@ -10880,10 +10892,12 @@ msgid "Remove from shelf"
 msgstr "Retirer de l'étagère"
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) removed from the shelf."
 msgstr "{n} livre(s) retiré(s) de l’étagère."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} removed from the shelf; {failed} failed."
 msgstr "{succeeded} retiré(s) de l’étagère ; {failed} échec(s)."
 

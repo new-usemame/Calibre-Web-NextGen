@@ -946,6 +946,20 @@ msgid "Password length has to be between 1 and 40"
 msgstr "Het wachtwoord moet tussen de 1 en 40 tekens lang zijn"
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+"De ontbrekende KEPUB’s worden geconverteerd. Je kunt dit volgen onder "
+"‘Taken’."
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+"De ontbrekende KEPUB’s worden al geconverteerd. Je kunt dit volgen onder "
+"‘Taken’."
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -4814,6 +4828,11 @@ msgstr "{n} boek(en) toegevoegd aan de boekenplank."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr "{n} boek(en) gearchiveerd. Je vindt ze onder ‘Gearchiveerd’."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr "{n} boek(en) verwijderd."
 
@@ -4831,18 +4850,11 @@ msgstr "{n} boek(en) uit je bibliotheek verwijderd."
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "{n} book(s) archived. You can find them under Archived."
-msgstr "{n} boek(en) gearchiveerd. Je vindt ze onder ‘Gearchiveerd’."
-
 msgid "{n} book(s) unarchived."
 msgstr "{n} boek(en) uit het archief gehaald."
 
-msgid "Converting the missing KEPUBs. You can follow it under Tasks."
-msgstr "De ontbrekende KEPUB’s worden geconverteerd. Je kunt dit volgen onder ‘Taken’."
-
-msgid "The missing KEPUBs are already being converted. You can follow it under Tasks."
-msgstr "De ontbrekende KEPUB’s worden al geconverteerd. Je kunt dit volgen onder ‘Taken’."
-
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} marked as read."
 msgstr "{n} gemarkeerd als gelezen."
 
@@ -10653,10 +10665,12 @@ msgid "Remove from shelf"
 msgstr "Verwijderen van boekenplank"
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) removed from the shelf."
 msgstr "{n} boek(en) van de boekenplank verwijderd."
 
 #: cps/spa_strings.py
+#, python-brace-format
 msgid "{succeeded} removed from the shelf; {failed} failed."
 msgstr "{succeeded} van de boekenplank verwijderd; {failed} mislukt."
 

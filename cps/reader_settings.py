@@ -5,6 +5,7 @@
 READER_THEMES = {"lightTheme", "darkTheme", "sepiaTheme", "blackTheme"}
 READER_FONTS = {"default", "Yahei", "SimSun", "KaiTi", "Arial", "Literata"}
 READER_SPREADS = {"spread", "nonespread"}
+READER_LINE_WIDTHS = {"comfortable", "full"}
 
 READER_DEFAULTS = {
     "theme": "lightTheme",
@@ -13,6 +14,7 @@ READER_DEFAULTS = {
     "margin": 16,
     "lineHeight": 150,
     "spread": "nonespread",
+    "lineWidth": "comfortable",
     "reflow": True,
 }
 
@@ -40,6 +42,8 @@ def sanitize_reader_settings(payload, custom_font_ids=None):
         out["font"] = font
     if payload.get("spread") in READER_SPREADS:
         out["spread"] = payload["spread"]
+    if payload.get("lineWidth") in READER_LINE_WIDTHS:
+        out["lineWidth"] = payload["lineWidth"]
     for key, lo, hi in (
         ("fontSize", 75, 200),
         ("margin", 0, 80),

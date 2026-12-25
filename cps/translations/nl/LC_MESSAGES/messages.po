@@ -6699,6 +6699,18 @@ msgstr "De instellingen konden niet worden opgeslagen."
 msgid "Find a setting"
 msgstr "Zoek een instelling"
 
+msgid "Permissions and My Library are on the list of accounts."
+msgstr "Rechten en Mijn bibliotheek staan bij de lijst met accounts."
+
+msgid "What visitors who are not signed in can see."
+msgstr "Wat bezoekers zien die niet zijn ingelogd."
+
+msgid "Visitors who are not signed in"
+msgstr "Bezoekers die niet zijn ingelogd"
+
+msgid "More tools"
+msgstr "Meer hulpmiddelen"
+
 msgid "Library and display"
 msgstr "Bibliotheek en weergave"
 
@@ -19751,6 +19763,9 @@ msgstr "Standaardinstellingen voor nieuwe gebruikers"
 
 msgid "Only books with these tags"
 msgstr "Alleen boeken met deze labels"
+
+msgid "Books this account can see"
+msgstr "Boeken die dit account kan zien"
 
 msgid "Never books with these tags"
 msgstr "Nooit boeken met deze labels"

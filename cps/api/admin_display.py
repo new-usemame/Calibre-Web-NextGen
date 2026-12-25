@@ -15,7 +15,7 @@ from . import api_v1
 from .. import config, constants
 from ..admin import SettingRefused, custom_column_choices, restricted_column_datatype, save_view_configuration
 from ..render_template import get_sidebar_config
-from ..services.restriction_columns import BOOL_CHOICES
+from ..services.restriction_columns import BOOL_CHOICES, normalize_bool_token
 from ..services.sidebar_links import parse_links, validate_links
 from ..ui_themes import config_theme_slug, theme_code
 from ..usermanagement import login_required_if_no_ano
@@ -49,7 +49,7 @@ def _roles():
     ]
 
 
-def _shown():
+def sidebar_entries():
     """The entries of the sidebar a new account can start with or without."""
     sidebar, _simple = get_sidebar_config({"conf": config})
     entries = [(entry["visibility"], entry["show_text"]) for entry in sidebar if entry["config_show"]]
@@ -90,14 +90,37 @@ def _custom_columns():
     return {"key": "custom-columns", "title": _("Custom columns"), "fields": fields}
 
 
-def _spaced(stored):
-    return ", ".join(part for part in (stored or "").split(",") if part)
+def restriction_fields(fields, read, prefix="", **column_more):
+    """Which books an account may see: four settings stored as comma-separated texts."""
+    def stored(key):
+        return [part for part in (read(prefix + key) or "").split(",") if part]
+
+    made = [
+        fields.text(prefix + "allowed_tags", _("Only books with these tags"),
+                    _("Separate several with commas. Leave empty to show books with any tag."),
+                    suggest="tags", value=", ".join(stored("allowed_tags"))),
+        fields.text(prefix + "denied_tags", _("Never books with these tags"), _("Separate several with commas."),
+                    suggest="tags", value=", ".join(stored("denied_tags"))),
+    ]
+    if not config.config_restricted_column:
+        return made
+    states = [(token, _(name)) for token, name in BOOL_CHOICES]
+    yes_no = restricted_column_datatype(config.config_restricted_column) == "bool"
+    for key, label in (("allowed_column_value", _("Only books with these values in the restriction column")),
+                       ("denied_column_value", _("Never books with these values in the restriction column"))):
+        if yes_no:
+            made.append(fields.several(prefix + key, label, states, **column_more,
+                                       value=[normalize_bool_token(part) or part for part in stored(key)]))
+        else:
+            made.append(fields.text(prefix + key, label, _("Separate several with commas."), **column_more,
+                                    value=", ".join(stored(key))))
+    return made
 
 
 def _new_accounts():
     fonts = [("", _("Default (System Sans-Serif)")), ("system-sans", _("System Sans-Serif")),
              ("serif", _("Bookish Serif")), ("mono", _("Monospace"))]
-    shown = _shown()
+    shown = sidebar_entries()
     fields = [
         _fields.several("default_roles", _("Permissions"), _roles(),
                         value=[key for key, _label in _roles() if config.config_default_role & constants.ALL_ROLES[key]]),
@@ -118,24 +141,10 @@ def _new_accounts():
                 value=getattr(config, "config_default_ui_font_display", "") or ""),
         _fields.several("default_sidebar", _("Shown in the sidebar"), shown,
                         value=[str(flag) for flag, _label in shown if constants.has_flag(config.config_default_show, flag)]),
-        _text("config_allowed_tags", _("Only books with these tags"),
-              _("Separate several with commas. Leave empty to show books with any tag."),
-              suggest="tags", value=_spaced(config.config_allowed_tags)),
-        _text("config_denied_tags", _("Never books with these tags"), _("Separate several with commas."),
-              suggest="tags", value=_spaced(config.config_denied_tags)),
     ]
-    column = config.config_restricted_column
-    if column:
-        # The values belong to the column that is saved, not to one just picked.
-        saved = {"when": [["config_restricted_column", str(column)]]}
-        labels = (("config_allowed_column_value", _("Only books with these values in the restriction column")),
-                  ("config_denied_column_value", _("Never books with these values in the restriction column")))
-        for key, label in labels:
-            if restricted_column_datatype(column) == "bool":
-                fields.append(_fields.several(key, label, [(token, _(name)) for token, name in BOOL_CHOICES],
-                                              value=[part for part in (getattr(config, key) or "").split(",") if part], **saved))
-            else:
-                fields.append(_text(key, label, _("Separate several with commas."), value=_spaced(getattr(config, key)), **saved))
+    # The values belong to the column that is saved, not to one just picked.
+    fields += restriction_fields(_fields, lambda key: getattr(config, key), "config_",
+                                 when=[["config_restricted_column", str(config.config_restricted_column)]])
     return {"key": "new-accounts", "title": _("Default Settings for New Users"), "fields": fields}
 
 
@@ -213,7 +222,8 @@ def _sections():
     ]
 
 
-def _comma_list(value):
+def comma_list(value):
+    """How restrictions are stored, from a text or a list."""
     parts = value if isinstance(value, list) else str(value).split(",")
     return ",".join(dict.fromkeys(part.strip() for part in parts if part.strip()))
 
@@ -231,7 +241,7 @@ def _as_form(changes, now):
 
     # Without these the classic form clears them.
     tick(now["default_roles"])
-    offered = {flag for flag, _label in _shown()}
+    offered = {flag for flag, _label in sidebar_entries()}
     tick("show_%d" % (1 << bit) for bit in range(config.config_default_show.bit_length())
          if config.config_default_show & (1 << bit) and (1 << bit) not in offered)
     for flag in now["default_sidebar"]:
@@ -288,6 +298,6 @@ def admin_save_display_settings():
     if own:
         for key, value in own.items():
             setattr(config, key, value if isinstance(value, bool)
-                    else value.strip() if key == "config_upload_tags" else _comma_list(value))
+                    else value.strip() if key == "config_upload_tags" else comma_list(value))
         config.save()
     return jsonify({"sections": _sections(), "notes": notes})

@@ -6829,6 +6829,18 @@ msgstr "Impossible d'enregistrer les paramètres."
 msgid "Find a setting"
 msgstr "Chercher un paramètre"
 
+msgid "Permissions and My Library are on the list of accounts."
+msgstr "Les autorisations et Ma bibliothèque se trouvent dans la liste des comptes."
+
+msgid "What visitors who are not signed in can see."
+msgstr "Ce que voient les visiteurs qui ne sont pas connectés."
+
+msgid "Visitors who are not signed in"
+msgstr "Visiteurs non connectés"
+
+msgid "More tools"
+msgstr "Autres outils"
+
 msgid "Library and display"
 msgstr "Bibliothèque et affichage"
 
@@ -20055,6 +20067,9 @@ msgstr "Paramètres par défaut pour les nouveaux utilisateurs"
 
 msgid "Only books with these tags"
 msgstr "Seulement les livres portant ces étiquettes"
+
+msgid "Books this account can see"
+msgstr "Livres visibles pour ce compte"
 
 msgid "Never books with these tags"
 msgstr "Jamais les livres portant ces étiquettes"

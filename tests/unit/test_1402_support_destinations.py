@@ -232,7 +232,7 @@ def test_classic_support_link_renders_project_or_host_destination(compact):
     rendered = template.render(support_destinations=hosted, compact=compact)
     assert 'href="https://club.example/help?a=1&amp;b=2"' in rendered
     assert "Club &lt;Help&gt;" in rendered
-    assert "ko-fi.com/calibrewebnextgen" not in rendered
+    assert "calibrewebnextgen.com/support" not in rendered
     assert ('data-text="Support"' in rendered) is compact
 
     no_replacement = support_policy(SimpleNamespace(
@@ -246,7 +246,7 @@ def test_classic_support_link_renders_project_or_host_destination(compact):
         config_support_label="Host",
     ))
     project_link = template.render(support_destinations=defaults, compact=compact)
-    assert "href=\"https://ko-fi.com/calibrewebnextgen\"" in project_link
+    assert "href=\"https://calibrewebnextgen.com/support?from=app\"" in project_link
     assert "hidden-while-defaults-are-on" not in project_link
 
 

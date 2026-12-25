@@ -23635,6 +23635,14 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "Dismiss support message"
+msgstr "Masquer le message de soutien"
+
+#: cps/spa_strings.py
+msgid "See how →"
+msgstr "Voir comment →"
+
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"
 

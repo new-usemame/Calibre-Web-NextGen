@@ -3,7 +3,7 @@ import { BookMarked, BookPlus, KeyRound, LogIn, LogOut, Menu, Search, ChevronDow
 import { PAGE_ICONS } from '../lib/pageIcons';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
-import { KofiMark, KOFI_URL } from './KofiMark';
+import { KofiMark, SUPPORT_URL } from './KofiMark';
 import { BrandName } from './BrandName';
 import { Avatar } from './Avatar';
 import { Spinner } from './Spinner';
@@ -272,7 +272,7 @@ function HelpMenu() {
               </p>
             )}
             <MenuItem icon={<BookOpen size={15} />} label={t('Documentation')} href={HELP_LINKS.docs} onSelect={close} />
-            {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support on Ko-fi →')} href={KOFI_URL} onSelect={close} />}
+            {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support Calibre-Web NextGen')} href={SUPPORT_URL} onSelect={close} />}
           </div>
         )}
       </div>

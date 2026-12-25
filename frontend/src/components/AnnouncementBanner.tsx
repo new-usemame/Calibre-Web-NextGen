@@ -5,12 +5,12 @@ import { prioritizeAnnouncements } from '../lib/announcementQueue';
 import { useDismissMyLibraryIntro, useMe } from '../lib/queries';
 import type { Me } from '../lib/api';
 import { showsProjectSupport } from '../lib/permissions';
-import { KofiMark, KOFI_URL } from './KofiMark';
+import { KofiMark, SUPPORT_URL } from './KofiMark';
 import styles from './HelpBanner.module.css';
 
 const DISMISS_KEY_PREFIX = 'cwng_banner_dismissed:';
-const SUPPORT_PITCH = 'Support us on Ko-fi!';
-const SUPPORT_LINK_LABEL = 'Open Ko-fi →';
+const SUPPORT_PITCH = 'Support Calibre-Web NextGen';
+const SUPPORT_LINK_LABEL = 'See how →';
 
 type AnnouncementVariant = 'help' | 'support';
 type AnnouncementClickAction = 'open-url-and-dismiss';
@@ -69,10 +69,10 @@ const ANNOUNCEMENTS: readonly Announcement[] = [
     priority: 100,
     channel: 'kofi',
     variant: 'support',
-    dismissLabel: 'Dismiss Ko-fi support message',
+    dismissLabel: 'Dismiss support message',
     legacyDismissKey: 'cwng_kofi_banner_dismissed_v1',
     clickAction: 'open-url-and-dismiss',
-    url: KOFI_URL,
+    url: SUPPORT_URL,
     eligible: showsProjectSupport,
     content: (t) => (
       <>

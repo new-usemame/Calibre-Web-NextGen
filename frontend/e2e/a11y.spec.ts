@@ -376,8 +376,8 @@ test('clickable announcement is a link with a sibling dismiss button', async ({ 
   await page.reload();
 
   const banner = page.locator('[data-announcement-id="kofi-support-v1"]');
-  const link = banner.getByRole('link', { name: /Support us on Ko-fi!.*Open Ko-fi/ });
-  const dismissButton = banner.getByRole('button', { name: 'Dismiss Ko-fi support message' });
+  const link = banner.getByRole('link', { name: /Support Calibre-Web NextGen.*See how/ });
+  const dismissButton = banner.getByRole('button', { name: 'Dismiss support message' });
   await expect(link).toBeVisible();
   await expect(link.locator(
     'a, button, input, select, textarea, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])',

@@ -51,7 +51,7 @@ def test_default_support_is_one_safe_translated_link_in_each_classic_theme(theme
     html = _render(theme, support_policy(SimpleNamespace()))
     links = _Links(html).links
     assert len(links) == 1
-    assert links[0]["href"] == "https://ko-fi.com/calibrewebnextgen"
+    assert links[0]["href"] == "https://calibrewebnextgen.com/support?from=app"
     assert links[0]["target"] == "_blank"
     assert set(links[0]["rel"].split()) == {"noopener", "noreferrer"}
     assert "translated:Support Calibre-Web NextGen" in html
@@ -68,11 +68,11 @@ def test_host_support_replaces_project_destination_in_each_classic_theme(theme):
     assert len(links) == 1
     assert links[0]["href"] == "https://example.invalid/help?a=1&b=2"
     assert "Library &lt;help&gt;" in html
-    assert "ko-fi.com/calibrewebnextgen" not in html
+    assert "calibrewebnextgen.com/support" not in html
 
 
 @pytest.mark.parametrize("theme", [0, 1])
 def test_hidden_support_without_replacement_is_absent_in_each_classic_theme(theme):
     html = _render(theme, support_policy(SimpleNamespace(config_show_project_support=False)))
     assert _Links(html).links == []
-    assert "ko-fi.com/calibrewebnextgen" not in html
+    assert "calibrewebnextgen.com/support" not in html

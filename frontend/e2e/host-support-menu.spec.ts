@@ -37,7 +37,7 @@ test('reader help follows host policy and keeps documentation and updates', asyn
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('link', { name: 'Documentation', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: "What's new", exact: true })).toBeVisible();
-    for (const name of ['Report Issue on GitHub', 'Report Issue on Discord', 'Ask in Discord', 'Support on Ko-fi →']) {
+    for (const name of ['Report Issue on GitHub', 'Report Issue on Discord', 'Ask in Discord', 'Support Calibre-Web NextGen']) {
       const link = page.getByRole('link', { name, exact: true });
       if (mode === 'default') await expect(link).toBeVisible();
       else await expect(link).toHaveCount(0);
@@ -88,6 +88,6 @@ test('admin help retains project destinations under a host-only policy', async (
   await expect(page.locator('[data-announcement-id="kofi-support-v1"]')).toBeVisible();
   await page.getByRole('button', { name: /^Help(?: —|$)/ }).click();
   await expect(page.getByRole('link', { name: 'Report Issue on GitHub', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Support on Ko-fi →', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Support Calibre-Web NextGen', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ask our library', exact: true })).toHaveCount(0);
 });

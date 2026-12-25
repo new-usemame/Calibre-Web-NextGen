@@ -201,7 +201,8 @@ ${LOOK}
 // "charity" (Stripe has blocked Ko-fi payments over it), and nothing in return:
 // no tiers with extras, no early access. The figures come from scripts/funding-stats.sh.
 const SPONSORS_URL = "https://github.com/sponsors/new-usemame";
-const KOFI_URL = "https://ko-fi.com/calibrewebnextgen";
+// /tip opens the panel with "One time" and "Membership" side by side; the page itself only shows "Join" on a phone.
+const KOFI_URL = "https://ko-fi.com/calibrewebnextgen/tip";
 const supportPage = (from) => `<!doctype html>
 <html lang="en">
 <head>

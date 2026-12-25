@@ -22155,7 +22155,7 @@ msgstr ""
 
 #: cps/templates/support_links.html
 msgid "Support Calibre-Web NextGen"
-msgstr ""
+msgstr "Calibre-Web NextGen steunen"
 
 #: cps/templates/tasks.html
 msgid "Background Tasks Overview"

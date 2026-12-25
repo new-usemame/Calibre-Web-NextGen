@@ -20,6 +20,7 @@ from sqlalchemy.sql.expression import func, text, or_, and_, true, false
 from sqlalchemy.exc import InvalidRequestError, OperationalError, SQLAlchemyError
 
 from . import logger, config, db, calibre_db, ub, isoLanguages, constants, magic_shelf, hierarchy, tag_hierarchy, user_library
+from .custom_column_sort import resolve_magic_shelf_sort
 from .custom_column_visibility import retryable_column_reads, browsable_columns, is_cc_visible
 from .usermanagement import requires_basic_auth_if_no_ano, auth
 from .helper import get_download_link, get_book_cover, hot_books_page, read_statuses_for_books, \
@@ -1226,10 +1227,11 @@ def feed_magic_shelf(shelf_id):
 
     per_page = int(config.config_books_per_page) if config.config_books_per_page else 20
     page = int(off) // per_page + 1
-    sort_order = BOOK_SORT_ORDERS["new"]
+    order = resolve_magic_shelf_sort(shelf.default_sort or "new", config, viewer=auth.current_user())
     query, __ = magic_shelf.build_book_query_for_magic_shelf(
         shelf_id,
-        sort_order=sort_order,
+        sort_order=list(order.order_by),
+        sort_join=order.join,
         extra_filter=get_opds_book_filter(),
     )
     if query is None:

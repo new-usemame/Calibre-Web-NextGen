@@ -17,6 +17,7 @@ def _shelf(**overrides):
         icon="🪄",
         is_public=1,
         is_system=False,
+        default_sort=None,
         user_id=41,
         kobo_sync=False,
         rules={"condition": "AND", "rules": []},

@@ -4254,6 +4254,18 @@ msgid "Match condition"
 msgstr "Condition de correspondance"
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid "How the shelf opens, here and in OPDS apps. Everyone can still sort it another way for themselves."
+msgstr "L'ordre à l'ouverture de l'étagère, ici et dans les applications OPDS. Chacun peut toujours la trier autrement pour soi."
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid "Custom field, not available now"
+msgstr "Champ personnalisé, indisponible pour le moment"
+
+#: cps/templates/magic_shelf_edit.html
+msgid "As last used"
+msgstr "Comme la dernière fois"
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Rule field"
 msgstr "Champ de la règle"
 

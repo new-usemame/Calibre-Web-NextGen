@@ -5324,6 +5324,63 @@ msgid "Library refresh failed"
 msgstr "Échec de l’actualisation de la bibliothèque"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "(and {n} rules that pointed at it)"
+msgstr "(et {n} règles qui y renvoyaient)"
+
+#: cps/spa_strings.py
+msgid ""
+"A rename, merge or delete on the Tags page adds a rule here only when “Also "
+"add a rule” is ticked. Every edit made there is listed in History, where it "
+"can be undone."
+msgstr ""
+"Un renommage, une fusion ou une suppression sur la page Étiquettes n’ajoute "
+"une règle ici que si « Ajouter aussi une règle » est cochée. Chaque "
+"modification faite là-bas figure dans l’Historique, où elle peut être "
+"annulée."
+
+#: cps/spa_strings.py
+msgid "Also add a rule in Metadata clean-up"
+msgstr "Ajouter aussi une règle dans le nettoyage des métadonnées"
+
+#: cps/spa_strings.py
+msgid "Clean-up run"
+msgstr "Exécution du nettoyage"
+
+#: cps/spa_strings.py
+msgid "Open Metadata clean-up"
+msgstr "Ouvrir le nettoyage des métadonnées"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
+msgstr ""
+"Règle ajoutée : « {from} » devient « {to} » lorsque les règles de nettoyage "
+"sont appliquées."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
+msgstr ""
+"Règle ajoutée : « {from} » est supprimée lorsque les règles de nettoyage "
+"sont appliquées."
+
+#: cps/spa_strings.py
+msgid "Tags page edit"
+msgstr "Modification de la page Étiquettes"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule drops “{name}”"
+msgstr "Page Étiquettes : la règle supprime « {name} »"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule “{from}” → “{to}”"
+msgstr "Page Étiquettes : règle « {from} » → « {to} »"
+
+#: cps/spa_strings.py
 msgid "<"
 msgstr "<"
 

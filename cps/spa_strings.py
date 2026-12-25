@@ -574,6 +574,19 @@ _("Remove bookmark")
 _("Remove bookmark: {place}")
 
 
+# ---- Metadata clean-up: Tags and Publishers page edits, History ----------
+_("(and {n} rules that pointed at it)")
+_("A rename, merge or delete on the Tags page adds a rule here only when “Also add a rule” is ticked. Every edit made there is listed in History, where it can be undone.")
+_("Also add a rule in Metadata clean-up")
+_("Clean-up run")
+_("Open Metadata clean-up")
+_("Rule added: “{from}” becomes “{to}” when the clean-up rules are applied.")
+_("Rule added: “{from}” is dropped when the clean-up rules are applied.")
+_("Tags page edit")
+_("Tags page: rule drops “{name}”")
+_("Tags page: rule “{from}” → “{to}”")
+
+
 # ---- Restored anchors (regression guard) --------------------------------
 # `extract_spa_strings.py --write` regenerates the AUTOGEN block below from
 # what its parser can see in the frontend. Strings it cannot see statically

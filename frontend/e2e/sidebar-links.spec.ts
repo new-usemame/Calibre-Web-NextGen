@@ -5,8 +5,8 @@ import {test, expect} from '@playwright/test';
 test('an admin adds a link and it opens from the sidebar in a new tab', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'changes one setting shared by every project');
   const name = `Shelfmark ${info.project.name}`;
-  await page.goto('/app/admin');
-  const form = page.locator('#library-settings');
+  await page.goto('/app/admin/library');
+  const form = page.locator('main');
   const links = form.getByRole('group', {name: 'Sidebar links'});
   const save = form.getByRole('button', {name: 'Save settings'});
 
@@ -16,7 +16,7 @@ test('an admin adds a link and it opens from the sidebar in a new tab', async ({
   await row.getByLabel('Name').fill(name);
   await row.getByLabel('Web address').fill('shelfmark.example.invalid');
   await save.click();
-  await expect(links.getByRole('alert')).toContainText('https://');
+  await expect(form.getByRole('status')).toContainText('https://');
 
   await row.getByLabel('Web address').fill('https://shelfmark.example.invalid/');
   await save.click();
@@ -28,7 +28,7 @@ test('an admin adds a link and it opens from the sidebar in a new tab', async ({
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', /noopener/);
 
-  await page.goto('/app/admin');
+  await page.goto('/app/admin/library');
   await links.getByRole('button', {name: `Remove ${name}`}).click();
   await save.click();
   await expect(form.getByText('Settings saved.')).toBeVisible();

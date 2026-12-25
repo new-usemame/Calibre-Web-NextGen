@@ -109,9 +109,9 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
         },
         {
           key: 'library-settings',
-          href: '/admin#library-settings',
-          label: 'Library',
-          icon: Settings,
+          href: '/admin/library',
+          label: 'Library and display',
+          icon: SlidersHorizontal,
           spa: true,
         },
         {
@@ -170,7 +170,6 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       label: 'Server tools',
       items: [
         { key: 'full-users', href: '/admin/view', label: 'User restrictions', icon: Table2, classic: true },
-        { key: 'display-config', href: '/admin/viewconfig', label: 'Display', icon: SlidersHorizontal, classic: true },
         { key: 'database-config', href: '/admin/dbconfig', label: 'Database path', icon: Database, classic: true },
         { key: 'statistics', href: '/cwa-stats-show', label: 'Statistics', icon: BarChart3, classic: true },
         { key: 'logs', href: '/admin/logfile', label: 'Logs', icon: FileText, classic: true },

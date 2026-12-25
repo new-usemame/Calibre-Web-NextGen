@@ -229,12 +229,9 @@ def test_the_form_posts_a_word_not_a_boolean(sidecar, mode, expected, monkeypatc
 
     monkeypatch.setattr(cc_sidecar, "set_hierarchy_verdict", _fake_save)
 
-    class _Request:
-        form = {"cc_hierarchy_mode_3": mode}
-
-    monkeypatch.setattr("cps.admin.request", _Request())
+    form = {"cc_hierarchy_mode_3": mode}
     from cps import admin
-    admin._save_cc_hierarchy_verdicts()
+    admin._save_cc_hierarchy_verdicts(form)
 
     assert written == [(3, expected)]
 
@@ -247,12 +244,9 @@ def test_a_column_the_form_does_not_mention_is_left_alone(sidecar, monkeypatch):
     monkeypatch.setattr(cc_sidecar, "set_hierarchy_verdict",
                         lambda c, v: written.append((c, v)) or True)
 
-    class _Request:
-        form = {"something_else": "1"}
-
-    monkeypatch.setattr("cps.admin.request", _Request())
+    form = {"something_else": "1"}
     from cps import admin
-    admin._save_cc_hierarchy_verdicts()
+    admin._save_cc_hierarchy_verdicts(form)
 
     assert written == []
 
@@ -264,16 +258,13 @@ def test_a_nonsense_column_id_or_mode_is_ignored_not_written(sidecar, monkeypatc
     monkeypatch.setattr(cc_sidecar, "set_hierarchy_verdict",
                         lambda c, v: written.append((c, v)) or True)
 
-    class _Request:
-        form = {
-            "cc_hierarchy_mode_abc": "flat",
-            "cc_hierarchy_mode_3": "sideways",
-            "cc_hierarchy_mode_99999999999999999999": "flat",
-        }
-
-    monkeypatch.setattr("cps.admin.request", _Request())
+    form = {
+        "cc_hierarchy_mode_abc": "flat",
+        "cc_hierarchy_mode_3": "sideways",
+        "cc_hierarchy_mode_99999999999999999999": "flat",
+    }
     from cps import admin
-    admin._save_cc_hierarchy_verdicts()
+    admin._save_cc_hierarchy_verdicts(form)
 
     assert written == []
 
@@ -282,17 +273,11 @@ def test_a_failed_write_is_counted_and_reported(sidecar, monkeypatch):
     """Silently swallowing a lost override would leave the admin believing the
     column is pinned when it is not."""
     monkeypatch.setattr(cc_sidecar, "set_hierarchy_verdict", lambda c, v: False)
-    flashed = []
-    monkeypatch.setattr("cps.admin.flash",
-                        lambda message, category=None: flashed.append(category))
+    monkeypatch.setattr("cps.admin._", lambda message, **_kw: message)
 
-    class _Request:
-        form = {"cc_hierarchy_mode_3": "hierarchical"}
-
-    monkeypatch.setattr("cps.admin.request", _Request())
+    form = {"cc_hierarchy_mode_3": "hierarchical"}
     from cps import admin
-    assert admin._save_cc_hierarchy_verdicts() == 0
-    assert flashed == ["error"]
+    assert len(admin._save_cc_hierarchy_verdicts(form)) == 1
 
 
 # ---------------------------------------------------------------------------

@@ -33,6 +33,9 @@ class Fields:
         return field
 
     def text(self, key, label, help_text="", **more):
+        """A line of text, or with ``rows`` several. ``suggest="tags"`` offers the
+        library's tags, ``maxlength`` allows more or less than 4096 characters, and
+        ``details`` is a text to open: a title and lines of [text, example]."""
         field = self._field("text", key, label, help_text, more)
         field["value"] = field["value"] or ""
         return field
@@ -53,6 +56,10 @@ class Fields:
     def ranking(self, key, label, options, help_text="", **more):
         """All options in an order: a list of [option, on]. ``switchable`` ones can be off."""
         return self._field("ranking", key, label, help_text, {"options": _options(options), **more})
+
+    def links(self, key, label, help_text="", **more):
+        """A list of names with an address."""
+        return self._field("links", key, label, help_text, more)
 
     def secret(self, key, label, help_text="", **more):
         """Never sent back, only whether there is one."""
@@ -93,7 +100,11 @@ def _checked(field, value):
         if not all(isinstance(on, bool) and (on or field.get("switchable")) for _option, on in order):
             raise ValueError
         return order
-    if not isinstance(value, str) or len(value) > 4096 or (kind == "choice" and value not in allowed):
+    if kind == "links":
+        return [{"name": str(link["name"]), "url": str(link["url"])} for link in value]
+    if not isinstance(value, str) or len(value) > field.get("maxlength", 4096) or (kind == "choice" and value not in allowed):
+        raise ValueError
+    if field.get("required") and not value.strip():
         raise ValueError
     return value
 
@@ -111,6 +122,6 @@ def changed_values(sections):
             return None, _err("invalid_request", _("This setting can't be changed here: %(name)s", name=key), 400)
         try:
             changes[key] = _checked(field, value)
-        except (TypeError, ValueError):
+        except (KeyError, TypeError, ValueError):
             return None, _err("invalid_value", _("Check the value of “%(name)s”", name=field["label"]), 400)
     return changes, None

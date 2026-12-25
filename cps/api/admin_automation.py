@@ -7,7 +7,7 @@ Tasks" pages for the new UI (#584, admin only).
 whole form the classic page would send, from what is stored plus the changes, and
 hands it to the function behind that page, so both store a setting the same way.
 
-Not repeated here: folder names as tags (Library settings), and the blurred
+Not repeated here: folder names as tags (Library and display), and the blurred
 backgrounds of the classic interface.
 """
 import json

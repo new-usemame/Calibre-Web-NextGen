@@ -1,5 +1,4 @@
 """A fetched page count goes into the admin's own whole-number column (#2605)."""
-import inspect
 from types import SimpleNamespace
 
 import pytest
@@ -16,7 +15,7 @@ PAGES, WORDS = 912605, 912606
 @pytest.fixture
 def world(monkeypatch, tmp_path):
     from cps import admin, editbooks, search_metadata
-    from cps.api import admin as api_admin, edit
+    from cps.api import edit
 
     new = [SimpleNamespace(id=i, datatype=kind) for i, kind in ((PAGES, "int"), (WORDS, "text"))
            if i not in db.cc_classes]
@@ -32,7 +31,7 @@ def world(monkeypatch, tmp_path):
             id=column_id, label=label, name=label.title(), datatype=kind, mark_for_delete=False,
             editable=True, display="{}", is_multiple=False, normalized=kind == "text"))
     world.session.commit()
-    for module in (admin, api_admin, edit, editbooks, search_metadata):
+    for module in (admin, edit, editbooks, search_metadata):
         monkeypatch.setattr(module, "calibre_db", world.cdb)
     monkeypatch.setattr(page_counts.config, "config_columns_to_ignore", None, raising=False)
     world.choose = lambda column: monkeypatch.setattr(
@@ -102,42 +101,6 @@ def test_hardcover_passes_on_the_count_of_a_book_and_of_each_edition():
         {"id": 1, "slug": "dune", "editions": [{"id": 5, "title": "Dune", "pages": 896}, {"id": 6, "title": "Dune"}]},
         "", "en")
     assert [record.page_count for record in (book, *editions)] == [704, 896, None]
-
-
-def _save_admin(world, monkeypatch, body):
-    from cps.api import admin as mod
-    from cps.api import options
-
-    config = SimpleNamespace(
-        config_theme=1, config_books_per_page=20, config_random_books=4, config_authors_max=0,
-        config_calibre_web_title="t", config_default_language="all", config_default_locale="en",
-        config_server_announcement="", config_page_count_column=PAGES, save=lambda: None)
-    monkeypatch.setattr(mod, "config", config)
-    monkeypatch.setattr(mod, "current_user", SimpleNamespace(
-        is_authenticated=True, is_anonymous=False, role_admin=lambda: True, id=1))
-    monkeypatch.setattr(mod, "locale_options", lambda: [])
-    monkeypatch.setattr(mod, "book_language_options", lambda: [])
-    with world.app.test_request_context("/api/v1/admin/config", method="POST", json=body):
-        answer = inspect.unwrap(mod.admin_update_config)()
-    return config, answer
-
-
-def test_the_admin_page_offers_and_saves_only_whole_number_columns(world, monkeypatch):
-    config, answer = _save_admin(world, monkeypatch, {"config_page_count_column": 0})
-    assert config.config_page_count_column == 0
-    assert answer.get_json()["page_count_columns"] == [{"id": PAGES, "name": "Pages"}]
-    config, answer = _save_admin(world, monkeypatch, {"config_page_count_column": WORDS})
-    assert (config.config_page_count_column, answer[1]) == (PAGES, 400)
-
-
-def test_a_column_deleted_in_calibre_does_not_block_the_admin_page(world, monkeypatch):
-    world.session.query(db.CustomColumns).delete()
-    world.session.commit()
-    # The page sends every setting back, the dead column included.
-    config, answer = _save_admin(world, monkeypatch, {
-        "config_books_per_page": 30, "config_page_count_column": PAGES})
-    assert config.config_books_per_page == 30
-    assert answer.get_json()["page_count_columns"] == []
 
 
 def test_a_library_that_cannot_be_read_offers_no_columns_instead_of_failing():

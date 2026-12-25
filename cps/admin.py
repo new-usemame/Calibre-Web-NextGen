@@ -967,40 +967,43 @@ def _view_configuration_draft(form):
     return draft
 
 
-@admi.route("/admin/viewconfig")
-@user_login_required
-@admin_required
-def view_configuration(opds_filename_template=None, opds_filename_error=None, draft_config=None):
-    read_column = calibre_db.session.query(db.CustomColumns) \
-        .filter(and_(db.CustomColumns.datatype == 'bool', db.CustomColumns.mark_for_delete == 0)).all()
-    restrict_columns = calibre_db.session.query(db.CustomColumns) \
-        .filter(db.CustomColumns.datatype.in_(RESTRICTION_DATATYPES)) \
-        .filter(db.CustomColumns.mark_for_delete == 0).all()
-    # Display-ignore policy hides reader fields, not the administrator's choices.
-    sortable_columns = load_eligible_columns() or []
+def custom_column_choices():
+    """The library's custom columns, by what the Display settings can use them for."""
+    def of_type(*datatypes):
+        return calibre_db.session.query(db.CustomColumns).filter(
+            db.CustomColumns.datatype.in_(datatypes), db.CustomColumns.mark_for_delete == 0).all()
+
     # Every browsable column with its stored hierarchy verdict, so the admin can
     # override the data-derived one. The verdict is a tri-state and is passed
     # through as a string for exactly that reason: "automatic" is a real answer
     # and collapsing it into a boolean would make it indistinguishable from
     # "flat", which is the opposite.
-    cc_modes = []
-    for column in (load_browsable_columns() or []):
-        verdict = cc_sidecar.hierarchy_verdict(column.id)
-        cc_modes.append({
-            'id': column.id,
-            'name': column.name,
-            'mode': ('hierarchical' if verdict.value is True
-                     else 'flat' if verdict.value is False
-                     else 'auto'),
-        })
+    modes = {True: "hierarchical", False: "flat"}
+    return {
+        "read": of_type("bool"),
+        "restrict": of_type(*RESTRICTION_DATATYPES),
+        "page_count": page_counts.whole_number_columns(calibre_db),
+        # Display-ignore policy hides reader fields, not the administrator's choices.
+        "sortable": load_eligible_columns() or [],
+        "hierarchy": [{"id": column.id, "name": column.name,
+                       "mode": modes.get(cc_sidecar.hierarchy_verdict(column.id).value, "auto")}
+                      for column in (load_browsable_columns() or [])],
+    }
+
+
+@admi.route("/admin/viewconfig")
+@user_login_required
+@admin_required
+def view_configuration(opds_filename_template=None, opds_filename_error=None, draft_config=None):
+    columns = custom_column_choices()
     languages = calibre_db.speaking_language()
     translations = get_available_locale()
     return render_title_template("config_view_edit.html", conf=draft_config or config,
                                  opds_filename_template=opds_filename_template,
-                                 opds_filename_error=opds_filename_error, readColumns=read_column,
-                                 pageCountColumns=page_counts.whole_number_columns(calibre_db),
-                                 restrictColumns=restrict_columns, sortableColumns=sortable_columns,
-                                 ccModes=cc_modes,
+                                 opds_filename_error=opds_filename_error, readColumns=columns["read"],
+                                 pageCountColumns=columns["page_count"],
+                                 restrictColumns=columns["restrict"], sortableColumns=columns["sortable"],
+                                 ccModes=columns["hierarchy"],
                                  restriction_is_bool=(restricted_column_datatype(
                                      (draft_config or config).config_restricted_column) == "bool"),
                                  languages=languages,
@@ -1336,7 +1339,7 @@ def update_table_settings():
     return ""
 
 
-def _save_cc_hierarchy_verdicts():
+def _save_cc_hierarchy_verdicts(form):
     """Write the per-column hierarchy modes submitted with the UI config.
 
     One field, ``cc_hierarchy_mode_<id>``, carrying one of ``auto`` /
@@ -1350,8 +1353,8 @@ def _save_cc_hierarchy_verdicts():
     form is also posted by partial clients, and a missing field means "not
     mentioned", not "clear it".
     """
-    saved, failed = 0, 0
-    for field, value in request.form.items():
+    failed = 0
+    for field, value in form.items():
         if not field.startswith("cc_hierarchy_mode_"):
             continue
         # The field NAME carries the id, so it is attacker-controlled form input
@@ -1372,29 +1375,58 @@ def _save_cc_hierarchy_verdicts():
             log.error("Ignoring unknown custom-column hierarchy mode %r for id %s",
                       value, column_id)
             continue
-        if cc_sidecar.set_hierarchy_verdict(column_id, verdict):
-            saved += 1
-        else:
+        if not cc_sidecar.set_hierarchy_verdict(column_id, verdict):
             failed += 1
-    if failed:
-        flash(_("Could not save the custom column hierarchy setting for {count} "
-                "column(s).").format(count=failed), category="error")
-    return saved
+    if not failed:
+        return []
+    return [_("Could not save the custom column hierarchy setting for {count} "
+              "column(s).").format(count=failed)]
+
+
+class SettingRefused(ValueError):
+    """A submitted setting can't be stored; the text says why, ``key`` which one."""
+
+    def __init__(self, message, key=None):
+        super().__init__(message)
+        self.key = key
 
 
 @admi.route("/admin/viewconfig", methods=["POST"])
 @user_login_required
 @admin_required
 def update_view_configuration():
-    to_save = request.form.to_dict()
+    try:
+        notes = save_view_configuration(request.form)
+    except SettingRefused as refused:
+        draft = _view_configuration_draft(request.form)
+        if refused.key == "config_opds_filename_template":
+            return view_configuration(opds_filename_template=request.form[refused.key],
+                                      opds_filename_error=str(refused), draft_config=draft)
+        flash(str(refused), category="error")
+        return view_configuration(draft_config=draft)
+    for note in notes:
+        flash(note, category="error")
+    flash(_("Calibre-Web NextGen configuration updated"), category="success")
+    before_request()
+
+    return view_configuration()
+
+
+def save_view_configuration(form):
+    """Store the fields of the classic Display page; the new UI saves through it too.
+
+    Everything is checked before anything changes, or ``SettingRefused`` is raised.
+    Returns what did not work although the settings are saved.
+    """
+    notes = []
+    to_save = form.to_dict()
 
     if "config_opds_filename_template" in to_save:
         try:
             validate_opds_filename_template(to_save["config_opds_filename_template"])
         except ValueError as error:
-            return view_configuration(opds_filename_template=to_save["config_opds_filename_template"],
-                                      opds_filename_error=_("Invalid OPDS filename template: %(error)s", error=str(error)),
-                                      draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("Invalid OPDS filename template: %(error)s", error=str(error)),
+                                 "config_opds_filename_template") from None
 
     # Validate a switch to Boolean restrictions before changing any settings:
     # these persisted fields are comma-separated literals, so silently changing
@@ -1405,64 +1437,60 @@ def update_view_configuration():
     if (restricted_column_datatype(selected_restriction_column) == "bool"
             and str(selected_restriction_column) != str(config.config_restricted_column)
             and not boolean_restrictions_compatible()):
-        flash(_("Cannot select this Boolean column until incompatible global and user restrictions are corrected or cleared."),
-              category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Cannot select this Boolean column until incompatible global and user restrictions are corrected or cleared."))
+
+    for key in ("config_columns_to_ignore", "config_title_regex"):
+        if to_save.get(key, getattr(config, key, "")) != getattr(config, key, ""):
+            try:
+                re.compile(to_save[key])
+            except re.error as error:
+                raise SettingRefused(_("“%(text)s” is not a valid regular expression: %(error)s",
+                                       text=to_save[key], error=str(error)), key) from None
 
     # This settings card is optional on legacy/partial POST clients. Validate
     # its complete submitted value before mutating any other configuration.
-    support_settings_submitted = request.form.get("support_settings_present") == "1"
+    support_settings_submitted = form.get("support_settings_present") == "1"
     support_url = support_label = None
     if support_settings_submitted:
         try:
             support_url, support_label = validate_support_settings(
-                request.form.get("config_support_url", ""),
-                request.form.get("config_support_label", ""),
+                form.get("config_support_url", ""),
+                form.get("config_support_label", ""),
             )
         except ValueError:
-            flash(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters."), category="error")
-            return view_configuration(draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters.")) from None
 
     sidebar_links = None
-    if "config_sidebar_links" in request.form:
+    if "config_sidebar_links" in form:
         try:
-            sidebar_links = validate_links_text(request.form["config_sidebar_links"])
+            sidebar_links = validate_links_text(form["config_sidebar_links"])
         except ValueError:
-            flash(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."), category="error")
-            return view_configuration(draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /.")) from None
 
     # Validate both presets before any other form fields mutate the config.
     # This keeps a stale/manual POST from partially applying unrelated settings.
     try:
         font_updates = validate_default_font_updates(to_save)
     except ValueError as ex:
-        message = (_("Invalid default body font option")
-                   if "body" in str(ex)
-                   else _("Invalid default display font option"))
-        flash(message, category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid default body font option") if "body" in str(ex)
+                             else _("Invalid default display font option")) from None
 
     if not check_valid_read_column(to_save.get("config_read_column", "0")):
-        flash(_("Invalid Read Column"), category="error")
-        log.debug("Invalid Read column")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid Read Column"))
 
     page_count_column = to_save.get("config_page_count_column", "0")
     if not page_count_column.isdecimal() or not page_counts.is_choice(calibre_db, int(page_count_column)):
-        flash(_("Invalid page count column"), category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid page count column"))
 
     if not check_valid_restricted_column(to_save.get("config_restricted_column", "0")):
-        flash(_("Invalid Restricted Column"), category="error")
-        log.debug("Invalid Restricted Column")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid Restricted Column"))
 
     _config_string(to_save, "config_calibre_web_title")
     _config_string(to_save, "config_columns_to_ignore")
     # Preserve valid choices across temporary hides and invalid ignore patterns.
     persist_configured_columns(
         config,
-        request.form.getlist("config_sortable_custom_columns"),
+        form.getlist("config_sortable_custom_columns"),
         load_eligible_columns(),
     )
     if _config_string(to_save, "config_title_regex"):
@@ -1480,9 +1508,9 @@ def update_view_configuration():
             log.info("Title-sort regex changed; recomputed sort for %s books", updated)
         except Exception as ex:
             log.error("Title-sort recompute failed: %s", ex)
-            flash(_("The title-sort rule was saved, but reordering the existing "
-                    "library failed — books may keep their previous order until "
-                    "you retry or edit them."), category="error")
+            notes.append(_("The title-sort rule was saved, but reordering the existing "
+                           "library failed — books may keep their previous order until "
+                           "you retry or edit them."))
 
     if "sort_settings_present" in to_save:
         _config_checkbox(to_save, "config_author_sort_as_written")
@@ -1528,19 +1556,16 @@ def update_view_configuration():
         config.config_default_show |= constants.DETAIL_RANDOM
 
     if support_settings_submitted:
-        config.config_show_project_support = "config_show_project_support" in request.form
+        config.config_show_project_support = "config_show_project_support" in form
         config.config_support_url = support_url
         config.config_support_label = support_label
     if sidebar_links is not None:
         config.config_sidebar_links = sidebar_links
 
-    _save_cc_hierarchy_verdicts()
+    notes += _save_cc_hierarchy_verdicts(form)
     config.save()
-    flash(_("Calibre-Web NextGen configuration updated"), category="success")
     log.debug("Calibre-Web NextGen configuration updated")
-    before_request()
-
-    return view_configuration()
+    return notes
 
 
 @admi.route("/ajax/loaddialogtexts/<element_id>", methods=['POST'])

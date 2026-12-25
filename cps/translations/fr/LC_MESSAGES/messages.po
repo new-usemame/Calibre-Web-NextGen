@@ -362,6 +362,10 @@ msgstr "Colonne du nombre de pages non valide"
 msgid "Invalid Restricted Column"
 msgstr "Colonne restreinte non valide"
 
+#, python-format
+msgid "“%(text)s” is not a valid regular expression: %(error)s"
+msgstr "« %(text)s » n’est pas une expression régulière valide : %(error)s"
+
 #: cps/admin.py
 msgid ""
 "The title-sort rule was saved, but reordering the existing library failed — "
@@ -6825,6 +6829,12 @@ msgstr "Impossible d'enregistrer les paramètres."
 msgid "Find a setting"
 msgstr "Chercher un paramètre"
 
+msgid "Library and display"
+msgstr "Bibliothèque et affichage"
+
+msgid "How lists and book pages look for everyone, and what new accounts start with."
+msgstr "L’aspect des listes et des fiches de livres pour tout le monde, et les réglages de départ des nouveaux comptes."
+
 #: cps/spa_strings.py
 msgid "Everything is back to its default."
 msgstr "Tout est revenu aux valeurs par défaut."
@@ -8021,6 +8031,9 @@ msgstr "Couleurs personnalisées"
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Colonnes personnalisées"
+
+msgid "Shown in the sidebar"
+msgstr "Affichés dans la barre latérale"
 
 #: cps/spa_strings.py
 msgid "Hardcover sync"
@@ -12283,6 +12296,18 @@ msgstr "Une erreur s’est produite. Réessayez."
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Sort order"
 msgstr "Ordre de tri"
+
+msgid "Sorting"
+msgstr "Tri"
+
+msgid "Lists can be sorted by"
+msgstr "Les listes peuvent être triées par"
+
+msgid "Lists and book pages"
+msgstr "Listes et fiches de livres"
+
+msgid "Reading apps and devices"
+msgstr "Applications et appareils de lecture"
 
 #: cps/spa_strings.py
 msgid "Sort values"
@@ -19881,6 +19906,10 @@ msgstr ""
 msgid "Always a hierarchy"
 msgstr "Toujours une hiérarchie"
 
+#, python-format
+msgid "Hierarchy of “%(name)s”"
+msgstr "Hiérarchie de « %(name)s »"
+
 #: cps/templates/config_view_edit.html
 msgid "Never a hierarchy"
 msgstr "Jamais de hiérarchie"
@@ -19898,6 +19927,12 @@ msgstr ""
 #: cps/templates/config_view_edit.html
 msgid "View Restrictions based on Calibre column"
 msgstr "Restrictions d’affichage basées sur une colonne Calibre"
+
+msgid "Only books with these values in the restriction column"
+msgstr "Seulement les livres ayant ces valeurs dans la colonne de restriction"
+
+msgid "Never books with these values in the restriction column"
+msgstr "Jamais les livres ayant ces valeurs dans la colonne de restriction"
 
 #: cps/templates/config_view_edit.html
 msgid ""
@@ -20017,6 +20052,18 @@ msgstr ""
 #: cps/templates/config_view_edit.html
 msgid "Default Settings for New Users"
 msgstr "Paramètres par défaut pour les nouveaux utilisateurs"
+
+msgid "Only books with these tags"
+msgstr "Seulement les livres portant ces étiquettes"
+
+msgid "Never books with these tags"
+msgstr "Jamais les livres portant ces étiquettes"
+
+msgid "Separate several with commas."
+msgstr "Séparez-en plusieurs par des virgules."
+
+msgid "Separate several with commas. Leave empty to show books with any tag."
+msgstr "Séparez-en plusieurs par des virgules. Laissez vide pour afficher les livres quelle que soit leur étiquette."
 
 #: cps/templates/config_view_edit.html
 msgid "These settings will be applied to all newly created user accounts."

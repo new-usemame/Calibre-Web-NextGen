@@ -105,6 +105,8 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     return x >= page.left && x < page.right && y >= page.top && y < page.bottom;
   }, [viewer]);
 
+  const pageNow = useCallback((): string => rendition.current?.currentLocation?.()?.start?.cfi ?? '', [rendition]);
+
   /** Collects the open file and finds the first sentence that begins on this page. */
   const fromThisPage = useCallback((): boolean => {
     const book = rendition.current;
@@ -133,9 +135,9 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     live.takeOver();
     try { await go(rendition.current); } finally {
       live.turning = false;
-      live.page = rendition.current?.currentLocation?.()?.start?.cfi ?? '';
+      live.page = pageNow();
     }
-  }, [live, rendition]);
+  }, [live, pageNow, rendition]);
 
   const stop = useCallback(() => {
     hush();
@@ -191,7 +193,9 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     utterance.onboundary = (event) => {
       // The sentence runs on to the next page, and the voice has got there.
       if (turn !== live.turn || live.turning || !event.charIndex) return;
-      if (!onScreen(passage.range(event.charIndex))) void turnTo((book) => book.next());
+      if (onScreen(passage.range(event.charIndex))) return;
+      // Unless the reader has just turned the page: then theirs is the one to read.
+      if (pageNow() === live.page) void turnTo((book) => book.next());
     };
     // Kept, because a browser may drop one nobody holds and never say it ended.
     live.utterance = utterance;
@@ -201,7 +205,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
       stop();
       live.onProblem('no-voice');
     }, 4000);
-  }, [fromThisPage, hush, live, onScreen, pause, rendition, stop, turnTo]);
+  }, [fromThisPage, hush, live, onScreen, pageNow, pause, rendition, stop, turnTo]);
 
   const play = useCallback(() => {
     if (live.state === 'off' && !fromThisPage()) return;

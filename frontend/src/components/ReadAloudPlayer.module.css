@@ -53,3 +53,6 @@
 }
 .choices select:last-child { margin-bottom: 0; }
 .hint { margin: calc(-1 * var(--sp-2)) 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-xs); }
+@media (max-width: 480px) {
+  .choices { position: fixed; top: 54px; right: 12px; left: 12px; width: auto; transform: none; }
+}

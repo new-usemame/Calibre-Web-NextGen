@@ -51,3 +51,16 @@ def test_undo_of_a_publisher_merge_restores_the_book_and_the_rule(page, publishe
     publishers.expire_all()
     assert [p.name for p in publishers.get(db.Books, 1).publishers] == ["Penguin Books Ltd"]
     assert _rules(app_db) == {}
+
+
+def test_undo_brings_back_a_publisher_with_a_comma_as_one_name(page, publishers, app_db):  # noqa: F811
+    """A comma is part of a publisher's name, never a separator as it is for tags."""
+    publishers.execute(db.Publishers.__table__.update().where(db.Publishers.id == 1).values(name="Little, Brown"))
+    publishers.commit()
+    status, body = page(browse.rename_publisher, 1, json={"name": "Penguin", "merge": True, "add_rule": True})
+    assert status == 200 and body["rule"] == {"incoming": "Little, Brown", "targets": ["Penguin"]}
+    (entry,) = page(routes.value_map_state, "publishers", method="GET")[1]["history"]
+    assert page(routes.change_set_undo, entry["id"], json={})[0] == 200
+    publishers.expire_all()
+    assert [p.name for p in publishers.get(db.Books, 1).publishers] == ["Little, Brown"]
+    assert _rules(app_db) == {}

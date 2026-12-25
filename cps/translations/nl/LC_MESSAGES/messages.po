@@ -26527,6 +26527,58 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 #~ msgid "Support on Ko-fi →"
 #~ msgstr "Steunen op Ko-fi →"
 
+#: cps/spa_strings.py
+msgid "A rename, merge or delete on the Tags page, or a rename or merge on the Publishers page, adds a rule here only when “Also add a rule” is ticked. Every edit made there is listed in History, where it can be undone."
+msgstr "Een hernoeming, samenvoeging of verwijdering op de pagina Labels, of een hernoeming of samenvoeging op de pagina Uitgevers, voegt hier alleen een regel toe als “Ook een regel toevoegen” is aangevinkt. Elke wijziging die daar wordt gemaakt staat in de Geschiedenis, waar je haar ongedaan kunt maken."
+
+#: cps/spa_strings.py
+msgid "Could not rename publisher"
+msgstr "Kan uitgever niet hernoemen"
+
+#: cps/spa_strings.py
+msgid "Enter a valid publisher name"
+msgstr "Voer een geldige uitgeversnaam in"
+
+#: cps/spa_strings.py
+msgid "Publisher name"
+msgstr "Naam van uitgever"
+
+#: cps/spa_strings.py
+msgid "Publisher name cannot be empty"
+msgstr "De naam van de uitgever mag niet leeg zijn"
+
+#: cps/spa_strings.py
+msgid "Publisher not found"
+msgstr "Uitgever niet gevonden"
+
+#: cps/spa_strings.py
+msgid "Publisher renamed to {name}"
+msgstr "Uitgever hernoemd naar {name}"
+
+#: cps/spa_strings.py
+msgid "Publishers page edit"
+msgstr "Wijziging op de pagina Uitgevers"
+
+#: cps/spa_strings.py
+msgid "Publishers page: rule “{from}” → “{to}”"
+msgstr "Pagina Uitgevers: regel “{from}” → “{to}”"
+
+#: cps/spa_strings.py
+msgid "Rename publisher {name}"
+msgstr "Uitgever {name} hernoemen"
+
+#: cps/spa_strings.py
+msgid "Save publisher name"
+msgstr "Uitgeversnaam opslaan"
+
+#: cps/spa_strings.py
+msgid "“{name}” already exists on {count} book. Merge this publisher into it?"
+msgstr "“{name}” bestaat al bij {count} boek. Deze uitgever hiermee samenvoegen?"
+
+#: cps/spa_strings.py
+msgid "“{name}” already exists on {count} books. Merge this publisher into it?"
+msgstr "“{name}” bestaat al bij {count} boeken. Deze uitgever hiermee samenvoegen?"
+
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Gelukt! Ga terug naar je apparaat"
 

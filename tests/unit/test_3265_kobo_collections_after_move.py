@@ -3,7 +3,7 @@
 
 import pytest
 
-from cps import kobo
+from cps import kobo, ub
 from tests.unit import kobo_removal_world as krw
 
 pytestmark = pytest.mark.unit
@@ -56,3 +56,15 @@ def test_a_kobo_from_another_account_gets_this_accounts_collections(world):
 
     assert set(sent) == {("ChangedTag", "shelf-to-read")}
     assert _collections(world.settle(world.b)) == []
+
+
+def test_a_book_dated_after_its_shelf_does_not_resend_the_collection_forever(world):
+    from datetime import timedelta
+
+    link = world.session.query(ub.BookShelf).first()
+    shelf = world.session.query(ub.Shelf).filter_by(id=link.shelf).one()
+    link.date_added = shelf.last_modified + timedelta(seconds=2)
+    world.session.commit()
+
+    assert _collections(world.settle(world.a))
+    assert _collections(world.settle(world.a)) == []

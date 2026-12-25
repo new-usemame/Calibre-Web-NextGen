@@ -30,7 +30,9 @@ If the ingest log says no Calibre import plugin turned the ticket into a book, t
 
 The DeACSM plugin is now called ACSM Input. According to [its README](https://github.com/Leseratte10/acsm-calibre-plugin#important-news), Adobe Digital Editions and plugin versions before 0.1.1 stop working after June 2027, and new authorizations already need 0.1.1 or newer.
 
-You need a **ByteBooks ID**. This is not a separate number: it is the email address and password you register at [dtsbytebooks.com](https://dtsbytebooks.com/register).
+To sign in with an account you need a **ByteBooks ID**. This is not a separate number: it is the email address and password you register at [dtsbytebooks.com](https://dtsbytebooks.com/register). If you have an Adobe ID, tick **I have an existing Adobe account to migrate** while registering, so your existing licenses move over.
+
+The plugin can also still authorize anonymously, without any account. The steps below are for a ByteBooks ID.
 
 A loan or purchase already fulfilled with your old authorization may fail under the new one with `E_LIC_ALREADY_FULFILLED_BY_ANOTHER_USER`. Books already in your library aren't affected. Test with a ticket that has never been fulfilled.
 

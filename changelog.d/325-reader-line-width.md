@@ -9,4 +9,4 @@
 ### Fixed
 
 - **A book opens in the web reader again after its file was replaced by a shorter one.** A saved place in a part that no longer exists stopped it with "No Section Found"; it now opens at the beginning.
-- The web reader's Black theme is black across the whole window.
+- **The web reader's Black theme is black across the whole window.**

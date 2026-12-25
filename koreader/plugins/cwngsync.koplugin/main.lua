@@ -180,6 +180,7 @@ function CWNGSync:onLibraryShown()
         return
     end
     if self:homeEnabled() then self:showHome() end
+    self:indexLibraryBooks()
     self:askAboutRefusedSignIn()
     if NetworkMgr:isConnected() then self:onDeviceOnline() end
 end

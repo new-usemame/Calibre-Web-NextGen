@@ -22,6 +22,7 @@ local DocSettings = require("docsettings")
 local DocumentRegistry = require("document/documentregistry")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
+local IconButton = require("ui/widget/iconbutton")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local LineWidget = require("ui/widget/linewidget")
@@ -109,7 +110,11 @@ function Header:getHeight() return self.dimen.h end
 function Header:setTitle(title, no_refresh) self.title_bar:setTitle(title, no_refresh) end
 function Header:setSubTitle(subtitle, no_refresh) self.title_bar:setSubTitle(subtitle, no_refresh) end
 function Header:setLeftIcon(icon) self.title_bar:setLeftIcon(icon) end
-function Header:generateVerticalLayout() return self.title_bar:generateVerticalLayout() end
+function Header:generateVerticalLayout()
+    local layout = self.title_bar:generateVerticalLayout()
+    table.insert(layout, #layout, { self.search_button })
+    return layout
+end
 
 local cover_modules
 local function coverModules()
@@ -122,6 +127,45 @@ local function coverModules()
             or false
     end
     return cover_modules or nil
+end
+
+-- Menu on the left, search and a way out on the right. KOReader's title bar
+-- has room for one icon on each side, so both right ones are placed here.
+local function titleBar(home, width)
+    local size = Screen:scaleBySize(G_defaults:readSetting("DGENERIC_ICON_SIZE") or 40)
+    local padding = Screen:scaleBySize(5)
+    local bar = TitleBar:new{
+        width = width,
+        fullscreen = true,
+        align = "center",
+        title = _("Library"),
+        subtitle = "",
+        title_top_padding = Screen:scaleBySize(6),
+        title_h_padding = Size.padding.large + size + padding,
+        button_padding = padding,
+        left_icon = "appbar.menu",
+        left_icon_size_ratio = 1,
+        left_icon_tap_callback = function() home:showHomeMenu() end,
+        show_parent = home,
+    }
+    local function button(icon, place, callback)
+        local icon_button = IconButton:new{
+            icon = icon,
+            width = size,
+            height = size,
+            padding = padding,
+            padding_left = 2 * padding,
+            padding_bottom = size,
+            overlap_offset = { width - place * (size + 3 * padding), 0 },
+            callback = callback,
+            show_parent = home,
+        }
+        table.insert(bar, icon_button)
+        return icon_button
+    end
+    bar.has_right_icon = true
+    bar.right_button = button("close", 1, function() home:browseFiles() end)
+    return bar, button("appbar.search", 2, function() home:askSearch() end)
 end
 
 local Home = BookList:extend{
@@ -140,26 +184,13 @@ function Home:init()
     self.stack = {}
     self.downloaded_only = self.plugin.settings.home_downloaded_only == true
     local width = Screen:getWidth()
+    local title_bar, search_button = titleBar(self, width)
     self.header = Header:new{
         width = width,
         show_parent = self,
         on_tab = function(id) self:showTab(id) end,
-        title_bar = TitleBar:new{
-            width = width,
-            fullscreen = true,
-            align = "center",
-            title = _("Library"),
-            subtitle = "",
-            title_top_padding = Screen:scaleBySize(6),
-            button_padding = Screen:scaleBySize(5),
-            left_icon = "appbar.menu",
-            left_icon_size_ratio = 1,
-            left_icon_tap_callback = function() self:showHomeMenu() end,
-            right_icon = "appbar.search",
-            right_icon_size_ratio = 1,
-            right_icon_tap_callback = function() self:askSearch() end,
-            show_parent = self,
-        },
+        title_bar = title_bar,
+        search_button = search_button,
     }
     self.custom_title_bar = self.header
     BookList.init(self)

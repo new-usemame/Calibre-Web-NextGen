@@ -286,8 +286,12 @@ def _me_payload(user):
         is_admin=is_admin,
         contact_support_label=contact_support_label,
     )
-    payload["support"]["ask"] = (
-        is_admin and hasattr(user, "get_view_property") and support_ask_due(user))
+    try:
+        payload["support"]["ask"] = is_admin and support_ask_due(user)
+    except Exception as ex:
+        # It keeps a date on the account. Signing in must work without it.
+        log.warning("Could not check whether to ask for support: %s", ex)
+        payload["support"]["ask"] = False
     from ..services.sidebar_links import links_for
     payload["sidebar_links"] = links_for(user, config)
     return payload

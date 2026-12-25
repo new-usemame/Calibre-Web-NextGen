@@ -20,7 +20,7 @@ follows the same pattern as the New UI's device administration.
 2. Switch on **Allow requests from book sources**. Nothing is fetched and no account gains a permission until you do.
 3. Choose **OPDS catalog** and add a connection with a name and an **OPDS catalog address**. Select no sign-in, username and password, or a token, as the catalog requires.
 4. Choose **Test connection**, then mark the catalog **Available to users**. A successful test confirms only that CWNG can read the catalog; it does not download a book.
-5. Under **Who can use it**, grant the intended accounts **Can browse and request**. Add **No approval needed** only for accounts that should bypass approval; everyone else's requests appear under **Waiting for approval** for an administrator to approve or reject.
+5. Under **Who can use it**, grant the intended accounts **Can browse and request**. Add **No approval needed** only for accounts that should bypass approval; everyone else's requests appear under **Waiting for approval** for an administrator to approve or reject. The same two switches are on each account's card under **Administration → Users**.
    Administrators see a dot on their account button, and **Book requests to approve** in its menu, while a request is waiting.
 6. The granted account opens **Find books**, selects the catalog, and browses or searches when the catalog advertises search. They choose a format, and the book is requested or imported according to their permission.
 

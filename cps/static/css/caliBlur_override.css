@@ -324,6 +324,12 @@ a#advanced_search > span.hidden-sm {
     -webkit-transform: none !important;
     transform: none !important;
 }
+/* What a settings page answers after a save goes away after ten seconds.
+   caliBlur's own animation shrinks the box but leaves its padding on screen. */
+.cwa-toast-stack .save-answer .alert { animation: save-answer-gone 0s 10s forwards; }
+@keyframes save-answer-gone {
+    to { visibility: hidden; height: 0; padding: 0; }
+}
 /* The mobile (<=767px) repositioning of .cwa-toast-stack lives in
    fork-mobile-cards.css alongside the other mobile adaptations. */
 

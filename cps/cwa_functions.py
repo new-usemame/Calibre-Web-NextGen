@@ -39,6 +39,8 @@ FLOAT_SETTINGS = _cwa_db_module.FLOAT_SETTINGS
 JSON_SETTINGS = _cwa_db_module.JSON_SETTINGS
 from .services.background_scheduler import BackgroundScheduler, DateTrigger
 from .schedule import (
+    cron_trigger,
+    get_next_duplicate_scan_run,
     local_zone_name,
     resolve_hardcover_auto_fetch_schedule,
 )
@@ -936,9 +938,8 @@ def save_cwa_settings(form, cwa_db):
     cron_expr = result.get('duplicate_scan_cron', '')
     if cron_expr:
         try:
-            from apscheduler.triggers.cron import CronTrigger
-            CronTrigger.from_crontab(cron_expr)
-        except Exception:
+            cron_trigger(cron_expr)
+        except ValueError:
             # Revert to previous value and notify user
             result['duplicate_scan_cron'] = cwa_db.cwa_settings.get('duplicate_scan_cron', '')
             problems.append(_("Invalid cron expression for duplicate scans. Changes were not saved."))
@@ -1094,27 +1095,6 @@ def set_cwa_settings():
                                     ingest_folder_label_columns=ingest_folder_label_columns,
                                     koreader_sync=ereader_scope.koreader_library_on(),
                                     config=config)
-
-
-def get_next_duplicate_scan_run(settings):
-    """Compute next scheduled duplicate scan run time based on settings."""
-    try:
-        enabled = bool(settings.get('duplicate_scan_enabled', 0))
-        cron_expr = (settings.get('duplicate_scan_cron') or '').strip()
-
-        if not enabled:
-            return None
-
-        if not cron_expr:
-            return None
-
-        from apscheduler.triggers.cron import CronTrigger
-        now = datetime.now().astimezone()
-        trigger = CronTrigger.from_crontab(cron_expr, timezone=now.tzinfo)
-        next_run = trigger.get_next_fire_time(None, now)
-        return next_run.isoformat() if next_run else None
-    except Exception:
-        return None
 
 
 ##————————————————————————————————————————————————————————————————————————————##

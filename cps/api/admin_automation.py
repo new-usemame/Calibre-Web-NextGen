@@ -427,9 +427,8 @@ def admin_reset_automation_settings():
 
 
 def _is_cron(text):
-    from apscheduler.triggers.cron import CronTrigger
     try:
-        CronTrigger.from_crontab(text)
+        schedule.cron_trigger(text)
     except ValueError:
         return False
     return True

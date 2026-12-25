@@ -311,6 +311,7 @@ do
     reader.ui.rolling = { getLastProgress = function() return page end, getLastPercent = function() return .2 end }
     reader.restoreSleepScreen = function() return true end
     reader.checkBuiltinProgressSync = function() end
+    reader.signInAccepted = function() end
     reader.flushPending = function() online_passes = online_passes + 1 end
     reader.cancelSleepScreenSync = function() end
     reader.syncSleepScreen = function() end

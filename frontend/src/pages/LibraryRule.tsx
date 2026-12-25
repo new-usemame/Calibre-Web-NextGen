@@ -9,10 +9,10 @@ import { apiGet, apiPost, ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { groupToStored, type RuleGroup } from '../lib/magicRuleTree';
 import { PAGE_ICONS } from '../lib/pageIcons';
-import { refreshLibraryViews, useMagicShelfRuleSchema, type MagicRuleSet } from '../lib/queries';
+import { refreshLibraryViews, useMagicShelfRuleSchema, useMe, type MagicRuleSet } from '../lib/queries';
 import styles from './LibraryRule.module.css';
 
-interface Rule { name: string; rules: MagicRuleSet | null; removes: boolean; matches: number | null }
+interface Rule { name: string; rules: MagicRuleSet | null; removes: boolean; writes: boolean; matches: number | null }
 interface Books { count: number; titles: string[] }
 interface Preview { matches: Books; adds: Books; takes_out: Books }
 
@@ -23,8 +23,10 @@ export function LibraryRule({ userId }: { userId?: number }) {
   const address = userId ? `/api/v1/admin/users/${userId}/library-rule` : '/api/v1/account/library-rule';
   const stored = useQuery({ queryKey: ['library-rule', address], queryFn: () => apiGet<Rule>(address), staleTime: 0 });
   const schema = useMagicShelfRuleSchema();
+  const me = useMe().data;
   const [tree, setTree] = useState<RuleGroup | null>(null);
   const [removes, setRemoves] = useState(false);
+  const [writes, setWrites] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const failed = (error: unknown) => setMessage({ ok: false, text: error instanceof ApiError ? error.message : t('Could not save.') });
@@ -33,15 +35,16 @@ export function LibraryRule({ userId }: { userId?: number }) {
     if (!stored.data || tree) return;
     setTree(ruleTree(stored.data.rules));
     setRemoves(stored.data.removes);
+    setWrites(stored.data.writes);
   }, [stored.data, tree]);
 
   const save = useMutation({
-    mutationFn: (rules: MagicRuleSet | null) => apiPost<Rule>(address, { rules, removes }),
+    mutationFn: (rules: MagicRuleSet | null) => apiPost<Rule>(address, { rules, removes, writes }),
     onSuccess: (rule) => {
       client.setQueryData(['library-rule', address], rule);
       setMessage({ ok: true, text: rule.rules
         ? t('Saved. The library now follows this rule.') : t('The rule is off. The books it added stay in the library.') });
-      if (!rule.rules) { setTree(ruleTree()); setRemoves(false); }
+      if (!rule.rules) { setTree(ruleTree()); setRemoves(false); setWrites(false); }
       void refreshLibraryViews(client);
       for (const key of ['me', 'account', 'admin-users', 'managed-library']) void client.invalidateQueries({ queryKey: [key] });
     },
@@ -74,6 +77,13 @@ export function LibraryRule({ userId }: { userId?: number }) {
   }
   if (!tree || !schema.data) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
 
+  // "This column is that value", in a column that holds several: then a book added
+  // by hand can get the value too, next to those of other accounts.
+  const only = tree.rules.length === 1 && tree.rules[0].kind === 'rule' && tree.rules[0].operator === 'equal' ? tree.rules[0] : null;
+  const column = only && schema.data.fields.find(({ id, multiple }) => multiple && id === only.id);
+  const value = column && only ? String(only.value ?? '').trim() : '';
+  const canWrite = !!value && !/[,|]/.test(value) && (!!userId || !!me?.role?.edit);
+
   const examples = preview && (preview.adds.count ? preview.adds : preview.takes_out);
   return (
     <PageLayout {...layout}
@@ -89,6 +99,11 @@ export function LibraryRule({ userId }: { userId?: number }) {
         <span><strong>{t('Also take books out when they stop matching')}</strong>
           <small>{t("They also leave the account's own shelves, and its Kobo at the next sync. Highlights, notes and reading progress are kept. Books that never matched stay.")}</small></span>
       </label>
+      {canWrite && column && <label className={styles.option}>
+        <input type="checkbox" checked={writes} onChange={(event) => { setMessage(null); setWrites(event.target.checked); }} />
+        <span><strong>{t('Set “{value}” in {column} when a book is added by hand', { value, column: t(column.label) })}</strong>
+          <small>{t('And clear it when a book is taken out by hand. Everyone on this server sees that column. Its other values stay.')}</small></span>
+      </label>}
       <div role="status">
         {preview && <p className={styles.preview}>
           <strong>{preview.matches.count === 1 ? t('1 book matches.') : t('{count} books match.', { count: preview.matches.count })}</strong>{' '}

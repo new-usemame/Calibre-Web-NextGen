@@ -14516,6 +14516,12 @@ msgstr "Opslaan verandert nu niets aan de bibliotheek."
 msgid "Save rule"
 msgstr "Regel opslaan"
 
+msgid "Set “{value}” in {column} when a book is added by hand"
+msgstr "“{value}” in {column} zetten als een boek met de hand wordt toegevoegd"
+
+msgid "And clear it when a book is taken out by hand. Everyone on this server sees that column. Its other values stay."
+msgstr "En het weghalen als een boek met de hand wordt verwijderd. Iedereen op deze server ziet die kolom. De andere waarden blijven staan."
+
 msgid "Saved. The library now follows this rule."
 msgstr "Opgeslagen. De bibliotheek volgt nu deze regel."
 

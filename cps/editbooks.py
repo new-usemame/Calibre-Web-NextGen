@@ -747,8 +747,13 @@ def _ensure_ingest_dir_writable(ingest_dir=None, allow_create=False, check_write
 #
 @login_required_if_no_ano
 @edit_required
-@metadata_db_write_lock()
 def edit_book_param(param, vals):
+    return change_book_param(param, vals)
+
+
+@metadata_db_write_lock()
+def change_book_param(param, vals):
+    """``edit_book_param`` for a caller that has checked who may do this."""
     # The full inline-edit transaction is locked, rather than only commit:
     # relationship helpers issue queries that can autoflush pending metadata
     # writes. This also makes a per-book tag edit mutually exclusive with the

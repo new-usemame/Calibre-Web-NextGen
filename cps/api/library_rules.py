@@ -46,6 +46,7 @@ def _answer(user, **more):
     preview = user_library.preview_rule(user, rule, titles=0) if rule else None
     return jsonify({
         "name": user.name, "rules": rule.get("rules"), "removes": bool(rule.get("removes")),
+        "writes": bool(rule.get("writes")),
         "matches": preview["matches"]["count"] if preview else None, **more})
 
 
@@ -69,7 +70,10 @@ def _library_rule(user, by_admin):
         return _err("invalid_rule", _("Add at least one condition."), 400)
     if not all(_filled_in(rule) for rule in conditions):
         return _err("incomplete", _("Fill in every condition first."), 400)
-    rule = {"rules": rules, "removes": bool(data.get("removes")), "by_admin": by_admin}
+    # Everyone on the server sees the column, so an account that may not edit books
+    # can't have it written by its own choice.
+    writes = bool(data.get("writes") and (by_admin or user.role_edit()) and user_library.rule_value(rules))
+    rule = {"rules": rules, "removes": bool(data.get("removes")), "writes": writes, "by_admin": by_admin}
     unusable = _err("invalid_rule", _("One of the conditions can't be used. Its column may have been deleted."), 400)
     if data.get("preview"):
         preview = user_library.preview_rule(user, rule)

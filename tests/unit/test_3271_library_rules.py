@@ -132,3 +132,22 @@ def test_every_new_book_and_a_rule_replace_each_other(world):
     save(world, rule())
     assert world.browser("ada").get("/api/v1/account").json["library_rule"] is True
     assert choose(True)["library_rule"] is False
+
+
+def test_a_book_added_by_hand_gets_the_value_and_loses_it_again(world, monkeypatch):
+    written = []
+
+    def write(field, change):
+        written.append((field, change["pk"], change["value"]))
+        book = world.session.get(db.Books, change["pk"])
+        book.tags = [world._tags[name] for name in change["value"].split(", ")]
+        world.session.commit()
+    monkeypatch.setattr("cps.editbooks.change_book_param", write)
+    assert save(world, rule(writes=True)).json["writes"] is False  # may not edit books
+    assert save(world, rule(writes=True, removes=True), name="root").json["writes"] is True
+    assert (chosen(world), written) == ({1, 2}, [])  # what the rule adds has the value already
+    user_library.add_book(world.reader, 3)
+    assert written == [("tags", 3, "Dads, Kids")]
+    user_library.remove_book(world.reader, 2)
+    assert written[1:] == [("tags", 2, "Dads")]
+    assert chosen(world) == {1, 3}

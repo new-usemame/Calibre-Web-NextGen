@@ -1453,9 +1453,11 @@ export function Reader({ id }: { id: string }) {
     // WebKit can retain old multicolumn geometry and SVG positions when an
     // existing frame's gutter changes. Recreate the section through epub.js's
     // normal lifecycle, retaining the book, annotations and reading anchor.
-    if (currentCfi) rendition.clear();
+    // Before the first page there is nothing to clear, and epub.js throws.
+    const drawn = !!rendition.manager?.isRendered?.();
+    if (drawn && currentCfi) rendition.clear();
     // The page may have become wider or narrower with these settings.
-    rendition.manager?.resize?.();
+    if (drawn) rendition.manager.resize();
     rendition.themes.fontSize(`${fontPct}%`);
     rendition.themes.font(fontCssFamily);
     try {
@@ -1470,7 +1472,7 @@ export function Reader({ id }: { id: string }) {
     rendition.settings.gap = margin * 2;
     if (rendition.manager) rendition.manager.settings.gap = margin * 2;
     rendition.spread(spread === 'nonespread' ? 'none' : 'auto');
-    if (currentCfi) {
+    if (drawn && currentCfi) {
       Promise.resolve(rendition.display(currentCfi)).catch(() => { /* disposed rendition */ });
     }
   }, [fontPct, fontCssFamily, margin, lineHeight, spread, columnWidth, captureReadingAnchor]);
@@ -2007,7 +2009,15 @@ export function Reader({ id }: { id: string }) {
         }
         previewTargetRef.current = initialTarget;
         autoResumePendingRef.current = !initialTarget && resume?.mode === 'automatic';
-        await rendition.display(initialTarget);
+        try {
+          await rendition.display(initialTarget);
+        } catch (e) {
+          // The saved place can name a section this file no longer has, after the
+          // book was replaced by a shorter copy. Open at the start instead.
+          if (!initialTarget || cancelled) throw e;
+          previewTargetRef.current = undefined;
+          await rendition.display();
+        }
         if (cancelled) return;
         // display() resolves only after the package document is parsed, so the
         // spine's page-progression-direction is readable by here.

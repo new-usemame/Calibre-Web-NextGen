@@ -26,8 +26,10 @@
   --reader-chrome-hover: rgba(56, 45, 24, 0.09);
   --reader-scrim: rgba(56, 45, 24, 0.42);
 }
-.bg_dark {
-  background: #15110c;
+.bg_black { background: #000000; }
+.bg_dark { background: #15110c; }
+.bg_dark,
+.bg_black {
   --reader-chrome: rgba(20, 28, 36, 0.96);
   --reader-chrome-text: #ece8e1;
   --reader-chrome-muted: #c5cdd5;

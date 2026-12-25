@@ -13615,8 +13615,9 @@ msgid ""
 "Let an invitation service such as Wizarr create and manage reader accounts "
 "for you. A token can only list, create, update, delete and reset passwords "
 "of reader accounts. It can’t see or change the Guest account or anyone who "
-"can administer the server or upload, edit or delete books, can’t grant those "
-"rights, and can’t use any other part of the app."
+"can administer the server, and can’t use any other part of the app. Accounts "
+"that can upload, edit or delete books are off limits too, unless you allow "
+"them for that token."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13691,6 +13692,38 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not revoke the token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Also manage accounts that can:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Whoever holds this token can sign in as any account it manages. With “Delete "
+"books” ticked, a leaked token can delete books."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Also manages accounts that can: {roles}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change roles"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Change roles for {label}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token updated."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not update the token."
 msgstr ""
 
 #: cps/tag_hierarchy.py

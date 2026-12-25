@@ -301,6 +301,7 @@ wiki-generated/
 /cwa_*_notice*
 /cwa_ingest_*
 /content_server_users.sqlite
+/.cwa-content-server-*.lock
 /processed_books/
 /backup/
 /epub_fixes/

@@ -19,7 +19,7 @@ from werkzeug.datastructures import MultiDict
 def _call(query_string, *, config_per_page=20):
     from cps.api import magicshelves as mod
 
-    shelf = SimpleNamespace(id=17, name="Smart", icon="", is_public=0, is_system=False,
+    shelf = SimpleNamespace(id=17, name="Smart", icon="", is_public=0, is_system=False, default_sort=None,
                             user_id=7, kobo_sync=False,
                             rules={"condition": "AND", "rules": []})
     user = SimpleNamespace(id=7, is_authenticated=True, is_anonymous=False,

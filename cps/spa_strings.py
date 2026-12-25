@@ -558,6 +558,22 @@ _("Library refresh timed out")
 _("Library refresh failed")
 
 
+# ---- Web reader: page bookmarks (#325) ----------------------------------
+_("A page without text")
+_("Bookmark added")
+_("Bookmark removed")
+_("Bookmark this page")
+_("Bookmarks")
+_("Chapters")
+_("Could not load your bookmarks.")
+_("Could not open that bookmark.")
+_("Could not remove the bookmark.")
+_("Could not save the bookmark.")
+_("No bookmarks yet. Mark a page with the bookmark button at the top.")
+_("Remove bookmark")
+_("Remove bookmark: {place}")
+
+
 # ---- Restored anchors (regression guard) --------------------------------
 # `extract_spa_strings.py --write` regenerates the AUTOGEN block below from
 # what its parser can see in the frontend. Strings it cannot see statically

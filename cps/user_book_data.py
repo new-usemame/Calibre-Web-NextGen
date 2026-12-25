@@ -307,6 +307,9 @@ def migrate_user_book_data(from_book_id, to_book_id, session=None):
             session.delete(bm)
         else:
             bm.book_id = to_book_id
+    session.query(ub.PageBookmark).filter(
+        ub.PageBookmark.book_id == from_book_id).update(
+        {ub.PageBookmark.book_id: to_book_id}, synchronize_session=False)
 
     # Shelf membership: re-point unless the kept book is already on that
     # shelf (keeps the existing position there).
@@ -516,7 +519,7 @@ def purge_user_book_data(book_id=None, user_id=None, session=None,
     _scoped(session.query(ub.KoboReadingState), ub.KoboReadingState).delete(
         synchronize_session=False)
 
-    for model in (ub.Bookmark, ub.ReadBook, ub.ArchivedBook, ub.Downloads,
+    for model in (ub.Bookmark, ub.PageBookmark, ub.ReadBook, ub.ArchivedBook, ub.Downloads,
                   ub.KoboSyncedBooks, ub.UserHiddenBook, ub.BookCoverPreview,
                   ub.UserLibraryBook, ub.BookReview, ub.BookRating):
         _scoped(session.query(model), model).delete(synchronize_session=False)

@@ -1945,6 +1945,43 @@ export function useSaveBookmark(bookId: string | number) {
   });
 }
 
+/** A page marked in the web reader. */
+export interface PageBookmark {
+  id: number;
+  cfi: string;
+  chapter: string;
+  excerpt: string;
+  percentage: number | null;
+}
+
+export function usePageBookmarks(bookId: string | number, enabled: boolean) {
+  return useQuery<PageBookmark[]>({
+    queryKey: ['page-bookmarks', String(bookId)],
+    queryFn: async () =>
+      (await apiGet<{ items: PageBookmark[] }>(`/api/v1/books/${bookId}/page-bookmarks`)).items,
+    enabled,
+  });
+}
+
+export function useAddPageBookmark(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (page: Omit<PageBookmark, 'id'>) =>
+      apiPost<PageBookmark>(`/api/v1/books/${bookId}/page-bookmarks`, page),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
+  });
+}
+
+export function useRemovePageBookmarks(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) await apiDelete(`/api/v1/books/${bookId}/page-bookmarks/${id}`);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
+  });
+}
+
 // ── Account ──────────────────────────────────────────────────────────────────
 
 export function useAccount(options?: { enabled?: boolean }) {

@@ -37,7 +37,6 @@
 .sections a:hover { color: var(--text); background: var(--surface-2); }
 @media (max-width: 640px) {
   .sections { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--page-gutter)); padding: 2px var(--page-gutter) var(--sp-1); scrollbar-width: none; }
-  .sections::-webkit-scrollbar { display: none; }
   .sections a { padding: var(--sp-2) var(--sp-3); }
 }
 .reset { display: block; margin: 0 0 var(--sp-5) auto; }

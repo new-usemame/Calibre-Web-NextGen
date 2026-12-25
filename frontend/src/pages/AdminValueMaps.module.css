@@ -107,6 +107,7 @@
   padding: var(--sp-1) var(--sp-3); border-bottom: 1px solid var(--border); font-size: var(--fs-sm);
 }
 .value:last-child { border-bottom: 0; }
+.pageNote { margin: 0 0 var(--sp-4); max-width: 70ch; color: var(--text-muted); font-size: var(--fs-sm); }
 .valueName { display: inline-flex; align-items: center; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; }
 .covered { color: var(--success); flex: none; }
 .valueCount { color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; }

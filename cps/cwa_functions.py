@@ -39,6 +39,7 @@ FLOAT_SETTINGS = _cwa_db_module.FLOAT_SETTINGS
 JSON_SETTINGS = _cwa_db_module.JSON_SETTINGS
 from .services.background_scheduler import BackgroundScheduler, DateTrigger
 from .schedule import (
+    local_zone_name,
     resolve_hardcover_auto_fetch_schedule,
 )
 from .services.worker import WorkerThread, STAT_FINISH_SUCCESS, STAT_FAIL, STAT_ENDED, STAT_CANCELLED
@@ -1088,6 +1089,7 @@ def set_cwa_settings():
                                     automerge_options=AUTOMERGE_OPTIONS, autoingest_options=AUTOMERGE_OPTIONS,
                                     hardcover_token_available=hardcover_token_available,
                                     next_duplicate_scan_run=next_scan_run,
+                                    server_timezone=local_zone_name(),
                                     processed_books_dir=constants.processed_books_dir(),
                                     ingest_folder_label_columns=ingest_folder_label_columns,
                                     koreader_sync=ereader_scope.koreader_library_on(),

@@ -67,7 +67,7 @@ def _schedule_fields(fields, settings, name, options, when):
         fields.number(f"{key}_monthday", _("Day of Month:"), 1, 28,
                       value=int(day) if day.isdigit() else 1, when=when + [[key, "monthly"]]),
         fields.choice(f"{key}_hour", _("Time of Day:"), [(hour, f"{hour:02d}:00") for hour in range(24)],
-                      _("(Server timezone: %(tz)s)", tz=config.config_timezone or "UTC"), when=at),
+                      _("(Server timezone: %(tz)s)", tz=schedule.local_zone_name()), when=at),
     ]
 
 

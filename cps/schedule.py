@@ -310,6 +310,12 @@ def _local_zone():
     return datetime.datetime.now().astimezone().tzinfo
 
 
+def local_zone_name():
+    """What to call that zone, for example "Europe/Paris" or "CET"."""
+    zone = _local_zone()
+    return getattr(zone, "key", None) or datetime.datetime.now(zone).tzname()
+
+
 def schedule_window_active(now, start, duration):
     """Whether the daily task window contains ``now``.
 

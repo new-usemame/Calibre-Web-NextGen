@@ -8,3 +8,4 @@
 - **A new schedule for duplicate scans or the clean-up of archived books applies at once.** It used to wait for a restart of the server.
 - **Ignoring one format no longer ticks others on the settings page.** With only KEPUB ignored, EPUB was shown as ignored too, and saving the page then really ignored it.
 - **Books waiting to be sent to an e-reader are still sent after you change the scheduled tasks.** Saving that page used to drop them until the next restart.
+- **The settings page names the server's real time zone.** It always said UTC, while schedules follow the time zone the server is set to.

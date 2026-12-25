@@ -178,7 +178,6 @@ def _render_cwa_settings_template():
         _=translate,
         autoingest_options=(),
         config=SimpleNamespace(
-            config_timezone="UTC",
             hardcover_sync_enabled=lambda: False,
         ),
         cwa_settings=defaultdict(lambda: False),

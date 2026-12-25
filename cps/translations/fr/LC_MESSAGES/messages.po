@@ -4728,6 +4728,14 @@ msgstr "Marquer comme lu"
 msgid "Mark unread"
 msgstr "Marquer comme non lu"
 
+#: cps/spa_strings.py
+msgid "Show names"
+msgstr "Afficher les noms"
+
+#: cps/spa_strings.py
+msgid "Hide names"
+msgstr "Masquer les noms"
+
 #: cps/spa_strings.py cps/templates/book_table.html
 #: cps/templates/cc_value_editor.html cps/templates/duplicates.html
 msgid "Merge"

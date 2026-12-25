@@ -934,10 +934,45 @@ def _held_cause(device_id, book, bookmark, receiver_identity):
     has_span = (bookmark.location_value and bookmark.location_source
                 and bookmark.location_type == "KoboSpan")
     if not bookmark.span_kepub_identity or (bookmark.shared_from_koreader and not has_span):
-        return "the shared page was never converted for the library's KEPUB"
+        return ("the shared page was never converted for the library's KEPUB"
+                + _unconverted_page(book, bookmark))
     if not has_span:
         return "the shared place has no KoboSpan (it could only be shared as a percentage)"
     return "the shared span was converted against a different KEPUB than this Kobo holds"
+
+
+def _unconverted_page(book, bookmark):
+    """Which step of ``koreader_span`` stops the shared page (#324)."""
+    from .kepub_alignment import same_book_text, xpointer_to_span
+    from .koreader_position import KOREADER_LOCATION_TYPE, recorded_fingerprint, same_text
+    from .parallel import run_blocking
+    journal, state = ub.DeviceReadingPosition, bookmark.kobo_reading_state
+    report = (ub.session.query(journal.location_source, journal.location_value)
+              .join(ub.Device, journal.device_id == ub.Device.id)
+              .filter(ub.Device.user_id == state.user_id, journal.book_id == int(book.id),
+                      journal.location_type == KOREADER_LOCATION_TYPE,
+                      or_(journal.server_modified_at == bookmark.server_modified_at,
+                          journal.client_modified_at == bookmark.server_modified_at))
+              .first())
+    epub, kepub = _book_paths(book)
+    if report is None or not kepub:
+        return ""
+    if not epub:
+        return ": the library has no EPUB to find KOReader's page in"
+    document, place = report
+    proof = recorded_fingerprint(book.id, document)
+
+    def find():
+        if not same_text(epub, document, proof):
+            return (": KOReader's copy of the book (%s) isn't recognised as the library's EPUB; "
+                    "download the book again in KOReader" % document)
+        if not same_book_text(epub, kepub):
+            return ": the library's EPUB and KEPUB don't hold the same text"
+        if xpointer_to_span(epub, kepub, place) is None:
+            return ": no text in the KEPUB matches KOReader's place %s" % place
+        return " yet"
+
+    return run_blocking(find, timeout=10)
 
 
 def _unproven_download(row, path):

@@ -103,14 +103,20 @@ def descriptor_url(config, href):
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), ''))
 
 
+# Prowlarr and Jackett ask every indexer behind them before they answer, which can
+# take most of a minute. Ours still has to arrive before a reverse proxy gives up
+# on the page's request, which nginx does after 60 seconds.
+SEARCH_LIMITS = {'read_timeout': 50.0, 'deadline': 50.0}
+
+
 class IndexerService:
     def __init__(self, repository, *, transfer=run_transfer):
         self.repository, self.transfer = repository, transfer
 
-    def _document(self, config, **params):
+    def _document(self, config, *, limits=None, **params):
         # Query API keys cannot follow redirects. The endpoint must be canonical.
         try:
-            return self.transfer(api_url(config, **params), replace(policy(config), max_redirects=0), max_bytes=2 * 1024 * 1024)
+            return self.transfer(api_url(config, **params), replace(policy(config), max_redirects=0, **(limits or {})), max_bytes=2 * 1024 * 1024)
         except TransportError as error:
             raise IndexerError(error.code, retry_after=error.retry_after) from None
 
@@ -144,7 +150,7 @@ class IndexerService:
         if query is None:
             page.save()
             return result
-        document = self._document(config, t=caps['mode'], q=query.strip(), cat=config['category'], limit='50', offset=str(offset))
+        document = self._document(config, limits=SEARCH_LIMITS, t=caps['mode'], q=query.strip(), cat=config['category'], limit='50', offset=str(offset))
         root = xml_document(document.body)
         if root.tag != 'rss':
             raise IndexerError('invalid_indexer_response')

@@ -5,10 +5,13 @@
 # See CONTRIBUTORS for full list of authors.
 
 import os
+import posixpath
 import re
 import zipfile
 from xml.dom import minidom
 from xml.parsers import expat
+from xml.sax.saxutils import escape
+from urllib.parse import unquote, urlsplit
 import argparse
 from pathlib import Path
 import sys
@@ -318,7 +321,13 @@ class EPUBFixer:
         try:
             text = data.decode(encoding, errors='strict')
         except Exception:
-            if self.aggressive_mode:
+            text = self._decode_mislabelled_utf8(data) if encoding == 'utf-8' else None
+            if text is not None:
+                # `encoding` keeps the declared name; the text is what changed.
+                self.fixed_problems.append(
+                    f"Repaired letters in {filename}: it claims UTF-8 but holds Windows-1252 text"
+                )
+            elif self.aggressive_mode:
                 try:
                     text = data.decode(encoding, errors='replace')
                     self.decode_warnings.append(
@@ -346,6 +355,34 @@ class EPUBFixer:
             self.fixed_problems.append(f"Converted {filename} from {encoding} to {target_encoding}")
 
         return text
+
+    def _decode_mislabelled_utf8(self, data: bytes) -> Optional[str]:
+        """Read a file that claims UTF-8 but holds Windows-1252 letters.
+
+        A Kindle shows such a letter as a replacement character. Only the bytes
+        that aren't UTF-8 are read as Windows-1252, so a file with both kinds
+        keeps its good letters. Returns None, which leaves the file as it is,
+        when the bytes look like another alphabet (Cyrillic, Greek, Chinese...).
+        """
+        if chardet is not None:
+            guess = chardet.detect(data)
+            name = self._normalize_encoding_name(guess.get('encoding')) or ''
+            if (guess.get('confidence') or 0) >= 0.7 and name not in (
+                    'ascii', 'utf-8', 'windows-1252', 'iso-8859-1', 'iso-8859-15', 'windows-1254', 'iso-8859-9'):
+                return None
+        parts, rest = [], data
+        while rest:
+            try:
+                parts.append(rest.decode('utf-8'))
+                break
+            except UnicodeDecodeError as error:
+                parts.append(rest[:error.start].decode('utf-8'))
+                try:
+                    parts.append(rest[error.start:error.start + 1].decode('windows-1252'))
+                except UnicodeDecodeError:
+                    return None
+                rest = rest[error.start + 1:]
+        return ''.join(parts)
 
     def _reencoding_changes_bytes(self, text: str, original: bytes, target_encoding: str) -> bool:
         """Whether writing `text` back out as `target_encoding` really differs
@@ -718,6 +755,44 @@ class EPUBFixer:
                 if src in content:
                     self.files[filename] = content.replace(src, target)
                     self.fixed_problems.append(f"Replaced link target {src} with {target} in file {filename}.")
+
+    def fix_missing_spine_files(self):
+        """Take chapters whose file isn't in the book out of the reading order.
+
+        Amazon refuses such a book with E999 (tried by a reader on 2026-12-09,
+        github.com/sjoblom/kindle-e999-study, file 12).
+        """
+        try:
+            container = minidom.parseString(self._get_text_content('META-INF/container.xml') or '')
+            opf_name = next(root.getAttribute('full-path') for root in container.getElementsByTagName('rootfile')
+                            if root.getAttribute('media-type') == 'application/oebps-package+xml')
+            content = self._get_text_content(opf_name)
+            package = minidom.parseString(content or '')
+        except (expat.ExpatError, StopIteration):
+            return
+        # A name that differs only in upper and lower case still has a file.
+        present = {name.lower() for name in self.entries}
+        missing = {}
+        for item in package.getElementsByTagNameNS('*', 'item'):
+            href = urlsplit(item.getAttribute('href'))
+            if href.scheme or href.netloc or not href.path:
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(opf_name), unquote(href.path)))
+            if target.lower() not in present:
+                missing[item.getAttribute('id')] = target
+        spine = [ref.getAttribute('idref') for ref in package.getElementsByTagNameNS('*', 'itemref')]
+        gone = [idref for idref in dict.fromkeys(spine) if idref in missing]
+        if not gone or len(gone) == len(set(spine)):
+            return
+        for idref in gone:
+            for tag, attribute in (('itemref', 'idref'), ('item', 'id')):
+                value = rf'{attribute}\s*=\s*(?P<quote>["\']){re.escape(escape(idref))}(?P=quote)'
+                content = re.sub(
+                    rf'<(?P<ns>(?:[\w.-]+:)?){tag}\s(?:[^<>]*?\s)?{value}[^<>]*?'
+                    rf'(?:/>|>\s*</(?P=ns){tag}\s*>)[ \t]*(?:\r?\n)?',
+                    '', content)
+            self.fixed_problems.append(f"Removed a missing chapter from the reading order: {missing[idref]}")
+        self.files[opf_name] = content
 
     def fix_book_language(self, default_language='en', epub_path=None):
         """Fix language field - preserves valid tags, only fixes truly invalid ones"""
@@ -1358,6 +1433,8 @@ class EPUBFixer:
         self.fix_container_xml()
         print_and_log("[cwa-kindle-epub-fixer] Checking UTF-8 encoding declaration...", log=self.manually_triggered)
         self.fix_encoding()
+        print_and_log("[cwa-kindle-epub-fixer] Checking that every chapter in the reading order is in the book...", log=self.manually_triggered)
+        self.fix_missing_spine_files()
         print_and_log("[cwa-kindle-epub-fixer] Checking language field tag is valid...", log=self.manually_triggered)
         self.fix_book_language(default_language, input_path)
         print_and_log("[cwa-kindle-epub-fixer] Checking for stray images...", log=self.manually_triggered)

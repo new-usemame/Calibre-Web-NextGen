@@ -5763,6 +5763,10 @@ msgid "1 level"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "1 page left in chapter"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "1 selected."
 msgstr "1 выбрано."
 
@@ -8351,6 +8355,10 @@ msgid "Full screen"
 msgstr "Полноэкранный режим"
 
 #: cps/spa_strings.py
+msgid "Full width"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Full sync requested. Sync your Kobo to receive your library again."
 msgstr ""
 "Запрошена полная синхронизация. Синхронизируйте ваш Kobo, чтобы снова "
@@ -8867,6 +8875,10 @@ msgid "Last modified"
 msgstr "Последнее изменение"
 
 #: cps/spa_strings.py
+msgid "Last page of chapter"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Last reported"
 msgstr "Последний отчёт"
 
@@ -8975,6 +8987,10 @@ msgstr "Настройки библиотеки"
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Line height"
 msgstr "Межстрочный интервал"
+
+#: cps/spa_strings.py
+msgid "Line width"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Link address"
@@ -13227,6 +13243,11 @@ msgstr ""
 #, python-brace-format
 msgid "{count} matches"
 msgstr "Совпадений: {count}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} pages left in chapter"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

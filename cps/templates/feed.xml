@@ -4,7 +4,7 @@
   <id>urn:uuid:2853dacf-ed79-42f5-8e8a-a7bb3d1ae6a2</id>
   <updated>{{ current_time }}</updated>
   <link rel="self"
-        href="{{request.script_root + request.full_path}}"
+        href="{{ opds_paged_url(request.args.get('offset')) }}"
         type="application/atom+xml;profile=opds-catalog;type=feed;kind=navigation"/>
   <link rel="start"
         href="{{url_for('opds.feed_index')}}"

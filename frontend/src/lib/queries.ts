@@ -714,6 +714,8 @@ export interface TagWriteResult {
   deleted?: boolean;
   /** How many books moved (merge) or lost the tag (delete). */
   books?: number;
+  /** The clean-up rule this edit added, when an admin ticked "Also add a rule". */
+  rule?: { incoming: string; targets: string[] };
 }
 
 /** Read the conflicting tag off a failed rename, or null if this wasn't one. */
@@ -737,9 +739,13 @@ export function useRenameTag(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
     // `merge` is only sent when explicitly true — the server refuses anything
-    // else, and a merge cannot be undone.
-    mutationFn: ({ name, merge }: { name: string; merge?: boolean }) =>
-      apiPost<TagWriteResult>(`/api/v1/tags/${id}`, merge === true ? { name, merge: true } : { name }),
+    // else. `add_rule` likewise: the rule only exists when the box was ticked.
+    mutationFn: ({ name, merge, addRule }: { name: string; merge?: boolean; addRule?: boolean }) =>
+      apiPost<TagWriteResult>(`/api/v1/tags/${id}`, {
+        name,
+        ...(merge === true ? { merge: true } : {}),
+        ...(addRule === true ? { add_rule: true } : {}),
+      }),
     onSuccess: () => invalidateTagViews(qc),
   });
 }
@@ -747,7 +753,8 @@ export function useRenameTag(id: string | number) {
 export function useDeleteTag(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => apiDelete<TagWriteResult>(`/api/v1/tags/${id}`),
+    mutationFn: (addRule?: boolean) =>
+      apiDelete<TagWriteResult>(`/api/v1/tags/${id}${addRule === true ? '?add_rule=1' : ''}`),
     onSuccess: () => invalidateTagViews(qc),
   });
 }
@@ -1448,9 +1455,19 @@ export function useBulkActions() {
       settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/read`, { read: v.read })),
     onSuccess: refresh,
   });
+  const setArchived = useMutation({
+    mutationFn: (v: { ids: number[]; archived: boolean }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/archived`, { archived: v.archived })),
+    onSuccess: refresh,
+  });
   const addToShelf = useMutation({
     mutationFn: (v: { ids: number[]; shelfId: number }) =>
       addShelfBooks(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}`)),
+    onSuccess: refresh,
+  });
+  const removeFromShelf = useMutation({
+    mutationFn: (v: { ids: number[]; shelfId: number }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}/delete`)),
     onSuccess: refresh,
   });
   const deleteBooks = useMutation({
@@ -1497,7 +1514,7 @@ export function useBulkActions() {
       }),
     onSuccess: refresh,
   });
-  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
+  return { markRead, setArchived, addToShelf, removeFromShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
 }
 
 /** Merge books: the first id is the target (kept); the rest are merged into it
@@ -1942,6 +1959,43 @@ export function useSaveBookmark(bookId: string | number) {
     // can therefore land after the current one and move the user backwards.
     // The caller retries instead, re-reading the latest position each time
     // (see Reader.tsx), so what goes out is never stale.
+  });
+}
+
+/** A page marked in the web reader. */
+export interface PageBookmark {
+  id: number;
+  cfi: string;
+  chapter: string;
+  excerpt: string;
+  percentage: number | null;
+}
+
+export function usePageBookmarks(bookId: string | number, enabled: boolean) {
+  return useQuery<PageBookmark[]>({
+    queryKey: ['page-bookmarks', String(bookId)],
+    queryFn: async () =>
+      (await apiGet<{ items: PageBookmark[] }>(`/api/v1/books/${bookId}/page-bookmarks`)).items,
+    enabled,
+  });
+}
+
+export function useAddPageBookmark(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (page: Omit<PageBookmark, 'id'>) =>
+      apiPost<PageBookmark>(`/api/v1/books/${bookId}/page-bookmarks`, page),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
+  });
+}
+
+export function useRemovePageBookmarks(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) await apiDelete(`/api/v1/books/${bookId}/page-bookmarks/${id}`);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
   });
 }
 

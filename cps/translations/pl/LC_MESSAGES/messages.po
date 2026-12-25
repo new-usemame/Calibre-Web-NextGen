@@ -929,6 +929,16 @@ msgid "Password length has to be between 1 and 40"
 msgstr "Długość hasła musi wynosić od 1 do 40 znaków"
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -4689,6 +4699,11 @@ msgstr "Dodano do półki książek: {n}."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr "Usunięto książek: {n}."
 
@@ -4700,6 +4715,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) removed from your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) unarchived."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -5013,6 +5033,55 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Library refresh failed"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "(and {n} rules that pointed at it)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A rename, merge or delete on the Tags page adds a rule here only when “Also "
+"add a rule” is ticked. Every edit made there is listed in History, where it "
+"can be undone."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Also add a rule in Metadata clean-up"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Clean-up run"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Open Metadata clean-up"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags page edit"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule drops “{name}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule “{from}” → “{to}”"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10194,6 +10263,16 @@ msgstr "Usuń z ulubionych"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
 msgstr "Usuń z półki"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Remove group"

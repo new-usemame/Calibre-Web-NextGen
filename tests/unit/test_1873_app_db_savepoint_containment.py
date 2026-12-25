@@ -434,7 +434,7 @@ def test_wal_unavailable_keeps_legacy_transactions_warns_and_does_not_block_writ
 
 
 @pytest.mark.unit
-def test_network_share_mode_skips_wal_uses_legacy_transactions_and_warns(
+def test_network_share_mode_skips_wal_uses_legacy_transactions(
     tmp_path, monkeypatch,
 ):
     """NETWORK_SHARE_MODE applies to app.db even when its own path is local."""
@@ -449,12 +449,6 @@ def test_network_share_mode_skips_wal_uses_legacy_transactions_and_warns(
         raise AssertionError("NETWORK_SHARE_MODE must skip PRAGMA journal_mode=WAL")
 
     monkeypatch.setattr(ub, "_request_app_db_wal", unexpected_wal_request)
-    warnings = []
-    monkeypatch.setattr(
-        ub.log,
-        "warning",
-        lambda message, *args: warnings.append(message % args),
-    )
     engine = ub._create_app_db_engine(db_path)
 
     try:
@@ -466,15 +460,10 @@ def test_network_share_mode_skips_wal_uses_legacy_transactions_and_warns(
             assert driver_connection.in_transaction is False
 
             # A second DBAPI connection must inherit the engine-wide decision
-            # without another warning or a deferred WAL negotiation.
+            # without a deferred WAL negotiation.
             with engine.connect() as sibling:
                 sibling_driver = sibling.connection.driver_connection
                 assert sibling_driver is not driver_connection
                 assert sibling_driver.isolation_level is not None
     finally:
         engine.dispose()
-
-    assert len(warnings) == 1
-    assert "NETWORK_SHARE_MODE=true" in warnings[0]
-    assert "even when /config is on local disk" in warnings[0]
-    assert "contained SAVEPOINTs acquire a local write transaction" in warnings[0]

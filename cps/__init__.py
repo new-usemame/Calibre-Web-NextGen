@@ -28,6 +28,7 @@ from .updater import Updater
 from . import config_sql
 from . import cache_buster
 from . import ub, db, magic_shelf
+from .sqlite_utils import log_sqlite_modes
 
 try:
     from flask_limiter import Limiter
@@ -684,6 +685,8 @@ def create_app(config=None, services=None):
 
     cache_buster.init_cache_busting(application)
     log.info('Starting Calibre Web...')
+    if first_process_initialization:
+        log_sqlite_modes(log)
     Principal(application)
     app_login_manager.init_app(application)
     application.secret_key = os.getenv('SECRET_KEY', config_sql.get_flask_session_key(ub.session))

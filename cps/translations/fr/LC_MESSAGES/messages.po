@@ -1017,6 +1017,20 @@ msgstr ""
 "La longueur du mot de passe doit être comprise entre 1 et 40 caractères"
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+"Conversion des KEPUB manquants en cours. Vous pouvez la suivre sous "
+"« Tâches »."
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+"Les KEPUB manquants sont déjà en cours de conversion. Vous pouvez la suivre "
+"sous « Tâches »."
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -5004,6 +5018,11 @@ msgstr "{n} livre(s) ajouté(s) à l’étagère."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr "{n} livre(s) archivé(s). Vous les retrouverez sous « Archivé »."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr "{n} livre(s) supprimé(s)."
 
@@ -5018,6 +5037,11 @@ msgstr ""
 #, python-brace-format
 msgid "{n} book(s) removed from your library."
 msgstr "{n} livre(s) retiré(s) de votre bibliothèque."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) unarchived."
+msgstr "{n} livre(s) désarchivé(s)."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5331,6 +5355,63 @@ msgstr "Délai d’attente dépassé pour l’actualisation de la bibliothèque"
 #: cps/spa_strings.py
 msgid "Library refresh failed"
 msgstr "Échec de l’actualisation de la bibliothèque"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "(and {n} rules that pointed at it)"
+msgstr "(et {n} règles qui y renvoyaient)"
+
+#: cps/spa_strings.py
+msgid ""
+"A rename, merge or delete on the Tags page adds a rule here only when “Also "
+"add a rule” is ticked. Every edit made there is listed in History, where it "
+"can be undone."
+msgstr ""
+"Un renommage, une fusion ou une suppression sur la page Étiquettes n’ajoute "
+"une règle ici que si « Ajouter aussi une règle » est cochée. Chaque "
+"modification faite là-bas figure dans l’Historique, où elle peut être "
+"annulée."
+
+#: cps/spa_strings.py
+msgid "Also add a rule in Metadata clean-up"
+msgstr "Ajouter aussi une règle dans le nettoyage des métadonnées"
+
+#: cps/spa_strings.py
+msgid "Clean-up run"
+msgstr "Exécution du nettoyage"
+
+#: cps/spa_strings.py
+msgid "Open Metadata clean-up"
+msgstr "Ouvrir le nettoyage des métadonnées"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
+msgstr ""
+"Règle ajoutée : « {from} » devient « {to} » lorsque les règles de nettoyage "
+"sont appliquées."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
+msgstr ""
+"Règle ajoutée : « {from} » est supprimée lorsque les règles de nettoyage "
+"sont appliquées."
+
+#: cps/spa_strings.py
+msgid "Tags page edit"
+msgstr "Modification de la page Étiquettes"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule drops “{name}”"
+msgstr "Page Étiquettes : la règle supprime « {name} »"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule “{from}” → “{to}”"
+msgstr "Page Étiquettes : règle « {from} » → « {to} »"
 
 #: cps/spa_strings.py
 msgid "<"
@@ -10818,6 +10899,16 @@ msgstr "Retirer des favoris"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
 msgstr "Retirer de l'étagère"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr "{n} livre(s) retiré(s) de l’étagère."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr "{succeeded} retiré(s) de l’étagère ; {failed} échec(s)."
 
 #: cps/spa_strings.py
 msgid "Remove group"
@@ -23641,6 +23732,58 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+#: cps/spa_strings.py
+msgid "A page without text"
+msgstr "Une page sans texte"
+
+#: cps/spa_strings.py
+msgid "Bookmark added"
+msgstr "Signet ajouté"
+
+#: cps/spa_strings.py
+msgid "Bookmark removed"
+msgstr "Signet supprimé"
+
+#: cps/spa_strings.py
+msgid "Bookmark this page"
+msgstr "Ajouter un signet à cette page"
+
+#: cps/spa_strings.py
+msgid "Bookmarks"
+msgstr "Signets"
+
+#: cps/spa_strings.py
+msgid "Chapters"
+msgstr "Chapitres"
+
+#: cps/spa_strings.py
+msgid "Could not load your bookmarks."
+msgstr "Impossible de charger vos signets."
+
+#: cps/spa_strings.py
+msgid "Could not open that bookmark."
+msgstr "Impossible d’ouvrir ce signet."
+
+#: cps/spa_strings.py
+msgid "Could not remove the bookmark."
+msgstr "Impossible de supprimer le signet."
+
+#: cps/spa_strings.py
+msgid "Could not save the bookmark."
+msgstr "Impossible d’enregistrer le signet."
+
+#: cps/spa_strings.py
+msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
+msgstr "Aucun signet pour l’instant. Marquez une page avec le bouton signet en haut."
+
+#: cps/spa_strings.py
+msgid "Remove bookmark"
+msgstr "Supprimer le signet"
+
+#: cps/spa_strings.py
+msgid "Remove bookmark: {place}"
+msgstr "Supprimer le signet : {place}"
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"

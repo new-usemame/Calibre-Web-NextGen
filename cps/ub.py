@@ -911,6 +911,26 @@ class Bookmark(Base):
     )
 
 
+class PageBookmark(Base):
+    """A page the reader marked in the web reader, to come back to.
+
+    ``Bookmark`` above is the one place reading resumes from; this holds as
+    many as the reader likes. ``chapter`` and ``excerpt`` are what the list
+    shows, taken from the page when it was marked.
+    """
+    __tablename__ = 'page_bookmark'
+    __table_args__ = (Index('ix_page_bookmark_user_book', 'user_id', 'book_id'),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('user.id'), nullable=False)
+    book_id = Column(Integer, nullable=False)
+    cfi = Column(String, nullable=False)
+    chapter = Column(String)
+    excerpt = Column(String)
+    percentage = Column(Float)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 class BookCoverLock(Base):
     """Per-book flag that prevents the cover from being overwritten by the
     metadata-fetch path on the edit page. Set/cleared from the cover-picker
@@ -955,8 +975,9 @@ class MetadataValueRule(Base):
 class MetadataChangeSet(Base):
     """A reviewed batch of metadata changes: preview, apply, results, undo.
 
-    ``source`` is what proposed it: ``cleanup``, ``ingest``, ``auto_fetch``,
-    ``manual_fetch`` or ``batch``. ``status`` is ``proposed``, ``applied`` or
+    ``source`` is what proposed it: ``cleanup``, ``tags_page`` (an edit on
+    the Tags page, stored already applied so it can be undone), ``ingest``,
+    ``auto_fetch``, ``manual_fetch`` or ``batch``. ``status`` is ``proposed``, ``applied`` or
     ``undone``. Rows live in ``metadata_change``.
     """
     __tablename__ = 'metadata_change_set'
@@ -989,6 +1010,24 @@ class MetadataChange(Base):
     old_value = Column(JSON)
     new_value = Column(JSON)
     status = Column(String(16), nullable=False, default='proposed')
+    error = Column(Text)
+
+
+class MetadataRuleChange(Base):
+    """One value-map rule as a change set changed it: ``before``/``after`` are
+    the rule's targets (JSON list), null when the rule did not exist. Lets Undo
+    put the rules back as well as the books (a Tags page edit may record a rule
+    and move others)."""
+    __tablename__ = 'metadata_rule_change'
+    __table_args__ = (Index('ix_metadata_rule_change_set', 'set_id'),)
+
+    id = Column(Integer, primary_key=True)
+    set_id = Column(Integer, ForeignKey('metadata_change_set.id', ondelete='CASCADE'), nullable=False)
+    field = Column(String(32), nullable=False)
+    incoming = Column(String, nullable=False)
+    before = Column(JSON)
+    after = Column(JSON)
+    status = Column(String(16), nullable=False, default='applied')
     error = Column(Text)
 
 
@@ -4359,9 +4398,15 @@ def migrate_metadata_value_rule_table(engine, _session):
     """Create the value-map and change-set tables on upgraded app.db files."""
     Base.metadata.create_all(
         engine,
-        tables=[MetadataValueRule.__table__, MetadataChangeSet.__table__, MetadataChange.__table__],
+        tables=[MetadataValueRule.__table__, MetadataChangeSet.__table__, MetadataChange.__table__,
+                MetadataRuleChange.__table__],
         checkfirst=True,
     )
+
+
+def migrate_page_bookmark_table(engine, _session):
+    """Create the web reader's page bookmarks on upgraded app.db files."""
+    Base.metadata.create_all(engine, tables=[PageBookmark.__table__], checkfirst=True)
 
 
 def migrate_user_book_cover_table(engine, _session):
@@ -6196,6 +6241,7 @@ def migrate_Database(_session):
     migrate_dismissed_duplicate_groups_table(engine, _session)
     migrate_my_library_admin_intro_table(engine, _session)
     migrate_metadata_value_rule_table(engine, _session)
+    migrate_page_bookmark_table(engine, _session)
 
     # Ensure progress syncing tables in app.db (user-related tables).
     # Schema invariant — must not be gated on KOReader sync being enabled.
@@ -6460,16 +6506,9 @@ def _create_app_db_engine(app_db_path, **engine_options):
         if not wal_mode['configured']:
             with wal_mode_lock:
                 if not wal_mode['configured']:
-                    if network_share_mode:
-                        log.warning(
-                            "NETWORK_SHARE_MODE=true disables SQLite WAL for every database, "
-                            "including app.db %s even when /config is on local disk, because "
-                            "WAL is unsafe on network filesystems. app.db is using legacy "
-                            "sqlite3 transaction control with a rollback journal; call sites "
-                            "requiring contained SAVEPOINTs acquire a local write transaction.",
-                            app_db_path,
-                        )
-                    else:
+                    # What NETWORK_SHARE_MODE does is logged once, at startup
+                    # (sqlite_utils.log_sqlite_modes).
+                    if not network_share_mode:
                         journal_mode, wal_error = _request_app_db_wal(dbapi_connection)
                         wal_enabled = str(journal_mode).lower() == 'wal'
                         if not wal_enabled:

@@ -1,4 +1,6 @@
-local BookList = require("ui/widget/booklist")
+-- Came with KOReader 2025.04, the oldest version this plugin runs on.
+local new_enough, BookList = pcall(require, "ui/widget/booklist")
+if not new_enough then return require("cwng_too_old") end
 local ConfirmBox = require("ui/widget/confirmbox")
 local Delivery = require("delivery")
 local DeviceActions = require("device_actions")
@@ -48,7 +50,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.95",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.97",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -148,6 +150,10 @@ function CWNGSync:init()
         end)
     end
 
+    local CWNGSyncClient = require("CWNGSyncClient")
+    CWNGSyncClient.plugin_version = self.version
+    CWNGSyncClient.on_sign_in_refused = function() self:signInRefused() end
+
     self.ui.menu:registerToMainMenu(self)
     self:installOpenHook()
     self:installSelectionHook()
@@ -174,6 +180,7 @@ function CWNGSync:onLibraryShown()
         return
     end
     if self:homeEnabled() then self:showHome() end
+    self:askAboutRefusedSignIn()
     if NetworkMgr:isConnected() then self:onDeviceOnline() end
 end
 
@@ -932,6 +939,7 @@ function CWNGSync:doLogin(username, password, menu)
         end
         self.settings.username = username
         self.settings.password = password
+        self:signInAccepted()
         ServerCapabilities.remember(self.settings, body)
         G_reader_settings:saveSetting(self.settings_key, self.settings)
         G_reader_settings:flush()

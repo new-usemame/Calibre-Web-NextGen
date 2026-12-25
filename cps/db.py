@@ -1569,14 +1569,6 @@ class CalibreDB:
                                                poolclass=NullPool)
                     event.listen(cls.engine, "connect", _attach_and_configure)
                     cls._desktop_compat = True
-                    log.warning(
-                        "DESKTOP_COMPAT_MODE=true: using per-request SQLite connections. "
-                        "calibre desktop can access the library between web requests. "
-                        "WAL mode remains disabled (NETWORK_SHARE_MODE behaviour).")
-                    if not nsm:
-                        log.warning(
-                            "DESKTOP_COMPAT_MODE=true without NETWORK_SHARE_MODE=true: "
-                            "behaviour is technically valid on a local library but untested.")
                 else:
                     cls._desktop_compat = False
                     cls.engine = create_engine('sqlite://',

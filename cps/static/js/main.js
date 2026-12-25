@@ -1001,11 +1001,14 @@ $(function() {
     });
 
     function handle_response(data) {
+        // One save can answer with several messages: they go into the page's
+        // stack, one under the other, and replace those of the save before.
+        $(".save-answer").remove();
         if (!jQuery.isEmptyObject(data)) {
             data.forEach(function (item) {
-                $(".navbar").after('<div class="row-fluid text-center">' +
+                $('<div class="row-fluid text-center save-answer">' +
                     '<div id="flash_' + item.type + '" class="alert alert-' + item.type + '">' + item.message + '</div>' +
-                    '</div>');
+                    '</div>').appendTo(".cwa-toast-stack");
             });
         }
     }

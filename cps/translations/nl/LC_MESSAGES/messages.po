@@ -964,6 +964,20 @@ msgid "Password length has to be between 1 and 40"
 msgstr "Het wachtwoord moet tussen de 1 en 40 tekens lang zijn"
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+"De ontbrekende KEPUB’s worden geconverteerd. Je kunt dit volgen onder "
+"‘Taken’."
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+"De ontbrekende KEPUB’s worden al geconverteerd. Je kunt dit volgen onder "
+"‘Taken’."
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -4888,6 +4902,11 @@ msgstr "{n} boek(en) toegevoegd aan de boekenplank."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr "{n} boek(en) gearchiveerd. Je vindt ze onder ‘Gearchiveerd’."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr "{n} boek(en) verwijderd."
 
@@ -4902,6 +4921,11 @@ msgstr ""
 #, python-brace-format
 msgid "{n} book(s) removed from your library."
 msgstr "{n} boek(en) uit je bibliotheek verwijderd."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) unarchived."
+msgstr "{n} boek(en) uit het archief gehaald."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5210,6 +5234,62 @@ msgstr "Time-out bij het vernieuwen van de bibliotheek"
 #: cps/spa_strings.py
 msgid "Library refresh failed"
 msgstr "Vernieuwen van de bibliotheek mislukt"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "(and {n} rules that pointed at it)"
+msgstr "(en {n} regels die ernaar verwezen)"
+
+#: cps/spa_strings.py
+msgid ""
+"A rename, merge or delete on the Tags page adds a rule here only when “Also "
+"add a rule” is ticked. Every edit made there is listed in History, where it "
+"can be undone."
+msgstr ""
+"Hernoemen, samenvoegen of verwijderen op de pagina Labels voegt hier alleen "
+"een regel toe als “Ook een regel toevoegen” is aangevinkt. Elke wijziging "
+"daar staat in Geschiedenis, waar je haar ongedaan kunt maken."
+
+#: cps/spa_strings.py
+msgid "Also add a rule in Metadata clean-up"
+msgstr "Ook een regel toevoegen bij Metadata opschonen"
+
+#: cps/spa_strings.py
+msgid "Clean-up run"
+msgstr "Opschoonactie"
+
+#: cps/spa_strings.py
+msgid "Open Metadata clean-up"
+msgstr "Metadata opschonen openen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
+msgstr ""
+"Regel toegevoegd: “{from}” wordt “{to}” wanneer de opschoonregels worden "
+"toegepast."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
+msgstr ""
+"Regel toegevoegd: “{from}” wordt verwijderd wanneer de opschoonregels worden "
+"toegepast."
+
+#: cps/spa_strings.py
+msgid "Tags page edit"
+msgstr "Wijziging op de pagina Labels"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule drops “{name}”"
+msgstr "Pagina Labels: regel verwijdert “{name}”"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule “{from}” → “{to}”"
+msgstr "Pagina Labels: regel “{from}” → “{to}”"
 
 #: cps/spa_strings.py
 msgid "<"
@@ -10657,6 +10737,16 @@ msgstr "Verwijderen uit favorieten"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
 msgstr "Verwijderen van boekenplank"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr "{n} boek(en) van de boekenplank verwijderd."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr "{succeeded} van de boekenplank verwijderd; {failed} mislukt."
 
 #: cps/spa_strings.py
 msgid "Remove group"
@@ -23255,6 +23345,58 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
+
+#: cps/spa_strings.py
+msgid "A page without text"
+msgstr "Een pagina zonder tekst"
+
+#: cps/spa_strings.py
+msgid "Bookmark added"
+msgstr "Bladwijzer toegevoegd"
+
+#: cps/spa_strings.py
+msgid "Bookmark removed"
+msgstr "Bladwijzer verwijderd"
+
+#: cps/spa_strings.py
+msgid "Bookmark this page"
+msgstr "Bladwijzer op deze pagina zetten"
+
+#: cps/spa_strings.py
+msgid "Bookmarks"
+msgstr "Bladwijzers"
+
+#: cps/spa_strings.py
+msgid "Chapters"
+msgstr "Hoofdstukken"
+
+#: cps/spa_strings.py
+msgid "Could not load your bookmarks."
+msgstr "Je bladwijzers konden niet worden geladen."
+
+#: cps/spa_strings.py
+msgid "Could not open that bookmark."
+msgstr "Die bladwijzer kon niet worden geopend."
+
+#: cps/spa_strings.py
+msgid "Could not remove the bookmark."
+msgstr "De bladwijzer kon niet worden verwijderd."
+
+#: cps/spa_strings.py
+msgid "Could not save the bookmark."
+msgstr "De bladwijzer kon niet worden opgeslagen."
+
+#: cps/spa_strings.py
+msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
+msgstr "Nog geen bladwijzers. Markeer een pagina met de bladwijzerknop bovenaan."
+
+#: cps/spa_strings.py
+msgid "Remove bookmark"
+msgstr "Bladwijzer verwijderen"
+
+#: cps/spa_strings.py
+msgid "Remove bookmark: {place}"
+msgstr "Bladwijzer verwijderen: {place}"
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Gelukt! Ga terug naar je apparaat"

@@ -74,6 +74,13 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       label: 'Configuration',
       items: [
         {
+          key: 'basic-config',
+          href: '/admin/server',
+          label: 'Basic settings',
+          icon: Settings,
+          spa: true,
+        },
+        {
           key: 'ingest-folder-labels',
           href: '/admin#ingest-folder-labels',
           label: 'Ingest folder labels',
@@ -143,7 +150,6 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       label: 'Server tools',
       items: [
         { key: 'full-users', href: '/admin/view', label: 'User restrictions', icon: Table2, classic: true },
-        { key: 'basic-config', href: '/admin/config', label: 'Basic settings', icon: Settings, classic: true },
         { key: 'display-config', href: '/admin/viewconfig', label: 'Display', icon: SlidersHorizontal, classic: true },
         { key: 'database-config', href: '/admin/dbconfig', label: 'Database path', icon: Database, classic: true },
         { key: 'scheduled-tasks', href: '/admin/scheduledtasks', label: 'Scheduled tasks', icon: Clock, classic: true },

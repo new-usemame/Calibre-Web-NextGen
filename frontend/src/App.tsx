@@ -29,6 +29,7 @@ import { Upload } from './pages/Upload';
 import { Admin } from './pages/Admin';
 import { AdminDevices } from './pages/AdminDevices';
 import { AdminAcquisition } from './pages/AdminAcquisition';
+import { AdminServer } from './pages/AdminServer';
 import { AdminValueMaps } from './pages/AdminValueMaps';
 import { ManagedLibrary } from './pages/ManagedLibrary';
 import { FindBooks } from './pages/FindBooks';
@@ -300,6 +301,9 @@ export function App() {
           {/* Admin */}
           <Route path={SPA_ROUTES.adminDevices}>
             {() => me.role?.admin ? <AdminDevices /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminServer}>
+            {() => me.role?.admin ? <AdminServer /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.adminAcquisition}>
             {() => me.role?.admin ? <AdminAcquisition /> : <NotFound />}

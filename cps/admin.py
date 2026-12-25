@@ -3561,15 +3561,29 @@ def _content_server_settings_error(to_save):
     return None
 
 
+class _ChangedSettings(dict):
+    """The settings a new UI page changed, written the way the classic form writes them.
+
+    The classic form sends everything it shows, so a checkbox missing from it was
+    cleared. Here a missing setting was not touched, whatever default is asked for.
+    """
+
+    def get(self, key, default=None):
+        return super().get(key)
+
+
 @content_server.configuration_update(on_busy=_library_busy_configuration_result)
-def _configuration_update_helper():
+def _configuration_update_helper(changes=None):
+    """Save the posted classic form, or only ``changes`` (cps/api/admin_server.py)."""
     reboot_required = False
     content_server_changed = False
-    to_save = request.form.to_dict()
+    whole_form = changes is None
+    to_save = request.form.to_dict() if whole_form else _ChangedSettings(changes)
     server_before = content_server.configuration_identity()
     if to_save.get("config_calibre_server_enabled") == "on" and content_server.setting("config_calibre_split"):
         return _configuration_result(_("Disable split library mode before enabling the Calibre content server."))
-    server_error = _content_server_settings_error(to_save)
+    checks_server = whole_form or "config_calibre_server_enabled" in to_save
+    server_error = _content_server_settings_error(to_save) if checks_server else None
     if server_error:
         return _configuration_result(server_error)
     prev_hardcover_sync = config.hardcover_sync_enabled()
@@ -3662,7 +3676,7 @@ def _configuration_update_helper():
             reboot_required |= _config_int(to_save, "config_login_type")
 
         # LDAP configurator
-        if config.config_login_type == constants.LOGIN_LDAP:
+        if whole_form and config.config_login_type == constants.LOGIN_LDAP:
             reboot, message = _configuration_ldap_helper(to_save)
             if message:
                 return message
@@ -3746,7 +3760,7 @@ def _configuration_update_helper():
 
         _config_string(to_save, "config_oauth_redirect_host")
 
-        if config.config_login_type == constants.LOGIN_OAUTH:
+        if whole_form and config.config_login_type == constants.LOGIN_OAUTH:
             reboot, message = _configuration_oauth_helper(to_save)
             if message:
                 return message
@@ -3770,7 +3784,9 @@ def _configuration_update_helper():
         _config_checkbox(to_save, "config_password_upper")
         _config_checkbox(to_save, "config_password_character")
         _config_checkbox(to_save, "config_password_special")
-        if 0 < int(to_save.get("config_password_min_length", "0")) < 41:
+        if not whole_form and "config_password_min_length" not in to_save:
+            pass
+        elif 0 < int(to_save.get("config_password_min_length", "0")) < 41:
             _config_int(to_save, "config_password_min_length")
         else:
             return _configuration_result(_('Password length has to be between 1 and 40'))

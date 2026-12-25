@@ -23996,6 +23996,66 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "Read aloud"
+msgstr "Lire à voix haute"
+
+#: cps/spa_strings.py
+msgid "Previous sentence"
+msgstr "Phrase précédente"
+
+#: cps/spa_strings.py
+msgid "Next sentence"
+msgstr "Phrase suivante"
+
+#: cps/spa_strings.py
+msgid "Play"
+msgstr "Lecture"
+
+#: cps/spa_strings.py
+msgid "Pause"
+msgstr "Pause"
+
+#: cps/spa_strings.py
+msgid "Stop reading aloud"
+msgstr "Arrêter la lecture à voix haute"
+
+#: cps/spa_strings.py
+msgid "Voice and speed"
+msgstr "Voix et vitesse"
+
+#: cps/spa_strings.py
+msgid "Voice"
+msgstr "Voix"
+
+#: cps/spa_strings.py
+msgid "Speed"
+msgstr "Vitesse"
+
+#: cps/spa_strings.py
+msgid "Stop after"
+msgstr "Arrêter après"
+
+#: cps/spa_strings.py
+msgid "{count} minutes"
+msgstr "{count} minutes"
+
+#: cps/spa_strings.py
+msgid "online"
+msgstr "en ligne"
+
+#: cps/spa_strings.py
+msgid "An online voice sends the text it reads to the company behind your browser."
+msgstr "Une voix en ligne envoie le texte lu à l'éditeur de votre navigateur."
+
+#: cps/spa_strings.py
+msgid "This browser has no voice to read with."
+msgstr "Ce navigateur n'a aucune voix pour lire."
+
+#: cps/spa_strings.py
+msgid "The voice stopped. Try another one."
+msgstr "La voix s'est arrêtée. Essayez-en une autre."
+
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"
 

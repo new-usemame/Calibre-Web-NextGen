@@ -1108,7 +1108,7 @@ jobs:
         run: |
           debs="$HOME/.cache/browser-debs"
           # apt, not dpkg -i: some of these upgrade packages that only move together.
-          if ls "$debs"/*.deb >/dev/null 2>&1 && sudo apt-get install -y --allow-downgrades "$debs"/*.deb >/dev/null; then
+          if ls "$debs"/*.deb >/dev/null 2>&1 && sudo apt-get install -y --no-install-recommends --allow-downgrades "$debs"/*.deb >/dev/null; then
             echo "Ubuntu packages came from the cache"
             npx playwright install chromium webkit
           else

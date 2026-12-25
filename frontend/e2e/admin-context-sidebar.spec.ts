@@ -101,10 +101,10 @@ test('desktop swaps the catalog rail for fixed admin navigation and restores it 
   await expect(adminNav.getByRole('link', { name: 'Back to library' })).toBeVisible();
   expect(await page.locator('[data-context-sidebar="admin"]').evaluate((node) => getComputedStyle(node).width)).toBe('240px');
 
-  await adminNav.getByRole('link', { name: 'Library', exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/admin#library-settings$/);
-  await expect(adminNav.getByRole('link', { name: 'Library', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#library-settings')).toBeVisible();
+  await adminNav.getByRole('link', { name: 'Library and display', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/admin\/library$/);
+  await expect(adminNav.getByRole('link', { name: 'Library and display', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByLabel('Books per page')).toBeVisible();
 
   // A fresh direct section URL must resolve after the async admin forms mount.
   await page.goto('/app/admin#email-settings');

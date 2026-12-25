@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, Search, type LucideIcon } from 'lucide-react';
-import { apiGet, apiPost, ApiError } from '../lib/api';
+import { apiGet, apiPost, ApiError, type SidebarLink } from '../lib/api';
 import { useT } from '../lib/i18n';
+import { MetadataTypeahead } from './MetadataTypeahead';
 import { PageLayout } from './PageLayout';
 import { PasswordInput } from './PasswordInput';
 import { RankingList, type Ranked } from './RankingList';
 import { SectionError } from './SectionError';
+import { SidebarLinksField } from './SidebarLinksField';
 import { SpinnerCentered } from './Spinner';
 import admin from '../pages/Admin.module.css';
 import styles from './ServerSettings.module.css';
 
 type Single = string | number | boolean | null;
-type Value = Single | string[] | Ranked[];
+type Value = Single | string[] | Ranked[] | SidebarLink[];
 
 interface Field {
   key: string;
-  type: 'bool' | 'text' | 'number' | 'choice' | 'several' | 'ranking' | 'secret';
+  type: 'bool' | 'text' | 'number' | 'choice' | 'several' | 'ranking' | 'links' | 'secret';
   label: string;
   help: string;
   value?: Value;
@@ -27,6 +29,14 @@ interface Field {
   /** The entries of a ranking can be turned off. */
   switchable?: boolean;
   placeholder?: string;
+  required?: boolean;
+  /** A text of several lines. */
+  rows?: number;
+  maxlength?: number;
+  /** What to suggest while typing. */
+  suggest?: 'tags';
+  /** A text to open: lines of [text, example]. */
+  details?: { title: string; lines: [string, string][] };
   /** Shown only while these other settings have this value, or one of these. */
   when?: [string, Single | Single[]][];
   /** Why it can't be changed here, for example set by the environment. */
@@ -165,6 +175,10 @@ export function ServerSettings({ address, title, icon, hint, resetQuestion }: Pr
     const notes = <>
       {field.locked && <p id={`${field.key}-locked`} className={admin.fieldHint}>{field.locked}</p>}
       {field.help && <p id={`${field.key}-help`} className={admin.fieldHint}>{field.help}</p>}
+      {field.details && <details className={`${admin.fieldHint} ${styles.details}`}>
+        <summary>{field.details.title}</summary>
+        {field.details.lines.map(([text, example]) => <p key={text + example}>{text} {example && <code>{example}</code>}</p>)}
+      </details>}
     </>;
     if (field.type === 'bool') {
       return <div key={field.key} className={styles.setting}>
@@ -178,6 +192,7 @@ export function ServerSettings({ address, title, icon, hint, resetQuestion }: Pr
     }
     if (field.type === 'several' || field.type === 'ranking') {
       const chosen = value as string[];
+      const longest = Math.max(0, ...(field.options ?? []).map((option) => option.label.length));
       return <fieldset key={field.key} id={field.key} tabIndex={-1} className={`${admin.field} ${styles.setting} ${styles.group}`}
         disabled={common.disabled} aria-describedby={help}>
         <legend>{field.label}</legend>
@@ -185,7 +200,7 @@ export function ServerSettings({ address, title, icon, hint, resetQuestion }: Pr
           <RankingList names={new Map(field.options?.map((option) => [option.value, option.label]))}
             value={value as Ranked[]} switchable={field.switchable} disabled={common.disabled}
             onChange={(ranked) => change(field, ranked)} />
-        ) : <div className={`${styles.options} ${field.options?.every((option) => option.label.length < 9) ? styles.short : ''}`}>
+        ) : <div className={`${styles.options} ${longest < 9 ? styles.short : longest > 15 ? styles.long : ''}`}>
           {field.options?.map((option) => (
             <label key={option.value} className={admin.checkField}>
               <input type="checkbox" checked={chosen.includes(option.value)}
@@ -198,6 +213,11 @@ export function ServerSettings({ address, title, icon, hint, resetQuestion }: Pr
         {notes}
       </fieldset>;
     }
+    if (field.type === 'links') {
+      return <div key={field.key} id={field.key} className={styles.setting}>
+        <SidebarLinksField links={value as SidebarLink[]} onChange={(links) => change(field, links)} />
+      </div>;
+    }
     return <div key={field.key} className={`${admin.field} ${styles.setting}`}>
       <label htmlFor={field.key}>{field.label}</label>
       {field.type === 'choice' && (
@@ -206,10 +226,17 @@ export function ServerSettings({ address, title, icon, hint, resetQuestion }: Pr
           {!field.options?.some((option) => option.value === value) && <option value={String(value)}>{String(value)}</option>}
         </select>
       )}
-      {field.type === 'text' && (
-        <input {...common} type="text" value={String(value ?? '')} placeholder={field.placeholder} autoComplete="off"
+      {field.type === 'text' && (field.suggest ? (
+        <MetadataTypeahead id={field.key} field={field.suggest} multi maxLength={field.maxlength} disabled={common.disabled}
+          aria-describedby={help} value={String(value ?? '')} onChange={(text) => change(field, text)} />
+      ) : field.rows ? (
+        <textarea {...common} rows={field.rows} maxLength={field.maxlength} value={String(value ?? '')}
           spellCheck={false} onChange={(event) => change(field, event.target.value)} />
-      )}
+      ) : (
+        <input {...common} type="text" value={String(value ?? '')} placeholder={field.placeholder} autoComplete="off"
+          required={field.required} maxLength={field.maxlength} spellCheck={false}
+          onChange={(event) => change(field, event.target.value)} />
+      ))}
       {field.type === 'number' && (
         <input {...common} type="number" min={field.min} max={field.max} step={field.step} required value={String(value ?? '')}
           onChange={(event) => change(field, event.target.value === String(field.value) ? field.value ?? '' : event.target.value)} />

@@ -8,7 +8,7 @@ goes through ``cps.admin._configuration_update_helper``, the function behind the
 classic form, so both pages check and apply a change the same way.
 
 Settings that have a page of their own are not repeated here: sign-in, HTTPS and
-reverse proxies (Security), and tags for uploaded books (Library settings).
+reverse proxies (Security), and tags for uploaded books (Library and display).
 """
 import json
 

@@ -60,14 +60,6 @@
       </div>
       
       <div class="form-group">
-        <label for="config_theme">{{_('Default Theme')}}</label>
-        <select name="config_theme" id="config_theme" class="form-control">
-          <option value="1" selected>{{ _("caliBlur! Dark Theme") }}</option>
-        </select>
-        <p class="settings-explanation">{{_('Default theme for new users and anonymous browsing. Users can select their own preferred theme in their profile.')}}</p>
-      </div>
-      
-      <div class="form-group">
         <label for="config_columns_to_ignore">{{_('Regular Expression for Ignoring Columns')}}</label>
         <input type="text" class="form-control" name="config_columns_to_ignore" id="config_columns_to_ignore" value="{% if conf.config_columns_to_ignore != None %}{{ conf.config_columns_to_ignore }}{% endif %}" autocomplete="off">
         <p class="settings-explanation">{{_('Regex pattern to hide custom columns from being displayed in the UI.')}}</p>

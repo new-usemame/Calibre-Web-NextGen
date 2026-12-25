@@ -24,7 +24,7 @@ import { dismissNoticeIdsInBatches } from './noticeDismissal';
 import type { MetadataProvider, MetaSearchResponse, OtherEreader } from './api';
 import type {
   CcPickerValues,
-  Me, SidebarLink, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
+  Me, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
   BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
   NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
@@ -1117,53 +1117,6 @@ export function useResetAdminUserPassword() {
   return useMutation({
     mutationFn: (id: number) =>
       apiPost<{ ok: boolean; message: string }>(`/api/v1/admin/users/${id}/reset-password`),
-  });
-}
-
-export interface AdminConfig {
-  config_calibre_web_title: string;
-  config_books_per_page: number;
-  config_random_books: number;
-  config_authors_max: number;
-  /** ui_themes slug (e.g. "light"), not the legacy int code — see #736. */
-  config_theme: string;
-  config_default_language: string;
-  config_default_locale: string;
-  config_default_ui_font_body: string;
-  config_default_ui_font_display: string;
-  config_author_sort_as_written: boolean;
-  config_ignore_file_sort: boolean;
-  config_hide_own_ratings: boolean;
-  config_server_announcement: string;
-  config_opds_filename_template: string;
-  config_crosspoint_pictures: boolean;
-  config_kindle_usb_enabled: boolean;
-  config_upload_user_tag: boolean;
-  config_upload_tags: string;
-  /** Absent on older servers. */
-  sidebar_links?: SidebarLink[];
-  /** Custom column that fetched page counts are saved in; 0 is none. */
-  config_page_count_column: number;
-  page_count_columns: { id: number; name: string }[];
-  locales: { id: string; name: string }[];
-  languages: { id: string; name: string }[];
-}
-
-export function useAdminConfig() {
-  return useQuery<AdminConfig>({
-    queryKey: ['admin-config'],
-    queryFn: () => apiGet<AdminConfig>('/api/v1/admin/config'),
-  });
-}
-
-export function useUpdateAdminConfig() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: Partial<AdminConfig>) => apiPost<AdminConfig>('/api/v1/admin/config', vars),
-    onSuccess: (data) => {
-      qc.setQueryData(['admin-config'], data);
-      void qc.invalidateQueries({ queryKey: ['me'] });
-    },
   });
 }
 

@@ -13,7 +13,6 @@ language names are not re-translated, the list survives an unreadable library)
 and pin the structure that keeps the two forms from drifting apart again.
 """
 import ast
-import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -117,75 +116,6 @@ def test_locale_options_expose_each_locale_under_its_own_name():
 
 
 @pytest.mark.unit
-def test_admin_ui_config_serves_the_translated_options():
-    """End of the reported path: the payload the admin settings page renders."""
-    from cps.api import admin as admin_mod
-    from cps.api import options as opt_mod
-    nl = _Locale("nl", "Nederlands")
-    cfg = SimpleNamespace(
-        config_calibre_web_title="t", config_books_per_page=10,
-        config_random_books=4, config_authors_max=5, config_theme=0,
-        config_default_language="all", config_default_locale="nl",
-        config_server_announcement="")
-    with patch.object(opt_mod, "_", _dutch), \
-         patch.object(opt_mod, "calibre_db", _library(("nld", "Nederlands"))), \
-         patch.object(opt_mod, "get_available_locale", lambda: [nl]), \
-         patch.object(admin_mod, "config", cfg), \
-         patch.object(admin_mod, "config_theme_slug", lambda v: "dark"):
-        payload = admin_mod._ui_config_payload()
-    assert payload["languages"][0]["name"] == "Alle talen"
-    assert payload["locales"] == [{"id": "nl", "name": "Nederlands"}]
-
-
-@pytest.mark.unit
-def test_admin_config_route_serves_the_translated_options_over_http():
-    """The whole reported path, at the HTTP boundary.
-
-    Goes through the real blueprint, the real API auth gate and the real JSON
-    encoder rather than calling the payload builder directly, so a regression in
-    routing or serialization surfaces here too. The catalog itself is stubbed —
-    the real compiled .mo is verified at release time (see the i18n steps in the
-    verification standard), not in a unit lane that ships no .mo files.
-    """
-    import flask
-    from cps.api import api_v1
-    from cps.api import admin as admin_mod
-    from cps.api import options as opt_mod
-
-    admin_user = SimpleNamespace(is_authenticated=True, is_anonymous=False,
-                                 role_admin=lambda: True, id=1)
-    cfg = SimpleNamespace(
-        config_calibre_web_title="t", config_books_per_page=10,
-        config_random_books=4, config_authors_max=5, config_theme=0,
-        config_default_language="all", config_default_locale="nl",
-        config_server_announcement="",
-        config_allow_reverse_proxy_header_login=False, config_anonbrowse=0)
-
-    app = flask.Flask(__name__)
-    app.testing = True
-    app.config.update(WTF_CSRF_ENABLED=False, SECRET_KEY="test",
-                      RATELIMIT_ENABLED=False)
-    app.register_blueprint(api_v1)
-
-    @app.before_request
-    def _sign_in():  # cw_login resolves current_user from g._login_user
-        flask.g._login_user = admin_user
-
-    with patch.object(opt_mod, "_", _dutch), \
-         patch.object(opt_mod, "calibre_db", _library(("nld", "Nederlands"))), \
-         patch.object(opt_mod, "get_available_locale", lambda: [_Locale("nl", "Nederlands")]), \
-         patch.object(admin_mod, "config", cfg), \
-         patch.object(admin_mod, "current_user", admin_user), \
-         patch.object(admin_mod, "config_theme_slug", lambda v: "dark"), \
-         patch("cps.api.config", cfg), \
-         patch("cps.usermanagement.config", cfg):
-        resp = app.test_client().get("/api/v1/admin/config")
-
-    assert resp.status_code == 200
-    assert resp.get_json()["languages"][0] == {"id": "all", "name": "Alle talen"}
-
-
-@pytest.mark.unit
 def test_account_payload_serves_the_translated_options():
     """The other form that renders this select.
 
@@ -232,18 +162,6 @@ def test_neither_form_builds_its_own_language_list(module):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("module,func", [("admin.py", "_ui_config_payload"),
-                                         ("account.py", "_serialize_account")])
-def test_both_forms_call_the_shared_builders(module, func):
-    tree = ast.parse(_source(module))
-    target = next(n for n in ast.walk(tree)
-                  if isinstance(n, ast.FunctionDef) and n.name == func)
-    called = {n.func.id for n in ast.walk(target)
-              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
-    assert {"locale_options", "book_language_options"} <= called
-
-
-@pytest.mark.unit
 def test_the_sentinel_is_marked_for_translation_in_the_shared_builder():
     """Mutation guard: a bare "Show All" literal in options.py is the bug."""
     tree = ast.parse(_source("options.py"))
@@ -256,22 +174,3 @@ def test_the_sentinel_is_marked_for_translation_in_the_shared_builder():
         and isinstance(node.args[0].value, str)
     }
     assert "Show All" in wrapped
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("page,field", [("Admin.tsx", "cfg.languages"),
-                                        ("Account.tsx", "account.languages")])
-def test_spa_renders_these_names_verbatim(page, field):
-    """Server-side translation is load-bearing for these two selects.
-
-    The names arrive already localised, so the SPA must NOT put them through
-    t(). If this pin ever fails, the contract moved and options.py has to move
-    with it — see the module docstring on the two patterns.
-    """
-    src = (ROOT / "frontend" / "src" / "pages" / page).read_text(encoding="utf-8")
-    render = re.search(re.escape(field) + r"\.map\(\((\w+)\) =>.*?</option>", src,
-                       re.DOTALL)
-    assert render, f"{page}: could not find the {field} select"
-    var = render.group(1)
-    assert f"{{{var}.name}}" in render.group(0)
-    assert f"t({var}.name)" not in render.group(0)

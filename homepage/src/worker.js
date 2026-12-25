@@ -45,24 +45,8 @@ const COMPOSE = `services:
       - 8083:8083
     restart: unless-stopped`;
 
-const HTML = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calibre-Web NextGen: self-hosted ebook library, a Calibre-Web-Automated fork</title>
-<meta name="description" content="${DESCRIPTION}">
-<link rel="canonical" href="${ORIGIN}/">
-<link rel="icon" href="${DOCS}/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="${DOCS}/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="${DOCS}/apple-touch-icon.png">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Calibre-Web NextGen">
-<meta property="og:title" content="Calibre-Web NextGen">
-<meta property="og:description" content="${DESCRIPTION}">
-<meta property="og:url" content="${ORIGIN}/">
-<script type="application/ld+json">${JSON_LD}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+// Fonts and styles, shared by the home page and the support page.
+const LOOK = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -117,7 +101,33 @@ const HTML = `<!doctype html>
   footer{max-width:720px;margin:40px auto 0;padding:22px 24px 30px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
   footer a{color:var(--muted)}
   svg{width:18px;height:18px;fill:currentColor}
-</style>
+  .ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:34px 0 0}
+  .way{display:flex;flex-direction:column;gap:14px;padding:22px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+  .way h2{font-size:23px;margin:0}
+  .way p{margin:0;color:#c3cad5}
+  .way a.btn{margin-top:auto;justify-content:center}
+  .back{display:inline-block;margin:0 0 22px;color:var(--muted);text-decoration:none;font-size:14px}
+  .back:hover{color:var(--ink)}
+</style>`;
+
+const HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibre-Web NextGen: self-hosted ebook library, a Calibre-Web-Automated fork</title>
+<meta name="description" content="${DESCRIPTION}">
+<link rel="canonical" href="${ORIGIN}/">
+<link rel="icon" href="${DOCS}/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${DOCS}/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="${DOCS}/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Calibre-Web NextGen">
+<meta property="og:title" content="Calibre-Web NextGen">
+<meta property="og:description" content="${DESCRIPTION}">
+<meta property="og:url" content="${ORIGIN}/">
+<script type="application/ld+json">${JSON_LD}</script>
+${LOOK}
 </head>
 <body>
 <main>
@@ -161,7 +171,7 @@ const HTML = `<!doctype html>
 
   <section id="from-cwa">
     <h2>Already running CWA?</h2>
-    <p>Change the image line to <code>${IMAGE}</code> and recreate the container. Your library and settings carry over, and switching back is the same one&#8209;line change. <a href="${DOCS}/migrating/">Migrating</a> also covers moving from stock Calibre&#8209;Web.</p>
+    <p>Change the image line to <code>${IMAGE}</code> and recreate the container. Your library and settings carry over, but back them up first: going back to CWA later means restoring that backup. <a href="${DOCS}/migrating/">Migrating</a> has the steps, also for moving from stock Calibre&#8209;Web.</p>
   </section>
 
   <section id="docs">
@@ -176,10 +186,82 @@ const HTML = `<!doctype html>
     </ul>
     <p>Questions or a bug? <a href="${REPO}/issues">Open an issue</a> or ask on <a href="https://discord.gg/B8NXZmcp32">Discord</a>.</p>
   </section>
+
+  <section id="support">
+    <h2>Free, and kept going by the people who use it</h2>
+    <p>There is no paid version and nothing is locked. If Calibre&#8209;Web NextGen is useful to you, you can help keep it going, once or every month.</p>
+    <div class="row" style="margin-top:18px"><a class="btn ghost" href="/support?from=home">Support the project</a></div>
+  </section>
 </main>
-<footer>Calibre&#8209;Web NextGen is community&#8209;maintained, GPL&#8209;3.0, and not affiliated with the Calibre, Calibre&#8209;Web or CWA authors. <a href="${REPO}">Source</a> · <a href="https://discord.gg/B8NXZmcp32">Discord</a> · <a href="https://ko-fi.com/calibrewebnextgen">Ko&#8209;fi</a></footer>
+<footer>Calibre&#8209;Web NextGen is community&#8209;maintained, GPL&#8209;3.0, and not affiliated with the Calibre, Calibre&#8209;Web or CWA authors. <a href="${REPO}">Source</a> · <a href="https://discord.gg/B8NXZmcp32">Discord</a> · <a href="/support?from=home">Support</a></footer>
 </body>
 </html>`;
+
+// Where someone can support the project. Two rules: never the word "donation" or
+// "charity" (Stripe has blocked Ko-fi payments over it), and nothing in return:
+// no tiers with extras, no early access. The figures come from scripts/funding-stats.sh.
+const SPONSORS_URL = "https://github.com/sponsors/new-usemame";
+// /tip opens the panel with "One time" and "Membership" side by side; the page itself only shows "Join" on a phone.
+const KOFI_URL = "https://ko-fi.com/calibrewebnextgen/tip";
+const supportPage = (from) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Calibre-Web NextGen</title>
+<meta name="description" content="Calibre-Web NextGen is free and nothing in it is locked. Help keep it going, once or every month, through GitHub Sponsors or Ko-fi.">
+<link rel="canonical" href="${ORIGIN}/support">
+<link rel="icon" href="${DOCS}/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Support Calibre-Web NextGen">
+<meta property="og:url" content="${ORIGIN}/support">
+${LOOK}
+</head>
+<body>
+<main style="padding-top:7vh">
+  <a class="back" href="/">&larr; Calibre&#8209;Web NextGen</a>
+  <h1 style="font-size:clamp(34px,6.5vw,54px)">Help keep it going</h1>
+  <p class="lede">Calibre&#8209;Web NextGen is free, all of it, for everyone. If it has made your own library nicer to use, a few dollars help pay for the work and the running costs behind it.</p>
+  <div class="ways">
+    <div class="way">
+      <h2>GitHub Sponsors</h2>
+      <p>Once or every month. GitHub takes no fee, so all of it arrives. You need a GitHub account.</p>
+      <a class="btn primary" rel="nofollow" href="/support/github?from=${from}">Support on GitHub</a>
+    </div>
+    <div class="way">
+      <h2>Ko&#8209;fi</h2>
+      <p>Once or every month, by card. You don't need a GitHub account.</p>
+      <a class="btn ghost" rel="nofollow" href="/support/ko-fi?from=${from}">Support on Ko&#8209;fi</a>
+    </div>
+  </div>
+  <section>
+    <h2>What it goes to</h2>
+    <p>Fixing what people report, answering questions, and new versions. Since May 2026 there have been 264 releases, and 867 issues are closed. 209 people are credited by name for what they reported or changed.</p>
+    <p>You get nothing extra for supporting it, on purpose: everything is open source, and nobody is asked to pay for a feature.</p>
+  </section>
+  <section>
+    <h2>Other ways to help</h2>
+    <ul>
+      <li><a href="${REPO}/issues/new/choose">Report what doesn't work.</a> It's the most useful thing you can do, and it costs nothing.</li>
+      <li>Tell someone who keeps their books in Calibre.</li>
+      <li>Help with a translation or a fix. <a href="${REPO}/blob/main/CONTRIBUTING.md">Contributing</a> explains how.</li>
+    </ul>
+    <p>Thank you to everyone who has helped so far.</p>
+  </section>
+</main>
+<footer>Calibre&#8209;Web NextGen is community&#8209;maintained, GPL&#8209;3.0, and not affiliated with the Calibre, Calibre&#8209;Web or CWA authors. <a href="/">Home</a> · <a href="${REPO}">Source</a> · <a href="https://discord.gg/B8NXZmcp32">Discord</a></footer>
+</body>
+</html>`;
+
+// How we learn which links people use: a count per day of what was opened and the
+// place the link was in. Nothing about the visitor is kept: no address, no cookie.
+const PLACES = new Set(["home", "app", "whats-new", "readme", "docs", "release", "issue", "discord"]);
+const BOT = /bot|crawl|spider|slurp|preview|fetch|curl|wget|python|headless|monitor/i;
+function count(what, from, request, env, ctx) {
+  const agent = request.headers.get("User-Agent") || "";
+  if (!env.SUPPORT_COUNTS || request.method !== "GET" || !agent || BOT.test(agent)) return;
+  const key = `${new Date().toISOString().slice(0, 10)}/${what}/${from}/${crypto.randomUUID()}`;
+  ctx.waitUntil(env.SUPPORT_COUNTS.put(key, "", { expirationTtl: 400 * 86400 }).catch(() => {}));
+}
 
 const NOT_FOUND = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -232,7 +314,7 @@ const TEXT = { "/robots.txt": ROBOTS, "/llms.txt": LLMS_TXT };
 const SECURITY = { "X-Content-Type-Options": "nosniff" };
 
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     // One canonical host: www goes to the apex.
@@ -251,6 +333,24 @@ export default {
       return new Response(HTML, {
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", ...SECURITY },
       });
+    }
+
+    if (url.pathname === "/support" || url.pathname.startsWith("/support/")) {
+      const asked = url.searchParams.get("from");
+      const from = PLACES.has(asked) ? asked : "other";
+      const onward = { "/support/github": SPONSORS_URL, "/support/ko-fi": KOFI_URL }[url.pathname];
+      if (onward) {
+        count(url.pathname.slice("/support/".length), from, request, env, ctx);
+        return new Response(null, {
+          status: 302, headers: { Location: onward, "Cache-Control": "no-store", "X-Robots-Tag": "noindex", ...SECURITY },
+        });
+      }
+      if (url.pathname === "/support") {
+        count("page", from, request, env, ctx);
+        return new Response(supportPage(from), {
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY },
+        });
+      }
     }
 
     // Anything else used to get the home page with a 200, which search engines

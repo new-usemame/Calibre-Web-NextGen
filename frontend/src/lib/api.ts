@@ -127,6 +127,8 @@ export interface Me {
     show_project_links: boolean;
     url: string | null;
     label: string | null;
+    /** This administrator has run the app for a month and hasn't been asked for support yet. */
+    ask?: boolean;
   };
   display?: {
     books_per_page: number;

@@ -260,9 +260,9 @@ class UserBase:
         return [strip_whitespaces(t) for t in mct.split(",")]
 
     def get_view_property(self, page, prop):
-        if not self.view_settings.get(page):
-            return None
-        return self.view_settings[page].get(prop)
+        # Older accounts can have nothing stored here at all.
+        settings = self.view_settings if isinstance(self.view_settings, dict) else {}
+        return (settings.get(page) or {}).get(prop)
 
     def set_view_property(self, page, prop, value, commit=True):
         if not isinstance(self.view_settings, dict):

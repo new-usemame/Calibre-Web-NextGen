@@ -273,18 +273,25 @@ def _me_payload(user):
         "books_per_page": int(getattr(config, "config_books_per_page", 60) or 60),
         "random_books": int(getattr(config, "config_random_books", 4) or 4),
     }
-    from ..services.support_policy import support_policy
+    from ..services.support_policy import support_ask_due, support_policy
     role_admin = getattr(user, "role_admin", None)
     try:
         contact_support_label = _("Contact support")
     except (KeyError, RuntimeError):
         # Minimal Flask apps used by auth bootstrap/tests may not install Babel.
         contact_support_label = "Contact support"
+    is_admin = bool(role_admin()) if callable(role_admin) else False
     payload["support"] = support_policy(
         config,
-        is_admin=bool(role_admin()) if callable(role_admin) else False,
+        is_admin=is_admin,
         contact_support_label=contact_support_label,
     )
+    try:
+        payload["support"]["ask"] = is_admin and support_ask_due(user)
+    except Exception as ex:
+        # It keeps a date on the account. Signing in must work without it.
+        log.warning("Could not check whether to ask for support: %s", ex)
+        payload["support"]["ask"] = False
     from ..services.sidebar_links import links_for
     payload["sidebar_links"] = links_for(user, config)
     return payload

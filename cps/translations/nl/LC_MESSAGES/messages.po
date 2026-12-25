@@ -5408,8 +5408,8 @@ msgstr ""
 "blijven behouden."
 
 #: cps/spa_strings.py
-msgid "Dismiss Ko-fi support message"
-msgstr "Ko-fi-steunbericht sluiten"
+msgid "Dismiss support message"
+msgstr "Steunbericht sluiten"
 
 #: cps/spa_strings.py
 msgid "Dismiss help announcement"
@@ -5470,8 +5470,12 @@ msgid "Could not dismiss the notice. Please try again."
 msgstr "De melding kon niet worden gesloten. Probeer het opnieuw."
 
 #: cps/spa_strings.py
-msgid "Open Ko-fi →"
-msgstr "Ko-fi openen →"
+msgid "How to help →"
+msgstr "Zo kun je helpen →"
+
+#: cps/spa_strings.py
+msgid "You've used Calibre-Web NextGen for a while now. It's free, and you can help keep it going."
+msgstr "Je gebruikt Calibre-Web NextGen nu al een tijdje. Het is gratis, en je kunt helpen om het gaande te houden."
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Publication Date"

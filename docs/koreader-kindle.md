@@ -18,6 +18,8 @@ CWNG doesn't change anything on the e-reader's own software.
 - **Hold a cover** to mark the book Reading, On hold or Finished, or to see its details.
 - **The menu** (☰, top left): **Sync now**, **Show only downloaded books**, **Browse
   files**, and **KOReader menu** for Wi-Fi, settings and everything else KOReader does.
+- **The X** (top right) closes the library and leaves you in KOReader's own file browser,
+  or in the start screen of another plugin you use.
 
 ## Connect the e-reader (once)
 

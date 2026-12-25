@@ -28,12 +28,12 @@
 
 /* Stays in reach on a long page, above the phone's own bar. */
 .bar {
-  position: sticky; bottom: calc(var(--sp-3) + env(safe-area-inset-bottom)); z-index: 5;
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4); background: var(--surface-2);
-  border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom)); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -8px 24px rgb(0 0 0 / 30%);
 }
-.count { flex: 1; min-width: 9rem; font-size: var(--fs-sm); color: var(--text); }
+.count { flex: 1 1 5rem; min-width: 0; font-size: var(--fs-sm); color: var(--text); }
 .count small { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-xs); }
 .result { flex-basis: 100%; font-size: var(--fs-sm); }
 .result p { margin: 0; }

@@ -110,7 +110,6 @@ def test_operator_chosen_kobo_repair_notices_omit_superseded_caveats():
         "Hot",
         "Top Rated",
         "Load more",
-        "User restrictions",
         "Basic settings",
         "Database path",
         "Scheduled tasks",

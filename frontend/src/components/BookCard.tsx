@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { BookOpen, BookCheck, BookPlus, Check, EyeOff, List, X, Star } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
@@ -117,6 +117,7 @@ function BookCardInner({
 }: BookCardProps) {
   const t = useT();
   const { locale } = useI18n();
+  const aboutId = useId();
   const shelfDrag = useShelfDrag();
   // A shelf only takes books from the user's own library.
   const shelfDraggable = !hideShelfDrag && !!shelfDrag?.available && membership !== 'unowned';
@@ -251,10 +252,13 @@ function BookCardInner({
   const info = (
     <div className={styles.info}>
       <p className={styles.title} dir="auto">{book.title}</p>
-      <p className={styles.author} dir="auto">{authorStr}</p>
-      {fieldLines.map((field) => (
-        <p key={field.id} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
-      ))}
+      {/* The link and the toggle are named after the title alone; this is read after it. */}
+      <div id={aboutId} className={styles.info}>
+        <p className={styles.author} dir="auto">{authorStr}</p>
+        {fieldLines.map((field) => (
+          <p key={field.id} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
+        ))}
+      </div>
     </div>
   );
 
@@ -290,6 +294,7 @@ function BookCardInner({
               ? t('Deselect {title}', { title: book.title })
               : t('Select {title}', { title: book.title })
           }
+          aria-describedby={aboutId}
           // Shift+mousedown would otherwise extend a text selection across the cards.
           onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
           onClick={(e) => onToggleSelect?.(book, e.shiftKey)}
@@ -313,7 +318,7 @@ function BookCardInner({
   return (
     <div className={styles.wrap} style={style} data-book-id={book.id}>
       {detailsEnabled ? (
-        <Link href={`/book/${book.id}`} draggable={shelfDraggable && !selectionDisabled && !shelfDrag?.busy} onDragStart={event => shelfDrag?.nativeStart(book, event)} onDragEnd={() => shelfDrag?.cancel()} className={styles.card} aria-label={t('Open details for {title}', { title: book.title })}>
+        <Link href={`/book/${book.id}`} draggable={shelfDraggable && !selectionDisabled && !shelfDrag?.busy} onDragStart={event => shelfDrag?.nativeStart(book, event)} onDragEnd={() => shelfDrag?.cancel()} className={styles.card} aria-label={t('Open details for {title}', { title: book.title })} aria-describedby={aboutId}>
           {cover}{info}
         </Link>
       ) : (

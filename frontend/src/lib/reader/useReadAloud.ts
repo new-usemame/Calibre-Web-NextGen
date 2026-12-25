@@ -78,6 +78,8 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     state: 'off' as typeof state, passages: [] as Passage[], at: 0, file: -1,
     // One number per request, so that an answer to an older one is known as such.
     turn: 0, turning: false, stopAt: 0, choices, takeOver, onProblem,
+    // Where the page stood when the voice last had it. Anything else is the reader's doing.
+    page: '',
     utterance: null as SpeechSynthesisUtterance | null,
   }).current;
   live.choices = choices;
@@ -112,6 +114,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     const metadata = book.book?.packaging?.metadata;
     live.passages = passagesOf(contents.document, metadata?.language || contents.document.documentElement.lang || '');
     live.file = start.index;
+    live.page = start.cfi;
     const begins = live.passages.findIndex((passage) => onScreen(passage.range()));
     if (begins >= 0) live.at = begins;
     else {
@@ -129,8 +132,8 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     live.turning = true;
     live.takeOver();
     try { await go(rendition.current); } finally {
-      // The page reports its new place just after it has moved.
-      setTimeout(() => { live.turning = false; }, 400);
+      live.turning = false;
+      live.page = rendition.current?.currentLocation?.()?.start?.cfi ?? '';
     }
   }, [live, rendition]);
 
@@ -233,9 +236,12 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
   useEffect(() => {
     const book = rendition.current;
     if (state === 'off' || !book) return;
-    const moved = () => {
+    const moved = (location: any) => {
+      const page = location?.start?.cfi ?? '';
+      if (live.turning || page === live.page) return;
+      live.page = page;
       const passage = live.passages[live.at];
-      if (live.turning || (passage && onScreen(passage.range()))) return;
+      if (passage && onScreen(passage.range())) return;
       if (!fromThisPage()) return;
       if (live.state === 'playing') void speak();
     };

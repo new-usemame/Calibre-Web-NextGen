@@ -12,21 +12,22 @@ export function ReadAloudPlayer({ aloud }: { aloud: ReadAloud }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const playing = aloud.state === 'playing';
-  const button = (label: string, Icon: typeof Play, onClick: () => void) => (
+  const button = (label: string, Icon: typeof Play, onClick: () => void, fill = 'none') => (
     <button type="button" className={styles.button} onClick={onClick} aria-label={label} title={label}>
-      <Icon size={19} aria-hidden="true" focusable={false} />
+      <Icon size={19} fill={fill} aria-hidden="true" focusable={false} />
     </button>
   );
   return (
     <div className={styles.player} role="group" aria-label={t('Read aloud')}>
+      {/* First, because the last place is where the pointer rests after starting. */}
+      {button(t('Stop reading aloud'), Square, aloud.stop, 'currentColor')}
       {button(t('Previous sentence'), SkipBack, () => aloud.skip(-1))}
-      {button(playing ? t('Pause') : t('Play'), playing ? Pause : Play, playing ? aloud.pause : aloud.play)}
+      {button(playing ? t('Pause') : t('Play'), playing ? Pause : Play, playing ? aloud.pause : aloud.play, 'currentColor')}
       {button(t('Next sentence'), SkipForward, () => aloud.skip(1))}
       <button type="button" className={styles.button} onClick={() => setOpen((was) => !was)}
         aria-expanded={open} aria-label={t('Voice and speed')} title={t('Voice and speed')}>
         <Settings2 size={19} aria-hidden="true" focusable={false} />
       </button>
-      {button(t('Stop reading aloud'), Square, aloud.stop)}
       {open && <Choices aloud={aloud} onClose={() => setOpen(false)} />}
     </div>
   );

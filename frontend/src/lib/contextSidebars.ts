@@ -162,7 +162,7 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       items: [
         { key: 'database-config', href: '/admin/dbconfig', label: 'Database path', icon: Database, classic: true },
         { key: 'statistics', href: '/cwa-stats-show', label: 'Statistics', icon: BarChart3, classic: true },
-        { key: 'logs', href: '/admin/logfile', label: 'Logs', icon: FileText, classic: true },
+        { key: 'logs', href: '/admin/logs', label: 'Logs', icon: FileText, spa: true },
         { key: 'classic-admin', href: '/admin/view', label: 'More tools', icon: Wrench, classic: true },
       ],
     },

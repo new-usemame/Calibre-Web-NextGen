@@ -5,7 +5,7 @@ test('advanced server links disclose the intentional classic-view transition (#9
   const adminNav = page.getByRole('navigation', { name: 'Admin navigation' });
   await expect(adminNav).toBeVisible();
   const cards = adminNav.locator('a').filter({ hasText: 'Opens in classic view' });
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(3);
   // Duplicate detection has its own entry (#1048); it is a section of a page of the app now (#584).
   const duplicates = adminNav.getByRole('link', { name: 'Duplicates' });
   await expect(duplicates).toHaveAttribute('href', /\/app\/admin\/automation#duplicates$/);

@@ -9789,6 +9789,61 @@ msgstr "Se connecter avec"
 msgid "Logs"
 msgstr "Journaux"
 
+msgid "Everything"
+msgstr "Tout"
+
+msgid "Warnings and errors"
+msgstr "Avertissements et erreurs"
+
+msgid "Search the log"
+msgstr "Chercher dans le journal"
+
+msgid "Log file"
+msgstr "Fichier journal"
+
+msgid "Log level: {level}."
+msgstr "Niveau de journalisation : {level}."
+
+msgid "Change it"
+msgstr "Modifier"
+
+msgid "The newest entries come first."
+msgstr "Les entrées les plus récentes sont en haut."
+
+msgid "For a bug report"
+msgstr "Pour un rapport de bug"
+
+msgid "Text for a bug report"
+msgstr "Texte pour un rapport de bug"
+
+msgid "These are the entries below without the names of your accounts, email and network addresses, and sign-in tokens. Book titles stay. Have a look before you post it."
+msgstr "Voici les entrées ci-dessous sans les noms de vos comptes, les adresses e-mail et réseau ni les jetons de connexion. Les titres des livres restent. Relisez le texte avant de le publier."
+
+msgid "Your browser did not allow copying. The text is selected, so you can copy it yourself."
+msgstr "Votre navigateur n’a pas autorisé la copie. Le texte est sélectionné, vous pouvez donc le copier vous-même."
+
+msgid "Could not load the log."
+msgstr "Impossible de charger le journal."
+
+msgid "Nothing in the log matches."
+msgstr "Rien ne correspond dans le journal."
+
+msgid "The log is empty."
+msgstr "Le journal est vide."
+
+msgid "Older entries are in the file you can download."
+msgstr "Les entrées plus anciennes sont dans le fichier à télécharger."
+
+msgid "The server writes its log to the console instead of a file. Read it there, for example with “docker logs”, or change it under Basic settings."
+msgstr "Le serveur écrit son journal dans la console et non dans un fichier. Lisez-le là, par exemple avec « docker logs », ou changez cela dans les paramètres de base."
+
+#, python-format
+msgid "The log could not be read: %(error)s"
+msgstr "Impossible de lire le journal : %(error)s"
+
+msgid "The names of your accounts could not be removed from the log. Try again."
+msgstr "Les noms de vos comptes n’ont pas pu être retirés du journal. Réessayez."
+
 #: cps/spa_strings.py
 msgid "Looking up who asked…"
 msgstr "Recherche de l'auteur de la demande…"

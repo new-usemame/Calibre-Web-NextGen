@@ -5236,8 +5236,8 @@ msgstr ""
 "blijven behouden."
 
 #: cps/spa_strings.py
-msgid "Dismiss Ko-fi support message"
-msgstr "Ko-fi-steunbericht sluiten"
+msgid "Dismiss support message"
+msgstr "Steunbericht sluiten"
 
 #: cps/spa_strings.py
 msgid "Dismiss help announcement"
@@ -5298,8 +5298,8 @@ msgid "Could not dismiss the notice. Please try again."
 msgstr "De melding kon niet worden gesloten. Probeer het opnieuw."
 
 #: cps/spa_strings.py
-msgid "Open Ko-fi →"
-msgstr "Ko-fi openen →"
+msgid "See how →"
+msgstr "Bekijk hoe →"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Publication Date"
@@ -22155,7 +22155,7 @@ msgstr ""
 
 #: cps/templates/support_links.html
 msgid "Support Calibre-Web NextGen"
-msgstr "Steun Calibre-Web NextGen"
+msgstr ""
 
 #: cps/templates/tasks.html
 msgid "Background Tasks Overview"
@@ -22834,14 +22834,6 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
-
-#: cps/spa_strings.py
-msgid "Dismiss support message"
-msgstr "Steunbericht sluiten"
-
-#: cps/spa_strings.py
-msgid "See how →"
-msgstr "Bekijk hoe →"
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Gelukt! Ga terug naar je apparaat"

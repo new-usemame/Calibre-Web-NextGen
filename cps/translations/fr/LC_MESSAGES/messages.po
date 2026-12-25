@@ -5422,8 +5422,8 @@ msgstr ""
 "conservés."
 
 #: cps/spa_strings.py
-msgid "Dismiss Ko-fi support message"
-msgstr "Masquer le message de soutien Ko-fi"
+msgid "Dismiss support message"
+msgstr "Masquer le message de soutien"
 
 #: cps/spa_strings.py
 msgid "Dismiss help announcement"
@@ -5485,8 +5485,8 @@ msgid "Could not dismiss the notice. Please try again."
 msgstr "Impossible de masquer l’avis. Veuillez réessayer."
 
 #: cps/spa_strings.py
-msgid "Open Ko-fi →"
-msgstr "Ouvrir Ko-fi →"
+msgid "See how →"
+msgstr "Voir comment →"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Publication Date"
@@ -23634,14 +23634,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-#: cps/spa_strings.py
-msgid "Dismiss support message"
-msgstr "Masquer le message de soutien"
-
-#: cps/spa_strings.py
-msgid "See how →"
-msgstr "Voir comment →"
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"

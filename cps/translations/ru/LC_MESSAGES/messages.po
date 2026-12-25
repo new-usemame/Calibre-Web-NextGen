@@ -5158,6 +5158,59 @@ msgid "Library refresh failed"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "A page without text"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark added"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark removed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark this page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmarks"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Chapters"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load your bookmarks."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not open that bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not remove the bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove bookmark"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove bookmark: {place}"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "(and {n} rules that pointed at it)"
 msgstr ""

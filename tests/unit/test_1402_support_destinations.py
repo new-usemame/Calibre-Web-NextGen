@@ -273,3 +273,24 @@ def test_support_configuration_migration_is_idempotent_and_preserves_legacy_row(
             "FROM settings WHERE id = 1"
         )).one()
     assert row == ("Club library", 1, "", "")
+
+
+def test_support_is_asked_for_once_a_month_after_the_first_visit():
+    from datetime import date, timedelta
+    from cps.services.support_policy import support_ask_due
+
+    class Admin:
+        store = {}
+
+        def get_view_property(self, page, prop):
+            return self.store.get((page, prop))
+
+        def set_view_property(self, page, prop, value):
+            self.store[page, prop] = value
+
+    admin, first = Admin(), date(2026, 12, 1)
+    assert not support_ask_due(admin, first)
+    assert not support_ask_due(admin, first + timedelta(days=29))
+    assert support_ask_due(admin, first + timedelta(days=30))
+    admin.store["preferences", "support_ask_closed"] = True
+    assert not support_ask_due(admin, first + timedelta(days=400))

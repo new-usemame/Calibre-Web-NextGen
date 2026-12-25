@@ -1,6 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { snapshotReaderFrameForAxe } from './readerAxeSnapshot';
+import { supportAskIsDue } from './support-ask';
 
 const isPhoneProject = () => test.info().project.name === 'mobile';
 
@@ -357,6 +358,7 @@ test('book-card destinations are sibling tab stops; selection remains one toggle
 });
 
 test('clickable announcement is a link with a sibling dismiss button', async ({ page }) => {
+  await supportAskIsDue(page);
   await page.goto('/app');
   // The My Library intro occupies the same status slot ahead of the Ko-fi
   // banner in the queue; on a shared/long-lived server it may or may not still
@@ -376,7 +378,7 @@ test('clickable announcement is a link with a sibling dismiss button', async ({ 
   await page.reload();
 
   const banner = page.locator('[data-announcement-id="kofi-support-v1"]');
-  const link = banner.getByRole('link', { name: /Support Calibre-Web NextGen.*See how/ });
+  const link = banner.getByRole('link', { name: /You've used Calibre-Web NextGen.*How to help/ });
   const dismissButton = banner.getByRole('button', { name: 'Dismiss support message' });
   await expect(link).toBeVisible();
   await expect(link.locator(

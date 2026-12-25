@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { prioritizeAnnouncements } from '../src/lib/announcementQueue';
+import { supportAskIsDue } from './support-ask';
 
 const LEGACY_HELP_KEY = 'cwng_help_banner_dismissed_v1';
 const LEGACY_KOFI_KEY = 'cwng_kofi_banner_dismissed_v1';
@@ -56,6 +57,7 @@ test('a reused object reference still contributes only its last channel declarat
 });
 
 async function resetDismissals(page: Page) {
+  await supportAskIsDue(page);
   await page.goto('/app');
   await page.evaluate((keys) => keys.forEach((key) => localStorage.removeItem(key)), [
     LEGACY_HELP_KEY,
@@ -81,17 +83,17 @@ test.beforeEach(async ({ page }) => resetDismissals(page));
 
 test('highest-priority undismissed announcement shows and dismissal reveals the queue', async ({ page }) => {
   const slot = page.getByRole('status').filter({
-    hasText: /Need to report an issue\? Try the new|Support Calibre-Web NextGen/,
+    hasText: /Need to report an issue\? Try the new|You've used Calibre-Web NextGen/,
   });
 
   await expect(slot).toHaveAttribute('data-announcement-id', 'help-announcement-v1');
   await expect(slot).toContainText('Need to report an issue? Try the new');
-  await expect(page.getByRole('link', { name: /Support Calibre-Web NextGen.*See how/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /You've used Calibre-Web NextGen.*How to help/ })).toHaveCount(0);
 
   await slot.getByRole('button', { name: 'Dismiss help announcement' }).click();
 
   await expect(slot).toHaveAttribute('data-announcement-id', 'kofi-support-v1');
-  await expect(slot).toContainText('Support Calibre-Web NextGen');
+  await expect(slot).toContainText("You've used Calibre-Web NextGen");
   expect(await page.evaluate((key) => localStorage.getItem(key), HELP_KEY)).toBe('1');
 });
 
@@ -100,12 +102,12 @@ test('clicking the Ko-fi banner opens the support page and dismisses it durably'
   await page.reload();
   await recordWindowOpenCalls(page);
 
-  const supportLink = page.getByRole('link', { name: /Support Calibre-Web NextGen.*See how/ });
+  const supportLink = page.getByRole('link', { name: /You've used Calibre-Web NextGen.*How to help/ });
   await expect(supportLink).toHaveAttribute('href', SUPPORT_URL);
   await expect(supportLink).toHaveAttribute('target', '_blank');
   await expect(supportLink).toHaveAttribute('rel', 'noopener noreferrer');
-  await expect(supportLink).toContainText('Support Calibre-Web NextGen');
-  await expect(supportLink).toContainText('See how →');
+  await expect(supportLink).toContainText("You've used Calibre-Web NextGen");
+  await expect(supportLink).toContainText('How to help →');
   const renderedStyle = await page.locator('[data-announcement-id="kofi-support-v1"]').evaluate(
     (element) => {
       const bannerRect = element.getBoundingClientRect();
@@ -123,9 +125,9 @@ test('clicking the Ko-fi banner opens the support page and dismisses it durably'
     },
   );
   expect(renderedStyle.bannerWidth).toBe(renderedStyle.linkWidth);
-  expect(renderedStyle.bannerHeight).toBeCloseTo(40, 4);
+  // One line on a wide screen, more on a phone; the whole strip is the link either way.
   expect(renderedStyle.linkWidth).toBe(renderedStyle.bannerWidth);
-  expect(renderedStyle.linkHeight).toBeCloseTo(40, 4);
+  expect(renderedStyle.linkHeight).toBeCloseTo(renderedStyle.bannerHeight, 4);
   // Endpoint stops are dropped from the serialised value when the browser can see
   // they are redundant at parse time, but kept when the stop arrives through a
   // var() — substitution happens after that normalisation, so the same gradient
@@ -155,7 +157,7 @@ test('keyboard activation opens the support page and moves through link then dis
   await page.reload();
   await recordWindowOpenCalls(page);
 
-  const supportLink = page.getByRole('link', { name: /Support Calibre-Web NextGen.*See how/ });
+  const supportLink = page.getByRole('link', { name: /You've used Calibre-Web NextGen.*How to help/ });
   const dismissButton = page.getByRole('button', { name: 'Dismiss support message' });
   await supportLink.focus();
   await expect(supportLink).toBeFocused();
@@ -175,7 +177,7 @@ test('middle-click opens the support page and dismisses the banner', async ({ pa
   await page.reload();
   await recordWindowOpenCalls(page);
 
-  await page.getByRole('link', { name: /Support Calibre-Web NextGen.*See how/ }).click({ button: 'middle' });
+  await page.getByRole('link', { name: /You've used Calibre-Web NextGen.*How to help/ }).click({ button: 'middle' });
 
   expect(await page.evaluate(() => window.__bannerOpenCalls))
     .toEqual([[SUPPORT_URL, '_blank', 'noopener,noreferrer']]);
@@ -406,4 +408,20 @@ test('storage failures keep the in-memory queue usable', async ({ page }) => {
   await expect(slot).toHaveAttribute('data-announcement-id', 'kofi-support-v1');
   await page.getByRole('button', { name: 'Dismiss support message' }).click();
   await expect(slot).toHaveCount(0);
+});
+
+test('the message for support stays away until the server says it is time', async ({ page }) => {
+  await page.unroute('**/api/v1/auth/me');
+  await page.evaluate((key) => localStorage.setItem(key, '1'), HELP_KEY);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Help(?: — new updates available)?$/ })).toBeVisible();
+  await expect(page.locator('[data-announcement-id]')).toHaveCount(0);
+});
+
+test('closing the message closes it for the account, not only in this browser', async ({ page }) => {
+  await page.evaluate((key) => localStorage.setItem(key, '1'), HELP_KEY);
+  await page.reload();
+  const saved = page.waitForRequest((request) => request.url().includes('/api/v1/account/preferences'));
+  await page.getByRole('button', { name: 'Dismiss support message' }).click();
+  expect((await saved).postDataJSON().preferences).toEqual({ support_ask_closed: true });
 });

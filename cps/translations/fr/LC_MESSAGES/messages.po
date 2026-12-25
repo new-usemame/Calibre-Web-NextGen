@@ -5485,8 +5485,12 @@ msgid "Could not dismiss the notice. Please try again."
 msgstr "Impossible de masquer l’avis. Veuillez réessayer."
 
 #: cps/spa_strings.py
-msgid "See how →"
-msgstr "Voir comment →"
+msgid "How to help →"
+msgstr "Comment aider →"
+
+#: cps/spa_strings.py
+msgid "You've used Calibre-Web NextGen for a while now. It's free, and you can help keep it going."
+msgstr "Vous utilisez Calibre-Web NextGen depuis un moment. Il est gratuit, et vous pouvez l’aider à continuer."
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Publication Date"

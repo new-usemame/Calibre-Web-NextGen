@@ -51,9 +51,8 @@ test('reader help follows host policy and keeps documentation and updates', asyn
     } else await expect(localLink).toHaveCount(0);
     // Inspect after the account and menu have rendered their policy. An early
     // absence while /me is still loading cannot prove a hidden announcement.
-    const donation = page.locator('[data-announcement-id="kofi-support-v1"]');
-    if (mode === 'default') await expect(donation).toBeVisible();
-    else await expect(donation).toHaveCount(0);
+    // Only whoever runs the server is ever asked for support.
+    await expect(page.locator('[data-announcement-id="kofi-support-v1"]')).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const theme of ['light', 'dark']) {
       await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
@@ -81,7 +80,7 @@ test('admin help retains project destinations under a host-only policy', async (
     const response = await route.fetch();
     const payload = await response.json();
     expect(payload.role.admin).toBe(true);
-    payload.support = { show_project_links: false, url: 'https://example.invalid/help', label: 'Ask our library' };
+    payload.support = { show_project_links: false, url: 'https://example.invalid/help', label: 'Ask our library', ask: true };
     await route.fulfill({ response, json: payload });
   });
   await page.goto('/app');

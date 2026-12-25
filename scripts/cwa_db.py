@@ -123,11 +123,11 @@ JSON_SETTINGS = [
     'duplicate_format_priority',
 ]
 
-# This is a scalar lookup key such as ``#owner``. It must not pass through
-# the legacy generic comma-separated settings decoder: a custom-column label
-# may contain punctuation and still names one column.
-# The extra ingest extensions stay the text the admin typed; readers split it.
-COMMA_SCALAR_SETTINGS = {"auto_ingest_folder_label_target", "auto_ingest_extra_formats"}
+# File formats, stored separated by commas. These are always read as a list, also
+# when they hold one format or none: in the text "kepub", "epub" would be found
+# too. Every other text stays as it is, since a comma can belong to it, as in the
+# schedule "0 3 * * 1,3".
+FORMAT_LIST_SETTINGS = {"auto_convert_ignored_formats", "auto_ingest_ignored_formats", "auto_convert_retained_formats"}
 
 
 class CWA_DB:
@@ -753,11 +753,8 @@ class CWA_DB:
         for header in headers:
             if isinstance(cwa_settings[header], int) and header not in INTEGER_SETTINGS and header not in FLOAT_SETTINGS:
                 cwa_settings[header] = bool(cwa_settings[header])
-            elif (isinstance(cwa_settings[header], str)
-                  and ',' in cwa_settings[header]
-                  and header not in JSON_SETTINGS
-                  and header not in COMMA_SCALAR_SETTINGS):
-                cwa_settings[header] = cwa_settings[header].split(',')
+            elif header in FORMAT_LIST_SETTINGS:
+                cwa_settings[header] = [fmt for fmt in (cwa_settings[header] or '').split(',') if fmt]
 
         return cwa_settings
 
@@ -765,7 +762,7 @@ class CWA_DB:
     def update_cwa_settings(self, result) -> None:
         """Sets settings using POST request from set_cwa_settings()"""
         for setting in result.keys():
-            if setting == "auto_convert_ignored_formats" or setting == "auto_ingest_ignored_formats" or setting == "auto_convert_retained_formats":
+            if setting in FORMAT_LIST_SETTINGS:
                 result[setting] = ','.join(result[setting])
 
             # Skip updates for unset values to avoid NOT NULL constraint failures

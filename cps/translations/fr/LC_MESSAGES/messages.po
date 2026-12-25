@@ -6717,6 +6717,157 @@ msgid "Basic settings"
 msgstr "Paramètres de base"
 
 #: cps/spa_strings.py
+msgid "1 change"
+msgstr "1 modification"
+
+#: cps/spa_strings.py
+msgid "Could not load the settings."
+msgstr "Impossible de charger les paramètres."
+
+#: cps/spa_strings.py
+msgid "Could not save the settings."
+msgstr "Impossible d'enregistrer les paramètres."
+
+#: cps/spa_strings.py
+msgid "Find a setting"
+msgstr "Chercher un paramètre"
+
+#: cps/spa_strings.py
+msgid "Import and automation"
+msgstr "Import et automatisation"
+
+#: cps/spa_strings.py
+msgid "Everything is back to its default."
+msgstr "Tout est revenu aux valeurs par défaut."
+
+#: cps/spa_strings.py
+msgid "Folder names as tags are under"
+msgstr "Les noms de dossiers comme étiquettes se trouvent sous"
+
+#: cps/spa_strings.py
+msgid "What happens to new books, and what the server does by itself."
+msgstr "Ce qui arrive aux nouveaux livres, et ce que le serveur fait de lui-même."
+
+#: cps/spa_strings.py
+msgid "Sections"
+msgstr "Sections"
+
+#: cps/spa_strings.py
+msgid "Put every setting on this page back to its default? Your current settings are lost."
+msgstr "Remettre tous les paramètres de cette page à leur valeur par défaut ? Vos paramètres actuels seront perdus."
+
+#: cps/spa_strings.py
+msgid "Language, lists and tags for uploads are under"
+msgstr "La langue, les listes et les étiquettes des envois se trouvent sous"
+
+#: cps/spa_strings.py
+msgid "No setting matches."
+msgstr "Aucun paramètre ne correspond."
+
+#: cps/spa_strings.py
+msgid "Removed when you save"
+msgstr "Supprimé à l'enregistrement"
+
+#: cps/spa_strings.py
+msgid "Saved. The server is restarting…"
+msgstr "Enregistré. Le serveur redémarre…"
+
+#: cps/spa_strings.py
+msgid "Saved. Type a new one to replace it."
+msgstr "Enregistré. Saisissez-en un nouveau pour le remplacer."
+
+#: cps/spa_strings.py
+msgid "Saving restarts the server."
+msgstr "L'enregistrement redémarre le serveur."
+
+#: cps/spa_strings.py
+msgid "Sign-in methods, HTTPS and proxies are under"
+msgstr "Les méthodes de connexion, HTTPS et les proxys se trouvent sous"
+
+#: cps/spa_strings.py
+msgid "Your settings are saved, but the server has not come back yet. Check its log."
+msgstr "Vos paramètres sont enregistrés, mais le serveur ne répond pas encore. Consultez son journal."
+
+#: cps/spa_strings.py
+msgid "{count} changes"
+msgstr "{count} modifications"
+
+#: cps/api/admin_server.py
+msgid "Accounts"
+msgstr "Comptes"
+
+#: cps/api/admin_server.py
+msgid "Uploads and downloads"
+msgstr "Envois et téléchargements"
+
+#: cps/api/admin_server.py
+msgid "Covers"
+msgstr "Couvertures"
+
+#: cps/api/admin_server.py
+msgid "Book information services"
+msgstr "Services d'informations sur les livres"
+
+#: cps/api/admin_server.py
+msgid "Passwords and sessions"
+msgstr "Mots de passe et sessions"
+
+#: cps/api/admin_server.py
+msgid "Calibre Content Server"
+msgstr "Serveur de contenu Calibre"
+
+#: cps/api/admin_server.py
+msgid "Server"
+msgstr "Serveur"
+
+#: cps/api/admin_server.py
+msgid "Nothing to save"
+msgstr "Rien à enregistrer"
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "Set by %(name)s when the server starts"
+msgstr "Défini par %(name)s au démarrage du serveur"
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "This setting can't be changed here: %(name)s"
+msgstr "Ce paramètre ne peut pas être modifié ici : %(name)s"
+
+#: cps/api/admin_automation.py
+msgid "New books"
+msgstr "Nouveaux livres"
+
+#: cps/api/admin_automation.py
+msgid "Conversion"
+msgstr "Conversion"
+
+#: cps/api/admin_automation.py
+msgid "Book files"
+msgstr "Fichiers des livres"
+
+#: cps/api/admin_automation.py
+msgid "Book information"
+msgstr "Informations sur les livres"
+
+#: cps/api/admin_automation.py
+msgid "Add a Hardcover API key in Basic settings first."
+msgstr "Ajoutez d'abord une clé API Hardcover dans les paramètres de base."
+
+#: cps/api/admin_automation.py
+msgid "Notices"
+msgstr "Avis"
+
+#: cps/api/admin_automation.py
+msgid "When a new book is already in the library"
+msgstr "Quand un nouveau livre est déjà dans la bibliothèque"
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "Check the value of “%(name)s”"
+msgstr "Vérifiez la valeur de « %(name)s »"
+
+#: cps/spa_strings.py
 msgid "Becomes"
 msgstr "Devient"
 

@@ -1,4 +1,4 @@
-import { apiUrl } from './api.ts';
+import { SPA_ROUTES } from './routes.ts';
 import { parseApiTimestamp } from './relativeTime.ts';
 
 export interface PairingDevice {
@@ -11,6 +11,7 @@ export interface PairingVisibility {
   showKoreader: boolean;
   showStockSetup: boolean;
   canGenerateStockToken: boolean;
+  /** Where an administrator turns Kobo sync on, as an address inside the app. */
   disabledSettingsUrl: string | null;
 }
 
@@ -20,7 +21,7 @@ export function pairingVisibility(koboEnabled: boolean, tokenConfigured: boolean
     showKoreader: true,
     showStockSetup: tokenConfigured,
     canGenerateStockToken: koboEnabled && !tokenConfigured,
-    disabledSettingsUrl: !koboEnabled && isAdmin ? apiUrl('/admin/config#config_kobo_sync') : null,
+    disabledSettingsUrl: !koboEnabled && isAdmin ? `${SPA_ROUTES.adminServer}#config_kobo_sync` : null,
   };
 }
 

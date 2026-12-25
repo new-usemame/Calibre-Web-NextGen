@@ -16,6 +16,7 @@ local Device = require("device")
 local DocSettings = require("docsettings")
 local InfoMessage = require("ui/widget/infomessage")
 local Json = require("json")
+local BookIndex = require("cwng_book_index")
 local Descriptions = require("cwng_descriptions")
 local Library = require("cwng_library")
 local Setup = require("cwng_setup")
@@ -383,6 +384,17 @@ local function openDocumentPath()
     local ok, ReaderUI = pcall(require, "apps/reader/readerui")
     local instance = ok and ReaderUI.instance
     return instance and instance.document and instance.document.file or nil
+end
+
+-- Has KOReader read the series and authors of the library's books, so that lists
+-- by series are whole (see cwng_book_index.lua).
+function Runtime:indexLibraryBooks()
+    if not self:libraryEnabled() then return end
+    local paths = {}
+    for _, known in pairs(self:getLibraryState().books or {}) do
+        if known.path then paths[#paths + 1] = known.path end
+    end
+    BookIndex.start(paths, function() return self:libraryEnabled() and not openDocumentPath() end)
 end
 
 function Runtime:libraryProbe()
@@ -1234,6 +1246,7 @@ function Runtime:syncLibrary(opts)
             UIManager:close(shared.progress)
             shared.progress = nil
         end
+        if ok then self:indexLibraryBooks() end
         if opts.interactive then
             if ok and type(summary) == "table" and (summary.failed or 0) > 0 then
                 UIManager:show(InfoMessage:new{

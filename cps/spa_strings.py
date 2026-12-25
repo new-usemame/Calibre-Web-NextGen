@@ -39,6 +39,8 @@ _("Applies only to this catalog. The server upload-format setting must also allo
 
 _("Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author's other books too.")
 _("Ignore sort names in imported files")
+_("Hide personal ratings and reviews on book pages")
+_("Applies to accounts that have not chosen for themselves. Each reader can turn them back on in their account.")
 _("New books always use this library's sorting, even if the file has its own sort title or author.")
 _("Preparing the pack… this can take a little while. Please don't click again.")
 _("Sort authors by name as written")

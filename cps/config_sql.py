@@ -91,6 +91,8 @@ class _Settings(_Base):
     config_author_sort_as_written = Column(Boolean, default=False)
     # #3062: sort new books by the library's rules, not the file's sort names.
     config_ignore_file_sort = Column(Boolean, default=False)
+    # For accounts that never chose for themselves (#3219).
+    config_hide_own_ratings = Column(Boolean, default=False)
     config_theme = Column(Integer, default=1)
 
     config_log_level = Column(SmallInteger, default=logger.DEFAULT_LOG_LEVEL)

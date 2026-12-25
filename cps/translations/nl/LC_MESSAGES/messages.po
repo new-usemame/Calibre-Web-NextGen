@@ -3178,6 +3178,16 @@ msgstr ""
 msgid "Ignore sort names in imported files"
 msgstr "Sorteernamen in geïmporteerde bestanden negeren"
 
+#: cps/spa_strings.py
+msgid "Hide personal ratings and reviews on book pages"
+msgstr "Eigen beoordelingen en recensies op boekpagina's verbergen"
+
+#: cps/spa_strings.py
+msgid ""
+"Applies to accounts that have not chosen for themselves. "
+"Each reader can turn them back on in their account."
+msgstr "Geldt voor accounts die zelf niets hebben gekozen. Elke lezer kan ze in het eigen account weer aanzetten."
+
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
 "New books always use this library's sorting, even if the file has its own "

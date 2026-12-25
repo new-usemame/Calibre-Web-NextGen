@@ -1455,9 +1455,19 @@ export function useBulkActions() {
       settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/read`, { read: v.read })),
     onSuccess: refresh,
   });
+  const setArchived = useMutation({
+    mutationFn: (v: { ids: number[]; archived: boolean }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/archived`, { archived: v.archived })),
+    onSuccess: refresh,
+  });
   const addToShelf = useMutation({
     mutationFn: (v: { ids: number[]; shelfId: number }) =>
       addShelfBooks(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}`)),
+    onSuccess: refresh,
+  });
+  const removeFromShelf = useMutation({
+    mutationFn: (v: { ids: number[]; shelfId: number }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}/delete`)),
     onSuccess: refresh,
   });
   const deleteBooks = useMutation({
@@ -1504,7 +1514,7 @@ export function useBulkActions() {
       }),
     onSuccess: refresh,
   });
-  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
+  return { markRead, setArchived, addToShelf, removeFromShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
 }
 
 /** Merge books: the first id is the target (kept); the rest are merged into it

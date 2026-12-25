@@ -6480,16 +6480,9 @@ def _create_app_db_engine(app_db_path, **engine_options):
         if not wal_mode['configured']:
             with wal_mode_lock:
                 if not wal_mode['configured']:
-                    if network_share_mode:
-                        log.warning(
-                            "NETWORK_SHARE_MODE=true disables SQLite WAL for every database, "
-                            "including app.db %s even when /config is on local disk, because "
-                            "WAL is unsafe on network filesystems. app.db is using legacy "
-                            "sqlite3 transaction control with a rollback journal; call sites "
-                            "requiring contained SAVEPOINTs acquire a local write transaction.",
-                            app_db_path,
-                        )
-                    else:
+                    # What NETWORK_SHARE_MODE does is logged once, at startup
+                    # (sqlite_utils.log_sqlite_modes).
+                    if not network_share_mode:
                         journal_mode, wal_error = _request_app_db_wal(dbapi_connection)
                         wal_enabled = str(journal_mode).lower() == 'wal'
                         if not wal_enabled:

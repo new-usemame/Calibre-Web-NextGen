@@ -5012,6 +5012,18 @@ msgstr "{n} livre(s) retiré(s) de votre bibliothèque."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr "{n} livre(s) archivé(s). Vous les retrouverez sous « Archivé »."
+
+msgid "{n} book(s) unarchived."
+msgstr "{n} livre(s) désarchivé(s)."
+
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr "Conversion des KEPUB manquants en cours. Vous pouvez la suivre sous « Tâches »."
+
+msgid "The missing KEPUBs are already being converted. You can follow it under Tasks."
+msgstr "Les KEPUB manquants sont déjà en cours de conversion. Vous pouvez la suivre sous « Tâches »."
+
 msgid "{n} marked as read."
 msgstr "{n} marqué(s) comme lu(s)."
 
@@ -10866,6 +10878,14 @@ msgstr "Retirer des favoris"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
 msgstr "Retirer de l'étagère"
+
+#: cps/spa_strings.py
+msgid "{n} book(s) removed from the shelf."
+msgstr "{n} livre(s) retiré(s) de l’étagère."
+
+#: cps/spa_strings.py
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr "{succeeded} retiré(s) de l’étagère ; {failed} échec(s)."
 
 #: cps/spa_strings.py
 msgid "Remove group"

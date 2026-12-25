@@ -198,6 +198,7 @@ def before_request():
     g.constants = constants
     g.google_site_verification = os.getenv('GOOGLE_SITE_VERIFICATION', '')
     g.allow_registration = config.config_public_reg
+    g.hide_own_ratings = config.config_hide_own_ratings
     g.allow_anonymous = config.config_anonbrowse
     g.allow_upload = config.config_uploading
     # Fork #319 SethMilliken: per-user hide-books gate. Exposed via g so
@@ -1486,6 +1487,9 @@ def update_view_configuration():
     if "sort_settings_present" in to_save:
         _config_checkbox(to_save, "config_author_sort_as_written")
         _config_checkbox(to_save, "config_ignore_file_sort")
+
+    if "own_ratings_present" in to_save:
+        _config_checkbox(to_save, "config_hide_own_ratings")
 
     _config_int(to_save, "config_read_column")
     _config_int(to_save, "config_page_count_column")

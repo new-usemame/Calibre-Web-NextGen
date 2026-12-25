@@ -3288,6 +3288,16 @@ msgstr ""
 msgid "Ignore sort names in imported files"
 msgstr "Ignorer les noms de tri des fichiers importés"
 
+#: cps/spa_strings.py
+msgid "Hide personal ratings and reviews on book pages"
+msgstr "Masquer les notes et avis personnels sur les pages des livres"
+
+#: cps/spa_strings.py
+msgid ""
+"Applies to accounts that have not chosen for themselves. "
+"Each reader can turn them back on in their account."
+msgstr "Pour les comptes qui n'ont pas choisi eux-mêmes. Chaque lecteur peut les réafficher dans son compte."
+
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
 "New books always use this library's sorting, even if the file has its own "

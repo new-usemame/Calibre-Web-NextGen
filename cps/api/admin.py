@@ -45,7 +45,8 @@ _UI_CONFIG_STR = ("config_calibre_web_title", "config_default_language",
                   "config_opds_filename_template", "config_upload_tags")
 
 _UI_CONFIG_BOOL = ("config_author_sort_as_written", "config_ignore_file_sort",
-                   "config_crosspoint_pictures", "config_upload_user_tag")
+                   "config_crosspoint_pictures", "config_upload_user_tag",
+                   "config_hide_own_ratings")
 
 # SPA role key -> the User.role bitmask bit. ROLE_ANONYMOUS is intentionally
 # excluded — it's not an admin-assignable permission.
@@ -392,6 +393,7 @@ def _ui_config_payload():
         "config_default_ui_font_display": getattr(config, "config_default_ui_font_display", ""),
         "config_author_sort_as_written": bool(getattr(config, "config_author_sort_as_written", False)),
         "config_ignore_file_sort": bool(getattr(config, "config_ignore_file_sort", False)),
+        "config_hide_own_ratings": bool(getattr(config, "config_hide_own_ratings", False)),
         "config_server_announcement": config.config_server_announcement or "",
         "sidebar_links": parse_links(getattr(config, "config_sidebar_links", "")),
         "config_kindle_usb_enabled": bool(getattr(config, "config_kindle_usb_enabled", False)),

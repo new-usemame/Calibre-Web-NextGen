@@ -1,6 +1,7 @@
 ### Added
 
 - **Archive several books at once in the new interface.** Select books in your library or on a shelf and choose **Archive**. On the Archived page the same button takes them back out. (#2184, asked for by cammarata.m on Discord)
+- **Take several books off a shelf at once in the new interface.** Select them on the shelf and choose **Remove from shelf**. The books stay in your library.
 
 ### Fixed
 

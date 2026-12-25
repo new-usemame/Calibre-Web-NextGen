@@ -10597,6 +10597,14 @@ msgid "Remove from shelf"
 msgstr "Verwijderen van boekenplank"
 
 #: cps/spa_strings.py
+msgid "{n} book(s) removed from the shelf."
+msgstr "{n} boek(en) van de boekenplank verwijderd."
+
+#: cps/spa_strings.py
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr "{succeeded} van de boekenplank verwijderd; {failed} mislukt."
+
+#: cps/spa_strings.py
 msgid "Remove group"
 msgstr "Groep verwijderen"
 

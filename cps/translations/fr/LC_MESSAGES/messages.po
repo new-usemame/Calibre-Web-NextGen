@@ -10823,6 +10823,14 @@ msgid "Remove from shelf"
 msgstr "Retirer de l'étagère"
 
 #: cps/spa_strings.py
+msgid "{n} book(s) removed from the shelf."
+msgstr "{n} livre(s) retiré(s) de l’étagère."
+
+#: cps/spa_strings.py
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr "{succeeded} retiré(s) de l’étagère ; {failed} échec(s)."
+
+#: cps/spa_strings.py
 msgid "Remove group"
 msgstr "Supprimer le groupe"
 

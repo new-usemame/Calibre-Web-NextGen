@@ -1971,6 +1971,22 @@ export interface PageBookmark {
   percentage: number | null;
 }
 
+export interface DictionaryAnswer {
+  word: string;
+  url?: string;
+  entries: { word: string; part_of_speech: string; language: string; meanings: string[] }[];
+}
+
+export function useDictionary(word: string, language: string) {
+  return useQuery<DictionaryAnswer>({
+    queryKey: ['dictionary', word, language],
+    queryFn: () => apiGet<DictionaryAnswer>(
+      `/api/v1/dictionary?${new URLSearchParams({ word, language })}`),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
 export function usePageBookmarks(bookId: string | number, enabled: boolean) {
   return useQuery<PageBookmark[]>({
     queryKey: ['page-bookmarks', String(bookId)],

@@ -22923,6 +22923,26 @@ msgstr "Synchroniseer geselecteerde boekenplanken met Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Toon gelezen/niet gelezen selectie"
 
+#: cps/spa_strings.py
+msgid "From Wiktionary"
+msgstr "Bron: Wiktionary"
+
+#: cps/spa_strings.py
+msgid "Look up"
+msgstr "Opzoeken"
+
+#: cps/spa_strings.py
+msgid "Looking it up…"
+msgstr "Opzoeken…"
+
+#: cps/spa_strings.py
+msgid "No definition found."
+msgstr "Geen definitie gevonden."
+
+#: cps/spa_strings.py
+msgid "The dictionary could not be reached."
+msgstr "Het woordenboek is niet bereikbaar."
+
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Gelukt! Ga terug naar je apparaat"
 

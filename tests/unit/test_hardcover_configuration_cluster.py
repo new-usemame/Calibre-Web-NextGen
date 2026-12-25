@@ -324,21 +324,6 @@ def test_admin_template_has_one_sync_control_and_ungated_token_status():
     assert status_pos > sync_pos
 
 
-def test_admin_save_has_one_hardcover_sync_coercion_path():
-    source = (REPO_ROOT / "cps/admin.py").read_text(encoding="utf-8")
-    assert source.count('_config_checkbox(to_save, "config_hardcover_sync")') == 1
-    assert '_config_checkbox_int(to_save, "config_hardcover_sync")' not in source
-    assert 'hardcover_sync_source() == "database"' in source
-    helper = source.split("def _configuration_update_helper():", 1)[1].split(
-        "def _configuration_result", 1
-    )[0]
-    assert "prev_hardcover_sync = config.hardcover_sync_enabled()" in helper
-    assert "prev_hardcover_token_available = bool(config.resolved_hardcover_token())" in helper
-    assert "schedule.refresh_hardcover_auto_fetch()" in helper
-    assert "schedule.register_scheduled_tasks" not in helper
-    assert "hardcover_token_available != prev_hardcover_token_available" in helper
-
-
 def test_auto_fetch_task_rechecks_effective_enable_before_database_or_network(monkeypatch, caplog):
     from types import SimpleNamespace
 

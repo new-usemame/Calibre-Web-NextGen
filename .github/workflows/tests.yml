@@ -1107,10 +1107,12 @@ jobs:
         working-directory: frontend
         run: |
           debs="$HOME/.cache/browser-debs"
-          if ls "$debs"/*.deb >/dev/null 2>&1 && sudo dpkg -i "$debs"/*.deb >/dev/null; then
+          # apt, not dpkg -i: some of these upgrade packages that only move together.
+          if ls "$debs"/*.deb >/dev/null 2>&1 && sudo apt-get install -y --no-download --allow-downgrades "$debs"/*.deb >/dev/null; then
             echo "Ubuntu packages came from the cache"
             npx playwright install chromium webkit
           else
+            sudo apt-get install -y --fix-broken
             mkdir -p "$debs/partial"
             printf 'Dir::Cache::Archives "%s";\nAPT::Keep-Downloaded-Packages "true";\n' "$debs" | sudo tee /etc/apt/apt.conf.d/99browser-debs
             npx playwright install --with-deps chromium webkit

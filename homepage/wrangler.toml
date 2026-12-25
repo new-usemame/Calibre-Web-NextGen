@@ -13,3 +13,9 @@ routes = [
   { pattern = "calibrewebnextgen.com/*", zone_name = "calibrewebnextgen.com" },
   { pattern = "www.calibrewebnextgen.com/*", zone_name = "calibrewebnextgen.com" },
 ]
+
+# How often the support page and its two buttons are opened, per day and by the
+# place the link was in. Keys only: <day>/<what>/<from>/<random>. Nothing about visitors.
+kv_namespaces = [
+  { binding = "SUPPORT_COUNTS", id = "b7f85db46b5549929461d9dd72c5f689" },
+]

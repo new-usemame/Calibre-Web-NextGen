@@ -105,6 +105,7 @@ def _load_duplicates_with_sqlite():
     _install_stub("cps.admin", {"admin_required": lambda fn: fn})
     _install_stub("cps.usermanagement", {"login_required_if_no_ano": lambda fn: fn})
     _install_stub("cps.render_template", {"render_title_template": lambda *a, **k: ""})
+    _install_stub("cps.schedule", {"get_next_duplicate_scan_run": lambda settings: None})
     _install_stub("cps.duplicate_notice", {"duplicate_setup_notice_file": lambda u: ""})
     _install_stub(
         "cps.cw_login",

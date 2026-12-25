@@ -29,6 +29,7 @@ _UNSET_PREFERENCES = {
     "show_original_filename": None,
     "shelf_badges_hidden": None,
     "shelf_drag_handles_hidden": None,
+    "support_ask_closed": None,
 }
 
 
@@ -73,6 +74,7 @@ def test_me_serializes_named_preference_and_unset_state():
         "show_original_filename": None,
         "shelf_badges_hidden": None,
         "shelf_drag_handles_hidden": None,
+        "support_ask_closed": None,
     }
 
 

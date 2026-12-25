@@ -202,11 +202,13 @@ def test_auth_me_payload_exposes_policy_for_reader_and_keeps_project_links_for_a
         "show_project_links": False,
         "url": "https://club.example/help",
         "label": "Club support",
+        "ask": False,
     }
     assert auth._me_payload(admin)["support"] == {
         "show_project_links": True,
         "url": None,
         "label": None,
+        "ask": False,
     }
 
 

@@ -1,10 +1,13 @@
 # Stats and Activity language
 
-Classic **Stats & Activity**, including the page opened from the New UI’s
-Statistics link, follows the language selected in your account. Activity,
-Library, API and System tabs use that language for headings, controls, chart
-labels, empty states, demo controls and history column headings. Dates follow
-the same locale. Russian, French and Dutch translations are included.
+Statistics are under **Admin ▸ Statistics** in the new interface, in the
+language of your account. Its spreadsheet keeps English column names, so scripts
+can rely on them.
+
+The classic **Stats & Activity** page (`/cwa-stats-show`) follows your account's
+language as well: headings, controls, chart labels, empty states, demo controls
+and history column headings. Dates follow the same locale. Russian, French and
+Dutch translations are included.
 
 Changing the language changes presentation. Event grouping, totals, selected
 users and date filters keep their meaning. “All Time” continues to include all

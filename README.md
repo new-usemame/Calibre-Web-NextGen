@@ -52,15 +52,15 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 11 open, 2,246 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 22 open, 2,266 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 339 happy, 89 not fixed, 617 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 347 happy, 88 not fixed, 616 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On December 24, 2026, 11 pull requests were open and 2,246 closed, 2,051 of them merged. Of 1,045 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 79% of the time. 2 replies wait to be judged and are left out.
+On December 25, 2026, 22 pull requests were open and 2,266 closed, 2,070 of them merged. Of 1,051 fixes delivered to a person, 33% heard back happy, 8% not fixed and 59% got no reply. When someone did answer, the answer was happy 80% of the time. 3 replies wait to be judged and are left out.
 
 A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
@@ -68,14 +68,14 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 
 | Month | PRs opened | PRs closed | Open, daily average | Happy | Not fixed | No reply |
 |---|---:|---:|---:|---:|---:|---:|
-| May 2026 | 270 | 266 | 2 | 38 | 15 | 169 |
+| May 2026 | 270 | 266 | 2 | 38 | 15 | 167 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
 | Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
-| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
+| Aug 2026 | 578 | 573 | 11 | 36 | 14 | 67 |
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
 | Oct 2026 | 277 | 239 | 34 | 45 | 7 | 58 |
 | Nov 2026 | 175 | 201 | 43 | 25 | 5 | 104 |
-| Dec 2026 | 206 | 219 | 24 | 35 | 5 | 100 |
+| Dec 2026 | 237 | 239 | 24 | 42 | 4 | 102 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -132,10 +132,12 @@ The goal is to get fixes to users quickly. Community pull requests, including on
 CWNG is built on CWA and adds the changes listed in [`CHANGES-vs-upstream.md`](CHANGES-vs-upstream.md). Some you'll notice:
 
 - A redesigned interface, the New UI, with the Classic interface still available.
+- A web reader for your browser and phone that reads aloud, looks up words, keeps highlights and bookmarks, and opens the books you keep on the device without a connection.
 - On a Kindle or any e-reader running KOReader, the plugin opens on your library's covers, downloads a book when you tap it, and syncs position, read status and highlights back. See [Your library on a Kindle](docs/koreader-kindle.md).
 - Kobo sync of the shelves you choose, which appear on the device as collections. See [Choosing which books go to your Kobo](docs/kobo-shelves.md).
 - [Reading status](docs/reading-status.md), [ratings](docs/personal-book-ratings.md) and [private reviews](docs/private-book-reviews.md) kept per account.
-- All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed.
+- All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed. Highlights you made on a Kindle can be [brought over](docs/highlights-export.md#bring-highlights-in).
+- A personal library that fills itself by a rule, for you or for an account you manage, and a page with your year in books.
 - Sharper covers for high-DPI e-readers, a [cover designer](docs/cover-designer.md) for books that have none, and [ISBN lookup inside book files](docs/file-isbn.md).
 - [Service tokens](docs/service-tokens.md) so an invitation service such as Wizarr can create and manage reader accounts, but not administrators, or anyone who can change your library unless you allow it.
 - [Book sources (Beta)](docs/book-sources.md): request books from OPDS catalogs and Newznab/Torznab indexers and have them imported through the normal ingest. New UI only, off by default.
@@ -351,11 +353,11 @@ module.
 
 1. Open `http://your-host:8083`.
 2. Sign in as `admin` / `admin123`.
-3. Change the admin password under Profile → Account.
-4. Under Admin → Edit Basic Configuration → Feature Configuration, turn on **Allow Uploads**. Metadata fetch and cover-from-URL need it to write to your library.
+3. Change the admin password on your account page.
+4. Under Admin → Basic settings, turn on **Enable Uploads**. Metadata fetch and cover-from-URL need it to write to your library.
 5. Drop a book into your ingest folder. It appears in the library within a few seconds.
 
-Admin → Settings holds many optional switches: auto-convert formats, automatic backups, the EPUB fixer, KOReader sync, OAuth and more. The [upstream CWA wiki](https://github.com/crocodilestick/Calibre-Web-Automated/wiki) documents them. For Generic OIDC credentials and endpoints managed by your deployment, see the [environment configuration guide](docs/OAUTH-ENVIRONMENT-CONFIGURATION.md).
+The Admin area holds many optional switches, with a search on each page: auto-convert formats, automatic backups, the EPUB fixer and KOReader sync under **Import and automation**, Kobo sync and uploads under **Basic settings**, OAuth and other ways to sign in under **Security**. The [upstream CWA wiki](https://github.com/crocodilestick/Calibre-Web-Automated/wiki) documents them. For Generic OIDC credentials and endpoints managed by your deployment, see the [environment configuration guide](docs/OAUTH-ENVIRONMENT-CONFIGURATION.md).
 
 ---
 
@@ -385,7 +387,7 @@ services:
     restart: unless-stopped
 ```
 
-In the app, **Admin → NextGen Settings → Automatic updates** shows the same steps, and the "Update available" banner's **Update now** button gives the right command for your setup (Compose, `docker run`, Unraid, Portainer or Synology).
+In the app, the "Update available" banner's **Update now** button gives the right command for your setup (Compose, `docker run`, Unraid, Portainer or Synology).
 
 ---
 
@@ -611,7 +613,7 @@ For TLS, upload limits and the larger proxy buffers Kobo sync needs, see [`examp
    - HARDCOVER_TOKEN=eyJhbGciOiJIUzI1NiI...
    ```
 
-   Or paste it into Admin → Edit Basic Configuration → Hardcover API Key.
+   Or paste it into Admin → Basic settings → Hardcover API Key.
 3. Restart the container. Hardcover now appears in the Fetch Metadata dialog.
 
 To keep the token out of your compose file, point `HARDCOVER_TOKEN_FILE` at a file that contains only the token (Docker secrets style):
@@ -628,12 +630,12 @@ If you create a token with limited scopes, these are the ones CWNG uses ([Hardco
 
 | Token | Scopes |
 |---|---|
-| Server token (Basic Configuration or `HARDCOVER_TOKEN`) | `read:catalog`, `read:me` |
+| Server token (Basic settings or `HARDCOVER_TOKEN`) | `read:catalog`, `read:me` |
 | Each reader's own token | `read:catalog`, `read:me`, `read:library`, `write:library` |
 
 A reader's token needs `read:catalog` too, because metadata search tries it before the server token and sync looks up the current Hardcover book for an edition before writing.
 
-Turn on **Enable Hardcover Sync** once under Admin → Edit Basic Configuration. That one switch controls both scheduled Hardcover ID fetching and Kobo/KOReader reading-progress sync. A declarative deployment can set it instead:
+Turn on **Enable Hardcover Sync** once under Admin → Basic settings. That one switch controls both scheduled Hardcover ID fetching and Kobo/KOReader reading-progress sync. A declarative deployment can set it instead:
 
 ```yaml
 - HARDCOVER_SYNC_ENABLED=true
@@ -689,7 +691,7 @@ For books emailed to a reader, the **eReader attachment filename template** in t
 
 Read your library on a Kobo e-reader, with reading progress syncing both ways. Sync runs against your own server, so your library never leaves your network.
 
-1. In Admin → Edit Basic Configuration, turn on **Enable Kobo sync**.
+1. In Admin → Basic settings, turn on **Enable Kobo sync**.
 2. Open your user page (Admin → Users → your user, or your own profile) and click **Create/View** next to **Kobo Sync Token**. The dialog shows the exact `api_endpoint=` line for your account.
 3. Connect the Kobo to a computer over USB and open `.kobo/Kobo/Kobo eReader.conf` in a text editor. Add or replace the `api_endpoint=` line with the one from the dialog, save, and eject the device cleanly.
 4. Sync on the Kobo. Books on your Kobo Sync shelves appear on the device, and progress flows back to CWNG.
@@ -738,7 +740,7 @@ Larger libraries may need `128k`, `4 256k` and `256k`. In Nginx Proxy Manager, a
 
 Signing in to a Kobo account, or a factory reset, can rewrite the `api_endpoint=` line back to Kobo's own server, which sends sync to Kobo instead of your library. After signing in, re-check the line over USB and set it back if it changed. Many sideloaded setups stay signed out so the device stops resetting the endpoint.
 
-To use the Kobo Store and your library at the same time, turn on **Proxy unknown requests to Kobo Store** in Admin → Edit Basic Configuration. With it off (the default), CWNG answers any request it doesn't recognize with an empty response. That's fine for a sideload-only device, but store features won't load. With it on, if the store refuses the calls a Kobo makes just before syncing, CWNG answers them empty, as it does with the setting off, and the log says `Kobo Store refused ...`. Store features still need a signed-in Kobo.
+To use the Kobo Store and your library at the same time, turn on **Proxy unknown requests to Kobo Store** in Admin → Basic settings. With it off (the default), CWNG answers any request it doesn't recognize with an empty response. That's fine for a sideload-only device, but store features won't load. With it on, if the store refuses the calls a Kobo makes just before syncing, CWNG answers them empty, as it does with the setting off, and the log says `Kobo Store refused ...`. Store features still need a signed-in Kobo.
 
 ### Writable cache storage
 

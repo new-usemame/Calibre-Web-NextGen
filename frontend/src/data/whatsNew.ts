@@ -56,6 +56,171 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.98',
+    date: '2026-12-26',
+    items: [
+      {
+        title: 'Let the web reader read to you',
+        body: 'Press the headphones in the reader, or “Read aloud” under Reading appearance on a phone. It uses the voices of your own device, marks the sentence it is on and turns the page as it goes. You can change the voice and the speed, and have it stop after 15, 30 or 60 minutes.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Read on the train, or while your server is off',
+        body: 'Choose “Keep on this device” under Files on a book’s page, and the web reader opens that book without a connection. It remembers your place and sends it to your account afterwards. It works for EPUB books, and your library needs an https address.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Your year in books',
+        body: 'Every book you finished this year, month by month. “Make a picture to share” turns the covers into one picture for your friends. If a date is wrong, tap it to change it. Only you can see the page.',
+        category: 'Reading',
+        link: { to: '/my-year', label: 'Your year in books' },
+      },
+      {
+        title: 'Bring your highlights over from a Kindle',
+        body: 'Choose the file My Clippings.txt from your Kindle, and every highlight and note goes to its book and its place in the text. Highlights from a Kobo can be imported there as well.',
+        category: 'Reading',
+        link: { to: '/import-highlights', label: 'Import highlights and notes' },
+      },
+      {
+        title: 'Look up a word without leaving the page',
+        body: 'Select a word in the web reader and choose “Look up” to see what it means. The meanings come from Wiktionary, in English, and it knows that “went” belongs to “go”.',
+        category: 'Reading',
+      },
+      {
+        title: 'Bookmarks in the web reader',
+        body: 'Mark as many pages as you like with the bookmark button. They are listed under Contents ▸ Bookmarks, with the chapter and the first words. Looking one up doesn’t lose your place in the book.',
+        category: 'Reading',
+      },
+      {
+        title: 'Books reopen on the page you left',
+        body: 'In some books, such as those from Project Gutenberg, the web reader opened one page too early every time. Search results and highlights could be a page off as well.',
+        category: 'Reading',
+      },
+      {
+        title: 'Jump to a chapter in KOReader, and your Kobo follows',
+        body: 'After a jump from the table of contents, the Kobo and the web reader stayed on the old page until you turned a page in KOReader. They now go to the chapter you chose.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'The library in KOReader: quieter, and easier to leave',
+        body: 'It has an X that takes you back where you came from. Automatic syncs no longer count books on your screen. Lists by series show your whole library, and the library fills on KOReader 2025.04 as well. Update the CWNG plugin to get this.',
+        category: 'Sync',
+      },
+      {
+        title: 'KOReader tells you when it has to sign in again',
+        body: 'After a changed password or a replaced plugin, every sync used to fail without a word. The plugin now says so and helps you connect again, but never while a book is open.',
+        category: 'Sync',
+      },
+      {
+        title: 'Highlights reach Hardcover, even when it is busy',
+        body: 'After syncing a book full of highlights, some could be refused and lost on the way. They are now tried again, and the ones refused earlier go out with your next highlight.',
+        category: 'Sync',
+      },
+      {
+        title: 'See where you’re signed in',
+        body: 'Devices and browsers lists every browser that is signed in to your account, and signs any of them out from there. You now stay signed in as long as you use the app, and a new password signs out every other browser.',
+        category: 'Account',
+        link: { to: '/account/devices', label: 'Manage devices and browsers' },
+      },
+      {
+        title: 'A library that fills itself',
+        body: 'Under Library contents, choose “Add books that match a rule”, for example “Collections is Kids”. Books join when they start to match, even if you set the value later in Calibre, and a book you take out stays out. Administrators can set a rule for an account they manage.',
+        category: 'Library',
+        link: { to: '/account', label: 'Open account settings' },
+      },
+      {
+        title: 'Smart shelves keep the order you give them',
+        body: 'Choose under Edit how a smart shelf is sorted, for example by series or date. It opens that way in every browser and in reading apps that use OPDS.',
+        category: 'Library',
+        link: { to: '/magic', label: 'Smart shelves' },
+      },
+      {
+        title: 'More to do with several books at once',
+        body: 'Select books to archive them together or take them off a shelf. On a phone, “Show names” turns the row of icons into a list that says what each one does.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Kobo finds books in other languages',
+        body: 'Details from Kobo used to come from the US store only, which leaves out most books that aren’t in English. CWNG now asks the store for the book’s own language, and can look a book up by its ISBN.',
+        category: 'Library',
+      },
+      {
+        title: 'Two more kinds of broken books arrive on your Kindle',
+        body: 'Books that list a chapter which isn’t there, and books that show � instead of letters, are repaired before they are sent.',
+        category: 'Library',
+      },
+      {
+        title: 'The server’s settings, in one place you can search',
+        body: 'Basic settings, Library and display, Import and automation, duplicates and scheduled tasks are now part of the new interface. Type a word to find a setting. Only what you change is saved, and the page says so when something needs a restart.',
+        category: 'Admin',
+        link: { to: '/admin/server', label: 'Open Admin' },
+      },
+      {
+        title: 'See how your library is used',
+        body: 'Admin ▸ Statistics shows who uses your server, which books they open, what the server did by itself, and failed sign-ins. Pick a period or one person, or save it all as a spreadsheet. Reading and searching in this interface now count as well.',
+        category: 'Admin',
+        link: { to: '/admin/statistics', label: 'Statistics' },
+      },
+      {
+        title: 'Write to everyone who uses your library',
+        body: 'Admin ▸ Email your users sends an email to all accounts or to the ones you tick. You can send yourself a test first.',
+        category: 'Admin',
+        link: { to: '/admin/email-users', label: 'Email your users' },
+      },
+      {
+        title: 'Choose what each account sees',
+        body: 'Under Admin ▸ Users, “Edit” opens an account’s own page: its name, email, password and e-reader addresses, and which books it can see, for example only those with a certain tag. With anonymous browsing on, the Guest is on the list as well.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Something went wrong? Read the log here',
+        body: 'Admin ▸ Logs shows the newest entries first, with a search and a filter for warnings and errors. “For a bug report” takes out account names, addresses and sign-in tokens, so you can post the text.',
+        category: 'Admin',
+        link: { to: '/admin/logs', label: 'Logs' },
+      },
+      {
+        title: 'Tools for the whole library',
+        body: 'Convert the library, repair its EPUB files or restart the server under Admin ▸ Tools, and see how far each job is. To repair a single book, use Repair under Files on its page.',
+        category: 'Admin',
+        link: { to: '/admin/tools', label: 'Open Admin' },
+      },
+      {
+        title: 'Check your schedule for duplicate scans',
+        body: 'Weekdays now mean what they do in cron: 1 is Monday and 0 is Sunday. They used to run a day late, so if you had shifted them, shift them back. Schedules with a comma, such as 1,3, never ran and now do. A new schedule applies at once.',
+        category: 'Admin',
+        link: { to: '/admin/automation', label: 'Open Admin' },
+      },
+      {
+        title: 'Keep a tag tidy after you rename or delete it',
+        body: 'Tick “Also add a rule in Metadata clean-up” on the Tags page, and books you add later get the same treatment. You can undo both in the clean-up page’s History.',
+        category: 'Admin',
+        link: { to: '/tags', label: 'Browse tags' },
+      },
+      {
+        title: 'Hide personal ratings if nobody uses them',
+        body: 'An administrator can take them off every book’s page, which leaves more room for the description. Anyone who does rate their books can turn them back on in their own account.',
+        category: 'Admin',
+        link: { to: '/admin/library', label: 'Open Admin' },
+      },
+      {
+        title: 'Slow book sources get the time they need',
+        body: 'A search through Prowlarr or Jackett stopped after 15 seconds. It now waits up to 50, and tells you when that wasn’t enough.',
+        category: 'Admin',
+        link: { to: '/admin/acquisition', label: 'Book sources' },
+      },
+      {
+        title: 'Smaller things',
+        body: 'Dutch and French are complete again. “Convert missing KEPUBs now” says whether it started, two messages after saving no longer cover each other, and running on a network share no longer fills the log.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.97',
     date: '2026-12-25',
     items: [

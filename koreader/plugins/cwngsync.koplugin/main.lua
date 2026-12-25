@@ -1,4 +1,6 @@
-local BookList = require("ui/widget/booklist")
+-- Came with KOReader 2025.04, the oldest version this plugin runs on.
+local new_enough, BookList = pcall(require, "ui/widget/booklist")
+if not new_enough then return require("cwng_too_old") end
 local ConfirmBox = require("ui/widget/confirmbox")
 local Delivery = require("delivery")
 local DeviceActions = require("device_actions")

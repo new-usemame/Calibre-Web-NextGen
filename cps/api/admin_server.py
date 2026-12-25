@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The classic "Basic Configuration" page for the new UI (#584, admin only).
 
-``_sections()`` describes the settings; the page draws whatever it lists, with
-the labels and help texts the classic page already has translations for. Saving
+``_sections()`` describes the settings (see ``settings_fields``), with the labels
+and help texts the classic page already has translations for. Saving
 goes through ``cps.admin._configuration_update_helper``, the function behind the
 classic form, so both pages check and apply a change the same way.
 
@@ -12,7 +12,7 @@ reverse proxies (Security), and tags for uploaded books (Library settings).
 """
 import json
 
-from flask import jsonify, request
+from flask import jsonify
 from flask_babel import gettext as _
 
 from . import api_v1
@@ -20,44 +20,12 @@ from .. import config
 from ..admin import _configuration_update_helper, cover_generator_choices, feature_support
 from ..usermanagement import login_required_if_no_ano
 from .admin import _err, _require_admin
+from .settings_fields import Fields, changed_values
 
 
-def _field(kind, key, label, help_text="", **more):
-    field = {"key": key, "type": kind, "label": label, "help": help_text, **more}
-    if kind == "secret":
-        field["is_set"] = bool(getattr(config, key, None))
-        field.setdefault("removable", True)
-        return field
-    value = field["value"] if "value" in field else getattr(config, key, None)
-    if kind == "bool":
-        value = bool(value)
-    elif kind == "choice":
-        value = str(value)
-        field["options"] = [{"value": str(option), "label": text} for option, text in field["options"]]
-    elif kind == "text":
-        value = value or ""
-    field["value"] = value
-    return field
-
-
-def _bool(key, label, help_text="", **more):
-    return _field("bool", key, label, help_text, **more)
-
-
-def _text(key, label, help_text="", **more):
-    return _field("text", key, label, help_text, **more)
-
-
-def _number(key, label, low, high, help_text="", **more):
-    return _field("int", key, label, help_text, min=low, max=high, **more)
-
-
-def _choice(key, label, options, help_text="", **more):
-    return _field("choice", key, label, help_text, options=options, **more)
-
-
-def _secret(key, label, help_text="", **more):
-    return _field("secret", key, label, help_text, **more)
+_fields = Fields(lambda key: getattr(config, key, None))
+_bool, _text, _number = _fields.switch, _fields.text, _fields.number
+_choice, _secret = _fields.choice, _fields.secret
 
 
 def _set_by(name):
@@ -224,24 +192,11 @@ def _sections():
     return sections
 
 
-def _form_value(field, value):
-    """The value as the classic form would send it, or ValueError."""
-    kind = field["type"]
-    if kind == "secret" and value is None and field["removable"]:
-        return ""
-    if kind == "bool":
-        if not isinstance(value, bool):
-            raise ValueError
+def _as_form(value):
+    """The value as the classic form would send it."""
+    if isinstance(value, bool):
         return "on" if value else ""
-    if kind == "int":
-        if isinstance(value, bool) or not field["min"] <= int(value) <= field["max"]:
-            raise ValueError
-        return str(int(value))
-    if not isinstance(value, str) or len(value) > 4096:
-        raise ValueError
-    if kind == "choice" and value not in {option["value"] for option in field["options"]}:
-        raise ValueError
-    return value
+    return "" if value is None else str(value)
 
 
 @api_v1.route("/admin/server")
@@ -260,24 +215,16 @@ def admin_save_server_settings():
     guard = _require_admin()
     if guard:
         return guard
-    values = (request.get_json(silent=True) or {}).get("values")
-    if not isinstance(values, dict) or not values:
-        return _err("invalid_request", _("Nothing to save"), 400)
-    fields = {field["key"]: field for section in _sections() for field in section["fields"]}
-    changes = {}
-    for key, value in values.items():
-        field = fields.get(key)
-        if field is None or field.get("locked"):
-            return _err("invalid_request", _("This setting can't be changed here: %(name)s", name=key), 400)
-        try:
-            changes[key] = _form_value(field, value)
-        except (TypeError, ValueError):
-            return _err("invalid_value", _("Check the value of “%(name)s”", name=field["label"]), 400)
+    sections = _sections()
+    changes, error = changed_values(sections)
+    if error:
+        return error
     # The content server's settings are checked together, so they go together.
     if any(key.startswith("config_calibre_server_") for key in changes):
-        for key, field in fields.items():
-            if key.startswith("config_calibre_server_") and "value" in field and not field.get("locked"):
-                changes.setdefault(key, _form_value(field, field["value"]))
+        for field in (field for section in sections for field in section["fields"]):
+            if field["key"].startswith("config_calibre_server_") and "value" in field and not field.get("locked"):
+                changes.setdefault(field["key"], field["value"])
+    changes = {key: _as_form(value) for key, value in changes.items()}
     answer = json.loads(_configuration_update_helper(changes).get_data(as_text=True))
     messages = answer["result"]
     if messages[0]["type"] == "danger":

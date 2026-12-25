@@ -1,4 +1,5 @@
 import {
+  Bot,
   Archive, BookCopy, BookPlus, Building2, Files, FileType, Flame, Globe, Highlighter, Image,
   Info, Languages, Layers, Library, ListChecks, Pencil, SearchX, Shuffle, SlidersHorizontal,
   Smartphone, Sparkles, Star, Table2, Tag, UploadCloud, Usb, User, Users, Wand2,
@@ -41,5 +42,6 @@ export const PAGE_ICONS = {
   adminUsers: Users,
   bookSources: Globe,
   metadataCleanup: Wand2,
+  automation: Bot,
   notFound: SearchX,
 } as const;

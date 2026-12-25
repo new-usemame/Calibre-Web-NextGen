@@ -2971,64 +2971,66 @@ def send_broadcast():
 @user_login_required
 @admin_required
 def edit_scheduledtasks():
-    content = config.get_scheduled_task_settings()
-    time_field = list()
-    duration_field = list()
-
-    for n in range(24):
-        time_field.append((n, format_time(datetime_time(hour=n), format="short", )))
-    for n in range(5, 65, 5):
-        t = timedelta(hours=n // 60, minutes=n % 60)
-        duration_field.append((n, format_timedelta(t, threshold=.97)))
-
+    start_times, durations = scheduled_task_choices()
     return render_title_template("schedule_edit.html",
-                                 config=content,
-                                 starttime=time_field,
-                                 duration=duration_field,
+                                 config=config.get_scheduled_task_settings(),
+                                 starttime=start_times,
+                                 duration=durations,
                                  title=_("Edit Scheduled Tasks Settings"))
+
+
+def scheduled_task_choices():
+    """(value, text) pairs for when the scheduled tasks start and how long they may run."""
+    start_times = [(n, format_time(datetime_time(hour=n), format="short")) for n in range(24)]
+    durations = [(n, format_timedelta(timedelta(minutes=n), threshold=.97)) for n in range(5, 65, 5)]
+    return start_times, durations
 
 
 @admi.route("/admin/scheduledtasks", methods=["POST"])
 @user_login_required
 @admin_required
 def update_scheduledtasks():
-    error = False
-    to_save = request.form.to_dict()
-    if 0 <= int(to_save.get("schedule_start_time")) <= 23:
-        _config_int(to_save, "schedule_start_time")
-    else:
-        flash(_("Invalid start time for task specified"), category="error")
-        error = True
-    if 0 < int(to_save.get("schedule_duration")) <= 60:
-        _config_int(to_save, "schedule_duration")
-    else:
-        flash(_("Invalid duration for task specified"), category="error")
-        error = True
+    problems = save_scheduled_tasks(request.form.to_dict())
+    for problem in problems:
+        flash(problem, category="error")
+    if not problems:
+        flash(_("Scheduled tasks settings updated"), category="success")
+    return edit_scheduledtasks()
+
+
+def save_scheduled_tasks(to_save):
+    """Store what a whole Scheduled tasks form sent and plan the tasks anew.
+
+    Returns what is wrong with it; then nothing is stored.
+    """
+    problems = []
+    if not 0 <= int(to_save.get("schedule_start_time")) <= 23:
+        problems.append(_("Invalid start time for task specified"))
+    if not 0 < int(to_save.get("schedule_duration")) <= 60:
+        problems.append(_("Invalid duration for task specified"))
+    if problems:
+        return problems
+    _config_int(to_save, "schedule_start_time")
+    _config_int(to_save, "schedule_duration")
     _config_checkbox(to_save, "schedule_generate_book_covers")
     _config_checkbox(to_save, "schedule_generate_series_covers")
     _config_checkbox(to_save, "schedule_metadata_backup")
     _config_checkbox(to_save, "schedule_reconnect")
-
-    if not error:
-        try:
-            config.save()
-            flash(_("Scheduled tasks settings updated"), category="success")
-
-            # Cancel any running tasks
-            schedule.end_scheduled_tasks()
-
-            # Re-register tasks with new settings
-            schedule.register_scheduled_tasks(config.schedule_reconnect)
-        except IntegrityError:
-            ub.session.rollback()
-            log.error("An unknown error occurred while saving scheduled tasks settings")
-            flash(_("Oops! An unknown error occurred. Please try again later."), category="error")
-        except OperationalError:
-            ub.session.rollback()
-            log.error("Settings DB is not Writeable")
-            flash(_("Settings DB is not Writeable"), category="error")
-
-    return edit_scheduledtasks()
+    try:
+        config.save()
+        # Cancel any running tasks
+        schedule.end_scheduled_tasks()
+        # Re-register tasks with new settings
+        schedule.register_scheduled_tasks(config.schedule_reconnect)
+    except IntegrityError:
+        ub.session.rollback()
+        log.error("An unknown error occurred while saving scheduled tasks settings")
+        return [_("Oops! An unknown error occurred. Please try again later.")]
+    except OperationalError:
+        ub.session.rollback()
+        log.error("Settings DB is not Writeable")
+        return [_("Settings DB is not Writeable")]
+    return []
 
 
 def _build_opds_context(user):

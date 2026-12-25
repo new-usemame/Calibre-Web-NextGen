@@ -6428,6 +6428,30 @@ msgid "Find a setting"
 msgstr "Zoek een instelling"
 
 #: cps/spa_strings.py
+msgid "Import and automation"
+msgstr "Import en automatisering"
+
+#: cps/spa_strings.py
+msgid "Everything is back to its default."
+msgstr "Alles staat weer op de standaardwaarde."
+
+#: cps/spa_strings.py
+msgid "Folder names as tags are under"
+msgstr "Mapnamen als labels vind je onder"
+
+#: cps/spa_strings.py
+msgid "What happens to new books, and what the server does by itself."
+msgstr "Wat er met nieuwe boeken gebeurt en wat de server vanzelf doet."
+
+#: cps/spa_strings.py
+msgid "Sections"
+msgstr "Onderdelen"
+
+#: cps/spa_strings.py
+msgid "Put every setting on this page back to its default? Your current settings are lost."
+msgstr "Alle instellingen op deze pagina terugzetten naar de standaardwaarde? Je huidige instellingen gaan verloren."
+
+#: cps/spa_strings.py
 msgid "Language, lists and tags for uploads are under"
 msgstr "Taal, lijsten en labels voor uploads staan onder"
 
@@ -6504,6 +6528,34 @@ msgstr "Ingesteld door %(name)s bij het starten van de server"
 #, python-format
 msgid "This setting can't be changed here: %(name)s"
 msgstr "Deze instelling kan hier niet worden gewijzigd: %(name)s"
+
+#: cps/api/admin_automation.py
+msgid "New books"
+msgstr "Nieuwe boeken"
+
+#: cps/api/admin_automation.py
+msgid "Conversion"
+msgstr "Conversie"
+
+#: cps/api/admin_automation.py
+msgid "Book files"
+msgstr "Boekbestanden"
+
+#: cps/api/admin_automation.py
+msgid "Book information"
+msgstr "Boekinformatie"
+
+#: cps/api/admin_automation.py
+msgid "Add a Hardcover API key in Basic settings first."
+msgstr "Voeg eerst een Hardcover-API-sleutel toe bij Basisinstellingen."
+
+#: cps/api/admin_automation.py
+msgid "Notices"
+msgstr "Meldingen"
+
+#: cps/api/admin_automation.py
+msgid "When a new book is already in the library"
+msgstr "Als een nieuw boek al in de bibliotheek staat"
 
 #: cps/api/admin_server.py
 #, python-format

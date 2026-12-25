@@ -150,8 +150,11 @@ def register_scheduled_tasks(reconnect=True):
     scheduler = BackgroundScheduler()
 
     if scheduler:
-        # Remove all existing jobs
-        scheduler.remove_all_jobs()
+        # Remove the recurring jobs. Those with one date, such as a book waiting
+        # to be sent, aren't planned here and would be lost until a restart.
+        for job in scheduler.get_jobs():
+            if not isinstance(job.trigger, DateTrigger):
+                scheduler.remove_job(job.id)
 
         start = config.schedule_start_time
         duration = config.schedule_duration
@@ -485,6 +488,23 @@ def refresh_hardcover_auto_fetch():
         _schedule_hardcover_auto_fetch(scheduler, timezone_info)
 
 
+def refresh_recurring_jobs():
+    """Plan the jobs whose schedule is a CWA setting anew, after one changed."""
+    scheduler = BackgroundScheduler()
+    if not scheduler:
+        return
+    for job in scheduler.get_jobs():
+        if getattr(job, "name", None) in ("duplicate scan", ARCHIVED_CLEANUP_JOB):
+            scheduler.remove_job(job.id)
+    timezone_info = datetime.datetime.now(datetime.timezone.utc).astimezone().tzinfo
+    _schedule_duplicate_scan(scheduler, timezone_info)
+    _schedule_archived_book_cleanup(scheduler, timezone_info)
+    refresh_hardcover_auto_fetch()
+
+
+ARCHIVED_CLEANUP_JOB = 'clean archived book references'
+
+
 def _schedule_archived_book_cleanup(scheduler, timezone_info):
     """Schedule cleanup for stale archived_book entries (default 03:00 local)."""
     try:
@@ -508,7 +528,7 @@ def _schedule_archived_book_cleanup(scheduler, timezone_info):
         }
 
         trigger = None
-        name = 'clean archived book references'
+        name = ARCHIVED_CLEANUP_JOB
 
         if schedule_type == '15min':
             trigger = IntervalTrigger(minutes=15, timezone=timezone_info)

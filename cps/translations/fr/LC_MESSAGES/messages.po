@@ -6624,6 +6624,30 @@ msgid "Find a setting"
 msgstr "Chercher un paramètre"
 
 #: cps/spa_strings.py
+msgid "Import and automation"
+msgstr "Import et automatisation"
+
+#: cps/spa_strings.py
+msgid "Everything is back to its default."
+msgstr "Tout est revenu aux valeurs par défaut."
+
+#: cps/spa_strings.py
+msgid "Folder names as tags are under"
+msgstr "Les noms de dossiers comme étiquettes se trouvent sous"
+
+#: cps/spa_strings.py
+msgid "What happens to new books, and what the server does by itself."
+msgstr "Ce qui arrive aux nouveaux livres, et ce que le serveur fait de lui-même."
+
+#: cps/spa_strings.py
+msgid "Sections"
+msgstr "Sections"
+
+#: cps/spa_strings.py
+msgid "Put every setting on this page back to its default? Your current settings are lost."
+msgstr "Remettre tous les paramètres de cette page à leur valeur par défaut ? Vos paramètres actuels seront perdus."
+
+#: cps/spa_strings.py
 msgid "Language, lists and tags for uploads are under"
 msgstr "La langue, les listes et les étiquettes des envois se trouvent sous"
 
@@ -6700,6 +6724,34 @@ msgstr "Défini par %(name)s au démarrage du serveur"
 #, python-format
 msgid "This setting can't be changed here: %(name)s"
 msgstr "Ce paramètre ne peut pas être modifié ici : %(name)s"
+
+#: cps/api/admin_automation.py
+msgid "New books"
+msgstr "Nouveaux livres"
+
+#: cps/api/admin_automation.py
+msgid "Conversion"
+msgstr "Conversion"
+
+#: cps/api/admin_automation.py
+msgid "Book files"
+msgstr "Fichiers des livres"
+
+#: cps/api/admin_automation.py
+msgid "Book information"
+msgstr "Informations sur les livres"
+
+#: cps/api/admin_automation.py
+msgid "Add a Hardcover API key in Basic settings first."
+msgstr "Ajoutez d'abord une clé API Hardcover dans les paramètres de base."
+
+#: cps/api/admin_automation.py
+msgid "Notices"
+msgstr "Avis"
+
+#: cps/api/admin_automation.py
+msgid "When a new book is already in the library"
+msgstr "Quand un nouveau livre est déjà dans la bibliothèque"
 
 #: cps/api/admin_server.py
 #, python-format

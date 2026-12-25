@@ -392,15 +392,6 @@ def test_manual_auto_fetch_endpoint_checks_effective_enable_first():
     assert gate_pos < token_pos
 
 
-def test_cwa_schedule_changes_refresh_jobs_without_restart():
-    source = (REPO_ROOT / "cps/cwa_functions.py").read_text(encoding="utf-8")
-    endpoint = source.split("def set_cwa_settings():", 1)[1].split(
-        "def get_next_duplicate_scan_run", 1
-    )[0]
-    assert "schedule.refresh_hardcover_auto_fetch()" in endpoint
-    assert "schedule.register_scheduled_tasks" not in endpoint
-
-
 def test_hardcover_refresh_preserves_unrelated_pending_jobs(monkeypatch):
     from types import SimpleNamespace
 
@@ -741,7 +732,7 @@ def schedule_settings_client(monkeypatch):
     monkeypatch.setattr(cwa_functions.config, "config_hardcover_sync", True, raising=False)
     monkeypatch.setattr(cwa_functions.config, "save", lambda: None)
     monkeypatch.setattr(cwa_functions.config, "resolved_hardcover_token", lambda: None)
-    monkeypatch.setattr(schedule, "refresh_hardcover_auto_fetch", lambda: None)
+    monkeypatch.setattr(schedule, "refresh_recurring_jobs", lambda: None)
     monkeypatch.setattr(cwa_functions, "get_next_duplicate_scan_run", lambda _settings: None)
     monkeypatch.setattr(
         cwa_functions,

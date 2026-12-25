@@ -51,6 +51,9 @@ test('the page turns with the voice, and the voice follows a page turned by hand
   await page.addInitScript(standIn);
   await page.route('**/show/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/epub+zip', body: readFileSync(EPUB) }));
+  // Other tests reopen this book at their own place, beside this one.
+  await page.route('**/api/v1/books/*/bookmark**', (route) => (route.request().method() === 'GET'
+    ? route.continue() : route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' })));
   const list = await (await page.request.get('/api/v1/books?per_page=200&sort=new')).json() as
     { items: { id: number; formats?: string[] }[] };
   const book = list.items.find((b) => (b.formats ?? []).some((f) => f.toLowerCase() === 'epub'))!;
@@ -72,7 +75,9 @@ test('the page turns with the voice, and the voice follows a page turned by hand
   await page.evaluate(() => { (window as any).pace = 60; });
   await page.getByRole('button', { name: 'Next sentence' }).click();
   await page.waitForTimeout(300);
+  const left = await place();
   await next.click();
+  await expect.poll(place).not.toBe(left);
   await expect.poll(() => withTheVoice(page)).toBe(true);
   const chosen = await place();
   await page.waitForTimeout(1500);

@@ -3,7 +3,7 @@
 import re
 
 from flask import g, has_request_context
-from sqlalchemy import Column, Float, Integer, MetaData, Table, and_, cast, false, func, or_, select, true
+from sqlalchemy import Column, Float, Integer, MetaData, Table, cast, false, func, or_, select, true
 
 from .. import db, logger, magic_shelf, ub
 
@@ -63,46 +63,10 @@ def _record_filter(kind, record, user):
             .where(_APP_BOOK_SHELF_LINK.c.shelf == record.id)
         )
     try:
-        return _strict_smart_shelf_filter(record.rules, user_id=int(user.id))
+        return magic_shelf.build_strict_query(record.rules, user_id=int(user.id))
     except Exception:
         log.exception("Could not build Discover source smart shelf %s", record.id)
         return None
-
-
-def _strict_smart_shelf_filter(rules, *, user_id):
-    """Build a smart-shelf predicate only when every saved rule is usable.
-
-    ``magic_shelf.build_query_from_rules`` intentionally skips rules it cannot
-    compile. That is convenient for legacy shelves, but unsafe for a Discover
-    source: dropping one bad branch can turn a narrow source into a broad one.
-    Validate the complete tree with the same leaf builder, then combine those
-    predicates without ignoring any malformed or unavailable rule.
-    """
-    if not isinstance(rules, dict):
-        return None
-    condition = rules.get("condition", "AND")
-    children = rules.get("rules")
-    if (not isinstance(condition, str) or condition.upper() not in {"AND", "OR"}
-            or not isinstance(children, list) or not children):
-        return None
-
-    filters = []
-    for child in children:
-        if not isinstance(child, dict):
-            return None
-        if "condition" in child:
-            predicate = _strict_smart_shelf_filter(child, user_id=user_id)
-        else:
-            try:
-                predicate = magic_shelf.build_filter_from_rule(child, user_id=user_id)
-            except Exception:
-                log.exception("Could not build Discover source smart-shelf rule")
-                return None
-        if predicate is None:
-            return None
-        filters.append(predicate)
-
-    return and_(*filters) if condition.upper() == "AND" else or_(*filters)
 
 
 def filter_for(user):

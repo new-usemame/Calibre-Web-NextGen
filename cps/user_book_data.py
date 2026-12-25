@@ -119,6 +119,7 @@ PER_USER_BOOK_MODELS = (
     "UserHiddenBook",
     "BookCoverPreview",
     "UserLibraryBook",
+    "UserLibraryRuleMatch",  # dropped on merge: the kept book is matched afresh
     "BookReview",
     "BookRating",
 )
@@ -334,6 +335,10 @@ def migrate_user_book_data(from_book_id, to_book_id, session=None):
                 session.delete(row)
             else:
                 row.book_id = to_book_id
+    # Moved, it would say the kept book had matched, and the rule would take that
+    # book out of My Library again.
+    session.query(ub.UserLibraryRuleMatch).filter(
+        ub.UserLibraryRuleMatch.book_id == from_book_id).delete(synchronize_session=False)
     session.flush()
 
     # Annotation backup snapshots index: re-point so retention keeps
@@ -521,7 +526,7 @@ def purge_user_book_data(book_id=None, user_id=None, session=None,
 
     for model in (ub.Bookmark, ub.PageBookmark, ub.ReadBook, ub.ArchivedBook, ub.Downloads,
                   ub.KoboSyncedBooks, ub.UserHiddenBook, ub.BookCoverPreview,
-                  ub.UserLibraryBook, ub.BookReview, ub.BookRating):
+                  ub.UserLibraryBook, ub.UserLibraryRuleMatch, ub.BookReview, ub.BookRating):
         _scoped(session.query(model), model).delete(synchronize_session=False)
 
     # Per-device entitlement state has no user_id of its own.  Scope a user

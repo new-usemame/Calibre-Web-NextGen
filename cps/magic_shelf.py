@@ -1066,6 +1066,37 @@ def build_query_from_rules(rules_json, user_id=None):
     return None
 
 
+def build_strict_query(rules, user_id=None):
+    """The filter for ``rules``, or None unless every one of them is usable.
+
+    ``build_query_from_rules`` skips rules it cannot compile. That is convenient
+    for a shelf, but dropping one bad branch can turn a narrow set into a broad
+    one, which is wrong for a Discover source and for what fills My Library.
+    """
+    if not isinstance(rules, dict):
+        return None
+    condition = rules.get("condition", "AND")
+    children = rules.get("rules")
+    if (not isinstance(condition, str) or condition.upper() not in {"AND", "OR"}
+            or not isinstance(children, list) or not children):
+        return None
+
+    filters = []
+    for child in children:
+        if not isinstance(child, dict):
+            return None
+        try:
+            predicate = (build_strict_query(child, user_id) if "condition" in child
+                         else build_filter_from_rule(child, user_id=user_id))
+        except Exception:
+            log.exception("Could not build a rule")
+            return None
+        if predicate is None:
+            return None
+        filters.append(predicate)
+    return and_(*filters) if condition.upper() == "AND" else or_(*filters)
+
+
 def rules_reference_read_status(rules_json):
     """Return True if any rule in the (possibly nested) rule set filters on
     read_status.

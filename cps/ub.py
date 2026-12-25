@@ -341,6 +341,9 @@ class User(UserBase, Base):
     # metadata.db book id already handled, or NULL while the option is off. Calibre
     # never reuses an id, so a book the user removed is not added again.
     library_auto_add_after = Column(Integer, nullable=True)
+    # What fills My Library instead (#3271): {"rules": smart shelf rules, "removes":
+    # books that stop matching leave again, "by_admin": who chose it}. NULL: no rule.
+    library_rule = Column(JSON(none_as_null=True), nullable=True)
     # The My Library introductory card is account state, not browser storage.
     my_library_intro_dismissed = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
@@ -387,6 +390,8 @@ class User(UserBase, Base):
         (#2791). Here because the role is set in many places."""
         if (self.role or 0) & ~(role or 0) & constants.ROLE_BROWSE_GLOBAL:
             self.library_auto_add_after = None
+            if self.library_rule and not self.library_rule.get("by_admin"):
+                self.library_rule = None
         return role
 
     @validates("email")
@@ -1141,6 +1146,18 @@ class UserLibraryBook(Base):
     __table_args__ = (
         UniqueConstraint('user_id', 'book_id', name='uq_user_library_book'),
     )
+
+
+class UserLibraryRuleMatch(Base):
+    """Books an account's My Library rule matched when it was last followed.
+
+    A matching book that isn't in My Library was taken out by hand, and stays
+    out. One that no longer matches is what the rule may take out again.
+    """
+    __tablename__ = 'user_library_rule_match'
+
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), primary_key=True)
+    book_id = Column(Integer, primary_key=True, index=True)
 
 
 class BookRating(Base):
@@ -2988,6 +3005,7 @@ def add_missing_tables(engine, _session):
         ("kobo_annotation_backup", KoboAnnotationBackup.__table__),
         ("favorite_book", FavoriteBook.__table__),
         ("user_library_book", UserLibraryBook.__table__),
+        ("user_library_rule_match", UserLibraryRuleMatch.__table__),
         ("user_book_cover", UserBookCover.__table__),
         ("device_inventory_report", DeviceInventoryReport.__table__),
         ("device_inventory_item", DeviceInventoryItem.__table__),
@@ -3411,6 +3429,14 @@ def migrate_user_table(engine, _session):
         _run_ddl_with_retry(
             engine, "ALTER TABLE user ADD column 'library_auto_add_after' Integer")
 
+    # #3271 — a rule that fills My Library; nobody has one.
+    try:
+        _session.query(exists().where(User.library_rule)).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "user.library_rule")
+        _run_ddl_with_retry(engine, "ALTER TABLE user ADD column 'library_rule' JSON")
+
     # #1734 — publishing a user's own shelves is independent of the existing
     # edit-public-shelves role. Preserve current behavior for existing users.
     migrate_user_share_shelfs(engine)
@@ -3503,6 +3529,7 @@ def rollback_user_library_schema(engine):
         user_columns = {column["name"] for column in inspector.get_columns("user")}
         for column_name in (
             "library_auto_add_after",
+            "library_rule",
             "my_library_intro_dismissed",
             "user_library_seeded",
             "has_own_library",
@@ -3513,6 +3540,8 @@ def rollback_user_library_schema(engine):
                 )
     if "user_library_book" in tables:
         _run_ddl_with_retry(engine, "DROP TABLE user_library_book")
+    if "user_library_rule_match" in tables:
+        _run_ddl_with_retry(engine, "DROP TABLE user_library_rule_match")
 
 def migrate_oauth_provider_table(engine, _session):
     """Ensure every migration-managed column on oauthProvider exists.

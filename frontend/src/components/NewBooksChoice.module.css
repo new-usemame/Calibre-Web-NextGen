@@ -1,0 +1,13 @@
+/* A choice that only refines the option above it. */
+.options { margin-inline-start: var(--sp-6); }
+.option {
+  display: flex; align-items: flex-start; gap: var(--sp-2);
+  min-height: 44px; /* touch target */
+  padding: var(--sp-2); border-radius: var(--r-md); cursor: pointer;
+}
+.option:has(input:checked) { background: var(--accent-soft); }
+.option input { flex: none; margin-top: var(--sp-1); accent-color: var(--accent); }
+.text { display: flex; flex-direction: column; gap: 2px; }
+.text strong { color: var(--text); font-size: var(--fs-sm); }
+.text small { color: var(--text-muted); font-size: var(--fs-sm); }
+.link { display: inline-flex; align-items: center; min-height: 40px; margin-inline-start: var(--sp-6); color: var(--accent-text); font-size: var(--fs-sm); }

@@ -14459,6 +14459,84 @@ msgstr "Mijn bibliotheek leeg starten"
 msgid "Add every new book automatically"
 msgstr "Elk nieuw boek automatisch toevoegen"
 
+msgid "New books in My Library"
+msgstr "Nieuwe boeken in Mijn bibliotheek"
+
+msgid "Only books added by hand"
+msgstr "Alleen boeken die met de hand zijn toegevoegd"
+
+msgid "New books stay in the global library until someone adds them here."
+msgstr "Nieuwe boeken blijven in de globale bibliotheek totdat iemand ze hier toevoegt."
+
+msgid "Add books that match a rule"
+msgstr "Boeken toevoegen die aan een regel voldoen"
+
+msgid "For example every book with “Kids” in one of your Calibre columns."
+msgstr "Bijvoorbeeld elk boek met “Kinderen” in een van je Calibre-kolommen."
+
+msgid "Change the rule"
+msgstr "Regel wijzigen"
+
+msgid "A rule fills this library now. Ticking this ends the rule. You can change the rule in the new interface."
+msgstr "Een regel vult deze bibliotheek nu. Als je dit aanvinkt, stopt de regel. Je kunt de regel wijzigen in de nieuwe interface."
+
+msgid "Turn off the rule"
+msgstr "Regel uitschakelen"
+
+msgid "Turn off the rule? The books it added stay in the library."
+msgstr "De regel uitschakelen? De boeken die hij heeft toegevoegd blijven in de bibliotheek."
+
+msgid "Rule for My Library"
+msgstr "Regel voor Mijn bibliotheek"
+
+msgid "Rule for {name}'s library"
+msgstr "Regel voor de bibliotheek van {name}"
+
+msgid "Books that match join the library by themselves, now and whenever a book starts to match. A book taken out by hand stays out."
+msgstr "Boeken die aan de regel voldoen komen vanzelf in de bibliotheek, nu en zodra een boek eraan gaat voldoen. Een boek dat met de hand is verwijderd, blijft weg."
+
+msgid "Also take books out when they stop matching"
+msgstr "Boeken ook verwijderen als ze niet meer voldoen"
+
+msgid "They also leave the account's own shelves, and its Kobo at the next sync. Highlights, notes and reading progress are kept. Books that never matched stay."
+msgstr "Ze verdwijnen ook van de eigen planken van het account, en van de Kobo bij de volgende synchronisatie. Markeringen, notities en leesvoortgang blijven bewaard. Boeken die nooit voldeden blijven staan."
+
+msgid "1 book matches."
+msgstr "1 boek voldoet."
+
+msgid "{count} books match."
+msgstr "{count} boeken voldoen."
+
+msgid "Saving adds {adds} and takes out {out}."
+msgstr "Opslaan voegt er {adds} toe en haalt er {out} weg."
+
+msgid "Saving changes nothing in the library now."
+msgstr "Opslaan verandert nu niets aan de bibliotheek."
+
+msgid "Save rule"
+msgstr "Regel opslaan"
+
+msgid "Saved. The library now follows this rule."
+msgstr "Opgeslagen. De bibliotheek volgt nu deze regel."
+
+msgid "The rule is off. The books it added stay in the library."
+msgstr "De regel is uit. De boeken die hij heeft toegevoegd blijven in de bibliotheek."
+
+msgid "This rule can't be used any more. Its column may have been deleted. The library stays as it is until you change the rule."
+msgstr "Deze regel werkt niet meer. Misschien is de kolom verwijderd. De bibliotheek blijft zoals ze is totdat je de regel wijzigt."
+
+msgid "This account sees the global library, so there is nothing to fill."
+msgstr "Dit account ziet de globale bibliotheek, dus er valt niets te vullen."
+
+msgid "Add at least one condition."
+msgstr "Voeg minstens één voorwaarde toe."
+
+msgid "Fill in every condition first."
+msgstr "Vul eerst elke voorwaarde in."
+
+msgid "One of the conditions can't be used. Its column may have been deleted."
+msgstr "Een van de voorwaarden werkt niet. Misschien is de kolom verwijderd."
+
 #: cps/spa_strings.py
 msgid ""
 "Each book added to the server from now on joins your library too. Books you "

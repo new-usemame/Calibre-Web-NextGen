@@ -27,6 +27,7 @@ import { ApiError } from '../lib/api';
 import { getAcquisitionSettings } from '../lib/acquisition';
 import { useAcquisitionGrants, useSetAcquisitionGrant } from '../lib/useAcquisitionGrants';
 import { useT } from '../lib/i18n';
+import { NewBooksChoice } from '../components/NewBooksChoice';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Admin.module.css';
@@ -360,14 +361,10 @@ export function Admin() {
                   <p id={`library-mode-howto-${user.id}`} className={styles.settingsHint}
                     hidden={!modeHelpOpen[user.id]}>{t('Switching a user to My Library first fills it with everything they can see now, so nothing changes for them until they remove books themselves. Switching back keeps the selection intact but unused.')}</p>
                   {user.library_mode === 'personal_library' && (
-                    <label className={styles.modeOption}>
-                      <input type="checkbox" checked={user.auto_add_new_books} disabled={updateUser.isPending}
-                        onChange={(e) => setAutoAdd(user, e.target.checked)} />
-                      <span className={styles.modeText}>
-                        <strong>{t('Add every new book automatically')}</strong>
-                        <small>{t('Each book added to the server from now on joins this library too. Books the user removes stay removed.')}</small>
-                      </span>
-                    </label>
+                    <NewBooksChoice autoAdd={user.auto_add_new_books} rule={user.library_rule}
+                      rulePage={`/admin/users/${user.id}/library/rule`} disabled={updateUser.isPending}
+                      onChoose={(everyBook) => setAutoAdd(user, everyBook)}
+                      everyBookHint={t('Each book added to the server from now on joins this library too. Books the user removes stay removed.')} />
                   )}
                   {user.library_mode === 'personal_library' && !user.roles.browse_global &&
                     <p className={styles.modeWarning}>

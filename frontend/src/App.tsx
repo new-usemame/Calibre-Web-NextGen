@@ -33,6 +33,7 @@ import { AdminServer } from './pages/AdminServer';
 import { AdminAutomation } from './pages/AdminAutomation';
 import { AdminLibrary } from './pages/AdminLibrary';
 import { AdminUser } from './pages/AdminUser';
+import { AdminLogs } from './pages/AdminLogs';
 import { AdminValueMaps } from './pages/AdminValueMaps';
 import { ManagedLibrary } from './pages/ManagedLibrary';
 import { FindBooks } from './pages/FindBooks';
@@ -322,6 +323,9 @@ export function App() {
           </Route>
           <Route path={SPA_ROUTES.adminUserLibrary}>
             {({ id }) => me.role?.admin ? <ManagedLibrary key={id} userId={Number(id)} /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminLogs}>
+            {() => me.role?.admin ? <AdminLogs /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.adminUser}>
             {({ id }) => me.role?.admin ? <AdminUser key={id} userId={Number(id)} /> : <NotFound />}

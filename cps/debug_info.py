@@ -642,6 +642,18 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
     return (header + "".join(final)).encode("utf-8"), cut
 
 
+def clean_log_text(text: str):
+    """``text`` from a log, scrubbed as in the support pack, to paste in public.
+
+    ``None`` when the account names could not be read: then they would stay in it.
+    """
+    names = _known_usernames()
+    if names is None:
+        return None
+    raw = text.encode("utf-8", errors="replace")
+    return _sanitize_log_bytes(raw, _LogScrubber(names)).decode("utf-8", errors="replace")
+
+
 def _tail_within(lines, limit: int):
     """The longest run of whole lines, from the end, that fits in ``limit`` bytes."""
     total = 0

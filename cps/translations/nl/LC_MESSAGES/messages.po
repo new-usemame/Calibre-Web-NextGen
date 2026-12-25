@@ -9638,6 +9638,61 @@ msgstr "Inloggen met"
 msgid "Logs"
 msgstr "Logboeken"
 
+msgid "Everything"
+msgstr "Alles"
+
+msgid "Warnings and errors"
+msgstr "Waarschuwingen en fouten"
+
+msgid "Search the log"
+msgstr "Zoek in het logboek"
+
+msgid "Log file"
+msgstr "Logbestand"
+
+msgid "Log level: {level}."
+msgstr "Logniveau: {level}."
+
+msgid "Change it"
+msgstr "Wijzigen"
+
+msgid "The newest entries come first."
+msgstr "De nieuwste regels staan bovenaan."
+
+msgid "For a bug report"
+msgstr "Voor een foutmelding"
+
+msgid "Text for a bug report"
+msgstr "Tekst voor een foutmelding"
+
+msgid "These are the entries below without the names of your accounts, email and network addresses, and sign-in tokens. Book titles stay. Have a look before you post it."
+msgstr "Dit zijn de regels hieronder zonder de namen van je accounts, e-mail- en netwerkadressen en inlogtokens. Boektitels blijven staan. Kijk het na voordat je het plaatst."
+
+msgid "Your browser did not allow copying. The text is selected, so you can copy it yourself."
+msgstr "Je browser stond kopiëren niet toe. De tekst is geselecteerd, dus je kunt hem zelf kopiëren."
+
+msgid "Could not load the log."
+msgstr "Het logboek kon niet worden geladen."
+
+msgid "Nothing in the log matches."
+msgstr "Niets in het logboek komt overeen."
+
+msgid "The log is empty."
+msgstr "Het logboek is leeg."
+
+msgid "Older entries are in the file you can download."
+msgstr "Oudere regels staan in het bestand dat je kunt downloaden."
+
+msgid "The server writes its log to the console instead of a file. Read it there, for example with “docker logs”, or change it under Basic settings."
+msgstr "De server schrijft zijn logboek naar de console in plaats van naar een bestand. Lees het daar, bijvoorbeeld met “docker logs”, of wijzig dit bij Basisinstellingen."
+
+#, python-format
+msgid "The log could not be read: %(error)s"
+msgstr "Het logboek kon niet worden gelezen: %(error)s"
+
+msgid "The names of your accounts could not be removed from the log. Try again."
+msgstr "De namen van je accounts konden niet uit het logboek worden verwijderd. Probeer het opnieuw."
+
 #: cps/spa_strings.py
 msgid "Looking up who asked…"
 msgstr "Opzoeken wie het heeft aangevraagd…"

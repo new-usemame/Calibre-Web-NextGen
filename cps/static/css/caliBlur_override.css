@@ -311,7 +311,8 @@ a#advanced_search > span.hidden-sm {
 .cwa-toast-stack .row-fluid,
 .cwa-toast-stack .alert-info.alert-cwa,
 .cwa-toast-stack .alert-danger.alert-cwa,
-.cwa-toast-stack .refresh-cwa {
+.cwa-toast-stack .refresh-cwa,
+.cwa-toast-stack .save-answer .alert {
     position: static !important;
     top: auto !important;
     bottom: auto !important;

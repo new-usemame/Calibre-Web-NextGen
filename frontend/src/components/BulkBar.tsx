@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { selectionNeedsAdding } from '../lib/bulkOwnership';
 import { useLocation } from 'wouter';
-import { Check, X, BookCopy, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, X, BookCopy, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
 import {
   useActiveDeliveryDevices, useAdminUsers, useBulkActions, useChangeManagedLibrary, useShelves, useMe, useMergeBooks, useSendBooksToDevice,
 } from '../lib/queries';
@@ -21,7 +21,7 @@ import styles from './BulkBar.module.css';
 interface BulkBarProps {
   ids: number[];
   /** The books the page has loaded, so a failure can name the book. */
-  books: readonly { id: number; title: string; in_my_library?: boolean }[];
+  books: readonly { id: number; title: string; in_my_library?: boolean; archived?: boolean }[];
   personalLibrary: boolean;
   /** The list is a shared shelf, which can hold books outside the reader's library. */
   sharedShelf?: boolean;
@@ -135,7 +135,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const t = useT();
   const me = useMe().data;
   const [location, navigate] = useLocation();
-  const { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata } = useBulkActions();
+  const { markRead, setArchived, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata } = useBulkActions();
   const mergeBooks = useMergeBooks();
   const sendBooks = useSendBooksToDevice();
   const canSend = !!me?.role?.download && !me.role.anonymous;
@@ -152,7 +152,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const canDelete = canDeleteBooks(me);
   const editableShelves = (shelvesData?.items ?? []).filter((s) => canEditShelf(me, s));
   const shelfDrag = useShelfDrag();
-  const busy = !!shelfDrag?.busy || markRead.isPending || addToShelf.isPending || deleteBooks.isPending
+  const busy = !!shelfDrag?.busy || markRead.isPending || setArchived.isPending || addToShelf.isPending || deleteBooks.isPending
     || removeFromMyLibrary.isPending || changeManaged.isPending || addToMyLibrary.isPending
     || setMetadata.isPending || mergeBooks.isPending || sendBooks.isPending;
   const actionsBusy = busy || actionsDisabled;
@@ -261,6 +261,23 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
           ? t('{succeeded} updated; {failed} failed.', { succeeded, failed })
           : (read ? t('{n} marked as read.', { n: succeeded }) : t('{n} marked as unread.', { n: succeeded })));
         if (succeeded) onChanged?.(result.succeededIds);
+      },
+    });
+
+  // Archived books are only ever listed together, on the Archived page.
+  const archived = books.some((book) => book.archived && ids.includes(book.id));
+  const doArchive = () =>
+    setArchived.mutate({ ids, archived: !archived }, {
+      onSuccess: (result) => {
+        const succeeded = result.succeededIds.length;
+        const failed = result.failedIds.length;
+        reportAccounting(result, failed
+          ? t('{succeeded} updated; {failed} failed.', { succeeded, failed })
+          : archived
+            ? t('{n} book(s) unarchived.', { n: succeeded })
+            : t('{n} book(s) archived. You can find them under Archived.', { n: succeeded }));
+        if (succeeded) onChanged?.(result.succeededIds);
+        if (!failed) onClear();
       },
     });
 
@@ -415,6 +432,11 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
         <button className={styles.action} disabled={actionsBusy}
           onClick={() => doMarkRead(false)}>
           <Check size={15} aria-hidden="true" focusable={false} /> {t('Mark unread')}
+        </button>
+        <button type="button" className={styles.action} disabled={actionsBusy} onClick={doArchive}>
+          {archived
+            ? <><ArchiveRestore size={15} aria-hidden="true" focusable={false} /> {t('Unarchive')}</>
+            : <><Archive size={15} aria-hidden="true" focusable={false} /> {t('Archive')}</>}
         </button>
         </>}
 

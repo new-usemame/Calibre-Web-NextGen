@@ -4831,6 +4831,18 @@ msgstr "{n} boek(en) uit je bibliotheek verwijderd."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr "{n} boek(en) gearchiveerd. Je vindt ze onder ‘Gearchiveerd’."
+
+msgid "{n} book(s) unarchived."
+msgstr "{n} boek(en) uit het archief gehaald."
+
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr "De ontbrekende KEPUB’s worden geconverteerd. Je kunt dit volgen onder ‘Taken’."
+
+msgid "The missing KEPUBs are already being converted. You can follow it under Tasks."
+msgstr "De ontbrekende KEPUB’s worden al geconverteerd. Je kunt dit volgen onder ‘Taken’."
+
 msgid "{n} marked as read."
 msgstr "{n} gemarkeerd als gelezen."
 

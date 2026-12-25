@@ -3808,11 +3808,15 @@ def _configuration_update_helper():
             content_server.start()
         else:
             content_server.stop()
+    kepub_note = None
     if queue_kepub_backfill:
-        from .tasks.kepub_backfill import enqueue_kepub_backfill
-        if not enqueue_kepub_backfill(current_user.name):
-            flash(_("KEPUB conversion was not queued. Check that the preference and Kepubify path are enabled."),
-                  category="warning")
+        from .tasks.kepub_backfill import enqueue_kepub_backfill, is_kepub_backfill_pending
+        if enqueue_kepub_backfill(current_user.name):
+            kepub_note = ("success", _("Converting the missing KEPUBs. You can follow it under Tasks."))
+        elif is_kepub_backfill_pending():
+            kepub_note = ("info", _("The missing KEPUBs are already being converted. You can follow it under Tasks."))
+        else:
+            kepub_note = ("warning", _("KEPUB conversion was not queued. Check that the preference and Kepubify path are enabled."))
     # Keep the retired cwa.db auto-fetch flag synchronized solely for safe
     # rollback. Runtime consumers use ConfigSQL.hardcover_sync_enabled().
     effective_hardcover_sync, _hardcover_sync_changed = \
@@ -3830,7 +3834,7 @@ def _configuration_update_helper():
         web_server.stop(True)
 
     return _configuration_result(None, reboot_required, " ".join(filter(
-        None, [unrar_warning, arch_warning, proxy_warning])))
+        None, [unrar_warning, arch_warning, proxy_warning])), kepub_note)
 
 
 @admi.route("/admin/config/clear_calibre_server_password", methods=['POST'])
@@ -3849,7 +3853,8 @@ def clear_calibre_server_password():
     return _configuration_result()
 
 
-def _configuration_result(error_flash=None, reboot=False, warning_flash=None):
+def _configuration_result(error_flash=None, reboot=False, warning_flash=None, note=None):
+    """The save's answer. ``note`` is one more ``(alert type, message)`` to show with it."""
     resp = {}
     if error_flash:
         log.error(error_flash)
@@ -3861,6 +3866,8 @@ def _configuration_result(error_flash=None, reboot=False, warning_flash=None):
         if warning_flash:
             log.warning(warning_flash)
             resp['result'].append({'type': "warning", 'message': warning_flash})
+        if note:
+            resp['result'].append({'type': note[0], 'message': note[1]})
     resp['reboot'] = reboot
     resp['config_upload'] = config.config_upload_formats
     resp['calibre_server_password_set'] = bool(content_server.setting("config_calibre_server_password_e"))

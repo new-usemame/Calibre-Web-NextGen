@@ -5557,6 +5557,10 @@ msgid "1 level"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "1 page left in chapter"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "1 selected."
 msgstr ""
 
@@ -8047,6 +8051,10 @@ msgid "Full screen"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Full width"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Full sync requested. Sync your Kobo to receive your library again."
 msgstr ""
 
@@ -8545,6 +8553,10 @@ msgid "Last modified"
 msgstr "最終更新"
 
 #: cps/spa_strings.py
+msgid "Last page of chapter"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Last reported"
 msgstr ""
 
@@ -8637,6 +8649,10 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Line height"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Line width"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12638,6 +12654,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} matches"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} pages left in chapter"
 msgstr ""
 
 #: cps/spa_strings.py

@@ -88,9 +88,15 @@ test.describe('expired authenticated session (#824)', () => {
     const navigationCount = await holdLogoutNavigation(page);
     await endSessionAfterBootstrap(page);
     let failedRequests = 0;
-    await page.route('**/api/v1/admin/**', (route) => {
+    let bothArrived = () => {};
+    const together = new Promise<void>((resolve) => { bothArrived = resolve; });
+    await page.route('**/api/v1/admin/**', async (route) => {
       failedRequests += 1;
-      return route.abort();
+      if (failedRequests === 2) bothArrived();
+      // Fail none until two are waiting: on a slow machine the first failure
+      // could leave the page before the second request was ever sent.
+      await together;
+      return route.abort().catch(() => undefined);
     });
     // Playwright routes are checked last-registered first, so this exact route
     // lets the parent render before the three child config queries fail together.

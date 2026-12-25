@@ -82,6 +82,9 @@ class _FakeCDB:
     def __init__(self):
         self.session = _FakeSession()
 
+    def set_metadata_dirty(self, book_id):
+        pass
+
     # smart-mode preserve paths never reach these; provide no-op returns anyway.
     def get_author_by_name(self, name):
         return _Author(name)

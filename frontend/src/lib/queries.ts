@@ -1831,6 +1831,7 @@ export interface ReaderSettings {
   margin: number;
   lineHeight: number;
   spread: 'spread' | 'nonespread';
+  lineWidth: 'comfortable' | 'full';
   reflow: boolean;
 }
 

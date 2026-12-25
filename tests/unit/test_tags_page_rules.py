@@ -227,6 +227,15 @@ def test_undo_keeps_the_spelling_of_a_rule_added_since(page, library, app_db):  
     assert page(routes.value_map_replace, "tags", method="PUT", json={"rules": export})[0] == 200
 
 
+def test_history_does_not_load_the_changed_books(page, library, app_db):  # noqa: F811
+    """One entry can cover thousands of books: loading them took the page 40 s."""
+    page(browse.rename_tag, _tag_id(library, "General"), json={"name": "Generic"})
+    with (patch.object(ub, "session", app_db),
+          patch.object(library, "get", side_effect=AssertionError("loaded a book"))):
+        (entry,) = routes._history("tags")
+    assert entry["books"] == 1 and entry["counts"] == {"applied": 1}
+
+
 def test_undo_stores_who_undid_the_edit(page, library, app_db):  # noqa: F811
     app_db.add(ub.MetadataValueRule(field="tags", incoming="Misc", incoming_key="misc", targets=["General"]))
     app_db.commit()

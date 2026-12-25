@@ -14,6 +14,8 @@ testable against a plain SQLite session.
 """
 from datetime import datetime, timezone
 
+from sqlalchemy import func
+
 from .. import db, ub
 from .fields import FIELD_SPECS
 
@@ -250,9 +252,15 @@ def summary(app_session, calibre_session, change_set):
             "before": row.old_value or [], "after": row.new_value or [],
             "status": row.status, "error": row.error,
         })
-    counts = {}
-    for item in out:
-        counts[item["status"]] = counts.get(item["status"], 0) + 1
+    return {**overview(app_session, change_set), "changes": out}
+
+
+def overview(app_session, change_set):
+    """The set without its rows. History lists many sets, and one edit can
+    cover thousands of books, so this counts them without loading any."""
+    counts = dict(app_session.query(ub.MetadataChange.status, func.count())
+                  .filter(ub.MetadataChange.set_id == change_set.id)
+                  .group_by(ub.MetadataChange.status).all())
     rules = [{"field": r.field, "incoming": r.incoming, "before": r.before, "after": r.after,
               "status": r.status, "error": r.error} for r in rule_rows(app_session, change_set.id)]
     return {
@@ -260,5 +268,5 @@ def summary(app_session, calibre_session, change_set):
         "rule_changes": rules,
         "created_at": change_set.created_at.isoformat() if change_set.created_at else None,
         "applied_at": change_set.applied_at.isoformat() if change_set.applied_at else None,
-        "counts": counts, "changes": out,
+        "counts": counts,
     }

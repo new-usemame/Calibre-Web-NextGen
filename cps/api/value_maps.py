@@ -86,8 +86,8 @@ def _history(field):
             .order_by(ub.MetadataChangeSet.id.desc()).limit(HISTORY_LIMIT).all())
     out = []
     for change_set in sets:
-        summary = cs.summary(ub.session, calibre_db.session, change_set)
-        summary["books"] = len(summary.pop("changes"))
+        summary = cs.overview(ub.session, change_set)
+        summary["books"] = sum(summary["counts"].values())
         out.append(summary)
     return out
 

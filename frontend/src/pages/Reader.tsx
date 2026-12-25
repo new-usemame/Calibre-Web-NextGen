@@ -26,6 +26,7 @@ import {
   DEFAULT_HIT_CAP, MIN_QUERY_LENGTH, searchBook, type SearchHit,
 } from '../lib/reader/searchBook';
 import { chapterLabelForHref, splitSearchExcerpt } from '../lib/reader/searchUi';
+import { chapterPlace, opensDocument, type ChapterPlace } from '../lib/reader/chapterPlace';
 import { flattenToc, tocFromNavigation, type TocItem } from '../lib/reader/toc';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../lib/safeStorage';
 import { getReaderContentUrl, withLookupMode } from '../lib/readerTarget';
@@ -589,6 +590,16 @@ export function Reader({ id }: { id: string }) {
   }, [fontCatalog, fontFamily]);
   const [settingsHydrated, setSettingsHydrated] = useState(false);
   const [progress, setProgress] = useState(0);
+  // Unknown until the book's index is built; 0% before that would be a guess.
+  const [progressKnown, setProgressKnown] = useState(false);
+  const [place, setPlace] = useState<ChapterPlace | null>(null);
+  const [relocations, setRelocations] = useState(0);
+  const [lineWidth, setLineWidth] = useState<ReaderSettings['lineWidth']>('comfortable');
+  const [fixedLayout, setFixedLayout] = useState(false);
+  // 40em is 80 to 90 characters in most book fonts. It grows with the text, so
+  // larger type keeps the same number of characters on a line.
+  const columnWidth = lineWidth === 'full' || fixedLayout ? null
+    : (spread === 'nonespread' ? 1 : 2) * (Math.round(40 * 16 * fontPct / 100) + margin * 2);
   // Pending text selection awaiting a highlight-color choice.
   const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string } | null>(null);
   // Existing highlight the user tapped — drives the edit/remove popover (#782).
@@ -1301,6 +1312,7 @@ export function Reader({ id }: { id: string }) {
       setMargin(settings.margin);
       setLineHeight(settings.lineHeight);
       if (settings.spread) setSpread(settings.spread);
+      if (settings.lineWidth) setLineWidth(settings.lineWidth);
     }
     // Start epub.js only on the next render, after this server snapshot has
     // become the state captured by the rendition callbacks.
@@ -1442,6 +1454,8 @@ export function Reader({ id }: { id: string }) {
     // existing frame's gutter changes. Recreate the section through epub.js's
     // normal lifecycle, retaining the book, annotations and reading anchor.
     if (currentCfi) rendition.clear();
+    // The page may have become wider or narrower with these settings.
+    rendition.manager?.resize?.();
     rendition.themes.fontSize(`${fontPct}%`);
     rendition.themes.font(fontCssFamily);
     try {
@@ -1459,7 +1473,39 @@ export function Reader({ id }: { id: string }) {
     if (currentCfi) {
       Promise.resolve(rendition.display(currentCfi)).catch(() => { /* disposed rendition */ });
     }
-  }, [fontPct, fontCssFamily, margin, lineHeight, spread, captureReadingAnchor]);
+  }, [fontPct, fontCssFamily, margin, lineHeight, spread, columnWidth, captureReadingAnchor]);
+
+  // The chapter and what is left of it, for the line under the page.
+  useEffect(() => {
+    const epubBook = bookRef.current;
+    const rendition = renditionRef.current;
+    const at = rendition?.currentLocation?.();
+    if (!epubBook || !at?.start?.displayed || !at.end) return;
+    let stale = false;
+    const pageWidth = rendition.manager?.layout?.pageWidth;
+    const contents = (rendition.getContents?.() || []).find((c: any) => c.sectionIndex === at.start.index);
+    // On a spread that runs into the next file, this file's own last page is showing.
+    const end = at.end.index === at.start.index ? at.end.displayed.page : at.start.displayed.total;
+    void chapterPlace(tocEntries, {
+      file: at.start.index,
+      start: at.start.displayed.page,
+      end,
+      total: at.start.displayed.total,
+      lastFile: (epubBook.spine as any).last()?.index,
+      fileOf: (href) => (epubBook.spine as any).get(href.split('#')[0])?.index ?? -1,
+      pageOf: (fragment) => {
+        const element = contents?.document?.getElementById(fragment);
+        // Right-to-left files are laid out from the other end; don't guess there.
+        if (!element || !pageWidth || rtl) return null;
+        return Math.floor(element.getBoundingClientRect().left / pageWidth) + 1;
+      },
+      opensFile: async (file, fragment) => {
+        const section = (epubBook.spine as any).get(file);
+        return opensDocument(await (epubBook as any).load(section.url) as Document, fragment);
+      },
+    }).then((found) => { if (!stale) setPlace(found); }, () => { if (!stale) setPlace(null); });
+    return () => { stale = true; };
+  }, [relocations, tocEntries, rtl]);
 
   // A page turn is the reader moving themselves, so it ends any preview: from
   // here on the relocations are theirs and the position saves again -- except
@@ -1811,6 +1857,9 @@ export function Reader({ id }: { id: string }) {
     let cancelled = false;
     let stopSelectionObserver: (() => void) | undefined;
     setRendered(false);
+    setProgressKnown(false);
+    setPlace(null);
+    setFixedLayout(false);
     setRenderError(null);
     previewTargetRef.current = undefined;
     autoResumePendingRef.current = false;
@@ -1840,6 +1889,9 @@ export function Reader({ id }: { id: string }) {
           gap: appearanceRef.current.margin * 2,
           spread: appearanceRef.current.spread === 'nonespread' ? 'none' : 'auto',
         };
+        epubBook.loaded.metadata.then((metadata: any) => {
+          if (!cancelled && metadata?.layout === 'pre-paginated') setFixedLayout(true);
+        }).catch(() => { /* the book failed to open; reported below */ });
         const rendition = epubBook.renderTo(viewerRef.current!, renditionOptions);
         renditionRef.current = rendition;
 
@@ -2007,6 +2059,7 @@ export function Reader({ id }: { id: string }) {
             const loc = rendition.currentLocation() as any;
             if (loc?.start?.cfi && epubBook.locations.length()) {
               setProgress(Math.round(epubBook.locations.percentageFromCfi(loc.start.cfi) * 100));
+              setProgressKnown(true);
             }
             // #2783: a place the reader saved before the index existed went out
             // without a percentage, and the percentage is what the server shares
@@ -2061,7 +2114,8 @@ export function Reader({ id }: { id: string }) {
             setRemoteResume(null);
             persistCfi(cfi, exact);
           }
-          if (exact !== undefined) setProgress(Math.round(exact));
+          if (exact !== undefined) { setProgress(Math.round(exact)); setProgressKnown(true); }
+          setRelocations((n) => n + 1);
         });
 
         // Render existing highlights (the CFI-anchored ones we can place). Each
@@ -2229,7 +2283,7 @@ export function Reader({ id }: { id: string }) {
       window.removeEventListener('resize', scheduleLinkSync);
       window.removeEventListener('orientationchange', scheduleLinkSync);
     };
-  }, [rendered, theme, fontPct, fontFamily, margin, lineHeight, spread, scheduleLinkSync]);
+  }, [rendered, theme, fontPct, fontFamily, margin, lineHeight, spread, columnWidth, scheduleLinkSync]);
 
   // Arrow-key navigation (the iframe also forwards keys via rendition).
   useEffect(() => {
@@ -2732,6 +2786,27 @@ export function Reader({ id }: { id: string }) {
                 ))}
               </div>
             </fieldset>
+            {!fixedLayout && (
+              <fieldset className={`${styles.settingGroup} ${styles.lineWidthChoice}`}>
+                <legend>{t('Line width')}</legend>
+                <div className={styles.themeChoices}>
+                  {([
+                    ['comfortable', t('Comfortable')],
+                    ['full', t('Full width')],
+                  ] as const).map(([value, label]) => (
+                    <button key={value}
+                      className={lineWidth === value ? styles.choiceActive : styles.choice}
+                      aria-pressed={lineWidth === value}
+                      onClick={() => {
+                        setLineWidth(value);
+                        persistSetting('lineWidth', value);
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <label className={styles.settingField}>
               <span>{t('Font family')}</span>
               {fontsError && <span role="status">{t('Could not load reader fonts.')}</span>}
@@ -2765,12 +2840,13 @@ export function Reader({ id }: { id: string }) {
       )}
 
       {/* Viewer + page-turn zones */}
-      <div className={styles.stage}>
+      <div className={columnWidth ? `${styles.stage} ${styles.stageNarrow}` : styles.stage}>
         <button className={`${styles.navZone} ${styles.navLeft}`}
           onClick={() => { if (!coarsePointer || !clearTouchPopover()) goLeft(); }} aria-label={leftLabel}>
           <ChevronLeft size={28} aria-hidden="true" focusable={false} />
         </button>
-        <div ref={viewerRef} className={styles.viewer} />
+        <div ref={viewerRef} className={styles.viewer}
+          style={columnWidth ? { flexBasis: columnWidth } : undefined} />
         <button className={`${styles.navZone} ${styles.navRight}`}
           onClick={() => { if (!coarsePointer || !clearTouchPopover()) goRight(); }} aria-label={rightLabel}>
           <ChevronRight size={28} aria-hidden="true" focusable={false} />
@@ -2940,6 +3016,19 @@ export function Reader({ id }: { id: string }) {
           </div>
         </div>
       )}
+
+      {/* The line keeps its height while empty, so the page never re-flows when it fills. */}
+      <div className={styles.placeLine}>
+        <span className={styles.placeTitle}>{place?.title}</span>
+        <span className={styles.placeCount}>
+          {[
+            place?.left == null ? '' : place.left === 0 ? t('Last page of chapter')
+              : place.left === 1 ? t('1 page left in chapter')
+                : t('{count} pages left in chapter', { count: place.left }),
+            progressKnown ? `${progress}%` : '',
+          ].filter(Boolean).join(' · ')}
+        </span>
+      </div>
 
       {/* Progress (SC 4.1.2: a named progressbar, not an aria-hidden bar). */}
       <div className={styles.progressBar} role="progressbar"

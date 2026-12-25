@@ -10207,6 +10207,27 @@ msgstr ""
 msgid "On this device"
 msgstr "Sur cet appareil"
 
+#: cps/spa_strings.py
+msgid "Line width"
+msgstr "Largeur des lignes"
+
+#: cps/spa_strings.py
+msgid "Full width"
+msgstr "Pleine largeur"
+
+#: cps/spa_strings.py
+msgid "Last page of chapter"
+msgstr "Dernière page du chapitre"
+
+#: cps/spa_strings.py
+msgid "1 page left in chapter"
+msgstr "Encore 1 page dans le chapitre"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} pages left in chapter"
+msgstr "Encore {count} pages dans le chapitre"
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
 msgstr "Une colonne"

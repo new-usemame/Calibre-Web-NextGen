@@ -10,7 +10,7 @@ import '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
   SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
-  Search, MapPin, Copy, Bookmark, BookmarkCheck, BookA,
+  Search, MapPin, Copy, Bookmark, BookmarkCheck, BookA, Headphones,
 } from 'lucide-react';
 import {
   type ReaderSettings, isWorthResending, useBook, useBookmark, useReaderSettings,
@@ -23,6 +23,8 @@ import { EmptyState } from '../components/EmptyState';
 import { VisuallyHidden } from '../components/VisuallyHidden';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
 import { WordLookup } from '../components/WordLookup';
+import { ReadAloudPlayer } from '../components/ReadAloudPlayer';
+import { canReadAloud, useReadAloud, type ReadAloudProblem } from '../lib/reader/useReadAloud';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import {
@@ -1589,20 +1591,28 @@ export function Reader({ id }: { id: string }) {
   // A page turn is the reader moving themselves, so it ends any preview: from
   // here on the relocations are theirs and the position saves again -- except
   // while an automatic resume is still pending (see autoResumePendingRef).
+  const readOnFromHere = useCallback(() => {
+    setRemoteResume(null);
+    setPreviewSource(null);
+    if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
+    if (!autoResumePendingRef.current) previewingRef.current = false;
+  }, []);
   const goPrev = useCallback(() => {
-    setRemoteResume(null);
-    setPreviewSource(null);
-    if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
-    if (!autoResumePendingRef.current) previewingRef.current = false;
+    readOnFromHere();
     return renditionRef.current?.prev();
-  }, []);
+  }, [readOnFromHere]);
   const goNext = useCallback(() => {
-    setRemoteResume(null);
-    setPreviewSource(null);
-    if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
-    if (!autoResumePendingRef.current) previewingRef.current = false;
+    readOnFromHere();
     return renditionRef.current?.next();
-  }, []);
+  }, [readOnFromHere]);
+
+  const [aloudProblem, setAloudProblem] = useState<ReadAloudProblem | null>(null);
+  const aloud = useReadAloud({
+    rendition: renditionRef,
+    viewer: viewerRef,
+    takeOver: readOnFromHere,
+    onProblem: setAloudProblem,
+  });
 
   // Which way the page physically turns. In an RTL book the left of the screen
   // is forward, so the left zone advances and the right zone goes back. Labels
@@ -1614,6 +1624,7 @@ export function Reader({ id }: { id: string }) {
   // than only when the direction changes.
   const goLeft = useCallback(() => (rtl ? goNext() : goPrev()), [rtl, goNext, goPrev]);
   const goRight = useCallback(() => (rtl ? goPrev() : goNext()), [rtl, goPrev, goNext]);
+  const readAloud = () => { setAloudProblem(null); aloud.play(); };
   const leftLabel = rtl ? t('Next page') : t('Previous page');
   const rightLabel = rtl ? t('Previous page') : t('Next page');
 
@@ -2466,7 +2477,8 @@ export function Reader({ id }: { id: string }) {
     <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`}>
       {/* Top bar */}
       <header ref={toolbarRef}
-        className={coarsePointer && !chromeVisible ? `${styles.bar} ${styles.barHidden}` : styles.bar}
+        className={[styles.bar, coarsePointer && !chromeVisible && aloud.state === 'off' && styles.barHidden,
+          aloud.state !== 'off' && styles.barAloud].filter(Boolean).join(' ')}
         onFocus={coarsePointer ? () => setChromeVisible(true) : undefined}>
         {/* Page heading for the reader view (SC 1.3.1), visually the bar title. */}
         <VisuallyHidden as="h1">{book.title}</VisuallyHidden>
@@ -2474,7 +2486,14 @@ export function Reader({ id }: { id: string }) {
           <X size={20} aria-hidden="true" focusable={false} />
         </Link>
         <span className={styles.bookTitle} aria-hidden="true">{book.title}</span>
+        {aloud.state !== 'off' && <ReadAloudPlayer aloud={aloud} />}
         <div className={styles.barControls}>
+          {canReadAloud && rendered && aloud.state === 'off' && (
+            <button className={`${styles.iconBtn} ${styles.aloudBtn}`} onClick={readAloud}
+              aria-label={t('Read aloud')} title={t('Read aloud')}>
+              <Headphones size={19} aria-hidden="true" focusable={false} />
+            </button>
+          )}
           <button className={styles.iconBtn} onClick={() => { closeSearch(); setTocOpen((o) => !o); }}
             aria-label={t('Table of contents')} aria-expanded={tocOpen} title={t('Contents')}>
             <List size={19} aria-hidden="true" focusable={false} />
@@ -2697,6 +2716,17 @@ export function Reader({ id }: { id: string }) {
         </div>
       )}
 
+      {aloudProblem && (
+        <div className={styles.resumeNotice} role="alert">
+          <span>{aloudProblem === 'no-voice'
+            ? t('This browser has no voice to read with.')
+            : t('The voice stopped. Try another one.')}</span>
+          <button onClick={() => setAloudProblem(null)} aria-label={t('Dismiss')}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Full-book search drawer. The result excerpts are book-controlled text,
           so matching is rendered as React text + <mark>, never injected HTML. */}
       {searchOpen && (
@@ -2883,6 +2913,14 @@ export function Reader({ id }: { id: string }) {
                 <X size={18} aria-hidden="true" focusable={false} />
               </button>
             </div>
+            {/* A phone's bar has no room for its button. */}
+            {canReadAloud && rendered && (
+              <button className={`${styles.choice} ${styles.aloudChoice}`} onClick={() => {
+                setSettingsOpen(false); readAloud();
+              }}>
+                <Headphones size={17} aria-hidden="true" focusable={false} /> {t('Read aloud')}
+              </button>
+            )}
             <fieldset className={styles.settingGroup}>
               <legend>{t('Page theme')}</legend>
               <div className={styles.themeChoices}>

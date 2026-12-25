@@ -342,7 +342,8 @@ class User(UserBase, Base):
     # never reuses an id, so a book the user removed is not added again.
     library_auto_add_after = Column(Integer, nullable=True)
     # What fills My Library instead (#3271): {"rules": smart shelf rules, "removes":
-    # books that stop matching leave again, "by_admin": who chose it}. NULL: no rule.
+    # books that stop matching leave again, "writes": a book added by hand gets the
+    # rule's value (#3330), "by_admin": who chose it}. NULL: no rule.
     library_rule = Column(JSON(none_as_null=True), nullable=True)
     # The My Library introductory card is account state, not browser storage.
     my_library_intro_dismissed = Column(

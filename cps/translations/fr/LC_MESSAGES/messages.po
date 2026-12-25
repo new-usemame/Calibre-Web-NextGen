@@ -14701,6 +14701,12 @@ msgstr "L’enregistrement ne change rien à la bibliothèque pour l’instant."
 msgid "Save rule"
 msgstr "Enregistrer la règle"
 
+msgid "Set “{value}” in {column} when a book is added by hand"
+msgstr "Inscrire « {value} » dans {column} quand un livre est ajouté à la main"
+
+msgid "And clear it when a book is taken out by hand. Everyone on this server sees that column. Its other values stay."
+msgstr "Et l’effacer quand un livre est retiré à la main. Tout le monde sur ce serveur voit cette colonne. Ses autres valeurs restent."
+
 msgid "Saved. The library now follows this rule."
 msgstr "Enregistré. La bibliothèque suit maintenant cette règle."
 

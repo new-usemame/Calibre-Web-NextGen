@@ -96,7 +96,7 @@ _NATIVE_RULE_FIELDS = (
      'operators': _TEXT_OPERATORS, '_binding': (db.Books, 'title')},
     {'id': 'author', 'label': 'Author', 'type': 'string', 'description': 'Author name',
      'operators': _TEXT_OPERATORS, '_binding': (db.Authors, 'name')},
-    {'id': 'tag', 'label': 'Tag', 'type': 'string', 'description': 'Book tags/genres',
+    {'id': 'tag', 'label': 'Tag', 'type': 'string', 'description': 'Book tags/genres', 'multiple': True,
      'operators': _TEXT_OPERATORS, '_binding': (db.Tags, 'name')},
     {'id': 'series', 'label': 'Series', 'type': 'string', 'description': 'Series name',
      'operators': _TEXT_OPERATORS, '_binding': (db.Series, 'name')},
@@ -183,6 +183,8 @@ def build_rule_schema(languages=None, custom_columns=None, formats=None):
             'label': column.get('label') or 'Custom column {}'.format(column['id']),
             'description': 'Custom column',
         }
+        if column.get('multiple'):
+            field['multiple'] = True
         if datatype == 'bool':
             field.update(type='integer', input='radio', values={1: 'Yes', 0: 'No'},
                          operators=list(_SELECT_OPERATORS))
@@ -222,7 +224,8 @@ def get_rule_custom_columns():
 
     result = []
     for column in columns:
-        entry = {'id': column.id, 'label': column.name, 'datatype': column.datatype}
+        entry = {'id': column.id, 'label': column.name, 'datatype': column.datatype,
+                 'multiple': bool(column.is_multiple)}
         if column.datatype == 'enumeration':
             try:
                 entry['enum_values'] = column.get_display_dict().get('enum_values', [])

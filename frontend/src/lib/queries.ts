@@ -2225,6 +2225,8 @@ export interface MagicRuleSet { condition: 'AND' | 'OR'; rules: MagicRuleNode[] 
 /** A rule set may nest groups: the classic builder's "Add group" writes them. */
 export type MagicRuleNode = MagicRule | MagicRuleSet;
 export interface MagicRuleField {
+  /** The column holds several values at once. */
+  multiple?: boolean;
   id: string;
   label: string;
   type: 'string' | 'integer' | 'double' | 'date' | 'datetime';

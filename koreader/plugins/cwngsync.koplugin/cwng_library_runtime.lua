@@ -69,6 +69,12 @@ local AUTOMATIC_STOP_AFTER_FAILED_DOWNLOADS = 1
 local function isAutomatic(opts)
     return not (opts.interactive or opts.after_setup)
 end
+-- Sync now and the first fill after setup have somebody waiting for them; an
+-- automatic sync stays quiet unless the reader wants to see it (#2708).
+local function showsProgress(self, opts)
+    return not isAutomatic(opts)
+        or (opts.interactive ~= false and self.settings.show_library_sync == true)
+end
 -- A proxy answers these for a server that is down or out of reach.
 local GATEWAY_ERRORS = { [502] = true, [503] = true, [504] = true }
 -- The records are saved after this many steps that changed a file, so a
@@ -1061,7 +1067,7 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
     for _, action in ipairs(actions) do
         if action.op == "create_placeholder" then adding = adding + 1 end
     end
-    local show_progress = adding >= PROGRESS_MIN_BOOKS and opts.interactive ~= false
+    local show_progress = adding >= PROGRESS_MIN_BOOKS and showsProgress(self, opts)
     local automatic = isAutomatic(opts)
     local timeouts = automatic and AUTOMATIC_TIMEOUTS or nil
     local stop_after = automatic and AUTOMATIC_STOP_AFTER_FAILED_DOWNLOADS or STOP_AFTER_FAILED_DOWNLOADS
@@ -1167,7 +1173,7 @@ end
 
 -- opts: interactive (show outcome, may bring Wi-Fi up), force (ignore the
 -- interval and the revision shortcut), after_setup (the first fill after
--- connecting: silent, but with Sync now's long limits), on_done(ok, summary).
+-- connecting: no notice at the end, but with Sync now's long limits), on_done(ok, summary).
 -- Every other sync is automatic and gets AUTOMATIC_TIMEOUTS.
 function Runtime:syncLibrary(opts)
     opts = opts or {}
@@ -1319,7 +1325,7 @@ function Runtime:syncLibrary(opts)
                     end
                     cursors_seen[cursor_key] = true
                     local total = tonumber(body.total)
-                    if opts.interactive ~= false and total and total > LIBRARY_PAGE_SIZE then
+                    if showsProgress(self, opts) and total and total > LIBRARY_PAGE_SIZE then
                         showProgress(T(_("Getting your library list: %1 of %2 books"), #books, total))
                     end
                     -- A page is a blocking request without Turbo: handing the

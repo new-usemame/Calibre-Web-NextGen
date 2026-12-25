@@ -116,6 +116,9 @@ the book first under **Recent**.
 - Prefer KOReader's own file browser? Use ☰ ▸ **Browse files**; the ⌂ button brings the
   library back. To always start in the file browser, turn off **Tools ▸ CWNG library ▸
   Advanced ▸ Start on the library home**.
+- New books are added quietly in the background. To see how far that is, turn on
+  **Tools ▸ CWNG library ▸ Advanced ▸ Show progress of automatic library syncs**.
+  **Sync now** always shows it.
 
 ## Matching sideloaded books by filename
 

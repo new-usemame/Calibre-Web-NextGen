@@ -221,6 +221,9 @@
   .navZone:focus-visible { opacity: 1; }
 }
 
+/* Eight 44px buttons fit a 360px phone, and nothing narrower. */
+@media (max-width: 355px) { .fullscreenBtn { display: none; } }
+
 @media (max-width: 600px) {
   .bar { gap: 2px; padding-inline: 2px; }
   .bookTitle { display: none; }
@@ -475,6 +478,16 @@
   padding-left: var(--sp-2);
   border-left: 1px solid var(--border);
 }
+
+.contentsTabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.bookmarked { fill: color-mix(in srgb, currentColor 25%, transparent); }
+.bookmarkRow { display: flex; align-items: flex-start; }
+.bookmarkRow .searchResult { flex: 1; min-width: 0; }
+.bookmarkRemove {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: var(--r-sm); color: var(--text-muted);
+}
+.bookmarkRemove:hover { background: var(--surface-2); color: var(--danger); }
 
 /* Search shares the TOC drawer shell, then becomes a compact form + result
  * list. All content here is on the app surface, so use app tokens regardless of

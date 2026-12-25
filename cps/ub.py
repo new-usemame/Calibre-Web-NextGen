@@ -911,6 +911,26 @@ class Bookmark(Base):
     )
 
 
+class PageBookmark(Base):
+    """A page the reader marked in the web reader, to come back to.
+
+    ``Bookmark`` above is the one place reading resumes from; this holds as
+    many as the reader likes. ``chapter`` and ``excerpt`` are what the list
+    shows, taken from the page when it was marked.
+    """
+    __tablename__ = 'page_bookmark'
+    __table_args__ = (Index('ix_page_bookmark_user_book', 'user_id', 'book_id'),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('user.id'), nullable=False)
+    book_id = Column(Integer, nullable=False)
+    cfi = Column(String, nullable=False)
+    chapter = Column(String)
+    excerpt = Column(String)
+    percentage = Column(Float)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 class BookCoverLock(Base):
     """Per-book flag that prevents the cover from being overwritten by the
     metadata-fetch path on the edit page. Set/cleared from the cover-picker
@@ -4384,6 +4404,11 @@ def migrate_metadata_value_rule_table(engine, _session):
     )
 
 
+def migrate_page_bookmark_table(engine, _session):
+    """Create the web reader's page bookmarks on upgraded app.db files."""
+    Base.metadata.create_all(engine, tables=[PageBookmark.__table__], checkfirst=True)
+
+
 def migrate_user_book_cover_table(engine, _session):
     """Create per-user cover metadata on upgraded app.db files."""
     Base.metadata.create_all(
@@ -6216,6 +6241,7 @@ def migrate_Database(_session):
     migrate_dismissed_duplicate_groups_table(engine, _session)
     migrate_my_library_admin_intro_table(engine, _session)
     migrate_metadata_value_rule_table(engine, _session)
+    migrate_page_bookmark_table(engine, _session)
 
     # Ensure progress syncing tables in app.db (user-related tables).
     # Schema invariant — must not be gated on KOReader sync being enabled.

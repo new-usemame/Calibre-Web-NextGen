@@ -560,6 +560,22 @@ _("Library refresh timed out")
 _("Library refresh failed")
 
 
+# ---- Web reader: page bookmarks (#325) ----------------------------------
+_("A page without text")
+_("Bookmark added")
+_("Bookmark removed")
+_("Bookmark this page")
+_("Bookmarks")
+_("Chapters")
+_("Could not load your bookmarks.")
+_("Could not open that bookmark.")
+_("Could not remove the bookmark.")
+_("Could not save the bookmark.")
+_("No bookmarks yet. Mark a page with the bookmark button at the top.")
+_("Remove bookmark")
+_("Remove bookmark: {place}")
+
+
 # ---- Metadata clean-up: Tags and Publishers page edits, History ----------
 _("(and {n} rules that pointed at it)")
 _("A rename, merge or delete on the Tags page adds a rule here only when “Also add a rule” is ticked. Every edit made there is listed in History, where it can be undone.")

@@ -6,13 +6,15 @@ import {
 import { useEffect, useRef, useState, useCallback, useId, useMemo } from 'react';
 import { Link, useSearch } from 'wouter';
 import ePub from 'epubjs';
+import '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
   SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
-  Search, MapPin, Copy,
+  Search, MapPin, Copy, Bookmark, BookmarkCheck,
 } from 'lucide-react';
 import {
   type ReaderSettings, isWorthResending, useBook, useBookmark, useReaderSettings,
+  useAddPageBookmark, useMe, usePageBookmarks, useRemovePageBookmarks, type PageBookmark,
   useReadingSources, useRecordReaderOpen, useSaveBookmark, useSaveReaderSettings, useReaderFonts, type ReadingSource,
 } from '../lib/queries';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
@@ -27,6 +29,9 @@ import {
 } from '../lib/reader/searchBook';
 import { chapterLabelForHref, splitSearchExcerpt } from '../lib/reader/searchUi';
 import { chapterPlace, opensDocument, type ChapterPlace } from '../lib/reader/chapterPlace';
+import {
+  bookmarksOnPage, inReadingOrder, pageExcerpt, type PageRange,
+} from '../lib/reader/pageBookmarks';
 import { flattenToc, tocFromNavigation, type TocItem } from '../lib/reader/toc';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../lib/safeStorage';
 import { getReaderContentUrl, withLookupMode } from '../lib/readerTarget';
@@ -513,6 +518,7 @@ export function Reader({ id }: { id: string }) {
   // into their document; a section in its own file is otherwise a raw path.
   const tocEntries = useMemo(() => flattenToc(toc), [toc]);
   const [tocOpen, setTocOpen] = useState(false);
+  const [contentsTab, setContentsTab] = useState<'contents' | 'bookmarks'>('contents');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
@@ -594,6 +600,7 @@ export function Reader({ id }: { id: string }) {
   const [progressKnown, setProgressKnown] = useState(false);
   const [place, setPlace] = useState<ChapterPlace | null>(null);
   const [relocations, setRelocations] = useState(0);
+  const [pageRange, setPageRange] = useState<PageRange | null>(null);
   const [lineWidth, setLineWidth] = useState<ReaderSettings['lineWidth']>('comfortable');
   const [fixedLayout, setFixedLayout] = useState(false);
   // 40em is 80 to 90 characters in most book fonts. It grows with the text, so
@@ -1206,6 +1213,62 @@ export function Reader({ id }: { id: string }) {
       announce(t('Could not open that search result.'));
     }
   }, [announce, closeSearch, t]);
+
+  // A guest has no account to keep bookmarks in.
+  const me = useMe().data;
+  const canBookmark = !!me && !me.role?.anonymous;
+  const { data: savedBookmarks, isError: bookmarksFailed } = usePageBookmarks(id, canBookmark);
+  const pageBookmarks = useMemo(() => inReadingOrder(savedBookmarks ?? []), [savedBookmarks]);
+  const bookmarksHere = useMemo(() => bookmarksOnPage(pageBookmarks, pageRange), [pageBookmarks, pageRange]);
+  const addBookmark = useAddPageBookmark(id);
+  const removeBookmarks = useRemovePageBookmarks(id);
+  const bookmarkBusy = addBookmark.isPending || removeBookmarks.isPending;
+
+  const removeBookmarkRows = (rows: PageBookmark[]) => removeBookmarks.mutate(rows.map((row) => row.id), {
+    onSuccess: () => announce(t('Bookmark removed')),
+    onError: () => announce(t('Could not remove the bookmark.')),
+  });
+
+  const toggleBookmark = () => {
+    if (!pageRange || bookmarkBusy) return;
+    if (bookmarksHere.length) {
+      removeBookmarkRows(bookmarksHere);
+      return;
+    }
+    const rendition = renditionRef.current;
+    const locations = bookRef.current?.locations;
+    let excerpt = '';
+    try {
+      excerpt = pageExcerpt(rendition?.getRange?.(pageRange.start), rendition?.getRange?.(pageRange.end));
+    } catch { /* the words are only for the list */ }
+    addBookmark.mutate({
+      cfi: pageRange.start,
+      chapter: place?.title ?? '',
+      excerpt,
+      percentage: locations?.length() ? locations.percentageFromCfi(pageRange.start) * 100 : null,
+    }, {
+      onSuccess: () => announce(t('Bookmark added')),
+      onError: () => announce(t('Could not save the bookmark.')),
+    });
+  };
+
+  // Like a highlight, a bookmark is a look: the reading place moves on the next
+  // page turn, not on the jump. See previewingRef.
+  const goToBookmark = (row: PageBookmark) => {
+    setTocOpen(false);
+    setPreviewSource(null);
+    previewingRef.current = true;
+    previewTargetRef.current = row.cfi;
+    const failed = () => {
+      previewingRef.current = false;
+      announce(t('Could not open that bookmark.'));
+    };
+    try {
+      Promise.resolve(renditionRef.current?.display(row.cfi)).catch(failed);
+    } catch {
+      failed();
+    }
+  };
 
   const toggleFullscreen = useCallback(() => {
     const d = document as FsDoc;
@@ -2126,6 +2189,7 @@ export function Reader({ id }: { id: string }) {
           }
           if (exact !== undefined) { setProgress(Math.round(exact)); setProgressKnown(true); }
           setRelocations((n) => n + 1);
+          setPageRange({ start: cfi, end: location.end?.cfi ?? cfi });
         });
 
         // Render existing highlights (the CFI-anchored ones we can place). Each
@@ -2401,6 +2465,15 @@ export function Reader({ id }: { id: string }) {
             aria-label={t('Table of contents')} aria-expanded={tocOpen} title={t('Contents')}>
             <List size={19} aria-hidden="true" focusable={false} />
           </button>
+          {canBookmark && (
+            <button className={styles.iconBtn} onClick={toggleBookmark}
+              aria-pressed={bookmarksHere.length > 0} aria-label={t('Bookmark this page')}
+              title={bookmarksHere.length > 0 ? t('Remove bookmark') : t('Bookmark this page')}>
+              {bookmarksHere.length > 0
+                ? <BookmarkCheck size={19} className={styles.bookmarked} aria-hidden="true" focusable={false} />
+                : <Bookmark size={19} aria-hidden="true" focusable={false} />}
+            </button>
+          )}
           <button className={styles.iconBtn} onClick={() => {
             setTocOpen(false); closeSearch(); setAnnOpen((o) => !o);
           }}
@@ -2423,7 +2496,7 @@ export function Reader({ id }: { id: string }) {
             <Search size={19} aria-hidden="true" focusable={false} />
           </button>
           {canFullscreen && (
-            <button className={styles.iconBtn} onClick={toggleFullscreen}
+            <button className={`${styles.iconBtn} ${styles.fullscreenBtn}`} onClick={toggleFullscreen}
               aria-label={isFullscreen ? t('Exit full screen') : t('Full screen')}
               aria-pressed={isFullscreen}
               title={isFullscreen ? t('Exit full screen') : t('Full screen')}>
@@ -2455,7 +2528,42 @@ export function Reader({ id }: { id: string }) {
                 <X size={18} aria-hidden="true" focusable={false} />
               </button>
             </div>
-            {toc.length === 0 ? (
+            {canBookmark && (
+              <div className={styles.contentsTabs} role="group" aria-label={t('Contents')}>
+                {(['contents', 'bookmarks'] as const).map((tab) => (
+                  <button key={tab} aria-pressed={contentsTab === tab} onClick={() => setContentsTab(tab)}
+                    className={contentsTab === tab ? styles.choiceActive : styles.choice}>
+                    {tab === 'contents' ? t('Chapters') : t('Bookmarks')}
+                  </button>
+                ))}
+              </div>
+            )}
+            {canBookmark && contentsTab === 'bookmarks' ? (
+              bookmarksFailed ? (
+                <p className={styles.tocEmpty} role="alert">{t('Could not load your bookmarks.')}</p>
+              ) : pageBookmarks.length === 0 ? (
+                <p className={styles.tocEmpty}>{t('No bookmarks yet. Mark a page with the bookmark button at the top.')}</p>
+              ) : (
+                <ul className={styles.searchResults} role="list">
+                  {pageBookmarks.map((row) => (
+                    <li key={row.id} className={styles.bookmarkRow}>
+                      <button className={styles.searchResult} onClick={() => goToBookmark(row)}>
+                        <span className={styles.searchChapter}>
+                          {[row.chapter, row.percentage === null ? '' : `${Math.round(row.percentage)}%`]
+                            .filter(Boolean).join(' · ')}
+                        </span>
+                        <span className={styles.searchExcerpt}>{row.excerpt || t('A page without text')}</span>
+                      </button>
+                      <button className={styles.bookmarkRemove} disabled={bookmarkBusy}
+                        onClick={() => removeBookmarkRows([row])} title={t('Remove bookmark')}
+                        aria-label={t('Remove bookmark: {place}', { place: row.excerpt || row.chapter })}>
+                        <Trash2 size={16} aria-hidden="true" focusable={false} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : toc.length === 0 ? (
               <p className={styles.tocEmpty}>{t('No contents found.')}</p>
             ) : (
               <TocList items={toc} onPick={goToc} untitled={t('Untitled')} />

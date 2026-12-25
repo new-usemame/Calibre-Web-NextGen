@@ -23669,6 +23669,58 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "A page without text"
+msgstr "Une page sans texte"
+
+#: cps/spa_strings.py
+msgid "Bookmark added"
+msgstr "Signet ajouté"
+
+#: cps/spa_strings.py
+msgid "Bookmark removed"
+msgstr "Signet supprimé"
+
+#: cps/spa_strings.py
+msgid "Bookmark this page"
+msgstr "Ajouter un signet à cette page"
+
+#: cps/spa_strings.py
+msgid "Bookmarks"
+msgstr "Signets"
+
+#: cps/spa_strings.py
+msgid "Chapters"
+msgstr "Chapitres"
+
+#: cps/spa_strings.py
+msgid "Could not load your bookmarks."
+msgstr "Impossible de charger vos signets."
+
+#: cps/spa_strings.py
+msgid "Could not open that bookmark."
+msgstr "Impossible d’ouvrir ce signet."
+
+#: cps/spa_strings.py
+msgid "Could not remove the bookmark."
+msgstr "Impossible de supprimer le signet."
+
+#: cps/spa_strings.py
+msgid "Could not save the bookmark."
+msgstr "Impossible d’enregistrer le signet."
+
+#: cps/spa_strings.py
+msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
+msgstr "Aucun signet pour l’instant. Marquez une page avec le bouton signet en haut."
+
+#: cps/spa_strings.py
+msgid "Remove bookmark"
+msgstr "Supprimer le signet"
+
+#: cps/spa_strings.py
+msgid "Remove bookmark: {place}"
+msgstr "Supprimer le signet : {place}"
+
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"
 

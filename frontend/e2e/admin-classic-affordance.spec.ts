@@ -9,6 +9,7 @@ test('advanced server links disclose the intentional classic-view transition (#9
   // Duplicate detection has its own entry (#1048); it is a section of a page of the app now (#584).
   const duplicates = adminNav.getByRole('link', { name: 'Duplicates' });
   await expect(duplicates).toHaveAttribute('href', /\/app\/admin\/automation#duplicates$/);
-  await duplicates.click();
+  // On a phone the entry sits in a closed drawer, so go where it leads.
+  await page.goto((await duplicates.getAttribute('href'))!);
   await expect(page.getByRole('heading', { name: 'Duplicates', level: 2 })).toBeInViewport();
 });

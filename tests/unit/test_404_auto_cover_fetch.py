@@ -61,6 +61,9 @@ class _FakeCDB:
     def __init__(self):
         self.session = _FakeSession()
 
+    def set_metadata_dirty(self, book_id):
+        pass
+
 
 class _StagedCover:
     def publish(self):

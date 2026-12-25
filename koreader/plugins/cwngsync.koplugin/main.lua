@@ -148,6 +148,10 @@ function CWNGSync:init()
         end)
     end
 
+    local CWNGSyncClient = require("CWNGSyncClient")
+    CWNGSyncClient.plugin_version = self.version
+    CWNGSyncClient.on_sign_in_refused = function() self:signInRefused() end
+
     self.ui.menu:registerToMainMenu(self)
     self:installOpenHook()
     self:installSelectionHook()
@@ -174,6 +178,7 @@ function CWNGSync:onLibraryShown()
         return
     end
     if self:homeEnabled() then self:showHome() end
+    self:askAboutRefusedSignIn()
     if NetworkMgr:isConnected() then self:onDeviceOnline() end
 end
 
@@ -932,6 +937,7 @@ function CWNGSync:doLogin(username, password, menu)
         end
         self.settings.username = username
         self.settings.password = password
+        self:signInAccepted()
         ServerCapabilities.remember(self.settings, body)
         G_reader_settings:saveSetting(self.settings_key, self.settings)
         G_reader_settings:flush()

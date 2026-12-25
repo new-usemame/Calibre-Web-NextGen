@@ -549,6 +549,24 @@ def test_a_header_once_seen_makes_a_stock_registered_device_per_device(world):
     assert _devices_json(world)[kindle.public_id]["place_control"] == "per_device"
 
 
+@pytest.mark.parametrize("path, headers, expected", [
+    # Plugins before 4.1.48 send the device on the library but not on a progress GET.
+    ("/kosync/syncs/library", {}, "always_shared"),
+    ("/kosync/syncs/library", {"X-CWNG-Plugin-Version": "4.1.98"}, "per_device"),
+    ("/kosync/syncs/sleep-screen/device", {}, "per_device"),
+])
+def test_the_checkbox_is_there_before_a_first_place_is_sent(world, path, headers, expected):  # #2693
+    _register(world, "kindle-a", "Kindle A")
+    report = {"platform": "kindle", "supported": True, "plugin_version": "4.1.95",
+              "screen_width": 1072, "screen_height": 1448}
+    put = path.endswith("/device")
+    response = world.client.open(path, method="PUT" if put else "GET", json=report if put else None, headers={
+        **_headers("kindle-a", "Kindle A"), **headers})
+    assert response.status_code == 200, response.get_data(as_text=True)
+    kindle = _device_named(world, "Kindle A")
+    assert _devices_json(world)[kindle.public_id]["place_control"] == expected
+
+
 # == 5b. Shared-row arbitration splits by who writes (coordinator, 2026-10-11) ==
 # An identified checked device's push is judged latest-wins against the shared
 # row; an unidentified push keeps today's rule exactly (furthest wins, with

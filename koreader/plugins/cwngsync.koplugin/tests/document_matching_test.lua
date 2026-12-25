@@ -290,6 +290,7 @@ do
     reader._onSuspend = function() end
     reader.restoreSleepScreen = function() return true end
     reader.checkBuiltinProgressSync = function() end
+    reader.signInAccepted = function() end
     reader:registerEvents()
     assert(not reader.onCloseDocument)
     reader:doLogin("reader", "synthetic")

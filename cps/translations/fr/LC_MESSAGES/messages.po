@@ -12565,6 +12565,10 @@ msgid "The source did not answer with a catalog we can read."
 msgstr "La source n'a pas répondu avec un catalogue que nous pouvons lire."
 
 #: cps/spa_strings.py
+msgid "This source was still searching after 50 seconds. Try again: it may have the results ready by then."
+msgstr "Cette source cherchait encore après 50 secondes. Réessayez : elle aura peut-être les résultats d’ici là."
+
+#: cps/spa_strings.py
 msgid ""
 "The source or download client rejected its credentials. Ask an administrator "
 "to check the credential."

@@ -16,6 +16,7 @@ import {
   type AcquisitionNavigation,
   type AcquisitionPublication,
 } from '../lib/acquisition';
+import { isTooSlow } from '../lib/acquisitionSearch';
 import { useAcquisitionErrorText, useRuntimeReasonText } from '../lib/acquisitionCopy';
 import {
   acquisitionSectionView,
@@ -486,7 +487,9 @@ export function FindBooks() {
                 title={t('The catalog could not be read')}
                 message={errorCode(catalog.error) === 'not_found'
                   ? t('That page expired. Go back to the top and try again.')
-                  : t('The source did not answer with a catalog we can read.')}
+                  : isTooSlow(catalog.error)
+                    ? t('This source was still searching after 50 seconds. Try again: it may have the results ready by then.')
+                    : t('The source did not answer with a catalog we can read.')}
               >
                 <button type="button" className={styles.secondary} onClick={() => setTrail([])}>
                   {t('Back to top')}

@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -257,6 +258,14 @@ def test_hard_child_deadline_handles_headers_and_slow_drip(real_source, tmp_path
         http.run_transfer(real_source + path, local_policy(real_source, 0.7), destination=tmp_path/'partial', max_bytes=200000000)
     assert time.monotonic() - start < 3
     assert list(tmp_path.iterdir()) == []
+
+
+def test_a_source_that_is_still_working_is_told_apart_from_one_that_is_down(real_source, tmp_path):
+    policy = replace(local_policy(real_source), read_timeout=0.3)
+    with pytest.raises(http.TransportError, match='transfer_timeout'):
+        http.run_transfer(real_source + '/headers', policy, destination=tmp_path/'partial', max_bytes=10)
+    with pytest.raises(http.TransportError, match='source_unreachable'):
+        http.run_transfer('http://127.0.0.1:1/', local_policy('http://127.0.0.1:1'), destination=tmp_path/'partial', max_bytes=10)
 
 
 def test_real_child_cancellation_and_private_network_denial(real_source, tmp_path):

@@ -223,6 +223,13 @@
 
 /* Eight 44px buttons fit a 360px phone, and nothing narrower. */
 @media (max-width: 355px) { .fullscreenBtn { display: none; } }
+.choice.aloudChoice { display: none; }
+@media (max-width: 480px) {
+  .aloudBtn { display: none; }
+  .choice.aloudChoice { display: flex; flex-shrink: 0; }
+}
+/* While the book is read aloud, a small screen's bar belongs to the player. */
+@media (max-width: 720px) { .barAloud .barControls { display: none; } }
 
 @media (max-width: 600px) {
   .bar { gap: 2px; padding-inline: 2px; }

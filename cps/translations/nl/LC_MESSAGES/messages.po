@@ -4590,6 +4590,14 @@ msgstr "Markeren als gelezen"
 msgid "Mark unread"
 msgstr "Markeren als ongelezen"
 
+#: cps/spa_strings.py
+msgid "Show names"
+msgstr "Namen tonen"
+
+#: cps/spa_strings.py
+msgid "Hide names"
+msgstr "Namen verbergen"
+
 #: cps/spa_strings.py cps/templates/book_table.html
 #: cps/templates/cc_value_editor.html cps/templates/duplicates.html
 msgid "Merge"

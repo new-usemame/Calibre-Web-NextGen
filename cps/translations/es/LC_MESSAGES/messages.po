@@ -944,6 +944,16 @@ msgid "Password length has to be between 1 and 40"
 msgstr "La longitud de la contraseña debe estar entre 1 y 40 caracteres"
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -4805,6 +4815,11 @@ msgstr "{n} libro(s) añadido(s) a la estantería."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr "{n} libro(s) borrado(s)."
 
@@ -4819,6 +4834,11 @@ msgstr ""
 #, python-brace-format
 msgid "{n} book(s) removed from your library."
 msgstr "{n} libro(s) quitados de tu biblioteca."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) unarchived."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10392,6 +10412,16 @@ msgstr "Quitar de favoritos"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
 msgstr "Quitar de la estantería"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Remove group"

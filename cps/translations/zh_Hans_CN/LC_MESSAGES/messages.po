@@ -878,6 +878,16 @@ msgid "Password length has to be between 1 and 40"
 msgstr "密码长度必须在1到40之间"
 
 #: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
+
+#: cps/admin.py
 msgid ""
 "KEPUB conversion was not queued. Check that the preference and Kepubify path "
 "are enabled."
@@ -4592,6 +4602,11 @@ msgstr "{n} 本书籍已添加到书架。"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr "{n} 本书籍已删除。"
 
@@ -4604,6 +4619,11 @@ msgstr "{n} 本书已从全局书库中永久删除（对所有用户生效）�
 #, python-brace-format
 msgid "{n} book(s) removed from your library."
 msgstr "{n} 本书已从您的书库中移除。"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) unarchived."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10192,6 +10212,16 @@ msgstr "从最爱中移除"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
 msgstr "从书架中移除"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Remove group"

@@ -14,6 +14,8 @@ testable against a plain SQLite session.
 """
 from datetime import datetime, timezone
 
+from sqlalchemy import func
+
 from .. import db, ub
 from .fields import FIELD_SPECS
 
@@ -52,6 +54,45 @@ def create(app_session, source, user_id, changes):
             old_value=change["old"], new_value=change["new"], status="proposed"))
     app_session.commit()
     return change_set
+
+
+def record_applied(app_session, source, user_id, book_changes, rule_changes):
+    """Store an edit made elsewhere (the Tags page) as an applied set, so the
+    clean-up page's History lists it and Undo can reverse it. ``book_changes``
+    are ``{book_id, field, old, new}``; ``rule_changes`` ``{field, incoming,
+    before, after}`` (``None`` = the rule did not exist). Commits, together
+    with any rule the caller has flushed."""
+    now = datetime.now(timezone.utc)
+    change_set = ub.MetadataChangeSet(source=source, created_by=user_id, status="applied", applied_at=now)
+    app_session.add(change_set)
+    app_session.flush()
+    for change in book_changes:
+        app_session.add(ub.MetadataChange(
+            set_id=change_set.id, book_id=change["book_id"], field=change["field"],
+            old_value=change["old"], new_value=change["new"], status="applied"))
+    for change in rule_changes:
+        app_session.add(ub.MetadataRuleChange(
+            set_id=change_set.id, field=change["field"], incoming=change["incoming"],
+            before=change["before"], after=change["after"], status="applied"))
+    app_session.commit()
+    return change_set
+
+
+def rule_diff(field, before, after):
+    """Rule changes between two ``value_map.rules_snapshot`` results."""
+    out = []
+    for key in sorted(set(before) | set(after)):
+        b, a = before.get(key), after.get(key)
+        b_targets, a_targets = (b[1] if b else None), (a[1] if a else None)
+        if b_targets != a_targets:
+            out.append({"field": field, "incoming": (a or b)[0], "before": b_targets, "after": a_targets})
+    return out
+
+
+def rule_rows(app_session, set_id):
+    return (app_session.query(ub.MetadataRuleChange)
+            .filter(ub.MetadataRuleChange.set_id == set_id)
+            .order_by(ub.MetadataRuleChange.id).all())
 
 
 def rows(app_session, set_id):
@@ -167,7 +208,11 @@ def apply(app_session, calibre_session, set_id, *, exclude=(), mark_modified, qu
     return result
 
 
-def undo(app_session, calibre_session, set_id, *, mark_modified, queue_embed):
+def undo(app_session, calibre_session, set_id, *, mark_modified, queue_embed, user_id=None):
+    """Put an applied set's books back, then the rules recorded with it. Run
+    under the metadata write lock, which saving the rules takes too, so a rule
+    cannot change between the check below and the restore. ``user_id`` is who
+    asked for the undo, and is stored on the rules it puts back."""
     change_set = app_session.get(ub.MetadataChangeSet, set_id)
     if change_set is None or change_set.status != "applied":
         raise ValueError("only an applied change set can be undone")
@@ -175,6 +220,21 @@ def undo(app_session, calibre_session, set_id, *, mark_modified, queue_embed):
                    expect=lambda r: list(r.new_value or []), target=lambda r: list(r.old_value or []),
                    done_status="undone", exclude=set(),
                    mark_modified=mark_modified, queue_embed=queue_embed)
+    # Then the rules the edit recorded, each only if it still reads what the
+    # edit left behind; a rule changed since is reported, not overwritten.
+    from . import value_map as vm
+    restoring = []
+    for change in rule_rows(app_session, set_id):
+        if change.status != "applied":
+            continue
+        current = vm.rules_snapshot(app_session, change.field).get(vm.fold(change.incoming))
+        if (current[1] if current else None) != change.after:
+            change.status, change.error = "skipped", "rule changed since"
+            continue
+        restoring.append(change)
+    vm.restore_rules(app_session, restoring, user_id)
+    for change in restoring:
+        change.status, change.error = "undone", None
     change_set.status = "undone"
     app_session.commit()
     return result
@@ -192,12 +252,21 @@ def summary(app_session, calibre_session, change_set):
             "before": row.old_value or [], "after": row.new_value or [],
             "status": row.status, "error": row.error,
         })
-    counts = {}
-    for item in out:
-        counts[item["status"]] = counts.get(item["status"], 0) + 1
+    return {**overview(app_session, change_set), "changes": out}
+
+
+def overview(app_session, change_set):
+    """The set without its rows. History lists many sets, and one edit can
+    cover thousands of books, so this counts them without loading any."""
+    counts = dict(app_session.query(ub.MetadataChange.status, func.count())
+                  .filter(ub.MetadataChange.set_id == change_set.id)
+                  .group_by(ub.MetadataChange.status).all())
+    rules = [{"field": r.field, "incoming": r.incoming, "before": r.before, "after": r.after,
+              "status": r.status, "error": r.error} for r in rule_rows(app_session, change_set.id)]
     return {
         "id": change_set.id, "source": change_set.source, "status": change_set.status,
+        "rule_changes": rules,
         "created_at": change_set.created_at.isoformat() if change_set.created_at else None,
         "applied_at": change_set.applied_at.isoformat() if change_set.applied_at else None,
-        "counts": counts, "changes": out,
+        "counts": counts,
     }

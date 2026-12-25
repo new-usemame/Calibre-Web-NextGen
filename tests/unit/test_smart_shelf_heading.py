@@ -20,6 +20,7 @@ def test_shelf_heading_does_not_interpret_stored_markup(monkeypatch, field):
 
     payload = '<img src=x onerror="window.shelfProbe=1">'
     shelf = SimpleNamespace(
+        default_sort=None,
         id=17, user_id=7, name="A & B <Notes>", icon="🪄", is_public=0
     )
     setattr(shelf, field, payload)

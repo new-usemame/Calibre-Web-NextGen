@@ -690,6 +690,7 @@ class MagicShelf(Base):
     icon = Column(String, default="glyphicon-star")
     rules = Column(JSON, default={})
     kobo_sync = Column(Boolean, default=False)  # Sync to Kobo devices
+    default_sort = Column(String)  # The order the shelf opens in; NULL: none chosen
     created = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     last_modified = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -3681,6 +3682,14 @@ def migrate_magic_shelf_table(engine, _session):
     except exc.OperationalError:
         _safe_session_rollback(_session, "magic_shelf.kobo_sync")
         _run_ddl_with_retry(engine, "ALTER TABLE magic_shelf ADD column 'kobo_sync' Boolean DEFAULT 0")
+
+    # Check and add default_sort column
+    try:
+        _session.query(exists().where(MagicShelf.default_sort.isnot(None))).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "magic_shelf.default_sort")
+        _run_ddl_with_retry(engine, "ALTER TABLE magic_shelf ADD column 'default_sort' String")
 
 
 def _magic_shelf_utc_naive(value):

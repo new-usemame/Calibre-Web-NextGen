@@ -4140,6 +4140,18 @@ msgid "Match condition"
 msgstr "Voorwaarde voor overeenkomst"
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid "How the shelf opens, here and in OPDS apps. Everyone can still sort it another way for themselves."
+msgstr "Zo opent de plank, hier en in OPDS-apps. Iedereen kan hem voor zichzelf nog anders sorteren."
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid "Custom field, not available now"
+msgstr "Aangepast veld, nu niet beschikbaar"
+
+#: cps/templates/magic_shelf_edit.html
+msgid "As last used"
+msgstr "Zoals de laatste keer"
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Rule field"
 msgstr "Regelveld"
 

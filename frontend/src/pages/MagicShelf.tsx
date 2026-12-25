@@ -10,6 +10,8 @@ import {
   blankValueFor, groupFromStored, groupToStored, leafCount, pickerOptions, removeNode, ruleValueText, someLeaf, updateNode,
 } from '../lib/magicRuleTree';
 import type { RuleGroup, RuleLeaf } from '../lib/magicRuleTree';
+import { SORT_OPTIONS } from '../lib/bookSortOptions';
+import { saveShelfOrder } from '../lib/magicShelfSort';
 import { ShelfOptions } from '../components/ShelfOptions';
 import { Button } from '../components/Button';
 import { useT } from '../lib/i18n';
@@ -48,6 +50,7 @@ export function MagicShelf({ editId }: { editId?: string }) {
   const [isPublic, setPublic] = useState(false);
   const [koboSync, setKobo] = useState(false);
   const [opdsExpose, setOpds] = useState(false);
+  const [order, setOrder] = useState<string | null>(null);
   const [tree, setTree] = useState<RuleGroup>(() => ({ kind: 'group', key: nextKey(), condition: 'AND', rules: [newRule()] }));
   const [seeded, setSeeded] = useState(false);
 
@@ -60,6 +63,7 @@ export function MagicShelf({ editId }: { editId?: string }) {
     setPublic(d.is_public);
     setKobo(!!d.kobo_sync);
     setOpds(!!d.opds_expose);
+    setOrder(d.default_sort ?? null);
     const loaded = groupFromStored(d.rules, nextKey);
     setTree(loaded.rules.length ? loaded : { ...loaded, rules: [newRule()] });
     setSeeded(true);
@@ -247,10 +251,15 @@ export function MagicShelf({ editId }: { editId?: string }) {
     if (!name.trim()) { setErr(t('Give your smart shelf a name.')); return; }
     const owner = !editId || existing.data?.is_owner;
     const payload = { name: name.trim(), icon: icon || '🪄', rules: ruleSet(), is_public: isPublic,
-      ...(owner ? { kobo_sync: koboSync } : {}), opds_expose: opdsExpose };
+      ...(owner ? { kobo_sync: koboSync } : {}), opds_expose: opdsExpose, default_sort: order };
     if (editId) {
       edit.mutate(payload, {
-        onSuccess: (d) => d.success ? navigate(`/magic/${editId}`) : setErr(d.message || t('Could not save the shelf.')),
+        onSuccess: (d) => {
+          if (!d.success) { setErr(d.message || t('Could not save the shelf.')); return; }
+          // A new order for the shelf also replaces the one picked here before.
+          if (order !== (existing.data?.default_sort ?? null)) saveShelfOrder(editId, null);
+          navigate(`/magic/${editId}`);
+        },
         onError: (e) => setErr(e instanceof ApiError ? e.message : t('Could not save the shelf.')),
       });
     } else {
@@ -261,6 +270,14 @@ export function MagicShelf({ editId }: { editId?: string }) {
     }
   };
   const saving = create.isPending || edit.isPending;
+
+  const orderOptions = [
+    ...SORT_OPTIONS.filter(({ value }) => value !== 'recent').map(({ value, label }) => ({ value: value as string, label: t(label) })),
+    ...(schemaQuery.data?.custom_sort_options ?? []),
+  ];
+  if (order && !orderOptions.some(({ value }) => value === order)) {
+    orderOptions.push({ value: order, label: t('Custom field, not available now') });
+  }
 
   const layout = {
     width: 'text', title: editId ? t('Edit smart shelf') : t('New smart shelf'), icon: PAGE_ICONS.smartShelves,
@@ -306,6 +323,15 @@ export function MagicShelf({ editId }: { editId?: string }) {
       </div>
 
       {renderGroup(tree, false)}
+
+      <div className={styles.orderRow}>
+        <label htmlFor="shelf-order">{t('Sort order')}</label>
+        <select id="shelf-order" value={order ?? 'new'} aria-describedby="shelf-order-hint"
+          onChange={(e) => setOrder(e.target.value)}>
+          {orderOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        <p id="shelf-order-hint">{t('How the shelf opens, here and in OPDS apps. Everyone can still sort it another way for themselves.')}</p>
+      </div>
 
       <div className={previewData ? styles.preview : undefined} role="status">
         {previewData && (

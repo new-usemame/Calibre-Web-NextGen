@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, Search, type LucideIcon } from 'lucide-react';
 import { apiGet, apiPost, ApiError, type SidebarLink } from '../lib/api';
+import { serverIsBack } from '../lib/serverIsBack';
 import { useT } from '../lib/i18n';
 import { MetadataTypeahead } from './MetadataTypeahead';
 import { PageLayout } from './PageLayout';
@@ -50,23 +51,6 @@ interface Section { key: string; title: string; fields: Field[] }
 interface Settings { sections: Section[]; restarting?: boolean; notes?: string[] }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const pause = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
-
-/** Resolves once the server answers again after a restart; false after two minutes. */
-async function serverIsBack(address: string): Promise<Settings | null> {
-  const start = Date.now();
-  let wasAway = false;
-  while (Date.now() - start < 120_000) {
-    await pause(2000);
-    try {
-      const settings = await apiGet<Settings>(address);
-      // It answers for a moment longer before it goes down.
-      if (wasAway || Date.now() - start > 12_000) return settings;
-    } catch { wasAway = true; }
-  }
-  return null;
-}
-
 interface Props {
   /** Where the list comes from and is saved to; cps/api/settings_fields.py describes it. */
   address: string;
@@ -145,7 +129,7 @@ export function ServerSettings({ address, title, icon, hint, help: more, resetQu
       const notes = saved.notes ?? [];
       if (saved.restarting) {
         setBusy('restarting');
-        const back = await serverIsBack(address);
+        const back = await serverIsBack<Settings>(address);
         if (!back) {
           setResult({ ok: false, text: [t('Your settings are saved, but the server has not come back yet. Check its log.')] });
           return;

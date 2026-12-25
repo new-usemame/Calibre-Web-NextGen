@@ -17054,9 +17054,8 @@ msgid ""
 msgstr ""
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Restart"
-msgstr "ចាប់ផ្តើម"
+msgstr "ចាប់ផ្តើមឡើងវិញ"
 
 #: cps/templates/admin.html
 msgid "Shutdown"

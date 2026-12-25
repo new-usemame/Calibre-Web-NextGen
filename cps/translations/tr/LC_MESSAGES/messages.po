@@ -17094,9 +17094,8 @@ msgid ""
 msgstr ""
 
 #: cps/templates/admin.html
-#, fuzzy
 msgid "Restart"
-msgstr "Başlangıç"
+msgstr "Yeniden başlat"
 
 #: cps/templates/admin.html
 msgid "Shutdown"

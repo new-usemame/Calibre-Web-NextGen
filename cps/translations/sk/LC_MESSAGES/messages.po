@@ -711,16 +711,16 @@ msgid "Edit Scheduled Tasks Settings"
 msgstr "Upraviť nastavenia naplánovaných úloh"
 
 #: cps/admin.py
+msgid "Scheduled tasks settings updated"
+msgstr "Nastavenia naplánovaných úloh boli aktualizované"
+
+#: cps/admin.py
 msgid "Invalid start time for task specified"
 msgstr "Bol uvedený neplatný čas spustenia"
 
 #: cps/admin.py
 msgid "Invalid duration for task specified"
 msgstr "Bol uvedený neplatný doba behu"
-
-#: cps/admin.py
-msgid "Scheduled tasks settings updated"
-msgstr "Nastavenia naplánovaných úloh boli aktualizované"
 
 #: cps/admin.py cps/web.py
 msgid "Oops! An unknown error occurred. Please try again later."
@@ -1382,6 +1382,56 @@ msgstr "Nepodarilo sa načítať zdrojový obrázok pre náhľad."
 #: cps/cover_picker.py cps/spa_strings.py
 msgid "Cover save failed."
 msgstr "Uloženie obálky zlyhalo."
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Newest"
+msgstr "Najnovšie"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Oldest"
+msgstr "Najstaršie"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Title A–Z"
+msgstr "Názov A–Z"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Title Z–A"
+msgstr "Názov Z–A"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Author A–Z"
+msgstr "Autor A–Z"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Author Z–A"
+msgstr "Autor Z–A"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Newest published"
+msgstr "Najnovšie vydané"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Oldest published"
+msgstr "Najstaršie vydané"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+#: cps/templates/_book_organizer.html
+msgid "Your rating, highest first"
+msgstr "Vaše hodnotenie, od najvyššieho"
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+#: cps/templates/_book_organizer.html
+msgid "Your rating, lowest first"
+msgstr "Vaše hodnotenie, od najnižšieho"
 
 #: cps/cwa_functions.py
 msgid "Theme switching is temporarily disabled until v5.0.0"
@@ -2523,9 +2573,9 @@ msgstr "Knihy, ktoré ste si odložili na neskôr"
 msgid "Unread Books"
 msgstr "Neprečítané knihy"
 
-#: cps/opds.py cps/render_template.py cps/spa_strings.py
-#: cps/templates/book_table.html cps/templates/cwa_settings.html
-#: cps/templates/hardcover_missing_ids.html
+#: cps/api/admin_automation.py cps/opds.py cps/render_template.py
+#: cps/spa_strings.py cps/templates/book_table.html
+#: cps/templates/cwa_settings.html cps/templates/hardcover_missing_ids.html
 #: cps/templates/hardcover_review_matches.html
 msgid "Authors"
 msgstr "Autori"
@@ -2554,10 +2604,11 @@ msgstr "Značka"
 msgid "Books grouped by tags"
 msgstr "Knihy zoskupené podľa značiek"
 
-#: cps/opds.py cps/render_template.py cps/spa_strings.py
-#: cps/templates/book_edit.html cps/templates/book_table.html
-#: cps/templates/cwa_settings.html cps/templates/hardcover_review_matches.html
-#: cps/templates/search_form.html cps/web.py
+#: cps/api/admin_automation.py cps/opds.py cps/render_template.py
+#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/templates/book_table.html cps/templates/cwa_settings.html
+#: cps/templates/hardcover_review_matches.html cps/templates/search_form.html
+#: cps/web.py
 msgid "Series"
 msgstr "Série"
 
@@ -2784,7 +2835,7 @@ msgstr "Zoznam kníh"
 msgid "Show Books List"
 msgstr "Zobraziť zoznam kníh"
 
-#: cps/render_template.py cps/spa_strings.py
+#: cps/api/admin_automation.py cps/render_template.py cps/spa_strings.py
 msgid "Duplicates"
 msgstr "Duplicity"
 
@@ -3119,6 +3170,16 @@ msgid "Ignore sort names in imported files"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid "Hide personal ratings and reviews on book pages"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts that have not chosen for themselves. Each reader can "
+"turn them back on in their account."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
 msgid ""
 "New books always use this library's sorting, even if the file has its own "
 "sort title or author."
@@ -3308,14 +3369,6 @@ msgstr "TLS"
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "SSL"
 msgstr "SSL"
-
-#: cps/spa_strings.py
-msgid "Series A–Z"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Series Z–A"
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series order"
@@ -4203,7 +4256,7 @@ msgstr "Označenie hesla aplikácie"
 msgid "App passwords"
 msgstr "Heslá aplikácií"
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/kobo_reconcile.html
 #: cps/templates/search_form.html
 msgid "Author"
@@ -4567,7 +4620,7 @@ msgstr ""
 msgid "Public shelf"
 msgstr "Verejná polica"
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/detail.html
 #: cps/templates/hardcover_review_matches.html cps/templates/listenmp3.html
 #: cps/templates/search_form.html
@@ -4731,7 +4784,7 @@ msgstr "Obsah"
 msgid "Tags (comma separated)"
 msgstr "Značky (oddelené čiarkou)"
 
-#: cps/spa_strings.py cps/templates/book_table.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_table.html
 #: cps/templates/config_view_edit.html cps/templates/cover_flag_repair.html
 #: cps/templates/cwa_settings.html cps/templates/hardcover_missing_ids.html
 #: cps/templates/shelf_edit.html cps/templates/tasks.html
@@ -5017,7 +5070,8 @@ msgstr "Podrobnosti výsledku"
 msgid "Published"
 msgstr "Vydané"
 
-#: cps/spa_strings.py cps/templates/cwa_settings.html
+#: cps/api/admin_automation.py cps/spa_strings.py
+#: cps/templates/cwa_settings.html
 msgid "Format"
 msgstr "Formát"
 
@@ -5149,6 +5203,68 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Looking it up…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Read aloud"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Previous sentence"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Next sentence"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Play"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Pause"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Stop reading aloud"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Voice and speed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Voice"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Speed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Stop after"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} minutes"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "online"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"An online voice sends the text it reads to the company behind your browser."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This browser has no voice to read with."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The voice stopped. Try another one."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -5293,8 +5409,8 @@ msgstr ""
 "Zmazať „{name}“? Odstráni sa z kníh ({count}), ktoré zostanú zachované."
 
 #: cps/spa_strings.py
-msgid "Dismiss Ko-fi support message"
-msgstr "Zavrieť správu o podpore cez Ko-fi"
+msgid "Dismiss support message"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Dismiss help announcement"
@@ -5355,16 +5471,23 @@ msgid "Could not dismiss the notice. Please try again."
 msgstr "Oznámenie sa nepodarilo zavrieť. Skúste to znova."
 
 #: cps/spa_strings.py
-msgid "Open Ko-fi →"
-msgstr "Otvoriť Ko-fi →"
+msgid "How to help →"
+msgstr ""
 
-#: cps/spa_strings.py cps/templates/cwa_settings.html
+#: cps/spa_strings.py
+msgid ""
+"You've used Calibre-Web NextGen for a while now. It's free, and you can help "
+"keep it going."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/spa_strings.py
+#: cps/templates/cwa_settings.html
 msgid "Publication Date"
 msgstr "Dátum vydania"
 
-#: cps/spa_strings.py
-msgid "Support us on Ko-fi!"
-msgstr "Podporte nás na Ko-fi!"
+#: cps/spa_strings.py cps/templates/support_links.html
+msgid "Support Calibre-Web NextGen"
+msgstr "Podporiť Calibre-Web NextGen"
 
 #: cps/spa_strings.py
 msgid ""
@@ -5913,7 +6036,7 @@ msgstr "1 vybraná."
 msgid "2:3 (publisher cover — no padding for typical covers)"
 msgstr "2:3 (obálka vydavateľa — bez okrajov pre bežné obálky)"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "3:4 (generic)"
 msgstr "3:4 (všeobecné)"
@@ -6345,14 +6468,6 @@ msgid "Authentication & security"
 msgstr "Overovanie a zabezpečenie"
 
 #: cps/spa_strings.py
-msgid "Author A–Z"
-msgstr "Autor A–Z"
-
-#: cps/spa_strings.py
-msgid "Author Z–A"
-msgstr "Autor Z–A"
-
-#: cps/spa_strings.py
 msgid "Author text"
 msgstr "Text autora"
 
@@ -6422,6 +6537,86 @@ msgstr "Base DN"
 #: cps/spa_strings.py
 msgid "Basic settings"
 msgstr "Základné nastavenia"
+
+#: cps/spa_strings.py
+msgid "1 change"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the settings."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the settings."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Find a setting"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Everything is back to its default."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Folder names as tags are under"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Import and automation"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Put every setting on this page back to its default? Your current settings "
+"are lost."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sections"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What happens to new books, and what the server does by itself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Language, lists and tags for uploads are under"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No setting matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Removed when you save"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. The server is restarting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. Type a new one to replace it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saving restarts the server."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sign-in methods, HTTPS and proxies are under"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your settings are saved, but the server has not come back yet. Check its log."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} changes"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Becomes"
@@ -6818,6 +7013,14 @@ msgstr "Vymazať formátovanie"
 #: cps/spa_strings.py
 msgid "Clear selection"
 msgstr "Zrušiť výber"
+
+#: cps/spa_strings.py
+msgid "Show names"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hide names"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Client ID"
@@ -7468,7 +7671,7 @@ msgstr "Vytvorené: {name}."
 msgid "Creating…"
 msgstr "Vytvára sa…"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Crop to fill — no border, trims the edges"
 msgstr "Orezať na vyplnenie — bez okraja, oreže okraje"
@@ -7730,7 +7933,7 @@ msgstr "Zmazanie bolo vyžiadané"
 msgid "Dense"
 msgstr "Hustá"
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/search_form.html
 msgid "Description"
 msgstr "Popis"
@@ -7976,7 +8179,7 @@ msgstr "Náhľad na čítačke"
 msgid "E-reader sync on"
 msgstr "Synchronizácia s čítačkou zapnutá"
 
-#: cps/spa_strings.py
+#: cps/api/admin_automation.py cps/spa_strings.py
 msgid "E-readers"
 msgstr "Čítačky"
 
@@ -7992,12 +8195,12 @@ msgstr ""
 msgid "Each type (isbn, amazon, google, doi…) may appear once."
 msgstr "Každý typ (isbn, amazon, google, doi…) sa môže vyskytnúť len raz."
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Edge blur — soft bokeh border"
 msgstr "Rozmazanie okrajov — jemný bokeh okraj"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Edge mirror — extend the artwork (recommended)"
 msgstr "Zrkadlenie okrajov — rozšíri kresbu (odporúčané)"
@@ -8155,7 +8358,7 @@ msgstr "Testovací e-mail sa nepodarilo odoslať."
 msgid "Empty"
 msgstr "Prázdne"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 msgid "Enable Kobo sync"
 msgstr "Povoliť synchronizáciu Kobo"
 
@@ -8327,7 +8530,7 @@ msgstr "Súbory sú zaradené do ingestu knižnice a zobrazia sa po importovaní
 msgid "Files that could not be parsed: {formats}"
 msgstr "Súbory, ktoré sa nepodarilo spracovať: {formats}"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Fill style"
 msgstr "Štýl výplne"
@@ -8546,7 +8749,7 @@ msgstr "Prejsť na toto zvýraznenie"
 msgid "Go to your library"
 msgstr "Prejsť do knižnice"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Gradient — palette-matched top/bottom blend"
 msgstr "Prechod — prelínanie hore/dole zladené s paletou"
@@ -8708,6 +8911,16 @@ msgstr "Koľko úrovní hodnôt zobraziť"
 #: cps/spa_strings.py
 msgid "How should multi-value fields be applied?"
 msgstr "Ako sa majú použiť polia s viacerými hodnotami?"
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid ""
+"How the shelf opens, here and in OPDS apps. Everyone can still sort it "
+"another way for themselves."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid "Custom field, not available now"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "How switching between the global library and My Library works"
@@ -8986,7 +9199,7 @@ msgstr ""
 msgid "Kobo highlight restore: {state}"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
 msgid "Language"
 msgstr "Jazyk"
@@ -9213,7 +9426,7 @@ msgstr "Spôsob prihlásenia"
 msgid "Login with"
 msgstr "Prihlásiť sa cez"
 
-#: cps/spa_strings.py
+#: cps/api/admin_server.py cps/spa_strings.py
 msgid "Logs"
 msgstr "Záznamy"
 
@@ -9653,14 +9866,6 @@ msgid "First page"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Newest"
-msgstr "Najnovšie"
-
-#: cps/spa_strings.py
-msgid "Newest published"
-msgstr "Najnovšie vydané"
-
-#: cps/spa_strings.py
 msgid "Newznab / Torznab indexer"
 msgstr "Indexer Newznab / Torznab"
 
@@ -9990,14 +10195,6 @@ msgid ""
 "only gets the highlights made on it. You see the highlights from all your "
 "devices together on the book’s highlights page and in the web reader."
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Oldest"
-msgstr "Najstaršie"
-
-#: cps/spa_strings.py
-msgid "Oldest published"
-msgstr "Najstaršie vydané"
 
 #: cps/spa_strings.py cps/templates/remote_login.html
 msgid "Only go on there if it shows this code:"
@@ -10449,7 +10646,7 @@ msgstr "Citácia"
 msgid "Random books shown"
 msgstr "Zobrazené náhodné knihy"
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html
 msgid "Rating"
 msgstr "Hodnotenie"
@@ -11078,7 +11275,7 @@ msgstr "Prehľadané formáty: {formats}"
 msgid "Scanning book files…"
 msgstr "Prehľadávajú sa súbory knihy…"
 
-#: cps/spa_strings.py
+#: cps/api/admin_automation.py cps/spa_strings.py
 msgid "Scheduled tasks"
 msgstr "Naplánované úlohy"
 
@@ -11690,7 +11887,7 @@ msgstr "Niečo sa pokazilo"
 msgid "Something went wrong. Try again."
 msgstr "Niečo sa pokazilo. Skúste to znova."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Sort order"
 msgstr "Poradie triedenia"
 
@@ -11753,7 +11950,7 @@ msgstr "Storyteller je nakonfigurovaný, ale nie je dostupný."
 msgid "Strategy"
 msgstr "Stratégia"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Stretch to fill — no border, slight distortion"
 msgstr "Roztiahnuť na vyplnenie — bez okraja, mierne skreslenie"
@@ -11765,10 +11962,6 @@ msgstr "Podnadpis"
 #: cps/spa_strings.py
 msgid "Subtitle"
 msgstr "Podnázov"
-
-#: cps/spa_strings.py
-msgid "Support on Ko-fi →"
-msgstr "Podporiť na Ko-fi →"
 
 #: cps/spa_strings.py
 msgid ""
@@ -11863,7 +12056,7 @@ msgid "Tap Sync on the Kobo. Your NextGen books should appear."
 msgstr ""
 "Ťuknite na Kobo na Synchronizovať. Mali by sa zobraziť vaše knihy z NextGen."
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Target aspect ratio"
 msgstr "Cieľový pomer strán"
@@ -12391,6 +12584,12 @@ msgstr ""
 "stále dostupné."
 
 #: cps/spa_strings.py
+msgid ""
+"This source was still searching after 50 seconds. Try again: it may have the "
+"results ready by then."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "This catalog does not offer search."
 msgstr "Tento katalóg neponúka vyhľadávanie."
 
@@ -12621,14 +12820,6 @@ msgstr "Začiarknite túto hodnotu, ak do nej chcete zlúčiť ostatné"
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Tick this value to paste into it"
 msgstr "Začiarknite túto hodnotu, ak do nej chcete vložiť"
-
-#: cps/spa_strings.py
-msgid "Title A–Z"
-msgstr "Názov A–Z"
-
-#: cps/spa_strings.py
-msgid "Title Z–A"
-msgstr "Názov Z–A"
 
 #: cps/spa_strings.py
 msgid "Title text"
@@ -13223,14 +13414,6 @@ msgstr "Vaše hodnotenie"
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating saved."
 msgstr "Vaše hodnotenie bolo uložené."
-
-#: cps/spa_strings.py cps/templates/_book_organizer.html
-msgid "Your rating, highest first"
-msgstr "Vaše hodnotenie, od najvyššieho"
-
-#: cps/spa_strings.py cps/templates/_book_organizer.html
-msgid "Your rating, lowest first"
-msgstr "Vaše hodnotenie, od najnižšieho"
 
 #: cps/spa_strings.py
 msgid "Your requests"
@@ -15035,6 +15218,1324 @@ msgstr "Heslo aplikácie '%(label)s' bolo zrušené."
 msgid "Invalid book ID."
 msgstr "Neplatné ID knihy."
 
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 15 Minutes"
+msgstr "Každých 15 minút"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 30 Minutes"
+msgstr "Každých 30 minút"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every Hour"
+msgstr "Každú hodinu"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 2 Hours"
+msgstr "Každé 2 hodiny"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 4 Hours"
+msgstr "Každé 4 hodiny"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 6 Hours"
+msgstr "Každých 6 hodín"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 12 Hours"
+msgstr "Každých 12 hodín"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Daily at Specific Time"
+msgstr "Denne v určený čas"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Weekly on Specific Day"
+msgstr "Týždenne v určený deň"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Monthly on Specific Day"
+msgstr "Mesačne v určený deň"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Day of Week:"
+msgstr "Deň v týždni:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Monday"
+msgstr "Pondelok"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Tuesday"
+msgstr "Utorok"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Wednesday"
+msgstr "Streda"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Thursday"
+msgstr "Štvrtok"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Friday"
+msgstr "Piatok"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Saturday"
+msgstr "Sobota"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Sunday"
+msgstr "Nedeľa"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Day of Month:"
+msgstr "Deň v mesiaci:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Time of Day:"
+msgstr "Čas dňa:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, python-format
+msgid "(Server timezone: %(tz)s)"
+msgstr "(Časové pásmo servera: %(tz)s)"
+
+#: cps/api/admin_automation.py
+msgid "New books"
+msgstr ""
+
+#: cps/api/admin_automation.py
+msgid "When a new book is already in the library"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Discards duplicate import, keeps library copy"
+msgstr "Zahodí duplicitný import, ponechá kópiu v knižnici"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Overwrites library copy with newly imported file"
+msgstr "Prepíše kópiu v knižnici novo importovaným súborom"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Creates a duplicate record, keeping both copies"
+msgstr "Vytvorí duplicitný záznam a ponechá obe kópie"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Auto-Ingest - Ignored Formats"
+msgstr "Automatický ingest NextGen – ignorované formáty"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The formats selected here will be ignored by NextGen's Auto-Ingest feature, "
+"meaning files in these formats won't be added to the library by NextGen "
+"during the ingest process"
+msgstr ""
+"Tu vybrané formáty bude funkcia automatického ingestu NextGen ignorovať, čo "
+"znamená, že súbory v týchto formátoch NextGen počas ingestu do knižnice "
+"nepridá"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Extra file extensions"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Files with these extensions are imported from the ingest folder exactly as "
+"they are and are never converted. Separate them with commas, for example: "
+"physical, print. Without a Calibre plugin that can read the format, the "
+"title comes from the file name. To upload these files in the browser too, "
+"add the extensions to Allowed Upload Fileformats in the Basic Configuration."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
+msgstr ""
+"Pri ingeste presunúť nesprávne umiestnený ComicInfo.xml do koreňa archívu"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The ComicInfo.xml standard requires the file to sit at the root of the "
+"archive; comicapi (and every other reader we're aware of) only looks there. "
+"Some real-world .cbz releases package it one folder down instead, so their "
+"title/series/author/publisher never get picked up. When enabled, ingest "
+"rewrites a copy of the archive with ComicInfo.xml moved to the root before "
+"it's imported — only when it's present but misplaced, never touching an "
+"already-correct file. Zip-based archives (.cbz) only; .cbr/.cb7/.cbt are not "
+"zip containers and are left as-is. Your original download is never modified, "
+"only the copy that gets imported."
+msgstr ""
+"Štandard ComicInfo.xml vyžaduje, aby bol súbor v koreni archívu; comicapi (a "
+"každá iná čítačka, o ktorej vieme) sa pozerá len tam. Niektoré reálne "
+"vydania .cbz ho však majú o priečinok nižšie, takže ich názov/séria/autor/"
+"vydavateľ sa nikdy nenačítajú. Ak je zapnuté, ingest pred importom prepíše "
+"kópiu archívu s ComicInfo.xml presunutým do koreňa — len ak je súbor "
+"prítomný, ale nesprávne umiestnený, a nikdy nemení už správny súbor. Len "
+"archívy založené na zip (.cbz); .cbr/.cb7/.cbt nie sú zip kontajnery a "
+"ponechajú sa bez zmeny. Váš pôvodný stiahnutý súbor sa nikdy nemení, len "
+"kópia, ktorá sa importuje."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Auto-Send Delay for New Books"
+msgstr "Oneskorenie automatického odosielania pre nové knihy"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Delay (in minutes) before automatically sending newly ingested books to "
+"eReaders. This allows time for metadata fetching and other processing to "
+"complete before sending. Only applies to users who have enabled auto-send in "
+"their profile."
+msgstr ""
+"Oneskorenie (v minútach) pred automatickým odoslaním novo importovaných kníh "
+"do čítačiek. Toto poskytuje čas na dokončenie získavania metadát a iného "
+"spracovania pred odoslaním. Platí iba pre používateľov, ktorí majú vo svojom "
+"profile povolené automatické odosielanie."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Ingest Processing Timeout"
+msgstr "Časový limit spracovania ingest"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Maximum time (in minutes) to allow for processing a single book before "
+"timing out. Files that timeout are moved to the failed backup folder for "
+"investigation."
+msgstr ""
+"Maximálny čas (v minútach) povolený na spracovanie jednej knihy pred "
+"vypršaním časového limitu. Súbory, ktorým vyprší časový limit, sa presunú do "
+"priečinka so zlyhanými zálohami na preskúmanie."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Stale temp age (minutes):"
+msgstr "Vek zastaraných dočasných súborov (minúty):"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Ignored temporary upload files (.uploading, .part, etc.) can be cleaned "
+"after a set age. Setting either value to 0 disables cleanup. Changes apply "
+"on the next cleanup cycle."
+msgstr ""
+"Ignorované dočasné súbory nahrávania (.uploading, .part atď.) je možné "
+"vyčistiť po dosiahnutí nastaveného veku. Nastavenie ktorejkoľvek hodnoty na "
+"0 zakáže čistenie. Zmeny sa uplatnia pri ďalšom cykle čistenia."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Stale temp cleanup interval (seconds):"
+msgstr "Interval čistenia zastaraných dočasných súborov (sekundy):"
+
+#: cps/api/admin_automation.py
+msgid "Conversion"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Auto-Convert"
+msgstr "Zapnúť automatický prevod NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Choose a target format:"
+msgstr "Vyberte cieľový formát:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When the Auto-Convert feature is active, all ingested books will be "
+"automatically converted to the format chosen here (except those formats "
+"selected in the ignore list below)"
+msgstr ""
+"Ak je funkcia automatického prevodu aktívna, všetky importované knihy budú "
+"automaticky prevedené do tu zvoleného formátu (okrem formátov vybraných v "
+"zozname ignorovaných formátov nižšie)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Auto-Convert - Ignored Formats"
+msgstr "Automatický prevod NextGen – ignorované formáty"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The formats selected here will be ignored by NextGen's Auto-Conversion "
+"feature when it's active, meaning they will be imported as is."
+msgstr ""
+"Tu vybrané formáty bude funkcia automatického prevodu NextGen ignorovať, keď "
+"je aktívna, čo znamená, že sa importujú bez zmeny."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Auto-Convert - Retained Formats"
+msgstr "Automatický prevod NextGen – ponechané formáty"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The formats selected here will always be added to the library, even after "
+"they have been converted to the target format. However, if the format is in "
+"the \"NextGen Auto-Ingest - Ignored Formats\" list, it will not be imported. "
+"Note that the target format is always retained."
+msgstr ""
+"Tu vybrané formáty sa vždy pridajú do knižnice, aj keď už boli prevedené do "
+"cieľového formátu. Ak je však formát v zozname „Automatický ingest NextGen – "
+"ignorované formáty“, nebude importovaný. Cieľový formát sa ponecháva vždy."
+
+#: cps/api/admin_automation.py
+msgid "Book files"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Automatic Cover & Metadata Enforcement Service"
+msgstr "Zapnúť službu automatického vynucovania obálok a metadát NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"On by default, when active, whenever the Metadata and/or Cover Image is "
+"edited in the Web UI, the NextGen Metadata Enforcement service \n"
+"        will then apply those changes the ebook files themselves. Normally "
+"in Stock CW or when this setting is disabled, the changes made \n"
+"        are only applied to what you see in the Web UI, not the ebook files "
+"themselves. This feature currently only supports files in EPUB \n"
+"        or AZW3 format."
+msgstr ""
+"Predvolene zapnuté; ak je aktívne, pri každej úprave metadát a/alebo obrázka "
+"obálky vo webovom rozhraní služba vynucovania metadát NextGen \n"
+"        tieto zmeny následne zapíše priamo do súborov e-kníh. Bežne v "
+"pôvodnom CW alebo pri vypnutí tohto nastavenia sa vykonané zmeny \n"
+"        prejavia len v tom, čo vidíte vo webovom rozhraní, nie v samotných "
+"súboroch e-kníh. Táto funkcia momentálne podporuje len súbory vo formáte "
+"EPUB \n"
+"        alebo AZW3."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Preserve cover aspect ratio in EPUBs"
+msgstr "Zachovať pomer strán obálky v EPUB"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When the enforcement service writes a new cover into an EPUB, its cover page "
+"keeps the image's proportions instead of stretching it to fill the screen. "
+"This matches Calibre's own 'Preserve cover aspect ratio' option. Applies to "
+"covers written from now on; KEPUB files are not changed."
+msgstr ""
+"Keď služba vynucovania zapíše do EPUB novú obálku, jej stránka obálky "
+"zachová proporcie obrázka namiesto roztiahnutia na celú obrazovku. Zodpovedá "
+"to voľbe Calibre „Zachovať pomer strán obálky“. Platí pre obálky zapísané od "
+"tejto chvíle; súbory KEPUB sa nemenia."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Kindle EPUB Fixer"
+msgstr "Zapnúť Kindle EPUB Fixer NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, the encoding among other attributes of all EPUB files processed "
+"by NextGen will be checked and fixed to ensure maximum \n"
+"        compatibility with Amazon's Send-to-Kindle Service. This feature is "
+"particularly useful for users who frequently send EPUB files to their Kindle "
+"devices and have experienced issues with \n"
+"        file rejections or formatting problems."
+msgstr ""
+"Ak je aktívne, kódovanie a ďalšie atribúty všetkých súborov EPUB "
+"spracovaných NextGen sa skontrolujú a opravia, aby bola zaistená maximálna \n"
+"        kompatibilita so službou Send-to-Kindle od Amazonu. Táto funkcia je "
+"užitočná najmä pre používateľov, ktorí často posielajú súbory EPUB do "
+"svojich zariadení Kindle a stretli sa s \n"
+"        odmietnutím súborov alebo problémami s formátovaním."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Aggressive EPUB Fixer Mode (riskier)"
+msgstr "Povoliť agresívny režim EPUB Fixer (rizikovejšie)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Aggressive mode applies more invasive fixes and will attempt lower-"
+"confidence encoding conversions. Safe mode is recommended for most libraries."
+msgstr ""
+"Agresívny režim aplikuje invazívnejšie opravy a pokúsi sa o konverzie "
+"kódovania s nižšou istotou. Pre väčšinu knižníc sa odporúča bezpečný režim."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Tags/Genres"
+msgstr "Štítky/Žánre"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Identifiers (ISBN, etc.)"
+msgstr "Identifikátory (ISBN atď.)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Cover Image"
+msgstr "Obrázok obálky"
+
+#: cps/api/admin_automation.py
+msgid "Book information"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Automatic Metadata Fetching for New Books"
+msgstr "Povoliť automatické získavanie metadát pre nové knihy"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, NextGen will automatically attempt to fetch and apply metadata "
+"(title, author, description, cover, etc.) for newly ingested books using the "
+"configured metadata provider hierarchy. This helps improve the quality of "
+"book information, especially for books with poor or missing metadata."
+msgstr ""
+"Ak je aktívne, NextGen sa automaticky pokúsi stiahnuť a použiť metadáta "
+"(názov, autor, popis, obálka atď.) pre novo prijaté knihy podľa "
+"nakonfigurovanej hierarchie poskytovateľov metadát. Pomáha to zlepšiť "
+"kvalitu informácií o knihách, najmä pri knihách so slabými alebo chýbajúcimi "
+"metadátami."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Smart Metadata Application"
+msgstr "Povoliť inteligentnú aplikáciu metadát"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When enabled, fetched metadata only fills in what a book is missing (for "
+"example an empty description, a missing series or cover) and adds new tags, "
+"but never replaces data the book already has. When disabled, fetched "
+"metadata will replace existing data as-is from the preferred provider."
+msgstr ""
+"Ak je zapnuté, načítané metadáta iba doplnia, čo knihe chýba (napríklad "
+"prázdny popis, chýbajúcu sériu alebo obálku) a pridajú nové štítky, ale "
+"nikdy nenahradia údaje, ktoré už kniha má. Ak je vypnuté, načítané metadáta "
+"nahradia existujúce údaje tak, ako ich dodá preferovaný poskytovateľ."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Metadata Fields to Update"
+msgstr "Polia metadát na aktualizáciu"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Select which metadata fields should be updated when auto-fetching. Unchecked "
+"fields will never be modified during automatic metadata fetching, preserving "
+"your existing data."
+msgstr ""
+"Vyberte, ktoré polia metadát sa majú aktualizovať pri automatickom "
+"získavaní. Nezaškrtnuté polia sa počas automatického získavania metadát "
+"nikdy nezmenia, čím sa zachovajú vaše existujúce údaje."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Metadata Providers"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Cover File Max Size (MB):"
+msgstr "Maximálna veľkosť súboru obálky (MB):"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Limits the maximum size of cover images downloaded from metadata providers "
+"or URLs to prevent slow or stalled saves."
+msgstr ""
+"Obmedzuje maximálnu veľkosť obrázkov obálok stiahnutých od poskytovateľov "
+"metadát alebo z URL adries, aby sa predišlo pomalému alebo zaseknutému "
+"ukladaniu."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Run Schedule:"
+msgstr "Plán spustenia:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Never (auto-fetch off)"
+msgstr "Nikdy (automatické sťahovanie vypnuté)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Automatically search Hardcover for books without Hardcover IDs. High-"
+"confidence matches are applied automatically; low-confidence matches are "
+"queued for manual review."
+msgstr ""
+"Automaticky vyhľadávať v Hardcover knihy bez ID Hardcover. Zhody s vysokou "
+"istotou sa aplikujú automaticky; zhody s nízkou istotou sa zaradia do frontu "
+"na manuálnu kontrolu."
+
+#: cps/api/admin_automation.py
+msgid "Add a Hardcover API key in Basic settings first."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Hardcover sync is disabled, so auto-fetch, reading-progress sync, and "
+"annotation sync are off."
+msgstr ""
+"Synchronizácia Hardcover je vypnutá, takže automatické sťahovanie, "
+"synchronizácia priebehu čítania aj synchronizácia anotácií sú vypnuté."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Minimum Confidence Threshold:"
+msgstr "Minimálna prahová hodnota istoty:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Matches with confidence scores above this threshold are automatically "
+"applied. Lower scores are queued for manual review. Higher values = fewer "
+"auto-matches but higher accuracy."
+msgstr ""
+"Zhody so skóre istoty nad touto prahovou hodnotou sa aplikujú automaticky. "
+"Nižšie skóre sa zaradí do frontu na manuálnu kontrolu. Vyššie hodnoty = "
+"menej automatických zhôd, ale vyššia presnosť."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Batch Size:"
+msgstr "Veľkosť dávky:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Number of books to process in each scheduled run. Smaller batches reduce API "
+"load; larger batches process your library faster."
+msgstr ""
+"Počet kníh spracovaných v každom naplánovanom behu. Menšie dávky znižujú "
+"zaťaženie API; väčšie dávky spracujú vašu knižnicu rýchlejšie."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Rate Limit Delay (seconds):"
+msgstr "Oneskorenie pre obmedzenie rýchlosti (sekundy):"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Delay between API requests to Hardcover. Prevents rate limiting and protects "
+"your API key. Uses exponential backoff on errors."
+msgstr ""
+"Oneskorenie medzi API požiadavkami na Hardcover. Zabraňuje obmedzeniu "
+"rýchlosti a chráni váš API kľúč. Pri chybách používa exponenciálne "
+"narastajúce oneskorenie."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When enabled, marked smart shelves reach your Kobo as collections. Enable "
+"Kobo Sync in Basic Configuration too."
+msgstr ""
+"Po zapnutí sa označené inteligentné police prenesú do Kobo ako kolekcie. "
+"Zapnite aj synchronizáciu Kobo v základnom nastavení."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "KOReader also receives marked smart shelves in its library."
+msgstr "KOReader tiež prijíma označené inteligentné police do svojej knižnice."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable KOReader Sync (NextGen Plugin)"
+msgstr "Zapnúť synchronizáciu KOReader (plugin NextGen)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When enabled, NextGen exposes the /kosync endpoints and stores KOReader-"
+"compatible checksums in metadata.db for progress syncing. Requires the "
+"KOReader plugin on your device."
+msgstr ""
+"Ak je zapnuté, NextGen sprístupní koncové body /kosync a na synchronizáciu "
+"priebehu ukladá do metadata.db kontrolné súčty kompatibilné s KOReader. "
+"Vyžaduje plugin KOReader vo vašom zariadení."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Note: Enabling this starts a checksum backfill service at startup which can "
+"temporarily lock metadata.db. To stop a running backfill, restart the "
+"container after disabling."
+msgstr ""
+"Poznámka: Povolenie tejto funkcie spustí pri štarte službu dopočítania "
+"kontrolných súčtov, ktorá môže dočasne uzamknúť metadata.db. Ak chcete "
+"zastaviť bežiace dopočítanie, po zakázaní reštartujte kontajner."
+
+#: cps/api/admin_automation.py cps/services/ereader_scope.py
+#: cps/templates/cwa_settings.html cps/templates/magic_shelf_edit.html
+msgid "Sync smart shelves to e-readers (Kobo and KOReader)"
+msgstr "Synchronizovať inteligentné police s čítačkami (Kobo a KOReader)"
+
+#: cps/api/admin_automation.py cps/services/ereader_scope.py
+#: cps/templates/cwa_settings.html cps/templates/magic_shelf_edit.html
+msgid "Sync smart shelves to Kobo"
+msgstr "Synchronizovať inteligentné police s Kobo"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Duplicate Detection"
+msgstr "Zapnúť detekciu duplikátov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Enable or disable the duplicate detection system. When disabled, duplicate "
+"scanning will not run and no notifications will be shown."
+msgstr ""
+"Povoliť alebo zakázať systém detekcie duplicít. Ak je zakázaný, skenovanie "
+"duplicít sa nebude spúšťať a nezobrazia sa žiadne notifikácie."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Duplicate Detection Criteria"
+msgstr "Kritériá detekcie duplikátov NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Configure which metadata fields are used to determine if books are "
+"duplicates. Books must match ALL selected criteria to be considered "
+"duplicates."
+msgstr ""
+"Nakonfigurujte, ktoré polia metadát sa používajú na určenie, či sú knihy "
+"duplicitné. Aby boli knihy považované za duplicitné, musia zodpovedať "
+"VŠETKÝM vybraným kritériám."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"At least one criterion must be selected. Title and Author are recommended as "
+"core criteria."
+msgstr ""
+"Musí byť vybrané aspoň jedno kritérium. Ako základné kritériá sa odporúčajú "
+"Názov a Autor."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Duplicate Notifications"
+msgstr "Zapnúť upozornenia na duplikáty"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Show popup notifications when unresolved duplicates are detected. Admins and "
+"users with edit rights will see a badge on the Duplicates sidebar button and "
+"a notification popup when they login."
+msgstr ""
+"Zobraziť vyskakovacie notifikácie pri zistení nevyriešených duplicít. "
+"Administrátori a používatelia s právami na úpravu uvidia odznak na tlačidle "
+"Duplicity v bočnom paneli a vyskakovaciu notifikáciu pri prihlásení."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable automatic duplicate scans"
+msgstr "Povoliť automatické skenovanie duplicít"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Configure background duplicate scans. These run automatically without "
+"blocking the UI."
+msgstr ""
+"Nakonfigurujte skenovanie duplicít na pozadí. Toto beží automaticky bez "
+"blokovania rozhrania."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "After import scans"
+msgstr "Skenovanie po importe"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Run after each import (debounced)"
+msgstr "Spustiť po každom importe (s oneskorením)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Manual only"
+msgstr "Iba manuálne"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "After import debounce (seconds)"
+msgstr "Oneskorenie po importe (sekundy)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Wait this many seconds after the last import before starting a background "
+"scan."
+msgstr ""
+"Počkať toľkoto sekúnd po poslednom importe pred spustením skenovania na "
+"pozadí."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Scheduled scans (cron expression)"
+msgstr "Naplánované skenovania (cron výraz)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Leave blank to disable scheduled scans. Example:"
+msgstr "Ponechajte prázdne pre zakázanie naplánovaných skenovaní. Príklad:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#: cps/templates/duplicates.html
+msgid "Next scheduled scan:"
+msgstr "Ďalšie naplánované skenovanie:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Duplicate Detection Method"
+msgstr "Metóda detekcie duplicít"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Hybrid (SQL prefilter + Python validation)"
+msgstr "Hybridná (SQL predfilter + validácia v Pythone)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Python only (slowest, most robust)"
+msgstr "Iba Python (najpomalšie, najrobustnejšie)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Legacy SQL only (experimental)"
+msgstr "Iba pôvodné SQL (experimentálne)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Hybrid mode uses a fast SQL pre-filter to narrow candidates, then applies "
+"the robust Python logic for final results."
+msgstr ""
+"Hybridný režim používa rýchly SQL predfilter na zúženie kandidátov a "
+"následne aplikuje robustnú logiku v Pythone na finálne výsledky."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Automatic Duplicate Resolution"
+msgstr "Zapnúť automatické riešenie duplikátov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"This will automatically delete books based on the strategy below. Original "
+"files will be backed up to"
+msgstr ""
+"Toto automaticky vymaže knihy na základe stratégie nižšie. Pôvodné súbory "
+"budú zálohované do"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Auto-Resolution Strategy"
+msgstr "Stratégia automatického riešenia"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Newest"
+msgstr "Ponechať najnovšiu"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Delete older copies, keep the most recently added book"
+msgstr "Vymazať staršie kópie, ponechať naposledy pridanú knihu"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Oldest"
+msgstr "Ponechať najstaršiu"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Delete newer copies, keep the earliest added"
+msgstr "Vymazať novšie kópie, ponechať najskôr pridanú"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Merge Formats"
+msgstr "Zlúčiť formáty"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Merge formats into the newest book, delete the rest"
+msgstr "Zlúčiť formáty do najnovšej knihy, zvyšok vymazať"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Highest Quality Format"
+msgstr "Ponechať najkvalitnejší formát"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Prefer formats based on your Duplicate Format Priority Ranking"
+msgstr ""
+"Preferovať formáty na základe vášho poradia priority formátov pre duplicity"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Most Metadata"
+msgstr "Ponechať najviac metadát"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep book with most complete information"
+msgstr "Ponechať knihu s najúplnejšími informáciami"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Largest File Size"
+msgstr "Ponechať najväčší súbor"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep book with largest total file size"
+msgstr "Ponechať knihu s najväčšou celkovou veľkosťou súboru"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Duplicate Format Priority Ranking"
+msgstr "Poradie priority formátov pre duplicity"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When resolving duplicates with \"Highest Quality Format\" strategy, books "
+"with higher-ranked formats will be kept. Lower priority formats will be "
+"deleted."
+msgstr ""
+"Pri riešení duplicít pomocou stratégie \"Najkvalitnejší formát\" budú "
+"ponechané knihy s vyššie postavenými formátmi. Formáty s nižšou prioritou "
+"budú vymazané."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Cooldown Period (minutes)"
+msgstr "Ochranná doba (minúty)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Minimum time between automatic resolutions (0 to disable). Prevents rapid-"
+"fire deletions during batch imports."
+msgstr ""
+"Minimálny čas medzi automatickými riešeniami (0 pre zakázanie). Zabraňuje "
+"rýchlemu hromadnému mazaniu počas dávkových importov."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Automatic Backup Settings"
+msgstr "Nastavenia automatického zálohovania"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Import Auto-Backup"
+msgstr "Zapnúť automatickú zálohu importu NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "When active, a copy of all imported files will be stored in"
+msgstr "Ak je aktívne, kópia všetkých importovaných súborov sa uloží do"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Conversion Auto-Backup"
+msgstr "Zapnúť automatickú zálohu prevodov NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, the originals of ingested files that undergo conversion will be "
+"stored in"
+msgstr ""
+"Ak je aktívne, originály prijatých súborov, ktoré prechádzajú prevodom, sa "
+"uložia do"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen EPUB Fixer Auto-Backup"
+msgstr "Zapnúť automatickú zálohu EPUB Fixera NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, the originals of EPUBs processed by the NextGen Kindle EPUB "
+"Fixer service will be stored in"
+msgstr ""
+"Ak je aktívne, originály súborov EPUB spracovaných službou Kindle EPUB Fixer "
+"NextGen sa uložia do"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Auto-Zip Backups"
+msgstr "Zapnúť automatické zip zálohy NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, just before midnight each day, the cwa-auto-zipper service will "
+"make zip archives of all the backed up converted, imported and failed files "
+"from that day. This helps keep the backup subdirectories organised and "
+"minimises disk space usage."
+msgstr ""
+"Ak je aktívne, každý deň tesne pred polnocou služba cwa-auto-zipper vytvorí "
+"zip archívy všetkých zálohovaných prevedených, importovaných a neúspešných "
+"súborov z daného dňa. Pomáha to udržiavať podadresáre záloh usporiadané a "
+"šetrí miesto na disku."
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html cps/templates/tasks.html
+msgid "Start Time"
+msgstr "Začiatok"
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Maximum Duration"
+msgstr "Maximálne trvanie"
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Scheduled Thumbnail Refresh"
+msgstr "Naplánované obnovenie náhľadov"
+
+#: cps/api/admin_automation.py cps/templates/schedule_edit.html
+msgid ""
+"Automatically refresh all thumbnails during scheduled maintenance. "
+"Thumbnails are always generated on-demand regardless of this setting."
+msgstr ""
+"Automaticky obnoviť všetky náhľady počas naplánovanej údržby. Náhľady sa "
+"vždy generujú na požiadanie bez ohľadu na toto nastavenie."
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Reconnect Calibre Database"
+msgstr "Znovu naviazať spojenie s Calibre databázou"
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Generate Metadata Backup Files"
+msgstr "Vygenerovať záložné súbory pre metadáta"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Archived Book Cleanup"
+msgstr "Zapnúť čistenie archivovaných kníh"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Removes stale archived book references in app.db when the book no longer "
+"exists in the Calibre library. Helps keep archived counts accurate."
+msgstr ""
+"Odstráni zastarané odkazy na archivované knihy v app.db, keď kniha už v "
+"knižnici Calibre neexistuje. Pomáha udržiavať presné počty archivovaných "
+"kníh."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Cleanup Schedule:"
+msgstr "Plán čistenia:"
+
+#: cps/api/admin_automation.py
+msgid "Notices"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Update Notifications"
+msgstr "Zapnúť upozornenia na aktualizácie NextGen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, you will receive notifications in the Web UI when a new version "
+"of NextGen is released"
+msgstr ""
+"Ak je aktívne, pri vydaní novej verzie NextGen dostanete upozornenie vo "
+"webovom rozhraní"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Contribute Translations Notifications"
+msgstr "Povoliť notifikácie o príspevkoch k prekladom"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When disabled, you will no longer receive notifications in the Web UI when "
+"using a language other than English if the translations for your chosen "
+"language are not complete."
+msgstr ""
+"Ak je zakázané, už nebudete dostávať notifikácie vo webovom rozhraní pri "
+"používaní iného jazyka ako angličtina, ak preklady pre váš zvolený jazyk nie "
+"sú kompletné."
+
+#: cps/api/admin_automation.py cps/api/settings_fields.py
+#, python-format
+msgid "Check the value of “%(name)s”"
+msgstr ""
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "Set by %(name)s when the server starts"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allow Kobo highlight restore"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Lets a Kobo that loses a book’s highlights, for example after the book is "
+"downloaded again, get them back from this server. Each Kobo only gets the "
+"highlights made on it. Off by default, and each user also has to turn it on "
+"for their own account."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Proxy unknown requests to Kobo Store"
+msgstr "Proxy neznáme žiadosti na obchod Kobo"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Produce and prefer KEPUB for Kobo delivery"
+msgstr "Vytvárať a uprednostňovať KEPUB pri doručovaní do Kobo"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Missing KEPUB files are created for books already delivered to a Kobo. EPUB "
+"remains the source format."
+msgstr ""
+"Chýbajúce súbory KEPUB sa vytvoria pre knihy, ktoré už boli doručené do "
+"Kobo. EPUB zostáva zdrojovým formátom."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Kepubify was not found. Set its path under External binaries before this "
+"preference can convert books."
+msgstr ""
+"Kepubify sa nenašiel. Aby táto voľba mohla prevádzať knihy, nastavte jeho "
+"cestu v časti Externé binárne súbory."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Suppress unchanged Kobo entitlement replays"
+msgstr "Potlačiť opakované odosielanie nezmenených oprávnení Kobo"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"On by default. Books already acknowledged by the same reader are protected "
+"for every sync-token shape. Use Full Sync or resend to deliberately deliver "
+"them again."
+msgstr ""
+"Predvolene zapnuté. Knihy, ktoré už rovnaká čítačka potvrdila, sú chránené "
+"pri každom tvare synchronizačného tokenu. Na zámerné opätovné doručenie "
+"použite Úplnú synchronizáciu alebo opätovné odoslanie."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Server External Port (for port forwarded API calls)"
+msgstr "Externý port servera (pre API volania presmerované cez port)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Sync Kobo annotations to Hardcover (Requires API key per user)"
+msgstr ""
+"Synchronizovať poznámky Kobo s Hardcover (vyžaduje API kľúč pre každého "
+"používateľa)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Pad book covers to Kobo screen aspect ratio"
+msgstr "Doplniť obálky kníh na pomer strán obrazovky Kobo"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Eliminates the white letterbox bars that Kobo devices show on covers whose "
+"aspect ratio does not match the screen. Padding is applied server-side; "
+"original cover files on disk are unchanged."
+msgstr ""
+"Odstráni biele pruhy, ktoré zariadenia Kobo zobrazujú na obálkach s pomerom "
+"strán nezodpovedajúcim obrazovke. Okraje sa pridávajú na serveri; pôvodné "
+"súbory obálok na disku sa nemenia."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Kobo Libra Color / Libra 2 (1264x1680)"
+msgstr "Kobo Libra Color / Libra 2 (1264x1680)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Kobo Clara HD / 2E / BW / Colour (1072x1448)"
+msgstr "Kobo Clara HD / 2E / BW / Colour (1072x1448)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "2:3 (publisher cover, no padding for typical covers)"
+msgstr "2:3 (obálka vydavateľa, bez okrajov pre bežné obálky)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Solid: most-common color in the cover"
+msgstr "Jednofarebné: najčastejšia farba na obálke"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Solid: average color of the cover"
+msgstr "Jednofarebné: priemerná farba obálky"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Solid: custom color"
+msgstr "Jednofarebné: vlastná farba"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Custom border color (hex)"
+msgstr "Vlastná farba okraja (hex)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
+msgstr ""
+"Používa sa len vtedy, keď je štýl výplne „Jednofarebné: vlastná farba“. "
+"Formát: #RRGGBB."
+
+#: cps/api/admin_server.py
+msgid "Calibre Content Server"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Calibre Content Server"
+msgstr "Povoliť obsahový server Calibre"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Port"
+msgstr "Port obsahového servera"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Listen Address"
+msgstr "Adresa, na ktorej obsahový server počúva"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"127.0.0.1 keeps the content server reachable only from this machine. Enter "
+"0.0.0.0 to expose it on the network, which is required to reach it from "
+"another container or host."
+msgstr ""
+"Pri adrese 127.0.0.1 je obsahový server dosiahnuteľný len z tohto počítača. "
+"Ak ho chcete sprístupniť v sieti, zadajte 0.0.0.0; je to potrebné, aby bol "
+"dosiahnuteľný z iného kontajnera alebo hostiteľa."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allow Anonymous Writes (no username or password required)"
+msgstr "Povoliť anonymný zápis (bez mena používateľa a hesla)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Without a username and password, anyone who can reach the listen address can "
+"read the whole library. Behind Docker port mapping or a reverse proxy on "
+"this machine, every client appears to come from the same address, so "
+"allowing that address lets everyone write."
+msgstr ""
+"Bez mena používateľa a hesla môže celú knižnicu čítať každý, kto sa dostane "
+"na adresu, na ktorej server počúva. Za mapovaním portov Dockera alebo "
+"reverzným proxy na tomto počítači sa každý klient javí, akoby prichádzal z "
+"tej istej adresy, takže povolenie tejto adresy umožní zápis všetkým."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Addresses Allowed to Write Without a Password (Comma Separated IPs/CIDRs)"
+msgstr "Adresy s povoleným zápisom bez hesla (IP/CIDR oddelené čiarkou)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Leave empty to allow unauthenticated writes only from this machine. Every "
+"address listed here can add, edit and delete books in the library without "
+"any credentials, so keep it as narrow as possible."
+msgstr ""
+"Ak chcete povoliť neoverený zápis len z tohto počítača, nechajte pole "
+"prázdne. Každá tu uvedená adresa môže pridávať, upravovať a mazať knihy v "
+"knižnici bez akýchkoľvek prihlasovacích údajov, preto zoznam udržujte čo "
+"najužší."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Username"
+msgstr "Meno používateľa obsahového servera"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Password"
+msgstr "Heslo obsahového servera"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Use Goodreads"
+msgstr "Použiť Goodreads"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Goodreads API Key"
+msgstr "Goodreads API kľúč"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Hardcover Sync"
+msgstr "Zapnúť synchronizáciu Hardcover"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Hardcover API Key"
+msgstr "API kľúč Hardcover"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Google Books API Key"
+msgstr "API kľúč Google Books"
+
+#: cps/api/admin_server.py
+msgid "Book information services"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Accounts"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Anonymous Browsing"
+msgstr "Povoliť anonymné prechádzanie"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Public Registration"
+msgstr "Povoliť verejnú registráciu"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Use Email as Username"
+msgstr "Použiť e-mailovú adresu ako meno používateľa"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allow users to hide books from their personal library"
+msgstr "Povoliť používateľom skrývať knihy z ich osobnej knižnice"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"On by default for new installations; an existing saved choice is preserved "
+"during upgrades. When enabled, each user gets a hide button on the book "
+"detail page that drops the book out of their own index/search/OPDS without "
+"affecting other users. Recovery is via the profile page (Hidden Books link)."
+msgstr ""
+"Pri nových inštaláciách predvolene zapnuté; existujúca uložená voľba sa pri "
+"aktualizácii zachová. Ak je zapnuté, každý používateľ dostane na stránke s "
+"detailom knihy tlačidlo na skrytie, ktoré knihu odstráni z jeho vlastného "
+"prehľadu/vyhľadávania/OPDS bez vplyvu na ostatných používateľov. Obnoviť ju "
+"možno na stránke profilu (odkaz Skryté knihy)."
+
+#: cps/api/admin_server.py
+msgid "Uploads and downloads"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Uploads"
+msgstr "Povoliť nahrávanie"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allowed Upload Fileformats"
+msgstr "Povolené formáty pre nahrávanie"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Check if file extensions matches file content on upload"
+msgstr "Skontrolovať, či prípona súboru zodpovedá obsahu súboru pri nahrávaní"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Convert non-English characters in title and author while saving to disk"
+msgstr ""
+"Previesť neanglické znaky v názve a mene autora počas ukladania na disk"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Embed Metadata to Ebook File on Download/Conversion/e-mail (needs Calibre/"
+"Kepubify binaries)"
+msgstr ""
+"Vložiť metadáta do súboru e-knihy pri sťahovaní/prevode/e-maile (vyžaduje "
+"binárne súbory Calibre/Kepubify)"
+
+#: cps/api/admin_server.py
+msgid "Covers"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Default cover design"
+msgstr "Predvolený dizajn obálky"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"The design the cover designer opens on, and the one used for covers "
+"generated automatically."
+msgstr ""
+"Dizajn, s ktorým sa otvorí návrhár obálok, a ktorý sa používa pre "
+"automaticky generované obálky."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Design a cover for books that arrive without one"
+msgstr "Navrhnúť obálku pre knihy, ktoré prídu bez nej"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"New books imported without a cover get a generated cover in the default "
+"design instead of the grey placeholder. Books that already have a cover are "
+"never touched."
+msgstr ""
+"Nové knihy importované bez obálky dostanú namiesto sivého zástupného obrázka "
+"vygenerovanú obálku v predvolenom dizajne. Knihy, ktoré už obálku majú, sa "
+"nikdy nemenia."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"No cover renderer is available on this installation, so no cover can be "
+"generated."
+msgstr ""
+"V tejto inštalácii nie je dostupný žiadny renderer obálok, takže nie je "
+"možné vygenerovať žiadnu obálku."
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Otherwise an EPUB without a cover gets a picture of its first page, and a "
+"converted book gets a plain title card. With this on, you can list such "
+"books in a smart shelf and add covers yourself. A PDF still uses its first "
+"page."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Passwords and sessions"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "User Password policy"
+msgstr "Zásady pre používateľské heslá"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Minimum password length"
+msgstr "Minimálna dĺžka hesla"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce number"
+msgstr "Vyžadovať číslo"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce lowercase characters"
+msgstr "Vyžadovať malé písmená"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce uppercase characters"
+msgstr "Vyžadovať veľké písmená"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce characters (needed For Chinese/Japanese/Korean Characters)"
+msgstr "Vynútiť znaky (potrebné pre čínske/japonské/kórejské znaky)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce special characters"
+msgstr "Vyžadovať špeciálne znaky"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Session protection"
+msgstr "Ochrana relácie"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Basic"
+msgstr "Základná"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Strong"
+msgstr "Silná"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Limit failed login attempts"
+msgstr "Obmedziť neúspešné pokusy o prihlásenie"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Configure Backend for Limiter"
+msgstr "Nakonfigurovať backend pre Limiter"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Options for Limiter Backend"
+msgstr "Možnosti backendu pre Limiter"
+
+#: cps/api/admin_server.py
+msgid "Server"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Trusted Hosts (Comma Separated)"
+msgstr "Hostitelia s dôverou (oddelené čiarkou)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Update Channel"
+msgstr "Aktualizovať kanál"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Stable"
+msgstr "Stabilný"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Nightly"
+msgstr "Nočný"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "External binaries"
+msgstr "Externé binárky"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Path to Calibre Binaries"
+msgstr "Cesta k binárnym súborom Calibre"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Calibre E-Book Converter Settings"
+msgstr "Nastavenia prevodníka e-kníh Calibre"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Path to Kepubify E-Book Converter"
+msgstr "Cesta Kepubify prevádzaču e-kníh"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Location of Unrar binary"
+msgstr "Umiestnenie binárneho súboru Unrar"
+
+#: cps/api/admin_server.py cps/templates/admin.html
+#: cps/templates/config_edit.html
+msgid "Log Level"
+msgstr "Úroveň denníka"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Location and name of logfile (/dev/stdout for no entry)"
+msgstr "Umiestnenie a názov súboru záznamov (/dev/stdout pre žiadny súbor)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Access Log"
+msgstr "Povoliť denník pristupu"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Location and name of access logfile (access.log for no entry)"
+msgstr ""
+"Umiestnenie a meno denníkového súboru pre prístup (access.log keď nezadané)"
+
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
 msgstr "Značku sa nepodarilo zmazať"
@@ -15223,6 +16724,15 @@ msgstr ""
 msgid "Regular shelves %(symbol)s %(count)s"
 msgstr ""
 
+#: cps/api/settings_fields.py
+msgid "Nothing to save"
+msgstr ""
+
+#: cps/api/settings_fields.py
+#, python-format
+msgid "This setting can't be changed here: %(name)s"
+msgstr ""
+
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
 msgstr "Synchronizačný doplnok KOReader"
@@ -15241,16 +16751,6 @@ msgstr ""
 #: cps/progress_syncing/protocols/kosync_library.py
 msgid "Connect to Wi-Fi and open it from your library: it downloads by itself."
 msgstr "Pripojte sa k Wi-Fi a otvorte ju zo svojej knižnice: stiahne sa sama."
-
-#: cps/services/ereader_scope.py cps/templates/cwa_settings.html
-#: cps/templates/magic_shelf_edit.html
-msgid "Sync smart shelves to e-readers (Kobo and KOReader)"
-msgstr "Synchronizovať inteligentné police s čítačkami (Kobo a KOReader)"
-
-#: cps/services/ereader_scope.py cps/templates/cwa_settings.html
-#: cps/templates/magic_shelf_edit.html
-msgid "Sync smart shelves to Kobo"
-msgstr "Synchronizovať inteligentné police s Kobo"
 
 #: cps/services/ereader_scope.py
 #, python-format
@@ -15806,10 +17306,6 @@ msgstr "Konfigurácia&nbsp;&nbsp;⚙️"
 msgid "Calibre Database Directory"
 msgstr "Adresár databázy Calibre"
 
-#: cps/templates/admin.html cps/templates/config_edit.html
-msgid "Log Level"
-msgstr "Úroveň denníka"
-
 #: cps/templates/admin.html
 msgid "External Port"
 msgstr "Externý port"
@@ -15866,30 +17362,9 @@ msgstr "Spravovať písma čítačky"
 msgid "Scheduled Tasks&nbsp;&nbsp;⌛"
 msgstr "Naplánované úlohy&nbsp;&nbsp;⌛"
 
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-#: cps/templates/tasks.html
-msgid "Start Time"
-msgstr "Začiatok"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Maximum Duration"
-msgstr "Maximálne trvanie"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Scheduled Thumbnail Refresh"
-msgstr "Naplánované obnovenie náhľadov"
-
 #: cps/templates/admin.html
 msgid "Generate series cover thumbnails"
 msgstr "Generovať náhľady obálok pre série"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Reconnect Calibre Database"
-msgstr "Znovu naviazať spojenie s Calibre databázou"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Generate Metadata Backup Files"
-msgstr "Vygenerovať záložné súbory pre metadáta"
 
 #: cps/templates/admin.html
 msgid "Refresh Thumbnail Cache"
@@ -16985,157 +18460,20 @@ msgid "SSL Keyfile location (leave it empty for non-SSL Servers)"
 msgstr "Umiestnenie SSL súboru s kľúčom (ponechať prázdne pre nie-SSL servery)"
 
 #: cps/templates/config_edit.html
-msgid "Update Channel"
-msgstr "Aktualizovať kanál"
-
-#: cps/templates/config_edit.html
-msgid "Stable"
-msgstr "Stabilný"
-
-#: cps/templates/config_edit.html
-msgid "Nightly"
-msgstr "Nočný"
-
-#: cps/templates/config_edit.html
-msgid "Trusted Hosts (Comma Separated)"
-msgstr "Hostitelia s dôverou (oddelené čiarkou)"
-
-#: cps/templates/config_edit.html
 msgid "Logfile Configuration"
 msgstr "Konfigurácia súboru denníka"
-
-#: cps/templates/config_edit.html
-msgid "Location and name of logfile (/dev/stdout for no entry)"
-msgstr "Umiestnenie a názov súboru záznamov (/dev/stdout pre žiadny súbor)"
-
-#: cps/templates/config_edit.html
-msgid "Enable Access Log"
-msgstr "Povoliť denník pristupu"
-
-#: cps/templates/config_edit.html
-msgid "Location and name of access logfile (access.log for no entry)"
-msgstr ""
-"Umiestnenie a meno denníkového súboru pre prístup (access.log keď nezadané)"
 
 #: cps/templates/config_edit.html
 msgid "Feature Configuration"
 msgstr "Konfigurácia funkcií"
 
 #: cps/templates/config_edit.html
-msgid "Convert non-English characters in title and author while saving to disk"
-msgstr ""
-"Previesť neanglické znaky v názve a mene autora počas ukladania na disk"
-
-#: cps/templates/config_edit.html
-msgid ""
-"Embed Metadata to Ebook File on Download/Conversion/e-mail (needs Calibre/"
-"Kepubify binaries)"
-msgstr ""
-"Vložiť metadáta do súboru e-knihy pri sťahovaní/prevode/e-maile (vyžaduje "
-"binárne súbory Calibre/Kepubify)"
-
-#: cps/templates/config_edit.html
-msgid "Enable Uploads"
-msgstr "Povoliť nahrávanie"
-
-#: cps/templates/config_edit.html
 msgid "(Please ensure that users also have upload permissions)"
 msgstr "(Zaistite, prosím, že používateľ má tiež právo nahrávať)"
 
 #: cps/templates/config_edit.html
-msgid "Allowed Upload Fileformats"
-msgstr "Povolené formáty pre nahrávanie"
-
-#: cps/templates/config_edit.html
-msgid "Default cover design"
-msgstr "Predvolený dizajn obálky"
-
-#: cps/templates/config_edit.html
-msgid ""
-"The design the cover designer opens on, and the one used for covers "
-"generated automatically."
-msgstr ""
-"Dizajn, s ktorým sa otvorí návrhár obálok, a ktorý sa používa pre "
-"automaticky generované obálky."
-
-#: cps/templates/config_edit.html
-msgid "Design a cover for books that arrive without one"
-msgstr "Navrhnúť obálku pre knihy, ktoré prídu bez nej"
-
-#: cps/templates/config_edit.html
-msgid ""
-"New books imported without a cover get a generated cover in the default "
-"design instead of the grey placeholder. Books that already have a cover are "
-"never touched."
-msgstr ""
-"Nové knihy importované bez obálky dostanú namiesto sivého zástupného obrázka "
-"vygenerovanú obálku v predvolenom dizajne. Knihy, ktoré už obálku majú, sa "
-"nikdy nemenia."
-
-#: cps/templates/config_edit.html
-msgid ""
-"No cover renderer is available on this installation, so no cover can be "
-"generated."
-msgstr ""
-"V tejto inštalácii nie je dostupný žiadny renderer obálok, takže nie je "
-"možné vygenerovať žiadnu obálku."
-
-#: cps/templates/config_edit.html
-msgid "Leave a new book without a cover if its file has none"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Otherwise an EPUB without a cover gets a picture of its first page, and a "
-"converted book gets a plain title card. With this on, you can list such "
-"books in a smart shelf and add covers yourself. A PDF still uses its first "
-"page."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Enable Anonymous Browsing"
-msgstr "Povoliť anonymné prechádzanie"
-
-#: cps/templates/config_edit.html
-msgid "Enable Public Registration"
-msgstr "Povoliť verejnú registráciu"
-
-#: cps/templates/config_edit.html
-msgid "Use Email as Username"
-msgstr "Použiť e-mailovú adresu ako meno používateľa"
-
-#: cps/templates/config_edit.html
 msgid "Enable Magic Link Remote Login"
 msgstr "Povoliť vzdialené prihlasovanie Magic Link"
-
-#: cps/templates/config_edit.html
-msgid "Allow users to hide books from their personal library"
-msgstr "Povoliť používateľom skrývať knihy z ich osobnej knižnice"
-
-#: cps/templates/config_edit.html
-msgid ""
-"On by default for new installations; an existing saved choice is preserved "
-"during upgrades. When enabled, each user gets a hide button on the book "
-"detail page that drops the book out of their own index/search/OPDS without "
-"affecting other users. Recovery is via the profile page (Hidden Books link)."
-msgstr ""
-"Pri nových inštaláciách predvolene zapnuté; existujúca uložená voľba sa pri "
-"aktualizácii zachová. Ak je zapnuté, každý používateľ dostane na stránke s "
-"detailom knihy tlačidlo na skrytie, ktoré knihu odstráni z jeho vlastného "
-"prehľadu/vyhľadávania/OPDS bez vplyvu na ostatných používateľov. Obnoviť ju "
-"možno na stránke profilu (odkaz Skryté knihy)."
-
-#: cps/templates/config_edit.html
-msgid "Allow Kobo highlight restore"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Lets a Kobo that loses a book’s highlights, for example after the book is "
-"downloaded again, get them back from this server. Each Kobo only gets the "
-"highlights made on it. Off by default, and each user also has to turn it on "
-"for their own account."
-msgstr ""
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -17146,166 +18484,8 @@ msgstr ""
 "vynucuje ako vypnutú."
 
 #: cps/templates/config_edit.html
-msgid "Proxy unknown requests to Kobo Store"
-msgstr "Proxy neznáme žiadosti na obchod Kobo"
-
-#: cps/templates/config_edit.html
-msgid "Produce and prefer KEPUB for Kobo delivery"
-msgstr "Vytvárať a uprednostňovať KEPUB pri doručovaní do Kobo"
-
-#: cps/templates/config_edit.html
-msgid ""
-"Kepubify was not found. Set its path under External binaries before this "
-"preference can convert books."
-msgstr ""
-"Kepubify sa nenašiel. Aby táto voľba mohla prevádzať knihy, nastavte jeho "
-"cestu v časti Externé binárne súbory."
-
-#: cps/templates/config_edit.html
-msgid ""
-"Missing KEPUB files are created for books already delivered to a Kobo. EPUB "
-"remains the source format."
-msgstr ""
-"Chýbajúce súbory KEPUB sa vytvoria pre knihy, ktoré už boli doručené do "
-"Kobo. EPUB zostáva zdrojovým formátom."
-
-#: cps/templates/config_edit.html
 msgid "Convert missing KEPUBs now"
 msgstr "Previesť chýbajúce KEPUB teraz"
-
-#: cps/templates/config_edit.html
-msgid "Suppress unchanged Kobo entitlement replays"
-msgstr "Potlačiť opakované odosielanie nezmenených oprávnení Kobo"
-
-#: cps/templates/config_edit.html
-msgid ""
-"On by default. Books already acknowledged by the same reader are protected "
-"for every sync-token shape. Use Full Sync or resend to deliberately deliver "
-"them again."
-msgstr ""
-"Predvolene zapnuté. Knihy, ktoré už rovnaká čítačka potvrdila, sú chránené "
-"pri každom tvare synchronizačného tokenu. Na zámerné opätovné doručenie "
-"použite Úplnú synchronizáciu alebo opätovné odoslanie."
-
-#: cps/templates/config_edit.html
-msgid "Server External Port (for port forwarded API calls)"
-msgstr "Externý port servera (pre API volania presmerované cez port)"
-
-#: cps/templates/config_edit.html
-msgid "Sync Kobo annotations to Hardcover (Requires API key per user)"
-msgstr ""
-"Synchronizovať poznámky Kobo s Hardcover (vyžaduje API kľúč pre každého "
-"používateľa)"
-
-#: cps/templates/config_edit.html
-msgid "Pad book covers to Kobo screen aspect ratio"
-msgstr "Doplniť obálky kníh na pomer strán obrazovky Kobo"
-
-#: cps/templates/config_edit.html
-msgid ""
-"Eliminates the white letterbox bars that Kobo devices show on covers whose "
-"aspect ratio does not match the screen. Padding is applied server-side; "
-"original cover files on disk are unchanged."
-msgstr ""
-"Odstráni biele pruhy, ktoré zariadenia Kobo zobrazujú na obálkach s pomerom "
-"strán nezodpovedajúcim obrazovke. Okraje sa pridávajú na serveri; pôvodné "
-"súbory obálok na disku sa nemenia."
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Kobo Libra Color / Libra 2 (1264x1680)"
-msgstr "Kobo Libra Color / Libra 2 (1264x1680)"
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Kobo Clara HD / 2E / BW / Colour (1072x1448)"
-msgstr "Kobo Clara HD / 2E / BW / Colour (1072x1448)"
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "2:3 (publisher cover, no padding for typical covers)"
-msgstr "2:3 (obálka vydavateľa, bez okrajov pre bežné obálky)"
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Solid: most-common color in the cover"
-msgstr "Jednofarebné: najčastejšia farba na obálke"
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Solid: average color of the cover"
-msgstr "Jednofarebné: priemerná farba obálky"
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Solid: custom color"
-msgstr "Jednofarebné: vlastná farba"
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Custom border color (hex)"
-msgstr "Vlastná farba okraja (hex)"
-
-#: cps/templates/config_edit.html
-msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
-msgstr ""
-"Používa sa len vtedy, keď je štýl výplne „Jednofarebné: vlastná farba“. "
-"Formát: #RRGGBB."
-
-#: cps/templates/config_edit.html
-msgid "Enable Calibre Content Server"
-msgstr "Povoliť obsahový server Calibre"
-
-#: cps/templates/config_edit.html
-msgid "Content Server Port"
-msgstr "Port obsahového servera"
-
-#: cps/templates/config_edit.html
-msgid "Content Server Listen Address"
-msgstr "Adresa, na ktorej obsahový server počúva"
-
-#: cps/templates/config_edit.html
-msgid ""
-"127.0.0.1 keeps the content server reachable only from this machine. Enter "
-"0.0.0.0 to expose it on the network, which is required to reach it from "
-"another container or host."
-msgstr ""
-"Pri adrese 127.0.0.1 je obsahový server dosiahnuteľný len z tohto počítača. "
-"Ak ho chcete sprístupniť v sieti, zadajte 0.0.0.0; je to potrebné, aby bol "
-"dosiahnuteľný z iného kontajnera alebo hostiteľa."
-
-#: cps/templates/config_edit.html
-msgid "Allow Anonymous Writes (no username or password required)"
-msgstr "Povoliť anonymný zápis (bez mena používateľa a hesla)"
-
-#: cps/templates/config_edit.html
-msgid ""
-"Without a username and password, anyone who can reach the listen address can "
-"read the whole library. Behind Docker port mapping or a reverse proxy on "
-"this machine, every client appears to come from the same address, so "
-"allowing that address lets everyone write."
-msgstr ""
-"Bez mena používateľa a hesla môže celú knižnicu čítať každý, kto sa dostane "
-"na adresu, na ktorej server počúva. Za mapovaním portov Dockera alebo "
-"reverzným proxy na tomto počítači sa každý klient javí, akoby prichádzal z "
-"tej istej adresy, takže povolenie tejto adresy umožní zápis všetkým."
-
-#: cps/templates/config_edit.html
-msgid ""
-"Addresses Allowed to Write Without a Password (Comma Separated IPs/CIDRs)"
-msgstr "Adresy s povoleným zápisom bez hesla (IP/CIDR oddelené čiarkou)"
-
-#: cps/templates/config_edit.html
-msgid ""
-"Leave empty to allow unauthenticated writes only from this machine. Every "
-"address listed here can add, edit and delete books in the library without "
-"any credentials, so keep it as narrow as possible."
-msgstr ""
-"Ak chcete povoliť neoverený zápis len z tohto počítača, nechajte pole "
-"prázdne. Každá tu uvedená adresa môže pridávať, upravovať a mazať knihy v "
-"knižnici bez akýchkoľvek prihlasovacích údajov, preto zoznam udržujte čo "
-"najužší."
-
-#: cps/templates/config_edit.html
-msgid "Content Server Username"
-msgstr "Meno používateľa obsahového servera"
-
-#: cps/templates/config_edit.html
-msgid "Content Server Password"
-msgstr "Heslo obsahového servera"
 
 #: cps/templates/config_edit.html
 msgid "Reset Password"
@@ -17314,18 +18494,6 @@ msgstr "Obnoviť heslo"
 #: cps/templates/config_edit.html
 msgid "The content server stays stopped until a new password is saved."
 msgstr "Obsahový server zostane zastavený, kým sa neuloží nové heslo."
-
-#: cps/templates/config_edit.html
-msgid "Use Goodreads"
-msgstr "Použiť Goodreads"
-
-#: cps/templates/config_edit.html
-msgid "Goodreads API Key"
-msgstr "Goodreads API kľúč"
-
-#: cps/templates/config_edit.html
-msgid "Enable Hardcover Sync"
-msgstr "Zapnúť synchronizáciu Hardcover"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -17341,10 +18509,6 @@ msgid ""
 msgstr ""
 "Spravované premennou HARDCOVER_SYNC_ENABLED; na zapnutie alebo vypnutie "
 "synchronizácie Hardcover zmeňte premennú prostredia."
-
-#: cps/templates/config_edit.html
-msgid "Hardcover API Key"
-msgstr "API kľúč Hardcover"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -17390,10 +18554,6 @@ msgstr "Stav tokenu: prítomný; overenie je dočasne nedostupné."
 #: cps/templates/config_edit.html
 msgid "Expiry: not provided by this token."
 msgstr "Platnosť: tento token ju neuvádza."
-
-#: cps/templates/config_edit.html
-msgid "Google Books API Key"
-msgstr "API kľúč Google Books"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -17847,26 +19007,6 @@ msgid "%(provider)s OAuth Client Secret"
 msgstr "%(provider)s OAuth klientské tajomstvo"
 
 #: cps/templates/config_edit.html
-msgid "External binaries"
-msgstr "Externé binárky"
-
-#: cps/templates/config_edit.html
-msgid "Path to Calibre Binaries"
-msgstr "Cesta k binárnym súborom Calibre"
-
-#: cps/templates/config_edit.html
-msgid "Calibre E-Book Converter Settings"
-msgstr "Nastavenia prevodníka e-kníh Calibre"
-
-#: cps/templates/config_edit.html
-msgid "Path to Kepubify E-Book Converter"
-msgstr "Cesta Kepubify prevádzaču e-kníh"
-
-#: cps/templates/config_edit.html
-msgid "Location of Unrar binary"
-msgstr "Umiestnenie binárneho súboru Unrar"
-
-#: cps/templates/config_edit.html
 msgid "Security Settings"
 msgstr "Bezpečnostné nastavenia"
 
@@ -17915,62 +19055,6 @@ msgstr ""
 "odoberajú na základe členstva v skupine OAuth. Zakážte toto pre manuálnu "
 "správu administrátorských rolí v paneli správy používateľov, čím zabránite, "
 "aby prihlásenia cez OAuth prepisovali lokálne priradenia rolí."
-
-#: cps/templates/config_edit.html
-msgid "Limit failed login attempts"
-msgstr "Obmedziť neúspešné pokusy o prihlásenie"
-
-#: cps/templates/config_edit.html
-msgid "Configure Backend for Limiter"
-msgstr "Nakonfigurovať backend pre Limiter"
-
-#: cps/templates/config_edit.html
-msgid "Options for Limiter Backend"
-msgstr "Možnosti backendu pre Limiter"
-
-#: cps/templates/config_edit.html
-msgid "Check if file extensions matches file content on upload"
-msgstr "Skontrolovať, či prípona súboru zodpovedá obsahu súboru pri nahrávaní"
-
-#: cps/templates/config_edit.html
-msgid "Session protection"
-msgstr "Ochrana relácie"
-
-#: cps/templates/config_edit.html
-msgid "Basic"
-msgstr "Základná"
-
-#: cps/templates/config_edit.html
-msgid "Strong"
-msgstr "Silná"
-
-#: cps/templates/config_edit.html
-msgid "User Password policy"
-msgstr "Zásady pre používateľské heslá"
-
-#: cps/templates/config_edit.html
-msgid "Minimum password length"
-msgstr "Minimálna dĺžka hesla"
-
-#: cps/templates/config_edit.html
-msgid "Enforce number"
-msgstr "Vyžadovať číslo"
-
-#: cps/templates/config_edit.html
-msgid "Enforce lowercase characters"
-msgstr "Vyžadovať malé písmená"
-
-#: cps/templates/config_edit.html
-msgid "Enforce uppercase characters"
-msgstr "Vyžadovať veľké písmená"
-
-#: cps/templates/config_edit.html
-msgid "Enforce characters (needed For Chinese/Japanese/Korean Characters)"
-msgstr "Vynútiť znaky (potrebné pre čínske/japonské/kórejské znaky)"
-
-#: cps/templates/config_edit.html
-msgid "Enforce special characters"
-msgstr "Vyžadovať špeciálne znaky"
 
 #: cps/templates/config_view_edit.html
 msgid "View Configuration"
@@ -18789,10 +19873,6 @@ msgid "Enable/Disable Calibre-Web NextGen Services"
 msgstr "Zapnúť/vypnúť služby Calibre-Web NextGen"
 
 #: cps/templates/cwa_settings.html
-msgid "Enable NextGen Auto-Convert"
-msgstr "Zapnúť automatický prevod NextGen"
-
-#: cps/templates/cwa_settings.html
 msgid ""
 "On by default, when active all ingested books will automatically be "
 "converted to the target format specified below (epub by default) \n"
@@ -18805,65 +19885,6 @@ msgstr ""
 "ignorovať."
 
 #: cps/templates/cwa_settings.html
-msgid "Enable NextGen Automatic Cover & Metadata Enforcement Service"
-msgstr "Zapnúť službu automatického vynucovania obálok a metadát NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"On by default, when active, whenever the Metadata and/or Cover Image is "
-"edited in the Web UI, the NextGen Metadata Enforcement service \n"
-"        will then apply those changes the ebook files themselves. Normally "
-"in Stock CW or when this setting is disabled, the changes made \n"
-"        are only applied to what you see in the Web UI, not the ebook files "
-"themselves. This feature currently only supports files in EPUB \n"
-"        or AZW3 format."
-msgstr ""
-"Predvolene zapnuté; ak je aktívne, pri každej úprave metadát a/alebo obrázka "
-"obálky vo webovom rozhraní služba vynucovania metadát NextGen \n"
-"        tieto zmeny následne zapíše priamo do súborov e-kníh. Bežne v "
-"pôvodnom CW alebo pri vypnutí tohto nastavenia sa vykonané zmeny \n"
-"        prejavia len v tom, čo vidíte vo webovom rozhraní, nie v samotných "
-"súboroch e-kníh. Táto funkcia momentálne podporuje len súbory vo formáte "
-"EPUB \n"
-"        alebo AZW3."
-
-#: cps/templates/cwa_settings.html
-msgid "Preserve cover aspect ratio in EPUBs"
-msgstr "Zachovať pomer strán obálky v EPUB"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When the enforcement service writes a new cover into an EPUB, its cover page "
-"keeps the image's proportions instead of stretching it to fill the screen. "
-"This matches Calibre's own 'Preserve cover aspect ratio' option. Applies to "
-"covers written from now on; KEPUB files are not changed."
-msgstr ""
-"Keď služba vynucovania zapíše do EPUB novú obálku, jej stránka obálky "
-"zachová proporcie obrázka namiesto roztiahnutia na celú obrazovku. Zodpovedá "
-"to voľbe Calibre „Zachovať pomer strán obálky“. Platí pre obálky zapísané od "
-"tejto chvíle; súbory KEPUB sa nemenia."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Kindle EPUB Fixer"
-msgstr "Zapnúť Kindle EPUB Fixer NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, the encoding among other attributes of all EPUB files processed "
-"by NextGen will be checked and fixed to ensure maximum \n"
-"        compatibility with Amazon's Send-to-Kindle Service. This feature is "
-"particularly useful for users who frequently send EPUB files to their Kindle "
-"devices and have experienced issues with \n"
-"        file rejections or formatting problems."
-msgstr ""
-"Ak je aktívne, kódovanie a ďalšie atribúty všetkých súborov EPUB "
-"spracovaných NextGen sa skontrolujú a opravia, aby bola zaistená maximálna \n"
-"        kompatibilita so službou Send-to-Kindle od Amazonu. Táto funkcia je "
-"užitočná najmä pre používateľov, ktorí často posielajú súbory EPUB do "
-"svojich zariadení Kindle a stretli sa s \n"
-"        odmietnutím súborov alebo problémami s formátovaním."
-
-#: cps/templates/cwa_settings.html
 msgid ""
 "This tool was adapted from the <a href=\"https://kindle-epub-fix.netlify.app/"
 "\">kindle-epub-fix.netlify.app</a> tool made by <a href=\"https://github.com/"
@@ -18874,244 +19895,20 @@ msgstr ""
 "<a href=\"https://github.com/innocenat\">innocenat</a>."
 
 #: cps/templates/cwa_settings.html
-msgid "Enable KOReader Sync (NextGen Plugin)"
-msgstr "Zapnúť synchronizáciu KOReader (plugin NextGen)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When enabled, NextGen exposes the /kosync endpoints and stores KOReader-"
-"compatible checksums in metadata.db for progress syncing. Requires the "
-"KOReader plugin on your device."
-msgstr ""
-"Ak je zapnuté, NextGen sprístupní koncové body /kosync a na synchronizáciu "
-"priebehu ukladá do metadata.db kontrolné súčty kompatibilné s KOReader. "
-"Vyžaduje plugin KOReader vo vašom zariadení."
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Note: Enabling this starts a checksum backfill service at startup which can "
-"temporarily lock metadata.db. To stop a running backfill, restart the "
-"container after disabling."
-msgstr ""
-"Poznámka: Povolenie tejto funkcie spustí pri štarte službu dopočítania "
-"kontrolných súčtov, ktorá môže dočasne uzamknúť metadata.db. Ak chcete "
-"zastaviť bežiace dopočítanie, po zakázaní reštartujte kontajner."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Aggressive EPUB Fixer Mode (riskier)"
-msgstr "Povoliť agresívny režim EPUB Fixer (rizikovejšie)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Aggressive mode applies more invasive fixes and will attempt lower-"
-"confidence encoding conversions. Safe mode is recommended for most libraries."
-msgstr ""
-"Agresívny režim aplikuje invazívnejšie opravy a pokúsi sa o konverzie "
-"kódovania s nižšou istotou. Pre väčšinu knižníc sa odporúča bezpečný režim."
-
-#: cps/templates/cwa_settings.html
-msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
-msgstr ""
-"Pri ingeste presunúť nesprávne umiestnený ComicInfo.xml do koreňa archívu"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The ComicInfo.xml standard requires the file to sit at the root of the "
-"archive; comicapi (and every other reader we're aware of) only looks there. "
-"Some real-world .cbz releases package it one folder down instead, so their "
-"title/series/author/publisher never get picked up. When enabled, ingest "
-"rewrites a copy of the archive with ComicInfo.xml moved to the root before "
-"it's imported — only when it's present but misplaced, never touching an "
-"already-correct file. Zip-based archives (.cbz) only; .cbr/.cb7/.cbt are not "
-"zip containers and are left as-is. Your original download is never modified, "
-"only the copy that gets imported."
-msgstr ""
-"Štandard ComicInfo.xml vyžaduje, aby bol súbor v koreni archívu; comicapi (a "
-"každá iná čítačka, o ktorej vieme) sa pozerá len tam. Niektoré reálne "
-"vydania .cbz ho však majú o priečinok nižšie, takže ich názov/séria/autor/"
-"vydavateľ sa nikdy nenačítajú. Ak je zapnuté, ingest pred importom prepíše "
-"kópiu archívu s ComicInfo.xml presunutým do koreňa — len ak je súbor "
-"prítomný, ale nesprávne umiestnený, a nikdy nemení už správny súbor. Len "
-"archívy založené na zip (.cbz); .cbr/.cb7/.cbt nie sú zip kontajnery a "
-"ponechajú sa bez zmeny. Váš pôvodný stiahnutý súbor sa nikdy nemení, len "
-"kópia, ktorá sa importuje."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Archived Book Cleanup"
-msgstr "Zapnúť čistenie archivovaných kníh"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Removes stale archived book references in app.db when the book no longer "
-"exists in the Calibre library. Helps keep archived counts accurate."
-msgstr ""
-"Odstráni zastarané odkazy na archivované knihy v app.db, keď kniha už v "
-"knižnici Calibre neexistuje. Pomáha udržiavať presné počty archivovaných "
-"kníh."
-
-#: cps/templates/cwa_settings.html
-msgid "Cleanup Schedule:"
-msgstr "Plán čistenia:"
-
-#: cps/templates/cwa_settings.html
 msgid "Frequent Intervals"
 msgstr "Časté intervaly"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 15 Minutes"
-msgstr "Každých 15 minút"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 30 Minutes"
-msgstr "Každých 30 minút"
-
-#: cps/templates/cwa_settings.html
-msgid "Every Hour"
-msgstr "Každú hodinu"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 2 Hours"
-msgstr "Každé 2 hodiny"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 4 Hours"
-msgstr "Každé 4 hodiny"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 6 Hours"
-msgstr "Každých 6 hodín"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 12 Hours"
-msgstr "Každých 12 hodín"
 
 #: cps/templates/cwa_settings.html
 msgid "Daily/Weekly/Monthly"
 msgstr "Denne/Týždenne/Mesačne"
 
 #: cps/templates/cwa_settings.html
-msgid "Daily at Specific Time"
-msgstr "Denne v určený čas"
-
-#: cps/templates/cwa_settings.html
-msgid "Weekly on Specific Day"
-msgstr "Týždenne v určený deň"
-
-#: cps/templates/cwa_settings.html
-msgid "Monthly on Specific Day"
-msgstr "Mesačne v určený deň"
-
-#: cps/templates/cwa_settings.html
 msgid "Default: daily at 03:00"
 msgstr "Predvolené: denne o 03:00"
 
 #: cps/templates/cwa_settings.html
-msgid "Day of Week:"
-msgstr "Deň v týždni:"
-
-#: cps/templates/cwa_settings.html
-msgid "Monday"
-msgstr "Pondelok"
-
-#: cps/templates/cwa_settings.html
-msgid "Tuesday"
-msgstr "Utorok"
-
-#: cps/templates/cwa_settings.html
-msgid "Wednesday"
-msgstr "Streda"
-
-#: cps/templates/cwa_settings.html
-msgid "Thursday"
-msgstr "Štvrtok"
-
-#: cps/templates/cwa_settings.html
-msgid "Friday"
-msgstr "Piatok"
-
-#: cps/templates/cwa_settings.html
-msgid "Saturday"
-msgstr "Sobota"
-
-#: cps/templates/cwa_settings.html
-msgid "Sunday"
-msgstr "Nedeľa"
-
-#: cps/templates/cwa_settings.html
-msgid "Day of Month:"
-msgstr "Deň v mesiaci:"
-
-#: cps/templates/cwa_settings.html
 msgid "(1-28)"
 msgstr "(1-28)"
-
-#: cps/templates/cwa_settings.html
-msgid "Time of Day:"
-msgstr "Čas dňa:"
-
-#: cps/templates/cwa_settings.html
-#, python-format
-msgid "(Server timezone: %(tz)s)"
-msgstr "(Časové pásmo servera: %(tz)s)"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Automatic Metadata Fetching for New Books"
-msgstr "Povoliť automatické získavanie metadát pre nové knihy"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, NextGen will automatically attempt to fetch and apply metadata "
-"(title, author, description, cover, etc.) for newly ingested books using the "
-"configured metadata provider hierarchy. This helps improve the quality of "
-"book information, especially for books with poor or missing metadata."
-msgstr ""
-"Ak je aktívne, NextGen sa automaticky pokúsi stiahnuť a použiť metadáta "
-"(názov, autor, popis, obálka atď.) pre novo prijaté knihy podľa "
-"nakonfigurovanej hierarchie poskytovateľov metadát. Pomáha to zlepšiť "
-"kvalitu informácií o knihách, najmä pri knihách so slabými alebo chýbajúcimi "
-"metadátami."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Smart Metadata Application"
-msgstr "Povoliť inteligentnú aplikáciu metadát"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When enabled, fetched metadata only fills in what a book is missing (for "
-"example an empty description, a missing series or cover) and adds new tags, "
-"but never replaces data the book already has. When disabled, fetched "
-"metadata will replace existing data as-is from the preferred provider."
-msgstr ""
-"Ak je zapnuté, načítané metadáta iba doplnia, čo knihe chýba (napríklad "
-"prázdny popis, chýbajúcu sériu alebo obálku) a pridajú nové štítky, ale "
-"nikdy nenahradia údaje, ktoré už kniha má. Ak je vypnuté, načítané metadáta "
-"nahradia existujúce údaje tak, ako ich dodá preferovaný poskytovateľ."
-
-#: cps/templates/cwa_settings.html
-msgid "Metadata Fields to Update"
-msgstr "Polia metadát na aktualizáciu"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Select which metadata fields should be updated when auto-fetching. Unchecked "
-"fields will never be modified during automatic metadata fetching, preserving "
-"your existing data."
-msgstr ""
-"Vyberte, ktoré polia metadát sa majú aktualizovať pri automatickom "
-"získavaní. Nezaškrtnuté polia sa počas automatického získavania metadát "
-"nikdy nezmenia, čím sa zachovajú vaše existujúce údaje."
-
-#: cps/templates/cwa_settings.html
-msgid "Tags/Genres"
-msgstr "Štítky/Žánre"
-
-#: cps/templates/cwa_settings.html
-msgid "Identifiers (ISBN, etc.)"
-msgstr "Identifikátory (ISBN atď.)"
-
-#: cps/templates/cwa_settings.html
-msgid "Cover Image"
-msgstr "Obrázok obálky"
 
 #: cps/templates/cwa_settings.html cps/templates/user_edit.html
 msgid "Tip"
@@ -19129,35 +19926,8 @@ msgstr ""
 "poskytovateľa."
 
 #: cps/templates/cwa_settings.html
-msgid "Cover File Max Size (MB):"
-msgstr "Maximálna veľkosť súboru obálky (MB):"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 1-200 MB (default: 15)"
 msgstr "Rozsah: 1-200 MB (predvolené: 15)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Limits the maximum size of cover images downloaded from metadata providers "
-"or URLs to prevent slow or stalled saves."
-msgstr ""
-"Obmedzuje maximálnu veľkosť obrázkov obálok stiahnutých od poskytovateľov "
-"metadát alebo z URL adries, aby sa predišlo pomalému alebo zaseknutému "
-"ukladaniu."
-
-#: cps/templates/cwa_settings.html
-msgid "Ingest Processing Timeout"
-msgstr "Časový limit spracovania ingest"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Maximum time (in minutes) to allow for processing a single book before "
-"timing out. Files that timeout are moved to the failed backup folder for "
-"investigation."
-msgstr ""
-"Maximálny čas (v minútach) povolený na spracovanie jednej knihy pred "
-"vypršaním časového limitu. Súbory, ktorým vyprší časový limit, sa presunú do "
-"priečinka so zlyhanými zálohami na preskúmanie."
 
 #: cps/templates/cwa_settings.html
 msgid "Timeout (minutes):"
@@ -19172,46 +19942,12 @@ msgid "Stale temp cleanup"
 msgstr "Čistenie zastaraných dočasných súborov"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Ignored temporary upload files (.uploading, .part, etc.) can be cleaned "
-"after a set age. Setting either value to 0 disables cleanup. Changes apply "
-"on the next cleanup cycle."
-msgstr ""
-"Ignorované dočasné súbory nahrávania (.uploading, .part atď.) je možné "
-"vyčistiť po dosiahnutí nastaveného veku. Nastavenie ktorejkoľvek hodnoty na "
-"0 zakáže čistenie. Zmeny sa uplatnia pri ďalšom cykle čistenia."
-
-#: cps/templates/cwa_settings.html
-msgid "Stale temp age (minutes):"
-msgstr "Vek zastaraných dočasných súborov (minúty):"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 0-10080 minutes (default: 120)"
 msgstr "Rozsah: 0-10080 minút (predvolené: 120)"
 
 #: cps/templates/cwa_settings.html
-msgid "Stale temp cleanup interval (seconds):"
-msgstr "Interval čistenia zastaraných dočasných súborov (sekundy):"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 0-86400 seconds (default: 600)"
 msgstr "Rozsah: 0-86400 sekúnd (predvolené: 600)"
-
-#: cps/templates/cwa_settings.html
-msgid "Auto-Send Delay for New Books"
-msgstr "Oneskorenie automatického odosielania pre nové knihy"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Delay (in minutes) before automatically sending newly ingested books to "
-"eReaders. This allows time for metadata fetching and other processing to "
-"complete before sending. Only applies to users who have enabled auto-send in "
-"their profile."
-msgstr ""
-"Oneskorenie (v minútach) pred automatickým odoslaním novo importovaných kníh "
-"do čítačiek. Toto poskytuje čas na dokončenie získavania metadát a iného "
-"spracovania pred odoslaním. Platí iba pre používateľov, ktorí majú vo svojom "
-"profile povolené automatické odosielanie."
 
 #: cps/templates/cwa_settings.html
 msgid "Delay (minutes):"
@@ -19220,17 +19956,6 @@ msgstr "Oneskorenie (minúty):"
 #: cps/templates/cwa_settings.html
 msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Rozsah: 1-60 minút (predvolené: 5)"
-
-#: cps/templates/cwa_settings.html
-msgid "Metadata Providers"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"New books are looked up at these providers from top to bottom. Drag a "
-"provider to move it. Untick one to stop using it, also when you fetch "
-"metadata for a book yourself. It keeps its place in the list."
-msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "Most Preferred"
@@ -19301,85 +20026,20 @@ msgstr ""
 "Hardcover samostatne v Základnej konfigurácii."
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Hardcover sync is disabled, so auto-fetch, reading-progress sync, and "
-"annotation sync are off."
-msgstr ""
-"Synchronizácia Hardcover je vypnutá, takže automatické sťahovanie, "
-"synchronizácia priebehu čítania aj synchronizácia anotácií sú vypnuté."
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Automatically search Hardcover for books without Hardcover IDs. High-"
-"confidence matches are applied automatically; low-confidence matches are "
-"queued for manual review."
-msgstr ""
-"Automaticky vyhľadávať v Hardcover knihy bez ID Hardcover. Zhody s vysokou "
-"istotou sa aplikujú automaticky; zhody s nízkou istotou sa zaradia do frontu "
-"na manuálnu kontrolu."
-
-#: cps/templates/cwa_settings.html
-msgid "Run Schedule:"
-msgstr "Plán spustenia:"
-
-#: cps/templates/cwa_settings.html
-msgid "Never (auto-fetch off)"
-msgstr "Nikdy (automatické sťahovanie vypnuté)"
-
-#: cps/templates/cwa_settings.html
 msgid "How often to automatically run the Hardcover ID fetch task"
 msgstr "Ako často automaticky spúšťať úlohu získavania ID Hardcover"
-
-#: cps/templates/cwa_settings.html
-msgid "Minimum Confidence Threshold:"
-msgstr "Minimálna prahová hodnota istoty:"
 
 #: cps/templates/cwa_settings.html
 msgid "Range: 0.50-1.00 (default: 0.85)"
 msgstr "Rozsah: 0.50-1.00 (predvolené: 0.85)"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Matches with confidence scores above this threshold are automatically "
-"applied. Lower scores are queued for manual review. Higher values = fewer "
-"auto-matches but higher accuracy."
-msgstr ""
-"Zhody so skóre istoty nad touto prahovou hodnotou sa aplikujú automaticky. "
-"Nižšie skóre sa zaradí do frontu na manuálnu kontrolu. Vyššie hodnoty = "
-"menej automatických zhôd, ale vyššia presnosť."
-
-#: cps/templates/cwa_settings.html
-msgid "Batch Size:"
-msgstr "Veľkosť dávky:"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 10-200 books per run (default: 50)"
 msgstr "Rozsah: 10-200 kníh na beh (predvolené: 50)"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Number of books to process in each scheduled run. Smaller batches reduce API "
-"load; larger batches process your library faster."
-msgstr ""
-"Počet kníh spracovaných v každom naplánovanom behu. Menšie dávky znižujú "
-"zaťaženie API; väčšie dávky spracujú vašu knižnicu rýchlejšie."
-
-#: cps/templates/cwa_settings.html
-msgid "Rate Limit Delay (seconds):"
-msgstr "Oneskorenie pre obmedzenie rýchlosti (sekundy):"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 0-60 seconds (default: 5.0)"
 msgstr "Rozsah: 0-60 sekúnd (predvolené: 5.0)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Delay between API requests to Hardcover. Prevents rate limiting and protects "
-"your API key. Uses exponential backoff on errors."
-msgstr ""
-"Oneskorenie medzi API požiadavkami na Hardcover. Zabraňuje obmedzeniu "
-"rýchlosti a chráni váš API kľúč. Pri chybách používa exponenciálne "
-"narastajúce oneskorenie."
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -19394,18 +20054,6 @@ msgstr ""
 #: cps/templates/cwa_settings.html
 msgid "Web UI Settings"
 msgstr "Nastavenia webového rozhrania"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Update Notifications"
-msgstr "Zapnúť upozornenia na aktualizácie NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, you will receive notifications in the Web UI when a new version "
-"of NextGen is released"
-msgstr ""
-"Ak je aktívne, pri vydaní novej verzie NextGen dostanete upozornenie vo "
-"webovom rozhraní"
 
 #: cps/templates/cwa_settings.html
 msgid "Automatic updates"
@@ -19457,32 +20105,6 @@ msgstr ""
 "návod na nastavenie pripravíme, keď ho overíme s týmto image."
 
 #: cps/templates/cwa_settings.html
-msgid "Enable Contribute Translations Notifications"
-msgstr "Povoliť notifikácie o príspevkoch k prekladom"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When disabled, you will no longer receive notifications in the Web UI when "
-"using a language other than English if the translations for your chosen "
-"language are not complete."
-msgstr ""
-"Ak je zakázané, už nebudete dostávať notifikácie vo webovom rozhraní pri "
-"používaní iného jazyka ako angličtina, ak preklady pre váš zvolený jazyk nie "
-"sú kompletné."
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When enabled, marked smart shelves reach your Kobo as collections. Enable "
-"Kobo Sync in Basic Configuration too."
-msgstr ""
-"Po zapnutí sa označené inteligentné police prenesú do Kobo ako kolekcie. "
-"Zapnite aj synchronizáciu Kobo v základnom nastavení."
-
-#: cps/templates/cwa_settings.html
-msgid "KOReader also receives marked smart shelves in its library."
-msgstr "KOReader tiež prijíma označené inteligentné police do svojej knižnice."
-
-#: cps/templates/cwa_settings.html
 msgid "Enable Blurred Backgrounds on Mobile (&lt;768px)"
 msgstr "Povoliť rozmazané pozadia na mobile (&lt;768px)"
 
@@ -19496,74 +20118,8 @@ msgstr ""
 "animáciách."
 
 #: cps/templates/cwa_settings.html
-msgid "Automatic Backup Settings"
-msgstr "Nastavenia automatického zálohovania"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Import Auto-Backup"
-msgstr "Zapnúť automatickú zálohu importu NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid "When active, a copy of all imported files will be stored in"
-msgstr "Ak je aktívne, kópia všetkých importovaných súborov sa uloží do"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Conversion Auto-Backup"
-msgstr "Zapnúť automatickú zálohu prevodov NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, the originals of ingested files that undergo conversion will be "
-"stored in"
-msgstr ""
-"Ak je aktívne, originály prijatých súborov, ktoré prechádzajú prevodom, sa "
-"uložia do"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen EPUB Fixer Auto-Backup"
-msgstr "Zapnúť automatickú zálohu EPUB Fixera NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, the originals of EPUBs processed by the NextGen Kindle EPUB "
-"Fixer service will be stored in"
-msgstr ""
-"Ak je aktívne, originály súborov EPUB spracovaných službou Kindle EPUB Fixer "
-"NextGen sa uložia do"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Auto-Zip Backups"
-msgstr "Zapnúť automatické zip zálohy NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, just before midnight each day, the cwa-auto-zipper service will "
-"make zip archives of all the backed up converted, imported and failed files "
-"from that day. This helps keep the backup subdirectories organised and "
-"minimises disk space usage."
-msgstr ""
-"Ak je aktívne, každý deň tesne pred polnocou služba cwa-auto-zipper vytvorí "
-"zip archívy všetkých zálohovaných prevedených, importovaných a neúspešných "
-"súborov z daného dňa. Pomáha to udržiavať podadresáre záloh usporiadané a "
-"šetrí miesto na disku."
-
-#: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Conversion Target Format - EPUB by Default"
 msgstr "Cieľový formát automatického prevodu NextGen – predvolene EPUB"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When the Auto-Convert feature is active, all ingested books will be "
-"automatically converted to the format chosen here (except those formats "
-"selected in the ignore list below)"
-msgstr ""
-"Ak je funkcia automatického prevodu aktívna, všetky importované knihy budú "
-"automaticky prevedené do tu zvoleného formátu (okrem formátov vybraných v "
-"zozname ignorovaných formátov nižšie)"
-
-#: cps/templates/cwa_settings.html
-msgid "Choose a target format:"
-msgstr "Vyberte cieľový formát:"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -19573,33 +20129,6 @@ msgid ""
 msgstr ""
 "Poznámka: služba vynucovania metadát NextGen momentálne podporuje len súbory "
 "vo formáte EPUB a AZW3. Súbory v iných formátoch služba jednoducho ignoruje"
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Auto-Convert - Ignored Formats"
-msgstr "Automatický prevod NextGen – ignorované formáty"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The formats selected here will be ignored by NextGen's Auto-Conversion "
-"feature when it's active, meaning they will be imported as is."
-msgstr ""
-"Tu vybrané formáty bude funkcia automatického prevodu NextGen ignorovať, keď "
-"je aktívna, čo znamená, že sa importujú bez zmeny."
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Auto-Convert - Retained Formats"
-msgstr "Automatický prevod NextGen – ponechané formáty"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The formats selected here will always be added to the library, even after "
-"they have been converted to the target format. However, if the format is in "
-"the \"NextGen Auto-Ingest - Ignored Formats\" list, it will not be imported. "
-"Note that the target format is always retained."
-msgstr ""
-"Tu vybrané formáty sa vždy pridajú do knižnice, aj keď už boli prevedené do "
-"cieľového formátu. Ak je však formát v zozname „Automatický ingest NextGen – "
-"ignorované formáty“, nebude importovaný. Cieľový formát sa ponecháva vždy."
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Ingest Automerge"
@@ -19624,46 +20153,7 @@ msgstr ""
 "ponechal obe (predvolené)."
 
 #: cps/templates/cwa_settings.html
-msgid "Discards duplicate import, keeps library copy"
-msgstr "Zahodí duplicitný import, ponechá kópiu v knižnici"
-
-#: cps/templates/cwa_settings.html
-msgid "Overwrites library copy with newly imported file"
-msgstr "Prepíše kópiu v knižnici novo importovaným súborom"
-
-#: cps/templates/cwa_settings.html
-msgid "Creates a duplicate record, keeping both copies"
-msgstr "Vytvorí duplicitný záznam a ponechá obe kópie"
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Auto-Ingest - Ignored Formats"
-msgstr "Automatický ingest NextGen – ignorované formáty"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The formats selected here will be ignored by NextGen's Auto-Ingest feature, "
-"meaning files in these formats won't be added to the library by NextGen "
-"during the ingest process"
-msgstr ""
-"Tu vybrané formáty bude funkcia automatického ingestu NextGen ignorovať, čo "
-"znamená, že súbory v týchto formátoch NextGen počas ingestu do knižnice "
-"nepridá"
-
-#: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Ingest - Extra File Extensions"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Files with these extensions are imported from the ingest folder exactly as "
-"they are and are never converted. Separate them with commas, for example: "
-"physical, print. Without a Calibre plugin that can read the format, the "
-"title comes from the file name. To upload these files in the browser too, "
-"add the extensions to Allowed Upload Fileformats in the Basic Configuration."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Extra file extensions"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
@@ -19671,92 +20161,12 @@ msgid "NextGen Duplicate Detection System"
 msgstr "Systém detekcie duplikátov NextGen"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Enable or disable the duplicate detection system. When disabled, duplicate "
-"scanning will not run and no notifications will be shown."
-msgstr ""
-"Povoliť alebo zakázať systém detekcie duplicít. Ak je zakázaný, skenovanie "
-"duplicít sa nebude spúšťať a nezobrazia sa žiadne notifikácie."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Duplicate Detection"
-msgstr "Zapnúť detekciu duplikátov"
-
-#: cps/templates/cwa_settings.html
 msgid "When enabled, NextGen will scan for duplicate books after each import"
 msgstr "Ak je zapnuté, NextGen bude po každom importe hľadať duplicitné knihy"
 
 #: cps/templates/cwa_settings.html
-msgid "Duplicate Detection Method"
-msgstr "Metóda detekcie duplicít"
-
-#: cps/templates/cwa_settings.html
-msgid "Hybrid (SQL prefilter + Python validation)"
-msgstr "Hybridná (SQL predfilter + validácia v Pythone)"
-
-#: cps/templates/cwa_settings.html
-msgid "Python only (slowest, most robust)"
-msgstr "Iba Python (najpomalšie, najrobustnejšie)"
-
-#: cps/templates/cwa_settings.html
-msgid "Legacy SQL only (experimental)"
-msgstr "Iba pôvodné SQL (experimentálne)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Hybrid mode uses a fast SQL pre-filter to narrow candidates, then applies "
-"the robust Python logic for final results."
-msgstr ""
-"Hybridný režim používa rýchly SQL predfilter na zúženie kandidátov a "
-"následne aplikuje robustnú logiku v Pythone na finálne výsledky."
-
-#: cps/templates/cwa_settings.html
 msgid "Automatic Duplicate Scanning"
 msgstr "Automatické hľadanie duplikátov"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Configure background duplicate scans. These run automatically without "
-"blocking the UI."
-msgstr ""
-"Nakonfigurujte skenovanie duplicít na pozadí. Toto beží automaticky bez "
-"blokovania rozhrania."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable automatic duplicate scans"
-msgstr "Povoliť automatické skenovanie duplicít"
-
-#: cps/templates/cwa_settings.html
-msgid "After import scans"
-msgstr "Skenovanie po importe"
-
-#: cps/templates/cwa_settings.html
-msgid "Run after each import (debounced)"
-msgstr "Spustiť po každom importe (s oneskorením)"
-
-#: cps/templates/cwa_settings.html
-msgid "Manual only"
-msgstr "Iba manuálne"
-
-#: cps/templates/cwa_settings.html
-msgid "After import debounce (seconds)"
-msgstr "Oneskorenie po importe (sekundy)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Wait this many seconds after the last import before starting a background "
-"scan."
-msgstr ""
-"Počkať toľkoto sekúnd po poslednom importe pred spustením skenovania na "
-"pozadí."
-
-#: cps/templates/cwa_settings.html
-msgid "Scheduled scans (cron expression)"
-msgstr "Naplánované skenovania (cron výraz)"
-
-#: cps/templates/cwa_settings.html
-msgid "Leave blank to disable scheduled scans. Example:"
-msgstr "Ponechajte prázdne pre zakázanie naplánovaných skenovaní. Príklad:"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -19766,24 +20176,6 @@ msgstr ""
 "Ak je povolené, môžu bežať skenovania po importe aj cron skenovania súčasne. "
 "Použite „Iba manuálne“ pre zakázanie skenovaní po importe pri zachovaní cron "
 "plánov."
-
-#: cps/templates/cwa_settings.html cps/templates/duplicates.html
-msgid "Next scheduled scan:"
-msgstr "Ďalšie naplánované skenovanie:"
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Duplicate Detection Criteria"
-msgstr "Kritériá detekcie duplikátov NextGen"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Configure which metadata fields are used to determine if books are "
-"duplicates. Books must match ALL selected criteria to be considered "
-"duplicates."
-msgstr ""
-"Nakonfigurujte, ktoré polia metadát sa používajú na určenie, či sú knihy "
-"duplicitné. Aby boli knihy považované za duplicitné, musia zodpovedať "
-"VŠETKÝM vybraným kritériám."
 
 #: cps/templates/cwa_settings.html
 msgid "Consider book titles when detecting duplicates"
@@ -19811,18 +20203,6 @@ msgstr "Zohľadniť formát súboru pri detekcii duplicít"
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"At least one criterion must be selected. Title and Author are recommended as "
-"core criteria."
-msgstr ""
-"Musí byť vybrané aspoň jedno kritérium. Ako základné kritériá sa odporúčajú "
-"Názov a Autor."
-
-#: cps/templates/cwa_settings.html
-msgid "Duplicate Format Priority Ranking"
-msgstr "Poradie priority formátov pre duplicity"
-
-#: cps/templates/cwa_settings.html
-msgid ""
 "Configure which file formats are preferred when using the \"Highest Quality "
 "Format\" auto-resolution strategy. Drag and drop to reorder formats by "
 "priority (higher = better)."
@@ -19836,16 +20216,6 @@ msgid "Tip:"
 msgstr "Tip:"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"When resolving duplicates with \"Highest Quality Format\" strategy, books "
-"with higher-ranked formats will be kept. Lower priority formats will be "
-"deleted."
-msgstr ""
-"Pri riešení duplicít pomocou stratégie \"Najkvalitnejší formát\" budú "
-"ponechané knihy s vyššie postavenými formátmi. Formáty s nižšou prioritou "
-"budú vymazané."
-
-#: cps/templates/cwa_settings.html
 msgid "Duplicate Notifications & Auto-Resolution"
 msgstr "Notifikácie duplicít a automatické riešenie"
 
@@ -19857,88 +20227,9 @@ msgstr ""
 "Nakonfigurujte, ako budete notifikovaní o duplicitných knihách, a voliteľne "
 "povoľte automatické riešenie."
 
-#: cps/templates/cwa_settings.html
-msgid "Enable Duplicate Notifications"
-msgstr "Zapnúť upozornenia na duplikáty"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Show popup notifications when unresolved duplicates are detected. Admins and "
-"users with edit rights will see a badge on the Duplicates sidebar button and "
-"a notification popup when they login."
-msgstr ""
-"Zobraziť vyskakovacie notifikácie pri zistení nevyriešených duplicít. "
-"Administrátori a používatelia s právami na úpravu uvidia odznak na tlačidle "
-"Duplicity v bočnom paneli a vyskakovaciu notifikáciu pri prihlásení."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Automatic Duplicate Resolution"
-msgstr "Zapnúť automatické riešenie duplikátov"
-
 #: cps/templates/cwa_settings.html cps/templates/duplicates.html
 msgid "Warning:"
 msgstr "Upozornenie:"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"This will automatically delete books based on the strategy below. Original "
-"files will be backed up to"
-msgstr ""
-"Toto automaticky vymaže knihy na základe stratégie nižšie. Pôvodné súbory "
-"budú zálohované do"
-
-#: cps/templates/cwa_settings.html
-msgid "Auto-Resolution Strategy"
-msgstr "Stratégia automatického riešenia"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Newest"
-msgstr "Ponechať najnovšiu"
-
-#: cps/templates/cwa_settings.html
-msgid "Delete older copies, keep the most recently added book"
-msgstr "Vymazať staršie kópie, ponechať naposledy pridanú knihu"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Oldest"
-msgstr "Ponechať najstaršiu"
-
-#: cps/templates/cwa_settings.html
-msgid "Delete newer copies, keep the earliest added"
-msgstr "Vymazať novšie kópie, ponechať najskôr pridanú"
-
-#: cps/templates/cwa_settings.html
-msgid "Merge Formats"
-msgstr "Zlúčiť formáty"
-
-#: cps/templates/cwa_settings.html
-msgid "Merge formats into the newest book, delete the rest"
-msgstr "Zlúčiť formáty do najnovšej knihy, zvyšok vymazať"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Highest Quality Format"
-msgstr "Ponechať najkvalitnejší formát"
-
-#: cps/templates/cwa_settings.html
-msgid "Prefer formats based on your Duplicate Format Priority Ranking"
-msgstr ""
-"Preferovať formáty na základe vášho poradia priority formátov pre duplicity"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Most Metadata"
-msgstr "Ponechať najviac metadát"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep book with most complete information"
-msgstr "Ponechať knihu s najúplnejšími informáciami"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Largest File Size"
-msgstr "Ponechať najväčší súbor"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep book with largest total file size"
-msgstr "Ponechať knihu s najväčšou celkovou veľkosťou súboru"
 
 #: cps/templates/cwa_settings.html
 msgid "Choose which book to keep when duplicates are automatically resolved."
@@ -19947,18 +20238,6 @@ msgstr "Vyberte, ktorú knihu ponechať pri automatickom riešení duplicít."
 #: cps/templates/cwa_settings.html
 msgid "Rate Limiting"
 msgstr "Obmedzenie počtu požiadaviek"
-
-#: cps/templates/cwa_settings.html
-msgid "Cooldown Period (minutes)"
-msgstr "Ochranná doba (minúty)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Minimum time between automatic resolutions (0 to disable). Prevents rapid-"
-"fire deletions during batch imports."
-msgstr ""
-"Minimálny čas medzi automatickými riešeniami (0 pre zakázanie). Zabraňuje "
-"rýchlemu hromadnému mazaniu počas dávkových importov."
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -21639,6 +21918,10 @@ msgid "This is a pre-configured template shelf. You can edit it freely."
 msgstr "Toto je preddefinovaná šablónová polica. Môžete ju voľne upravovať."
 
 #: cps/templates/magic_shelf_edit.html
+msgid "As last used"
+msgstr ""
+
+#: cps/templates/magic_shelf_edit.html
 #, python-format
 msgid ""
 "Turn on “%(setting)s” in CWA Settings first. Until then, this checkbox has "
@@ -22027,14 +22310,6 @@ msgid "Back to the library"
 msgstr ""
 
 #: cps/templates/schedule_edit.html
-msgid ""
-"Automatically refresh all thumbnails during scheduled maintenance. "
-"Thumbnails are always generated on-demand regardless of this setting."
-msgstr ""
-"Automaticky obnoviť všetky náhľady počas naplánovanej údržby. Náhľady sa "
-"vždy generujú na požiadanie bez ohľadu na toto nastavenie."
-
-#: cps/templates/schedule_edit.html
 msgid "Generate Series Cover Thumbnails"
 msgstr "Vygenerovať náhľady obálok kníh pre série"
 
@@ -22249,10 +22524,6 @@ msgstr "Nainštalovaná verzia"
 #: cps/templates/support_links.html
 msgid "Support"
 msgstr "Podpora"
-
-#: cps/templates/support_links.html
-msgid "Support Calibre-Web NextGen"
-msgstr "Podporiť Calibre-Web NextGen"
 
 #: cps/templates/tasks.html
 msgid "Background Tasks Overview"
@@ -22958,6 +23229,18 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid "Dismiss Ko-fi support message"
+#~ msgstr "Zavrieť správu o podpore cez Ko-fi"
+
+#~ msgid "Open Ko-fi →"
+#~ msgstr "Otvoriť Ko-fi →"
+
+#~ msgid "Support us on Ko-fi!"
+#~ msgstr "Podporte nás na Ko-fi!"
+
+#~ msgid "Support on Ko-fi →"
+#~ msgstr "Podporiť na Ko-fi →"
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Úspech! Vráťte sa k vašemu zariadeniu"

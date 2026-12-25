@@ -595,6 +595,9 @@ class ServiceToken(Base):
     token_digest = Column(String(64), nullable=False, unique=True, index=True)
     # Space-separated scope names, e.g. "users:provision".
     scopes = Column(String, nullable=False, default="")
+    # Space-separated library roles an admin lets it manage as well, such as
+    # "upload edit" (#3350). NULL or empty: reader accounts only.
+    managed_roles = Column(String)
     created_at = Column(DateTime, nullable=False,
                         default=lambda: datetime.now(timezone.utc))
     last_used_at = Column(DateTime)
@@ -4404,10 +4407,21 @@ def migrate_browser_sign_in_table(engine, _session):
 
 
 def migrate_service_token_table(engine, _session):
-    """Create the service-token table (#548) on upgraded app.db files."""
+    """Create the service-token table (#548) on upgraded app.db files, and add
+    ``managed_roles`` (#3350) to one made before it. Tokens already there keep
+    NULL, which allows no extra role."""
     Base.metadata.create_all(
         engine, tables=[ServiceToken.__table__], checkfirst=True,
     )
+    with engine.connect() as conn:
+        columns = {row[1] for row in conn.execute(text("PRAGMA table_info(service_token)"))}
+    if "managed_roles" in columns:
+        return
+    try:
+        _run_ddl_with_retry(engine, "ALTER TABLE service_token ADD COLUMN managed_roles VARCHAR")
+    except exc.OperationalError as error:  # another process may have just added it
+        if "duplicate column" not in str(error).lower():
+            raise
 
 
 def migrate_user_app_password_digest(engine, _session):

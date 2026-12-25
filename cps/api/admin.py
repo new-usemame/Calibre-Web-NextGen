@@ -61,9 +61,10 @@ ROLE_BITS = {
     "browse_global": constants.ROLE_BROWSE_GLOBAL,
 }
 
-# Roles a service token (#548) can neither grant nor reach. A token picks the
-# password of every account it makes or updates, so whoever holds it can sign in
-# as any of them: these rights must stay out of its hands.
+# Roles a service token (#548) can neither grant nor reach, except those of
+# service_tokens.MANAGEABLE_ROLES that an admin allowed for it (#3350). A token
+# picks the password of every account it makes or updates, so whoever holds it
+# can sign in as any of them: these rights stay out of its hands by default.
 TOKEN_BLOCKED_ROLES = ("admin", "upload", "edit", "delete_books")
 TOKEN_BLOCKED_MASK = (constants.ROLE_ADMIN | constants.ROLE_UPLOAD
                       | constants.ROLE_EDIT | constants.ROLE_DELETE_BOOKS
@@ -135,21 +136,37 @@ def _managed_user(user_id):
     return user
 
 
+def _token_blocked_mask():
+    """TOKEN_BLOCKED_MASK less the roles an admin allowed for this token."""
+    mask = TOKEN_BLOCKED_MASK
+    for key in service_tokens.managed_roles(_service_token()):
+        mask &= ~ROLE_BITS[key]
+    return mask
+
+
 def _hidden_from_token(u):
     """True when a service token must act as if ``u`` does not exist (#548).
 
-    A token manages reader accounts only. The Guest account and any account
-    holding one of TOKEN_BLOCKED_ROLES are out of its reach entirely: it cannot
-    list, change, reset or delete them."""
+    The Guest account and any account holding a role in _token_blocked_mask()
+    are out of its reach entirely: it cannot list, change, reset or delete
+    them."""
     return _service_token() is not None and (
-        bool(u.role & TOKEN_BLOCKED_MASK) or _is_guest(u))
+        bool(u.role & _token_blocked_mask()) or _is_guest(u))
+
+
+def _trusted_roles_note(u):
+    """Names the MANAGEABLE_ROLES ``u`` holds, for the request's log line."""
+    held = [key for key in service_tokens.MANAGEABLE_ROLES if u.role & ROLE_BITS[key]]
+    return ", roles: %s" % ", ".join(held) if held else ""
 
 
 def _refuse_blocked_roles(roles, name):
     """A 403 when a service token asks for a role it can't grant, else None."""
     if _service_token() is None or not isinstance(roles, dict):
         return None
-    asked = [key for key in TOKEN_BLOCKED_ROLES if roles.get(key)]
+    blocked = _token_blocked_mask()
+    asked = [key for key in TOKEN_BLOCKED_ROLES
+             if roles.get(key) and ROLE_BITS[key] & blocked]
     if not asked:
         return None
     _note("tried to grant %s to '%s'" % (", ".join(asked), name))
@@ -624,7 +641,7 @@ def admin_create_user():
         new_user.role = config.config_default_role
     if _service_token() is not None:
         # The default role may include rights a token can't grant: drop them.
-        new_user.role &= ~TOKEN_BLOCKED_MASK
+        new_user.role &= ~_token_blocked_mask()
 
     # Hygiene: refuse a request locale we do not ship, and do not let an
     # unvalidated config_default_locale seed a new account either. Read-time
@@ -655,7 +672,7 @@ def admin_create_user():
         ub.session.rollback()
         return _err("db_error", "Could not create user: %s" % ex, 500)
 
-    _note("created user '%s'" % new_user.name)
+    _note("created user '%s'%s" % (new_user.name, _trusted_roles_note(new_user)))
     return jsonify(_serialize_user(new_user)), 201
 
 
@@ -776,7 +793,9 @@ def admin_update_user(user_id):
         ub.session.rollback()
         return _err("db_error", "Could not save user: %s" % ex, 500)
 
-    _note("updated user '%s'%s" % (user.name, ", password set" if new_password_hash is not None else ""))
+    _note("updated user '%s'%s%s" % (
+        user.name, ", password set" if new_password_hash is not None else "",
+        _trusted_roles_note(user)))
     return jsonify(_serialize_user(user))
 
 

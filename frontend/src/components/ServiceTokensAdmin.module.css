@@ -8,10 +8,17 @@
 .field input:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
 .list { list-style: none; padding: 0; margin-top: var(--sp-3); display: grid; gap: var(--sp-2); }
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); }
-.name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.name { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .tokenBox { padding: var(--sp-3); margin-bottom: var(--sp-3); border: 1px solid var(--accent-ring); border-radius: var(--r-md); background: var(--surface-2); }
 .tokenRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-2) 0; }
 .token { flex: 1 1 260px; min-width: 0; padding: var(--sp-2); font-family: var(--font-mono, monospace); overflow-wrap: anywhere; user-select: all; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .message { margin-top: var(--sp-3); }
 .error { color: var(--danger-text); }
 .form button, .row button, .tokenRow button { min-height: 44px; }
+.roles { flex: 1 1 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.roles legend { padding: 0; margin-bottom: var(--sp-1); }
+.role { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; margin-right: var(--sp-4); cursor: pointer; }
+.role input { width: 18px; height: 18px; accent-color: var(--accent); }
+.warning { margin: var(--sp-1) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.edit { flex: 1 1 100%; padding-top: var(--sp-3); border-top: 1px solid var(--border); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }

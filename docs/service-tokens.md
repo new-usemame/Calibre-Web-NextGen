@@ -17,6 +17,16 @@ A service token is not an account. It doesn't sign in as you or as any other use
 
 The same list shows when each token was created and last used. **Revoke** cuts a token off immediately.
 
+## Let a token manage trusted accounts
+
+By default a token can't see accounts that can upload, edit or delete books. If you give one of your invited readers such a right, the service loses sight of them: it can't reset their password or remove them when their access ends.
+
+To allow it, tick **Upload books**, **Edit metadata** or **Delete books** when you create the token, or choose **Change roles** on a token you already have. The token itself stays the same, so nothing changes in the service, and the new choice counts from its next request. Unticking a role hides accounts that have it from the token again.
+
+A token only reaches an account when every such right the account has is ticked. With only **Upload books** ticked, an account that can upload and delete books stays hidden.
+
+Tick only what you need. **Whoever holds the token can sign in as any account it manages, so with Delete books ticked, a leaked token can delete books.**
+
 ## What a token can do
 
 Every token has the `users:provision` scope, which allows exactly these requests:
@@ -33,12 +43,12 @@ Passwords set through a token go through the same password rules as everywhere e
 
 ## What a token can't do
 
-- **Reach the Guest account or a trusted account.** A trusted account is one with the `admin`, `upload`, `edit` or `delete_books` role, or one whose book requests are approved automatically. These are left out of the list, and changing, resetting or deleting one answers `404`. Their usernames and email addresses are still taken, so trying to create an account with one answers `400`.
-- **Grant those roles.** Asking for any of the four answers `403`. If your default role for new users includes one, an account made with a token is created without it. To let someone upload, edit or delete books, give them the role yourself; from then on a token can't manage that account.
+- **Reach the Guest account or a trusted account.** A trusted account is one with the `admin`, `upload`, `edit` or `delete_books` role, or one whose book requests are approved automatically. You can allow `upload`, `edit` and `delete_books` for a token, but never the others. Trusted accounts are left out of the list, and changing, resetting or deleting one answers `404`. Their usernames and email addresses are still taken, so trying to create an account with one answers `400`.
+- **Grant those roles.** Asking for any of the four answers `403`. If your default role for new users includes one, an account made with a token is created without it. Roles you allowed for the token are the exception: it can grant those.
 - **Use anything else.** Books, shelves, settings, other admin pages, and making or revoking tokens all refuse a token.
 - **Fall back to something else.** A wrong or revoked token answers `401`. It is never treated as a guest visit or as a session the same client might also have.
 
-Because a service sets the passwords of the accounts it manages, whoever holds the token can sign in as any of them and read what they can read. Keep it as safe as a password.
+Because a service sets the passwords of the accounts it manages, whoever holds the token can sign in as any of them and do what they can do. Keep it as safe as a password.
 
 ## Log
 
@@ -49,7 +59,7 @@ INFO  service token 'Wizarr': POST /api/v1/admin/users -> 201 (created user 'sam
 WARN  service token 'Wizarr': POST /api/v1/admin/users/1 -> 404 (tried to reach a hidden account (id 1); not_found)
 ```
 
-Line breaks and other control characters in a request are written as escapes such as `\n`, so a request always takes one line. Refusals are logged as warnings. A stolen token, or a service trying more than it should, shows up there.
+Line breaks and other control characters in a request are written as escapes such as `\n`, so a request always takes one line. When an account a token creates or updates can upload, edit or delete books, the line says so, for example `(created user 'sam', roles: upload)`. Refusals are logged as warnings. A stolen token, or a service trying more than it should, shows up there.
 
 ## Before you connect a service: roles for new users
 

@@ -38,6 +38,9 @@ ROLE_BITS = {
     "browse_global": constants.ROLE_BROWSE_GLOBAL,
 }
 
+# What people who are not signed in can be allowed to do.
+GUEST_ROLES = {"upload", "edit", "download", "delete_books", "viewer", "browse_global"}
+
 # Roles a service token (#548) can neither grant nor reach, except those of
 # service_tokens.MANAGEABLE_ROLES that an admin allowed for it (#3350). A token
 # picks the password of every account it makes or updates, so whoever holds it
@@ -176,11 +179,9 @@ def admin_list_users():
     if guard:
         return guard
     users = ub.session.query(ub.User).order_by(ub.User.id.asc()).all()
-    # Hide the anonymous/guest row unless anon browsing is on (matches the legacy
-    # admin table behaviour).
+    # The Guest account matters only while people can browse without signing in.
     items = [_serialize_user(u) for u in users
-             if (u.role & constants.ROLE_ANONYMOUS) != constants.ROLE_ANONYMOUS
-             and not _hidden_from_token(u)]
+             if (config.config_anonbrowse or not _is_guest(u)) and not _hidden_from_token(u)]
     return jsonify({"items": items})
 
 
@@ -558,6 +559,9 @@ def admin_update_user(user_id):
     denied = _refuse_blocked_roles(data.get("roles"), user.name)
     if denied:
         return denied
+
+    if _is_guest(user) and isinstance(data.get("roles"), dict) and data["roles"].keys() - GUEST_ROLES:
+        return _err("invalid_target", "The Guest account can't have this permission", 409)
 
     new_password_hash = None
     if "password" in data:

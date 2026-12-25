@@ -73,12 +73,14 @@ interface Props {
   title: string;
   icon: LucideIcon;
   hint?: ReactNode;
+  /** Texts to show under a setting, by its key, that the page knows and the server's list doesn't. */
+  help?: Record<string, string>;
   /** What to ask before everything goes back to its default, if the page offers that. */
   resetQuestion?: string;
 }
 
 /** A page of server settings, drawn from the list the server sends (#584). */
-export function ServerSettings({ address, title, icon, hint, resetQuestion }: Props) {
+export function ServerSettings({ address, title, icon, hint, help: more, resetQuestion }: Props) {
   const t = useT();
   const client = useQueryClient();
   const query = ['server-settings', address];
@@ -169,12 +171,13 @@ export function ServerSettings({ address, title, icon, hint, resetQuestion }: Pr
   };
 
   const control = (field: Field) => {
-    const help = [field.locked && `${field.key}-locked`, field.help && `${field.key}-help`].filter(Boolean).join(' ') || undefined;
+    const about = more?.[field.key] ?? field.help;
+    const help = [field.locked && `${field.key}-locked`, about && `${field.key}-help`].filter(Boolean).join(' ') || undefined;
     const common = { id: field.key, disabled: !!field.locked || !applies(field) || busy !== null, 'aria-describedby': help };
     const value = current(field.key);
     const notes = <>
       {field.locked && <p id={`${field.key}-locked`} className={admin.fieldHint}>{field.locked}</p>}
-      {field.help && <p id={`${field.key}-help`} className={admin.fieldHint}>{field.help}</p>}
+      {about && <p id={`${field.key}-help`} className={admin.fieldHint}>{about}</p>}
       {field.details && <details className={`${admin.fieldHint} ${styles.details}`}>
         <summary>{field.details.title}</summary>
         {field.details.lines.map(([text, example]) => <p key={text + example}>{text} {example && <code>{example}</code>}</p>)}

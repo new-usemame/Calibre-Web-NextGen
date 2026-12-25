@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Trash2, Mail, UserPlus, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
+import { Trash2, Mail, Pencil, UserPlus, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
 import { Link } from 'wouter';
 import { useEffect } from 'react';
 import {
@@ -44,6 +44,7 @@ const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'browse_global', label: 'Browse global library' },
 ];
 
+const GUEST_ROLES = ['upload', 'edit', 'download', 'delete_books', 'viewer', 'browse_global'];
 // Order + labels for the role toggles shown per user.
 const ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'admin', label: 'Admin' },
@@ -245,12 +246,16 @@ export function Admin() {
                     {user.name}
                     {isSelf && <span className={styles.youBadge}>{t('you')}</span>}
                   </p>
-                  {user.email && (
+                  {user.is_guest ? <p className={styles.email}>{t('Visitors who are not signed in')}</p> : user.email && (
                     <p className={styles.email}><Mail size={12} aria-hidden="true" focusable={false} /> {user.email}</p>
                   )}
                 </div>
-                {!isSelf && !user.is_guest && (
-                  <div className={styles.userActions}>
+                <div className={styles.userActions}>
+                  <Link href={`/admin/users/${user.id}`} className={styles.editLink}
+                    aria-label={t('Edit {name}', { name: user.name })}>
+                    <Pencil size={14} aria-hidden="true" focusable={false} /> {t('Edit')}
+                  </Link>
+                  {!isSelf && !user.is_guest && <>
                     {me?.features?.mail_configured && user.email && (
                       <button className={styles.resetBtn} onClick={() => onResetPassword(user)}
                         disabled={resetPassword.isPending} aria-label={t('Reset password for {name}', { name: user.name })}>
@@ -261,12 +266,12 @@ export function Admin() {
                       disabled={deleteUser.isPending} aria-label={t('Delete {name}', { name: user.name })}>
                       <Trash2 size={15} aria-hidden="true" focusable={false} />
                     </button>
-                  </div>
-                )}
+                  </>}
+                </div>
               </div>
 
               <div className={styles.roles}>
-                {ROLE_FIELDS.map(({ key, label }) => (
+                {ROLE_FIELDS.filter(({ key }) => !user.is_guest || GUEST_ROLES.includes(key)).map(({ key, label }) => (
                   <label key={key} className={styles.roleToggle}>
                     <input
                       type="checkbox"

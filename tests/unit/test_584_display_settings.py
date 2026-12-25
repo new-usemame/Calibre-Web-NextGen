@@ -12,7 +12,7 @@ from cps.api import admin_display
 def test_a_change_takes_along_what_the_classic_form_would_clear(monkeypatch):
     offered, gone = constants.SIDEBAR_AUTHOR, constants.SIDEBAR_SERIES
     monkeypatch.setattr(admin_display, "config", SimpleNamespace(config_default_show=offered | gone))
-    monkeypatch.setattr(admin_display, "_shown", lambda: [(offered, "Authors"), (constants.DETAIL_RANDOM, "Random")])
+    monkeypatch.setattr(admin_display, "sidebar_entries", lambda: [(offered, "Authors"), (constants.DETAIL_RANDOM, "Random")])
     now = {"config_books_per_page": 30, "default_roles": ["viewer_role"], "default_sidebar": [str(offered)],
            "config_sortable_custom_columns": ["3", "5"], "config_author_sort_as_written": True,
            "config_ignore_file_sort": False, "config_custom_css": "x"}

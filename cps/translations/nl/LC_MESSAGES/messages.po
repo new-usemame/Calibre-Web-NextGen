@@ -14552,15 +14552,17 @@ msgid ""
 "Let an invitation service such as Wizarr create and manage reader accounts "
 "for you. A token can only list, create, update, delete and reset passwords "
 "of reader accounts. It can’t see or change the Guest account or anyone who "
-"can administer the server or upload, edit or delete books, can’t grant those "
-"rights, and can’t use any other part of the app."
+"can administer the server, and can’t use any other part of the app. "
+"Accounts that can upload, edit or delete books are off limits too, unless "
+"you allow them for that token."
 msgstr ""
-"Laat een uitnodigingsdienst zoals Wizarr lezersaccounts voor je aanmaken en "
-"beheren. Een token kan alleen lezersaccounts weergeven, aanmaken, wijzigen "
-"en verwijderen en hun wachtwoorden opnieuw instellen. Het kan het "
-"gastaccount en accounts die de server mogen beheren of boeken mogen "
-"uploaden, bewerken of verwijderen niet zien of wijzigen, kan die rechten "
-"niet toekennen en kan geen enkel ander deel van de app gebruiken."
+"Laat een uitnodigingsdienst zoals Wizarr lezersaccounts voor je aanmaken en"
+" beheren. Een token kan alleen lezersaccounts weergeven, aanmaken, wijzigen"
+" en verwijderen en hun wachtwoorden opnieuw instellen. Het kan het "
+"gastaccount en accounts die de server mogen beheren niet zien of wijzigen "
+"en kan geen enkel ander deel van de app gebruiken. Accounts die boeken "
+"mogen uploaden, bewerken of verwijderen zijn ook verboden terrein, tenzij "
+"je ze voor dat token toestaat."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14638,6 +14640,40 @@ msgstr "De servicetokens konden niet worden geladen."
 #: cps/spa_strings.py
 msgid "Could not revoke the token."
 msgstr "Het token kon niet worden ingetrokken."
+
+#: cps/spa_strings.py
+msgid "Also manage accounts that can:"
+msgstr "Beheer ook accounts die dit mogen:"
+
+#: cps/spa_strings.py
+msgid ""
+"Whoever holds this token can sign in as any account it manages. With "
+"“Delete books” ticked, a leaked token can delete books."
+msgstr ""
+"Wie dit token heeft, kan inloggen als elk account dat het beheert. Met "
+"‘Boeken verwijderen’ aangevinkt kan een gelekt token boeken verwijderen."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Also manages accounts that can: {roles}"
+msgstr "Beheert ook accounts die dit mogen: {roles}"
+
+#: cps/spa_strings.py
+msgid "Change roles"
+msgstr "Rollen wijzigen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Change roles for {label}"
+msgstr "Rollen wijzigen voor {label}"
+
+#: cps/spa_strings.py
+msgid "Token updated."
+msgstr "Token bijgewerkt."
+
+#: cps/spa_strings.py
+msgid "Could not update the token."
+msgstr "Kan het token niet bijwerken."
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"

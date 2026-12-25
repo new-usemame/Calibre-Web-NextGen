@@ -183,19 +183,20 @@ def _default_sort(*, persistable=True) -> ResolvedMagicShelfSort:
 
 
 def resolve_magic_shelf_sort(
-        sort_key, config, columns=_COLUMNS_NOT_PROVIDED) -> ResolvedMagicShelfSort:
+        sort_key, config, columns=_COLUMNS_NOT_PROVIDED, viewer=None) -> ResolvedMagicShelfSort:
     """Map a request key to trusted SQLAlchemy ordering, or the safe default.
 
     Custom keys must name an admin-enabled ID, a currently live eligible
     definition, and the ORM model already built from that Calibre schema. The
     request string is never treated as a SQL identifier or SQL expression.
+    ``viewer`` is whose ratings count; OPDS knows its reader another way.
     """
     if not isinstance(sort_key, str):
         return _default_sort()
     if sort_key in ('ratingdesc', 'ratingasc'):
         from .cw_login import current_user
         from .sort_orders import viewer_id
-        uid = viewer_id(current_user)
+        uid = viewer_id(viewer or current_user)
         return (ResolvedMagicShelfSort(sort_key, tuple(book_sort_order(sort_key, user_id=uid)))
                 if uid is not None else _default_sort())
     if sort_key in _MAGIC_SHELF_BUILTIN_SORTS:

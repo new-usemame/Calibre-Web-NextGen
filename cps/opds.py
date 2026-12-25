@@ -1227,7 +1227,7 @@ def feed_magic_shelf(shelf_id):
 
     per_page = int(config.config_books_per_page) if config.config_books_per_page else 20
     page = int(off) // per_page + 1
-    order = resolve_magic_shelf_sort(shelf.default_sort or "new", config)
+    order = resolve_magic_shelf_sort(shelf.default_sort or "new", config, viewer=auth.current_user())
     query, __ = magic_shelf.build_book_query_for_magic_shelf(
         shelf_id,
         sort_order=list(order.order_by),

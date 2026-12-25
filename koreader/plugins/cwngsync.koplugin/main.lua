@@ -1867,9 +1867,11 @@ function CWNGSync:refreshLibraryViews(changed_files)
     refreshMenu(self.ui and self.ui.booklist_menu, "book list menu")
     refreshMenu(self.ui and self.ui.menu, "menu")
 
-    if self.ui and type(self.ui.getMenuInstance) == "function" then
-        refreshMenu(self.ui:getMenuInstance(), "active menu instance")
-    end
+    -- The file browser on screen now. A sync that started in one can end after a
+    -- book was opened from it: then it is closed and there is none (KOReader's
+    -- getMenuInstance() fails, which ended the sync halfway).
+    local FileManager = require("apps/filemanager/filemanager")
+    refreshMenu(FileManager.instance and FileManager.instance.file_chooser, "file browser")
 end
 
 -- Whether a book that is not open was read in this copy. A cloud book's cover

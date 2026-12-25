@@ -14644,6 +14644,84 @@ msgstr "Démarrer Ma bibliothèque vide"
 msgid "Add every new book automatically"
 msgstr "Ajouter automatiquement chaque nouveau livre"
 
+msgid "New books in My Library"
+msgstr "Nouveaux livres dans Ma bibliothèque"
+
+msgid "Only books added by hand"
+msgstr "Uniquement les livres ajoutés à la main"
+
+msgid "New books stay in the global library until someone adds them here."
+msgstr "Les nouveaux livres restent dans la bibliothèque globale jusqu’à ce que quelqu’un les ajoute ici."
+
+msgid "Add books that match a rule"
+msgstr "Ajouter les livres qui correspondent à une règle"
+
+msgid "For example every book with “Kids” in one of your Calibre columns."
+msgstr "Par exemple tous les livres avec « Enfants » dans l’une de vos colonnes Calibre."
+
+msgid "Change the rule"
+msgstr "Modifier la règle"
+
+msgid "A rule fills this library now. Ticking this ends the rule. You can change the rule in the new interface."
+msgstr "Une règle remplit actuellement cette bibliothèque. Cocher cette case met fin à la règle. Vous pouvez modifier la règle dans la nouvelle interface."
+
+msgid "Turn off the rule"
+msgstr "Désactiver la règle"
+
+msgid "Turn off the rule? The books it added stay in the library."
+msgstr "Désactiver la règle ? Les livres qu’elle a ajoutés restent dans la bibliothèque."
+
+msgid "Rule for My Library"
+msgstr "Règle pour Ma bibliothèque"
+
+msgid "Rule for {name}'s library"
+msgstr "Règle pour la bibliothèque de {name}"
+
+msgid "Books that match join the library by themselves, now and whenever a book starts to match. A book taken out by hand stays out."
+msgstr "Les livres qui correspondent rejoignent la bibliothèque d’eux-mêmes, maintenant et dès qu’un livre se met à correspondre. Un livre retiré à la main n’y revient pas."
+
+msgid "Also take books out when they stop matching"
+msgstr "Retirer aussi les livres qui ne correspondent plus"
+
+msgid "They also leave the account's own shelves, and its Kobo at the next sync. Highlights, notes and reading progress are kept. Books that never matched stay."
+msgstr "Ils quittent aussi les étagères du compte, et sa Kobo à la prochaine synchronisation. Surlignages, notes et progression de lecture sont conservés. Les livres qui n’ont jamais correspondu restent."
+
+msgid "1 book matches."
+msgstr "1 livre correspond."
+
+msgid "{count} books match."
+msgstr "{count} livres correspondent."
+
+msgid "Saving adds {adds} and takes out {out}."
+msgstr "L’enregistrement en ajoute {adds} et en retire {out}."
+
+msgid "Saving changes nothing in the library now."
+msgstr "L’enregistrement ne change rien à la bibliothèque pour l’instant."
+
+msgid "Save rule"
+msgstr "Enregistrer la règle"
+
+msgid "Saved. The library now follows this rule."
+msgstr "Enregistré. La bibliothèque suit maintenant cette règle."
+
+msgid "The rule is off. The books it added stay in the library."
+msgstr "La règle est désactivée. Les livres qu’elle a ajoutés restent dans la bibliothèque."
+
+msgid "This rule can't be used any more. Its column may have been deleted. The library stays as it is until you change the rule."
+msgstr "Cette règle n’est plus utilisable. Sa colonne a peut-être été supprimée. La bibliothèque reste telle quelle jusqu’à ce que vous modifiiez la règle."
+
+msgid "This account sees the global library, so there is nothing to fill."
+msgstr "Ce compte voit la bibliothèque globale, il n’y a donc rien à remplir."
+
+msgid "Add at least one condition."
+msgstr "Ajoutez au moins une condition."
+
+msgid "Fill in every condition first."
+msgstr "Remplissez d’abord chaque condition."
+
+msgid "One of the conditions can't be used. Its column may have been deleted."
+msgstr "L’une des conditions n’est pas utilisable. Sa colonne a peut-être été supprimée."
+
 #: cps/spa_strings.py
 msgid ""
 "Each book added to the server from now on joins your library too. Books you "

@@ -25,6 +25,8 @@ import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
 import { useT } from '../lib/i18n';
 import { authorityLabel, authorityTone, opaqueLabel } from '../lib/koboTwoWay';
 import { shelfMarkAudience } from '../lib/ereaderWording';
+import { SPA_ROUTES } from '../lib/routes';
+import { NewBooksChoice } from '../components/NewBooksChoice';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Account.module.css';
@@ -513,13 +515,9 @@ export function Account() {
                   <small>{t('Only the books you choose. Add them from the global library; remove them any time.')}</small></span>
               </label>
               {account.library_mode === 'personal_library' && (
-                <label className={`${styles.scopeOption} ${styles.scopeNested}`}>
-                  <input type="checkbox" checked={account.auto_add_new_books}
-                    disabled={updateLibraryMode.isPending}
-                    onChange={(event) => chooseAutoAdd(event.currentTarget.checked)} />
-                  <span className={styles.scopeText}><strong>{t('Add every new book automatically')}</strong>
-                    <small>{t('Each book added to the server from now on joins your library too. Books you remove stay removed.')}</small></span>
-                </label>
+                <NewBooksChoice autoAdd={account.auto_add_new_books} rule={account.library_rule}
+                  rulePage={SPA_ROUTES.libraryRule} disabled={updateLibraryMode.isPending} onChoose={chooseAutoAdd}
+                  everyBookHint={t('Each book added to the server from now on joins your library too. Books you remove stay removed.')} />
               )}
             </>
           ) : <p className={styles.muted}>{t('Your library contents are managed by an administrator.')}</p>}

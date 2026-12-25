@@ -173,6 +173,7 @@ def update_library_mode():
         user_library.set_library_mode(current_user, mode, commit=False)
         if auto_add is not None:
             user_library.set_auto_add(current_user, auto_add)
+            user_library.end_rule(current_user)
         ub.session.commit()
     except user_library.UserLibraryError as ex:
         ub.session.rollback()

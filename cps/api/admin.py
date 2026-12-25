@@ -648,6 +648,7 @@ def admin_update_user(user_id):
             user_library.mark_response_user_specific()
         if auto_add is not None:
             user_library.set_auto_add(user, auto_add)
+            user_library.end_rule(user)
         if new_password_hash is not None:
             user.password = new_password_hash
     except Exception as ex:  # validators raise generic Exception with a message

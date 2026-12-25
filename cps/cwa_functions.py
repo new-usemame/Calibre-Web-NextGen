@@ -747,7 +747,7 @@ def cwa_internal_reconnect_db():
         from .db import CalibreDB
         CalibreDB.refresh_for_new_data()
         from . import user_library
-        user_library.add_new_books()
+        user_library.add_new_books(after_import=True)
         return jsonify({"status": "refreshed"}), 200
     except Exception as e:
         log.exception("Internal reconnect-db failed")

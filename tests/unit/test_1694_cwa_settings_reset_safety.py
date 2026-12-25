@@ -187,6 +187,7 @@ def _render_cwa_settings_template():
         next_duplicate_scan_run=None,
         target_formats=(),
         title="CWA Settings",
+        csrf_token=lambda: "token",
         url_for=lambda endpoint: f"/{endpoint}",
     )
 

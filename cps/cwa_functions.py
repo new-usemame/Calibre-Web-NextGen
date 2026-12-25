@@ -888,13 +888,13 @@ def save_cwa_settings(form, cwa_db):
         result[setting] = int(form.get(setting) is not None)
 
     for setting in string_settings:
-        result[setting] = form.get(setting)  # None leaves the stored value alone
+        if form.get(setting) is not None:
+            result[setting] = form.get(setting)
     hardcover_schedule = result.get('hardcover_auto_fetch_schedule')
     if hardcover_schedule is not None and resolve_hardcover_auto_fetch_schedule(hardcover_schedule) != hardcover_schedule:
         log.warning("Ignoring unrecognized Hardcover auto-fetch schedule %r", hardcover_schedule)
-        result['hardcover_auto_fetch_schedule'] = None
-    if result['auto_convert_target_format'] is None:
-        result['auto_convert_target_format'] = cwa_settings['auto_convert_target_format']
+        del result['hardcover_auto_fetch_schedule']
+    result.setdefault('auto_convert_target_format', cwa_settings['auto_convert_target_format'])
 
     # Prevent ignoring of target format
     if result['auto_convert_target_format'] in result['auto_convert_ignored_formats']:

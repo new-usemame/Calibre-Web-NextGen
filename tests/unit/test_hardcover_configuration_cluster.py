@@ -764,7 +764,6 @@ def test_settings_writer_keeps_previous_schedule_for_invalid_post(
     )
 
     assert response.status_code == 200
-    assert settings_db.updates[-1]["hardcover_auto_fetch_schedule"] == "daily"
     assert settings_db.stored["hardcover_auto_fetch_schedule"] == "daily"
     assert "Ignoring unrecognized Hardcover auto-fetch schedule 'typo-value'" in caplog.text
 
@@ -783,7 +782,6 @@ def test_settings_writer_silently_preserves_schedule_when_field_is_absent(
     )
 
     assert response.status_code == 200
-    assert settings_db.updates[-1]["hardcover_auto_fetch_schedule"] == "daily"
     assert settings_db.stored["hardcover_auto_fetch_schedule"] == "daily"
     assert "Ignoring unrecognized Hardcover auto-fetch schedule" not in caplog.text
 

@@ -49,6 +49,7 @@ def _render_settings(**context):
         next_duplicate_scan_run=None,
         target_formats=(),
         title="CWA Settings",
+        csrf_token=lambda: "token",
         url_for=lambda endpoint: "/%s" % endpoint,
         **context,
     )

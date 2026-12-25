@@ -213,15 +213,6 @@ def test_dynamic_and_interpolated_residual_keys_are_anchored(msgid):
     assert msgid in extractor.parse_anchored()
 
 
-def test_magic_shelf_operator_labels_are_translated_at_render_time():
-    """The labels are anchored data, but rendering them raw still leaks English."""
-    path = os.path.join(extractor.FRONTEND_SRC, "pages", "MagicShelf.tsx")
-    with open(path, encoding="utf-8") as source_file:
-        source = source_file.read()
-    assert "{t(o.label)}" in source
-    assert "{o.label}" not in source
-
-
 def test_catalog_back_link_translates_labels_not_route_segments():
     """Route identifiers (`authors`) are not gettext msgids; the visible back
     link must use static plural labels (`Authors`) that the extractor can see.

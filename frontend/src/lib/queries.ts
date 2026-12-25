@@ -2233,6 +2233,7 @@ export interface MagicRuleOperator {
 export interface MagicRuleSchema {
   fields: MagicRuleField[];
   operators: MagicRuleOperator[];
+  custom_sort_options?: MagicShelfSortOption[];
 }
 
 export function useMagicShelfRuleSchema() {
@@ -2254,7 +2255,7 @@ export function useMagicShelfPreview() {
 export function useCreateMagicShelf() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean; default_sort?: string | null }) =>
       apiPost<{ success: boolean; shelf_id?: number; message?: string }>('/magicshelf', v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['magicshelves'] }),
   });
@@ -2263,7 +2264,7 @@ export function useCreateMagicShelf() {
 export function useEditMagicShelf(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean; default_sort?: string | null }) =>
       apiPost<{ success: boolean; message?: string }>(`/magicshelf/${id}/edit`, v),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['magicshelves'] });
@@ -2303,6 +2304,8 @@ export interface MagicShelfItem {
   is_owner: boolean;
   is_system: boolean;
   kobo_sync?: boolean;
+  /** The order the shelf opens in; null when nobody set one (#2790). */
+  default_sort?: string | null;
   can_edit: boolean;
   can_delete: boolean;
   can_duplicate: boolean;

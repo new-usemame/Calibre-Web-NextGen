@@ -7,6 +7,10 @@
 .matchRow { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-5); margin-bottom: var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
 .matchRow select { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-1) var(--sp-2); color: var(--text); }
 
+.orderRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); color: var(--text-muted); font-size: var(--fs-sm); }
+.orderRow select { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-1) var(--sp-2); color: var(--text); max-width: 100%; }
+.orderRow p { flex-basis: 100%; margin: 0; }
+
 .rules { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .ruleRow { display: flex; gap: var(--sp-2); align-items: center; }
 .ruleRow select, .ruleRow input {

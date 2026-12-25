@@ -30,22 +30,7 @@ import { useCardDisplay } from '../lib/useCardDisplay';
 import { SORT_OPTIONS } from '../lib/bookSortOptions';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 import { shelfMarkAudience, shelfMarksReachDevices } from '../lib/ereaderWording';
-import {
-  canonicalMagicShelfSortAdoption,
-  customMagicShelfSortOptions,
-} from '../lib/magicShelfSort';
-
-function magicShelfSortKey(id: string) {
-  return `cwng:magic-shelf-sort:${id}`;
-}
-
-function savedMagicShelfSort(id: string) {
-  try {
-    return localStorage.getItem(magicShelfSortKey(id)) || 'new';
-  } catch {
-    return 'new';
-  }
-}
+import { savedShelfOrder, saveShelfOrder } from '../lib/magicShelfSort';
 
 function dedupAppend(prev: Book[], next: Book[]): Book[] {
   const seen = new Set(prev.map((b) => b.id));
@@ -95,14 +80,15 @@ export function MagicShelfView({ id }: { id: string }) {
     setScrolledPage(1);
     setRevision((value) => value + 1);
   };
-  const [sortState, setSortState] = useState(() => ({
-    shelfId: id,
-    value: savedMagicShelfSort(id),
-    persist: true,
-  }));
-  // Route reuse can render once before its reset effect. Resolve that render
-  // against the new shelf's own saved value, never the prior shelf's value.
-  const sort = sortState.shelfId === id ? sortState.value : savedMagicShelfSort(id);
+  // The order picked in this browser; null opens the shelf in its own order.
+  // Moving to another shelf renders this page again with the old state, so the
+  // choice says which shelf it belongs to.
+  const [picked, setPicked] = useState(() => ({ shelfId: id, order: savedShelfOrder(id) }));
+  const order = picked.shelfId === id ? picked.order : savedShelfOrder(id);
+  const pickOrder = (next: string | null) => {
+    saveShelfOrder(id, next);
+    setPicked({ shelfId: id, order: next });
+  };
   const [books, setBooks] = useState<Book[]>([]);
   const addProps = useAddBookToLibrary(setBooks);
   const toggleSelect = useRangeSelection(setSelected, books.map((book) => book.id), selecting);
@@ -128,8 +114,9 @@ export function MagicShelfView({ id }: { id: string }) {
   const perPage = paged ? booksPerPage : pageSizeRef.current;
   const magicShelves = useMagicShelves();
   const { data, isLoading, isFetching, isPlaceholderData, error } = useMagicShelfBooks(
-    id, page, sort, revision, perPage, gridMeasured,
+    id, page, order ?? '', revision, perPage, gridMeasured,
   );
+  const sort = data?.sort ?? order ?? 'new';
   const del = useDeleteMagicShelf();
   const dup = useDuplicateMagicShelf();
   const { data: me } = useMe();
@@ -177,43 +164,25 @@ export function MagicShelfView({ id }: { id: string }) {
     accKey.current = '';
   }, [id]);
 
-  // Keep sort state paired with its shelf so the old value is never written
-  // into the new shelf's storage key during route reuse.
+  // The server sorts another way when the picked custom field was deleted or
+  // switched off: back to the shelf's own order then. While the library can't
+  // be read it does so too, but says that the choice is worth keeping.
   useEffect(() => {
-    setSortState({ shelfId: id, value: savedMagicShelfSort(id), persist: true });
-  }, [id]);
-
-  useEffect(() => {
-    if (sortState.shelfId !== id || !sortState.persist) return;
-    try {
-      localStorage.setItem(magicShelfSortKey(id), sortState.value);
-    } catch {
-      // Private browsing and hardened browsers may disable storage.
-    }
-  }, [id, sortState]);
-
-  // A deleted, disabled, or type-changed custom column is normalized by the
-  // server. Adopt that canonical fallback in the control and saved setting.
-  // A transient library outage also serves a fallback, but marks it as unsafe
-  // to persist so the administrator's configured choice survives recovery.
-  useEffect(() => {
-    if (!data) return;
-    const adoption = canonicalMagicShelfSortAdoption(
-      sort, data.sort, isPlaceholderData, data.sort_persistable,
-    );
-    if (!adoption) return;
+    if (!order || !data?.sort || isPlaceholderData || data.sort === order
+      || data.sort_persistable === false) return;
     setScrolledPage(1);
-    setSortState({ shelfId: id, ...adoption });
-  }, [data, id, isPlaceholderData, sort]);
+    saveShelfOrder(id, null);
+    setPicked({ shelfId: id, order: null });
+  }, [data, id, isPlaceholderData, order]);
 
   // Skip placeholder data — accumulating the previous shelf's briefly-served
   // rows under the new id would mix both shelves' books (#612, see Shelf.tsx).
   useEffect(() => {
     if (!data || isPlaceholderData) return;
-    const key = `${id}:${sort}:${revision}`;
+    const key = `${id}:${order ?? ''}:${revision}`;
     if (paged || key !== accKey.current || data.page === 1) { setBooks(data.items); accKey.current = key; }
     else setBooks((p) => dedupAppend(p, data.items));
-  }, [data, id, sort, isPlaceholderData, revision, paged]);
+  }, [data, id, order, isPlaceholderData, revision, paged]);
 
   // The books that made up the last page are gone, or the bookmark is old.
   const pages = pageCount(data?.total ?? 0, booksPerPage);
@@ -267,7 +236,7 @@ export function MagicShelfView({ id }: { id: string }) {
     ...SORT_OPTIONS.filter(({ value }) => value !== 'recent'
       && !(me?.role?.anonymous && value.startsWith('rating')))
       .map(({ value, label }) => ({ value, label: t(label) })),
-    ...customMagicShelfSortOptions(data.custom_sort_options),
+    ...(data.custom_sort_options ?? []),
   ];
 
   // #870 (@auspex, umbrella #867): ordinary shelves have had this button since
@@ -339,7 +308,8 @@ export function MagicShelfView({ id }: { id: string }) {
               selectAllRequest.current += 1;
               setSelectAllBusy(false);
               firstPage();
-              setSortState({ shelfId: id, value: event.target.value, persist: true });
+              const next = event.target.value;
+              pickOrder(next === (data.default_sort ?? 'new') ? null : next);
             }}
             aria-label={t('Sort order')} disabled={bulkBusy}
           >

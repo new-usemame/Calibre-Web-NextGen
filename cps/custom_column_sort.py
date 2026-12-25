@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import re
 from typing import Any, Iterable
 
+from flask_babel import gettext as _, lazy_gettext as N_
 from sqlalchemy import case, func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm.attributes import InstrumentedAttribute
@@ -25,6 +26,16 @@ _MAGIC_SHELF_BUILTIN_SORTS = frozenset(BOOK_SORT_ORDERS).difference(
     ("hotasc", "hotdesc")
 )
 _MAX_COLUMN_ID = (1 << 63) - 1
+# The Library's own choices, as frontend/src/lib/bookSortOptions.ts words them.
+_SHELF_SORT_LABELS = (
+    ("new", N_("Newest")), ("old", N_("Oldest")),
+    ("abc", N_("Title A–Z")), ("zyx", N_("Title Z–A")),
+    ("authaz", N_("Author A–Z")), ("authza", N_("Author Z–A")),
+    ("seriesaz", N_("Series A–Z")), ("seriesza", N_("Series Z–A")),
+    ("pubnew", N_("Newest published")), ("pubold", N_("Oldest published")),
+    ("ratingdesc", N_("Your rating, highest first")),
+    ("ratingasc", N_("Your rating, lowest first")),
+)
 _COLUMNS_NOT_PROVIDED = object()
 
 
@@ -244,6 +255,27 @@ def resolve_magic_shelf_sort(
         order_by,
         (model, db.Books.id == book_column),
     )
+
+
+def shelf_sort_choices(config) -> list[dict[str, str]]:
+    """The orders a smart shelf can be given in the classic editor."""
+    return ([{"value": value, "label": _(label)} for value, label in _SHELF_SORT_LABELS]
+            + custom_sort_options(config))
+
+
+def clean_shelf_sort(value) -> str | None:
+    """A shelf's own order as it is stored, or None for "none chosen".
+
+    A custom field keeps its key even while its column is switched off or the
+    library can't be read: the shelf then opens in the default order and gets
+    its own back once the field is there again.
+    """
+    if not isinstance(value, str):
+        return None
+    if value in dict(_SHELF_SORT_LABELS):
+        return value
+    match = _CUSTOM_SORT_KEY.fullmatch(value)
+    return value if match and _parse_column_id(match.group(1)) is not None else None
 
 
 def sortable_columns(columns: Iterable[Any], config) -> list[Any]:

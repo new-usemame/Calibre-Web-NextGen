@@ -57,6 +57,8 @@ from .custom_column_sort import (
     load_configured_columns,
     resolve as resolve_custom_column_sort,
     resolve_magic_shelf_sort,
+    clean_shelf_sort,
+    shelf_sort_choices,
 )
 from .custom_column_visibility import retryable_column_reads, BROWSABLE_DATATYPES, browsable_columns, is_cc_visible, save_cc_visibility
 from .redirect import get_redirect_location
@@ -1535,8 +1537,9 @@ def render_magic_shelf(shelf_id, sort_param, page):
         abort(403)
     
     custom_sort_columns = load_configured_columns(config)
+    # The shelf's own order comes before the one last used on any smart shelf.
     requested_sort = (
-        current_user.get_view_property("magicshelf", "stored")
+        shelf.default_sort or current_user.get_view_property("magicshelf", "stored")
         if sort_param == "stored"
         else sort_param
     )
@@ -2025,6 +2028,7 @@ def create_magic_shelf():
                 rules=rules,
                 icon=icon,
                 kobo_sync=kobo_sync,
+                default_sort=clean_shelf_sort(data.get('default_sort')),
                 is_public=1 if is_public else 0
             )
             ub.session.add(new_shelf)
@@ -2069,6 +2073,7 @@ def create_magic_shelf():
                                  kobo_magic_sync_enabled=bool(config.config_kobo_sync_magic_shelves),
                                  koreader_sync=ereader_scope.koreader_library_on(),
                                  allowed_icons=ALLOWED_ICONS,
+                                 sort_choices=shelf_sort_choices(config),
                                  rule_schema=magic_shelf.build_rule_schema_for_locale(get_locale()))
 
 
@@ -2159,6 +2164,8 @@ def edit_magic_shelf(shelf_id):
             shelf.rules = rules
             shelf.icon = icon
             shelf.kobo_sync = kobo_sync
+            if 'default_sort' in data:
+                shelf.default_sort = clean_shelf_sort(data['default_sort'])
             shelf.is_public = 1 if is_public else 0
             flag_modified(shelf, "rules")
             if current_user.opds_only_shelves_sync and 'opds_expose' in data:
@@ -2207,6 +2214,7 @@ def edit_magic_shelf(shelf_id):
                                  kobo_magic_sync_enabled=bool(config.config_kobo_sync_magic_shelves),
                                  koreader_sync=ereader_scope.koreader_library_on(),
                                  allowed_icons=ALLOWED_ICONS,
+                                 sort_choices=shelf_sort_choices(config),
                                  rule_schema=magic_shelf.build_rule_schema_for_locale(get_locale()))
 
 
@@ -2242,6 +2250,7 @@ def duplicate_magic_shelf(shelf_id):
             name=new_name,
             icon=shelf.icon,
             rules=shelf.rules.copy() if shelf.rules else {},
+            default_sort=shelf.default_sort,
             is_system=False,  # Duplicates are never system shelves
             is_public=0  # Duplicates start as private
         )

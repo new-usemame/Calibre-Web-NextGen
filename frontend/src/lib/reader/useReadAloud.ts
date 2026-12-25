@@ -33,14 +33,23 @@ function storedChoices(): Choices {
   }
 }
 
+// Apple's joke voices, which sing or bubble.
+const JOKES = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox)$/;
+
+/** The voices for a language, those that send the text elsewhere last. */
+function voicesFor(voices: SpeechSynthesisVoice[], tag: string): SpeechSynthesisVoice[] {
+  const language = baseLanguage(tag);
+  const fitting = voices.filter((voice) => language && baseLanguage(voice.lang) === language && !JOKES.test(voice.name));
+  return [...fitting.filter((voice) => voice.localService), ...fitting.filter((voice) => !voice.localService)];
+}
+
 /** The reader's own pick, else one that works without sending the text to anyone. */
 function voiceFor(voices: SpeechSynthesisVoice[], tag: string, choices: Choices): SpeechSynthesisVoice | undefined {
-  const language = baseLanguage(tag);
-  if (!language) return undefined;
-  const fitting = voices.filter((voice) => baseLanguage(voice.lang) === language);
+  const fitting = voicesFor(voices, tag);
   const near = (voice: SpeechSynthesisVoice) => voice.lang.replace('_', '-').toLowerCase() === tag.toLowerCase();
   const local = fitting.filter((voice) => voice.localService);
-  return fitting.find((voice) => voice.voiceURI === choices.voices[language])
+  return fitting.find((voice) => voice.voiceURI === choices.voices[baseLanguage(tag)])
+    ?? local.find((voice) => near(voice) && /premium|enhanced|natural/i.test(voice.name))
     ?? local.find((voice) => voice.default) ?? local.find(near) ?? local[0];
 }
 
@@ -290,12 +299,10 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     return () => { window.removeEventListener('pagehide', hush); hush(); };
   }, [hush]);
 
-  const base = baseLanguage(language);
-  const fitting = voices.filter((voice) => baseLanguage(voice.lang) === base);
   return {
     state, play, pause, stop, skip, choose, stopIn, stopAfter,
     rate: choices.rate,
-    voices: fitting,
+    voices: voicesFor(voices, language),
     voice: voiceFor(voices, language, choices)?.voiceURI ?? '',
   };
 }

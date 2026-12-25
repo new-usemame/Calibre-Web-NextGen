@@ -4927,6 +4927,55 @@ msgid "Library refresh failed"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "(and {n} rules that pointed at it)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A rename, merge or delete on the Tags page adds a rule here only when “Also "
+"add a rule” is ticked. Every edit made there is listed in History, where it "
+"can be undone."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Also add a rule in Metadata clean-up"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Clean-up run"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Open Metadata clean-up"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags page edit"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule drops “{name}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule “{from}” → “{to}”"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "<"
 msgstr ""
 

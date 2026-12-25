@@ -70,6 +70,7 @@ class TaskAnnotationSync(CalibreTask):
             annotation_sync.execute_jobs(session, user, self.jobs,
                                          book_loader=_load_book)
             session.commit()
+            annotation_sync.send_left_behind(session, user, book_loader=_load_book)
             self.progress = 1
             self.message = "Synced {} annotation change(s)".format(len(self.jobs))
             self._handleSuccess()

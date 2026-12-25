@@ -19,7 +19,10 @@ from datetime import datetime, timezone
 import base64
 import json
 from os import getenv
+import time
+
 import requests
+from flask import has_request_context
 
 from .. import logger
 
@@ -29,6 +32,8 @@ log = logger.create()
 # a local mock; production deployments leave it unset.
 GRAPHQL_ENDPOINT = getenv("HARDCOVER_API_ENDPOINT", "https://api.hardcover.app/v1/graphql")
 REQUEST_TIMEOUT = 10  # seconds
+# Hardcover refuses with 429 once an account has asked too much in a minute.
+BUSY_WAITS = (15, 30, 60)  # seconds
 
 
 def token_status(token):
@@ -122,7 +127,13 @@ class MissingHardcoverToken(Exception):
     pass
 
 
+class HardcoverBusy(Exception):
+    """Hardcover refused because the account asked too much, also after waiting."""
+
+
 class HardcoverClient:
+    _busy_waits = BUSY_WAITS
+
     def __init__(self, token: str):
         if not token:
             raise MissingHardcoverToken("Hardcover API token is required")
@@ -553,6 +564,8 @@ class HardcoverClient:
         except (KeyError, AttributeError) as e:
             log.error(f"Malformed Hardcover API response: {e}")
             return None
+        except HardcoverBusy:
+            raise
         except Exception as e:
             log.error(f"Unexpected error adding journal entry: {e}")
             import traceback
@@ -613,12 +626,12 @@ class HardcoverClient:
                 log.error(f"Hardcover journal entry errors: {errors}")
                 return None
 
-            journal_entry = (response.get("update_reading_journal") or {}).get("reading_journal")
-            if not journal_entry:
+            updated_id = (response.get("update_reading_journal") or {}).get("id")
+            if not updated_id:
                 log.error("No journal entry returned in response")
                 return None
 
-            return journal_entry
+            return {"id": updated_id}
         except requests.exceptions.Timeout as e:
             log.error(f"Timeout syncing to Hardcover: {e}")
             return None
@@ -628,6 +641,8 @@ class HardcoverClient:
         except (KeyError, AttributeError) as e:
             log.error(f"Malformed Hardcover API response: {e}")
             return None
+        except HardcoverBusy:
+            raise
         except Exception as e:
             log.error(f"Unexpected error adding journal entry: {e}")
             import traceback
@@ -795,8 +810,20 @@ class HardcoverClient:
 
     def execute(self, query, variables=None):
         payload = {"query": query, "variables": variables or {}}
-        response = requests.post(self.endpoint, json=payload, headers=self.headers,
-                                 timeout=REQUEST_TIMEOUT)
+        while True:
+            response = requests.post(self.endpoint, json=payload, headers=self.headers,
+                                     timeout=REQUEST_TIMEOUT)
+            if response.status_code != 429:
+                self._busy_waits = BUSY_WAITS
+                break
+            # A refused request did nothing, so it can be sent again. Only a
+            # worker may wait: a request that sleeps stops the whole app. Once
+            # the waits are used up, the rest of this client's work fails at once.
+            if not self._busy_waits or has_request_context():
+                raise HardcoverBusy("Hardcover is busy (429 Too Many Requests)")
+            wait, *self._busy_waits = self._busy_waits
+            log.info("Hardcover is busy, trying again in %s seconds", wait)
+            time.sleep(wait)
         try:
             response.raise_for_status()
         except requests.exceptions.HTTPError as e:

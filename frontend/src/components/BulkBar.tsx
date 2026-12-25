@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { selectionNeedsAdding } from '../lib/bulkOwnership';
 import { useLocation } from 'wouter';
-import { Check, X, BookCopy, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, X, BookCopy, BookX, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
 import {
   useActiveDeliveryDevices, useAdminUsers, useBulkActions, useChangeManagedLibrary, useShelves, useMe, useMergeBooks, useSendBooksToDevice,
 } from '../lib/queries';
@@ -21,7 +21,7 @@ import styles from './BulkBar.module.css';
 interface BulkBarProps {
   ids: number[];
   /** The books the page has loaded, so a failure can name the book. */
-  books: readonly { id: number; title: string; in_my_library?: boolean }[];
+  books: readonly { id: number; title: string; in_my_library?: boolean; archived?: boolean }[];
   personalLibrary: boolean;
   /** The list is a shared shelf, which can hold books outside the reader's library. */
   sharedShelf?: boolean;
@@ -37,6 +37,8 @@ interface BulkBarProps {
   /** The tag whose page this selection was made on (#1703): offers a direct
    *  "remove this tag" action so the user need not retype it. */
   currentTag?: string;
+  /** The shelf this selection was made on, when its books can be taken off it. */
+  currentShelf?: number;
 }
 
 export function BulkSelectionBar({ count, onClear, children, sticky = false, busy = false }: {
@@ -131,11 +133,11 @@ function PickButton({ icon, label, disabled, items, onPick }: {
  *  accounting whether the server receives individual requests or bounded
  *  membership batches. */
 export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onChanged, onBusyChange,
-  actionsDisabled = false, currentTag, sharedShelf = false }: BulkBarProps) {
+  actionsDisabled = false, currentTag, currentShelf, sharedShelf = false }: BulkBarProps) {
   const t = useT();
   const me = useMe().data;
   const [location, navigate] = useLocation();
-  const { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata } = useBulkActions();
+  const { markRead, setArchived, addToShelf, removeFromShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata } = useBulkActions();
   const mergeBooks = useMergeBooks();
   const sendBooks = useSendBooksToDevice();
   const canSend = !!me?.role?.download && !me.role.anonymous;
@@ -152,7 +154,8 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const canDelete = canDeleteBooks(me);
   const editableShelves = (shelvesData?.items ?? []).filter((s) => canEditShelf(me, s));
   const shelfDrag = useShelfDrag();
-  const busy = !!shelfDrag?.busy || markRead.isPending || addToShelf.isPending || deleteBooks.isPending
+  const busy = !!shelfDrag?.busy || markRead.isPending || setArchived.isPending || addToShelf.isPending || deleteBooks.isPending
+    || removeFromShelf.isPending
     || removeFromMyLibrary.isPending || changeManaged.isPending || addToMyLibrary.isPending
     || setMetadata.isPending || mergeBooks.isPending || sendBooks.isPending;
   const actionsBusy = busy || actionsDisabled;
@@ -264,6 +267,23 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
       },
     });
 
+  // Archived books are only ever listed together, on the Archived page.
+  const archived = books.some((book) => book.archived && ids.includes(book.id));
+  const doArchive = () =>
+    setArchived.mutate({ ids, archived: !archived }, {
+      onSuccess: (result) => {
+        const succeeded = result.succeededIds.length;
+        const failed = result.failedIds.length;
+        reportAccounting(result, failed
+          ? t('{succeeded} updated; {failed} failed.', { succeeded, failed })
+          : archived
+            ? t('{n} book(s) unarchived.', { n: succeeded })
+            : t('{n} book(s) archived. You can find them under Archived.', { n: succeeded }));
+        if (succeeded) onChanged?.(result.succeededIds);
+        if (!failed) onClear();
+      },
+    });
+
   const doAddToShelf = (shelfId: number) => {
     addToShelf.mutate({ ids, shelfId }, {
       onSuccess: (result) => {
@@ -273,6 +293,21 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
           ? t('{succeeded} added to the shelf; {failed} failed.', { succeeded, failed })
           : t('{n} book(s) added to the shelf.', { n: succeeded }));
         if (succeeded) onChanged?.(result.succeededIds);
+      },
+    });
+  };
+
+  const doRemoveFromShelf = () => {
+    if (currentShelf === undefined) return;
+    removeFromShelf.mutate({ ids, shelfId: currentShelf }, {
+      onSuccess: (result) => {
+        const succeeded = result.succeededIds.length;
+        const failed = result.failedIds.length;
+        reportAccounting(result, failed
+          ? t('{succeeded} removed from the shelf; {failed} failed.', { succeeded, failed })
+          : t('{n} book(s) removed from the shelf.', { n: succeeded }));
+        if (succeeded) onChanged?.(result.succeededIds);
+        if (!failed) onClear();
       },
     });
   };
@@ -416,12 +451,23 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
           onClick={() => doMarkRead(false)}>
           <Check size={15} aria-hidden="true" focusable={false} /> {t('Mark unread')}
         </button>
+        <button type="button" className={styles.action} disabled={actionsBusy} onClick={doArchive}>
+          {archived
+            ? <><ArchiveRestore size={15} aria-hidden="true" focusable={false} /> {t('Unarchive')}</>
+            : <><Archive size={15} aria-hidden="true" focusable={false} /> {t('Archive')}</>}
+        </button>
         </>}
 
         <PickButton icon={<BookCopy size={15} aria-hidden="true" focusable={false} />}
           label={t('Add to shelf')} disabled={actionsBusy || editableShelves.length === 0}
           items={editableShelves.map((shelf) => ({ key: shelf.id, label: shelf.name }))}
           onPick={(index) => doAddToShelf(editableShelves[index].id)} />
+
+        {currentShelf !== undefined && (
+          <button type="button" className={styles.action} disabled={actionsBusy} onClick={doRemoveFromShelf}>
+            <BookX size={15} aria-hidden="true" focusable={false} /> {t('Remove from shelf')}
+          </button>
+        )}
 
         {devices.length === 1 ? (
           <button type="button" className={styles.action} disabled={actionsBusy}

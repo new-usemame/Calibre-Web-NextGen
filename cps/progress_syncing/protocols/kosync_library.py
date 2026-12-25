@@ -90,7 +90,8 @@ def _observe_device(user, body=None):
     try:
         from ...services.device_registry import register_koreader_device_best_effort
         register_koreader_device_best_effort(
-            user_id=user.id, device_id=identity[1], device_name=identity[0])
+            user_id=user.id, device_id=identity[1], device_name=identity[0],
+            header_seen=bool(request.headers.get("X-CWNG-Plugin-Version")))
     except Exception:
         log.warning("Best-effort KOReader device registration from the library "
                     "failed", exc_info=True)
@@ -141,8 +142,9 @@ def get_library():
     _observe_device(user)
     target, identified, _raw_id = kosync_place.request_device(user.id)
     # Older cwngsync versions already send library headers, but cannot name
-    # their progress GETs. Only a progress/status header observation enables
-    # the control, preserving those versions' existing library behavior.
+    # their progress GETs. A progress, status or sleep screen request, or the
+    # plugin version newer ones send here, enables the control; those older
+    # versions keep their existing library behavior.
     private = (gates_enforced(user.id) and identified
                and device_registry.place_control(target) == "per_device"
                and not target.share_place)

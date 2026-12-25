@@ -6586,6 +6586,157 @@ msgid "Basic settings"
 msgstr "Basisinstellingen"
 
 #: cps/spa_strings.py
+msgid "1 change"
+msgstr "1 wijziging"
+
+#: cps/spa_strings.py
+msgid "Could not load the settings."
+msgstr "De instellingen konden niet worden geladen."
+
+#: cps/spa_strings.py
+msgid "Could not save the settings."
+msgstr "De instellingen konden niet worden opgeslagen."
+
+#: cps/spa_strings.py
+msgid "Find a setting"
+msgstr "Zoek een instelling"
+
+#: cps/spa_strings.py
+msgid "Import and automation"
+msgstr "Import en automatisering"
+
+#: cps/spa_strings.py
+msgid "Everything is back to its default."
+msgstr "Alles staat weer op de standaardwaarde."
+
+#: cps/spa_strings.py
+msgid "Folder names as tags are under"
+msgstr "Mapnamen als labels vind je onder"
+
+#: cps/spa_strings.py
+msgid "What happens to new books, and what the server does by itself."
+msgstr "Wat er met nieuwe boeken gebeurt en wat de server vanzelf doet."
+
+#: cps/spa_strings.py
+msgid "Sections"
+msgstr "Onderdelen"
+
+#: cps/spa_strings.py
+msgid "Put every setting on this page back to its default? Your current settings are lost."
+msgstr "Alle instellingen op deze pagina terugzetten naar de standaardwaarde? Je huidige instellingen gaan verloren."
+
+#: cps/spa_strings.py
+msgid "Language, lists and tags for uploads are under"
+msgstr "Taal, lijsten en labels voor uploads staan onder"
+
+#: cps/spa_strings.py
+msgid "No setting matches."
+msgstr "Geen instelling gevonden."
+
+#: cps/spa_strings.py
+msgid "Removed when you save"
+msgstr "Wordt verwijderd bij het opslaan"
+
+#: cps/spa_strings.py
+msgid "Saved. The server is restarting…"
+msgstr "Opgeslagen. De server start opnieuw…"
+
+#: cps/spa_strings.py
+msgid "Saved. Type a new one to replace it."
+msgstr "Opgeslagen. Typ een nieuwe om deze te vervangen."
+
+#: cps/spa_strings.py
+msgid "Saving restarts the server."
+msgstr "Bij het opslaan start de server opnieuw."
+
+#: cps/spa_strings.py
+msgid "Sign-in methods, HTTPS and proxies are under"
+msgstr "Aanmeldmethoden, HTTPS en proxy's staan onder"
+
+#: cps/spa_strings.py
+msgid "Your settings are saved, but the server has not come back yet. Check its log."
+msgstr "Je instellingen zijn opgeslagen, maar de server is nog niet terug. Bekijk het logboek."
+
+#: cps/spa_strings.py
+msgid "{count} changes"
+msgstr "{count} wijzigingen"
+
+#: cps/api/admin_server.py
+msgid "Accounts"
+msgstr "Accounts"
+
+#: cps/api/admin_server.py
+msgid "Uploads and downloads"
+msgstr "Uploads en downloads"
+
+#: cps/api/admin_server.py
+msgid "Covers"
+msgstr "Omslagen"
+
+#: cps/api/admin_server.py
+msgid "Book information services"
+msgstr "Diensten voor boekinformatie"
+
+#: cps/api/admin_server.py
+msgid "Passwords and sessions"
+msgstr "Wachtwoorden en sessies"
+
+#: cps/api/admin_server.py
+msgid "Calibre Content Server"
+msgstr "Calibre Content Server"
+
+#: cps/api/admin_server.py
+msgid "Server"
+msgstr "Server"
+
+#: cps/api/admin_server.py
+msgid "Nothing to save"
+msgstr "Niets om op te slaan"
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "Set by %(name)s when the server starts"
+msgstr "Ingesteld door %(name)s bij het starten van de server"
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "This setting can't be changed here: %(name)s"
+msgstr "Deze instelling kan hier niet worden gewijzigd: %(name)s"
+
+#: cps/api/admin_automation.py
+msgid "New books"
+msgstr "Nieuwe boeken"
+
+#: cps/api/admin_automation.py
+msgid "Conversion"
+msgstr "Conversie"
+
+#: cps/api/admin_automation.py
+msgid "Book files"
+msgstr "Boekbestanden"
+
+#: cps/api/admin_automation.py
+msgid "Book information"
+msgstr "Boekinformatie"
+
+#: cps/api/admin_automation.py
+msgid "Add a Hardcover API key in Basic settings first."
+msgstr "Voeg eerst een Hardcover-API-sleutel toe bij Basisinstellingen."
+
+#: cps/api/admin_automation.py
+msgid "Notices"
+msgstr "Meldingen"
+
+#: cps/api/admin_automation.py
+msgid "When a new book is already in the library"
+msgstr "Als een nieuw boek al in de bibliotheek staat"
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "Check the value of “%(name)s”"
+msgstr "Controleer de waarde van ‘%(name)s’"
+
+#: cps/spa_strings.py
 msgid "Becomes"
 msgstr "Wordt"
 

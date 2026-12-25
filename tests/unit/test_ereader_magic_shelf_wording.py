@@ -42,13 +42,14 @@ def _render_settings(**context):
     return environment.get_template("cwa_settings.html").render(
         _=lambda message, **values: message % values if values else message,
         autoingest_options=(),
-        config=SimpleNamespace(config_timezone="UTC", hardcover_sync_enabled=lambda: False),
+        config=SimpleNamespace(hardcover_sync_enabled=lambda: False),
         cwa_settings=defaultdict(lambda: False),
         hardcover_token_available=False,
         ignorable_formats=(),
         next_duplicate_scan_run=None,
         target_formats=(),
         title="CWA Settings",
+        csrf_token=lambda: "token",
         url_for=lambda endpoint: "/%s" % endpoint,
         **context,
     )

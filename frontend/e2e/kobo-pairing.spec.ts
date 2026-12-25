@@ -153,7 +153,7 @@ test('KOReader setup remains discoverable without stock Kobo sync or a token', a
   await expect(disabled).toBeVisible();
   // An administrator is sent straight to the setting that turns it on (#1040).
   await expect(disabled.getByRole('link', { name: 'Enable Kobo sync in Basic settings' }))
-    .toHaveAttribute('href', /\/admin\/config#config_kobo_sync$/);
+    .toHaveAttribute('href', /\/app\/admin\/server#config_kobo_sync$/);
 });
 
 test('a paired user can force a full Kobo sync, and cancelling sends nothing (#2334)', async ({ page }) => {

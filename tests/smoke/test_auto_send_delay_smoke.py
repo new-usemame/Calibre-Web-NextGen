@@ -50,17 +50,6 @@ class TestAutoSendDelayValidation:
         assert 'min="1"' in content
         assert 'max="60"' in content
     
-    def test_cwa_functions_validates_range(self):
-        """Verify cwa_functions.py validates 1-60 range"""
-        cwa_functions_file = project_root / 'cps' / 'cwa_functions.py'
-        
-        with open(cwa_functions_file, 'r', encoding='utf-8') as f:
-            content = f.read()
-        
-        # Verify validation logic clamps to 1-60
-        assert "'auto_send_delay_minutes'" in content
-        assert "max(1, min(60, int_value))" in content
-    
     def test_ingest_uses_delay_setting(self):
         """Verify ingest processor uses delay from CWA settings"""
         ingest_file = project_root / 'scripts' / 'ingest_processor.py'

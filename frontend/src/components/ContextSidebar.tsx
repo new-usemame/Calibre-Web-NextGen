@@ -136,7 +136,9 @@ export function ContextSidebar({ context, open, onClose, onNavigate }: ContextSi
       if (item.defaultForPath && location === path && (!hash || !namedHashes.has(hash))) return true;
       return location === path && hash === targetHash;
     }
-    return location === path;
+    // A section of this page with an entry of its own is the one that is open.
+    return location === path && !context.groups.some((group) => group.items.some(
+      (other) => itemPath(other) === path && !!hash && itemHash(other) === hash));
   };
 
   const followItem = (item: ContextSidebarItem) => {

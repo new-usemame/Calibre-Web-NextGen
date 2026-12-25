@@ -23,6 +23,7 @@
 .group legend { padding: 0; margin-bottom: var(--sp-2); }
 .group:disabled { opacity: 0.55; }
 .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--sp-1) var(--sp-3); }
+.short { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
 .options label { padding: var(--sp-1) 0; min-height: 28px; }
 .options input[type='checkbox'] { width: 16px; height: 16px; flex: none; padding: 0; }
 .options span { overflow-wrap: anywhere; min-width: 0; }
@@ -35,7 +36,7 @@
 }
 .sections a:hover { color: var(--text); background: var(--surface-2); }
 @media (max-width: 640px) {
-  .sections { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--sp-4)); padding: 2px var(--sp-4) var(--sp-1); scrollbar-width: none; }
+  .sections { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--page-gutter)); padding: 2px var(--page-gutter) var(--sp-1); scrollbar-width: none; }
   .sections::-webkit-scrollbar { display: none; }
   .sections a { padding: var(--sp-2) var(--sp-3); }
 }

@@ -185,7 +185,7 @@ export function ServerSettings({ address, title, icon, hint, resetQuestion }: Pr
           <RankingList names={new Map(field.options?.map((option) => [option.value, option.label]))}
             value={value as Ranked[]} switchable={field.switchable} disabled={common.disabled}
             onChange={(ranked) => change(field, ranked)} />
-        ) : <div className={styles.options}>
+        ) : <div className={`${styles.options} ${field.options?.every((option) => option.label.length < 9) ? styles.short : ''}`}>
           {field.options?.map((option) => (
             <label key={option.value} className={admin.checkField}>
               <input type="checkbox" checked={chosen.includes(option.value)}

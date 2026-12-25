@@ -175,7 +175,8 @@ def _hardcover(fields, settings):
     how_often["help"] = _("Automatically search Hardcover for books without Hardcover IDs. High-confidence matches are applied automatically; low-confidence matches are queued for manual review.")
     if not config.resolved_hardcover_token():
         how_often["locked"] = _("Add a Hardcover API key in Basic settings first.")
-    elif not config.hardcover_sync_enabled():
+        return {"key": "hardcover", "title": "Hardcover", "fields": [how_often]}
+    if not config.hardcover_sync_enabled():
         how_often["help"] += " " + _("Hardcover sync is disabled, so auto-fetch, reading-progress sync, and annotation sync are off.")
     on = [["hardcover_auto_fetch_schedule", [option["value"] for option in how_often["options"] if option["value"] != "never"]]]
     return {"key": "hardcover", "title": "Hardcover", "fields": options + [

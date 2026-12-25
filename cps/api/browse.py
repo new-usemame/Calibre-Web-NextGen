@@ -157,7 +157,7 @@ def _require_metadata_editor():
 
 
 def _rename_or_merge(model, link_attr, obj_id, name, merge, messages):
-    """Rename one calibre list value (a tag) for every linked book.
+    """Rename one calibre list value (tag, publisher) for every linked book.
 
     ``model`` is the calibre table, ``link_attr`` the ``Books`` relationship
     that holds it, ``messages`` the translated texts for this kind of value
@@ -254,7 +254,7 @@ log = logger.create()
 
 
 def _wants_rule():
-    """The Tags page's "Also add a rule" box. Honoured for admins only: the
+    """The Tags and Publishers pages' "Also add a rule" box. Honoured for admins only: the
     value map is admin-managed, so an editor's rename stays a one-off edit."""
     payload = request.get_json(silent=True)
     asked = (isinstance(payload, dict) and payload.get("add_rule") is True) or request.args.get("add_rule") == "1"
@@ -262,7 +262,7 @@ def _wants_rule():
 
 
 def _record_page_edit(field, journal, rule=None, subject=None):
-    """Store a Tags page edit as an applied change set, so the clean-up page's
+    """Store a Tags or Publishers page edit as an applied change set, so the clean-up page's
     History lists it and Undo can reverse it. When ``rule`` is given (an admin
     ticked "Also add a rule"), the rule goes into the value map in the same
     commit. Best-effort: the edit itself has already succeeded and is never
@@ -325,6 +325,24 @@ def rename_tag(tag_id):
     return _rename_or_merge(db.Tags, "tags", tag_id, name, merge, {
         "not_found": _("Tag not found"),
         "exists": _("A tag with that name already exists"),
+    })
+
+
+@api_v1.route("/publishers/<int:publisher_id>", methods=["POST"])
+@login_required_if_no_ano
+def rename_publisher(publisher_id):
+    """Rename one existing Calibre publisher for every linked book; same
+    semantics as tags, including the opt-in merge on a name collision."""
+    guard = _require_metadata_editor()
+    if guard is not None:
+        return guard
+    name, merge, error = _read_new_name(
+        _("Publisher name cannot be empty"), _("Publisher name must be text"))
+    if error is not None:
+        return error
+    return _rename_or_merge(db.Publishers, "publishers", publisher_id, name, merge, {
+        "not_found": _("Publisher not found"),
+        "exists": _("A publisher with that name already exists"),
     })
 
 

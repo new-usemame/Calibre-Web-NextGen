@@ -140,15 +140,38 @@
 
 .clear:hover { background: var(--surface-3); color: var(--text); }
 
+/* Only where the actions are icons. */
+.names { display: none; }
+
 @media (max-width: 600px) {
   .bar { padding-left: var(--sp-3); gap: var(--sp-2); }
   /* The action labels are text nodes, not nested spans. Keep that text in the
      accessibility tree while collapsing it visually so a wrapped toolbar can
      fit inside short landscape/split-screen viewports. */
   .action, .actionPrimary, .actionDanger { gap: 0; font-size: 0; }
+  /* The count, the way to the names and the X share a row, so the icons get the width. */
+  .bulkStack { width: calc(100vw - 2 * var(--sp-3)); max-width: none; }
+  .bulkStack .icons { width: 100%; }
+  .icons { flex-wrap: wrap; row-gap: var(--sp-1); border-radius: var(--r-lg); }
+  .icons .count { flex: 1; }
+  .icons .names {
+    display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 34px; padding: 0 var(--sp-3);
+    border: 1px solid var(--border-strong); border-radius: var(--r-full); color: var(--text); font-size: var(--fs-sm);
+  }
+  .icons .actions { order: 1; flex: 0 0 100%; }
+  .icons .action, .icons .actionPrimary, .icons .actionDanger { justify-content: center; min-width: 44px; min-height: 40px; }
+
+  .named .actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; max-height: 55vh; max-height: 55dvh; overflow-y: auto; }
+  .named .action, .named .actionPrimary, .named .actionDanger {
+    justify-content: flex-start; width: 100%; flex: none; gap: var(--sp-3); font-size: var(--fs-md);
+    color: var(--text); text-align: left; white-space: normal;
+  }
+  .named .actionPrimary { color: var(--on-accent); }
   /* The list spans the bar: beside a button at the edge it would leave the screen. */
   .shelfWrap { position: static; }
   .shelfWrap .shelfMenu { inset-inline: var(--sp-3); transform: none; max-width: none; }
+  /* In the list of names it opens below its own button. */
+  .named .shelfWrap .shelfMenu { position: static; max-height: none; margin-inline-start: var(--sp-6); box-shadow: none; }
 }
 
 .metaPanel {

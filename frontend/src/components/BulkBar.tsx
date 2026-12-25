@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { selectionNeedsAdding } from '../lib/bulkOwnership';
 import { useLocation } from 'wouter';
-import { Archive, ArchiveRestore, Check, X, BookCopy, BookX, BookMinus, BookPlus, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, X, BookCopy, BookX, BookMinus, BookPlus, ChevronDown, ChevronUp, Trash2, CheckCheck, Pencil, Combine, Sparkles, TabletSmartphone, Tag as TagIcon, UserPlus } from 'lucide-react';
 import {
   useActiveDeliveryDevices, useAdminUsers, useBulkActions, useChangeManagedLibrary, useShelves, useMe, useMergeBooks, useSendBooksToDevice,
 } from '../lib/queries';
@@ -41,10 +41,13 @@ interface BulkBarProps {
   currentShelf?: number;
 }
 
-export function BulkSelectionBar({ count, onClear, children, sticky = false, busy = false }: {
+export function BulkSelectionBar({ count, onClear, children, sticky = false, busy = false, iconsOnPhone = false }: {
   count: number; onClear: () => void; children: React.ReactNode; sticky?: boolean; busy?: boolean;
+  /** The actions show only their icons on a phone; a button there lists them by name (#3376). */
+  iconsOnPhone?: boolean;
 }) {
   const t = useT();
+  const [named, setNamed] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
   /* #1756 — the floating variant is a fixed overlay, so the page's last row
@@ -74,10 +77,21 @@ export function BulkSelectionBar({ count, onClear, children, sticky = false, bus
   }, [sticky]);
 
   return (
-    <div ref={barRef} className={`${styles.bar} ${sticky ? styles.sticky : ''}`} role="region"
-      aria-label={t('{n} selected', { n: count })}>
+    <div ref={barRef} className={`${styles.bar} ${sticky ? styles.sticky : ''} ${iconsOnPhone ? styles.icons : ''} ${named ? styles.named : ''}`}
+      role="region" aria-label={t('{n} selected', { n: count })}
+      onKeyDown={(event) => { if (event.key === 'Escape') setNamed(false); }}>
       <span className={styles.count}>{t('{n} selected', { n: count })}</span>
-      <div className={styles.actions}>{children}</div>
+      {iconsOnPhone && (
+        <button type="button" className={styles.names} aria-expanded={named} onClick={() => setNamed((shown) => !shown)}>
+          {named ? <ChevronDown size={16} aria-hidden="true" focusable={false} /> : <ChevronUp size={16} aria-hidden="true" focusable={false} />}
+          {named ? t('Hide names') : t('Show names')}
+        </button>
+      )}
+      {/* The list closes once something is chosen; a button that opens a list of its own keeps it. */}
+      <div className={styles.actions} onClick={(event) => {
+        const button = (event.target as HTMLElement).closest('button');
+        if (button && !button.hasAttribute('aria-haspopup')) setNamed(false);
+      }}>{children}</div>
       <button className={styles.clear} onClick={onClear} disabled={busy} aria-label={t('Clear selection')}>
         <X size={18} aria-hidden="true" focusable={false} />
       </button>
@@ -428,7 +442,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
         </button>
       </div>
     )}
-    <BulkSelectionBar count={count} onClear={onClear} busy={busy}>
+    <BulkSelectionBar count={count} onClear={onClear} busy={busy} iconsOnPhone>
         {canAdd && (
           <button type="button" className={styles.actionPrimary} disabled={actionsBusy}
             onClick={onAddToMyLibrary}>

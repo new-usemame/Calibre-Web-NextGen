@@ -1090,10 +1090,10 @@ export function useAddSeriesToShelf() {
 // ── Admin (user management) ──────────────────────────────────────────────────
 
 export function useAdminUsers(enabled = true) {
-  return useQuery<{ items: AdminUser[] }>({
+  return useQuery<{ items: AdminUser[]; ldap: boolean }>({
     queryKey: ['admin-users'],
     enabled,
-    queryFn: () => apiGet<{ items: AdminUser[] }>('/api/v1/admin/users'),
+    queryFn: () => apiGet<{ items: AdminUser[]; ldap: boolean }>('/api/v1/admin/users'),
   });
 }
 

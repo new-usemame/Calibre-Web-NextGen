@@ -8373,6 +8373,93 @@ msgstr "Appareils"
 msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
+msgid "Library location"
+msgstr "Emplacement de la bibliothèque"
+
+msgid "There is no Calibre library here: metadata.db is missing."
+msgstr "Il n'y a pas de bibliothèque Calibre ici : metadata.db est absent."
+
+msgid "There is a metadata.db here, but it can’t be opened. It may be damaged, or this server may not read it."
+msgstr "Il y a un fichier metadata.db ici, mais il ne s'ouvre pas. Il est peut-être endommagé, ou ce serveur n'a pas le droit de le lire."
+
+msgid "{books}, but this server may not change the library. Check the owner and the permissions of the folder."
+msgstr "{books}, mais ce serveur n'a pas le droit de modifier la bibliothèque. Vérifiez le propriétaire et les droits du dossier."
+
+msgid "The library"
+msgstr "La bibliothèque"
+
+msgid "The container finds your library in /calibre-library by itself when it starts. To use another one, change which folder of your computer is mounted there in docker-compose.yml, on the left of the colon."
+msgstr "Le conteneur trouve lui-même votre bibliothèque dans /calibre-library au démarrage. Pour en utiliser une autre, changez dans docker-compose.yml le dossier de votre ordinateur qui y est monté, à gauche des deux-points."
+
+msgid "Folder with metadata.db"
+msgstr "Dossier contenant metadata.db"
+
+msgid "This is the library you use now, in a new place: {books}. Everything your readers stored stays."
+msgstr "C'est la bibliothèque que vous utilisez déjà, à un nouvel endroit : {books}. Tout ce que vos lecteurs ont enregistré est conservé."
+
+msgid "This is another library, with {books}."
+msgstr "C'est une autre bibliothèque, avec {books}."
+
+msgid "Delete what all accounts stored with the books of the old library: reading places, highlights, ratings and the books on their shelves. This can’t be undone."
+msgstr "Supprimer ce que tous les comptes ont enregistré avec les livres de l'ancienne bibliothèque : positions de lecture, surlignages, notes et livres de leurs étagères. C'est irréversible."
+
+msgid "The books"
+msgstr "Les livres"
+
+msgid "The books are in another folder than metadata.db"
+msgstr "Les livres sont dans un autre dossier que metadata.db"
+
+msgid "Not possible while the Calibre content server is on."
+msgstr "Impossible tant que le serveur de contenu Calibre est activé."
+
+msgid "Folder with the books"
+msgstr "Dossier contenant les livres"
+
+msgid "Look what is there"
+msgstr "Voir ce qui s'y trouve"
+
+msgid "Google Drive, and rebuilding a damaged library from its book folders, are in the old interface:"
+msgstr "Google Drive et la reconstruction d'une bibliothèque endommagée à partir de ses dossiers se trouvent dans l'ancienne interface :"
+
+msgid "Rebuilding a damaged library from its book folders is in the old interface:"
+msgstr "La reconstruction d'une bibliothèque endommagée à partir de ses dossiers se trouve dans l'ancienne interface :"
+
+msgid "Open the old page"
+msgstr "Ouvrir l'ancienne page"
+
+msgid "Permission"
+msgstr "Autorisation"
+
+msgid "Allow all of them"
+msgstr "Autoriser tous ces comptes"
+
+msgid "Allow none"
+msgstr "N'autoriser aucun"
+
+msgid "{count} of {total} accounts have it."
+msgstr "{count} comptes sur {total} l'ont."
+
+msgid "Import from LDAP"
+msgstr "Importer depuis LDAP"
+
+msgid "New accounts: {count}."
+msgstr "Nouveaux comptes : {count}."
+
+msgid "Show permissions"
+msgstr "Afficher les autorisations"
+
+msgid "By account"
+msgstr "Par compte"
+
+msgid "By permission"
+msgstr "Par autorisation"
+
+msgid "Find an account"
+msgstr "Trouver un compte"
+
+msgid "No account has this name or address."
+msgstr "Aucun compte n'a ce nom ou cette adresse."
+
 msgid "Could not load the statistics."
 msgstr "Impossible de charger les statistiques."
 

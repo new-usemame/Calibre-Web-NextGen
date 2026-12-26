@@ -12,7 +12,7 @@ from flask import g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from . import api_v1
-from .. import ub, constants, config, user_library
+from .. import ub, constants, config, services, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write
 from ..usermanagement import login_required_if_no_ano
@@ -182,7 +182,47 @@ def admin_list_users():
     # The Guest account matters only while people can browse without signing in.
     items = [_serialize_user(u) for u in users
              if (config.config_anonbrowse or not _is_guest(u)) and not _hidden_from_token(u)]
-    return jsonify({"items": items})
+    return jsonify({"items": items, "ldap": config.config_login_type == constants.LOGIN_LDAP and bool(services.ldap)})
+
+
+@api_v1.route("/admin/users/import-ldap", methods=["POST"])
+@login_required_if_no_ano
+def admin_import_ldap_users():
+    guard = _require_admin()
+    if guard:
+        return guard
+    if config.config_login_type != constants.LOGIN_LDAP or not services.ldap:
+        return _err("not_configured", "Sign-in with LDAP is not set up", 409)
+    from ..admin import import_users_from_ldap
+    imported, problem = import_users_from_ldap()
+    return jsonify({"imported": imported, "problem": problem})
+
+
+@api_v1.route("/admin/users/permission", methods=["POST"])
+@login_required_if_no_ano
+def admin_set_permission():
+    """Give one permission to several accounts, or take it from them."""
+    guard = _require_admin()
+    if guard:
+        return guard
+    data = request.get_json(silent=True) or {}
+    key, ids, allowed = data.get("permission"), data.get("ids"), data.get("allowed")
+    if (key not in ROLE_BITS and key != "share_shelfs" or not isinstance(allowed, bool)
+            or not isinstance(ids, list) or not ids or not all(type(one) is int for one in ids)):
+        return _err("invalid_request", "Say which permission, which accounts, and whether they have it", 400)
+    if key == "admin":   # one at a time, on the account itself
+        return _err("invalid_target", "Administrators are chosen one by one", 409)
+    changed = 0
+    for user in ub.session.query(ub.User).filter(ub.User.id.in_(ids[:900])):
+        if _is_guest(user) and key not in GUEST_ROLES:
+            continue
+        if key == "share_shelfs":
+            user.share_shelfs = allowed
+        else:
+            user.role = user.role | ROLE_BITS[key] if allowed else user.role & ~ROLE_BITS[key]
+        changed += 1
+    ub.session.commit()
+    return jsonify({"changed": changed})
 
 
 @api_v1.route("/admin/my-library/migrate", methods=["POST"])

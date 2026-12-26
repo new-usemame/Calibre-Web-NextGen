@@ -447,6 +447,7 @@ from . import admin_automation  # noqa: E402,F401
 from . import admin_display  # noqa: E402,F401
 from . import admin_user  # noqa: E402,F401
 from . import admin_logs  # noqa: E402,F401
+from . import admin_library_location  # noqa: E402,F401
 from . import admin_tools  # noqa: E402,F401
 from . import admin_statistics  # noqa: E402,F401
 from . import admin_broadcast  # noqa: E402,F401

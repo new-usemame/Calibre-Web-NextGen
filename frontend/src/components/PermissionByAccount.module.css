@@ -1,0 +1,12 @@
+.box { padding: var(--sp-4); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.top select { min-height: 40px; max-width: 100%; padding: 0 var(--sp-3); color: var(--text); font: inherit; background: var(--surface-0, var(--bg)); border: 1px solid var(--border); border-radius: var(--r-md); }
+.top button { min-height: 40px; padding: 0 var(--sp-3); color: var(--accent-text); font-size: var(--fs-sm); background: var(--accent-soft); border: 1px solid var(--border); border-radius: var(--r-md); }
+.top button:disabled { opacity: 0.5; }
+.count { margin: var(--sp-3) 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.failed { color: var(--danger-text); }
+.box ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0 var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.box li label { display: flex; align-items: center; gap: var(--sp-2); min-height: 40px; overflow-wrap: anywhere; }
+.box li span { min-width: 0; }
+.box li small { display: block; color: var(--text-muted); }
+@media (pointer: coarse) { .top select, .top button, .box li label { min-height: 44px; } }

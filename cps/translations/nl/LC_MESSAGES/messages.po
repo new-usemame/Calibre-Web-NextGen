@@ -8237,6 +8237,93 @@ msgstr "Apparaten"
 msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
+msgid "Library location"
+msgstr "Locatie van de bibliotheek"
+
+msgid "There is no Calibre library here: metadata.db is missing."
+msgstr "Hier staat geen Calibre-bibliotheek: metadata.db ontbreekt."
+
+msgid "There is a metadata.db here, but it can’t be opened. It may be damaged, or this server may not read it."
+msgstr "Hier staat een metadata.db, maar het bestand kan niet worden geopend. Misschien is het beschadigd, of mag deze server het niet lezen."
+
+msgid "{books}, but this server may not change the library. Check the owner and the permissions of the folder."
+msgstr "{books}, maar deze server mag de bibliotheek niet wijzigen. Controleer de eigenaar en de rechten van de map."
+
+msgid "The library"
+msgstr "De bibliotheek"
+
+msgid "The container finds your library in /calibre-library by itself when it starts. To use another one, change which folder of your computer is mounted there in docker-compose.yml, on the left of the colon."
+msgstr "De container vindt je bibliotheek bij het starten zelf in /calibre-library. Wil je een andere gebruiken, wijzig dan in docker-compose.yml welke map van je computer daar is gekoppeld, links van de dubbele punt."
+
+msgid "Folder with metadata.db"
+msgstr "Map met metadata.db"
+
+msgid "This is the library you use now, in a new place: {books}. Everything your readers stored stays."
+msgstr "Dit is de bibliotheek die je nu gebruikt, op een nieuwe plek: {books}. Alles wat je lezers hebben opgeslagen blijft bewaard."
+
+msgid "This is another library, with {books}."
+msgstr "Dit is een andere bibliotheek, met {books}."
+
+msgid "Delete what all accounts stored with the books of the old library: reading places, highlights, ratings and the books on their shelves. This can’t be undone."
+msgstr "Verwijderen wat alle accounts bij de boeken van de oude bibliotheek hebben opgeslagen: leesposities, markeringen, beoordelingen en de boeken op hun planken. Dit kan niet ongedaan worden gemaakt."
+
+msgid "The books"
+msgstr "De boeken"
+
+msgid "The books are in another folder than metadata.db"
+msgstr "De boeken staan in een andere map dan metadata.db"
+
+msgid "Not possible while the Calibre content server is on."
+msgstr "Niet mogelijk zolang de Calibre-inhoudsserver aan staat."
+
+msgid "Folder with the books"
+msgstr "Map met de boeken"
+
+msgid "Look what is there"
+msgstr "Kijken wat daar staat"
+
+msgid "Google Drive, and rebuilding a damaged library from its book folders, are in the old interface:"
+msgstr "Google Drive en het herstellen van een beschadigde bibliotheek uit de boekmappen staan in de oude interface:"
+
+msgid "Rebuilding a damaged library from its book folders is in the old interface:"
+msgstr "Het herstellen van een beschadigde bibliotheek uit de boekmappen staat in de oude interface:"
+
+msgid "Open the old page"
+msgstr "De oude pagina openen"
+
+msgid "Permission"
+msgstr "Recht"
+
+msgid "Allow all of them"
+msgstr "Voor al deze accounts toestaan"
+
+msgid "Allow none"
+msgstr "Voor geen enkel account"
+
+msgid "{count} of {total} accounts have it."
+msgstr "{count} van {total} accounts hebben het."
+
+msgid "Import from LDAP"
+msgstr "Importeren uit LDAP"
+
+msgid "New accounts: {count}."
+msgstr "Nieuwe accounts: {count}."
+
+msgid "Show permissions"
+msgstr "Rechten tonen"
+
+msgid "By account"
+msgstr "Per account"
+
+msgid "By permission"
+msgstr "Per recht"
+
+msgid "Find an account"
+msgstr "Een account zoeken"
+
+msgid "No account has this name or address."
+msgstr "Geen account heeft deze naam of dit adres."
+
 msgid "Could not load the statistics."
 msgstr "De statistieken konden niet worden geladen."
 

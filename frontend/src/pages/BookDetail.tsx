@@ -37,6 +37,8 @@ import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
 } from '../lib/permissions';
 import { PageLayout } from '../components/PageLayout';
+import { KeepOnDevice, KeptNote } from '../components/KeepOnDevice';
+import { formatBytes } from '../lib/formatBytes';
 import styles from './BookDetail.module.css';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
 import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
@@ -59,11 +61,6 @@ import { copyText } from '../lib/clipboard';
 type LowercaseFetchPriority = { fetchpriority: 'high' | 'low' | 'auto' };
 const COVER_PRIORITY: LowercaseFetchPriority = { fetchpriority: 'high' };
 const BOOK_DETAIL_NARROW_QUERY = '(max-width: 700px)';
-
-function formatBytes(bytes: number): string {
-  const mb = bytes / (1024 * 1024);
-  return mb >= 0.1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
-}
 
 function formatDate(date: string): string {
   const d = new Date(date);
@@ -1533,6 +1530,7 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
                 {t('Download')}
               </a>
             )}
+            {canDownload && f.format.toUpperCase() === 'EPUB' && <KeepOnDevice id={book.id} className={styles.fileAction} />}
             {me?.role?.admin && f.format.toUpperCase() === 'EPUB' && (
               <button type="button" className={styles.fileAction} disabled={repairing} onClick={() => { void repair(); }}
                 title={t('Fixes faults that make a Kindle refuse a book or show it wrong.')}>
@@ -1566,6 +1564,7 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
         ))}
       </ul>
       <p className={msg ? (msg.ok ? styles.fileMsgOk : styles.fileMsgErr) : undefined} role="status">{msg?.text}</p>
+      <KeptNote id={book.id} className={styles.fileNote} />
       {canDelete && (
         <p className={styles.fileNote}>
           {t('The book record, metadata, shelves, and reading state stay available. If this is the last format, you can add a replacement later.')}

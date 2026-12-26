@@ -1,3 +1,7 @@
+### Added
+
+- **Import your highlights and notes from a Kindle.** On your account page, choose "Import highlights and notes" and then the file My Clippings.txt from the Kindle. Each highlight goes to its book and its place in the text, with the note you wrote to it, in any language the Kindle was set to. If a book isn't recognised, you can choose it yourself. The same file from KOReader or an Xteink reader works too. (#883, asked for by @iroQuai)
+
 ### Changed
 
 - **Importing highlights stays in the new interface.** The Import button on a book's highlights no longer opens the old one. The page says where on your Kobo the file is, and afterwards lists only what actually happened. Administrators can also import from Calibre's own viewer there. (#584)

@@ -204,7 +204,7 @@ msgstr "A %(column)d egyéni oszlop nem létezik a Calibre adatbázisban"
 msgid "Edit Users"
 msgstr "Felhasználók szerkesztése"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_user.py
 msgid "User not found"
 msgstr "Felhasználó nem található"
 
@@ -279,6 +279,10 @@ msgstr ""
 "oszlophoz."
 
 #: cps/admin.py
+msgid "Calibre-Web NextGen configuration updated"
+msgstr "Calibre-Web NextGen konfiguráció frissítve"
+
+#: cps/admin.py
 #, python-format
 msgid "Invalid OPDS filename template: %(error)s"
 msgstr "Érvénytelen OPDS-fájlnév sablon: %(error)s"
@@ -290,6 +294,11 @@ msgid ""
 msgstr ""
 "Ez a logikai oszlop nem választható, amíg az összeegyeztethetetlen globális "
 "és felhasználói korlátozásokat nem javítják vagy nem törlik."
+
+#: cps/admin.py
+#, python-format
+msgid "“%(text)s” is not a valid regular expression: %(error)s"
+msgstr ""
 
 #: cps/admin.py
 msgid ""
@@ -335,10 +344,6 @@ msgstr ""
 "A címrendezési szabály el lett mentve, de a meglévő könyvtár átrendezése nem "
 "sikerült — a könyvek megőrizhetik korábbi sorrendjüket, amíg újra nem "
 "próbálod vagy nem szerkeszted őket."
-
-#: cps/admin.py
-msgid "Calibre-Web NextGen configuration updated"
-msgstr "Calibre-Web NextGen konfiguráció frissítve"
 
 #: cps/admin.py
 msgid "Do you really want to delete the Kobo Token?"
@@ -1717,9 +1722,9 @@ msgstr "Profilkép sikeresen frissítve."
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr "Calibre-Web NextGen profilképkezelés (WIP)"
 
-#: cps/db.py cps/spa_strings.py cps/templates/config_edit.html
-#: cps/templates/config_view_edit.html cps/templates/email_edit.html
-#: cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
+#: cps/templates/config_edit.html cps/templates/config_view_edit.html
+#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Nincs"
 
@@ -3161,11 +3166,6 @@ msgstr ""
 "így a befejezés több szinkronizálást is igénybe vehet. Ha félúton újabb "
 "teljes szinkronizálást kényszerít, az elölről kezdődik."
 
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Added to new books uploaded in the browser. Separate several with commas."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Közvetlen, DRM nélküli MOBI 6 könyvek engedélyezése"
@@ -3183,57 +3183,13 @@ msgstr ""
 "de a webes olvasóban nem nyitható meg. A letöltőkliensek formátumonként "
 "külön engedélyezhetők."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Files Jane Austen under J instead of A. Applies when a book is added or "
-"edited, and moves that author's other books too."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Ignore sort names in imported files"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Hide personal ratings and reviews on book pages"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts that have not chosen for themselves. Each reader can "
-"turn them back on in their account."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"New books always use this library's sorting, even if the file has its own "
-"sort title or author."
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr "A csomag előkészítése… ez egy kicsit eltarthat. Ne kattints újra."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Sort authors by name as written"
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Search log"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tags for uploaded books"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Save fetched page counts in"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Fetching metadata then fills this column. Only custom columns for whole "
-"numbers are listed."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -3517,7 +3473,7 @@ msgstr "A könyv polcra tétele a könyvtáradhoz is hozzáadja."
 msgid "Adding…"
 msgstr "Hozzáadás…"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
 msgid "Browse global library"
@@ -4202,27 +4158,29 @@ msgstr "Megjelenés"
 msgid "Theme"
 msgstr "Téma"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "System"
 msgstr "Rendszer"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Light"
 msgstr "Világos"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Dark"
 msgstr "Sötét"
 
-#: cps/spa_strings.py cps/templates/read.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
 msgid "Sepia"
 msgstr "Szépia"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "High contrast"
 msgstr "Nagy kontraszt"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Midnight (AMOLED)"
 msgstr "Éjfél (AMOLED)"
 
@@ -4237,34 +4195,6 @@ msgstr "A téma mentve."
 #: cps/spa_strings.py
 msgid "Could not save theme."
 msgstr "A téma nem menthető."
-
-#: cps/spa_strings.py
-msgid "Default theme for new accounts"
-msgstr "Alapértelmezett téma az új fiókokhoz"
-
-#: cps/spa_strings.py
-msgid ""
-"Applies to accounts created from now on. Everyone picks their own under "
-"Account → Theme."
-msgstr ""
-"Csak az ezután létrehozott fiókokra vonatkozik. Mindenki a Fiók → Téma "
-"menüpontban választhatja ki a sajátját."
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI body font for new users"
-msgstr "Alapértelmezett törzsszöveg-betű az új felhasználóknak"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI display font for new users"
-msgstr "Alapértelmezett címbetű az új felhasználóknak"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts created from now on. Each user can change these fonts "
-"under Account settings."
-msgstr ""
-"Csak az ezután létrehozott fiókokra vonatkozik. Minden felhasználó "
-"módosíthatja ezeket a betűket a fiókbeállításokban."
 
 #: cps/spa_strings.py
 msgid "Add a format"
@@ -4542,15 +4472,18 @@ msgstr "Alapértelmezett (Optima / Sans-Serif)"
 msgid "Default (Bookish Serif)"
 msgstr "Alapértelmezett (könyvszerű Serif)"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "System Sans-Serif"
 msgstr "Rendszer Sans-Serif"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Bookish Serif"
 msgstr "Könyvszerű Serif"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Monospace"
 msgstr "Monospace"
 
@@ -4975,7 +4908,7 @@ msgstr "Rácsnézet"
 msgid "List view"
 msgstr "Listanézet"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "Sync"
 msgstr "Szinkronizálás"
 
@@ -6532,7 +6465,8 @@ msgstr "Felhasználók automatikus létrehozása"
 msgid "Auto-create users on first login"
 msgstr "Felhasználók automatikus létrehozása az első bejelentkezéskor"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Automatic"
 msgstr "Automatikus"
 
@@ -6595,6 +6529,31 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Find a setting"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library and display"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permissions and My Library are on the list of accounts."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What visitors who are not signed in can see."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Visitors who are not signed in"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More tools"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"How lists and book pages look for everyone, and what new accounts start with."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6766,19 +6725,13 @@ msgstr ""
 msgid "Books awaiting authority"
 msgstr "Jóváhagyásra váró könyvek"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Books per page"
 msgstr "Könyvek oldalanként"
 
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Könyvek elhelyezése"
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
-"folder do not."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -7772,7 +7725,8 @@ msgstr "Egyéni keretszín"
 msgid "Custom colours"
 msgstr "Egyéni színek"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Egyéni oszlopok"
 
@@ -7831,17 +7785,14 @@ msgstr "Hozzáadás dátuma"
 msgid "Declined. {name} was not connected."
 msgstr "Elutasítva. {name} nem lett csatlakoztatva."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Default (System Sans-Serif)"
 msgstr "Alapértelmezett (rendszer, sans-serif)"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Default book language"
 msgstr "Alapértelmezett könyvnyelv"
-
-#: cps/spa_strings.py
-msgid "Default interface language"
-msgstr "Alapértelmezett felületi nyelv"
 
 #: cps/spa_strings.py
 msgid "Default library filter cleared."
@@ -8331,7 +8282,7 @@ msgstr ""
 "Csatlakoztasd le az e-olvasót, és indítsd újra a KOReader-t Wi-Fi-vel. A "
 "könyvtárad egy pillanat alatt megjelenik."
 
-#: cps/spa_strings.py cps/templates/admin.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
 #: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Email"
@@ -8499,10 +8450,6 @@ msgstr "Minden értéket lefed egy szabály."
 msgid "Exact place"
 msgstr "Pontos hely"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Example:"
-msgstr "Példa:"
-
 #: cps/spa_strings.py
 msgid "Excluded"
 msgstr "Kizárva"
@@ -8565,10 +8512,6 @@ msgstr "Funkció"
 #: cps/spa_strings.py
 msgid "Fetch metadata from web"
 msgstr "Metaadatok letöltése a webről"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Filename template fields and examples"
-msgstr "Fájlnévsablon mezői és példák"
 
 #: cps/spa_strings.py
 msgid "Field"
@@ -8643,10 +8586,6 @@ msgstr ""
 #: cps/templates/search_form.html
 msgid "Finished"
 msgstr "Befejezett"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "First character:"
-msgstr "Első karakter:"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9074,23 +9013,6 @@ msgstr "Importálva a könyvtárba"
 msgid "Importing"
 msgstr "Importálás folyamatban"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "In KOReader, enable Use server filenames for the OPDS catalog."
-msgstr ""
-"A KOReaderben kapcsold be a „Szerverfájlnevek használata az OPDS-"
-"katalógushoz” lehetőséget."
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Shrink pictures for CrossPoint readers"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "In your book"
 msgstr "A könyvében"
@@ -9313,14 +9235,6 @@ msgstr "Utoljára szinkronizálva"
 msgid "Leave a field empty to use its default."
 msgstr "Az alapérték használatához hagyja üresen a mezőt."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Leave blank to keep the current title and first-author filename. Do not "
-"include the file extension."
-msgstr ""
-"Hagyd üresen, ha meg szeretnéd tartani a jelenlegi, cím és első szerző "
-"alapján képzett fájlnevet. A fájlkiterjesztést ne írd be."
-
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid ""
@@ -9391,10 +9305,6 @@ msgstr "Betűzés"
 #: cps/templates/library_rating.html
 msgid "Library rating"
 msgstr "Könyvtári értékelés"
-
-#: cps/spa_strings.py
-msgid "Library settings"
-msgstr "Könyvtár beállításai"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Line height"
@@ -9498,6 +9408,78 @@ msgid "Logs"
 msgstr "Naplók"
 
 #: cps/spa_strings.py
+msgid "Everything"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Warnings and errors"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search the log"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Log file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Log level: {level}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change it"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The newest entries come first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "For a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Text for a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"These are the entries below without the names of your accounts, email and "
+"network addresses, and sign-in tokens. Book titles stay. Have a look before "
+"you post it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your browser did not allow copying. The text is selected, so you can copy it "
+"yourself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing in the log matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The log is empty."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Older entries are in the file you can download."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The server writes its log to the console instead of a file. Read it there, "
+"for example with “docker logs”, or change it under Basic settings."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Looking up who asked…"
 msgstr "A kérés küldőjének keresése…"
 
@@ -9574,10 +9556,6 @@ msgstr "Egyezés"
 #: cps/spa_strings.py
 msgid "Max"
 msgstr "Max"
-
-#: cps/spa_strings.py
-msgid "Max authors shown"
-msgstr "Megjelenített szerzők maximális száma"
 
 #: cps/spa_strings.py
 msgid "Maximum rating"
@@ -9741,14 +9719,6 @@ msgstr "Legalább"
 msgid "At most"
 msgstr "Legfeljebb"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Missing metadata becomes empty text. Title and series use their sort names. "
-"Slashes become underscores, not folders."
-msgstr ""
-"A hiányzó metaadatok üres szöveggé válnak. A cím és a sorozat a rendezési "
-"nevet használja. A perjelek aláhúzásjellé válnak, nem mappákká."
-
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."
 msgstr "Vegyes betűzés — soronként állítható a Speciális menüben."
@@ -9885,7 +9855,7 @@ msgstr ""
 msgid "New name"
 msgstr "Új név"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "New password"
 msgstr "Új jelszó"
 
@@ -10235,10 +10205,6 @@ msgstr "Számozott lista"
 msgid "OPDS catalog"
 msgstr "OPDS-katalógus"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "OPDS download filename template"
-msgstr "OPDS letöltési fájlnév-sablon"
-
 #: cps/spa_strings.py
 msgid ""
 "Off by default. Nothing is fetched and no permission changes until you turn "
@@ -10430,7 +10396,7 @@ msgid ""
 "the OPDS menu."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/user_edit.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
 msgid "Give each Kobo its own highlights back"
 msgstr ""
 
@@ -10487,10 +10453,6 @@ msgstr "Más felhasználók e-olvasói:"
 #: cps/spa_strings.py
 msgid "PDF reader"
 msgstr "PDF olvasó"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Padded series number:"
-msgstr "Kiegészített sorozatszám:"
 
 #: cps/spa_strings.py
 msgid "Page margins"
@@ -10712,10 +10674,6 @@ msgstr "Sorba állítva"
 #: cps/spa_strings.py
 msgid "Quote"
 msgstr "Idézet"
-
-#: cps/spa_strings.py
-msgid "Random books shown"
-msgstr "Véletlenszerűen megjelenített könyvek"
 
 #: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html
@@ -11571,11 +11529,8 @@ msgstr "Kiszolgálás HTTPS-en át"
 msgid "Server SSL / HTTPS"
 msgstr "Szerver SSL / HTTPS"
 
-#: cps/spa_strings.py
-msgid "Server announcement (shown to all users)"
-msgstr "Szerverközlemény (minden felhasználónak megjelenik)"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Sidebar links"
 msgstr ""
 
@@ -11583,7 +11538,7 @@ msgstr ""
 msgid "Web address"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr ""
 
@@ -11898,10 +11853,6 @@ msgid "SimSun"
 msgstr "SimSun"
 
 #: cps/spa_strings.py
-msgid "Site title"
-msgstr "Webhely címe"
-
-#: cps/spa_strings.py
 msgid "Size (pt)"
 msgstr "Méret (pt)"
 
@@ -12111,10 +12062,6 @@ msgstr "Címke"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "A címke eltávolítva {n} könyvről."
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tag uploaded books with the uploader's name"
-msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13228,16 +13175,12 @@ msgid "User object filter"
 msgstr "Felhasználói objektumszűrő"
 
 #: cps/spa_strings.py
-msgid "User restrictions"
-msgstr "Felhasználói korlátozások"
-
-#: cps/spa_strings.py
 msgid "Userinfo URL"
 msgstr "Userinfo URL"
 
-#: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
-#: cps/templates/register.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
+#: cps/templates/login.html cps/templates/register.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Username"
 msgstr "Felhasználónév"
 
@@ -14573,16 +14516,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not connect."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Enable Kindle USB (experimental)"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
-"with download permission manage files on a connected Kindle."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -16214,6 +16147,460 @@ msgstr ""
 msgid "Check the value of “%(name)s”"
 msgstr ""
 
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html
+msgid "Admin User"
+msgstr "Rendszergazda felhasználó"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Downloads"
+msgstr "Letöltés engedélyezése"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow eBook Viewer"
+msgstr "E-könyv olvasó engedélyezése"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Uploads"
+msgstr "Feltöltés engedélyezése"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Edit"
+msgstr "Szerkesztés engedélyezése"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Delete Books"
+msgstr "Könyv törlés engedélyezése"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Changing Password"
+msgstr "Jelszó változtatásának engedélyezése"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html
+msgid "Allow Editing Public Shelves"
+msgstr "Nyilvános polcok szerkesztésének engedélyezése"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
+msgid "Show Random Books in Detail View"
+msgstr "Mutasson könyveket találomra a részletes nézetben"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Link Read/Unread Status to Calibre Column"
+msgstr "Olvasva/olvasatlan állapot hozzárendelése Calibre oszlophoz"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sync read/unread status with a Calibre boolean custom column."
+msgstr ""
+"Olvasva/olvasatlan állapot szinkronizálása egy Calibre igen/nem oszloppal."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Lists can be sorted by"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Ignoring Columns"
+msgstr "Reguláris kifejezés oszlopok kihagyásához"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regex pattern to hide custom columns from being displayed in the UI."
+msgstr "Regex minta az egyéni oszlopok elrejtéséhez a felületen."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "View Restrictions based on Calibre column"
+msgstr "Megtekintési korlátozás Calibre oszlop alapján"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Restrict book visibility based on values in a Calibre text, enumeration, or "
+"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
+msgstr ""
+"A könyvek láthatóságának korlátozása a Calibre szöveges, felsorolásos vagy "
+"logikai egyedi oszlopainak értékei alapján. A logikai oszlopok "
+"megkülönböztetik az Igen, Nem és Meghatározatlan értékeket."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Automatic follows the hierarchy preference in Calibre. Older libraries "
+"without that preference infer the hierarchy from their values. Choose an "
+"explicit mode to override it for this website."
+msgstr ""
+"Az Automatikus a Calibre hierachiabeállítását követi. A régebbi könyvtárak, "
+"ahol nincs ilyen beállítás, az értékeikből következtetik ki a hierarchiát. "
+"Ha ezen a weboldalon felül szeretnéd írni, válassz kifejezett módot."
+
+#: cps/api/admin_display.py
+#, python-format
+msgid "Hierarchy of “%(name)s”"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Always a hierarchy"
+msgstr "Mindig hierarchia"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Never a hierarchy"
+msgstr "Soha nem hierarchia"
+
+#: cps/api/admin_display.py
+msgid "Only books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas. Leave empty to show books with any tag."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Only books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Permissions"
+msgstr "Engedélyek"
+
+#: cps/api/admin_display.py
+msgid "Default theme for new accounts"
+msgstr "Alapértelmezett téma az új fiókokhoz"
+
+#: cps/api/admin_display.py
+msgid ""
+"Applies to accounts created from now on. Everyone picks their own under "
+"Account → Theme."
+msgstr ""
+"Csak az ezután létrehozott fiókokra vonatkozik. Mindenki a Fiók → Téma "
+"menüpontban választhatja ki a sajátját."
+
+#: cps/api/admin_display.py
+msgid "Default interface language"
+msgstr "Alapértelmezett felületi nyelv"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default book language filter for new users."
+msgstr "Alapértelmezett könyv nyelv szűrő új felhasználóknak."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI body font for new users"
+msgstr "Alapértelmezett törzsszöveg-betű az új felhasználóknak"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI display font for new users"
+msgstr "Alapértelmezett címbetű az új felhasználóknak"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts created from now on. Each user can change these fonts "
+"under Account settings."
+msgstr ""
+"Csak az ezután létrehozott fiókokra vonatkozik. Minden felhasználó "
+"módosíthatja ezeket a betűket a fiókbeállításokban."
+
+#: cps/api/admin_display.py cps/api/admin_user.py
+msgid "Shown in the sidebar"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default Settings for New Users"
+msgstr "Új felhasználók alapértelmezett beállításai"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Site Customization"
+msgstr "Oldal testreszabása"
+
+#: cps/api/admin_display.py
+msgid "Site title"
+msgstr "Webhely címe"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "The title displayed in the browser tab and navbar."
+msgstr "A böngészőfülön és a navigációs sávban megjelenő cím."
+
+#: cps/api/admin_display.py
+msgid "Server announcement (shown to all users)"
+msgstr "Szerverközlemény (minden felhasználónak megjelenik)"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
+"independently; editing the text re-shows it for everyone."
+msgstr ""
+"Legfeljebb 500 karakter. A HTML escape-elve van. Minden felhasználó külön "
+"rejti el a sávot; a szöveg módosítása újra megjeleníti mindenkinek."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Show Calibre-Web NextGen support links to readers"
+msgstr ""
+"Calibre-Web NextGen támogatási hivatkozások megjelenítése az olvasóknak"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When enabled, readers see the project support links. Administrators always "
+"see them."
+msgstr ""
+"Engedélyezés esetén az olvasók látják a projekt támogatási hivatkozásait. A "
+"rendszergazdák mindig látják őket."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support URL"
+msgstr "A támogatási URL-címed"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When project support links are hidden, readers can use this destination "
+"instead. Leave blank to hide those links without a replacement. Use an "
+"absolute HTTP or HTTPS URL without username or password."
+msgstr ""
+"Ha a projekt támogatási hivatkozásai rejtve vannak, az olvasók ezt a "
+"célcímet használhatják helyettük. Hagyd üresen, ha helyettesítés nélkül "
+"szeretnéd elrejteni a hivatkozásokat. Teljes HTTP- vagy HTTPS-URL-t használj "
+"felhasználónév és jelszó nélkül."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support link label"
+msgstr "A támogatási hivatkozás felirata"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 80 characters. If left blank while a URL is set, the link says "
+"“Contact support”."
+msgstr ""
+"Legfeljebb 80 karakter. Ha üresen hagyod, miközben URL van beállítva, a "
+"hivatkozás „Kapcsolatfelvétel a támogatással” feliratot kap."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Custom CSS"
+msgstr "Egyedi CSS"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Injected into every page as the last stylesheet, so it overrides the built-"
+"in themes. Applies to all users. Leave blank to disable."
+msgstr ""
+"Minden oldalra az utolsó stíluslaphoz hasonlóan injektálva, így felülírja a "
+"beépített témákat. Minden felhasználóra vonatkozik. Hagyd üresen a "
+"letiltáshoz."
+
+#: cps/api/admin_display.py
+msgid "Lists and book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Number of books to display per page in list views (1-200)."
+msgstr "Az oldalanként megjelenített könyvek száma lista nézetben (1–200)."
+
+#: cps/api/admin_display.py
+msgid "Random books shown"
+msgstr "Véletlenszerűen megjelenített könyvek"
+
+#: cps/api/admin_display.py
+msgid "Max authors shown"
+msgstr "Megjelenített szerzők maximális száma"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Maximum number of authors to show in book details before truncating. Set to "
+"0 to disable."
+msgstr ""
+"A könyv részleteinél megjelenített szerzők maximális száma, mielőtt a lista "
+"csonkolásra kerül. 0-ra állítva kikapcsolható."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Hide personal ratings and reviews on book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts that have not chosen for themselves. Each reader can "
+"turn them back on in their account."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Sorting"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sort authors by name as written"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Files Jane Austen under J instead of A. Applies when a book is added or "
+"edited, and moves that author's other books too."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Ignore sort names in imported files"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"New books always use this library's sorting, even if the file has its own "
+"sort title or author."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Title Sorting"
+msgstr "Reguláris kifejezés címek sorbarendezéséhez"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
+"\"A\", \"An\")."
+msgstr ""
+"Reguláris kifejezés, amellyel a címek elejéről eltávolíthatók az előtagok a "
+"helyes rendezés érdekében (pl. „The”, „A”, „An”)."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Leave empty to sort titles as written."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/admin.html
+#: cps/templates/cwa_stats_i18n.html
+msgid "Uploads"
+msgstr "Feltöltések"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Reading apps and devices"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS download filename template"
+msgstr "OPDS letöltési fájlnév-sablon"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Leave blank to keep the current title and first-author filename. Do not "
+"include the file extension."
+msgstr ""
+"Hagyd üresen, ha meg szeretnéd tartani a jelenlegi, cím és első szerző "
+"alapján képzett fájlnevet. A fájlkiterjesztést ne írd be."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Missing metadata becomes empty text. Title and series use their sort names. "
+"Slashes become underscores, not folders."
+msgstr ""
+"A hiányzó metaadatok üres szöveggé válnak. A cím és a sorozat a rendezési "
+"nevet használja. A perjelek aláhúzásjellé válnak, nem mappákká."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Filename template fields and examples"
+msgstr "Fájlnévsablon mezői és példák"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "First character:"
+msgstr "Első karakter:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Padded series number:"
+msgstr "Kiegészített sorozatszám:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Example:"
+msgstr "Példa:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "In KOReader, enable Use server filenames for the OPDS catalog."
+msgstr ""
+"A KOReaderben kapcsold be a „Szerverfájlnevek használata az OPDS-"
+"katalógushoz” lehetőséget."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS Default Locale for Anonymous Clients"
+msgstr "Alapértelmezett OPDS-nyelv a névtelen klienseknek"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "(none — fall back to English)"
+msgstr "(nincs — visszalépés az angolhoz)"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Used for anonymous OPDS feed responses when the client does not send an "
+"Accept-Language header and the request does not include a ?lang= override. "
+"Authenticated users keep their own selected locale."
+msgstr ""
+"A névtelen OPDS-hírcsatorna-válaszokhoz használatos, ha a kliens nem küld "
+"Accept-Language fejlécet, és a kérés nem tartalmaz ?lang= felülírást. A "
+"hitelesített felhasználók megtartják a saját választott nyelvüket."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Shrink pictures for CrossPoint readers"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+"catalog get grayscale pictures sized for its screen. The text and the files "
+"in your library stay as they are."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/api/admin_logs.py
+#, python-format
+msgid "The log could not be read: %(error)s"
+msgstr ""
+
+#: cps/api/admin_logs.py
+msgid ""
+"The names of your accounts could not be removed from the log. Try again."
+msgstr ""
+
 #: cps/api/admin_server.py
 #, python-format
 msgid "Set by %(name)s when the server starts"
@@ -16653,6 +17040,96 @@ msgstr "Elérési napló engedélyezése"
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Location and name of access logfile (access.log for no entry)"
 msgstr "Elérési naplófájl helye és neve (üresen hagyva: access.log)"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Language of Books"
+msgstr "Mutasd a könyveket a következő nyelvvel"
+
+#: cps/api/admin_user.py
+msgid "Books this account can see"
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sidebar Display Settings"
+msgstr "Oldalsó sáv megjelenítési beállítások"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Expose only books in selected shelves to OPDS"
+msgstr "Csak a kijelölt polcokon lévő könyvek megjelenítése az OPDS-ben"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sync only books in selected shelves with Kobo"
+msgstr ""
+"Csak a kiválasztott polcokon lévő könyveket szinkronizálja Kobo eszközzel"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"New accounts sync only selected shelves. If no books arrive, add books to a "
+"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
+msgstr ""
+"Az új fiókok csak a kijelölt polcokat szinkronizálják. Ha nem érkeznek "
+"könyvek, adj hozzá könyveket egy polchoz, és engedélyezd annak Kobo-"
+"szinkronjelölését. Ha a teljes könyvtárat szeretnéd szinkronizálni, vedd ki "
+"a pipát."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Account Information"
+msgstr "Fiók információ"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Interface Language"
+msgstr "Felhasználói felület nyelve"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "eReader Configuration"
+msgstr "E-olvasó beállítások"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Send to eReader Email Address"
+msgstr "E-olvasóra küldés e-mail cím"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Email address(es) for your eReader devices. Separate multiple addresses with "
+"commas."
+msgstr ""
+"Az e-olvasó eszközeid e-mail címe(i). Több címet vesszővel elválasztva adj "
+"meg."
+
+#: cps/api/admin_user.py cps/templates/admin.html cps/templates/user_edit.html
+msgid "Send to eReader Subject"
+msgstr "Küldés e-olvasóra tárgy"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Enable Send-to-eReader Pop-up Modal"
+msgstr "„Küldés e-olvasóra” felugró ablak engedélyezése"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When disabled, emails will be sent to all configured eReader addresses "
+"without prompting."
+msgstr ""
+"Ha ki van kapcsolva, az e-mailek minden beállított e-olvasó címre elküldésre "
+"kerülnek külön megerősítés nélkül."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Automatically send new books to my eReader(s)"
+msgstr "Új könyvek automatikus küldése az e-olvasó(i)mra."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When enabled, newly ingested books will be automatically sent to all "
+"configured eReader email addresses above."
+msgstr ""
+"Ha engedélyezve van, az újonnan hozzáadott könyvek automatikusan elküldésre "
+"kerülnek az összes fent megadott e-olvasó e-mail címre."
 
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
@@ -17370,10 +17847,6 @@ msgstr "Felhasználók&nbsp;&nbsp;👤"
 msgid "Send to eReader Email"
 msgstr "Küldés e-olvasóra e-mail"
 
-#: cps/templates/admin.html cps/templates/user_edit.html
-msgid "Send to eReader Subject"
-msgstr "Küldés e-olvasóra tárgy"
-
 #: cps/templates/admin.html
 msgid "View Books"
 msgstr "Könyvek mutatása"
@@ -17433,10 +17906,6 @@ msgstr "Külső port"
 #: cps/templates/admin.html cps/templates/config_view_edit.html
 msgid "Books per Page"
 msgstr "Könyvek oldalanként"
-
-#: cps/templates/admin.html cps/templates/cwa_stats_i18n.html
-msgid "Uploads"
-msgstr "Feltöltések"
 
 #: cps/templates/admin.html
 msgid "Anonymous Browsing"
@@ -19079,40 +19548,6 @@ msgstr ""
 msgid "Default Permissions for New Generic OAuth Users"
 msgstr "Alapértelmezett jogosultságok az új általános OAuth-felhasználóknak"
 
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Downloads"
-msgstr "Letöltés engedélyezése"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow eBook Viewer"
-msgstr "E-könyv olvasó engedélyezése"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Uploads"
-msgstr "Feltöltés engedélyezése"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Edit"
-msgstr "Szerkesztés engedélyezése"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Delete Books"
-msgstr "Könyv törlés engedélyezése"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Changing Password"
-msgstr "Jelszó változtatásának engedélyezése"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-msgid "Allow Editing Public Shelves"
-msgstr "Nyilvános polcok szerkesztésének engedélyezése"
-
 #: cps/templates/config_edit.html
 msgid ""
 "These permissions are applied only when a new user is created via Generic "
@@ -19199,14 +19634,6 @@ msgid "View Configuration"
 msgstr "Általános beállítások"
 
 #: cps/templates/config_view_edit.html
-msgid "The title displayed in the browser tab and navbar."
-msgstr "A böngészőfülön és a navigációs sávban megjelenő cím."
-
-#: cps/templates/config_view_edit.html
-msgid "Number of books to display per page in list views (1-200)."
-msgstr "Az oldalanként megjelenített könyvek száma lista nézetben (1–200)."
-
-#: cps/templates/config_view_edit.html
 msgid "No. of Random Books to Display"
 msgstr "Találomra mutatott könyvek száma"
 
@@ -19218,38 +19645,6 @@ msgstr "A főoldalon megjelenő véletlenszerű könyvek száma (1–30)."
 msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr "Mutatott szerzők száma (0=elrejtés kikapcsolása)"
 
-#: cps/templates/config_view_edit.html
-msgid ""
-"Maximum number of authors to show in book details before truncating. Set to "
-"0 to disable."
-msgstr ""
-"A könyv részleteinél megjelenített szerzők maximális száma, mielőtt a lista "
-"csonkolásra kerül. 0-ra állítva kikapcsolható."
-
-#: cps/templates/config_view_edit.html
-msgid "Default Theme"
-msgstr "Alaptéma"
-
-#: cps/templates/config_view_edit.html
-msgid "caliBlur! Dark Theme"
-msgstr "caliBlur! sötét téma"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Default theme for new users and anonymous browsing. Users can select their "
-"own preferred theme in their profile."
-msgstr ""
-"Alapértelmezett téma új felhasználóknak és névtelen böngészéshez. A "
-"felhasználók választhatnak saját témát a profiljukban."
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Ignoring Columns"
-msgstr "Reguláris kifejezés oszlopok kihagyásához"
-
-#: cps/templates/config_view_edit.html
-msgid "Regex pattern to hide custom columns from being displayed in the UI."
-msgstr "Regex minta az egyéni oszlopok elrejtéséhez a felületen."
-
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
 msgstr "Rendezés"
@@ -19257,106 +19652,6 @@ msgstr "Rendezés"
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
 msgstr "Egyedi oszlophierarchia"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Automatic follows the hierarchy preference in Calibre. Older libraries "
-"without that preference infer the hierarchy from their values. Choose an "
-"explicit mode to override it for this website."
-msgstr ""
-"Az Automatikus a Calibre hierachiabeállítását követi. A régebbi könyvtárak, "
-"ahol nincs ilyen beállítás, az értékeikből következtetik ki a hierarchiát. "
-"Ha ezen a weboldalon felül szeretnéd írni, válassz kifejezett módot."
-
-#: cps/templates/config_view_edit.html
-msgid "Always a hierarchy"
-msgstr "Mindig hierarchia"
-
-#: cps/templates/config_view_edit.html
-msgid "Never a hierarchy"
-msgstr "Soha nem hierarchia"
-
-#: cps/templates/config_view_edit.html
-msgid "Link Read/Unread Status to Calibre Column"
-msgstr "Olvasva/olvasatlan állapot hozzárendelése Calibre oszlophoz"
-
-#: cps/templates/config_view_edit.html
-msgid "Sync read/unread status with a Calibre boolean custom column."
-msgstr ""
-"Olvasva/olvasatlan állapot szinkronizálása egy Calibre igen/nem oszloppal."
-
-#: cps/templates/config_view_edit.html
-msgid "View Restrictions based on Calibre column"
-msgstr "Megtekintési korlátozás Calibre oszlop alapján"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Restrict book visibility based on values in a Calibre text, enumeration, or "
-"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
-msgstr ""
-"A könyvek láthatóságának korlátozása a Calibre szöveges, felsorolásos vagy "
-"logikai egyedi oszlopainak értékei alapján. A logikai oszlopok "
-"megkülönböztetik az Igen, Nem és Meghatározatlan értékeket."
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Title Sorting"
-msgstr "Reguláris kifejezés címek sorbarendezéséhez"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
-"\"A\", \"An\")."
-msgstr ""
-"Reguláris kifejezés, amellyel a címek elejéről eltávolíthatók az előtagok a "
-"helyes rendezés érdekében (pl. „The”, „A”, „An”)."
-
-#: cps/templates/config_view_edit.html
-msgid "Leave empty to sort titles as written."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Site Customization"
-msgstr "Oldal testreszabása"
-
-#: cps/templates/config_view_edit.html
-msgid "Show Calibre-Web NextGen support links to readers"
-msgstr ""
-"Calibre-Web NextGen támogatási hivatkozások megjelenítése az olvasóknak"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When enabled, readers see the project support links. Administrators always "
-"see them."
-msgstr ""
-"Engedélyezés esetén az olvasók látják a projekt támogatási hivatkozásait. A "
-"rendszergazdák mindig látják őket."
-
-#: cps/templates/config_view_edit.html
-msgid "Your support URL"
-msgstr "A támogatási URL-címed"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When project support links are hidden, readers can use this destination "
-"instead. Leave blank to hide those links without a replacement. Use an "
-"absolute HTTP or HTTPS URL without username or password."
-msgstr ""
-"Ha a projekt támogatási hivatkozásai rejtve vannak, az olvasók ezt a "
-"célcímet használhatják helyettük. Hagyd üresen, ha helyettesítés nélkül "
-"szeretnéd elrejteni a hivatkozásokat. Teljes HTTP- vagy HTTPS-URL-t használj "
-"felhasználónév és jelszó nélkül."
-
-#: cps/templates/config_view_edit.html
-msgid "Your support link label"
-msgstr "A támogatási hivatkozás felirata"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Up to 80 characters. If left blank while a URL is set, the link says "
-"“Contact support”."
-msgstr ""
-"Legfeljebb 80 karakter. Ha üresen hagyod, miközben URL van beállítva, a "
-"hivatkozás „Kapcsolatfelvétel a támogatással” feliratot kap."
 
 #: cps/templates/config_view_edit.html
 msgid "Server announcement banner"
@@ -19372,21 +19667,9 @@ msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid ""
-"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
-"independently; editing the text re-shows it for everyone."
-msgstr ""
-"Legfeljebb 500 karakter. A HTML escape-elve van. Minden felhasználó külön "
-"rejti el a sávot; a szöveg módosítása újra megjeleníti mindenkinek."
-
-#: cps/templates/config_view_edit.html
-msgid ""
 "One per line: a name, a | and the address. Everyone who is signed in sees "
 "them in the sidebar. They open in a new tab."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Custom CSS"
-msgstr "Egyedi CSS"
 
 #: cps/templates/config_view_edit.html
 #, python-brace-format
@@ -19394,31 +19677,10 @@ msgid "e.g. .navbar { background: #2b2b2b; }"
 msgstr "pl. .navbar { background: #2b2b2b; }"
 
 #: cps/templates/config_view_edit.html
-msgid ""
-"Injected into every page as the last stylesheet, so it overrides the built-"
-"in themes. Applies to all users. Leave blank to disable."
-msgstr ""
-"Minden oldalra az utolsó stíluslaphoz hasonlóan injektálva, így felülírja a "
-"beépített témákat. Minden felhasználóra vonatkozik. Hagyd üresen a "
-"letiltáshoz."
-
-#: cps/templates/config_view_edit.html
-msgid "Default Settings for New Users"
-msgstr "Új felhasználók alapértelmezett beállításai"
-
-#: cps/templates/config_view_edit.html
 msgid "These settings will be applied to all newly created user accounts."
 msgstr ""
 "Ezek a beállítások minden újonnan létrehozott felhasználói fiókra érvényesek "
 "lesznek."
-
-#: cps/templates/config_view_edit.html
-msgid "Permissions"
-msgstr "Engedélyek"
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-msgid "Admin User"
-msgstr "Rendszergazda felhasználó"
 
 #: cps/templates/config_view_edit.html
 msgid "Language & Display"
@@ -19437,28 +19699,6 @@ msgid "Default Visible Language of Books"
 msgstr "Látható könyvek alapértelmezett nyelve"
 
 #: cps/templates/config_view_edit.html
-msgid "Default book language filter for new users."
-msgstr "Alapértelmezett könyv nyelv szűrő új felhasználóknak."
-
-#: cps/templates/config_view_edit.html
-msgid "OPDS Default Locale for Anonymous Clients"
-msgstr "Alapértelmezett OPDS-nyelv a névtelen klienseknek"
-
-#: cps/templates/config_view_edit.html
-msgid "(none — fall back to English)"
-msgstr "(nincs — visszalépés az angolhoz)"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Used for anonymous OPDS feed responses when the client does not send an "
-"Accept-Language header and the request does not include a ?lang= override. "
-"Authenticated users keep their own selected locale."
-msgstr ""
-"A névtelen OPDS-hírcsatorna-válaszokhoz használatos, ha a kliens nem küld "
-"Accept-Language fejlécet, és a kérés nem tartalmaz ?lang= felülírást. A "
-"hitelesített felhasználók megtartják a saját választott nyelvüket."
-
-#: cps/templates/config_view_edit.html
 msgid "OPDS Downloads"
 msgstr "OPDS-letöltések"
 
@@ -19471,11 +19711,6 @@ msgid "Choose which sidebar sections are visible by default for new users."
 msgstr ""
 "Válaszd ki, mely oldalsávszakaszok legyenek alapértelmezetten láthatók az új "
 "felhasználóknál."
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
-msgid "Show Random Books in Detail View"
-msgstr "Mutasson könyveket találomra a részletes nézetben"
 
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 msgid "Add Allowed/Denied Tags"
@@ -22893,10 +23128,6 @@ msgid "User Settings"
 msgstr "Felhasználó beállítások"
 
 #: cps/templates/user_edit.html
-msgid "Account Information"
-msgstr "Fiók információ"
-
-#: cps/templates/user_edit.html
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr ""
@@ -22927,28 +23158,8 @@ msgid "including"
 msgstr "beleértve"
 
 #: cps/templates/user_edit.html
-msgid "eReader Configuration"
-msgstr "E-olvasó beállítások"
-
-#: cps/templates/user_edit.html
-msgid "Send to eReader Email Address"
-msgstr "E-olvasóra küldés e-mail cím"
-
-#: cps/templates/user_edit.html
 msgid "Use comma to separate multiple addresses"
 msgstr "Több cím esetén vesszőt használj az elválasztáshoz"
-
-#: cps/templates/user_edit.html
-msgid ""
-"Email address(es) for your eReader devices. Separate multiple addresses with "
-"commas."
-msgstr ""
-"Az e-olvasó eszközeid e-mail címe(i). Több címet vesszővel elválasztva adj "
-"meg."
-
-#: cps/templates/user_edit.html
-msgid "Enable Send-to-eReader Pop-up Modal"
-msgstr "„Küldés e-olvasóra” felugró ablak engedélyezése"
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -22961,36 +23172,8 @@ msgstr ""
 "csak egy kiválasztott részre történő küldést."
 
 #: cps/templates/user_edit.html
-msgid ""
-"When disabled, emails will be sent to all configured eReader addresses "
-"without prompting."
-msgstr ""
-"Ha ki van kapcsolva, az e-mailek minden beállított e-olvasó címre elküldésre "
-"kerülnek külön megerősítés nélkül."
-
-#: cps/templates/user_edit.html
-msgid "Automatically send new books to my eReader(s)"
-msgstr "Új könyvek automatikus küldése az e-olvasó(i)mra."
-
-#: cps/templates/user_edit.html
-msgid ""
-"When enabled, newly ingested books will be automatically sent to all "
-"configured eReader email addresses above."
-msgstr ""
-"Ha engedélyezve van, az újonnan hozzáadott könyvek automatikusan elküldésre "
-"kerülnek az összes fent megadott e-olvasó e-mail címre."
-
-#: cps/templates/user_edit.html
 msgid "Language & Theme Preferences"
 msgstr "Nyelv és téma beállítások"
-
-#: cps/templates/user_edit.html
-msgid "Interface Language"
-msgstr "Felhasználói felület nyelve"
-
-#: cps/templates/user_edit.html
-msgid "Language of Books"
-msgstr "Mutasd a könyveket a következő nyelvvel"
 
 #: cps/templates/user_edit.html
 msgid "Filter the library to only show books in a specific language."
@@ -23063,28 +23246,6 @@ msgstr ""
 "nincsenek a könyvtárban."
 
 #: cps/templates/user_edit.html
-msgid "Sync only books in selected shelves with Kobo"
-msgstr ""
-"Csak a kiválasztott polcokon lévő könyveket szinkronizálja Kobo eszközzel"
-
-#: cps/templates/user_edit.html
-msgid ""
-"New accounts sync only selected shelves. If no books arrive, add books to a "
-"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
-msgstr ""
-"Az új fiókok csak a kijelölt polcokat szinkronizálják. Ha nem érkeznek "
-"könyvek, adj hozzá könyveket egy polchoz, és engedélyezd annak Kobo-"
-"szinkronjelölését. Ha a teljes könyvtárat szeretnéd szinkronizálni, vedd ki "
-"a pipát."
-
-#: cps/templates/user_edit.html
-msgid ""
-"Off by default. A Kobo that loses a book’s highlights, for example after the "
-"book is downloaded again, gets them back. Each Kobo only gets the highlights "
-"made on it. An administrator also has to allow this for the server."
-msgstr ""
-
-#: cps/templates/user_edit.html
 msgid ""
 "Only applies when choosing My Library above. The user starts with no books "
 "and adds what they want from the global library, so they need the global-"
@@ -23104,14 +23265,6 @@ msgstr ""
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
 msgstr "OPDS polcmegjelenítés"
-
-#: cps/templates/user_edit.html
-msgid "Expose only books in selected shelves to OPDS"
-msgstr "Csak a kijelölt polcokon lévő könyvek megjelenítése az OPDS-ben"
-
-#: cps/templates/user_edit.html
-msgid "Sidebar Display Settings"
-msgstr "Oldalsó sáv megjelenítési beállítások"
 
 #: cps/templates/user_edit.html
 msgid "Choose which sections to display in your sidebar navigation."
@@ -23405,6 +23558,25 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "Library settings"
+#~ msgstr "Könyvtár beállításai"
+
+#~ msgid "User restrictions"
+#~ msgstr "Felhasználói korlátozások"
+
+#~ msgid "Default Theme"
+#~ msgstr "Alaptéma"
+
+#~ msgid "caliBlur! Dark Theme"
+#~ msgstr "caliBlur! sötét téma"
+
+#~ msgid ""
+#~ "Default theme for new users and anonymous browsing. Users can select "
+#~ "their own preferred theme in their profile."
+#~ msgstr ""
+#~ "Alapértelmezett téma új felhasználóknak és névtelen böngészéshez. A "
+#~ "felhasználók választhatnak saját témát a profiljukban."
 
 #~ msgid "Dismiss Ko-fi support message"
 #~ msgstr "Ko-fi támogatási üzenet elrejtése"

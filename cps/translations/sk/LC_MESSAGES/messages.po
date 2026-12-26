@@ -208,7 +208,7 @@ msgstr ""
 msgid "Edit Users"
 msgstr "Upraviť používateľov"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_user.py
 msgid "User not found"
 msgstr "Používateľ sa nenašiel"
 
@@ -284,6 +284,10 @@ msgstr ""
 "{count}."
 
 #: cps/admin.py
+msgid "Calibre-Web NextGen configuration updated"
+msgstr "Konfigurácia Calibre-Web NextGen bola aktualizovaná"
+
+#: cps/admin.py
 #, python-format
 msgid "Invalid OPDS filename template: %(error)s"
 msgstr "Neplatná šablóna názvu súboru OPDS: %(error)s"
@@ -295,6 +299,11 @@ msgid ""
 msgstr ""
 "Tento stĺpec typu áno/nie nie je možné vybrať, kým nebudú opravené alebo "
 "zrušené nekompatibilné globálne a používateľské obmedzenia."
+
+#: cps/admin.py
+#, python-format
+msgid "“%(text)s” is not a valid regular expression: %(error)s"
+msgstr ""
 
 #: cps/admin.py
 msgid ""
@@ -340,10 +349,6 @@ msgstr ""
 "Pravidlo triedenia podľa názvu bolo uložené, ale preusporiadanie existujúcej "
 "knižnice zlyhalo — knihy si môžu ponechať pôvodné poradie, kým to "
 "nezopakujete alebo ich neupravíte."
-
-#: cps/admin.py
-msgid "Calibre-Web NextGen configuration updated"
-msgstr "Konfigurácia Calibre-Web NextGen bola aktualizovaná"
 
 #: cps/admin.py
 msgid "Do you really want to delete the Kobo Token?"
@@ -1700,9 +1705,9 @@ msgstr "Profilový obrázok bol úspešne aktualizovaný."
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr "Calibre-Web NextGen – správa profilových obrázkov (vo vývoji)"
 
-#: cps/db.py cps/spa_strings.py cps/templates/config_edit.html
-#: cps/templates/config_view_edit.html cps/templates/email_edit.html
-#: cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
+#: cps/templates/config_edit.html cps/templates/config_view_edit.html
+#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Žiadne"
 
@@ -3138,11 +3143,6 @@ msgstr ""
 "takže dokončenie môže trvať mnoho synchronizácií. Vynútenie ďalšej úplnej "
 "synchronizácie počas toho začne znova od začiatku."
 
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Added to new books uploaded in the browser. Separate several with commas."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Povoliť priame knihy MOBI 6 bez DRM"
@@ -3159,57 +3159,13 @@ msgstr ""
 "je možné MOBI stiahnuť, ale nedá sa otvoriť vo webovej čítačke. Sťahovací "
 "klienti majú samostatné povolenie formátov."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Files Jane Austen under J instead of A. Applies when a book is added or "
-"edited, and moves that author's other books too."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Ignore sort names in imported files"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Hide personal ratings and reviews on book pages"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts that have not chosen for themselves. Each reader can "
-"turn them back on in their account."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"New books always use this library's sorting, even if the file has its own "
-"sort title or author."
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Sort authors by name as written"
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Search log"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tags for uploaded books"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Save fetched page counts in"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Fetching metadata then fills this column. Only custom columns for whole "
-"numbers are listed."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -3489,7 +3445,7 @@ msgstr "Pridaním tejto knihy na policu ju pridáte aj do svojej knižnice."
 msgid "Adding…"
 msgstr "Pridáva sa…"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
 msgid "Browse global library"
@@ -4167,27 +4123,29 @@ msgstr "Vzhľad"
 msgid "Theme"
 msgstr "Téma"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "System"
 msgstr "Systém"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Light"
 msgstr "Svetlé"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Dark"
 msgstr "Tmavé"
 
-#: cps/spa_strings.py cps/templates/read.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
 msgid "Sepia"
 msgstr "Sépia"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "High contrast"
 msgstr "Vysoký kontrast"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Midnight (AMOLED)"
 msgstr "Polnoc (AMOLED)"
 
@@ -4202,34 +4160,6 @@ msgstr "Téma bola uložená."
 #: cps/spa_strings.py
 msgid "Could not save theme."
 msgstr "Tému sa nepodarilo uložiť."
-
-#: cps/spa_strings.py
-msgid "Default theme for new accounts"
-msgstr "Predvolená téma pre nové účty"
-
-#: cps/spa_strings.py
-msgid ""
-"Applies to accounts created from now on. Everyone picks their own under "
-"Account → Theme."
-msgstr ""
-"Platí pre účty vytvorené odteraz. Každý si vyberá vlastnú v časti Účet → "
-"Téma."
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI body font for new users"
-msgstr "Predvolené písmo textu rozhrania pre nových používateľov"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI display font for new users"
-msgstr "Predvolené písmo nadpisov rozhrania pre nových používateľov"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts created from now on. Each user can change these fonts "
-"under Account settings."
-msgstr ""
-"Platí pre účty vytvorené odteraz. Každý používateľ si tieto písma môže "
-"zmeniť v nastaveniach účtu."
 
 #: cps/spa_strings.py
 msgid "Add a format"
@@ -4505,15 +4435,18 @@ msgstr "Predvolené (Optima / Sans-Serif)"
 msgid "Default (Bookish Serif)"
 msgstr "Predvolené (knižné pätkové)"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "System Sans-Serif"
 msgstr "Systémové bezpätkové"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Bookish Serif"
 msgstr "Knižné pätkové"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Monospace"
 msgstr "Neproporcionálne"
 
@@ -4937,7 +4870,7 @@ msgstr "Mriežka"
 msgid "List view"
 msgstr "Zoznam"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "Sync"
 msgstr "Synchronizácia"
 
@@ -6491,7 +6424,8 @@ msgstr "Automaticky vytvárať používateľov"
 msgid "Auto-create users on first login"
 msgstr "Automaticky vytvárať používateľov pri prvom prihlásení"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Automatic"
 msgstr "Automaticky"
 
@@ -6552,6 +6486,31 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Find a setting"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library and display"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permissions and My Library are on the list of accounts."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What visitors who are not signed in can see."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Visitors who are not signed in"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More tools"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"How lists and book pages look for everyone, and what new accounts start with."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6721,19 +6680,13 @@ msgstr "Tu sa zobrazia knihy, ktoré majú v tomto stĺpci priradenú hodnotu."
 msgid "Books awaiting authority"
 msgstr "Knihy čakajúce na autoritu"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Books per page"
 msgstr "Kníh na stránku"
 
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Umiestnenie kníh"
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
-"folder do not."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -7724,7 +7677,8 @@ msgstr "Vlastná farba okraja"
 msgid "Custom colours"
 msgstr "Vlastné farby"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Vlastné stĺpce"
 
@@ -7782,17 +7736,14 @@ msgstr "Dátum pridania"
 msgid "Declined. {name} was not connected."
 msgstr "Zamietnuté. {name} nebolo pripojené."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Default (System Sans-Serif)"
 msgstr "Predvolené (systémové bezpätkové)"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Default book language"
 msgstr "Predvolený jazyk kníh"
-
-#: cps/spa_strings.py
-msgid "Default interface language"
-msgstr "Predvolený jazyk rozhrania"
 
 #: cps/spa_strings.py
 msgid "Default library filter cleared."
@@ -8278,7 +8229,7 @@ msgstr ""
 "Odpojte čítačku a reštartujte KOReader so zapnutou Wi-Fi. Vaša knižnica sa o "
 "chvíľu zobrazí."
 
-#: cps/spa_strings.py cps/templates/admin.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
 #: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Email"
@@ -8441,10 +8392,6 @@ msgstr "Každá hodnota je pokrytá pravidlom."
 msgid "Exact place"
 msgstr "Presné miesto"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Example:"
-msgstr "Príklad:"
-
 #: cps/spa_strings.py
 msgid "Excluded"
 msgstr "Vylúčené"
@@ -8507,10 +8454,6 @@ msgstr "Funkcia"
 #: cps/spa_strings.py
 msgid "Fetch metadata from web"
 msgstr "Stiahnuť metadáta z webu"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Filename template fields and examples"
-msgstr "Polia šablóny názvu súboru a príklady"
 
 #: cps/spa_strings.py
 msgid "Field"
@@ -8582,10 +8525,6 @@ msgstr ""
 #: cps/templates/search_form.html
 msgid "Finished"
 msgstr "Hotová"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "First character:"
-msgstr "Prvý znak:"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9011,21 +8950,6 @@ msgstr "Importované do knižnice"
 msgid "Importing"
 msgstr "Importuje sa"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "In KOReader, enable Use server filenames for the OPDS catalog."
-msgstr "V KOReaderi zapnite pre katalóg OPDS voľbu „Use server filenames“."
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Shrink pictures for CrossPoint readers"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "In your book"
 msgstr "Vo vašej knihe"
@@ -9247,14 +9171,6 @@ msgstr "Posledná synchronizácia"
 msgid "Leave a field empty to use its default."
 msgstr "Ak chcete použiť predvolenú hodnotu, nechajte pole prázdne."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Leave blank to keep the current title and first-author filename. Do not "
-"include the file extension."
-msgstr ""
-"Ak chcete ponechať súčasný názov súboru z názvu knihy a prvého autora, "
-"nechajte pole prázdne. Príponu súboru neuvádzajte."
-
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid ""
@@ -9324,10 +9240,6 @@ msgstr "Písmo nápisov"
 #: cps/templates/library_rating.html
 msgid "Library rating"
 msgstr "Hodnotenie v knižnici"
-
-#: cps/spa_strings.py
-msgid "Library settings"
-msgstr "Nastavenia knižnice"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Line height"
@@ -9431,6 +9343,78 @@ msgid "Logs"
 msgstr "Záznamy"
 
 #: cps/spa_strings.py
+msgid "Everything"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Warnings and errors"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search the log"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Log file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Log level: {level}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change it"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The newest entries come first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "For a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Text for a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"These are the entries below without the names of your accounts, email and "
+"network addresses, and sign-in tokens. Book titles stay. Have a look before "
+"you post it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your browser did not allow copying. The text is selected, so you can copy it "
+"yourself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing in the log matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The log is empty."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Older entries are in the file you can download."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The server writes its log to the console instead of a file. Read it there, "
+"for example with “docker logs”, or change it under Basic settings."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Looking up who asked…"
 msgstr "Zisťuje sa, kto žiadal…"
 
@@ -9507,10 +9491,6 @@ msgstr "Zhoda"
 #: cps/spa_strings.py
 msgid "Max"
 msgstr "Max"
-
-#: cps/spa_strings.py
-msgid "Max authors shown"
-msgstr "Max. zobrazených autorov"
 
 #: cps/spa_strings.py
 msgid "Maximum rating"
@@ -9674,14 +9654,6 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Missing metadata becomes empty text. Title and series use their sort names. "
-"Slashes become underscores, not folders."
-msgstr ""
-"Chýbajúce metadáta sa nahradia prázdnym textom. Názov a séria používajú "
-"svoje názvy na triedenie. Lomky sa menia na podčiarkovníky, nie na priečinky."
-
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."
 msgstr "Zmiešané písmo nápisov — nastavuje sa pre každý riadok v Pokročilých."
@@ -9817,7 +9789,7 @@ msgstr ""
 msgid "New name"
 msgstr "Nový názov"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "New password"
 msgstr "Nové heslo"
 
@@ -10166,10 +10138,6 @@ msgstr "Číslovaný zoznam"
 msgid "OPDS catalog"
 msgstr "Katalóg OPDS"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "OPDS download filename template"
-msgstr "Šablóna názvu súboru pri sťahovaní cez OPDS"
-
 #: cps/spa_strings.py
 msgid ""
 "Off by default. Nothing is fetched and no permission changes until you turn "
@@ -10358,7 +10326,7 @@ msgid ""
 "the OPDS menu."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/user_edit.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
 msgid "Give each Kobo its own highlights back"
 msgstr ""
 
@@ -10415,10 +10383,6 @@ msgstr "Čítačky iných používateľov:"
 #: cps/spa_strings.py
 msgid "PDF reader"
 msgstr "Čítačka PDF"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Padded series number:"
-msgstr "Číslo série doplnené nulami:"
 
 #: cps/spa_strings.py
 msgid "Page margins"
@@ -10641,10 +10605,6 @@ msgstr "Vo fronte"
 #: cps/spa_strings.py
 msgid "Quote"
 msgstr "Citácia"
-
-#: cps/spa_strings.py
-msgid "Random books shown"
-msgstr "Zobrazené náhodné knihy"
 
 #: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html
@@ -11494,11 +11454,8 @@ msgstr "Poskytovať cez HTTPS"
 msgid "Server SSL / HTTPS"
 msgstr "SSL / HTTPS servera"
 
-#: cps/spa_strings.py
-msgid "Server announcement (shown to all users)"
-msgstr "Oznámenie servera (zobrazí sa všetkým používateľom)"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Sidebar links"
 msgstr ""
 
@@ -11506,7 +11463,7 @@ msgstr ""
 msgid "Web address"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr ""
 
@@ -11817,10 +11774,6 @@ msgid "SimSun"
 msgstr "SimSun"
 
 #: cps/spa_strings.py
-msgid "Site title"
-msgstr "Názov stránky"
-
-#: cps/spa_strings.py
 msgid "Size (pt)"
 msgstr "Veľkosť (pt)"
 
@@ -12027,10 +11980,6 @@ msgstr "Značka"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Značka bola odstránená z kníh: {n}."
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tag uploaded books with the uploader's name"
-msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13137,16 +13086,12 @@ msgid "User object filter"
 msgstr "Filter objektov používateľov"
 
 #: cps/spa_strings.py
-msgid "User restrictions"
-msgstr "Obmedzenia používateľa"
-
-#: cps/spa_strings.py
 msgid "Userinfo URL"
 msgstr "URL informácií o používateľovi"
 
-#: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
-#: cps/templates/register.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
+#: cps/templates/login.html cps/templates/register.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Username"
 msgstr "Meno používateľa"
 
@@ -14477,16 +14422,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not connect."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Enable Kindle USB (experimental)"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
-"with download permission manage files on a connected Kindle."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -16100,6 +16035,458 @@ msgstr ""
 msgid "Check the value of “%(name)s”"
 msgstr ""
 
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html
+msgid "Admin User"
+msgstr "Používateľ Správca"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Downloads"
+msgstr "Povoliť sťahovanie"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow eBook Viewer"
+msgstr "Povoliť zobrazovač e-knihy"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Uploads"
+msgstr "Povoliť nahrávanie"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Edit"
+msgstr "Povoliť úpravu"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Delete Books"
+msgstr "Povoliť mazanie kníh"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Changing Password"
+msgstr "Povoliť zmenu hesla"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html
+msgid "Allow Editing Public Shelves"
+msgstr "Povoliť úpravu verejných políc"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
+msgid "Show Random Books in Detail View"
+msgstr "Ukázať náhodné knihy v detailnom zobrazení"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Link Read/Unread Status to Calibre Column"
+msgstr "Prepojiť stav Prečítané/Neprečítané do Calibre stĺpca"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sync read/unread status with a Calibre boolean custom column."
+msgstr ""
+"Synchronizovať stav prečítané/neprečítané s vlastným stĺpcom Calibre typu "
+"áno/nie."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Lists can be sorted by"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Ignoring Columns"
+msgstr "Regulárny výraz pre ignorované stĺpce"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regex pattern to hide custom columns from being displayed in the UI."
+msgstr ""
+"Regulárny výraz na skrytie vlastných stĺpcov pred zobrazením v rozhraní."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "View Restrictions based on Calibre column"
+msgstr "Zobraziť obmedzenia založené na Calibre stĺpcoch"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Restrict book visibility based on values in a Calibre text, enumeration, or "
+"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
+msgstr ""
+"Obmedziť viditeľnosť kníh podľa hodnôt vo vlastnom stĺpci Calibre typu text, "
+"vymenovanie alebo áno/nie. Stĺpce typu áno/nie rozlišujú hodnoty Áno, Nie a "
+"Nedefinované."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Automatic follows the hierarchy preference in Calibre. Older libraries "
+"without that preference infer the hierarchy from their values. Choose an "
+"explicit mode to override it for this website."
+msgstr ""
+"Automaticky sa riadi predvoľbou hierarchie v Calibre. Staršie knižnice bez "
+"tejto predvoľby odvodia hierarchiu z hodnôt. Ak to chcete pre túto webovú "
+"stránku prepísať, vyberte konkrétny režim."
+
+#: cps/api/admin_display.py
+#, python-format
+msgid "Hierarchy of “%(name)s”"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Always a hierarchy"
+msgstr "Vždy hierarchia"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Never a hierarchy"
+msgstr "Nikdy hierarchia"
+
+#: cps/api/admin_display.py
+msgid "Only books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas. Leave empty to show books with any tag."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Only books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Permissions"
+msgstr "Oprávnenia"
+
+#: cps/api/admin_display.py
+msgid "Default theme for new accounts"
+msgstr "Predvolená téma pre nové účty"
+
+#: cps/api/admin_display.py
+msgid ""
+"Applies to accounts created from now on. Everyone picks their own under "
+"Account → Theme."
+msgstr ""
+"Platí pre účty vytvorené odteraz. Každý si vyberá vlastnú v časti Účet → "
+"Téma."
+
+#: cps/api/admin_display.py
+msgid "Default interface language"
+msgstr "Predvolený jazyk rozhrania"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default book language filter for new users."
+msgstr "Predvolený filter jazyka kníh pre nových používateľov."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI body font for new users"
+msgstr "Predvolené písmo textu rozhrania pre nových používateľov"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI display font for new users"
+msgstr "Predvolené písmo nadpisov rozhrania pre nových používateľov"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts created from now on. Each user can change these fonts "
+"under Account settings."
+msgstr ""
+"Platí pre účty vytvorené odteraz. Každý používateľ si tieto písma môže "
+"zmeniť v nastaveniach účtu."
+
+#: cps/api/admin_display.py cps/api/admin_user.py
+msgid "Shown in the sidebar"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default Settings for New Users"
+msgstr "Predvolené nastavenia pre nových používateľov"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Site Customization"
+msgstr "Prispôsobenie stránky"
+
+#: cps/api/admin_display.py
+msgid "Site title"
+msgstr "Názov stránky"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "The title displayed in the browser tab and navbar."
+msgstr "Názov zobrazený na karte prehliadača a v navigačnom paneli."
+
+#: cps/api/admin_display.py
+msgid "Server announcement (shown to all users)"
+msgstr "Oznámenie servera (zobrazí sa všetkým používateľom)"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
+"independently; editing the text re-shows it for everyone."
+msgstr ""
+"Najviac 500 znakov. HTML sa escapuje. Každý používateľ zatvára banner "
+"samostatne; úprava textu ho znova zobrazí všetkým."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Show Calibre-Web NextGen support links to readers"
+msgstr "Zobrazovať čitateľom odkazy na podporu Calibre-Web NextGen"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When enabled, readers see the project support links. Administrators always "
+"see them."
+msgstr ""
+"Ak je zapnuté, čitatelia vidia odkazy na podporu projektu. Správcovia ich "
+"vidia vždy."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support URL"
+msgstr "URL vašej podpory"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When project support links are hidden, readers can use this destination "
+"instead. Leave blank to hide those links without a replacement. Use an "
+"absolute HTTP or HTTPS URL without username or password."
+msgstr ""
+"Keď sú odkazy na podporu projektu skryté, čitatelia môžu namiesto nich "
+"použiť tento cieľ. Ak chcete odkazy skryť bez náhrady, nechajte pole "
+"prázdne. Použite absolútnu URL s HTTP alebo HTTPS bez mena používateľa a "
+"hesla."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support link label"
+msgstr "Popis odkazu na vašu podporu"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 80 characters. If left blank while a URL is set, the link says "
+"“Contact support”."
+msgstr ""
+"Najviac 80 znakov. Ak pole zostane prázdne a URL je nastavená, odkaz má text "
+"„Kontaktovať podporu“."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Custom CSS"
+msgstr "Vlastné CSS"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Injected into every page as the last stylesheet, so it overrides the built-"
+"in themes. Applies to all users. Leave blank to disable."
+msgstr ""
+"Vkladá sa do každej stránky ako posledný štýl, takže prepíše vstavané témy. "
+"Platí pre všetkých používateľov. Nechajte prázdne na vypnutie."
+
+#: cps/api/admin_display.py
+msgid "Lists and book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Number of books to display per page in list views (1-200)."
+msgstr "Počet kníh zobrazených na stránke v zoznamových zobrazeniach (1-200)."
+
+#: cps/api/admin_display.py
+msgid "Random books shown"
+msgstr "Zobrazené náhodné knihy"
+
+#: cps/api/admin_display.py
+msgid "Max authors shown"
+msgstr "Max. zobrazených autorov"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Maximum number of authors to show in book details before truncating. Set to "
+"0 to disable."
+msgstr ""
+"Maximálny počet autorov zobrazených v podrobnostiach knihy pred skrátením. "
+"Nastavte na 0 pre zakázanie."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Hide personal ratings and reviews on book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts that have not chosen for themselves. Each reader can "
+"turn them back on in their account."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Sorting"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sort authors by name as written"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Files Jane Austen under J instead of A. Applies when a book is added or "
+"edited, and moves that author's other books too."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Ignore sort names in imported files"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"New books always use this library's sorting, even if the file has its own "
+"sort title or author."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Title Sorting"
+msgstr "Regulárny výraz pre triedenie podľa názvu knihy"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
+"\"A\", \"An\")."
+msgstr ""
+"Regulárny výraz na odstránenie predpôn z názvov pre správne triedenie (napr. "
+"\"The\", \"A\", \"An\")."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Leave empty to sort titles as written."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/admin.html
+#: cps/templates/cwa_stats_i18n.html
+msgid "Uploads"
+msgstr "Nahrávania"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Reading apps and devices"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS download filename template"
+msgstr "Šablóna názvu súboru pri sťahovaní cez OPDS"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Leave blank to keep the current title and first-author filename. Do not "
+"include the file extension."
+msgstr ""
+"Ak chcete ponechať súčasný názov súboru z názvu knihy a prvého autora, "
+"nechajte pole prázdne. Príponu súboru neuvádzajte."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Missing metadata becomes empty text. Title and series use their sort names. "
+"Slashes become underscores, not folders."
+msgstr ""
+"Chýbajúce metadáta sa nahradia prázdnym textom. Názov a séria používajú "
+"svoje názvy na triedenie. Lomky sa menia na podčiarkovníky, nie na priečinky."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Filename template fields and examples"
+msgstr "Polia šablóny názvu súboru a príklady"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "First character:"
+msgstr "Prvý znak:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Padded series number:"
+msgstr "Číslo série doplnené nulami:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Example:"
+msgstr "Príklad:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "In KOReader, enable Use server filenames for the OPDS catalog."
+msgstr "V KOReaderi zapnite pre katalóg OPDS voľbu „Use server filenames“."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS Default Locale for Anonymous Clients"
+msgstr "Predvolené jazykové nastavenie OPDS pre anonymných klientov"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "(none — fall back to English)"
+msgstr "(žiadne — použiť angličtinu)"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Used for anonymous OPDS feed responses when the client does not send an "
+"Accept-Language header and the request does not include a ?lang= override. "
+"Authenticated users keep their own selected locale."
+msgstr ""
+"Používa sa pre odpovede anonymného OPDS kanála, keď klient neposiela "
+"hlavičku Accept-Language a požiadavka neobsahuje prepísanie ?lang=. "
+"Prihlásení používatelia si ponechajú vlastné zvolené jazykové nastavenie."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Shrink pictures for CrossPoint readers"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+"catalog get grayscale pictures sized for its screen. The text and the files "
+"in your library stay as they are."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/api/admin_logs.py
+#, python-format
+msgid "The log could not be read: %(error)s"
+msgstr ""
+
+#: cps/api/admin_logs.py
+msgid ""
+"The names of your accounts could not be removed from the log. Try again."
+msgstr ""
+
 #: cps/api/admin_server.py
 #, python-format
 msgid "Set by %(name)s when the server starts"
@@ -16535,6 +16922,92 @@ msgstr "Povoliť denník pristupu"
 msgid "Location and name of access logfile (access.log for no entry)"
 msgstr ""
 "Umiestnenie a meno denníkového súboru pre prístup (access.log keď nezadané)"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Language of Books"
+msgstr "Jazyk kníh"
+
+#: cps/api/admin_user.py
+msgid "Books this account can see"
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sidebar Display Settings"
+msgstr "Nastavenia zobrazenia bočného panela"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Expose only books in selected shelves to OPDS"
+msgstr "Sprístupniť cez OPDS len knihy z vybraných políc"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sync only books in selected shelves with Kobo"
+msgstr "Synchronizovať s Kobo iba knihy vo vybraných policiach"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"New accounts sync only selected shelves. If no books arrive, add books to a "
+"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
+msgstr ""
+"Nové účty synchronizujú len vybrané police. Ak neprichádzajú žiadne knihy, "
+"pridajte knihy na policu a zapnite jej označenie synchronizácie Kobo. Ak "
+"chcete synchronizovať celú knižnicu, zrušte toto začiarknutie."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Account Information"
+msgstr "Informácie o konte"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Interface Language"
+msgstr "Jazyk rozhrania"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "eReader Configuration"
+msgstr "Konfigurácia čítačky"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Send to eReader Email Address"
+msgstr "E-mailová adresa na odoslanie do čítačky"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Email address(es) for your eReader devices. Separate multiple addresses with "
+"commas."
+msgstr "E-mailové adresy pre vaše čítačky. Viacero adries oddeľte čiarkami."
+
+#: cps/api/admin_user.py cps/templates/admin.html cps/templates/user_edit.html
+msgid "Send to eReader Subject"
+msgstr "Predmet pre odoslanie do čítačky"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Enable Send-to-eReader Pop-up Modal"
+msgstr "Povoliť vyskakovacie okno pre odoslanie do čítačky"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When disabled, emails will be sent to all configured eReader addresses "
+"without prompting."
+msgstr ""
+"Ak je zakázané, e-maily sa odošlú na všetky nakonfigurované adresy čítačiek "
+"bez výzvy."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Automatically send new books to my eReader(s)"
+msgstr "Automaticky odosielať nové knihy do mojich čítačiek"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When enabled, newly ingested books will be automatically sent to all "
+"configured eReader email addresses above."
+msgstr ""
+"Ak je povolené, novo importované knihy sa automaticky odošlú na všetky "
+"vyššie nakonfigurované e-mailové adresy čítačiek."
 
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
@@ -17250,10 +17723,6 @@ msgstr "Používatelia&nbsp;&nbsp;👤"
 msgid "Send to eReader Email"
 msgstr "Poslať na e-mail čítačky"
 
-#: cps/templates/admin.html cps/templates/user_edit.html
-msgid "Send to eReader Subject"
-msgstr "Predmet pre odoslanie do čítačky"
-
 #: cps/templates/admin.html
 msgid "View Books"
 msgstr "Zobraziť knihy"
@@ -17313,10 +17782,6 @@ msgstr "Externý port"
 #: cps/templates/admin.html cps/templates/config_view_edit.html
 msgid "Books per Page"
 msgstr "Kníh na stránku"
-
-#: cps/templates/admin.html cps/templates/cwa_stats_i18n.html
-msgid "Uploads"
-msgstr "Nahrávania"
 
 #: cps/templates/admin.html
 msgid "Anonymous Browsing"
@@ -18942,40 +19407,6 @@ msgstr ""
 msgid "Default Permissions for New Generic OAuth Users"
 msgstr "Predvolené oprávnenia pre nových používateľov všeobecného OAuth"
 
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Downloads"
-msgstr "Povoliť sťahovanie"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow eBook Viewer"
-msgstr "Povoliť zobrazovač e-knihy"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Uploads"
-msgstr "Povoliť nahrávanie"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Edit"
-msgstr "Povoliť úpravu"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Delete Books"
-msgstr "Povoliť mazanie kníh"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Changing Password"
-msgstr "Povoliť zmenu hesla"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-msgid "Allow Editing Public Shelves"
-msgstr "Povoliť úpravu verejných políc"
-
 #: cps/templates/config_edit.html
 msgid ""
 "These permissions are applied only when a new user is created via Generic "
@@ -19061,14 +19492,6 @@ msgid "View Configuration"
 msgstr "Zobraziť konfiguráciu"
 
 #: cps/templates/config_view_edit.html
-msgid "The title displayed in the browser tab and navbar."
-msgstr "Názov zobrazený na karte prehliadača a v navigačnom paneli."
-
-#: cps/templates/config_view_edit.html
-msgid "Number of books to display per page in list views (1-200)."
-msgstr "Počet kníh zobrazených na stránke v zoznamových zobrazeniach (1-200)."
-
-#: cps/templates/config_view_edit.html
 msgid "No. of Random Books to Display"
 msgstr "Počet kníh na náhodné zobrazenie"
 
@@ -19080,39 +19503,6 @@ msgstr "Počet náhodných kníh zobrazených na domovskej stránke (1-30)."
 msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr "Počet autorov na zobrazenie pred ukrytím (0=Zakázať ukrývanie)"
 
-#: cps/templates/config_view_edit.html
-msgid ""
-"Maximum number of authors to show in book details before truncating. Set to "
-"0 to disable."
-msgstr ""
-"Maximálny počet autorov zobrazených v podrobnostiach knihy pred skrátením. "
-"Nastavte na 0 pre zakázanie."
-
-#: cps/templates/config_view_edit.html
-msgid "Default Theme"
-msgstr "Predvolená téma"
-
-#: cps/templates/config_view_edit.html
-msgid "caliBlur! Dark Theme"
-msgstr "tmavá téma caliBlur!"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Default theme for new users and anonymous browsing. Users can select their "
-"own preferred theme in their profile."
-msgstr ""
-"Predvolený motív pre nových používateľov a anonymné prehliadanie. "
-"Používatelia si môžu vybrať vlastný preferovaný motív vo svojom profile."
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Ignoring Columns"
-msgstr "Regulárny výraz pre ignorované stĺpce"
-
-#: cps/templates/config_view_edit.html
-msgid "Regex pattern to hide custom columns from being displayed in the UI."
-msgstr ""
-"Regulárny výraz na skrytie vlastných stĺpcov pred zobrazením v rozhraní."
-
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
 msgstr "Triediť podľa"
@@ -19120,106 +19510,6 @@ msgstr "Triediť podľa"
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
 msgstr "Hierarchia vlastných stĺpcov"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Automatic follows the hierarchy preference in Calibre. Older libraries "
-"without that preference infer the hierarchy from their values. Choose an "
-"explicit mode to override it for this website."
-msgstr ""
-"Automaticky sa riadi predvoľbou hierarchie v Calibre. Staršie knižnice bez "
-"tejto predvoľby odvodia hierarchiu z hodnôt. Ak to chcete pre túto webovú "
-"stránku prepísať, vyberte konkrétny režim."
-
-#: cps/templates/config_view_edit.html
-msgid "Always a hierarchy"
-msgstr "Vždy hierarchia"
-
-#: cps/templates/config_view_edit.html
-msgid "Never a hierarchy"
-msgstr "Nikdy hierarchia"
-
-#: cps/templates/config_view_edit.html
-msgid "Link Read/Unread Status to Calibre Column"
-msgstr "Prepojiť stav Prečítané/Neprečítané do Calibre stĺpca"
-
-#: cps/templates/config_view_edit.html
-msgid "Sync read/unread status with a Calibre boolean custom column."
-msgstr ""
-"Synchronizovať stav prečítané/neprečítané s vlastným stĺpcom Calibre typu "
-"áno/nie."
-
-#: cps/templates/config_view_edit.html
-msgid "View Restrictions based on Calibre column"
-msgstr "Zobraziť obmedzenia založené na Calibre stĺpcoch"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Restrict book visibility based on values in a Calibre text, enumeration, or "
-"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
-msgstr ""
-"Obmedziť viditeľnosť kníh podľa hodnôt vo vlastnom stĺpci Calibre typu text, "
-"vymenovanie alebo áno/nie. Stĺpce typu áno/nie rozlišujú hodnoty Áno, Nie a "
-"Nedefinované."
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Title Sorting"
-msgstr "Regulárny výraz pre triedenie podľa názvu knihy"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
-"\"A\", \"An\")."
-msgstr ""
-"Regulárny výraz na odstránenie predpôn z názvov pre správne triedenie (napr. "
-"\"The\", \"A\", \"An\")."
-
-#: cps/templates/config_view_edit.html
-msgid "Leave empty to sort titles as written."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Site Customization"
-msgstr "Prispôsobenie stránky"
-
-#: cps/templates/config_view_edit.html
-msgid "Show Calibre-Web NextGen support links to readers"
-msgstr "Zobrazovať čitateľom odkazy na podporu Calibre-Web NextGen"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When enabled, readers see the project support links. Administrators always "
-"see them."
-msgstr ""
-"Ak je zapnuté, čitatelia vidia odkazy na podporu projektu. Správcovia ich "
-"vidia vždy."
-
-#: cps/templates/config_view_edit.html
-msgid "Your support URL"
-msgstr "URL vašej podpory"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When project support links are hidden, readers can use this destination "
-"instead. Leave blank to hide those links without a replacement. Use an "
-"absolute HTTP or HTTPS URL without username or password."
-msgstr ""
-"Keď sú odkazy na podporu projektu skryté, čitatelia môžu namiesto nich "
-"použiť tento cieľ. Ak chcete odkazy skryť bez náhrady, nechajte pole "
-"prázdne. Použite absolútnu URL s HTTP alebo HTTPS bez mena používateľa a "
-"hesla."
-
-#: cps/templates/config_view_edit.html
-msgid "Your support link label"
-msgstr "Popis odkazu na vašu podporu"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Up to 80 characters. If left blank while a URL is set, the link says "
-"“Contact support”."
-msgstr ""
-"Najviac 80 znakov. Ak pole zostane prázdne a URL je nastavená, odkaz má text "
-"„Kontaktovať podporu“."
 
 #: cps/templates/config_view_edit.html
 msgid "Server announcement banner"
@@ -19235,21 +19525,9 @@ msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid ""
-"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
-"independently; editing the text re-shows it for everyone."
-msgstr ""
-"Najviac 500 znakov. HTML sa escapuje. Každý používateľ zatvára banner "
-"samostatne; úprava textu ho znova zobrazí všetkým."
-
-#: cps/templates/config_view_edit.html
-msgid ""
 "One per line: a name, a | and the address. Everyone who is signed in sees "
 "them in the sidebar. They open in a new tab."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Custom CSS"
-msgstr "Vlastné CSS"
 
 #: cps/templates/config_view_edit.html
 #, python-brace-format
@@ -19257,29 +19535,9 @@ msgid "e.g. .navbar { background: #2b2b2b; }"
 msgstr "napr. .navbar { background: #2b2b2b; }"
 
 #: cps/templates/config_view_edit.html
-msgid ""
-"Injected into every page as the last stylesheet, so it overrides the built-"
-"in themes. Applies to all users. Leave blank to disable."
-msgstr ""
-"Vkladá sa do každej stránky ako posledný štýl, takže prepíše vstavané témy. "
-"Platí pre všetkých používateľov. Nechajte prázdne na vypnutie."
-
-#: cps/templates/config_view_edit.html
-msgid "Default Settings for New Users"
-msgstr "Predvolené nastavenia pre nových používateľov"
-
-#: cps/templates/config_view_edit.html
 msgid "These settings will be applied to all newly created user accounts."
 msgstr ""
 "Tieto nastavenia budú aplikované na všetky novovytvorené používateľské kontá."
-
-#: cps/templates/config_view_edit.html
-msgid "Permissions"
-msgstr "Oprávnenia"
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-msgid "Admin User"
-msgstr "Používateľ Správca"
 
 #: cps/templates/config_view_edit.html
 msgid "Language & Display"
@@ -19298,28 +19556,6 @@ msgid "Default Visible Language of Books"
 msgstr "Predvolené viditeľné jazyky pre knihy"
 
 #: cps/templates/config_view_edit.html
-msgid "Default book language filter for new users."
-msgstr "Predvolený filter jazyka kníh pre nových používateľov."
-
-#: cps/templates/config_view_edit.html
-msgid "OPDS Default Locale for Anonymous Clients"
-msgstr "Predvolené jazykové nastavenie OPDS pre anonymných klientov"
-
-#: cps/templates/config_view_edit.html
-msgid "(none — fall back to English)"
-msgstr "(žiadne — použiť angličtinu)"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Used for anonymous OPDS feed responses when the client does not send an "
-"Accept-Language header and the request does not include a ?lang= override. "
-"Authenticated users keep their own selected locale."
-msgstr ""
-"Používa sa pre odpovede anonymného OPDS kanála, keď klient neposiela "
-"hlavičku Accept-Language a požiadavka neobsahuje prepísanie ?lang=. "
-"Prihlásení používatelia si ponechajú vlastné zvolené jazykové nastavenie."
-
-#: cps/templates/config_view_edit.html
 msgid "OPDS Downloads"
 msgstr "Stiahnutia cez OPDS"
 
@@ -19332,11 +19568,6 @@ msgid "Choose which sidebar sections are visible by default for new users."
 msgstr ""
 "Vyberte, ktoré sekcie bočného panela sú predvolene viditeľné pre nových "
 "používateľov."
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
-msgid "Show Random Books in Detail View"
-msgstr "Ukázať náhodné knihy v detailnom zobrazení"
 
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 msgid "Add Allowed/Denied Tags"
@@ -22720,10 +22951,6 @@ msgid "User Settings"
 msgstr "Používateľské nastavenia"
 
 #: cps/templates/user_edit.html
-msgid "Account Information"
-msgstr "Informácie o konte"
-
-#: cps/templates/user_edit.html
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr ""
@@ -22756,26 +22983,8 @@ msgid "including"
 msgstr "vrátane"
 
 #: cps/templates/user_edit.html
-msgid "eReader Configuration"
-msgstr "Konfigurácia čítačky"
-
-#: cps/templates/user_edit.html
-msgid "Send to eReader Email Address"
-msgstr "E-mailová adresa na odoslanie do čítačky"
-
-#: cps/templates/user_edit.html
 msgid "Use comma to separate multiple addresses"
 msgstr "Na oddelenie viacerých adries použite čiarku"
-
-#: cps/templates/user_edit.html
-msgid ""
-"Email address(es) for your eReader devices. Separate multiple addresses with "
-"commas."
-msgstr "E-mailové adresy pre vaše čítačky. Viacero adries oddeľte čiarkami."
-
-#: cps/templates/user_edit.html
-msgid "Enable Send-to-eReader Pop-up Modal"
-msgstr "Povoliť vyskakovacie okno pre odoslanie do čítačky"
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -22788,36 +22997,8 @@ msgstr ""
 "vybrané uložené adresy pri odosielaní do čítačky."
 
 #: cps/templates/user_edit.html
-msgid ""
-"When disabled, emails will be sent to all configured eReader addresses "
-"without prompting."
-msgstr ""
-"Ak je zakázané, e-maily sa odošlú na všetky nakonfigurované adresy čítačiek "
-"bez výzvy."
-
-#: cps/templates/user_edit.html
-msgid "Automatically send new books to my eReader(s)"
-msgstr "Automaticky odosielať nové knihy do mojich čítačiek"
-
-#: cps/templates/user_edit.html
-msgid ""
-"When enabled, newly ingested books will be automatically sent to all "
-"configured eReader email addresses above."
-msgstr ""
-"Ak je povolené, novo importované knihy sa automaticky odošlú na všetky "
-"vyššie nakonfigurované e-mailové adresy čítačiek."
-
-#: cps/templates/user_edit.html
 msgid "Language & Theme Preferences"
 msgstr "Preferencie jazyka a motívu"
-
-#: cps/templates/user_edit.html
-msgid "Interface Language"
-msgstr "Jazyk rozhrania"
-
-#: cps/templates/user_edit.html
-msgid "Language of Books"
-msgstr "Jazyk kníh"
 
 #: cps/templates/user_edit.html
 msgid "Filter the library to only show books in a specific language."
@@ -22889,26 +23070,6 @@ msgstr ""
 "ktorých viete, že ich doručil tento server a ktoré už nie sú v knižnici."
 
 #: cps/templates/user_edit.html
-msgid "Sync only books in selected shelves with Kobo"
-msgstr "Synchronizovať s Kobo iba knihy vo vybraných policiach"
-
-#: cps/templates/user_edit.html
-msgid ""
-"New accounts sync only selected shelves. If no books arrive, add books to a "
-"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
-msgstr ""
-"Nové účty synchronizujú len vybrané police. Ak neprichádzajú žiadne knihy, "
-"pridajte knihy na policu a zapnite jej označenie synchronizácie Kobo. Ak "
-"chcete synchronizovať celú knižnicu, zrušte toto začiarknutie."
-
-#: cps/templates/user_edit.html
-msgid ""
-"Off by default. A Kobo that loses a book’s highlights, for example after the "
-"book is downloaded again, gets them back. Each Kobo only gets the highlights "
-"made on it. An administrator also has to allow this for the server."
-msgstr ""
-
-#: cps/templates/user_edit.html
 msgid ""
 "Only applies when choosing My Library above. The user starts with no books "
 "and adds what they want from the global library, so they need the global-"
@@ -22928,14 +23089,6 @@ msgstr ""
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
 msgstr "Sprístupnenie políc cez OPDS"
-
-#: cps/templates/user_edit.html
-msgid "Expose only books in selected shelves to OPDS"
-msgstr "Sprístupniť cez OPDS len knihy z vybraných políc"
-
-#: cps/templates/user_edit.html
-msgid "Sidebar Display Settings"
-msgstr "Nastavenia zobrazenia bočného panela"
 
 #: cps/templates/user_edit.html
 msgid "Choose which sections to display in your sidebar navigation."
@@ -23229,6 +23382,25 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid "Library settings"
+#~ msgstr "Nastavenia knižnice"
+
+#~ msgid "User restrictions"
+#~ msgstr "Obmedzenia používateľa"
+
+#~ msgid "Default Theme"
+#~ msgstr "Predvolená téma"
+
+#~ msgid "caliBlur! Dark Theme"
+#~ msgstr "tmavá téma caliBlur!"
+
+#~ msgid ""
+#~ "Default theme for new users and anonymous browsing. Users can select "
+#~ "their own preferred theme in their profile."
+#~ msgstr ""
+#~ "Predvolený motív pre nových používateľov a anonymné prehliadanie. "
+#~ "Používatelia si môžu vybrať vlastný preferovaný motív vo svojom profile."
 
 #~ msgid "Dismiss Ko-fi support message"
 #~ msgstr "Zavrieť správu o podpore cez Ko-fi"

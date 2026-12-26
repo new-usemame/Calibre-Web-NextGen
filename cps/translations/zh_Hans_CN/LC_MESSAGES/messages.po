@@ -196,7 +196,7 @@ msgstr "自定义列号：%(column)d 在 Calibre 数据库中不存在"
 msgid "Edit Users"
 msgstr "管理用户"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_user.py
 msgid "User not found"
 msgstr "找不到用户"
 
@@ -269,6 +269,10 @@ msgid ""
 msgstr "无法保存 {count} 列的自定义列层级设置。"
 
 #: cps/admin.py
+msgid "Calibre-Web NextGen configuration updated"
+msgstr "Calibre-Web NextGen 配置已更新"
+
+#: cps/admin.py
 #, python-format
 msgid "Invalid OPDS filename template: %(error)s"
 msgstr "OPDS 文件名模板无效：%(error)s"
@@ -278,6 +282,11 @@ msgid ""
 "Cannot select this Boolean column until incompatible global and user "
 "restrictions are corrected or cleared."
 msgstr "请先修正或清除不兼容的全局限制和用户限制，然后再选择此布尔列。"
+
+#: cps/admin.py
+#, python-format
+msgid "“%(text)s” is not a valid regular expression: %(error)s"
+msgstr ""
 
 #: cps/admin.py
 msgid ""
@@ -321,10 +330,6 @@ msgid ""
 msgstr ""
 "书名排序规则已保存，但重新排列现有书库失败。在您重试或编辑书籍之前，它们可能"
 "仍保持原来的顺序。"
-
-#: cps/admin.py
-msgid "Calibre-Web NextGen configuration updated"
-msgstr "Calibre-Web NextGen 配置已更新"
 
 #: cps/admin.py
 msgid "Do you really want to delete the Kobo Token?"
@@ -1602,9 +1607,9 @@ msgstr "头像已成功更新。"
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr "Calibre-Web NextGen 头像管理（开发中）"
 
-#: cps/db.py cps/spa_strings.py cps/templates/config_edit.html
-#: cps/templates/config_view_edit.html cps/templates/email_edit.html
-#: cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
+#: cps/templates/config_edit.html cps/templates/config_view_edit.html
+#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "无"
 
@@ -2978,11 +2983,6 @@ msgid ""
 "from the beginning."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Added to new books uploaded in the browser. Separate several with commas."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "允许直接获取无 DRM 的 MOBI 6 书籍"
@@ -2998,57 +2998,13 @@ msgstr ""
 "经转换的 MOBI 可以下载，但无法在网页阅读器中打开。下载客户端需要单独启用此格"
 "式。"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Files Jane Austen under J instead of A. Applies when a book is added or "
-"edited, and moves that author's other books too."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Ignore sort names in imported files"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Hide personal ratings and reviews on book pages"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts that have not chosen for themselves. Each reader can "
-"turn them back on in their account."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"New books always use this library's sorting, even if the file has its own "
-"sort title or author."
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Sort authors by name as written"
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Search log"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tags for uploaded books"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Save fetched page counts in"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Fetching metadata then fills this column. Only custom columns for whole "
-"numbers are listed."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -3324,7 +3280,7 @@ msgstr "将此书加入书架时，也会一并加入您的书库。"
 msgid "Adding…"
 msgstr "正在加入…"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
 msgid "Browse global library"
@@ -3977,27 +3933,29 @@ msgstr "外观"
 msgid "Theme"
 msgstr "主题"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "System"
 msgstr "系统"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Light"
 msgstr "浅色"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Dark"
 msgstr "深色"
 
-#: cps/spa_strings.py cps/templates/read.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
 msgid "Sepia"
 msgstr "棕色"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "High contrast"
 msgstr "高对比度"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Midnight (AMOLED)"
 msgstr "午夜（AMOLED）"
 
@@ -4012,30 +3970,6 @@ msgstr "主题已保存。"
 #: cps/spa_strings.py
 msgid "Could not save theme."
 msgstr "无法保存主题。"
-
-#: cps/spa_strings.py
-msgid "Default theme for new accounts"
-msgstr "新账户的默认主题"
-
-#: cps/spa_strings.py
-msgid ""
-"Applies to accounts created from now on. Everyone picks their own under "
-"Account → Theme."
-msgstr "适用于从现在开始创建的账户。每个人都可以在 账户 → 主题 下选择。"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI body font for new users"
-msgstr "新用户的默认界面正文字体"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI display font for new users"
-msgstr "新用户的默认界面标题字体"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts created from now on. Each user can change these fonts "
-"under Account settings."
-msgstr "适用于此后创建的账户。每位用户都可以在账户设置中更改这些字体。"
 
 #: cps/spa_strings.py
 msgid "Add a format"
@@ -4311,15 +4245,18 @@ msgstr "默认 (Optima / Sans-Serif)"
 msgid "Default (Bookish Serif)"
 msgstr "默认 (Bookish Serif)"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "System Sans-Serif"
 msgstr "系统无衬线字体"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Bookish Serif"
 msgstr "书卷风衬线字体"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Monospace"
 msgstr "等宽字体"
 
@@ -4738,7 +4675,7 @@ msgstr "网格视图"
 msgid "List view"
 msgstr "列表视图"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "Sync"
 msgstr "同步"
 
@@ -6253,7 +6190,8 @@ msgstr "自动创建用户"
 msgid "Auto-create users on first login"
 msgstr "首次登录时自动创建用户"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Automatic"
 msgstr "自动"
 
@@ -6314,6 +6252,31 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Find a setting"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library and display"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permissions and My Library are on the list of accounts."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What visitors who are not signed in can see."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Visitors who are not signed in"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More tools"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"How lists and book pages look for everyone, and what new accounts start with."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6482,19 +6445,13 @@ msgstr "在此列中设置了值的书籍会显示在这里。"
 msgid "Books awaiting authority"
 msgstr "等待确立本地权威数据的书籍"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Books per page"
 msgstr "每页书籍数"
 
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "书籍位置"
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
-"folder do not."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -7473,7 +7430,8 @@ msgstr "自定义边框颜色"
 msgid "Custom colours"
 msgstr "自定义颜色"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "自定义列"
 
@@ -7531,17 +7489,14 @@ msgstr "添加日期"
 msgid "Declined. {name} was not connected."
 msgstr "已拒绝。{name} 未连接。"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Default (System Sans-Serif)"
 msgstr "默认（系统无衬线字体）"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Default book language"
 msgstr "默认书籍语言"
-
-#: cps/spa_strings.py
-msgid "Default interface language"
-msgstr "默认界面语言"
 
 #: cps/spa_strings.py
 msgid "Default library filter cleared."
@@ -8009,7 +7964,7 @@ msgid ""
 "in a moment."
 msgstr "弹出电子阅读器，开启 Wi-Fi 并重启 KOReader。您的书库很快就会显示。"
 
-#: cps/spa_strings.py cps/templates/admin.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
 #: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Email"
@@ -8166,10 +8121,6 @@ msgstr "所有值均已被规则覆盖。"
 msgid "Exact place"
 msgstr "精确位置"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Example:"
-msgstr "示例："
-
 #: cps/spa_strings.py
 msgid "Excluded"
 msgstr "已排除"
@@ -8231,10 +8182,6 @@ msgstr "功能"
 #: cps/spa_strings.py
 msgid "Fetch metadata from web"
 msgstr "从网络获取元数据"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Filename template fields and examples"
-msgstr "文件名模板字段与示例"
 
 #: cps/spa_strings.py
 msgid "Field"
@@ -8305,10 +8252,6 @@ msgstr "请先完成或取消尚未处理完毕的请求，再编辑此连接。
 #: cps/templates/search_form.html
 msgid "Finished"
 msgstr "已完成"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "First character:"
-msgstr "首字符："
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8729,21 +8672,6 @@ msgstr "已导入书库"
 msgid "Importing"
 msgstr "正在导入"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "In KOReader, enable Use server filenames for the OPDS catalog."
-msgstr "在 KOReader 中，为 OPDS 目录启用“使用服务器文件名”。"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Shrink pictures for CrossPoint readers"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "In your book"
 msgstr "在您的书中"
@@ -8961,12 +8889,6 @@ msgstr "上次同步"
 msgid "Leave a field empty to use its default."
 msgstr "将字段留空可使用其默认值。"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Leave blank to keep the current title and first-author filename. Do not "
-"include the file extension."
-msgstr "留空可保留当前使用书名和第一作者的文件名。请勿包含文件扩展名。"
-
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid ""
@@ -9026,10 +8948,6 @@ msgstr "字体样式"
 #: cps/templates/library_rating.html
 msgid "Library rating"
 msgstr "书库评分"
-
-#: cps/spa_strings.py
-msgid "Library settings"
-msgstr "书库设置"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Line height"
@@ -9132,6 +9050,78 @@ msgid "Logs"
 msgstr "日志"
 
 #: cps/spa_strings.py
+msgid "Everything"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Warnings and errors"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search the log"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Log file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Log level: {level}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change it"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The newest entries come first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "For a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Text for a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"These are the entries below without the names of your accounts, email and "
+"network addresses, and sign-in tokens. Book titles stay. Have a look before "
+"you post it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your browser did not allow copying. The text is selected, so you can copy it "
+"yourself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing in the log matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The log is empty."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Older entries are in the file you can download."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The server writes its log to the console instead of a file. Read it there, "
+"for example with “docker logs”, or change it under Basic settings."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Looking up who asked…"
 msgstr "正在查询请求者…"
 
@@ -9208,10 +9198,6 @@ msgstr "匹配"
 #: cps/spa_strings.py
 msgid "Max"
 msgstr "最大"
-
-#: cps/spa_strings.py
-msgid "Max authors shown"
-msgstr "最多显示作者数"
 
 #: cps/spa_strings.py
 msgid "Maximum rating"
@@ -9372,14 +9358,6 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Missing metadata becomes empty text. Title and series use their sort names. "
-"Slashes become underscores, not folders."
-msgstr ""
-"缺失的元数据会替换为空文本。书名和丛书使用其排序名称。斜杠会替换为下划线，不"
-"会创建文件夹。"
-
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."
 msgstr "混合字体样式：请在高级设置中逐行配置。"
@@ -9512,7 +9490,7 @@ msgstr ""
 msgid "New name"
 msgstr "新名称"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "New password"
 msgstr "新密码"
 
@@ -9851,10 +9829,6 @@ msgstr "编号清单"
 msgid "OPDS catalog"
 msgstr "OPDS 目录"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "OPDS download filename template"
-msgstr "OPDS 下载文件名模板"
-
 #: cps/spa_strings.py
 msgid ""
 "Off by default. Nothing is fetched and no permission changes until you turn "
@@ -10036,7 +10010,7 @@ msgid ""
 "the OPDS menu."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/user_edit.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
 msgid "Give each Kobo its own highlights back"
 msgstr ""
 
@@ -10091,10 +10065,6 @@ msgstr "其他用户的电子阅读器："
 #: cps/spa_strings.py
 msgid "PDF reader"
 msgstr "PDF 阅读器"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Padded series number:"
-msgstr "补零的丛书序号："
 
 #: cps/spa_strings.py
 msgid "Page margins"
@@ -10314,10 +10284,6 @@ msgstr "已排队"
 #: cps/spa_strings.py
 msgid "Quote"
 msgstr "引用"
-
-#: cps/spa_strings.py
-msgid "Random books shown"
-msgstr "显示的随机书籍数"
 
 #: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html
@@ -11146,11 +11112,8 @@ msgstr "通过 HTTPS 服务"
 msgid "Server SSL / HTTPS"
 msgstr "服务器 SSL / HTTPS"
 
-#: cps/spa_strings.py
-msgid "Server announcement (shown to all users)"
-msgstr "服务器公告（显示给所有用户）"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Sidebar links"
 msgstr ""
 
@@ -11158,7 +11121,7 @@ msgstr ""
 msgid "Web address"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr ""
 
@@ -11465,10 +11428,6 @@ msgid "SimSun"
 msgstr "宋体"
 
 #: cps/spa_strings.py
-msgid "Site title"
-msgstr "网站标题"
-
-#: cps/spa_strings.py
 msgid "Size (pt)"
 msgstr "字号（磅）"
 
@@ -11669,10 +11628,6 @@ msgstr "标签"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "已从 {n} 本书中移除标签。"
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tag uploaded books with the uploader's name"
-msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12696,16 +12651,12 @@ msgid "User object filter"
 msgstr "用户对象筛选"
 
 #: cps/spa_strings.py
-msgid "User restrictions"
-msgstr "用户限制"
-
-#: cps/spa_strings.py
 msgid "Userinfo URL"
 msgstr "用户信息网址"
 
-#: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
-#: cps/templates/register.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
+#: cps/templates/login.html cps/templates/register.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Username"
 msgstr "用户名"
 
@@ -14008,16 +13959,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not connect."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Enable Kindle USB (experimental)"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
-"with download permission manage files on a connected Kindle."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -15553,6 +15494,435 @@ msgstr "当禁用时，如果您选择的语言的翻译不完整，您将不再
 msgid "Check the value of “%(name)s”"
 msgstr ""
 
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html
+msgid "Admin User"
+msgstr "管理员用户"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Downloads"
+msgstr "允许下载书籍"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow eBook Viewer"
+msgstr "允许在线阅读"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Uploads"
+msgstr "允许上传书籍"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Edit"
+msgstr "允许编辑书籍"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Delete Books"
+msgstr "允许删除书籍"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Changing Password"
+msgstr "允许修改密码"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html
+msgid "Allow Editing Public Shelves"
+msgstr "允许编辑公共书架"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
+msgid "Show Random Books in Detail View"
+msgstr "在主页显示随机书籍"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Link Read/Unread Status to Calibre Column"
+msgstr "选择自定义栏目作为阅读状态"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sync read/unread status with a Calibre boolean custom column."
+msgstr "将已读/未读状态与 Calibre 布尔类型自定义列同步。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Lists can be sorted by"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Ignoring Columns"
+msgstr "可忽略的自定义栏目（正则表达式）"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regex pattern to hide custom columns from being displayed in the UI."
+msgstr "隐藏自定义列不在 UI 中显示的正则表达式模式。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "View Restrictions based on Calibre column"
+msgstr "选择自定义栏目作为书籍可见性"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Restrict book visibility based on values in a Calibre text, enumeration, or "
+"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
+msgstr ""
+"根据 Calibre 文本、枚举或布尔类型自定义列的值限制书籍可见性。布尔列区分"
+"“是”“否”和“未定义”。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Automatic follows the hierarchy preference in Calibre. Older libraries "
+"without that preference infer the hierarchy from their values. Choose an "
+"explicit mode to override it for this website."
+msgstr ""
+"自动：遵循 Calibre 中的层级偏好设置。对于没有该偏好设置的旧书库，会根据值推断"
+"层级。选择明确的模式可覆盖此设置，仅对本网站生效。"
+
+#: cps/api/admin_display.py
+#, python-format
+msgid "Hierarchy of “%(name)s”"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Always a hierarchy"
+msgstr "始终使用层级"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Never a hierarchy"
+msgstr "从不使用层级"
+
+#: cps/api/admin_display.py
+msgid "Only books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas. Leave empty to show books with any tag."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Only books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Permissions"
+msgstr "权限"
+
+#: cps/api/admin_display.py
+msgid "Default theme for new accounts"
+msgstr "新账户的默认主题"
+
+#: cps/api/admin_display.py
+msgid ""
+"Applies to accounts created from now on. Everyone picks their own under "
+"Account → Theme."
+msgstr "适用于从现在开始创建的账户。每个人都可以在 账户 → 主题 下选择。"
+
+#: cps/api/admin_display.py
+msgid "Default interface language"
+msgstr "默认界面语言"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default book language filter for new users."
+msgstr "新用户的默认书籍语言筛选条件。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI body font for new users"
+msgstr "新用户的默认界面正文字体"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI display font for new users"
+msgstr "新用户的默认界面标题字体"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts created from now on. Each user can change these fonts "
+"under Account settings."
+msgstr "适用于此后创建的账户。每位用户都可以在账户设置中更改这些字体。"
+
+#: cps/api/admin_display.py cps/api/admin_user.py
+msgid "Shown in the sidebar"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default Settings for New Users"
+msgstr "新用户默认权限设置"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Site Customization"
+msgstr "站点自定义"
+
+#: cps/api/admin_display.py
+msgid "Site title"
+msgstr "网站标题"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "The title displayed in the browser tab and navbar."
+msgstr "在浏览器选项卡和导航栏中显示的标题。"
+
+#: cps/api/admin_display.py
+msgid "Server announcement (shown to all users)"
+msgstr "服务器公告（显示给所有用户）"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
+"independently; editing the text re-shows it for everyone."
+msgstr ""
+"最多 500 个字符。HTML 会被转义。每位用户独立关闭横幅；编辑文字后会再次向所有"
+"人显示。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Show Calibre-Web NextGen support links to readers"
+msgstr "向读者显示 Calibre-Web NextGen 项目支持链接"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When enabled, readers see the project support links. Administrators always "
+"see them."
+msgstr "启用后，读者可看到项目支持链接。管理员始终可见。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support URL"
+msgstr "您的支持网址"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When project support links are hidden, readers can use this destination "
+"instead. Leave blank to hide those links without a replacement. Use an "
+"absolute HTTP or HTTPS URL without username or password."
+msgstr ""
+"隐藏项目支持链接后，读者可以改用此地址。留空则隐藏链接且不提供替代链接。请使"
+"用不含用户名或密码的完整 HTTP 或 HTTPS 网址。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support link label"
+msgstr "您的支持链接文字"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 80 characters. If left blank while a URL is set, the link says "
+"“Contact support”."
+msgstr "最多 80 个字符。如果设置了网址但此处留空，链接文字将显示为“联系支持”。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Custom CSS"
+msgstr "自定义 CSS"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Injected into every page as the last stylesheet, so it overrides the built-"
+"in themes. Applies to all users. Leave blank to disable."
+msgstr ""
+"作为最后一个样式表插入每个页面，以覆盖内置主题。对所有用户生效，留空可禁用。"
+
+#: cps/api/admin_display.py
+msgid "Lists and book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Number of books to display per page in list views (1-200)."
+msgstr "列表视图中每页显示的书籍数量 (1-200)。"
+
+#: cps/api/admin_display.py
+msgid "Random books shown"
+msgstr "显示的随机书籍数"
+
+#: cps/api/admin_display.py
+msgid "Max authors shown"
+msgstr "最多显示作者数"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Maximum number of authors to show in book details before truncating. Set to "
+"0 to disable."
+msgstr "书籍详细信息中显示的最大作者数，超过将截断。设置为 0 以禁用。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Hide personal ratings and reviews on book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts that have not chosen for themselves. Each reader can "
+"turn them back on in their account."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Sorting"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sort authors by name as written"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Files Jane Austen under J instead of A. Applies when a book is added or "
+"edited, and moves that author's other books too."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Ignore sort names in imported files"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"New books always use this library's sorting, even if the file has its own "
+"sort title or author."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Title Sorting"
+msgstr "按规则提取书名后排序（正则表达式）"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
+"\"A\", \"An\")."
+msgstr "用于去除书名前缀以正确排序的正则表达式（例如“The”“A”“An”）。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Leave empty to sort titles as written."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/admin.html
+#: cps/templates/cwa_stats_i18n.html
+msgid "Uploads"
+msgstr "上传"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Reading apps and devices"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS download filename template"
+msgstr "OPDS 下载文件名模板"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Leave blank to keep the current title and first-author filename. Do not "
+"include the file extension."
+msgstr "留空可保留当前使用书名和第一作者的文件名。请勿包含文件扩展名。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Missing metadata becomes empty text. Title and series use their sort names. "
+"Slashes become underscores, not folders."
+msgstr ""
+"缺失的元数据会替换为空文本。书名和丛书使用其排序名称。斜杠会替换为下划线，不"
+"会创建文件夹。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Filename template fields and examples"
+msgstr "文件名模板字段与示例"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "First character:"
+msgstr "首字符："
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Padded series number:"
+msgstr "补零的丛书序号："
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Example:"
+msgstr "示例："
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "In KOReader, enable Use server filenames for the OPDS catalog."
+msgstr "在 KOReader 中，为 OPDS 目录启用“使用服务器文件名”。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS Default Locale for Anonymous Clients"
+msgstr "匿名客户端的 OPDS 默认语言"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "(none — fall back to English)"
+msgstr "（无—回退到英文）"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Used for anonymous OPDS feed responses when the client does not send an "
+"Accept-Language header and the request does not include a ?lang= override. "
+"Authenticated users keep their own selected locale."
+msgstr ""
+"当客户端未发送 Accept-Language 标头，且请求中没有 ?lang= 覆盖参数时，用于匿"
+"名 OPDS 订阅源响应。已登录用户仍使用各自选择的语言。"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Shrink pictures for CrossPoint readers"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+"catalog get grayscale pictures sized for its screen. The text and the files "
+"in your library stay as they are."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/api/admin_logs.py
+#, python-format
+msgid "The log could not be read: %(error)s"
+msgstr ""
+
+#: cps/api/admin_logs.py
+msgid ""
+"The names of your accounts could not be removed from the log. Try again."
+msgstr ""
+
 #: cps/api/admin_server.py
 #, python-format
 msgid "Set by %(name)s when the server starts"
@@ -15966,6 +16336,87 @@ msgstr "启用访问日志"
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Location and name of access logfile (access.log for no entry)"
 msgstr "访问日志路径和名称 (默认为 access.log)"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Language of Books"
+msgstr "按语言显示书籍"
+
+#: cps/api/admin_user.py
+msgid "Books this account can see"
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sidebar Display Settings"
+msgstr "侧栏显示设置"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Expose only books in selected shelves to OPDS"
+msgstr "仅向 OPDS 提供选定书架中的书籍"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sync only books in selected shelves with Kobo"
+msgstr "仅同步所选书架中的书籍到 Kobo"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"New accounts sync only selected shelves. If no books arrive, add books to a "
+"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
+msgstr ""
+"新账户仅同步选定书架。如果没有收到书籍，请将书籍添加到书架，并开启该书架的 "
+"Kobo 同步标记。取消勾选此项可同步整个书库。"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Account Information"
+msgstr "账号信息"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Interface Language"
+msgstr "界面语言"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "eReader Configuration"
+msgstr "电子阅读器配置"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Send to eReader Email Address"
+msgstr "发送到电子阅读器的邮件地址"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Email address(es) for your eReader devices. Separate multiple addresses with "
+"commas."
+msgstr "用于您的电子阅读器设备的邮箱地址。使用逗号分隔多个地址。"
+
+#: cps/api/admin_user.py cps/templates/admin.html cps/templates/user_edit.html
+msgid "Send to eReader Subject"
+msgstr "发送到电子阅读器的邮件主题"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Enable Send-to-eReader Pop-up Modal"
+msgstr "启用发送到电子阅读器弹出窗口模式"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When disabled, emails will be sent to all configured eReader addresses "
+"without prompting."
+msgstr "当禁用时，将不会提示而直接将邮件发送到所有已配置的电子阅读器地址。"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Automatically send new books to my eReader(s)"
+msgstr "自动将新书发送到我的电子阅读器"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When enabled, newly ingested books will be automatically sent to all "
+"configured eReader email addresses above."
+msgstr "启用后，新导入的书籍将自动发送到上述所有已配置的电子阅读器邮箱地址。"
 
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
@@ -16667,10 +17118,6 @@ msgstr "用户&nbsp;&nbsp;👤"
 msgid "Send to eReader Email"
 msgstr "接收书籍的电子阅读器邮箱地址"
 
-#: cps/templates/admin.html cps/templates/user_edit.html
-msgid "Send to eReader Subject"
-msgstr "发送到电子阅读器的邮件主题"
-
 #: cps/templates/admin.html
 msgid "View Books"
 msgstr "查看书籍"
@@ -16730,10 +17177,6 @@ msgstr "扩展端口"
 #: cps/templates/admin.html cps/templates/config_view_edit.html
 msgid "Books per Page"
 msgstr "每页书籍数"
-
-#: cps/templates/admin.html cps/templates/cwa_stats_i18n.html
-msgid "Uploads"
-msgstr "上传"
 
 #: cps/templates/admin.html
 msgid "Anonymous Browsing"
@@ -18285,40 +18728,6 @@ msgstr ""
 msgid "Default Permissions for New Generic OAuth Users"
 msgstr "新通用 OAuth 用户的默认权限"
 
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Downloads"
-msgstr "允许下载书籍"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow eBook Viewer"
-msgstr "允许在线阅读"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Uploads"
-msgstr "允许上传书籍"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Edit"
-msgstr "允许编辑书籍"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Delete Books"
-msgstr "允许删除书籍"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Changing Password"
-msgstr "允许修改密码"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-msgid "Allow Editing Public Shelves"
-msgstr "允许编辑公共书架"
-
 #: cps/templates/config_edit.html
 msgid ""
 "These permissions are applied only when a new user is created via Generic "
@@ -18397,14 +18806,6 @@ msgid "View Configuration"
 msgstr "查看配置"
 
 #: cps/templates/config_view_edit.html
-msgid "The title displayed in the browser tab and navbar."
-msgstr "在浏览器选项卡和导航栏中显示的标题。"
-
-#: cps/templates/config_view_edit.html
-msgid "Number of books to display per page in list views (1-200)."
-msgstr "列表视图中每页显示的书籍数量 (1-200)。"
-
-#: cps/templates/config_view_edit.html
 msgid "No. of Random Books to Display"
 msgstr "随机书籍显示数量"
 
@@ -18416,34 +18817,6 @@ msgstr "主页上显示的随机书籍数量 (1-30)。"
 msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr "主页中书籍作者的最大显示数量（0=不隐藏）"
 
-#: cps/templates/config_view_edit.html
-msgid ""
-"Maximum number of authors to show in book details before truncating. Set to "
-"0 to disable."
-msgstr "书籍详细信息中显示的最大作者数，超过将截断。设置为 0 以禁用。"
-
-#: cps/templates/config_view_edit.html
-msgid "Default Theme"
-msgstr "默认主题"
-
-#: cps/templates/config_view_edit.html
-msgid "caliBlur! Dark Theme"
-msgstr "黑暗主题"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Default theme for new users and anonymous browsing. Users can select their "
-"own preferred theme in their profile."
-msgstr "新用户和匿名浏览的默认主题。用户可以在其配置文件中选择自己喜欢的主题。"
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Ignoring Columns"
-msgstr "可忽略的自定义栏目（正则表达式）"
-
-#: cps/templates/config_view_edit.html
-msgid "Regex pattern to hide custom columns from being displayed in the UI."
-msgstr "隐藏自定义列不在 UI 中显示的正则表达式模式。"
-
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
 msgstr "排序方式"
@@ -18451,94 +18824,6 @@ msgstr "排序方式"
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
 msgstr "自定义列层级"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Automatic follows the hierarchy preference in Calibre. Older libraries "
-"without that preference infer the hierarchy from their values. Choose an "
-"explicit mode to override it for this website."
-msgstr ""
-"自动：遵循 Calibre 中的层级偏好设置。对于没有该偏好设置的旧书库，会根据值推断"
-"层级。选择明确的模式可覆盖此设置，仅对本网站生效。"
-
-#: cps/templates/config_view_edit.html
-msgid "Always a hierarchy"
-msgstr "始终使用层级"
-
-#: cps/templates/config_view_edit.html
-msgid "Never a hierarchy"
-msgstr "从不使用层级"
-
-#: cps/templates/config_view_edit.html
-msgid "Link Read/Unread Status to Calibre Column"
-msgstr "选择自定义栏目作为阅读状态"
-
-#: cps/templates/config_view_edit.html
-msgid "Sync read/unread status with a Calibre boolean custom column."
-msgstr "将已读/未读状态与 Calibre 布尔类型自定义列同步。"
-
-#: cps/templates/config_view_edit.html
-msgid "View Restrictions based on Calibre column"
-msgstr "选择自定义栏目作为书籍可见性"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Restrict book visibility based on values in a Calibre text, enumeration, or "
-"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
-msgstr ""
-"根据 Calibre 文本、枚举或布尔类型自定义列的值限制书籍可见性。布尔列区分"
-"“是”“否”和“未定义”。"
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Title Sorting"
-msgstr "按规则提取书名后排序（正则表达式）"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
-"\"A\", \"An\")."
-msgstr "用于去除书名前缀以正确排序的正则表达式（例如“The”“A”“An”）。"
-
-#: cps/templates/config_view_edit.html
-msgid "Leave empty to sort titles as written."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Site Customization"
-msgstr "站点自定义"
-
-#: cps/templates/config_view_edit.html
-msgid "Show Calibre-Web NextGen support links to readers"
-msgstr "向读者显示 Calibre-Web NextGen 项目支持链接"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When enabled, readers see the project support links. Administrators always "
-"see them."
-msgstr "启用后，读者可看到项目支持链接。管理员始终可见。"
-
-#: cps/templates/config_view_edit.html
-msgid "Your support URL"
-msgstr "您的支持网址"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When project support links are hidden, readers can use this destination "
-"instead. Leave blank to hide those links without a replacement. Use an "
-"absolute HTTP or HTTPS URL without username or password."
-msgstr ""
-"隐藏项目支持链接后，读者可以改用此地址。留空则隐藏链接且不提供替代链接。请使"
-"用不含用户名或密码的完整 HTTP 或 HTTPS 网址。"
-
-#: cps/templates/config_view_edit.html
-msgid "Your support link label"
-msgstr "您的支持链接文字"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Up to 80 characters. If left blank while a URL is set, the link says "
-"“Contact support”."
-msgstr "最多 80 个字符。如果设置了网址但此处留空，链接文字将显示为“联系支持”。"
 
 #: cps/templates/config_view_edit.html
 msgid "Server announcement banner"
@@ -18552,21 +18837,9 @@ msgstr "留空可隐藏横幅。横幅显示在每页顶部，直到各用户自
 
 #: cps/templates/config_view_edit.html
 msgid ""
-"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
-"independently; editing the text re-shows it for everyone."
-msgstr ""
-"最多 500 个字符。HTML 会被转义。每位用户独立关闭横幅；编辑文字后会再次向所有"
-"人显示。"
-
-#: cps/templates/config_view_edit.html
-msgid ""
 "One per line: a name, a | and the address. Everyone who is signed in sees "
 "them in the sidebar. They open in a new tab."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Custom CSS"
-msgstr "自定义 CSS"
 
 #: cps/templates/config_view_edit.html
 #, python-brace-format
@@ -18574,27 +18847,8 @@ msgid "e.g. .navbar { background: #2b2b2b; }"
 msgstr "例如 .navbar { background: #2b2b2b; }"
 
 #: cps/templates/config_view_edit.html
-msgid ""
-"Injected into every page as the last stylesheet, so it overrides the built-"
-"in themes. Applies to all users. Leave blank to disable."
-msgstr ""
-"作为最后一个样式表插入每个页面，以覆盖内置主题。对所有用户生效，留空可禁用。"
-
-#: cps/templates/config_view_edit.html
-msgid "Default Settings for New Users"
-msgstr "新用户默认权限设置"
-
-#: cps/templates/config_view_edit.html
 msgid "These settings will be applied to all newly created user accounts."
 msgstr "这些设置将应用至所有新创建的用户账户。"
-
-#: cps/templates/config_view_edit.html
-msgid "Permissions"
-msgstr "权限"
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-msgid "Admin User"
-msgstr "管理员用户"
 
 #: cps/templates/config_view_edit.html
 msgid "Language & Display"
@@ -18613,27 +18867,6 @@ msgid "Default Visible Language of Books"
 msgstr "默认显示书籍语言"
 
 #: cps/templates/config_view_edit.html
-msgid "Default book language filter for new users."
-msgstr "新用户的默认书籍语言筛选条件。"
-
-#: cps/templates/config_view_edit.html
-msgid "OPDS Default Locale for Anonymous Clients"
-msgstr "匿名客户端的 OPDS 默认语言"
-
-#: cps/templates/config_view_edit.html
-msgid "(none — fall back to English)"
-msgstr "（无—回退到英文）"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Used for anonymous OPDS feed responses when the client does not send an "
-"Accept-Language header and the request does not include a ?lang= override. "
-"Authenticated users keep their own selected locale."
-msgstr ""
-"当客户端未发送 Accept-Language 标头，且请求中没有 ?lang= 覆盖参数时，用于匿"
-"名 OPDS 订阅源响应。已登录用户仍使用各自选择的语言。"
-
-#: cps/templates/config_view_edit.html
 msgid "OPDS Downloads"
 msgstr "OPDS 下载"
 
@@ -18644,11 +18877,6 @@ msgstr "新用户默认显示权限"
 #: cps/templates/config_view_edit.html
 msgid "Choose which sidebar sections are visible by default for new users."
 msgstr "选择新用户默认可见的侧边栏部分。"
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
-msgid "Show Random Books in Detail View"
-msgstr "在主页显示随机书籍"
 
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 msgid "Add Allowed/Denied Tags"
@@ -21909,10 +22137,6 @@ msgid "User Settings"
 msgstr "用户设置"
 
 #: cps/templates/user_edit.html
-msgid "Account Information"
-msgstr "账号信息"
-
-#: cps/templates/user_edit.html
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr "如果您需要更改您的电子邮件地址或密码，可以在此处进行。"
@@ -21941,26 +22165,8 @@ msgid "including"
 msgstr "包含"
 
 #: cps/templates/user_edit.html
-msgid "eReader Configuration"
-msgstr "电子阅读器配置"
-
-#: cps/templates/user_edit.html
-msgid "Send to eReader Email Address"
-msgstr "发送到电子阅读器的邮件地址"
-
-#: cps/templates/user_edit.html
 msgid "Use comma to separate multiple addresses"
 msgstr "使用逗号分隔多个地址"
-
-#: cps/templates/user_edit.html
-msgid ""
-"Email address(es) for your eReader devices. Separate multiple addresses with "
-"commas."
-msgstr "用于您的电子阅读器设备的邮箱地址。使用逗号分隔多个地址。"
-
-#: cps/templates/user_edit.html
-msgid "Enable Send-to-eReader Pop-up Modal"
-msgstr "启用发送到电子阅读器弹出窗口模式"
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -21972,32 +22178,8 @@ msgstr ""
 "电子邮件地址并且只发送到选定的保存地址。"
 
 #: cps/templates/user_edit.html
-msgid ""
-"When disabled, emails will be sent to all configured eReader addresses "
-"without prompting."
-msgstr "当禁用时，将不会提示而直接将邮件发送到所有已配置的电子阅读器地址。"
-
-#: cps/templates/user_edit.html
-msgid "Automatically send new books to my eReader(s)"
-msgstr "自动将新书发送到我的电子阅读器"
-
-#: cps/templates/user_edit.html
-msgid ""
-"When enabled, newly ingested books will be automatically sent to all "
-"configured eReader email addresses above."
-msgstr "启用后，新导入的书籍将自动发送到上述所有已配置的电子阅读器邮箱地址。"
-
-#: cps/templates/user_edit.html
 msgid "Language & Theme Preferences"
 msgstr "语言和主题偏好"
-
-#: cps/templates/user_edit.html
-msgid "Interface Language"
-msgstr "界面语言"
-
-#: cps/templates/user_edit.html
-msgid "Language of Books"
-msgstr "按语言显示书籍"
 
 #: cps/templates/user_edit.html
 msgid "Filter the library to only show books in a specific language."
@@ -22068,25 +22250,6 @@ msgstr ""
 "中的书籍。"
 
 #: cps/templates/user_edit.html
-msgid "Sync only books in selected shelves with Kobo"
-msgstr "仅同步所选书架中的书籍到 Kobo"
-
-#: cps/templates/user_edit.html
-msgid ""
-"New accounts sync only selected shelves. If no books arrive, add books to a "
-"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
-msgstr ""
-"新账户仅同步选定书架。如果没有收到书籍，请将书籍添加到书架，并开启该书架的 "
-"Kobo 同步标记。取消勾选此项可同步整个书库。"
-
-#: cps/templates/user_edit.html
-msgid ""
-"Off by default. A Kobo that loses a book’s highlights, for example after the "
-"book is downloaded again, gets them back. Each Kobo only gets the highlights "
-"made on it. An administrator also has to allow this for the server."
-msgstr ""
-
-#: cps/templates/user_edit.html
 msgid ""
 "Only applies when choosing My Library above. The user starts with no books "
 "and adds what they want from the global library, so they need the global-"
@@ -22105,14 +22268,6 @@ msgstr ""
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
 msgstr "OPDS 书架显示"
-
-#: cps/templates/user_edit.html
-msgid "Expose only books in selected shelves to OPDS"
-msgstr "仅向 OPDS 提供选定书架中的书籍"
-
-#: cps/templates/user_edit.html
-msgid "Sidebar Display Settings"
-msgstr "侧栏显示设置"
 
 #: cps/templates/user_edit.html
 msgid "Choose which sections to display in your sidebar navigation."
@@ -22395,6 +22550,24 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "Library settings"
+#~ msgstr "书库设置"
+
+#~ msgid "User restrictions"
+#~ msgstr "用户限制"
+
+#~ msgid "Default Theme"
+#~ msgstr "默认主题"
+
+#~ msgid "caliBlur! Dark Theme"
+#~ msgstr "黑暗主题"
+
+#~ msgid ""
+#~ "Default theme for new users and anonymous browsing. Users can select "
+#~ "their own preferred theme in their profile."
+#~ msgstr ""
+#~ "新用户和匿名浏览的默认主题。用户可以在其配置文件中选择自己喜欢的主题。"
 
 #~ msgid "Dismiss Ko-fi support message"
 #~ msgstr "关闭 Ko-fi 支持消息"

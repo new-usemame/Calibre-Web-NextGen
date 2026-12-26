@@ -204,7 +204,7 @@ msgstr ""
 msgid "Edit Users"
 msgstr "Benutzer bearbeiten"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_user.py
 msgid "User not found"
 msgstr "Benutzer nicht gefunden"
 
@@ -282,6 +282,10 @@ msgstr ""
 "nicht gespeichert werden."
 
 #: cps/admin.py
+msgid "Calibre-Web NextGen configuration updated"
+msgstr "Calibre-Web NextGen Konfiguration aktualisiert"
+
+#: cps/admin.py
 #, python-format
 msgid "Invalid OPDS filename template: %(error)s"
 msgstr "Ungültige OPDS-Dateinamenvorlage: %(error)s"
@@ -294,6 +298,11 @@ msgstr ""
 "Diese boolesche Spalte kann erst ausgewählt werden, wenn inkompatible "
 "globale und benutzerspezifische Einschränkungen korrigiert oder aufgehoben "
 "wurden."
+
+#: cps/admin.py
+#, python-format
+msgid "“%(text)s” is not a valid regular expression: %(error)s"
+msgstr ""
 
 #: cps/admin.py
 msgid ""
@@ -340,10 +349,6 @@ msgstr ""
 "der bestehenden Bibliothek ist fehlgeschlagen – Bücher behalten "
 "möglicherweise ihre vorherige Reihenfolge bei, bis Sie es erneut versuchen "
 "oder sie bearbeiten."
-
-#: cps/admin.py
-msgid "Calibre-Web NextGen configuration updated"
-msgstr "Calibre-Web NextGen Konfiguration aktualisiert"
 
 #: cps/admin.py
 msgid "Do you really want to delete the Kobo Token?"
@@ -1732,9 +1737,9 @@ msgstr "Profilbild erfolgreich aktualisiert."
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr "Calibre-Web NextGen Profilbild Management (WIP)"
 
-#: cps/db.py cps/spa_strings.py cps/templates/config_edit.html
-#: cps/templates/config_view_edit.html cps/templates/email_edit.html
-#: cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
+#: cps/templates/config_edit.html cps/templates/config_view_edit.html
+#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Keine"
 
@@ -3200,11 +3205,6 @@ msgid ""
 "from the beginning."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Added to new books uploaded in the browser. Separate several with commas."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr "Direkte DRM-freie MOBI-6-Bücher zulassen"
@@ -3222,57 +3222,13 @@ msgstr ""
 "aber nicht im Web-Reader geöffnet werden. Download-Clients haben eine "
 "separate Formatfreigabe."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Files Jane Austen under J instead of A. Applies when a book is added or "
-"edited, and moves that author's other books too."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Ignore sort names in imported files"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Hide personal ratings and reviews on book pages"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts that have not chosen for themselves. Each reader can "
-"turn them back on in their account."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"New books always use this library's sorting, even if the file has its own "
-"sort title or author."
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Sort authors by name as written"
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Search log"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tags for uploaded books"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Save fetched page counts in"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Fetching metadata then fills this column. Only custom columns for whole "
-"numbers are listed."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -3556,7 +3512,7 @@ msgstr ""
 msgid "Adding…"
 msgstr "Wird hinzugefügt…"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
 msgid "Browse global library"
@@ -4257,27 +4213,29 @@ msgstr "Erscheinungsbild"
 msgid "Theme"
 msgstr "Theme"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "System"
 msgstr "System"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Light"
 msgstr "Hell"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Dark"
 msgstr "Dunkel"
 
-#: cps/spa_strings.py cps/templates/read.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
 msgid "Sepia"
 msgstr "Sepia"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "High contrast"
 msgstr "Hoher Kontrast"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Midnight (AMOLED)"
 msgstr "Mitternacht (AMOLED)"
 
@@ -4292,35 +4250,6 @@ msgstr "Theme gespeichert."
 #: cps/spa_strings.py
 msgid "Could not save theme."
 msgstr "Theme konnte nicht gespeichert werden."
-
-#: cps/spa_strings.py
-msgid "Default theme for new accounts"
-msgstr "Standard-Theme für neue Konten"
-
-#: cps/spa_strings.py
-msgid ""
-"Applies to accounts created from now on. Everyone picks their own under "
-"Account → Theme."
-msgstr ""
-"Gilt für Konten, die ab jetzt erstellt werden. Jeder wählt sein eigenes "
-"unter Konto → Theme aus."
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI body font for new users"
-msgstr "Standard-Schriftart für Fließtext der Oberfläche bei neuen Benutzern"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI display font for new users"
-msgstr ""
-"Standard-Schriftart für Überschriften der Oberfläche bei neuen Benutzern"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts created from now on. Each user can change these fonts "
-"under Account settings."
-msgstr ""
-"Gilt für Konten, die ab jetzt erstellt werden. Jeder Nutzer kann diese "
-"Schriftarten unter den Kontoeinstellungen ändern."
 
 #: cps/spa_strings.py
 msgid "Add a format"
@@ -4598,15 +4527,18 @@ msgstr "Default (Optima / Sans-Serif)"
 msgid "Default (Bookish Serif)"
 msgstr "Standard (Buch-Serifenschrift)"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "System Sans-Serif"
 msgstr "System Sans-Serif"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Bookish Serif"
 msgstr "Buch-Serifenschrift"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Monospace"
 msgstr "Monospace"
 
@@ -5033,7 +4965,7 @@ msgstr "Rasteransicht"
 msgid "List view"
 msgstr "Listenansicht"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "Sync"
 msgstr "Synchronisieren"
 
@@ -6617,7 +6549,8 @@ msgstr "Benutzer automatisch erstellen"
 msgid "Auto-create users on first login"
 msgstr "Benutzer beim ersten Login automatisch erstellen"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Automatic"
 msgstr "Automatisch"
 
@@ -6680,6 +6613,31 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Find a setting"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library and display"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permissions and My Library are on the list of accounts."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What visitors who are not signed in can see."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Visitors who are not signed in"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More tools"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"How lists and book pages look for everyone, and what new accounts start with."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6853,19 +6811,13 @@ msgstr ""
 msgid "Books awaiting authority"
 msgstr "Bücher mit ausstehender Bestätigung"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Books per page"
 msgstr "Bücher pro Seite"
 
 #: cps/spa_strings.py
 msgid "Books placement"
 msgstr "Platzierung der Bücher"
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
-"folder do not."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books seeding"
@@ -7890,7 +7842,8 @@ msgstr "Benutzerdefinierte Rahmenfarbe"
 msgid "Custom colours"
 msgstr "Individuelle Farben"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr "Benutzerdefinierte Spalten"
 
@@ -7949,17 +7902,14 @@ msgstr "Hinzugefügt am"
 msgid "Declined. {name} was not connected."
 msgstr "Abgelehnt. {name} konnte nicht verbunden werden."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Default (System Sans-Serif)"
 msgstr "Default (System Sans-Serif)"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Default book language"
 msgstr "Standard Bücher-Sprache"
-
-#: cps/spa_strings.py
-msgid "Default interface language"
-msgstr "Standardsprache der Benutzeroberfläche"
 
 #: cps/spa_strings.py
 msgid "Default library filter cleared."
@@ -8448,7 +8398,7 @@ msgstr ""
 "Werfen Sie den E-Reader aus und starten KOReader bei eingeschaltetem WLAN "
 "neu. Ihre Bibliothek erscheint in Kürze."
 
-#: cps/spa_strings.py cps/templates/admin.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
 #: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Email"
@@ -8625,10 +8575,6 @@ msgstr "Jeder Wert ist durch eine Regel abgedeckt."
 msgid "Exact place"
 msgstr "Genauer Position"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Example:"
-msgstr "Beispiel:"
-
 #: cps/spa_strings.py
 msgid "Excluded"
 msgstr "Ausgeschlossen"
@@ -8694,10 +8640,6 @@ msgstr "Feature"
 #: cps/spa_strings.py
 msgid "Fetch metadata from web"
 msgstr "Metadaten aus dem Web abrufen"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Filename template fields and examples"
-msgstr "Felder für Dateinamenvorlagen und Beispiele"
 
 #: cps/spa_strings.py
 msgid "Field"
@@ -8772,10 +8714,6 @@ msgstr ""
 #: cps/templates/search_form.html
 msgid "Finished"
 msgstr "Fertiggestellt"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "First character:"
-msgstr "Erstes Zeichen:"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9208,23 +9146,6 @@ msgstr "In die Bibliothek importiert"
 msgid "Importing"
 msgstr "Importieren"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "In KOReader, enable Use server filenames for the OPDS catalog."
-msgstr ""
-"Aktivieren Sie in KOReader die Option „Server-Dateinamen für den OPDS-"
-"Katalog verwenden“."
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Shrink pictures for CrossPoint readers"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "In your book"
 msgstr "In Ihrem Buch"
@@ -9448,14 +9369,6 @@ msgstr "Zuletzt synchronisiert"
 msgid "Leave a field empty to use its default."
 msgstr "Lassen Sie ein Feld leer, um dessen Standardwert zu verwenden."
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Leave blank to keep the current title and first-author filename. Do not "
-"include the file extension."
-msgstr ""
-"Lassen Sie das Feld leer, um den aktuellen Titel sowie den Dateinamen des "
-"Erstautors beizubehalten. Keine Dateiendung angeben."
-
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid ""
@@ -9527,10 +9440,6 @@ msgstr "Schrift"
 #: cps/templates/library_rating.html
 msgid "Library rating"
 msgstr "Bibliotheksbewertung"
-
-#: cps/spa_strings.py
-msgid "Library settings"
-msgstr "Bibliothekseinstellungen"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Line height"
@@ -9634,6 +9543,78 @@ msgid "Logs"
 msgstr "Logs"
 
 #: cps/spa_strings.py
+msgid "Everything"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Warnings and errors"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search the log"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Log file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Log level: {level}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change it"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The newest entries come first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "For a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Text for a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"These are the entries below without the names of your accounts, email and "
+"network addresses, and sign-in tokens. Book titles stay. Have a look before "
+"you post it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your browser did not allow copying. The text is selected, so you can copy it "
+"yourself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing in the log matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The log is empty."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Older entries are in the file you can download."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The server writes its log to the console instead of a file. Read it there, "
+"for example with “docker logs”, or change it under Basic settings."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Looking up who asked…"
 msgstr "Nachsehen, wer gefragt hat…"
 
@@ -9710,10 +9691,6 @@ msgstr "Übereinstimmung"
 #: cps/spa_strings.py
 msgid "Max"
 msgstr "Max"
-
-#: cps/spa_strings.py
-msgid "Max authors shown"
-msgstr "Maximale Anzahl angezeigter Autoren"
 
 #: cps/spa_strings.py
 msgid "Maximum rating"
@@ -9878,15 +9855,6 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Missing metadata becomes empty text. Title and series use their sort names. "
-"Slashes become underscores, not folders."
-msgstr ""
-"Fehlende Metadaten werden zu leerem Text. Bei Titeln und Serien werden die "
-"Sortiernamen verwendet. Schrägstriche werden in Unterstriche umgewandelt – "
-"nicht in Ordner."
-
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."
 msgstr "Gemischte Schrift – pro Zeile unter „Erweitert“ einstellbar."
@@ -10025,7 +9993,7 @@ msgstr ""
 msgid "New name"
 msgstr "Neuer Name"
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "New password"
 msgstr "Neues Passwort"
 
@@ -10380,10 +10348,6 @@ msgstr "Nummerierte Liste"
 msgid "OPDS catalog"
 msgstr "OPDS-Katalog"
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "OPDS download filename template"
-msgstr "Vorlage für den Dateinamen beim OPDS-Download"
-
 #: cps/spa_strings.py
 msgid ""
 "Off by default. Nothing is fetched and no permission changes until you turn "
@@ -10582,7 +10546,7 @@ msgid ""
 "the OPDS menu."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/user_edit.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
 msgid "Give each Kobo its own highlights back"
 msgstr ""
 
@@ -10641,10 +10605,6 @@ msgstr "E-Reader anderer Benutzer:"
 #: cps/spa_strings.py
 msgid "PDF reader"
 msgstr "PDF Reader"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Padded series number:"
-msgstr "Seriennummer mit führenden Nullen:"
 
 #: cps/spa_strings.py
 msgid "Page margins"
@@ -10872,10 +10832,6 @@ msgstr "In der Warteschlange"
 #: cps/spa_strings.py
 msgid "Quote"
 msgstr "Zitat"
-
-#: cps/spa_strings.py
-msgid "Random books shown"
-msgstr "Zufällig ausgewählte Bücher"
 
 #: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html
@@ -11737,11 +11693,8 @@ msgstr "Über HTTPS bereitstellen"
 msgid "Server SSL / HTTPS"
 msgstr "Server SSL / HTTPS"
 
-#: cps/spa_strings.py
-msgid "Server announcement (shown to all users)"
-msgstr "Server-Mitteilung (wird allen Benutzern angezeigt)"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Sidebar links"
 msgstr ""
 
@@ -11749,7 +11702,7 @@ msgstr ""
 msgid "Web address"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr ""
 
@@ -12065,10 +12018,6 @@ msgid "SimSun"
 msgstr "SimSun"
 
 #: cps/spa_strings.py
-msgid "Site title"
-msgstr "Seitentitel"
-
-#: cps/spa_strings.py
 msgid "Size (pt)"
 msgstr "Größe (pt)"
 
@@ -12279,10 +12228,6 @@ msgstr "Schlagwort"
 #, python-brace-format
 msgid "Tag removed from {n} book(s)."
 msgstr "Tag aus {n} Buch/Büchern entfernt."
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tag uploaded books with the uploader's name"
-msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13453,16 +13398,12 @@ msgid "User object filter"
 msgstr "Filter für Benutzerobjekte"
 
 #: cps/spa_strings.py
-msgid "User restrictions"
-msgstr "Benutzerbeschränkungen"
-
-#: cps/spa_strings.py
 msgid "Userinfo URL"
 msgstr "Userinfo-URL"
 
-#: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
-#: cps/templates/register.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
+#: cps/templates/login.html cps/templates/register.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Username"
 msgstr "Benutzername"
 
@@ -14820,16 +14761,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not connect."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Enable Kindle USB (experimental)"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
-"with download permission manage files on a connected Kindle."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -16485,6 +16416,469 @@ msgstr ""
 msgid "Check the value of “%(name)s”"
 msgstr ""
 
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html
+msgid "Admin User"
+msgstr "Administrator"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Downloads"
+msgstr "Downloads erlauben"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow eBook Viewer"
+msgstr "Anzeige von Büchern erlauben"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Uploads"
+msgstr "Hochladen erlauben"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Edit"
+msgstr "Bearbeiten erlauben"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Delete Books"
+msgstr "Löschen von Büchern erlauben"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Changing Password"
+msgstr "Ändern des Passworts erlauben"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html
+msgid "Allow Editing Public Shelves"
+msgstr "Editieren öffentlicher Regale erlauben"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
+msgid "Show Random Books in Detail View"
+msgstr "Zeige zufällige Bücher in der Detailansicht"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Link Read/Unread Status to Calibre Column"
+msgstr "Verbinde Gelesen/Ungelesen-Status mit Calibre-Spalte"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sync read/unread status with a Calibre boolean custom column."
+msgstr ""
+"Gelesen/Ungelesen-Status mit einer benutzerdefinierten booleschen Calibre-"
+"Spalte synchronisieren."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Lists can be sorted by"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Ignoring Columns"
+msgstr "Regulärer Ausdruck, um Spalten zu ignorieren"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regex pattern to hide custom columns from being displayed in the UI."
+msgstr ""
+"Regex-Muster, um benutzerdefinierte Spalten in der Benutzeroberfläche "
+"auszublenden."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "View Restrictions based on Calibre column"
+msgstr "Sichtbarkeitsbeschränkung basierend auf Calibre-Spalte"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Restrict book visibility based on values in a Calibre text, enumeration, or "
+"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
+msgstr ""
+"Die Sichtbarkeit von Büchern kann basierend auf Werten in einer Calibre-"
+"Textspalte, einer Aufzählungsspalte oder einer benutzerdefinierten "
+"booleschen Spalte eingeschränkt werden. Boolesche Spalten unterscheiden "
+"zwischen Ja, Nein und Nicht definiert."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Automatic follows the hierarchy preference in Calibre. Older libraries "
+"without that preference infer the hierarchy from their values. Choose an "
+"explicit mode to override it for this website."
+msgstr ""
+"„Automatisch“ folgt der Hierarchie-Einstellung in Calibre. Ältere "
+"Bibliotheken ohne diese Einstellung leiten die Hierarchie aus ihren Werten "
+"ab. Wählen Sie einen expliziten Modus, um sie für diese Website zu "
+"überschreiben."
+
+#: cps/api/admin_display.py
+#, python-format
+msgid "Hierarchy of “%(name)s”"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Always a hierarchy"
+msgstr "Immer eine Hierarchie"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Never a hierarchy"
+msgstr "Nie eine Hierarchie"
+
+#: cps/api/admin_display.py
+msgid "Only books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas. Leave empty to show books with any tag."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Only books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+#: cps/api/admin_display.py
+msgid "Default theme for new accounts"
+msgstr "Standard-Theme für neue Konten"
+
+#: cps/api/admin_display.py
+msgid ""
+"Applies to accounts created from now on. Everyone picks their own under "
+"Account → Theme."
+msgstr ""
+"Gilt für Konten, die ab jetzt erstellt werden. Jeder wählt sein eigenes "
+"unter Konto → Theme aus."
+
+#: cps/api/admin_display.py
+msgid "Default interface language"
+msgstr "Standardsprache der Benutzeroberfläche"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default book language filter for new users."
+msgstr "Standard-Büchersprachfilter für neue Benutzer."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI body font for new users"
+msgstr "Standard-Schriftart für Fließtext der Oberfläche bei neuen Benutzern"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI display font for new users"
+msgstr ""
+"Standard-Schriftart für Überschriften der Oberfläche bei neuen Benutzern"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts created from now on. Each user can change these fonts "
+"under Account settings."
+msgstr ""
+"Gilt für Konten, die ab jetzt erstellt werden. Jeder Nutzer kann diese "
+"Schriftarten unter den Kontoeinstellungen ändern."
+
+#: cps/api/admin_display.py cps/api/admin_user.py
+msgid "Shown in the sidebar"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default Settings for New Users"
+msgstr "Standard-Einstellungen für neue Benutzer"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Site Customization"
+msgstr "Website-Anpassung"
+
+#: cps/api/admin_display.py
+msgid "Site title"
+msgstr "Seitentitel"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "The title displayed in the browser tab and navbar."
+msgstr ""
+"Der Titel, der im Browser-Tab und in der Navigationsleiste angezeigt wird."
+
+#: cps/api/admin_display.py
+msgid "Server announcement (shown to all users)"
+msgstr "Server-Mitteilung (wird allen Benutzern angezeigt)"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
+"independently; editing the text re-shows it for everyone."
+msgstr ""
+"Bis zu 500 Zeichen. HTML wird maskiert. Jeder Benutzer blendet das Banner "
+"unabhängig aus; das Bearbeiten des Textes zeigt es allen erneut an."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Show Calibre-Web NextGen support links to readers"
+msgstr "Links zur Unterstützung von Calibre-Web NextGen für Leser anzeigen"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When enabled, readers see the project support links. Administrators always "
+"see them."
+msgstr ""
+"Wenn aktiviert, werden den Lesern die Links zur Projektunterstützung "
+"angezeigt. Administratoren sehen diese Links immer."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support URL"
+msgstr "URL Ihrer Support-Seite"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When project support links are hidden, readers can use this destination "
+"instead. Leave blank to hide those links without a replacement. Use an "
+"absolute HTTP or HTTPS URL without username or password."
+msgstr ""
+"Wenn die Links zur Projektunterstützung ausgeblendet sind, können Leser "
+"stattdessen dieses Ziel verwenden. Lassen Sie das Feld leer, um diese Links "
+"ohne Ersatz auszublenden. Verwenden Sie eine absolute HTTP- oder HTTPS-URL "
+"ohne Benutzernamen oder Passwort."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support link label"
+msgstr "Beschriftung Ihres Support-Links"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 80 characters. If left blank while a URL is set, the link says "
+"“Contact support”."
+msgstr ""
+"Maximal 80 Zeichen. Wenn dieses Feld leer gelassen wird, während eine URL "
+"festgelegt ist, lautet der Link „Support kontaktieren“."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Custom CSS"
+msgstr "Benutzerdefiniertes CSS"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Injected into every page as the last stylesheet, so it overrides the built-"
+"in themes. Applies to all users. Leave blank to disable."
+msgstr ""
+"Wird als letztes Stylesheet in jede Seite eingebunden, sodass es die "
+"integrierten Themes überschreibt. Gilt für alle Benutzer. Leer lassen, um "
+"die Funktion zu deaktivieren."
+
+#: cps/api/admin_display.py
+msgid "Lists and book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Number of books to display per page in list views (1-200)."
+msgstr ""
+"Anzahl der Bücher, die pro Seite in Listenansichten angezeigt werden (1-200)."
+
+#: cps/api/admin_display.py
+msgid "Random books shown"
+msgstr "Zufällig ausgewählte Bücher"
+
+#: cps/api/admin_display.py
+msgid "Max authors shown"
+msgstr "Maximale Anzahl angezeigter Autoren"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Maximum number of authors to show in book details before truncating. Set to "
+"0 to disable."
+msgstr ""
+"Maximale Anzahl an Autoren, die in den Buchdetails angezeigt werden, bevor "
+"sie gekürzt wird. Zum Deaktivieren auf 0 setzen."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Hide personal ratings and reviews on book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts that have not chosen for themselves. Each reader can "
+"turn them back on in their account."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Sorting"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sort authors by name as written"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Files Jane Austen under J instead of A. Applies when a book is added or "
+"edited, and moves that author's other books too."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Ignore sort names in imported files"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"New books always use this library's sorting, even if the file has its own "
+"sort title or author."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Title Sorting"
+msgstr "Regulärer Ausdruck für Titelsortierung"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
+"\"A\", \"An\")."
+msgstr ""
+"Regex, um Präfixe für die korrekte Sortierung von Titeln zu entfernen (z. B. "
+"„Der“, „Die“, „Das“, „Ein“, „Eine“)."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Leave empty to sort titles as written."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/admin.html
+#: cps/templates/cwa_stats_i18n.html
+msgid "Uploads"
+msgstr "Uploads"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Reading apps and devices"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS download filename template"
+msgstr "Vorlage für den Dateinamen beim OPDS-Download"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Leave blank to keep the current title and first-author filename. Do not "
+"include the file extension."
+msgstr ""
+"Lassen Sie das Feld leer, um den aktuellen Titel sowie den Dateinamen des "
+"Erstautors beizubehalten. Keine Dateiendung angeben."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Missing metadata becomes empty text. Title and series use their sort names. "
+"Slashes become underscores, not folders."
+msgstr ""
+"Fehlende Metadaten werden zu leerem Text. Bei Titeln und Serien werden die "
+"Sortiernamen verwendet. Schrägstriche werden in Unterstriche umgewandelt – "
+"nicht in Ordner."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Filename template fields and examples"
+msgstr "Felder für Dateinamenvorlagen und Beispiele"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "First character:"
+msgstr "Erstes Zeichen:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Padded series number:"
+msgstr "Seriennummer mit führenden Nullen:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Example:"
+msgstr "Beispiel:"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "In KOReader, enable Use server filenames for the OPDS catalog."
+msgstr ""
+"Aktivieren Sie in KOReader die Option „Server-Dateinamen für den OPDS-"
+"Katalog verwenden“."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS Default Locale for Anonymous Clients"
+msgstr "OPDS-Standard-Sprache für anonyme Clients"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "(none — fall back to English)"
+msgstr "(keine — auf English zurückgreifen)"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Used for anonymous OPDS feed responses when the client does not send an "
+"Accept-Language header and the request does not include a ?lang= override. "
+"Authenticated users keep their own selected locale."
+msgstr ""
+"Wird für anonyme OPDS-Feed-Antworten verwendet, wenn der Client keinen "
+"„Accept-Language“-Header sendet und die Anfrage keinen „?lang=“-Parameter "
+"zur Überschreibung enthält. Bei authentifizierten Benutzern bleibt die "
+"jeweils gewählte Spracheinstellung erhalten."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Shrink pictures for CrossPoint readers"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+"catalog get grayscale pictures sized for its screen. The text and the files "
+"in your library stay as they are."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/api/admin_logs.py
+#, python-format
+msgid "The log could not be read: %(error)s"
+msgstr ""
+
+#: cps/api/admin_logs.py
+msgid ""
+"The names of your accounts could not be removed from the log. Try again."
+msgstr ""
+
 #: cps/api/admin_server.py
 #, python-format
 msgid "Set by %(name)s when the server starts"
@@ -16933,6 +17327,95 @@ msgstr "Zugriffs-Logdatei aktivieren"
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Location and name of access logfile (access.log for no entry)"
 msgstr "Pfad und Name der Zugriffs-Logdatei (access.log wenn leergelassen)"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Language of Books"
+msgstr "Zeige nur Bücher mit dieser Sprache"
+
+#: cps/api/admin_user.py
+msgid "Books this account can see"
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sidebar Display Settings"
+msgstr "Seitenleisten-Anzeigeeinstellungen"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Expose only books in selected shelves to OPDS"
+msgstr "Nur Bücher aus ausgewählten Regalen via OPDS freigeben"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sync only books in selected shelves with Kobo"
+msgstr "Nur Bücher der ausgewählten Regale mit Kobo synchronisieren"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"New accounts sync only selected shelves. If no books arrive, add books to a "
+"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
+msgstr ""
+"Bei neuen Konten werden nur ausgewählte Regale synchronisiert. Falls keine "
+"Bücher erscheinen, fügen Sie einem Regal Bücher hinzu und aktivieren Sie die "
+"Kobo-Synchronisierungsoption für dieses Regal. Deaktivieren Sie diese "
+"Einstellung, um Ihre gesamte Bibliothek zu synchronisieren."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Account Information"
+msgstr "Kontoinformationen"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Interface Language"
+msgstr "Sprache der Benutzeroberfläche"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "eReader Configuration"
+msgstr "eReader-Konfiguration"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Send to eReader Email Address"
+msgstr "An eReader-E-Mail-Adresse senden"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Email address(es) for your eReader devices. Separate multiple addresses with "
+"commas."
+msgstr ""
+"E-Mail-Adresse(n) für Ihre eReader-Geräte. Trennen Sie mehrere Adressen "
+"durch Kommas."
+
+#: cps/api/admin_user.py cps/templates/admin.html cps/templates/user_edit.html
+msgid "Send to eReader Subject"
+msgstr "E-Mail-Betreff für „An E-Reader senden“"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Enable Send-to-eReader Pop-up Modal"
+msgstr "Aktiviere \"an den eReader\" senden Popup"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When disabled, emails will be sent to all configured eReader addresses "
+"without prompting."
+msgstr ""
+"Wenn diese Option deaktiviert ist, werden E-Mails ohne Rückfrage an alle "
+"konfigurierten E-Reader-Adressen gesendet."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Automatically send new books to my eReader(s)"
+msgstr "Neue Bücher automatisch an meine(n) eReader senden"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When enabled, newly ingested books will be automatically sent to all "
+"configured eReader email addresses above."
+msgstr ""
+"Wenn aktiviert, werden neu hinzugefügte Bücher automatisch an alle oben "
+"konfigurierten E-Mail-Adressen für eReader gesendet."
 
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
@@ -17661,10 +18144,6 @@ msgstr "Benutzer&nbsp;&nbsp;👤"
 msgid "Send to eReader Email"
 msgstr "An E-Reader E-Mail Adresse senden"
 
-#: cps/templates/admin.html cps/templates/user_edit.html
-msgid "Send to eReader Subject"
-msgstr "E-Mail-Betreff für „An E-Reader senden“"
-
 #: cps/templates/admin.html
 msgid "View Books"
 msgstr "Bücher ansehen"
@@ -17724,10 +18203,6 @@ msgstr "Externer Port"
 #: cps/templates/admin.html cps/templates/config_view_edit.html
 msgid "Books per Page"
 msgstr "Bücher pro Seite"
-
-#: cps/templates/admin.html cps/templates/cwa_stats_i18n.html
-msgid "Uploads"
-msgstr "Uploads"
 
 #: cps/templates/admin.html
 msgid "Anonymous Browsing"
@@ -19398,40 +19873,6 @@ msgstr ""
 msgid "Default Permissions for New Generic OAuth Users"
 msgstr "Standard-Berechtigungen für neue generische OAuth Benutzer"
 
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Downloads"
-msgstr "Downloads erlauben"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow eBook Viewer"
-msgstr "Anzeige von Büchern erlauben"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Uploads"
-msgstr "Hochladen erlauben"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Edit"
-msgstr "Bearbeiten erlauben"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Delete Books"
-msgstr "Löschen von Büchern erlauben"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Changing Password"
-msgstr "Ändern des Passworts erlauben"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-msgid "Allow Editing Public Shelves"
-msgstr "Editieren öffentlicher Regale erlauben"
-
 #: cps/templates/config_edit.html
 msgid ""
 "These permissions are applied only when a new user is created via Generic "
@@ -19518,16 +19959,6 @@ msgid "View Configuration"
 msgstr "Ansichtskonfiguration"
 
 #: cps/templates/config_view_edit.html
-msgid "The title displayed in the browser tab and navbar."
-msgstr ""
-"Der Titel, der im Browser-Tab und in der Navigationsleiste angezeigt wird."
-
-#: cps/templates/config_view_edit.html
-msgid "Number of books to display per page in list views (1-200)."
-msgstr ""
-"Anzahl der Bücher, die pro Seite in Listenansichten angezeigt werden (1-200)."
-
-#: cps/templates/config_view_edit.html
 msgid "No. of Random Books to Display"
 msgstr "Anzahl anzuzeigender zufälliger Bücher"
 
@@ -19540,40 +19971,6 @@ msgstr ""
 msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr "Anzahl in Übersicht anzuzeigender Autoren (0=alle werden angezeigt)"
 
-#: cps/templates/config_view_edit.html
-msgid ""
-"Maximum number of authors to show in book details before truncating. Set to "
-"0 to disable."
-msgstr ""
-"Maximale Anzahl an Autoren, die in den Buchdetails angezeigt werden, bevor "
-"sie gekürzt wird. Zum Deaktivieren auf 0 setzen."
-
-#: cps/templates/config_view_edit.html
-msgid "Default Theme"
-msgstr "Standard-Theme"
-
-#: cps/templates/config_view_edit.html
-msgid "caliBlur! Dark Theme"
-msgstr "caliBlur! Dunkles Theme"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Default theme for new users and anonymous browsing. Users can select their "
-"own preferred theme in their profile."
-msgstr ""
-"Standard-Theme für neue Benutzer und anonymes browsen. Benutzer können in "
-"ihrem Profil ihr eigenes bevorzugtes Theme wählen."
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Ignoring Columns"
-msgstr "Regulärer Ausdruck, um Spalten zu ignorieren"
-
-#: cps/templates/config_view_edit.html
-msgid "Regex pattern to hide custom columns from being displayed in the UI."
-msgstr ""
-"Regex-Muster, um benutzerdefinierte Spalten in der Benutzeroberfläche "
-"auszublenden."
-
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
 msgstr "Sortieren nach"
@@ -19581,108 +19978,6 @@ msgstr "Sortieren nach"
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
 msgstr "Hierarchie benutzerdefinierter Spalten"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Automatic follows the hierarchy preference in Calibre. Older libraries "
-"without that preference infer the hierarchy from their values. Choose an "
-"explicit mode to override it for this website."
-msgstr ""
-"„Automatisch“ folgt der Hierarchie-Einstellung in Calibre. Ältere "
-"Bibliotheken ohne diese Einstellung leiten die Hierarchie aus ihren Werten "
-"ab. Wählen Sie einen expliziten Modus, um sie für diese Website zu "
-"überschreiben."
-
-#: cps/templates/config_view_edit.html
-msgid "Always a hierarchy"
-msgstr "Immer eine Hierarchie"
-
-#: cps/templates/config_view_edit.html
-msgid "Never a hierarchy"
-msgstr "Nie eine Hierarchie"
-
-#: cps/templates/config_view_edit.html
-msgid "Link Read/Unread Status to Calibre Column"
-msgstr "Verbinde Gelesen/Ungelesen-Status mit Calibre-Spalte"
-
-#: cps/templates/config_view_edit.html
-msgid "Sync read/unread status with a Calibre boolean custom column."
-msgstr ""
-"Gelesen/Ungelesen-Status mit einer benutzerdefinierten booleschen Calibre-"
-"Spalte synchronisieren."
-
-#: cps/templates/config_view_edit.html
-msgid "View Restrictions based on Calibre column"
-msgstr "Sichtbarkeitsbeschränkung basierend auf Calibre-Spalte"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Restrict book visibility based on values in a Calibre text, enumeration, or "
-"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
-msgstr ""
-"Die Sichtbarkeit von Büchern kann basierend auf Werten in einer Calibre-"
-"Textspalte, einer Aufzählungsspalte oder einer benutzerdefinierten "
-"booleschen Spalte eingeschränkt werden. Boolesche Spalten unterscheiden "
-"zwischen Ja, Nein und Nicht definiert."
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Title Sorting"
-msgstr "Regulärer Ausdruck für Titelsortierung"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
-"\"A\", \"An\")."
-msgstr ""
-"Regex, um Präfixe für die korrekte Sortierung von Titeln zu entfernen (z. B. "
-"„Der“, „Die“, „Das“, „Ein“, „Eine“)."
-
-#: cps/templates/config_view_edit.html
-msgid "Leave empty to sort titles as written."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Site Customization"
-msgstr "Website-Anpassung"
-
-#: cps/templates/config_view_edit.html
-msgid "Show Calibre-Web NextGen support links to readers"
-msgstr "Links zur Unterstützung von Calibre-Web NextGen für Leser anzeigen"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When enabled, readers see the project support links. Administrators always "
-"see them."
-msgstr ""
-"Wenn aktiviert, werden den Lesern die Links zur Projektunterstützung "
-"angezeigt. Administratoren sehen diese Links immer."
-
-#: cps/templates/config_view_edit.html
-msgid "Your support URL"
-msgstr "URL Ihrer Support-Seite"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When project support links are hidden, readers can use this destination "
-"instead. Leave blank to hide those links without a replacement. Use an "
-"absolute HTTP or HTTPS URL without username or password."
-msgstr ""
-"Wenn die Links zur Projektunterstützung ausgeblendet sind, können Leser "
-"stattdessen dieses Ziel verwenden. Lassen Sie das Feld leer, um diese Links "
-"ohne Ersatz auszublenden. Verwenden Sie eine absolute HTTP- oder HTTPS-URL "
-"ohne Benutzernamen oder Passwort."
-
-#: cps/templates/config_view_edit.html
-msgid "Your support link label"
-msgstr "Beschriftung Ihres Support-Links"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Up to 80 characters. If left blank while a URL is set, the link says "
-"“Contact support”."
-msgstr ""
-"Maximal 80 Zeichen. Wenn dieses Feld leer gelassen wird, während eine URL "
-"festgelegt ist, lautet der Link „Support kontaktieren“."
 
 #: cps/templates/config_view_edit.html
 msgid "Server announcement banner"
@@ -19698,21 +19993,9 @@ msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid ""
-"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
-"independently; editing the text re-shows it for everyone."
-msgstr ""
-"Bis zu 500 Zeichen. HTML wird maskiert. Jeder Benutzer blendet das Banner "
-"unabhängig aus; das Bearbeiten des Textes zeigt es allen erneut an."
-
-#: cps/templates/config_view_edit.html
-msgid ""
 "One per line: a name, a | and the address. Everyone who is signed in sees "
 "them in the sidebar. They open in a new tab."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Custom CSS"
-msgstr "Benutzerdefiniertes CSS"
 
 #: cps/templates/config_view_edit.html
 #, python-brace-format
@@ -19720,30 +20003,9 @@ msgid "e.g. .navbar { background: #2b2b2b; }"
 msgstr "z.B. .navbar { background: #2b2b2b; }"
 
 #: cps/templates/config_view_edit.html
-msgid ""
-"Injected into every page as the last stylesheet, so it overrides the built-"
-"in themes. Applies to all users. Leave blank to disable."
-msgstr ""
-"Wird als letztes Stylesheet in jede Seite eingebunden, sodass es die "
-"integrierten Themes überschreibt. Gilt für alle Benutzer. Leer lassen, um "
-"die Funktion zu deaktivieren."
-
-#: cps/templates/config_view_edit.html
-msgid "Default Settings for New Users"
-msgstr "Standard-Einstellungen für neue Benutzer"
-
-#: cps/templates/config_view_edit.html
 msgid "These settings will be applied to all newly created user accounts."
 msgstr ""
 "Diese Einstellungen werden auf alle neu erstellten Benutzerkonten angewendet."
-
-#: cps/templates/config_view_edit.html
-msgid "Permissions"
-msgstr "Berechtigungen"
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-msgid "Admin User"
-msgstr "Administrator"
 
 #: cps/templates/config_view_edit.html
 msgid "Language & Display"
@@ -19762,29 +20024,6 @@ msgid "Default Visible Language of Books"
 msgstr "Defaulteinstellung sichtbare Büchersprache"
 
 #: cps/templates/config_view_edit.html
-msgid "Default book language filter for new users."
-msgstr "Standard-Büchersprachfilter für neue Benutzer."
-
-#: cps/templates/config_view_edit.html
-msgid "OPDS Default Locale for Anonymous Clients"
-msgstr "OPDS-Standard-Sprache für anonyme Clients"
-
-#: cps/templates/config_view_edit.html
-msgid "(none — fall back to English)"
-msgstr "(keine — auf English zurückgreifen)"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Used for anonymous OPDS feed responses when the client does not send an "
-"Accept-Language header and the request does not include a ?lang= override. "
-"Authenticated users keep their own selected locale."
-msgstr ""
-"Wird für anonyme OPDS-Feed-Antworten verwendet, wenn der Client keinen "
-"„Accept-Language“-Header sendet und die Anfrage keinen „?lang=“-Parameter "
-"zur Überschreibung enthält. Bei authentifizierten Benutzern bleibt die "
-"jeweils gewählte Spracheinstellung erhalten."
-
-#: cps/templates/config_view_edit.html
 msgid "OPDS Downloads"
 msgstr "OPDS Downloads"
 
@@ -19797,11 +20036,6 @@ msgid "Choose which sidebar sections are visible by default for new users."
 msgstr ""
 "Wählen Sie aus, welche Seitenleisten-Abschnitte standardmäßig für neue "
 "Benutzer sichtbar sind."
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
-msgid "Show Random Books in Detail View"
-msgstr "Zeige zufällige Bücher in der Detailansicht"
 
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 msgid "Add Allowed/Denied Tags"
@@ -23242,10 +23476,6 @@ msgid "User Settings"
 msgstr "Benutzereinstellungen"
 
 #: cps/templates/user_edit.html
-msgid "Account Information"
-msgstr "Kontoinformationen"
-
-#: cps/templates/user_edit.html
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr ""
@@ -23277,28 +23507,8 @@ msgid "including"
 msgstr "mit"
 
 #: cps/templates/user_edit.html
-msgid "eReader Configuration"
-msgstr "eReader-Konfiguration"
-
-#: cps/templates/user_edit.html
-msgid "Send to eReader Email Address"
-msgstr "An eReader-E-Mail-Adresse senden"
-
-#: cps/templates/user_edit.html
 msgid "Use comma to separate multiple addresses"
 msgstr "Verwenden Sie Kommas, um mehrere Adressen zu trennen"
-
-#: cps/templates/user_edit.html
-msgid ""
-"Email address(es) for your eReader devices. Separate multiple addresses with "
-"commas."
-msgstr ""
-"E-Mail-Adresse(n) für Ihre eReader-Geräte. Trennen Sie mehrere Adressen "
-"durch Kommas."
-
-#: cps/templates/user_edit.html
-msgid "Enable Send-to-eReader Pop-up Modal"
-msgstr "Aktiviere \"an den eReader\" senden Popup"
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -23311,36 +23521,8 @@ msgstr ""
 "an eine Auswahl gespeicherter Adressen senden können."
 
 #: cps/templates/user_edit.html
-msgid ""
-"When disabled, emails will be sent to all configured eReader addresses "
-"without prompting."
-msgstr ""
-"Wenn diese Option deaktiviert ist, werden E-Mails ohne Rückfrage an alle "
-"konfigurierten E-Reader-Adressen gesendet."
-
-#: cps/templates/user_edit.html
-msgid "Automatically send new books to my eReader(s)"
-msgstr "Neue Bücher automatisch an meine(n) eReader senden"
-
-#: cps/templates/user_edit.html
-msgid ""
-"When enabled, newly ingested books will be automatically sent to all "
-"configured eReader email addresses above."
-msgstr ""
-"Wenn aktiviert, werden neu hinzugefügte Bücher automatisch an alle oben "
-"konfigurierten E-Mail-Adressen für eReader gesendet."
-
-#: cps/templates/user_edit.html
 msgid "Language & Theme Preferences"
 msgstr "Sprach- & Theme-Einstellungen"
-
-#: cps/templates/user_edit.html
-msgid "Interface Language"
-msgstr "Sprache der Benutzeroberfläche"
-
-#: cps/templates/user_edit.html
-msgid "Language of Books"
-msgstr "Zeige nur Bücher mit dieser Sprache"
 
 #: cps/templates/user_edit.html
 msgid "Filter the library to only show books in a specific language."
@@ -23416,27 +23598,6 @@ msgstr ""
 "hat und dass sie nicht mehr in der Bibliothek sind."
 
 #: cps/templates/user_edit.html
-msgid "Sync only books in selected shelves with Kobo"
-msgstr "Nur Bücher der ausgewählten Regale mit Kobo synchronisieren"
-
-#: cps/templates/user_edit.html
-msgid ""
-"New accounts sync only selected shelves. If no books arrive, add books to a "
-"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
-msgstr ""
-"Bei neuen Konten werden nur ausgewählte Regale synchronisiert. Falls keine "
-"Bücher erscheinen, fügen Sie einem Regal Bücher hinzu und aktivieren Sie die "
-"Kobo-Synchronisierungsoption für dieses Regal. Deaktivieren Sie diese "
-"Einstellung, um Ihre gesamte Bibliothek zu synchronisieren."
-
-#: cps/templates/user_edit.html
-msgid ""
-"Off by default. A Kobo that loses a book’s highlights, for example after the "
-"book is downloaded again, gets them back. Each Kobo only gets the highlights "
-"made on it. An administrator also has to allow this for the server."
-msgstr ""
-
-#: cps/templates/user_edit.html
 msgid ""
 "Only applies when choosing My Library above. The user starts with no books "
 "and adds what they want from the global library, so they need the global-"
@@ -23456,14 +23617,6 @@ msgstr ""
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
 msgstr "OPDS-Regal-Freigabe"
-
-#: cps/templates/user_edit.html
-msgid "Expose only books in selected shelves to OPDS"
-msgstr "Nur Bücher aus ausgewählten Regalen via OPDS freigeben"
-
-#: cps/templates/user_edit.html
-msgid "Sidebar Display Settings"
-msgstr "Seitenleisten-Anzeigeeinstellungen"
 
 #: cps/templates/user_edit.html
 msgid "Choose which sections to display in your sidebar navigation."
@@ -23757,6 +23910,25 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
+
+#~ msgid "Library settings"
+#~ msgstr "Bibliothekseinstellungen"
+
+#~ msgid "User restrictions"
+#~ msgstr "Benutzerbeschränkungen"
+
+#~ msgid "Default Theme"
+#~ msgstr "Standard-Theme"
+
+#~ msgid "caliBlur! Dark Theme"
+#~ msgstr "caliBlur! Dunkles Theme"
+
+#~ msgid ""
+#~ "Default theme for new users and anonymous browsing. Users can select "
+#~ "their own preferred theme in their profile."
+#~ msgstr ""
+#~ "Standard-Theme für neue Benutzer und anonymes browsen. Benutzer können in "
+#~ "ihrem Profil ihr eigenes bevorzugtes Theme wählen."
 
 #~ msgid "Dismiss Ko-fi support message"
 #~ msgstr "Ko-fi-Unterstützungshinweis ausblenden"

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ApiError, BASE_PREFIX, apiPost, apiUrl, resourceUrl, type BookDetail, type Me } from './api';
+import { noteUnreachable } from './connection';
 
 /* Books kept on this device, to read without a connection.
  *
@@ -186,6 +187,7 @@ export async function savePlace(
   } catch (error) {
     if (!unreachable(error) || !kept?.books.some((book) => String(book.id) === String(id))) throw error;
     write(PLACES, { ...read<Record<string, Place>>(PLACES, {}), [id]: { body, at: Date.now() } });
+    noteUnreachable();
     const books = await caches.open(BOOKS);
     await books.put(apiUrl(`/api/v1/books/${id}/bookmark?format=epub`), Response.json({ bookmark: body.bookmark, resume: null }));
     return null;

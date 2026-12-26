@@ -1956,6 +1956,7 @@ export function usePageBookmarks(bookId: string | number, enabled: boolean) {
 export function useAddPageBookmark(bookId: string | number) {
   const qc = useQueryClient();
   return useMutation({
+    networkMode: 'always',
     mutationFn: (page: Omit<PageBookmark, 'id'>) =>
       apiPost<PageBookmark>(`/api/v1/books/${bookId}/page-bookmarks`, page),
     onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
@@ -1965,6 +1966,7 @@ export function useAddPageBookmark(bookId: string | number) {
 export function useRemovePageBookmarks(bookId: string | number) {
   const qc = useQueryClient();
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (ids: number[]) => {
       for (const id of ids) await apiDelete(`/api/v1/books/${bookId}/page-bookmarks/${id}`);
     },

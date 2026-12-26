@@ -8373,6 +8373,111 @@ msgstr "Appareils"
 msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
+msgid "Could not load the statistics."
+msgstr "Impossible de charger les statistiques."
+
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+msgid "Last 12 months"
+msgstr "12 derniers mois"
+
+msgid "All time"
+msgstr "Depuis le début"
+
+msgid "Period"
+msgstr "Période"
+
+msgid "Person"
+msgstr "Personne"
+
+msgid "Everyone"
+msgstr "Tout le monde"
+
+msgid "People"
+msgstr "Personnes"
+
+msgid "Save as a spreadsheet"
+msgstr "Enregistrer pour un tableur"
+
+msgid "Active people"
+msgstr "Personnes actives"
+
+msgid "Books opened"
+msgstr "Livres ouverts"
+
+msgid "Sent to e-readers"
+msgstr "Envoyés aux liseuses"
+
+msgid "Books added"
+msgstr "Livres ajoutés"
+
+msgid "Books opened, downloaded or sent"
+msgstr "Livres ouverts, téléchargés ou envoyés"
+
+msgid "No books were opened, downloaded or sent in this time."
+msgstr "Aucun livre n'a été ouvert, téléchargé ou envoyé pendant cette période."
+
+msgid "Show as a table"
+msgstr "Afficher sous forme de tableau"
+
+msgid "Most used books"
+msgstr "Livres les plus utilisés"
+
+msgid "Opened"
+msgstr "Ouvertures"
+
+msgid "Sent"
+msgstr "Envois"
+
+msgid "Last active: {date}"
+msgstr "Dernière activité : {date}"
+
+msgid "Kobo syncs"
+msgstr "Synchronisations Kobo"
+
+msgid "Visits from OPDS apps"
+msgstr "Visites depuis des applis OPDS"
+
+msgid "What the server did"
+msgstr "Ce que le serveur a fait"
+
+msgid "Files imported"
+msgstr "Fichiers importés"
+
+msgid "Files converted"
+msgstr "Fichiers convertis"
+
+msgid "EPUB files repaired"
+msgstr "Fichiers EPUB réparés"
+
+msgid "Covers and details written into files"
+msgstr "Couvertures et informations écrites dans les fichiers"
+
+msgid "The latest {count}:"
+msgstr "Les {count} derniers :"
+
+msgid "Failed sign-ins"
+msgstr "Connexions refusées"
+
+msgid "No failed sign-ins in this time."
+msgstr "Aucune connexion refusée pendant cette période."
+
+msgid "No name"
+msgstr "Sans nom"
+
+msgid "Last try: {date}"
+msgstr "Dernier essai : {date}"
+
+msgid "Tries"
+msgstr "Essais"
+
+msgid "IP address"
+msgstr "Adresse IP"
+
 msgid "{count} books have the date {date}. Did you mark them as read in one go?"
 msgstr "{count} livres portent la date du {date}. Les avez-vous marqués comme lus en une fois ?"
 

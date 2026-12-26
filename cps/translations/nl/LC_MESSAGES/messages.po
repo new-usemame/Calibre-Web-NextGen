@@ -8237,6 +8237,111 @@ msgstr "Apparaten"
 msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
+msgid "Could not load the statistics."
+msgstr "De statistieken konden niet worden geladen."
+
+msgid "Last 7 days"
+msgstr "Laatste 7 dagen"
+
+msgid "Last 30 days"
+msgstr "Laatste 30 dagen"
+
+msgid "Last 12 months"
+msgstr "Laatste 12 maanden"
+
+msgid "All time"
+msgstr "Vanaf het begin"
+
+msgid "Period"
+msgstr "Periode"
+
+msgid "Person"
+msgstr "Persoon"
+
+msgid "Everyone"
+msgstr "Iedereen"
+
+msgid "People"
+msgstr "Mensen"
+
+msgid "Save as a spreadsheet"
+msgstr "Opslaan als spreadsheet"
+
+msgid "Active people"
+msgstr "Actieve mensen"
+
+msgid "Books opened"
+msgstr "Boeken geopend"
+
+msgid "Sent to e-readers"
+msgstr "Naar e-readers gestuurd"
+
+msgid "Books added"
+msgstr "Boeken toegevoegd"
+
+msgid "Books opened, downloaded or sent"
+msgstr "Boeken geopend, gedownload of verstuurd"
+
+msgid "No books were opened, downloaded or sent in this time."
+msgstr "In deze periode zijn geen boeken geopend, gedownload of verstuurd."
+
+msgid "Show as a table"
+msgstr "Als tabel tonen"
+
+msgid "Most used books"
+msgstr "Meest gebruikte boeken"
+
+msgid "Opened"
+msgstr "Geopend"
+
+msgid "Sent"
+msgstr "Verstuurd"
+
+msgid "Last active: {date}"
+msgstr "Laatst actief: {date}"
+
+msgid "Kobo syncs"
+msgstr "Kobo-synchronisaties"
+
+msgid "Visits from OPDS apps"
+msgstr "Bezoeken van OPDS-apps"
+
+msgid "What the server did"
+msgstr "Wat de server deed"
+
+msgid "Files imported"
+msgstr "Bestanden geïmporteerd"
+
+msgid "Files converted"
+msgstr "Bestanden geconverteerd"
+
+msgid "EPUB files repaired"
+msgstr "EPUB-bestanden gerepareerd"
+
+msgid "Covers and details written into files"
+msgstr "Omslagen en gegevens in bestanden geschreven"
+
+msgid "The latest {count}:"
+msgstr "De laatste {count}:"
+
+msgid "Failed sign-ins"
+msgstr "Mislukte aanmeldingen"
+
+msgid "No failed sign-ins in this time."
+msgstr "Geen mislukte aanmeldingen in deze periode."
+
+msgid "No name"
+msgstr "Geen naam"
+
+msgid "Last try: {date}"
+msgstr "Laatste poging: {date}"
+
+msgid "Tries"
+msgstr "Pogingen"
+
+msgid "IP address"
+msgstr "IP-adres"
+
 msgid "{count} books have the date {date}. Did you mark them as read in one go?"
 msgstr "{count} boeken hebben de datum {date}. Heb je ze in één keer als gelezen gemarkeerd?"
 

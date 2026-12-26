@@ -303,6 +303,12 @@ def place_quote(epub_path, quote: dict, percentage: Optional[float] = None):
     return (*found, at / len(book.text) * 100.0) if found else None
 
 
+def contains(epub_path, text: str) -> bool:
+    """Whether the book has this passage, once or more often."""
+    book, wanted = _book(epub_path), fold(text)
+    return bool(book and wanted and wanted in book.text)
+
+
 def place_in_text_range(epub_path, text_range, text: str):
     """``(start, end, passage)`` of ``text`` starting inside ``text_range``, or None.
 

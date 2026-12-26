@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
  * #325. The fixture's lines are broken in the source, so many of its pages
  * open right after a line break. epub.js took those places back to the page
  * before, for a bookmark and for the reading place alike: reopening the book
- * lost a page every time.
+ * lost a page every time. So did, on a phone, the page after a heading with a
+ * word too wide for it, which the text size here makes of "Wonderland".
  */
 const EPUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
   '../../tests/fixtures/koreader_xpointer/alice-222.epub');
@@ -34,6 +35,12 @@ const pageStart = (page: Page) => page.evaluate(() => {
 test('a marked page and the reading place both open where they were', async ({ page }) => {
   await page.route('**/show/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/epub+zip', body: readFileSync(EPUB) }));
+  await page.route('**/api/v1/reader/settings', async (route) => {
+    const response = await route.fetch();
+    const settings = await response.json();
+    await route.fulfill({ response, json: { ...settings, reader: { ...settings.reader,
+      font: 'Arial', fontSize: 130, lineHeight: 190, margin: 32, lineWidth: 'comfortable', spread: 'nonespread' } } });
+  });
   const list = await (await page.request.get('/api/v1/books?per_page=200&sort=new')).json() as
     { items: { id: number; formats?: string[] }[] };
   const book = list.items.find((b) => (b.formats ?? []).some((f) => f.toLowerCase() === 'epub'))!;
@@ -46,12 +53,15 @@ test('a marked page and the reading place both open where they were', async ({ p
     await page.getByRole('button', { name: /Next page/ }).click();
     await page.waitForTimeout(400);
   };
-  // Whatever an earlier run left in this account would mark other pages.
+  // Whatever an earlier run left in this account would mark other pages, and its
+  // reading place would start this one further on, in the end on the last page.
   const marks = `/api/v1/books/${book.id}/page-bookmarks`;
   const { csrf_token: token } = await (await page.request.get('/api/v1/auth/csrf')).json();
   for (const { id } of (await (await page.request.get(marks)).json()).items) {
     await page.request.delete(`${marks}/${id}`, { headers: { 'X-CSRFToken': token } });
   }
+  await page.request.post(`/api/v1/books/${book.id}/bookmark`,
+    { headers: { 'X-CSRFToken': token }, data: { format: 'epub', bookmark: '' } });
   await page.goto(`/app/read/${book.id}`);
   await settled();
 

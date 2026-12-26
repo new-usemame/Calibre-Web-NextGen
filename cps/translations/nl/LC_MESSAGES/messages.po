@@ -8319,6 +8319,418 @@ msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
 #: cps/spa_strings.py
+msgid "Could not load the statistics."
+msgstr "De statistieken konden niet worden geladen."
+
+msgid "Last 7 days"
+msgstr "Laatste 7 dagen"
+
+msgid "Last 30 days"
+msgstr "Laatste 30 dagen"
+
+msgid "Last 12 months"
+msgstr "Laatste 12 maanden"
+
+msgid "All time"
+msgstr "Vanaf het begin"
+
+msgid "Period"
+msgstr "Periode"
+
+msgid "Person"
+msgstr "Persoon"
+
+msgid "Everyone"
+msgstr "Iedereen"
+
+msgid "People"
+msgstr "Mensen"
+
+msgid "Save as a spreadsheet"
+msgstr "Opslaan als spreadsheet"
+
+msgid "Active people"
+msgstr "Actieve mensen"
+
+msgid "Books opened"
+msgstr "Boeken geopend"
+
+msgid "Sent to e-readers"
+msgstr "Naar e-readers gestuurd"
+
+msgid "Books added"
+msgstr "Boeken toegevoegd"
+
+msgid "Books opened, downloaded or sent"
+msgstr "Boeken geopend, gedownload of verstuurd"
+
+msgid "No books were opened, downloaded or sent in this time."
+msgstr "In deze periode zijn geen boeken geopend, gedownload of verstuurd."
+
+msgid "Show as a table"
+msgstr "Als tabel tonen"
+
+msgid "Most used books"
+msgstr "Meest gebruikte boeken"
+
+msgid "Opened"
+msgstr "Geopend"
+
+msgid "Sent"
+msgstr "Verstuurd"
+
+msgid "Last active: {date}"
+msgstr "Laatst actief: {date}"
+
+msgid "Kobo syncs"
+msgstr "Kobo-synchronisaties"
+
+msgid "Visits from OPDS apps"
+msgstr "Bezoeken van OPDS-apps"
+
+msgid "What the server did"
+msgstr "Wat de server deed"
+
+msgid "Files imported"
+msgstr "Bestanden geïmporteerd"
+
+msgid "Files converted"
+msgstr "Bestanden geconverteerd"
+
+msgid "EPUB files repaired"
+msgstr "EPUB-bestanden gerepareerd"
+
+msgid "Covers and details written into files"
+msgstr "Omslagen en gegevens in bestanden geschreven"
+
+msgid "The latest {count}:"
+msgstr "De laatste {count}:"
+
+msgid "Failed sign-ins"
+msgstr "Mislukte aanmeldingen"
+
+msgid "No failed sign-ins in this time."
+msgstr "Geen mislukte aanmeldingen in deze periode."
+
+msgid "No name"
+msgstr "Geen naam"
+
+msgid "Last try: {date}"
+msgstr "Laatste poging: {date}"
+
+msgid "Tries"
+msgstr "Pogingen"
+
+msgid "IP address"
+msgstr "IP-adres"
+
+msgid "{count} books have the date {date}. Did you mark them as read in one go?"
+msgstr "{count} boeken hebben de datum {date}. Heb je ze in één keer als gelezen gemarkeerd?"
+
+msgid "Leave them out"
+msgstr "Laat ze weg"
+
+msgid "{count} books no longer count for {year}."
+msgstr "{count} boeken tellen niet meer mee voor {year}."
+
+msgid "Your {year} in books"
+msgstr "Jouw {year} in boeken"
+
+msgid "My {year} in books"
+msgstr "Mijn {year} in boeken"
+
+msgid "Your year in books"
+msgstr "Jouw jaar in boeken"
+
+msgid "Only you can see this page."
+msgstr "Alleen jij kunt deze pagina zien."
+
+msgid "Books finished"
+msgstr "Boeken uitgelezen"
+
+msgid "Hours read on a Kobo"
+msgstr "Uren gelezen op een Kobo"
+
+msgid "Most read author, {count} books"
+msgstr "Meest gelezen auteur, {count} boeken"
+
+msgid "Make a picture to share"
+msgstr "Een afbeelding maken om te delen"
+
+msgid "The picture could not be made."
+msgstr "De afbeelding kon niet worden gemaakt."
+
+msgid "Share"
+msgstr "Delen"
+
+msgid "Save the picture"
+msgstr "De afbeelding opslaan"
+
+msgid "Tap a cover to leave that book out of the picture."
+msgstr "Tik op een omslag om dat boek uit de afbeelding te laten."
+
+msgid "Left out of the picture."
+msgstr "Uit de afbeelding gelaten."
+
+msgid "Back in the picture."
+msgstr "Terug in de afbeelding."
+
+msgid "When did you finish {title}?"
+msgstr "Wanneer heb je {title} uitgelezen?"
+
+msgid "I don't know when"
+msgstr "Ik weet niet wanneer"
+
+msgid "Year"
+msgstr "Jaar"
+
+msgid "Your year could not be loaded."
+msgstr "Je jaar kon niet worden geladen."
+
+msgid "No books finished in {year}. A book counts once you finish it on a connected e-reader or mark it as read."
+msgstr "Geen boeken uitgelezen in {year}. Een boek telt mee zodra je het uitleest op een gekoppelde e-reader of het als gelezen markeert."
+
+msgid "Is a date wrong? Tap it to change it."
+msgstr "Klopt een datum niet? Tik erop om hem te wijzigen."
+
+msgid "{title}, finished {date}. Change the date"
+msgstr "{title}, uitgelezen op {date}. De datum wijzigen"
+
+msgid "You finished {count} books. See them all."
+msgstr "Je hebt {count} boeken uitgelezen. Bekijk ze allemaal."
+
+msgid "Bring in what you marked on a Kindle or a Kobo."
+msgstr "Haal binnen wat je op een Kindle of Kobo hebt gemarkeerd."
+
+msgid "From a Kindle"
+msgstr "Van een Kindle"
+
+msgid "updated from a newer note"
+msgstr "bijgewerkt met een nieuwere notitie"
+
+msgid "without their words: the publisher's limit on copying was reached"
+msgstr "zonder tekst: de kopieerlimiet van de uitgever was bereikt"
+
+msgid "Not found in this library"
+msgstr "Niet gevonden in deze bibliotheek"
+
+msgid "If one of these is here under another title, choose it."
+msgstr "Staat er een hier onder een andere titel? Kies hem dan."
+
+msgid "Connect the Kindle with its USB cable and choose the file My Clippings.txt from the folder documents on it."
+msgstr "Sluit de Kindle aan met de USB-kabel en kies het bestand My Clippings.txt uit de map documents erop."
+
+msgid "On a Mac, a Kindle Scribe or a Kindle from 2024 or later shows its files only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The same file from KOReader or an Xteink reader works too."
+msgstr "Op een Mac toont een Kindle Scribe of een Kindle uit 2024 of later zijn bestanden alleen in Amazons app ‘Send to Kindle’, onder Tools ▸ USB File Manager. Hetzelfde bestand van KOReader of een Xteink-reader werkt ook."
+
+msgid "My Clippings.txt"
+msgstr "My Clippings.txt"
+
+msgid "{count} imported into {title}."
+msgstr "{count} geïmporteerd in {title}."
+
+msgid "Highlights: {count}"
+msgstr "Markeringen: {count}"
+
+msgid "Choose the book for {title}"
+msgstr "Kies het boek voor {title}"
+
+msgid "Choose the book"
+msgstr "Kies het boek"
+
+msgid "Search for the book"
+msgstr "Zoek het boek"
+
+#: cps/annotations.py
+msgid "This file holds no Kindle highlights."
+msgstr "In dit bestand staan geen Kindle-markeringen."
+
+msgid "Kindle file"
+msgstr "Kindle-bestand"
+
+msgid "Download the NextGen Sync plugin."
+msgstr "De NextGen Sync-plugin downloaden."
+
+msgid "Books on Hardcover"
+msgstr "Boeken op Hardcover"
+
+msgid "Could not load the matches."
+msgstr "Kan de overeenkomsten niet laden."
+
+msgid "Hardcover is switched off, or there is no key for it yet."
+msgstr "Hardcover staat uit, of er is nog geen sleutel voor."
+
+msgid "See it on Hardcover"
+msgstr "Op Hardcover bekijken"
+
+msgid "Is it the same book?"
+msgstr "Is het hetzelfde boek?"
+
+msgid "There is nothing to check right now."
+msgstr "Er is nu niets te controleren."
+
+msgid "The search was not sure about these. Choose the right one, so that your progress and highlights reach it."
+msgstr "De zoekfunctie wist het bij deze niet zeker. Kies het juiste boek, zodat je voortgang en markeringen daar aankomen."
+
+msgid "This one: {title}"
+msgstr "Deze: {title}"
+
+msgid "This one"
+msgstr "Deze"
+
+msgid "None of these"
+msgstr "Geen van deze"
+
+msgid "{title} is linked to Hardcover."
+msgstr "{title} is gekoppeld aan Hardcover."
+
+msgid "{title} will not be looked up again."
+msgstr "{title} wordt niet meer opgezocht."
+
+msgid "{count} more after these."
+msgstr "Hierna nog {count}."
+
+msgid "Books without a Hardcover ID ({count})"
+msgstr "Boeken zonder Hardcover-ID ({count})"
+
+msgid "Progress, read status and highlights of these books do not reach Hardcover."
+msgstr "Voortgang, leesstatus en markeringen van deze boeken komen niet op Hardcover aan."
+
+msgid "The search has started. Look under Tasks for how far it is."
+msgstr "Het zoeken is begonnen. Kijk bij Taken hoe ver het is."
+
+msgid "Look them all up again"
+msgstr "Allemaal opnieuw opzoeken"
+
+msgid "Allow again: {title}"
+msgstr "Weer toestaan: {title}"
+
+msgid "Allow again"
+msgstr "Weer toestaan"
+
+msgid "{title} takes part in the next search."
+msgstr "{title} doet mee met de volgende zoekactie."
+
+msgid "Look up by hand: {title}"
+msgstr "Zelf opzoeken: {title}"
+
+msgid "Look up by hand"
+msgstr "Zelf opzoeken"
+
+msgid "Email your users"
+msgstr "Je gebruikers mailen"
+
+msgid "Could not load the accounts."
+msgstr "Kan de accounts niet laden."
+
+msgid "Send this email to one person?"
+msgstr "Deze e-mail naar één persoon sturen?"
+
+msgid "Send this email to {count} people?"
+msgstr "Deze e-mail naar {count} personen sturen?"
+
+msgid "Sent to you. Look at how it arrived before you send it to everyone."
+msgstr "Naar jou gestuurd. Kijk hoe hij aankomt voordat je hem naar iedereen stuurt."
+
+msgid "Text of the email"
+msgstr "Tekst van de e-mail"
+
+msgid "The email is on its way."
+msgstr "De e-mail is onderweg."
+
+msgid "This server cannot send email yet."
+msgstr "Deze server kan nog geen e-mail versturen."
+
+msgid "Set up the mail server"
+msgstr "De mailserver instellen"
+
+msgid "Write it as you would any email. HTML works too, for links and bold text."
+msgstr "Schrijf hem zoals elke andere e-mail. HTML werkt ook, voor links en vette tekst."
+
+msgid "Everyone with an email address ({count})"
+msgstr "Iedereen met een e-mailadres ({count})"
+
+msgid "Only some of them"
+msgstr "Alleen een paar van hen"
+
+msgid "Send a test to me"
+msgstr "Een test naar mij sturen"
+
+msgid "See the tasks"
+msgstr "De taken bekijken"
+
+msgid "They are added to your own account, in the books this library has."
+msgstr "Ze komen in je eigen account, bij de boeken die deze bibliotheek heeft."
+
+msgid "Connect the Kobo with its USB cable and choose the file KoboReader.sqlite from the folder .kobo on it. That folder is hidden: on a Mac, press Command, Shift and the full stop to see it, on Windows turn on “Hidden items”."
+msgstr "Sluit de Kobo aan met de USB-kabel en kies het bestand KoboReader.sqlite uit de map .kobo erop. Die map is verborgen: druk op een Mac op Command, Shift en de punt om hem te zien, zet in Windows “Verborgen items” aan."
+
+msgid "The server reads the file once and does not keep it."
+msgstr "De server leest het bestand één keer en bewaart het niet."
+
+msgid "Importing… {count} books left"
+msgstr "Importeren… nog {count} boeken"
+
+msgid "updated from a newer copy on the Kobo"
+msgstr "bijgewerkt vanuit een nieuwere versie op de Kobo"
+
+msgid "deleted on the Kobo (skipped)"
+msgstr "verwijderd op de Kobo (overgeslagen)"
+
+msgid "unreadable in the file (skipped)"
+msgstr "onleesbaar in het bestand (overgeslagen)"
+
+msgid "{highlights} highlights in {books} books"
+msgstr "{highlights} markeringen in {books} boeken"
+
+msgid "{name} in Calibre's content server"
+msgstr "{name} in de contentserver van Calibre"
+
+msgid "Highlights and bookmarks need a connection to your library."
+msgstr "Voor markeringen en bladwijzers is een verbinding met je bibliotheek nodig."
+
+msgid "Keep on this device"
+msgstr "Op dit apparaat bewaren"
+
+msgid "Remove from this device"
+msgstr "Van dit apparaat verwijderen"
+
+msgid "Remove {title} from this device"
+msgstr "{title} van dit apparaat verwijderen"
+
+msgid "Removed from this device."
+msgstr "Van dit apparaat verwijderd."
+
+msgid "Please wait…"
+msgstr "Even geduld…"
+
+msgid "Read it in this browser without a connection."
+msgstr "Om het in deze browser zonder verbinding te lezen."
+
+msgid "You can now read this book here without a connection."
+msgstr "Je kunt dit boek nu hier zonder verbinding lezen."
+
+msgid "The book could not be kept on this device."
+msgstr "Het boek kon niet op dit apparaat worden bewaard."
+
+msgid "This book is on this device. You can read it here without a connection."
+msgstr "Dit boek staat op dit apparaat. Je kunt het hier zonder verbinding lezen."
+
+msgid "Your library can't be reached right now. You can read these, and your place is saved to your account once it can."
+msgstr "Je bibliotheek is nu niet bereikbaar. Je kunt deze boeken lezen, en je plek wordt in je account opgeslagen zodra het weer kan."
+
+msgid "You can read these in this browser without a connection. Signing out removes them."
+msgstr "Je kunt ze in deze browser zonder verbinding lezen. Uitloggen verwijdert ze."
+
+msgid "Nothing here yet. Open a book and choose “Keep on this device” under Files."
+msgstr "Hier staat nog niets. Open een boek en kies “Op dit apparaat bewaren” onder Bestanden."
+
+msgid "Browsers only allow this when the library has an https address."
+msgstr "Browsers staan dit alleen toe als de bibliotheek een https-adres heeft."
+
+msgid "{size} in all"
+msgstr "{size} in totaal"
+
 msgid "Where you're signed in"
 msgstr "Waar je bent ingelogd"
 

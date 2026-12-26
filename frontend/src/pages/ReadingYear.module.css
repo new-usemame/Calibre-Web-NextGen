@@ -1,0 +1,41 @@
+.years { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-5); }
+.years a { display: grid; place-items: center; min-height: 44px; padding: 0 var(--sp-4); color: var(--text); text-decoration: none; border: 1px solid var(--border); border-radius: var(--r-full); }
+.years a:hover { border-color: var(--border-strong); }
+.years a[aria-current] { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+.years a:focus-visible, .books a:focus-visible, .day:focus-visible, .choices button:focus-visible, .heap button:focus-visible, .save:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.figures { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-8); margin: 0 0 var(--sp-5); }
+.figures div { display: flex; flex-direction: column-reverse; }
+.figures dd { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-semi); line-height: 1.15; color: var(--accent-text); }
+.figures dd.author { font-size: var(--fs-lg); line-height: 1.8; overflow-wrap: anywhere; }
+.figures dt { color: var(--text-muted); font-size: var(--fs-sm); }
+.picture { display: flex; flex-wrap: wrap; gap: var(--sp-5); margin-top: var(--sp-4); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-1); }
+.picture > img { width: min(320px, 100%); height: auto; border-radius: var(--r-md); box-shadow: var(--cover-shadow); }
+.beside { flex: 1 1 260px; min-width: 0; }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--sp-3); min-height: 44px; }
+.buttons button, .save { min-height: 44px; }
+.save { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-4); color: var(--text); text-decoration: none; border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.save:hover { background: var(--surface-2); }
+.quiet { margin: var(--sp-4) 0 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--sp-2); max-height: 300px; margin: var(--sp-2) 0 0; padding: 3px; overflow-y: auto; list-style: none; }
+.choices button { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 2 / 3; padding: 0; overflow: hidden; color: var(--text); font-size: 10px; background: var(--surface-2); border: 0; border-radius: var(--r-sm); }
+.choices img { width: 100%; height: 100%; object-fit: cover; }
+.choices button[aria-pressed='false'] { opacity: 0.35; outline: 1px dashed var(--border-strong); }
+.months { display: flex; flex-wrap: wrap; gap: var(--sp-6) var(--sp-8); margin-top: var(--sp-6); }
+.month { min-width: 0; }
+.month h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); text-transform: capitalize; }
+.month h2 span { color: var(--text-muted); font-size: var(--fs-base); font-weight: var(--fw-normal); }
+.books { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.books li { width: 116px; }
+.books a { display: block; border-radius: var(--r-md); text-decoration: none; }
+.day { min-height: 32px; padding: var(--sp-1) 0; color: var(--text-muted); font: inherit; font-size: var(--fs-sm); text-decoration: underline dotted; text-underline-offset: 3px; background: none; border: 0; }
+.day:hover { color: var(--text); }
+.heap { max-width: 60ch; margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-1); font-size: var(--fs-sm); }
+.heap button { min-height: 32px; padding: 0 var(--sp-1); color: var(--accent-text); font: inherit; font-weight: var(--fw-medium); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; }
+.when { margin-bottom: var(--sp-4); padding: var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: var(--surface-1); }
+.when label { font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.when div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-top: var(--sp-3); }
+.when input { min-height: 44px; padding: 0 var(--sp-3); color: var(--text); font: inherit; background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.when button { min-height: 44px; }
+.when p { margin: var(--sp-3) 0 0; color: var(--danger); }
+@media (max-width: 480px) { .month { width: 100%; } .books { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); } .books li { width: auto; } .figures { gap: var(--sp-4) var(--sp-6); } }
+@media (pointer: coarse) { .day, .heap button { min-height: 44px; } }

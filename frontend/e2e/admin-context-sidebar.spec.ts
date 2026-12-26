@@ -93,7 +93,7 @@ test('desktop swaps the catalog rail for fixed admin navigation and restores it 
   await expect(adminNav).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Browse' })).toHaveCount(0);
   await expect(page.locator('main')).toHaveCount(1);
-  await expect(adminNav.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
+  await expect(adminNav.getByRole('link', { name: 'Users', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(adminNav.locator('[aria-current="page"]')).toHaveCount(1);
   await expect(adminNav.getByRole('list')).toHaveCount(3);
   await expect(adminNav.getByRole('button', { name: /pin sidebar/i })).toHaveCount(0);
@@ -113,7 +113,7 @@ test('desktop swaps the catalog rail for fixed admin navigation and restores it 
 
   await page.goto('/app/admin');
   await expect(page.getByRole('heading', { name: 'User administration' })).toBeVisible();
-  await expect(adminNav.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
+  await expect(adminNav.getByRole('link', { name: 'Users', exact: true })).toHaveAttribute('aria-current', 'page');
   for (const theme of ['dark', 'light'] as const) {
     await setTheme(page, theme);
     await assertThemeTokensApplied(adminNav);
@@ -189,7 +189,7 @@ test('mobile admin drawer stays reachable, locked, inert, and keyboard dismissib
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
   await expect.poll(() => adminNav.evaluate((node) => node.contains(document.activeElement))).toBeTruthy();
   await expect(adminNav.getByRole('link', { name: 'Back to library' })).toBeVisible();
-  await expect(adminNav.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
+  await expect(adminNav.getByRole('link', { name: 'Users', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(adminNav.locator('[aria-current="page"]')).toHaveCount(1);
   await expect(adminNav.getByRole('list')).toHaveCount(3);
   await expect(adminNav.getByRole('button', { name: /pin sidebar/i })).toHaveCount(0);

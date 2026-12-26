@@ -21,6 +21,7 @@ from .string_helper import strip_whitespaces
 from .usermanagement import login_required_if_no_ano
 from .render_template import render_title_template
 from .pagination import Pagination
+from .services.activity import record_search
 
 
 search = Blueprint('search', __name__)
@@ -35,18 +36,7 @@ def simple_search():
     if term:
         # Track search activity
         if current_user.is_authenticated:
-            try:
-                from cps.cwa_db_loader import load_cwa_db
-                CWA_DB = load_cwa_db().CWA_DB
-                cwa_db = CWA_DB()
-                cwa_db.log_activity(
-                    user_id=int(current_user.id),
-                    user_name=current_user.name,
-                    event_type='SEARCH',
-                    extra_data=term[:100]  # Limit search term length
-                )
-            except Exception as e:
-                log.debug(f"Failed to log search activity: {e}")
+            record_search(current_user, term)
         return redirect(url_for('web.books_list', data="search", sort_param='stored', query=term.strip()))
     else:
         return render_title_template('search.html',

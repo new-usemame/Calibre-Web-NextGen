@@ -7,11 +7,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1033@2026-06-22T20:04:58Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1055@2026-05-03T18:45:47Z": {
   "hash": "51f548df80cb5ebd",
@@ -119,11 +119,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1155@2026-06-14T12:01:42Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
-  "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1155#issuecomment-5203815024",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1183@2026-05-07T21:04:03Z": {
   "hash": "00491a136df3f492",
@@ -203,32 +203,32 @@
   "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1257@2026-05-03T18:54:13Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
-  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1257#issuecomment-5203803253",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1259@2026-05-13T21:46:25Z": {
-  "hash": "f1beadcea2b39378",
+  "hash": "345ad603e82cfe11",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1260@2026-05-13T21:46:33Z": {
-  "hash": "f1beadcea2b39378",
+  "hash": "345ad603e82cfe11",
   "verdict": "none",
   "quote": "",
-  "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1260#issuecomment-7870855488",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1261@2026-05-13T20:23:30Z": {
-  "hash": "f1beadcea2b39378",
+  "hash": "345ad603e82cfe11",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1264@2026-05-07T05:21:31Z": {
   "hash": "d33081a8ff22a48b",
@@ -252,11 +252,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1267@2026-05-03T18:54:02Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1267#issuecomment-5203813052",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1269@2026-05-08T18:40:26Z": {
   "hash": "b4950b1602d1c483",
@@ -273,25 +273,25 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1271@2026-05-13T18:37:10Z": {
-  "hash": "f1beadcea2b39378",
+  "hash": "345ad603e82cfe11",
   "verdict": "none",
   "quote": "",
-  "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1271#issuecomment-7870856263",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1272@2026-05-13T18:37:18Z": {
-  "hash": "f1beadcea2b39378",
+  "hash": "345ad603e82cfe11",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1274@2026-05-03T18:53:52Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1276@2026-05-08T16:14:23Z": {
   "hash": "8b71f7c4210fcd22",
@@ -315,11 +315,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1284@2026-05-21T00:00:23Z": {
-  "hash": "f1beadcea2b39378",
+  "hash": "345ad603e82cfe11",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1288@2026-07-21T08:32:38Z": {
   "hash": "f1558fb413b5a781",
@@ -336,11 +336,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1291@2026-05-03T18:53:47Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
-  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1291#issuecomment-5203812700",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1295@2026-05-13T18:37:02Z": {
   "hash": "1bf527d41bcc93bd",
@@ -350,11 +350,11 @@
   "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1296@2026-05-03T18:54:08Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
-  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1296#issuecomment-5203812344",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1299@2026-05-08T13:14:34Z": {
   "hash": "e7594db06dfc24e4",
@@ -364,11 +364,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1305@2026-05-03T18:53:57Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1307@2026-05-17T21:47:57Z": {
   "hash": "ba89f4537587b7da",
@@ -413,11 +413,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1327@2026-05-07T05:20:24Z": {
-  "hash": "e0d80349b5fad72d",
+  "hash": "9d6d9cab426b91de",
   "verdict": "none",
   "quote": "",
-  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1327#issuecomment-7870829463",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1328@2026-05-04T20:36:11Z": {
   "hash": "08052ce979a67681",
@@ -434,7 +434,7 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1334@2026-05-18T01:39:54Z": {
-  "hash": "5b47e6fea0f426c0",
+  "hash": "12f9152409c97c6d",
   "verdict": "fixed",
   "quote": "All is fine, and stable without any problems, and restored functionality for lubimyczytac.",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1334#issuecomment-4474629619",
@@ -462,11 +462,11 @@
   "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1343@2026-05-18T00:01:16Z": {
-  "hash": "f1beadcea2b39378",
+  "hash": "345ad603e82cfe11",
   "verdict": "none",
   "quote": "",
-  "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1343#issuecomment-7870858763",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1351@2026-05-17T22:01:26Z": {
   "hash": "66320e0a918c9a46",
@@ -518,11 +518,11 @@
   "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1369@2026-06-14T12:01:34Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
-  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1369#issuecomment-5203809989",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1393@2026-07-02T12:13:32Z": {
   "hash": "fb970077db1d6317",
@@ -532,11 +532,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1395@2026-06-22T20:04:50Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
-  "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1395#issuecomment-5203809668",
-  "by": "deepseek-v4.1-flash"
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1404@2026-07-03T14:23:34Z": {
   "hash": "33e411490851ffcd",
@@ -560,11 +560,11 @@
   "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1420@2026-07-16T04:28:16Z": {
-  "hash": "ed333a71f64c29e7",
+  "hash": "4fbf2e6b5a521e79",
   "verdict": "none",
   "quote": "",
   "evidence": "https://github.com/crocodilestick/Calibre-Web-Automated/pull/1420#issuecomment-5203808185",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1452@2026-08-04T23:03:34Z": {
   "hash": "b4950b1602d1c483",
@@ -574,11 +574,11 @@
   "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1629@2026-11-22T14:06:33Z": {
-  "hash": "68fbce9524e70277",
+  "hash": "3e39222eea8c7b7e",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#1675@2026-11-22T14:04:59Z": {
   "hash": "d5cd377e9118a086",
@@ -651,11 +651,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#856@2026-05-08T10:14:18Z": {
-  "hash": "7d3ab9a0cb1d8e21",
+  "hash": "c536a9d5df015a17",
   "verdict": "none",
   "quote": "",
   "evidence": "",
-  "by": "deepseek-v4.1-flash"
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "crocodilestick/Calibre-Web-Automated#879@2026-05-08T18:14:21Z": {
   "hash": "5269d478e8fe23e4",
@@ -1063,6 +1063,13 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1695#issuecomment-7889616309",
   "by": "ocg/deepseek-v4.1-flash"
  },
+ "issue#1695@2026-12-23T11:32:48Z": {
+  "hash": "ea0aa5023718ad6b",
+  "verdict": "fixed",
+  "quote": "Yesss works! Thanks :)",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1695#issuecomment-8060523980",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
  "issue#1696@2026-08-17T20:58:34Z": {
   "hash": "835245e5bff4639b",
   "verdict": "fixed",
@@ -1329,6 +1336,13 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2232#issuecomment-6336478369",
   "by": "deepseek-v4.1-flash"
  },
+ "issue#2233@2026-12-24T12:52:45Z": {
+  "hash": "ca59f03de38808e3",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
  "issue#2235@2026-09-23T13:05:57Z": {
   "hash": "ac411315862f2aca",
   "verdict": "fixed",
@@ -1512,11 +1526,11 @@
   "by": "deepseek-v4.1-flash"
  },
  "issue#2342@2026-10-18T08:39:57Z": {
-  "hash": "6b5318e58b392f50",
+  "hash": "2552a86b7a31481f",
   "verdict": "fixed",
-  "quote": "yes, it no longer fails with LDAP libs.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2342#issuecomment-6401845625",
-  "by": "deepseek-v4.1-flash"
+  "quote": "I just tried with 3.11 and everything went very well. you can close this.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2342#issuecomment-8047979920",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "issue#2343@2026-09-28T00:49:18Z": {
   "hash": "654c24cab6288de4",
@@ -1925,10 +1939,10 @@
   "by": "deepseek-v4.1-flash"
  },
  "issue#2950@2026-12-13T12:14:45Z": {
-  "hash": "55ba070468e9e5af",
-  "verdict": "none",
-  "quote": "",
-  "evidence": "",
+  "hash": "0aaff92258baedf3",
+  "verdict": "fixed",
+  "quote": "Install app works again on Android + Edge browser.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2950#issuecomment-8045048944",
   "by": "ocg/deepseek-v4.1-flash"
  },
  "issue#2952@2026-11-15T15:41:19Z": {
@@ -2141,6 +2155,20 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3125#issuecomment-7710952483",
   "by": "deepseek-v4.1-flash"
  },
+ "issue#3126@2026-12-11T05:28:05Z": {
+  "hash": "682678a1ce19b751",
+  "verdict": "none",
+  "quote": "",
+  "evidence": "",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
+ "issue#3126@2026-12-24T17:05:49Z": {
+  "hash": "faa8341054775002",
+  "verdict": "fixed",
+  "quote": "Removing DeACSM with calibre-customize -r worked as described.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3126#issuecomment-8049071640",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
  "issue#3129@2026-12-11T12:21:09Z": {
   "hash": "2d4638a711dfb2e1",
   "verdict": "fixed",
@@ -2282,10 +2310,17 @@
   "by": "deepseek-v4.1-flash"
  },
  "issue#324@2026-12-21T04:25:24Z": {
-  "hash": "f743b09c5638b478",
-  "verdict": "not_fixed",
-  "quote": "No joy.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-8038049309",
+  "hash": "5aa9a70906bc2b3d",
+  "verdict": "fixed",
+  "quote": "Kobo syncs to the same mid-chapter location from KOreader.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-8043454993",
+  "by": "ocg/deepseek-v4.1-flash"
+ },
+ "issue#3275@2026-12-23T19:17:40Z": {
+  "hash": "76bdafcf00f202f2",
+  "verdict": "content",
+  "quote": "Awesome! Thank you!!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3275#issuecomment-8042133893",
   "by": "ocg/deepseek-v4.1-flash"
  },
  "issue#3281@2026-12-23T11:32:48Z": {
@@ -2315,6 +2350,13 @@
   "quote": "Confirmed fixed on v4.0.167 — the buffer workaround is no longer needed. Kobo sync works over HTTPS through Synology's native reverse proxy with default nginx buffer sizes.",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/331#issuecomment-4753137239",
   "by": "deepseek-v4.1-flash"
+ },
+ "issue#3337@2026-12-24T16:39:47Z": {
+  "hash": "f31b9393e9cb72b8",
+  "verdict": "fixed",
+  "quote": "Yes looks good, thanks.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3337#issuecomment-8060409280",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "issue#334@2026-06-07T04:56:13Z": {
   "hash": "256209091e53bdbf",
@@ -2791,6 +2833,13 @@
   "quote": "I'm happy—it works. Thank you very much for the quick implementation.🥰",
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/627#issuecomment-5082563880",
   "by": "deepseek-v4.1-flash"
+ },
+ "issue#628@2026-08-02T14:10:15Z": {
+  "hash": "5456e48b8690ce73",
+  "verdict": "fixed",
+  "quote": "That blinking is gone for some time now btw!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/628#issuecomment-8069985442",
+  "by": "ocg/deepseek-v4.1-flash"
  },
  "issue#633@2026-07-03T10:34:46Z": {
   "hash": "637e487b29dbf7ef",

@@ -34,7 +34,10 @@ import { AdminAutomation } from './pages/AdminAutomation';
 import { AdminLibrary } from './pages/AdminLibrary';
 import { AdminUser } from './pages/AdminUser';
 import { AdminLogs } from './pages/AdminLogs';
+import { AdminHardcover } from './pages/AdminHardcover';
+import { AdminStatistics } from './pages/AdminStatistics';
 import { AdminTools } from './pages/AdminTools';
+import { AdminWrite } from './pages/AdminWrite';
 import { AdminValueMaps } from './pages/AdminValueMaps';
 import { LibraryRule } from './pages/LibraryRule';
 import { ManagedLibrary } from './pages/ManagedLibrary';
@@ -49,6 +52,11 @@ import { WhatsNew } from './pages/WhatsNew';
 import { MagicShelf } from './pages/MagicShelf';
 import { MagicShelfView } from './pages/MagicShelfView';
 import { GlobalLibrary } from './pages/GlobalLibrary';
+import { ImportHighlights } from './pages/ImportHighlights';
+import { KeptBooks } from './pages/KeptBooks';
+import { ReadingYear } from './pages/ReadingYear';
+import { YearCard } from './components/YearCard';
+import { OfflineGate, useKeptBooksUpkeep } from './components/OfflineGate';
 import { AppShell } from './components/AppShell';
 import { RoutedErrorBoundary } from './components/ErrorBoundary';
 import { SpinnerCentered } from './components/Spinner';
@@ -118,7 +126,7 @@ function LibraryLanding({
   if (hasPostAuthDestination) {
     return isGuest ? <Login /> : <AuthenticatedAuthLanding />;
   }
-  return <Library defaultFilter={defaultFilter} />;
+  return <>{!isGuest && <YearCard />}<Library defaultFilter={defaultFilter} /></>;
 }
 
 export function App() {
@@ -127,6 +135,7 @@ export function App() {
   // Anonymous browsing (#1023): /me answers with the Guest identity rather than
   // 401ing, so `me != null` means "we know who you are", not "you signed in".
   const isGuest = !!me?.role?.anonymous;
+  useKeptBooksUpkeep(me);
 
   // #701 — apply the user's UI font presets by overriding the design tokens
   // (--font-body / --font-display) on the document root. The stored value is a
@@ -220,6 +229,7 @@ export function App() {
 
         {/* Everything else lives inside the shell. */}
         <Route>
+          <OfflineGate>
           <AppShell userName={me.name} instanceName={me.instance_name} onLogout={() => logout.mutate()}>
             <Switch>
           {/* #1023: with anonymous browsing on, `me` is populated for a visitor
@@ -231,6 +241,8 @@ export function App() {
           <Route path={SPA_ROUTES.editBook}>{(p) => <EditBook key={p.id} id={p.id} />}</Route>
           <Route path={SPA_ROUTES.coverPicker}>{(p) => <CoverPicker id={p.id} />}</Route>
           <Route path={SPA_ROUTES.annotations}>{(p) => <Annotations id={p.id} />}</Route>
+          <Route path={SPA_ROUTES.readingYear}>{() => <ReadingYear />}</Route>
+          <Route path={SPA_ROUTES.importHighlights}>{() => <ImportHighlights />}</Route>
           <Route path={SPA_ROUTES.book} component={BookDetail} />
 
           {/* Browse: entity lists + per-entity filtered catalog */}
@@ -300,6 +312,7 @@ export function App() {
           <Route path={SPA_ROUTES.account}>{() => <Account />}</Route>
           <Route path={SPA_ROUTES.deviceDetail}>{(p) => <DeviceDetail publicId={p.id} />}</Route>
           <Route path={SPA_ROUTES.devices}>{() => <Devices />}</Route>
+          <Route path={SPA_ROUTES.keptBooks}>{() => <KeptBooks />}</Route>
 
           {/* Upload */}
           <Route path={SPA_ROUTES.upload}>{() => <Upload />}</Route>
@@ -333,8 +346,17 @@ export function App() {
           <Route path={SPA_ROUTES.adminLogs}>
             {() => me.role?.admin ? <AdminLogs /> : <NotFound />}
           </Route>
+          <Route path={SPA_ROUTES.adminStatistics}>
+            {() => me.role?.admin ? <AdminStatistics /> : <NotFound />}
+          </Route>
           <Route path={SPA_ROUTES.adminTools}>
             {() => me.role?.admin ? <AdminTools /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminHardcover}>
+            {() => me.role?.admin ? <AdminHardcover /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminWrite}>
+            {() => me.role?.admin ? <AdminWrite /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.adminUser}>
             {({ id }) => me.role?.admin ? <AdminUser key={id} userId={Number(id)} /> : <NotFound />}
@@ -369,6 +391,7 @@ export function App() {
           <Route>{() => <NotFound />}</Route>
             </Switch>
           </AppShell>
+          </OfflineGate>
         </Route>
       </Switch>
       </RouteBoundary>

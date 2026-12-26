@@ -293,7 +293,8 @@ export function KoreaderSetup({ enabled, serverUrl, onCopy, copied, onApproved }
       <details className={styles.manualSetup}>
         <summary>{t('Set up by hand')}</summary>
         <ol>
-          <li><a href={apiUrl('/kosync')}>{t('Install or update the NextGen Sync plugin.')}</a></li>
+          <li><a href={apiUrl('/static/koplugin.zip')} download>{t('Download the NextGen Sync plugin.')}</a>{' '}
+            {t('Unzip the download and copy the cwngsync.koplugin folder into koreader/plugins on the e-reader (on a Kobo, .adds/koreader/plugins).')}</li>
           <li>{t('On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose Sign in with username and password.')}</li>
           <li>{t('Type the address above, then this account\'s username and its password or one of its app passwords.')}</li>
         </ol>

@@ -1,0 +1,25 @@
+.section { margin-bottom: var(--sp-5); padding: var(--sp-5); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-1); }
+.section h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); }
+.section form { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+.section p { margin: 0; }
+.quiet { color: var(--text-muted); font-size: var(--fs-sm); }
+.file { max-width: 100%; padding: 0; color: var(--text-muted); font-size: var(--fs-sm); background: none; border: 0; }
+.file::file-selector-button { min-height: 44px; margin-right: var(--sp-3); padding: 0 var(--sp-4); color: var(--text); font: inherit; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); cursor: pointer; }
+.file:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; border-radius: var(--r-md); }
+.who { display: flex; flex-direction: column; gap: var(--sp-1); max-width: 100%; font-size: var(--fs-sm); color: var(--text-muted); }
+.who select { max-width: 100%; min-height: 44px; padding: 0 var(--sp-3); color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); }
+.section .error { margin-top: var(--sp-3); color: var(--danger); }
+.empty:empty { display: none; }
+.result { margin: var(--sp-4) 0 0; padding: 0; list-style: none; }
+.result li + li { margin-top: var(--sp-1); }
+.unmatched { margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+.unmatched h3 { margin: 0; font-size: var(--fs-md); }
+.unmatched ul { margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.unmatched > ul > li { padding: var(--sp-2) 0; border-top: 1px solid var(--border); }
+.lost { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
+.lost > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.unmatched input { width: 100%; min-height: 44px; margin-top: var(--sp-2); padding: 0 var(--sp-3); color: var(--text); font: inherit; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.unmatched .found { margin: 0; }
+.found button { width: 100%; min-height: 44px; padding: var(--sp-1) var(--sp-2); color: var(--text); font: inherit; text-align: left; background: none; border: 0; border-radius: var(--r-sm); }
+.found button:hover { background: var(--surface-2); }
+.found span { color: var(--text-muted); font-size: var(--fs-sm); }

@@ -25,6 +25,7 @@ from ..services.ereader_send import (
     send_includes_own_address,
 )
 from ..services import kindle_usb
+from ..services.activity import record_read
 from ..services.read_status import record_reader_open, stop_reading as stop_reading_status
 
 BATCH_MEMBERSHIP_LIMIT = 200
@@ -182,16 +183,18 @@ def reader_open_book(book_id):
         allow_show_global = bool(current_user.role_browse_global())
     except (AttributeError, RuntimeError):
         allow_show_global = False
-    if calibre_db.get_book_read_archived(
+    book = calibre_db.get_book_read_archived(
         book_id, config.config_read_column,
         allow_show_archived=True,
         allow_show_hidden=True,
         allow_show_global=allow_show_global,
         allow_public_shelf_books=True,
-    ) is None:
+    )
+    if book is None:
         return _err("not_found", "Book not found", 404)
 
     record_reader_open(current_user, int(book_id))
+    record_read(current_user, book_id, book[0].title, (request.get_json(silent=True) or {}).get("format"))
     if not ub.session_commit("Reader open of book {} for user {}".format(
             book_id, current_user.id)):
         return _err("update_failed", "Could not update reading status", 500)

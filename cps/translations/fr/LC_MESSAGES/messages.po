@@ -8460,6 +8460,418 @@ msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
 #: cps/spa_strings.py
+msgid "Could not load the statistics."
+msgstr "Impossible de charger les statistiques."
+
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+msgid "Last 12 months"
+msgstr "12 derniers mois"
+
+msgid "All time"
+msgstr "Depuis le début"
+
+msgid "Period"
+msgstr "Période"
+
+msgid "Person"
+msgstr "Personne"
+
+msgid "Everyone"
+msgstr "Tout le monde"
+
+msgid "People"
+msgstr "Personnes"
+
+msgid "Save as a spreadsheet"
+msgstr "Enregistrer pour un tableur"
+
+msgid "Active people"
+msgstr "Personnes actives"
+
+msgid "Books opened"
+msgstr "Livres ouverts"
+
+msgid "Sent to e-readers"
+msgstr "Envoyés aux liseuses"
+
+msgid "Books added"
+msgstr "Livres ajoutés"
+
+msgid "Books opened, downloaded or sent"
+msgstr "Livres ouverts, téléchargés ou envoyés"
+
+msgid "No books were opened, downloaded or sent in this time."
+msgstr "Aucun livre n'a été ouvert, téléchargé ou envoyé pendant cette période."
+
+msgid "Show as a table"
+msgstr "Afficher sous forme de tableau"
+
+msgid "Most used books"
+msgstr "Livres les plus utilisés"
+
+msgid "Opened"
+msgstr "Ouvertures"
+
+msgid "Sent"
+msgstr "Envois"
+
+msgid "Last active: {date}"
+msgstr "Dernière activité : {date}"
+
+msgid "Kobo syncs"
+msgstr "Synchronisations Kobo"
+
+msgid "Visits from OPDS apps"
+msgstr "Visites depuis des applis OPDS"
+
+msgid "What the server did"
+msgstr "Ce que le serveur a fait"
+
+msgid "Files imported"
+msgstr "Fichiers importés"
+
+msgid "Files converted"
+msgstr "Fichiers convertis"
+
+msgid "EPUB files repaired"
+msgstr "Fichiers EPUB réparés"
+
+msgid "Covers and details written into files"
+msgstr "Couvertures et informations écrites dans les fichiers"
+
+msgid "The latest {count}:"
+msgstr "Les {count} derniers :"
+
+msgid "Failed sign-ins"
+msgstr "Connexions refusées"
+
+msgid "No failed sign-ins in this time."
+msgstr "Aucune connexion refusée pendant cette période."
+
+msgid "No name"
+msgstr "Sans nom"
+
+msgid "Last try: {date}"
+msgstr "Dernier essai : {date}"
+
+msgid "Tries"
+msgstr "Essais"
+
+msgid "IP address"
+msgstr "Adresse IP"
+
+msgid "{count} books have the date {date}. Did you mark them as read in one go?"
+msgstr "{count} livres portent la date du {date}. Les avez-vous marqués comme lus en une fois ?"
+
+msgid "Leave them out"
+msgstr "Ne pas les compter"
+
+msgid "{count} books no longer count for {year}."
+msgstr "{count} livres ne comptent plus pour {year}."
+
+msgid "Your {year} in books"
+msgstr "Votre année {year} en livres"
+
+msgid "My {year} in books"
+msgstr "Mon année {year} en livres"
+
+msgid "Your year in books"
+msgstr "Votre année en livres"
+
+msgid "Only you can see this page."
+msgstr "Vous seul pouvez voir cette page."
+
+msgid "Books finished"
+msgstr "Livres terminés"
+
+msgid "Hours read on a Kobo"
+msgstr "Heures de lecture sur une Kobo"
+
+msgid "Most read author, {count} books"
+msgstr "Auteur le plus lu, {count} livres"
+
+msgid "Make a picture to share"
+msgstr "Créer une image à partager"
+
+msgid "The picture could not be made."
+msgstr "L'image n'a pas pu être créée."
+
+msgid "Share"
+msgstr "Partager"
+
+msgid "Save the picture"
+msgstr "Enregistrer l'image"
+
+msgid "Tap a cover to leave that book out of the picture."
+msgstr "Touchez une couverture pour retirer ce livre de l'image."
+
+msgid "Left out of the picture."
+msgstr "Retiré de l'image."
+
+msgid "Back in the picture."
+msgstr "De nouveau dans l'image."
+
+msgid "When did you finish {title}?"
+msgstr "Quand avez-vous terminé {title} ?"
+
+msgid "I don't know when"
+msgstr "Je ne sais plus quand"
+
+msgid "Year"
+msgstr "Année"
+
+msgid "Your year could not be loaded."
+msgstr "Votre année n'a pas pu être chargée."
+
+msgid "No books finished in {year}. A book counts once you finish it on a connected e-reader or mark it as read."
+msgstr "Aucun livre terminé en {year}. Un livre compte dès que vous le terminez sur une liseuse connectée ou que vous le marquez comme lu."
+
+msgid "Is a date wrong? Tap it to change it."
+msgstr "Une date est fausse ? Touchez-la pour la changer."
+
+msgid "{title}, finished {date}. Change the date"
+msgstr "{title}, terminé le {date}. Changer la date"
+
+msgid "You finished {count} books. See them all."
+msgstr "Vous avez terminé {count} livres. Voyez-les tous."
+
+msgid "Bring in what you marked on a Kindle or a Kobo."
+msgstr "Importez ce que vous avez surligné sur un Kindle ou une Kobo."
+
+msgid "From a Kindle"
+msgstr "Depuis un Kindle"
+
+msgid "updated from a newer note"
+msgstr "mis à jour d’après une note plus récente"
+
+msgid "without their words: the publisher's limit on copying was reached"
+msgstr "sans leur texte : la limite de copie de l’éditeur était atteinte"
+
+msgid "Not found in this library"
+msgstr "Introuvables dans cette bibliothèque"
+
+msgid "If one of these is here under another title, choose it."
+msgstr "Si l’un d’eux est ici sous un autre titre, choisissez-le."
+
+msgid "Connect the Kindle with its USB cable and choose the file My Clippings.txt from the folder documents on it."
+msgstr "Branchez le Kindle avec son câble USB et choisissez le fichier My Clippings.txt dans son dossier documents."
+
+msgid "On a Mac, a Kindle Scribe or a Kindle from 2024 or later shows its files only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The same file from KOReader or an Xteink reader works too."
+msgstr "Sur un Mac, un Kindle Scribe ou un Kindle de 2024 ou plus récent ne montre ses fichiers que dans l’application d’Amazon « Send to Kindle », sous Tools ▸ USB File Manager. Le même fichier venant de KOReader ou d’une liseuse Xteink convient aussi."
+
+msgid "My Clippings.txt"
+msgstr "My Clippings.txt"
+
+msgid "{count} imported into {title}."
+msgstr "{count} importés dans {title}."
+
+msgid "Highlights: {count}"
+msgstr "Surlignages : {count}"
+
+msgid "Choose the book for {title}"
+msgstr "Choisir le livre pour {title}"
+
+msgid "Choose the book"
+msgstr "Choisir le livre"
+
+msgid "Search for the book"
+msgstr "Rechercher le livre"
+
+#: cps/annotations.py
+msgid "This file holds no Kindle highlights."
+msgstr "Ce fichier ne contient aucun surlignage Kindle."
+
+msgid "Kindle file"
+msgstr "Fichier Kindle"
+
+msgid "Download the NextGen Sync plugin."
+msgstr "Télécharger le plugin NextGen Sync."
+
+msgid "Books on Hardcover"
+msgstr "Livres sur Hardcover"
+
+msgid "Could not load the matches."
+msgstr "Impossible de charger les correspondances."
+
+msgid "Hardcover is switched off, or there is no key for it yet."
+msgstr "Hardcover est désactivé, ou il n’y a pas encore de clé."
+
+msgid "See it on Hardcover"
+msgstr "Le voir sur Hardcover"
+
+msgid "Is it the same book?"
+msgstr "Est-ce le même livre ?"
+
+msgid "There is nothing to check right now."
+msgstr "Il n’y a rien à vérifier pour le moment."
+
+msgid "The search was not sure about these. Choose the right one, so that your progress and highlights reach it."
+msgstr "La recherche n’était pas sûre pour ceux-ci. Choisissez le bon, pour que votre progression et vos surlignages y arrivent."
+
+msgid "This one: {title}"
+msgstr "Celui-ci : {title}"
+
+msgid "This one"
+msgstr "Celui-ci"
+
+msgid "None of these"
+msgstr "Aucun de ceux-ci"
+
+msgid "{title} is linked to Hardcover."
+msgstr "{title} est lié à Hardcover."
+
+msgid "{title} will not be looked up again."
+msgstr "{title} ne sera plus recherché."
+
+msgid "{count} more after these."
+msgstr "Encore {count} après ceux-ci."
+
+msgid "Books without a Hardcover ID ({count})"
+msgstr "Livres sans identifiant Hardcover ({count})"
+
+msgid "Progress, read status and highlights of these books do not reach Hardcover."
+msgstr "La progression, le statut de lecture et les surlignages de ces livres n’arrivent pas sur Hardcover."
+
+msgid "The search has started. Look under Tasks for how far it is."
+msgstr "La recherche a commencé. Regardez dans Tâches où elle en est."
+
+msgid "Look them all up again"
+msgstr "Tous les rechercher à nouveau"
+
+msgid "Allow again: {title}"
+msgstr "Autoriser à nouveau : {title}"
+
+msgid "Allow again"
+msgstr "Autoriser à nouveau"
+
+msgid "{title} takes part in the next search."
+msgstr "{title} participera à la prochaine recherche."
+
+msgid "Look up by hand: {title}"
+msgstr "Rechercher à la main : {title}"
+
+msgid "Look up by hand"
+msgstr "Rechercher à la main"
+
+msgid "Email your users"
+msgstr "Écrire à vos utilisateurs"
+
+msgid "Could not load the accounts."
+msgstr "Impossible de charger les comptes."
+
+msgid "Send this email to one person?"
+msgstr "Envoyer cet e-mail à une personne ?"
+
+msgid "Send this email to {count} people?"
+msgstr "Envoyer cet e-mail à {count} personnes ?"
+
+msgid "Sent to you. Look at how it arrived before you send it to everyone."
+msgstr "Envoyé à vous. Regardez comment il est arrivé avant de l’envoyer à tout le monde."
+
+msgid "Text of the email"
+msgstr "Texte de l’e-mail"
+
+msgid "The email is on its way."
+msgstr "L’e-mail est en route."
+
+msgid "This server cannot send email yet."
+msgstr "Ce serveur ne peut pas encore envoyer d’e-mails."
+
+msgid "Set up the mail server"
+msgstr "Configurer le serveur de messagerie"
+
+msgid "Write it as you would any email. HTML works too, for links and bold text."
+msgstr "Écrivez-le comme n’importe quel e-mail. Le HTML fonctionne aussi, pour les liens et le gras."
+
+msgid "Everyone with an email address ({count})"
+msgstr "Toutes les personnes ayant une adresse e-mail ({count})"
+
+msgid "Only some of them"
+msgstr "Seulement certaines"
+
+msgid "Send a test to me"
+msgstr "M’envoyer un test"
+
+msgid "See the tasks"
+msgstr "Voir les tâches"
+
+msgid "They are added to your own account, in the books this library has."
+msgstr "Ils sont ajoutés à votre propre compte, dans les livres de cette bibliothèque."
+
+msgid "Connect the Kobo with its USB cable and choose the file KoboReader.sqlite from the folder .kobo on it. That folder is hidden: on a Mac, press Command, Shift and the full stop to see it, on Windows turn on “Hidden items”."
+msgstr "Branchez la Kobo avec son câble USB et choisissez le fichier KoboReader.sqlite dans son dossier .kobo. Ce dossier est masqué : sur un Mac, appuyez sur Commande, Majuscule et le point pour le voir, sous Windows activez « Éléments masqués »."
+
+msgid "The server reads the file once and does not keep it."
+msgstr "Le serveur lit le fichier une seule fois et ne le conserve pas."
+
+msgid "Importing… {count} books left"
+msgstr "Importation… encore {count} livres"
+
+msgid "updated from a newer copy on the Kobo"
+msgstr "mis à jour depuis une copie plus récente sur la Kobo"
+
+msgid "deleted on the Kobo (skipped)"
+msgstr "supprimés sur la Kobo (ignorés)"
+
+msgid "unreadable in the file (skipped)"
+msgstr "illisibles dans le fichier (ignorés)"
+
+msgid "{highlights} highlights in {books} books"
+msgstr "{highlights} surlignages dans {books} livres"
+
+msgid "{name} in Calibre's content server"
+msgstr "{name} dans le serveur de contenu de Calibre"
+
+msgid "Highlights and bookmarks need a connection to your library."
+msgstr "Les surlignages et les signets nécessitent une connexion à votre bibliothèque."
+
+msgid "Keep on this device"
+msgstr "Garder sur cet appareil"
+
+msgid "Remove from this device"
+msgstr "Retirer de cet appareil"
+
+msgid "Remove {title} from this device"
+msgstr "Retirer {title} de cet appareil"
+
+msgid "Removed from this device."
+msgstr "Retiré de cet appareil."
+
+msgid "Please wait…"
+msgstr "Veuillez patienter…"
+
+msgid "Read it in this browser without a connection."
+msgstr "Pour le lire dans ce navigateur sans connexion."
+
+msgid "You can now read this book here without a connection."
+msgstr "Vous pouvez maintenant lire ce livre ici sans connexion."
+
+msgid "The book could not be kept on this device."
+msgstr "Le livre n’a pas pu être gardé sur cet appareil."
+
+msgid "This book is on this device. You can read it here without a connection."
+msgstr "Ce livre est sur cet appareil. Vous pouvez le lire ici sans connexion."
+
+msgid "Your library can't be reached right now. You can read these, and your place is saved to your account once it can."
+msgstr "Votre bibliothèque est injoignable pour le moment. Vous pouvez lire ces livres, et votre position sera enregistrée dans votre compte dès qu’elle répondra."
+
+msgid "You can read these in this browser without a connection. Signing out removes them."
+msgstr "Vous pouvez les lire dans ce navigateur sans connexion. Se déconnecter les retire."
+
+msgid "Nothing here yet. Open a book and choose “Keep on this device” under Files."
+msgstr "Rien ici pour le moment. Ouvrez un livre et choisissez « Garder sur cet appareil » sous Fichiers."
+
+msgid "Browsers only allow this when the library has an https address."
+msgstr "Les navigateurs ne le permettent que si la bibliothèque a une adresse https."
+
+msgid "{size} in all"
+msgstr "{size} au total"
+
 msgid "Where you're signed in"
 msgstr "Où vous êtes connecté"
 

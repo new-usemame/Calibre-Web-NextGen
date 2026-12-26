@@ -18,6 +18,10 @@ export function createQueryClient(handlers: { onError: (err: unknown) => void })
     defaultOptions: {
       queries: {
         refetchOnWindowFocus: false,
+        // Asking also without a connection: a kept book answers from this device,
+        // and anything else fails with a message instead of spinning on.
+        networkMode: 'always',
+        refetchOnReconnect: true,
         retry: shouldRetryQuery,
       },
     },

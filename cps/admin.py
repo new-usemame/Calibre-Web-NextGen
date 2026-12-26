@@ -318,20 +318,24 @@ def trigger_hardcover_auto_fetch():
         return json.dumps(show_text), 500
 
 
+def pending_hardcover_matches():
+    """The uncertain matches that still need somebody's choice, newest first."""
+    pending = ub.session.query(ub.HardcoverMatchQueue).filter(
+        ub.HardcoverMatchQueue.reviewed == 0
+    ).order_by(ub.HardcoverMatchQueue.created_at.desc()).all()
+    # A book matched from its edit page keeps its queue row; showing its
+    # candidates again would only invite a second, conflicting choice.
+    already_matched = _books_with_hardcover_id({m.book_id for m in pending})
+    return [m for m in pending if m.book_id not in already_matched]
+
+
 @admi.route("/admin/hardcover/review-matches")
 @user_login_required
 @admin_required
 def hardcover_review_matches():
     """Display queue of Hardcover matches needing manual review"""
     try:
-        # Get pending matches from database
-        pending_matches = ub.session.query(ub.HardcoverMatchQueue).filter(
-            ub.HardcoverMatchQueue.reviewed == 0
-        ).order_by(ub.HardcoverMatchQueue.created_at.desc()).all()
-        # A book matched from its edit page keeps its queue row; showing its
-        # candidates again would only invite a second, conflicting choice.
-        already_matched = _books_with_hardcover_id({m.book_id for m in pending_matches})
-        pending_matches = [m for m in pending_matches if m.book_id not in already_matched]
+        pending_matches = pending_hardcover_matches()
         
         # Parse JSON data for each match
         matches_data = []
@@ -369,6 +373,43 @@ def hardcover_review_matches():
         return redirect(url_for('admin.admin'))
 
 
+def settle_hardcover_match(match, action, result_id=None):
+    """Note what somebody chose for one uncertain match. For "accept", the
+    candidate's identifiers go to the book first: a Hardcover ID replaces an old
+    one, and anything else, such as an ISBN, only fills a gap, because it can
+    belong to another edition than the file. Raises LookupError when the
+    candidate or the book is gone."""
+    if action == 'accept':
+        chosen = next((r for r in json.loads(match.hardcover_results) if str(r['id']) == str(result_id)), None)
+        if not chosen:
+            raise LookupError('Selected result not found')
+        book = calibre_db.session.query(db.Books).filter(db.Books.id == match.book_id).first()
+        if not book:
+            raise LookupError('Book not found')
+        try:
+            has = {i.type: i for i in calibre_db.session.query(db.Identifiers).filter(
+                db.Identifiers.book == match.book_id)}
+            for id_type, id_value in chosen.get('identifiers', {}).items():
+                id_value = str(id_value).strip() if id_value is not None else ""
+                if not id_type or not id_value:
+                    continue
+                if id_type not in has:
+                    calibre_db.session.add(db.Identifiers(id_value, id_type, match.book_id))
+                elif id_type.startswith('hardcover-'):
+                    has[id_type].val = id_value
+            calibre_db.session.commit()
+        except Exception:
+            calibre_db.session.rollback()
+            raise
+        match.selected_result_id = str(result_id)
+    match.reviewed = 1
+    match.review_action = action
+    match.reviewed_at = datetime.utcnow().isoformat()
+    match.reviewed_by = current_user.name
+    ub.session.commit()
+    log.info("User %s: Hardcover match for book %s: %s", current_user.name, match.book_id, action)
+
+
 @admi.route("/admin/hardcover/review-action", methods=["POST"])
 @user_login_required
 @admin_required
@@ -400,71 +441,16 @@ def hardcover_review_action():
             return json.dumps({'success': False, 'error': 'Match not found'}), 404
         
         if action == 'accept' and selected_result_id:
-            # Apply the selected Hardcover ID to the book
-            results = json.loads(match.hardcover_results)
-            selected_result = next((r for r in results if str(r['id']) == str(selected_result_id)), None)
-            
-            if not selected_result:
-                return json.dumps({'success': False, 'error': 'Selected result not found'}), 400
-            
-            # Get the book
-            book = calibre_db.session.query(db.Books).filter(
-                db.Books.id == match.book_id
-            ).first()
-            
-            if not book:
-                return json.dumps({'success': False, 'error': 'Book not found'}), 404
-            
-            # Add identifiers
             try:
-                identifiers_to_add = selected_result.get('identifiers', {})
-                for id_type, id_value in identifiers_to_add.items():
-                    id_value_str = str(id_value).strip() if id_value is not None else ""
-                    if not id_type or not id_value_str:
-                        continue
-                    # Check if identifier already exists
-                    existing = calibre_db.session.query(db.Identifiers).filter(
-                        db.Identifiers.book == match.book_id,
-                        db.Identifiers.type == id_type
-                    ).first()
-                    
-                    if existing:
-                        if existing.val != id_value_str:
-                            existing.val = id_value_str
-                    else:
-                        new_identifier = db.Identifiers(id_value_str, id_type, match.book_id)
-                        calibre_db.session.add(new_identifier)
-                
-                calibre_db.session.commit()
-                
-                # Mark as reviewed
-                match.reviewed = 1
-                match.selected_result_id = str(selected_result_id)
-                match.review_action = 'accept'
-                match.reviewed_at = datetime.utcnow().isoformat()
-                match.reviewed_by = current_user.name
-                ub.session.commit()
-                
-                log.info(f"User {current_user.name} accepted Hardcover match for book {match.book_id}")
-                return json.dumps({'success': True, 'message': _('Hardcover ID applied successfully')})
-                
-            except Exception as e:
-                calibre_db.session.rollback()
-                ub.session.rollback()
-                log.error(f"Error applying Hardcover ID: {e}")
-                return json.dumps({'success': False, 'error': str(e)}), 500
-        
+                settle_hardcover_match(match, action, selected_result_id)
+            except LookupError as gone:
+                return json.dumps({'success': False, 'error': str(gone)}), 404
+            return json.dumps({'success': True, 'message': _('Hardcover ID applied successfully')})
+
         elif action in ['reject', 'skip']:
-            # Mark as reviewed with appropriate action
-            match.reviewed = 1
-            match.review_action = action
-            match.reviewed_at = datetime.utcnow().isoformat()
-            match.reviewed_by = current_user.name
-            ub.session.commit()
-            
-            log.info(f"User {current_user.name} {action}ed Hardcover match for book {match.book_id}")
+            settle_hardcover_match(match, action)
             return json.dumps({'success': True, 'message': _('Match %(action)s', action=action)})
-        
+
         else:
             return json.dumps({'success': False, 'error': 'Invalid action'}), 400
             
@@ -578,6 +564,43 @@ def _hardcover_match_statuses():
     return statuses
 
 
+def books_missing_on_hardcover(status_filter='all', page=1, limit=None):
+    """One page of the books without a Hardcover ID, and how many there are of each kind."""
+    limit = limit or HARDCOVER_MISSING_PAGE_LIMIT
+    missing_ids = _book_ids_without_hardcover_id()
+    queue_statuses = _hardcover_match_statuses()
+    status_of = {book_id: queue_statuses.get(book_id, 'unmatched') for book_id in missing_ids}
+    counts = {status: 0 for status in HARDCOVER_MISSING_STATUSES}
+    for status in status_of.values():
+        counts[status] += 1
+
+    selected = [book_id for book_id, status in status_of.items()
+                if status_filter == 'all' or status == status_filter]
+    # Sort lightweight rows across both databases, then load only this
+    # page's Books and authors. Keep IN clauses below SQLite's bind limit.
+    sort_rows = []
+    for chunk in _chunks(selected):
+        sort_rows.extend(calibre_db.session.query(
+            db.Books.id, db.Books.sort, db.Books.title,
+        ).filter(db.Books.id.in_(chunk)).all())
+    sort_rows.sort(key=lambda row: ((row.sort or row.title or '').lower(), row.id))
+    pages = max(1, (len(sort_rows) + limit - 1) // limit)
+    page_number = min(pages, max(1, page))
+    start = (page_number - 1) * limit
+    page_ids = [row.id for row in sort_rows[start:start + limit]]
+    books_by_id = {book.id: book for book in calibre_db.session.query(db.Books).options(
+        selectinload(db.Books.authors),
+    ).filter(db.Books.id.in_(page_ids)).all()} if page_ids else {}
+    rows = [{
+        'id': book.id,
+        'title': book.title,
+        'authors': ', '.join(author.name for author in book.authors),
+        'status': status_of[book.id],
+    } for book in (books_by_id[book_id] for book_id in page_ids if book_id in books_by_id)]
+    return {"rows": rows, "total": len(missing_ids), "shown_of": len(selected), "counts": counts,
+            "page_number": page_number, "pages": pages}
+
+
 @admi.route("/admin/hardcover/missing")
 @user_login_required
 @admin_required
@@ -587,49 +610,14 @@ def hardcover_missing_ids():
     if status_filter not in HARDCOVER_MISSING_STATUSES:
         status_filter = 'all'
     try:
-        missing_ids = _book_ids_without_hardcover_id()
-        queue_statuses = _hardcover_match_statuses()
-        status_of = {book_id: queue_statuses.get(book_id, 'unmatched') for book_id in missing_ids}
-        counts = {status: 0 for status in HARDCOVER_MISSING_STATUSES}
-        for status in status_of.values():
-            counts[status] += 1
-
-        selected = [book_id for book_id, status in status_of.items()
-                    if status_filter == 'all' or status == status_filter]
-        # Sort lightweight rows across both databases, then load only this
-        # page's Books and authors. Keep IN clauses below SQLite's bind limit.
-        sort_rows = []
-        for chunk in _chunks(selected):
-            sort_rows.extend(calibre_db.session.query(
-                db.Books.id, db.Books.sort, db.Books.title,
-            ).filter(db.Books.id.in_(chunk)).all())
-        sort_rows.sort(key=lambda row: ((row.sort or row.title or '').lower(), row.id))
-        pages = max(1, (len(sort_rows) + HARDCOVER_MISSING_PAGE_LIMIT - 1) // HARDCOVER_MISSING_PAGE_LIMIT)
-        page_number = min(pages, max(1, request.args.get('page', 1, type=int)))
-        start = (page_number - 1) * HARDCOVER_MISSING_PAGE_LIMIT
-        page_ids = [row.id for row in sort_rows[start:start + HARDCOVER_MISSING_PAGE_LIMIT]]
-        books_by_id = {book.id: book for book in calibre_db.session.query(db.Books).options(
-            selectinload(db.Books.authors),
-        ).filter(db.Books.id.in_(page_ids)).all()} if page_ids else {}
-        rows = [{
-            'id': book.id,
-            'title': book.title,
-            'authors': ', '.join(author.name for author in book.authors),
-            'status': status_of[book.id],
-        } for book in (books_by_id[book_id] for book_id in page_ids if book_id in books_by_id)]
-
+        found = books_missing_on_hardcover(status_filter, request.args.get('page', 1, type=int))
         return render_title_template(
             "hardcover_missing_ids.html",
             title=_("Books without a Hardcover ID"),
             page="hardcover-missing",
-            rows=rows,
-            total=len(missing_ids),
-            shown_of=len(selected),
-            counts=counts,
+            **found,
             status_filter=status_filter,
             status_labels={'all': _('All'), **HARDCOVER_MISSING_STATUSES},
-            page_number=page_number,
-            pages=pages,
             sync_enabled=config.hardcover_sync_enabled(),
             token_available=bool(config.resolved_hardcover_token()),
         )
@@ -667,23 +655,27 @@ def hardcover_rematch():
     return redirect(url_for('admin.hardcover_missing_ids', status=request.form.get('status', 'all')))
 
 
+def allow_hardcover_retry(book_id):
+    updated = ub.session.query(ub.HardcoverMatchQueue).filter(
+        ub.HardcoverMatchQueue.book_id == book_id,
+        ub.HardcoverMatchQueue.reviewed == 1,
+        ub.HardcoverMatchQueue.review_action == 'reject',
+    ).update({
+        ub.HardcoverMatchQueue.review_action: 'retry',
+        ub.HardcoverMatchQueue.reviewed_at: datetime.utcnow().isoformat(),
+        ub.HardcoverMatchQueue.reviewed_by: current_user.name,
+    }, synchronize_session=False)
+    ub.session.commit()
+    log.info(f"User {current_user.name} allowed Hardcover retry for book {book_id} ({updated} row(s))")
+
+
 @admi.route("/admin/hardcover/allow-retry/<int:book_id>", methods=["POST"])
 @user_login_required
 @admin_required
 def hardcover_allow_retry(book_id):
     """Lift a rejection so the next auto-fetch searches this book again."""
     try:
-        updated = ub.session.query(ub.HardcoverMatchQueue).filter(
-            ub.HardcoverMatchQueue.book_id == book_id,
-            ub.HardcoverMatchQueue.reviewed == 1,
-            ub.HardcoverMatchQueue.review_action == 'reject',
-        ).update({
-            ub.HardcoverMatchQueue.review_action: 'retry',
-            ub.HardcoverMatchQueue.reviewed_at: datetime.utcnow().isoformat(),
-            ub.HardcoverMatchQueue.reviewed_by: current_user.name,
-        }, synchronize_session=False)
-        ub.session.commit()
-        log.info(f"User {current_user.name} allowed Hardcover retry for book {book_id} ({updated} row(s))")
+        allow_hardcover_retry(book_id)
         flash(_('The next Hardcover auto-fetch will search this book again.'), category="success")
     except Exception as e:
         ub.session.rollback()

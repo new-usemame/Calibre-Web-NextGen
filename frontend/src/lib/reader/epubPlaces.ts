@@ -31,6 +31,30 @@ Mapping.prototype.splitTextNodeIntoRanges = function split(node: Node, splitter?
   });
 };
 
+/*
+ * A word too wide for its column, in a large heading on a phone, sticks out into
+ * the next page. epub.js then takes that heading for the text the page opens
+ * with, finds none of its words there and names its first one: a page back.
+ */
+const findStart = Mapping.prototype.findStart;
+Mapping.prototype.findStart = function pageStart(root: Node, start: number, end: number): Range {
+  const found: Range = findStart.call(this, root, start, end);
+  const rtl = this.horizontal && this.direction === 'rtl';
+  const before = (box: DOMRect) => (rtl ? box.right > end : (this.horizontal ? box.left : box.top) < start);
+  const after = (box: DOMRect) => (rtl ? box.right < start : (this.horizontal ? box.left : box.top) > end);
+  if (!before(found.getBoundingClientRect())) return found;
+  const texts = root.ownerDocument!.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  texts.currentNode = found.startContainer;
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    if (!node.textContent?.trim()) continue;
+    const range: Range = this.findTextStartRange(node, start, end);
+    const box = range.getBoundingClientRect();
+    if (after(box)) break; // no text on this page at all
+    if (!before(box)) return range;
+  }
+  return found;
+};
+
 type Place = { left: number; top: number };
 const contents = Contents.prototype as unknown as {
   document?: Document;

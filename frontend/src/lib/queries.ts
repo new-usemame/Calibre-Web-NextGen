@@ -837,7 +837,7 @@ export function useClearReadingPosition(id: string | number) {
 export function useRecordReaderOpen(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => apiPost<{ ok: boolean }>(`/api/v1/books/${id}/reader-open`),
+    mutationFn: (format?: string) => apiPost<{ ok: boolean }>(`/api/v1/books/${id}/reader-open`, { format }),
     onSuccess: () => {
       for (const queryKey of [['book', String(id)], ['reading-sources', String(id)], ['books'], ['magicshelves'], ['magicshelf']]) {
         void qc.invalidateQueries({ queryKey });

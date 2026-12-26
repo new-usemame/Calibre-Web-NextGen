@@ -387,7 +387,7 @@ export function Reader({ id }: { id: string }) {
   const { mutate: recordReaderOpen } = useRecordReaderOpen(id);
   const bookLoaded = Boolean(book);
   useEffect(() => {
-    if (bookLoaded && !lookupMode) recordReaderOpen();
+    if (bookLoaded && !lookupMode) recordReaderOpen('epub');
   }, [id, bookLoaded, lookupMode, recordReaderOpen]);
   const saveSettings = useSaveReaderSettings();
   const readingSources = useReadingSources(id, placesOpen);

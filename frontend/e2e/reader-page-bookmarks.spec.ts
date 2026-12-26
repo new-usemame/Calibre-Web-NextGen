@@ -46,12 +46,15 @@ test('a marked page and the reading place both open where they were', async ({ p
     await page.getByRole('button', { name: /Next page/ }).click();
     await page.waitForTimeout(400);
   };
-  // Whatever an earlier run left in this account would mark other pages.
+  // Whatever an earlier run left in this account would mark other pages, and its
+  // reading place would start this one further on, in the end on the last page.
   const marks = `/api/v1/books/${book.id}/page-bookmarks`;
   const { csrf_token: token } = await (await page.request.get('/api/v1/auth/csrf')).json();
   for (const { id } of (await (await page.request.get(marks)).json()).items) {
     await page.request.delete(`${marks}/${id}`, { headers: { 'X-CSRFToken': token } });
   }
+  await page.request.post(`/api/v1/books/${book.id}/bookmark`,
+    { headers: { 'X-CSRFToken': token }, data: { format: 'epub', bookmark: '' } });
   await page.goto(`/app/read/${book.id}`);
   await settled();
 

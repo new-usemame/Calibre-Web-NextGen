@@ -92,6 +92,8 @@ is for things you can see or feel when running the app.
 
 ### Fixed
 
+- **A server without a library can be set up again.** With the new interface as the default, a new installation outside Docker, or a server whose library folder wasn't mounted, answered every browser with "too many redirects". You now get the sign-in page, and after it the page where you choose the library.
+
 - **The web reader no longer goes back a page after a heading with a very long word.** With large text on a phone such a word reached into the next page, so the reading place and a bookmark made there opened one page too early. (#325)
 
 - **Choosing a Hardcover match keeps the book's own ISBN.** The ISBN of the book on Hardcover replaced it, even when that was another edition.

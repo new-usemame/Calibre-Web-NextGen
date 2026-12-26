@@ -208,6 +208,9 @@
   gap: var(--sp-3);
   margin-bottom: var(--sp-3);
 }
+/* A long name or address breaks before the buttons are pushed off a phone. */
+.cardHead > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.email svg { flex: none; }
 
 .userActions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 .editLink {

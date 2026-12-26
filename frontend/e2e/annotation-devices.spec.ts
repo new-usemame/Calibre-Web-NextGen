@@ -356,7 +356,7 @@ test('slow device changes cannot be restarted or leak an undo error to another s
     await page.getByRole('button', { name: 'More actions for Second Kobo' }).click();
     await page.getByRole('button', { name: 'Remove device', exact: true }).click();
     await dialog.getByRole('button', { name: 'Remove device', exact: true }).click();
-    await expect(page.getByText('Second Kobo removed.', { exact: true })).toBeVisible();
+    await expect(page.locator('#main').getByText('Second Kobo removed.', { exact: true })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'Could not restore' })).toHaveCount(0);
     expect(patches).toBe(1);
     expect(deletes).toBe(2);

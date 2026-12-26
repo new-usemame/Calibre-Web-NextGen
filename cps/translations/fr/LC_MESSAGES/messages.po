@@ -8460,6 +8460,55 @@ msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
 #: cps/spa_strings.py
+msgid "Bring in what you marked on a Kindle or a Kobo."
+msgstr "Importez ce que vous avez surligné sur un Kindle ou une Kobo."
+
+msgid "From a Kindle"
+msgstr "Depuis un Kindle"
+
+msgid "updated from a newer note"
+msgstr "mis à jour d’après une note plus récente"
+
+msgid "without their words: the publisher's limit on copying was reached"
+msgstr "sans leur texte : la limite de copie de l’éditeur était atteinte"
+
+msgid "Not found in this library"
+msgstr "Introuvables dans cette bibliothèque"
+
+msgid "If one of these is here under another title, choose it."
+msgstr "Si l’un d’eux est ici sous un autre titre, choisissez-le."
+
+msgid "Connect the Kindle with its USB cable and choose the file My Clippings.txt from the folder documents on it."
+msgstr "Branchez le Kindle avec son câble USB et choisissez le fichier My Clippings.txt dans son dossier documents."
+
+msgid "On a Mac, a Kindle Scribe or a Kindle from 2024 or later shows its files only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The same file from KOReader or an Xteink reader works too."
+msgstr "Sur un Mac, un Kindle Scribe ou un Kindle de 2024 ou plus récent ne montre ses fichiers que dans l’application d’Amazon « Send to Kindle », sous Tools ▸ USB File Manager. Le même fichier venant de KOReader ou d’une liseuse Xteink convient aussi."
+
+msgid "My Clippings.txt"
+msgstr "My Clippings.txt"
+
+msgid "{count} imported into {title}."
+msgstr "{count} importés dans {title}."
+
+msgid "Highlights: {count}"
+msgstr "Surlignages : {count}"
+
+msgid "Choose the book for {title}"
+msgstr "Choisir le livre pour {title}"
+
+msgid "Choose the book"
+msgstr "Choisir le livre"
+
+msgid "Search for the book"
+msgstr "Rechercher le livre"
+
+#: cps/annotations.py
+msgid "This file holds no Kindle highlights."
+msgstr "Ce fichier ne contient aucun surlignage Kindle."
+
+msgid "Kindle file"
+msgstr "Fichier Kindle"
+
 msgid "Download the NextGen Sync plugin."
 msgstr "Télécharger le plugin NextGen Sync."
 

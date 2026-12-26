@@ -763,6 +763,10 @@ export function Account() {
         <h2 id="highlights-export-title" className={styles.cardTitle}>
           <Highlighter size={16} aria-hidden="true" focusable={false} /> {t('Highlights and notes')}
         </h2>
+        <p className={styles.hint}>{t('Bring in what you marked on a Kindle or a Kobo.')}</p>
+        <div className={styles.deviceActions}>
+          <Link href={SPA_ROUTES.importHighlights} className={styles.pairLink}>{t('Import highlights and notes')}</Link>
+        </div>
         <p className={styles.hint}>
           {t('Download your highlights and notes from all your books in one file.')}
         </p>

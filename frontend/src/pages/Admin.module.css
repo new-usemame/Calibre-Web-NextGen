@@ -208,8 +208,17 @@
   gap: var(--sp-3);
   margin-bottom: var(--sp-3);
 }
+/* A long name or address breaks before the buttons are pushed off a phone. */
+.cardHead > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.email svg { flex: none; }
 
-.userActions { display: flex; align-items: center; gap: var(--sp-2); }
+.userActions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+.editLink {
+  display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 32px; padding: 0 var(--sp-3);
+  border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); font-size: var(--fs-sm); text-decoration: none;
+}
+.editLink:hover { background: var(--surface-2); }
+.editLink:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
 
 .resetBtn {
   min-width: 32px;
@@ -277,6 +286,9 @@
   padding-top: var(--sp-3);
   border-top: 1px solid var(--border);
 }
+
+/* Inside a titled group the legend already draws the separator. */
+.libraryMode .roles { border-top: 0; padding-top: var(--sp-2); }
 
 .roleToggle {
   display: flex;

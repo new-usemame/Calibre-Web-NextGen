@@ -16,9 +16,11 @@ local Device = require("device")
 local DocSettings = require("docsettings")
 local InfoMessage = require("ui/widget/infomessage")
 local Json = require("json")
+local BookIndex = require("cwng_book_index")
 local Descriptions = require("cwng_descriptions")
 local Library = require("cwng_library")
 local Setup = require("cwng_setup")
+local ZipEntry = require("cwng_zip_entry")
 local LuaSettings = require("luasettings")
 local NetworkMgr = require("ui/network/manager")
 local Reach = require("server_reach")
@@ -66,6 +68,12 @@ local AUTOMATIC_TIMEOUTS = { 3, 6 }
 local AUTOMATIC_STOP_AFTER_FAILED_DOWNLOADS = 1
 local function isAutomatic(opts)
     return not (opts.interactive or opts.after_setup)
+end
+-- Sync now and the first fill after setup have somebody waiting for them; an
+-- automatic sync stays quiet unless the reader wants to see it (#2708).
+local function showsProgress(self, opts)
+    return not isAutomatic(opts)
+        or (opts.interactive ~= false and self.settings.show_library_sync == true)
 end
 -- A proxy answers these for a server that is down or out of reach.
 local GATEWAY_ERRORS = { [502] = true, [503] = true, [504] = true }
@@ -346,6 +354,24 @@ function Runtime:newSyncClient()
     }
 end
 
+local MARKER = "META-INF/cwng-placeholder.json"
+
+local function readMarker(path)
+    local ok_require, Archiver = pcall(require, "ffi/archiver")
+    if not ok_require then return ZipEntry.read(path, MARKER) end
+    local arc = Archiver.Reader:new()
+    if not arc:open(path) then return nil end
+    -- The reader only knows an entry once it has walked past it, so a lookup
+    -- by name before iterating finds nothing.
+    local ok, content = pcall(function()
+        for entry in arc:iterate() do
+            if entry.path == MARKER then return arc:extractToMemory(entry.path) end
+        end
+    end)
+    pcall(arc.close, arc)
+    return ok and content or nil
+end
+
 -- The book id written inside a placeholder by the server, or nil for any
 -- other file. Only small files are opened; a real book is never unzipped here.
 function Runtime.readPlaceholderId(path)
@@ -353,21 +379,8 @@ function Runtime.readPlaceholderId(path)
     if not attributes or attributes.mode ~= "file" or attributes.size > PLACEHOLDER_MAX_BYTES then
         return nil
     end
-    local ok_require, Archiver = pcall(require, "ffi/archiver")
-    if not ok_require then return nil end
-    local arc = Archiver.Reader:new()
-    if not arc:open(path) then return nil end
-    -- The reader only knows an entry once it has walked past it, so a lookup
-    -- by name before iterating finds nothing.
-    local ok, content = pcall(function()
-        for entry in arc:iterate() do
-            if entry.path == "META-INF/cwng-placeholder.json" then
-                return arc:extractToMemory(entry.path)
-            end
-        end
-    end)
-    pcall(arc.close, arc)
-    if not ok or type(content) ~= "string" or content == "" then return nil end
+    local content = readMarker(path)
+    if type(content) ~= "string" or content == "" then return nil end
     local ok_json, data = pcall(Json.decode, content)
     if ok_json and type(data) == "table" then return tonumber(data.book_id) end
     return nil
@@ -377,6 +390,17 @@ local function openDocumentPath()
     local ok, ReaderUI = pcall(require, "apps/reader/readerui")
     local instance = ok and ReaderUI.instance
     return instance and instance.document and instance.document.file or nil
+end
+
+-- Has KOReader read the series and authors of the library's books, so that lists
+-- by series are whole (see cwng_book_index.lua).
+function Runtime:indexLibraryBooks()
+    if not self:libraryEnabled() then return end
+    local paths = {}
+    for _, known in pairs(self:getLibraryState().books or {}) do
+        if known.path then paths[#paths + 1] = known.path end
+    end
+    BookIndex.start(paths, function() return self:libraryEnabled() and not openDocumentPath() end)
 end
 
 function Runtime:libraryProbe()
@@ -1043,7 +1067,7 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
     for _, action in ipairs(actions) do
         if action.op == "create_placeholder" then adding = adding + 1 end
     end
-    local show_progress = adding >= PROGRESS_MIN_BOOKS and opts.interactive ~= false
+    local show_progress = adding >= PROGRESS_MIN_BOOKS and showsProgress(self, opts)
     local automatic = isAutomatic(opts)
     local timeouts = automatic and AUTOMATIC_TIMEOUTS or nil
     local stop_after = automatic and AUTOMATIC_STOP_AFTER_FAILED_DOWNLOADS or STOP_AFTER_FAILED_DOWNLOADS
@@ -1149,7 +1173,7 @@ end
 
 -- opts: interactive (show outcome, may bring Wi-Fi up), force (ignore the
 -- interval and the revision shortcut), after_setup (the first fill after
--- connecting: silent, but with Sync now's long limits), on_done(ok, summary).
+-- connecting: no notice at the end, but with Sync now's long limits), on_done(ok, summary).
 -- Every other sync is automatic and gets AUTOMATIC_TIMEOUTS.
 function Runtime:syncLibrary(opts)
     opts = opts or {}
@@ -1228,6 +1252,7 @@ function Runtime:syncLibrary(opts)
             UIManager:close(shared.progress)
             shared.progress = nil
         end
+        if ok then self:indexLibraryBooks() end
         if opts.interactive then
             if ok and type(summary) == "table" and (summary.failed or 0) > 0 then
                 UIManager:show(InfoMessage:new{
@@ -1300,7 +1325,7 @@ function Runtime:syncLibrary(opts)
                     end
                     cursors_seen[cursor_key] = true
                     local total = tonumber(body.total)
-                    if opts.interactive ~= false and total and total > LIBRARY_PAGE_SIZE then
+                    if showsProgress(self, opts) and total and total > LIBRARY_PAGE_SIZE then
                         showProgress(T(_("Getting your library list: %1 of %2 books"), #books, total))
                     end
                     -- A page is a blocking request without Turbo: handing the

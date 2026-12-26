@@ -4,8 +4,8 @@ With KOReader and the CWNG plugin, the e-reader opens on your CWNG library: the 
 of your books, ready to tap. A book downloads when you open it, and your place in it,
 whether you've finished it, and your highlights go back to CWNG by themselves.
 
-This page assumes KOReader is already installed on the e-reader. CWNG doesn't change
-anything on the e-reader's own software.
+This page assumes KOReader is already installed on the e-reader, version 2025.04 or newer.
+CWNG doesn't change anything on the e-reader's own software.
 
 ## What you'll see
 
@@ -18,6 +18,8 @@ anything on the e-reader's own software.
 - **Hold a cover** to mark the book Reading, On hold or Finished, or to see its details.
 - **The menu** (☰, top left): **Sync now**, **Show only downloaded books**, **Browse
   files**, and **KOReader menu** for Wi-Fi, settings and everything else KOReader does.
+- **The X** (top right) closes the library and leaves you in KOReader's own file browser,
+  or in the start screen of another plugin you use.
 
 ## Connect the e-reader (once)
 
@@ -114,6 +116,9 @@ the book first under **Recent**.
 - Prefer KOReader's own file browser? Use ☰ ▸ **Browse files**; the ⌂ button brings the
   library back. To always start in the file browser, turn off **Tools ▸ CWNG library ▸
   Advanced ▸ Start on the library home**.
+- New books are added quietly in the background. To see how far that is, turn on
+  **Tools ▸ CWNG library ▸ Advanced ▸ Show progress of automatic library syncs**.
+  **Sync now** always shows it.
 
 ## Matching sideloaded books by filename
 

@@ -62,6 +62,7 @@ def _shelf_item(shelf, viewer):
         "is_owner": is_owner,
         "is_system": bool(getattr(shelf, "is_system", False)),
         "kobo_sync": bool(getattr(shelf, "kobo_sync", False)),
+        "default_sort": getattr(shelf, "default_sort", None),
         "can_edit": magic_shelf.can_edit_magic_shelf(shelf, viewer),
         "can_delete": magic_shelf.can_delete_magic_shelf(shelf, viewer),
         "can_duplicate": magic_shelf.can_duplicate_magic_shelf(shelf, viewer),
@@ -155,7 +156,8 @@ def set_magic_shelf_order():
 @user_login_required
 def magic_shelf_rule_schema():
     """The engine-owned field/operator contract consumed by both editors."""
-    return jsonify(magic_shelf.build_rule_schema_for_locale(get_locale()))
+    return jsonify({**magic_shelf.build_rule_schema_for_locale(get_locale()),
+                    "custom_sort_options": custom_sort_options(config)})
 
 
 @api_v1.route("/magicshelf/<int:shelf_id>")
@@ -180,7 +182,7 @@ def magic_shelf_books(shelf_id):
     ))))
     configured_sort_columns = load_configured_columns(config)
     resolved_sort = resolve_magic_shelf_sort(
-        request.args.get("sort", "new"), config, configured_sort_columns
+        request.args.get("sort") or shelf.default_sort or "new", config, configured_sort_columns
     )
     sort_options = custom_sort_options(config, configured_sort_columns)
 

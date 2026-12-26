@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
-import { Trash2, Mail, UserPlus, Settings, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Trash2, Mail, Pencil, UserPlus, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
 import { Link } from 'wouter';
 import { useEffect } from 'react';
 import {
   useAdminUsers, useUpdateAdminUser, useDeleteAdminUser, useCreateAdminUser, useMe,
   useResetAdminUserPassword,
-  useAdminConfig, useUpdateAdminConfig, useMailConfig, useUpdateMailConfig, useSendTestMail,
+  useMailConfig, useUpdateMailConfig, useSendTestMail,
   useSecurityConfig, useUpdateSecurityConfig,
   useAccount,
 } from '../lib/queries';
@@ -13,7 +14,6 @@ import type { SecurityConfig, SecurityUpdate } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { IngestFolderLabels } from '../components/IngestFolderLabels';
-import { SidebarLinksField } from '../components/SidebarLinksField';
 import { MyLibraryIntro } from '../components/MyLibraryIntro';
 import { PasswordInput } from '../components/PasswordInput';
 import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
@@ -22,11 +22,12 @@ import { ReaderFontsAdmin } from '../components/ReaderFontsAdmin';
 import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
 import { MovedFilesAdmin } from '../components/MovedFilesAdmin';
 import { ServiceTokensAdmin } from '../components/ServiceTokensAdmin';
-import type { AdminUser, SidebarLink } from '../lib/api';
+import type { AdminUser } from '../lib/api';
 import { ApiError } from '../lib/api';
+import { getAcquisitionSettings } from '../lib/acquisition';
+import { useAcquisitionGrants, useSetAcquisitionGrant } from '../lib/useAcquisitionGrants';
 import { useT } from '../lib/i18n';
-import { THEMES, DEFAULT_THEME } from '../lib/themes';
-import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
+import { NewBooksChoice } from '../components/NewBooksChoice';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Admin.module.css';
@@ -44,6 +45,7 @@ const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'browse_global', label: 'Browse global library' },
 ];
 
+const GUEST_ROLES = ['upload', 'edit', 'download', 'delete_books', 'viewer', 'browse_global'];
 // Order + labels for the role toggles shown per user.
 const ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'admin', label: 'Admin' },
@@ -67,6 +69,9 @@ export function Admin() {
   const resetPassword = useResetAdminUserPassword();
   const me = useMe().data;
   const passwordPolicy = useAccount().data?.password_policy;
+  const bookSources = useQuery({ queryKey: ['acquisition', 'admin', 'settings'], queryFn: getAcquisitionSettings });
+  const grants = useAcquisitionGrants(!!bookSources.data?.enabled);
+  const setGrant = useSetAcquisitionGrant();
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [form, setForm] = useState({ name: '', password: '', email: '', upload: false });
@@ -233,6 +238,7 @@ export function Admin() {
       <div className={styles.users}>
         {data.items.map((user) => {
           const isSelf = me?.id === user.id;
+          const sources = bookSources.data?.enabled ? grants.data?.users.find((row) => row.id === user.id) : undefined;
           return (
             <section key={user.id} className={styles.card}>
               <div className={styles.cardHead}>
@@ -241,12 +247,16 @@ export function Admin() {
                     {user.name}
                     {isSelf && <span className={styles.youBadge}>{t('you')}</span>}
                   </p>
-                  {user.email && (
+                  {user.is_guest ? <p className={styles.email}>{t('Visitors who are not signed in')}</p> : user.email && (
                     <p className={styles.email}><Mail size={12} aria-hidden="true" focusable={false} /> {user.email}</p>
                   )}
                 </div>
-                {!isSelf && !user.is_guest && (
-                  <div className={styles.userActions}>
+                <div className={styles.userActions}>
+                  <Link href={`/admin/users/${user.id}`} className={styles.editLink}
+                    aria-label={t('Edit {name}', { name: user.name })}>
+                    <Pencil size={14} aria-hidden="true" focusable={false} /> {t('Edit')}
+                  </Link>
+                  {!isSelf && !user.is_guest && <>
                     {me?.features?.mail_configured && user.email && (
                       <button className={styles.resetBtn} onClick={() => onResetPassword(user)}
                         disabled={resetPassword.isPending} aria-label={t('Reset password for {name}', { name: user.name })}>
@@ -257,12 +267,12 @@ export function Admin() {
                       disabled={deleteUser.isPending} aria-label={t('Delete {name}', { name: user.name })}>
                       <Trash2 size={15} aria-hidden="true" focusable={false} />
                     </button>
-                  </div>
-                )}
+                  </>}
+                </div>
               </div>
 
               <div className={styles.roles}>
-                {ROLE_FIELDS.map(({ key, label }) => (
+                {ROLE_FIELDS.filter(({ key }) => !user.is_guest || GUEST_ROLES.includes(key)).map(({ key, label }) => (
                   <label key={key} className={styles.roleToggle}>
                     <input
                       type="checkbox"
@@ -274,6 +284,29 @@ export function Admin() {
                   </label>
                 ))}
               </div>
+              {sources && (
+                <fieldset className={styles.libraryMode}>
+                  <legend className={styles.legendRow}>{t('Book sources')}</legend>
+                  <div className={styles.roles}>
+                    <label className={styles.roleToggle}>
+                      <input type="checkbox" checked={sources.access} disabled={setGrant.isPending}
+                        onChange={(e) => setGrant.mutate({ id: user.id, access: e.target.checked, auto_approve: sources.auto_approve })} />
+                      {t('Can browse and request')}
+                    </label>
+                    <label className={styles.roleToggle}>
+                      <input type="checkbox" checked={sources.auto_approve} disabled={setGrant.isPending || !sources.access}
+                        onChange={(e) => setGrant.mutate({ id: user.id, access: sources.access, auto_approve: e.target.checked })} />
+                      {t('No approval needed')}
+                    </label>
+                  </div>
+                  {setGrant.isError && setGrant.variables.id === user.id && (
+                    <p className={styles.modeWarning} role="alert">
+                      <AlertTriangle size={13} aria-hidden="true" focusable={false} />
+                      {t('That permission could not be changed. Check that book sources are still switched on, then try again.')}
+                    </p>
+                  )}
+                </fieldset>
+              )}
               {!user.is_guest && (
                 <fieldset className={styles.libraryMode}
                   aria-labelledby={`library-mode-title-${user.id}`}>
@@ -328,14 +361,10 @@ export function Admin() {
                   <p id={`library-mode-howto-${user.id}`} className={styles.settingsHint}
                     hidden={!modeHelpOpen[user.id]}>{t('Switching a user to My Library first fills it with everything they can see now, so nothing changes for them until they remove books themselves. Switching back keeps the selection intact but unused.')}</p>
                   {user.library_mode === 'personal_library' && (
-                    <label className={styles.modeOption}>
-                      <input type="checkbox" checked={user.auto_add_new_books} disabled={updateUser.isPending}
-                        onChange={(e) => setAutoAdd(user, e.target.checked)} />
-                      <span className={styles.modeText}>
-                        <strong>{t('Add every new book automatically')}</strong>
-                        <small>{t('Each book added to the server from now on joins this library too. Books the user removes stay removed.')}</small>
-                      </span>
-                    </label>
+                    <NewBooksChoice autoAdd={user.auto_add_new_books} rule={user.library_rule}
+                      rulePage={`/admin/users/${user.id}/library/rule`} disabled={updateUser.isPending}
+                      onChoose={(everyBook) => setAutoAdd(user, everyBook)}
+                      everyBookHint={t('Each book added to the server from now on joins this library too. Books the user removes stay removed.')} />
                   )}
                   {user.library_mode === 'personal_library' && !user.roles.browse_global &&
                     <p className={styles.modeWarning}>
@@ -355,7 +384,6 @@ export function Admin() {
       </div>
 
       <IngestFolderLabels />
-      <AdminConfigForm />
       <ReaderFontsAdmin />
       <CoverFlagRepairAdmin />
       <MovedFilesAdmin />
@@ -369,252 +397,6 @@ export function Admin() {
 /** Native UI-configuration form (books/page, default language/locale, theme,
  *  random count, title, announcement). The deep security config (LDAP/OAuth/
  *  SMTP/SSL) stays on the legacy pages linked below. */
-function AdminConfigForm() {
-  const t = useT();
-  const { data: cfg } = useAdminConfig();
-  const update = useUpdateAdminConfig();
-  const [form, setForm] = useState<Record<string, string | number | boolean>>({});
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [filenameError, setFilenameError] = useState<string | null>(null);
-  const [links, setLinks] = useState<SidebarLink[]>([]);
-  const [linksError, setLinksError] = useState(false);
-  const filenameInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!cfg) return;
-    setForm({
-      config_calibre_web_title: cfg.config_calibre_web_title,
-      config_books_per_page: cfg.config_books_per_page,
-      config_random_books: cfg.config_random_books,
-      config_authors_max: cfg.config_authors_max,
-      config_theme: cfg.config_theme,
-      config_default_language: cfg.config_default_language,
-      config_default_locale: cfg.config_default_locale,
-      config_default_ui_font_body: cfg.config_default_ui_font_body,
-      config_default_ui_font_display: cfg.config_default_ui_font_display,
-      config_author_sort_as_written: cfg.config_author_sort_as_written,
-      config_ignore_file_sort: cfg.config_ignore_file_sort,
-      config_server_announcement: cfg.config_server_announcement,
-      config_opds_filename_template: cfg.config_opds_filename_template,
-      config_crosspoint_pictures: cfg.config_crosspoint_pictures,
-      config_kindle_usb_enabled: cfg.config_kindle_usb_enabled === true,
-      config_upload_user_tag: cfg.config_upload_user_tag === true,
-      config_upload_tags: cfg.config_upload_tags,
-      config_page_count_column: cfg.config_page_count_column,
-    });
-    setLinks(cfg.sidebar_links ?? []);
-  }, [cfg]);
-
-  if (!cfg) return null;
-  const set = (k: string, v: string | number | boolean) => setForm((f) => ({ ...f, [k]: v }));
-
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setMsg(null);
-    setFilenameError(null);
-    setLinksError(false);
-    const sidebar_links = links.filter((link) => link.name.trim() || link.url.trim());
-    update.mutate({ ...form, sidebar_links }, {
-      onSuccess: () => setMsg({ ok: true, text: t('Settings saved.') }),
-      onError: (err) => {
-        if (err instanceof ApiError && err.detail?.code === 'invalid_opds_filename_template') {
-          setFilenameError(err.message);
-          requestAnimationFrame(() => {
-            filenameInput.current?.focus({ preventScroll: true });
-            filenameInput.current?.scrollIntoView({ block: 'center' });
-          });
-        } else if (err instanceof ApiError && err.detail?.code === 'invalid_sidebar_links') {
-          setLinksError(true);
-        } else {
-          setMsg({ ok: false, text: err instanceof ApiError ? err.message : t('Could not save.') });
-        }
-      },
-    });
-  };
-
-  return (
-    <form id="library-settings" className={`${styles.newForm} ${styles.anchorSection}`} onSubmit={onSubmit}>
-      <div className={styles.settingsHead} style={{ marginTop: 0 }}>
-        <Settings size={18} className={styles.headerIcon} />
-        <h2 className={styles.settingsTitle}>{t('Library settings')}</h2>
-      </div>
-      <div className={styles.newRow}>
-        <label className={styles.field}>
-          <span>{t('Site title')}</span>
-          <input value={String(form.config_calibre_web_title ?? '')}
-            onChange={(e) => set('config_calibre_web_title', e.target.value)} />
-        </label>
-        <label className={styles.field}>
-          <span>{t('Books per page')}</span>
-          <input type="number" min={1} value={String(form.config_books_per_page ?? '')}
-            onChange={(e) => set('config_books_per_page', e.target.value)} />
-        </label>
-        <label className={styles.field}>
-          <span>{t('Random books shown')}</span>
-          <input type="number" min={0} value={String(form.config_random_books ?? '')}
-            onChange={(e) => set('config_random_books', e.target.value)} />
-        </label>
-        <label className={styles.field}>
-          <span>{t('Max authors shown')}</span>
-          <input type="number" min={0} value={String(form.config_authors_max ?? '')}
-            onChange={(e) => set('config_authors_max', e.target.value)} />
-        </label>
-      </div>
-      <div className={styles.newRow}>
-        <label className={styles.field}>
-          <span>{t('Default theme for new accounts')}</span>
-          <select value={String(form.config_theme ?? DEFAULT_THEME)}
-            onChange={(e) => set('config_theme', e.target.value)}>
-            {THEMES.map((o) => <option key={o.slug} value={o.slug}>{t(o.label)}</option>)}
-          </select>
-          <p className={styles.fieldHint}>
-            {t('Applies to accounts created from now on. Everyone picks their own under Account → Theme.')}
-          </p>
-        </label>
-        <label className={styles.field}>
-          <span>{t('Default interface language')}</span>
-          <select value={String(form.config_default_locale ?? 'en')}
-            onChange={(e) => set('config_default_locale', e.target.value)}>
-            {cfg.locales.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-        </label>
-        <label className={styles.field}>
-          <span>{t('Default book language')}</span>
-          <select value={String(form.config_default_language ?? 'all')}
-            onChange={(e) => set('config_default_language', e.target.value)}>
-            {cfg.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-        </label>
-        <label className={styles.field}>
-          <span>{t('Default UI body font for new users')}</span>
-          <select value={String(form.config_default_ui_font_body ?? '')}
-            aria-describedby="default-ui-font-help"
-            onChange={(e) => set('config_default_ui_font_body', e.target.value)}>
-            {UI_BODY_FONTS.map((font) => <option key={font.key || 'default'} value={font.key}>{t(font.label)}</option>)}
-          </select>
-        </label>
-        <label className={styles.field}>
-          <span>{t('Default UI display font for new users')}</span>
-          <select value={String(form.config_default_ui_font_display ?? '')}
-            aria-describedby="default-ui-font-help"
-            onChange={(e) => set('config_default_ui_font_display', e.target.value)}>
-            {UI_DISPLAY_FONTS.map((font) => <option key={font.key || 'default'} value={font.key}>{t(font.label)}</option>)}
-          </select>
-          <p id="default-ui-font-help" className={styles.fieldHint}>
-            {t('Applies to accounts created from now on. Each user can change these fonts under Account settings.')}
-          </p>
-        </label>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="opds-filename-template">{t('OPDS download filename template')}</label>
-        <input id="opds-filename-template" ref={filenameInput} value={String(form.config_opds_filename_template ?? '')} maxLength={1024}
-          placeholder="{author_sort} - {title} ({id})"
-          aria-invalid={filenameError ? true : undefined}
-          aria-describedby={`opds-filename-help${filenameError ? ' opds-filename-error' : ''}`}
-          onChange={(e) => { set('config_opds_filename_template', e.target.value); setFilenameError(null); }} />
-        {filenameError && <p id="opds-filename-error" className={styles.fieldError} role="alert">{filenameError}</p>}
-        <p id="opds-filename-help" className={styles.fieldHint}>
-          {t('Leave blank to keep the current title and first-author filename. Do not include the file extension.')}
-          {' '}{t('Missing metadata becomes empty text. Title and series use their sort names. Slashes become underscores, not folders.')}
-        </p>
-      </div>
-      <details>
-        <summary>{t('Filename template fields and examples')}</summary>
-        <p><code>{'{author_sort}, {authors}, {id}, {isbn}, {languages}, {last_modified}, {pubdate}, {publisher}, {rating}, {series}, {series_index}, {tags}, {timestamp}, {title}, {#custom_field}'}</code></p>
-        <p>{t('First character:')} <code>{'{author_sort[0]}'}</code>.{' '}
-          {t('Padded series number:')} <code>{'{series_index:0>3s}'}</code>.</p>
-        <p>{t('Example:')} <code>{'{series:|| - }{series_index:0>3s|| - }{title}'}</code></p>
-        <p>{t('In KOReader, enable Use server filenames for the OPDS catalog.')}</p>
-      </details>
-      <div>
-        <label className={styles.checkField}>
-          <input type="checkbox" checked={form.config_crosspoint_pictures === true}
-            aria-describedby="crosspoint-pictures-help"
-            onChange={(e) => set('config_crosspoint_pictures', e.target.checked)} />
-          <span>{t('Shrink pictures for CrossPoint readers')}</span>
-        </label>
-        <p id="crosspoint-pictures-help" className={styles.fieldHint}>{t('EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are.')}</p>
-      </div>
-      <div>
-        <label className={styles.checkField}>
-          <input type="checkbox" checked={form.config_author_sort_as_written === true}
-            aria-describedby="author-sort-help"
-            onChange={(e) => set('config_author_sort_as_written', e.target.checked)} />
-          <span>{t('Sort authors by name as written')}</span>
-        </label>
-        <p id="author-sort-help" className={styles.fieldHint}>{t("Files Jane Austen under J instead of A. Applies when a book is added or edited, and moves that author's other books too.")}</p>
-      </div>
-      <div>
-        <label className={styles.checkField}>
-          <input type="checkbox" checked={form.config_ignore_file_sort === true}
-            aria-describedby="file-sort-help"
-            onChange={(e) => set('config_ignore_file_sort', e.target.checked)} />
-          <span>{t('Ignore sort names in imported files')}</span>
-        </label>
-        <p id="file-sort-help" className={styles.fieldHint}>{t("New books always use this library's sorting, even if the file has its own sort title or author.")}</p>
-      </div>
-      <label className={styles.field}>
-        <span>{t('Server announcement (shown to all users)')}</span>
-        <input value={String(form.config_server_announcement ?? '')}
-          onChange={(e) => set('config_server_announcement', e.target.value)} />
-      </label>
-      <SidebarLinksField links={links} error={linksError}
-        onChange={(next) => { setLinks(next); setLinksError(false); }} />
-      <div className={styles.field}>
-        <label htmlFor="page-count-column">{t('Save fetched page counts in')}</label>
-        <select id="page-count-column" value={Number(form.config_page_count_column ?? 0)}
-          aria-describedby="page-count-help"
-          onChange={(e) => set('config_page_count_column', Number(e.target.value))}>
-          <option value={0}>{t('None')}</option>
-          {(cfg.page_count_columns ?? []).map((column) => (
-            <option key={column.id} value={column.id}>{column.name}</option>
-          ))}
-        </select>
-        <p id="page-count-help" className={styles.fieldHint}>
-          {t('Fetching metadata then fills this column. Only custom columns for whole numbers are listed.')}
-        </p>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="upload-tags">{t('Tags for uploaded books')}</label>
-        <input id="upload-tags" value={String(form.config_upload_tags ?? '')} maxLength={1024}
-          aria-describedby="upload-tags-help"
-          onChange={(e) => set('config_upload_tags', e.target.value)} />
-        <p id="upload-tags-help" className={styles.fieldHint}>
-          {t('Added to new books uploaded in the browser. Separate several with commas.')}
-        </p>
-      </div>
-      <div>
-        <label className={styles.checkField}>
-          <input type="checkbox" checked={form.config_upload_user_tag === true}
-            aria-describedby="upload-user-tag-help"
-            onChange={(e) => set('config_upload_user_tag', e.target.checked)} />
-          <span>{t("Tag uploaded books with the uploader's name")}</span>
-        </label>
-        <p id="upload-user-tag-help" className={styles.fieldHint}>
-          {t('Books uploaded in the browser get the tag user/NAME. Books from the ingest folder do not.')}
-        </p>
-      </div>
-      <div>
-        <label className={styles.checkField}>
-          <input type="checkbox" checked={form.config_kindle_usb_enabled === true}
-            aria-describedby="kindle-usb-help"
-            onChange={(e) => set('config_kindle_usb_enabled', e.target.checked)} />
-          <span>{t('Enable Kindle USB (experimental)')}</span>
-        </label>
-        <p id="kindle-usb-help" className={styles.fieldHint}>
-          {t('Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers with download permission manage files on a connected Kindle.')}
-        </p>
-      </div>
-      <div className={styles.newActions}>
-        <button type="submit" className={styles.submitBtn} disabled={update.isPending}>
-          {update.isPending ? t('Saving…') : t('Save settings')}
-        </button>
-        <span className={msg ? (msg.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">{msg?.text}</span>
-      </div>
-    </form>
-  );
-}
-
 /** Native SMTP / email server settings. Password is write-only: blank = keep
  *  the existing one. (Security-review gated before merge — writes a secret.) */
 function MailConfigForm() {

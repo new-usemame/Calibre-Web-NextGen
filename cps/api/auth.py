@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Auth endpoints for /api/v1 — reuse the existing cw_login session + CSRF."""
 import json
-from datetime import datetime
 
 from flask import jsonify, request, url_for
 from flask_babel import gettext as _
@@ -17,6 +16,9 @@ from ..config_sql import uploads_enabled
 from ..progress_syncing.settings import is_koreader_sync_enabled
 from ..cw_login import current_user, login_user
 from ..logout import cleanup_local_logout
+from ..remotelogin import qr_data_url, verify_link
+from ..services import browser_sign_in, sign_ins
+from ..services.koreader_pairing import display_user_code
 from ..usermanagement import can_choose_local_sign_in, proxy_account_to_return_to
 from ..ui_themes import config_theme_code
 from ..ui_font_preferences import seed_new_user_ui_font_defaults
@@ -271,18 +273,25 @@ def _me_payload(user):
         "books_per_page": int(getattr(config, "config_books_per_page", 60) or 60),
         "random_books": int(getattr(config, "config_random_books", 4) or 4),
     }
-    from ..services.support_policy import support_policy
+    from ..services.support_policy import support_ask_due, support_policy
     role_admin = getattr(user, "role_admin", None)
     try:
         contact_support_label = _("Contact support")
     except (KeyError, RuntimeError):
         # Minimal Flask apps used by auth bootstrap/tests may not install Babel.
         contact_support_label = "Contact support"
+    is_admin = bool(role_admin()) if callable(role_admin) else False
     payload["support"] = support_policy(
         config,
-        is_admin=bool(role_admin()) if callable(role_admin) else False,
+        is_admin=is_admin,
         contact_support_label=contact_support_label,
     )
+    try:
+        payload["support"]["ask"] = is_admin and support_ask_due(user)
+    except Exception as ex:
+        # It keeps a date on the account. Signing in must work without it.
+        log.warning("Could not check whether to ask for support: %s", ex)
+        payload["support"]["ask"] = False
     from ..services.sidebar_links import links_for
     payload["sidebar_links"] = links_for(user, config)
     return payload
@@ -442,35 +451,13 @@ def auth_config():
     })
 
 
-def _build_qr_data_url(verify_url):
-    """Return a data: URL for a QR encoding verify_url, or "" if qrcode/PIL isn't
-    available. Mirrors remotelogin.remote_login's QR build (single source of the
-    same dependency surface) so the SPA page matches the classic one."""
-    try:
-        import qrcode
-        from base64 import b64encode
-        from io import BytesIO
-        qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_H,
-                           box_size=5, border=4)
-        qr.add_data(verify_url)
-        qr.make(fit=True)
-        img = qr.make_image()
-        buf = BytesIO()
-        img.save(buf, format="jpeg")
-        return "data:image/jpeg;base64, %s" % b64encode(buf.getvalue()).decode()
-    except Exception:
-        return ""
-
-
 @api_v1.route("/auth/magic-link/start", methods=["POST"])
 @limiter.limit("40/day", key_func=lambda: get_remote_address())
 @limiter.limit("6/minute", key_func=lambda: get_remote_address())
 def auth_magic_link_start():
-    """Begin a magic-link (remote) login: mint a RemoteAuthToken and return the
-    verify URL + QR for the SPA to render. The waiting (logged-out) device then
-    polls /auth/magic-link/poll while an already-signed-in device authorises the
-    token by visiting verify_url (/verify/<token>, login-gated). Same mechanism
-    the classic /remote/login page uses; gated on the same config_remote_login."""
+    """Begin a magic-link login: the code, link and QR the new browser shows, and
+    the ``token`` it polls with. The link only leads to a question on a signed-in
+    device (cps/remotelogin.py), which both interfaces share."""
     rate_limit_error = _check_rate_limit()
     if rate_limit_error is not None:
         return rate_limit_error
@@ -478,18 +465,18 @@ def auth_magic_link_start():
         return _err("magic_link_disabled", "Magic-link login is disabled", 403)
     if current_user.is_authenticated:
         return _err("already_authenticated", "You're already signed in", 400)
-    auth_token = ub.RemoteAuthToken()
-    ub.session.add(auth_token)
-    ub.session_commit()
     try:
-        verify_url = url_for("remotelogin.verify_token", token=auth_token.auth_token, _external=True)
-    except Exception:
-        verify_url = ""
+        started = browser_sign_in.start(request.headers.get("User-Agent"), request.remote_addr)
+    except browser_sign_in.TooManyWaiting:
+        return _err("too_many_requests",
+                    "Too many sign-ins are waiting on this network. Try again in ten minutes.", 429)
+    link = verify_link(started.user_code)
     return jsonify({
-        "token": auth_token.auth_token,
-        "verify_url": verify_url,
-        "qrcode": _build_qr_data_url(verify_url),
-        "expires_in_minutes": 10,
+        "token": started.device_code,
+        "user_code": display_user_code(started.user_code),
+        "verify_url": link,
+        "qrcode": qr_data_url(link),
+        "expires_in_minutes": int(browser_sign_in.LIFETIME.total_seconds() // 60),
     })
 
 
@@ -500,39 +487,19 @@ def auth_magic_link_start():
 # overlap/retries, while keeping token guessing bounded per client address.
 @limiter.limit("1000/hour", key_func=lambda: get_remote_address())
 def auth_magic_link_poll():
-    """Poll a magic-link token. Returns one of: not_verified | success | expired |
-    not_found. On success the waiting device is logged in (session cookie set) and
-    the token is consumed. Mirrors remotelogin.token_verified, JSON-shaped for the
-    SPA (serialized user instead of a flash + redirect)."""
+    """Poll a magic link: not_verified | denied | expired | not_found | success.
+    On success the waiting browser is signed in and the request is used up."""
     rate_limit_error = _check_rate_limit()
     if rate_limit_error is not None:
         return rate_limit_error
     if not bool(getattr(config, "config_remote_login", False)):
         return _err("magic_link_disabled", "Magic-link login is disabled", 403)
     data = request.get_json(silent=True) or request.form
-    token = (data.get("token") or "").strip()
-    if not token:
-        return jsonify({"status": "not_found"})
-    auth_token = ub.session.query(ub.RemoteAuthToken).filter(
-        ub.RemoteAuthToken.auth_token == token,
-        ub.RemoteAuthToken.token_type == 0,
-    ).first()
-    if auth_token is None:
-        return jsonify({"status": "not_found"})
-    if datetime.now() > auth_token.expiration:
-        ub.session.delete(auth_token)
-        ub.session_commit()
-        return jsonify({"status": "expired"})
-    if not auth_token.verified:
-        return jsonify({"status": "not_verified"})
-    user = ub.session.query(ub.User).filter(ub.User.id == auth_token.user_id).first()
-    if user is None or user.role_anonymous():
-        ub.session.delete(auth_token)
-        ub.session_commit()
-        return jsonify({"status": "not_found"})
+    status, user = browser_sign_in.poll(data.get("token"))
+    if status != "success":
+        return jsonify({"status": status})
+    sign_ins.by(sign_ins.LINK)
     login_user(user)
-    ub.session.delete(auth_token)
-    ub.session_commit("User {} logged in via SPA magic-link, token deleted".format(user.name))
     return jsonify({"status": "success", "user": _me_payload(user)})
 
 

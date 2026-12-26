@@ -106,10 +106,11 @@ def chown_to_service_user(
 
     Return True on success, including a recursive check that finds nothing to
     change. Return False with a log message if ownership work is skipped or fails.
-    With skip_matching, a recursive walk changes only entries whose ownership differs,
-    and only root walks at all: any other user can't give files away, and what it
-    wrote is already its own. The importer runs as the service account and asks after
-    every book, so a pointless walk cost it 53 s a book on a large library (#3258).
+    Only root does any of it: another user can't give files away, and what it wrote is
+    already its own. That covers a container started with ``--user`` (#3212), and the
+    importer, which runs as the service account and asks after every book: a pointless
+    walk cost it 53 s a book on a large library (#3258).
+    With skip_matching, a recursive walk changes only entries whose ownership differs.
 
     ``log`` takes the caller's own emitter — ``convert_library`` needs its
     ``print_and_log`` so these lines reach the run log like everything else.
@@ -128,11 +129,12 @@ def chown_to_service_user(
         )
         return False
 
+    if os.geteuid() != 0:
+        return False
+
     uid, gid = ids
     owner = f"{uid}:{gid}"
     if recursive and skip_matching:
-        if os.geteuid() != 0:
-            return False
         # Prefix relative paths so find treats even "-library" as a path.
         root = str(path)
         if root and not os.path.isabs(root):

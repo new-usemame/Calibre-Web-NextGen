@@ -103,10 +103,13 @@ def store_user_session():
     if flask_session.get('_user_id', ""):
         try:
             if not check_user_session(_user, _id, _random):
+                from .services import sign_ins
                 expiry = int((datetime.now()  + timedelta(days=31)).timestamp())
                 user_session = User_Sessions(_user, _id, _random, expiry)
+                sign_ins.describe_new(user_session)
                 session.add(user_session)
                 session.commit()
+                sign_ins.announce(user_session)
                 log.debug("Login and store session : " + _id)
             else:
                 log.debug("Found stored session: " + _id)
@@ -117,11 +120,12 @@ def store_user_session():
         log.error("No user id in session")
 
 
-def delete_user_session(user_id, session_key):
+def delete_user_session(user_id, random):
+    """End one sign-in. ``random`` names it; the session key is the same for
+    every browser of this version at this address."""
     try:
-        log.debug("Deleted session_key: " + session_key)
         session.query(User_Sessions).filter(User_Sessions.user_id == user_id,
-                                            User_Sessions.session_key == session_key).delete()
+                                            User_Sessions.random == random).delete()
         session.commit()
     except (exc.OperationalError, exc.InvalidRequestError) as ex:
         session.rollback()
@@ -133,7 +137,7 @@ def check_user_session(user_id, session_key, random):
         found = session.query(User_Sessions).filter(User_Sessions.user_id==user_id,
                                                     User_Sessions.session_key==session_key,
                                                     User_Sessions.random == random,
-                                                    ).one_or_none()
+                                                    ).first()
         if found is not None:
             new_expiry = int((datetime.now()  + timedelta(days=31)).timestamp())
             if new_expiry - found.expiry > 86400:
@@ -260,9 +264,9 @@ class UserBase:
         return [strip_whitespaces(t) for t in mct.split(",")]
 
     def get_view_property(self, page, prop):
-        if not self.view_settings.get(page):
-            return None
-        return self.view_settings[page].get(prop)
+        # Older accounts can have nothing stored here at all.
+        settings = self.view_settings if isinstance(self.view_settings, dict) else {}
+        return (settings.get(page) or {}).get(prop)
 
     def set_view_property(self, page, prop, value, commit=True):
         if not isinstance(self.view_settings, dict):
@@ -341,6 +345,10 @@ class User(UserBase, Base):
     # metadata.db book id already handled, or NULL while the option is off. Calibre
     # never reuses an id, so a book the user removed is not added again.
     library_auto_add_after = Column(Integer, nullable=True)
+    # What fills My Library instead (#3271): {"rules": smart shelf rules, "removes":
+    # books that stop matching leave again, "writes": a book added by hand gets the
+    # rule's value (#3330), "by_admin": who chose it}. NULL: no rule.
+    library_rule = Column(JSON(none_as_null=True), nullable=True)
     # The My Library introductory card is account state, not browser storage.
     my_library_intro_dismissed = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
@@ -387,6 +395,8 @@ class User(UserBase, Base):
         (#2791). Here because the role is set in many places."""
         if (self.role or 0) & ~(role or 0) & constants.ROLE_BROWSE_GLOBAL:
             self.library_auto_add_after = None
+            if self.library_rule and not self.library_rule.get("by_admin"):
+                self.library_rule = None
         return role
 
     @validates("email")
@@ -536,7 +546,13 @@ class User_Sessions(Base):
     session_key = Column(String, default="")
     random = Column(String, default="")
     expiry = Column(Integer)
-
+    # What the list of signed-in browsers shows (services/sign_ins.py). All
+    # NULL on a row from before these columns, until it is used again.
+    way = Column(String)
+    browser = Column(String)
+    system = Column(String)
+    created_at = Column(DateTime)
+    last_used_at = Column(DateTime)
 
     def __init__(self, user_id, session_key, random, expiry):
         super().__init__()
@@ -595,6 +611,9 @@ class ServiceToken(Base):
     token_digest = Column(String(64), nullable=False, unique=True, index=True)
     # Space-separated scope names, e.g. "users:provision".
     scopes = Column(String, nullable=False, default="")
+    # Space-separated library roles an admin lets it manage as well, such as
+    # "upload edit" (#3350). NULL or empty: reader accounts only.
+    managed_roles = Column(String)
     created_at = Column(DateTime, nullable=False,
                         default=lambda: datetime.now(timezone.utc))
     last_used_at = Column(DateTime)
@@ -635,6 +654,27 @@ class KOReaderPairing(Base):
                                                  ondelete='SET NULL'))
 
 
+class BrowserSignIn(Base):
+    """One new browser asking a signed-in one to let it in (the magic link).
+
+    ``device_code_hash`` is the digest of the secret the new browser polls
+    with. Rows live ten minutes. See ``cps/services/browser_sign_in.py``.
+    """
+    __tablename__ = 'browser_sign_in'
+
+    id = Column(Integer, primary_key=True)
+    user_code = Column(String(8), nullable=False, unique=True)
+    device_code_hash = Column(String(64), nullable=False, unique=True)
+    browser = Column(String(40))
+    system = Column(String(40))
+    requester_ip = Column(String(64))
+    requester_net = Column(String(64), index=True)
+    status = Column(String(16), nullable=False, default="pending")
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), index=True)
+    created_at = Column(DateTime, nullable=False)
+    expires_at = Column(DateTime, nullable=False, index=True)
+
+
 # Baseclass representing Shelfs in calibre-web in app.db
 class Shelf(Base):
     __tablename__ = 'shelf'
@@ -666,6 +706,7 @@ class MagicShelf(Base):
     icon = Column(String, default="glyphicon-star")
     rules = Column(JSON, default={})
     kobo_sync = Column(Boolean, default=False)  # Sync to Kobo devices
+    default_sort = Column(String)  # The order the shelf opens in; NULL: none chosen
     created = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     last_modified = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -887,6 +928,26 @@ class Bookmark(Base):
     )
 
 
+class PageBookmark(Base):
+    """A page the reader marked in the web reader, to come back to.
+
+    ``Bookmark`` above is the one place reading resumes from; this holds as
+    many as the reader likes. ``chapter`` and ``excerpt`` are what the list
+    shows, taken from the page when it was marked.
+    """
+    __tablename__ = 'page_bookmark'
+    __table_args__ = (Index('ix_page_bookmark_user_book', 'user_id', 'book_id'),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('user.id'), nullable=False)
+    book_id = Column(Integer, nullable=False)
+    cfi = Column(String, nullable=False)
+    chapter = Column(String)
+    excerpt = Column(String)
+    percentage = Column(Float)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 class BookCoverLock(Base):
     """Per-book flag that prevents the cover from being overwritten by the
     metadata-fetch path on the edit page. Set/cleared from the cover-picker
@@ -931,8 +992,9 @@ class MetadataValueRule(Base):
 class MetadataChangeSet(Base):
     """A reviewed batch of metadata changes: preview, apply, results, undo.
 
-    ``source`` is what proposed it: ``cleanup``, ``ingest``, ``auto_fetch``,
-    ``manual_fetch`` or ``batch``. ``status`` is ``proposed``, ``applied`` or
+    ``source`` is what proposed it: ``cleanup``, ``tags_page`` (an edit on
+    the Tags page, stored already applied so it can be undone), ``ingest``,
+    ``auto_fetch``, ``manual_fetch`` or ``batch``. ``status`` is ``proposed``, ``applied`` or
     ``undone``. Rows live in ``metadata_change``.
     """
     __tablename__ = 'metadata_change_set'
@@ -965,6 +1027,24 @@ class MetadataChange(Base):
     old_value = Column(JSON)
     new_value = Column(JSON)
     status = Column(String(16), nullable=False, default='proposed')
+    error = Column(Text)
+
+
+class MetadataRuleChange(Base):
+    """One value-map rule as a change set changed it: ``before``/``after`` are
+    the rule's targets (JSON list), null when the rule did not exist. Lets Undo
+    put the rules back as well as the books (a Tags page edit may record a rule
+    and move others)."""
+    __tablename__ = 'metadata_rule_change'
+    __table_args__ = (Index('ix_metadata_rule_change_set', 'set_id'),)
+
+    id = Column(Integer, primary_key=True)
+    set_id = Column(Integer, ForeignKey('metadata_change_set.id', ondelete='CASCADE'), nullable=False)
+    field = Column(String(32), nullable=False)
+    incoming = Column(String, nullable=False)
+    before = Column(JSON)
+    after = Column(JSON)
+    status = Column(String(16), nullable=False, default='applied')
     error = Column(Text)
 
 
@@ -1077,6 +1157,18 @@ class UserLibraryBook(Base):
     __table_args__ = (
         UniqueConstraint('user_id', 'book_id', name='uq_user_library_book'),
     )
+
+
+class UserLibraryRuleMatch(Base):
+    """Books an account's My Library rule matched when it was last followed.
+
+    A matching book that isn't in My Library was taken out by hand, and stays
+    out. One that no longer matches is what the rule may take out again.
+    """
+    __tablename__ = 'user_library_rule_match'
+
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), primary_key=True)
+    book_id = Column(Integer, primary_key=True, index=True)
 
 
 class BookRating(Base):
@@ -2924,6 +3016,7 @@ def add_missing_tables(engine, _session):
         ("kobo_annotation_backup", KoboAnnotationBackup.__table__),
         ("favorite_book", FavoriteBook.__table__),
         ("user_library_book", UserLibraryBook.__table__),
+        ("user_library_rule_match", UserLibraryRuleMatch.__table__),
         ("user_book_cover", UserBookCover.__table__),
         ("device_inventory_report", DeviceInventoryReport.__table__),
         ("device_inventory_item", DeviceInventoryItem.__table__),
@@ -3347,6 +3440,14 @@ def migrate_user_table(engine, _session):
         _run_ddl_with_retry(
             engine, "ALTER TABLE user ADD column 'library_auto_add_after' Integer")
 
+    # #3271 — a rule that fills My Library; nobody has one.
+    try:
+        _session.query(exists().where(User.library_rule)).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "user.library_rule")
+        _run_ddl_with_retry(engine, "ALTER TABLE user ADD column 'library_rule' JSON")
+
     # #1734 — publishing a user's own shelves is independent of the existing
     # edit-public-shelves role. Preserve current behavior for existing users.
     migrate_user_share_shelfs(engine)
@@ -3439,6 +3540,7 @@ def rollback_user_library_schema(engine):
         user_columns = {column["name"] for column in inspector.get_columns("user")}
         for column_name in (
             "library_auto_add_after",
+            "library_rule",
             "my_library_intro_dismissed",
             "user_library_seeded",
             "has_own_library",
@@ -3449,6 +3551,8 @@ def rollback_user_library_schema(engine):
                 )
     if "user_library_book" in tables:
         _run_ddl_with_retry(engine, "DROP TABLE user_library_book")
+    if "user_library_rule_match" in tables:
+        _run_ddl_with_retry(engine, "DROP TABLE user_library_rule_match")
 
 def migrate_oauth_provider_table(engine, _session):
     """Ensure every migration-managed column on oauthProvider exists.
@@ -3618,6 +3722,14 @@ def migrate_magic_shelf_table(engine, _session):
     except exc.OperationalError:
         _safe_session_rollback(_session, "magic_shelf.kobo_sync")
         _run_ddl_with_retry(engine, "ALTER TABLE magic_shelf ADD column 'kobo_sync' Boolean DEFAULT 0")
+
+    # Check and add default_sort column
+    try:
+        _session.query(exists().where(MagicShelf.default_sort.isnot(None))).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "magic_shelf.default_sort")
+        _run_ddl_with_retry(engine, "ALTER TABLE magic_shelf ADD column 'default_sort' String")
 
 
 def _magic_shelf_utc_naive(value):
@@ -4335,9 +4447,15 @@ def migrate_metadata_value_rule_table(engine, _session):
     """Create the value-map and change-set tables on upgraded app.db files."""
     Base.metadata.create_all(
         engine,
-        tables=[MetadataValueRule.__table__, MetadataChangeSet.__table__, MetadataChange.__table__],
+        tables=[MetadataValueRule.__table__, MetadataChangeSet.__table__, MetadataChange.__table__,
+                MetadataRuleChange.__table__],
         checkfirst=True,
     )
+
+
+def migrate_page_bookmark_table(engine, _session):
+    """Create the web reader's page bookmarks on upgraded app.db files."""
+    Base.metadata.create_all(engine, tables=[PageBookmark.__table__], checkfirst=True)
 
 
 def migrate_user_book_cover_table(engine, _session):
@@ -4375,11 +4493,44 @@ def migrate_koreader_pairing_table(engine, _session):
     )
 
 
+def migrate_user_session_details(engine, _session):
+    """Add what the list of signed-in browsers shows to ``user_session``."""
+    with engine.connect() as conn:
+        columns = {row[1] for row in conn.execute(text("PRAGMA table_info(user_session)"))}
+    for name, kind in (("way", "VARCHAR"), ("browser", "VARCHAR"), ("system", "VARCHAR"),
+                       ("created_at", "DATETIME"), ("last_used_at", "DATETIME")):
+        if not columns or name in columns:
+            continue
+        try:
+            _run_ddl_with_retry(engine, f"ALTER TABLE user_session ADD COLUMN {name} {kind}")
+        except exc.OperationalError as error:  # another process may have just added it
+            if "duplicate column" not in str(error).lower():
+                raise
+
+
+def migrate_browser_sign_in_table(engine, _session):
+    """Create the magic-link request table on upgraded app.db files."""
+    Base.metadata.create_all(
+        engine, tables=[BrowserSignIn.__table__], checkfirst=True,
+    )
+
+
 def migrate_service_token_table(engine, _session):
-    """Create the service-token table (#548) on upgraded app.db files."""
+    """Create the service-token table (#548) on upgraded app.db files, and add
+    ``managed_roles`` (#3350) to one made before it. Tokens already there keep
+    NULL, which allows no extra role."""
     Base.metadata.create_all(
         engine, tables=[ServiceToken.__table__], checkfirst=True,
     )
+    with engine.connect() as conn:
+        columns = {row[1] for row in conn.execute(text("PRAGMA table_info(service_token)"))}
+    if "managed_roles" in columns:
+        return
+    try:
+        _run_ddl_with_retry(engine, "ALTER TABLE service_token ADD COLUMN managed_roles VARCHAR")
+    except exc.OperationalError as error:  # another process may have just added it
+        if "duplicate column" not in str(error).lower():
+            raise
 
 
 def migrate_user_app_password_digest(engine, _session):
@@ -6145,6 +6296,8 @@ def migrate_Database(_session):
     migrate_book_cover_preview_table(engine, _session)
     migrate_user_book_cover_table(engine, _session)
     migrate_koreader_pairing_table(engine, _session)
+    migrate_browser_sign_in_table(engine, _session)
+    migrate_user_session_details(engine, _session)
     migrate_user_app_password_digest(engine, _session)
     migrate_service_token_table(engine, _session)
     migrate_cover_design_preset_tables(engine, _session)
@@ -6153,6 +6306,7 @@ def migrate_Database(_session):
     migrate_dismissed_duplicate_groups_table(engine, _session)
     migrate_my_library_admin_intro_table(engine, _session)
     migrate_metadata_value_rule_table(engine, _session)
+    migrate_page_bookmark_table(engine, _session)
 
     # Ensure progress syncing tables in app.db (user-related tables).
     # Schema invariant — must not be gated on KOReader sync being enabled.
@@ -6243,6 +6397,9 @@ def clean_database(_session):
         _session.query(KOReaderPairing).filter(
             KOReaderPairing.expires_at
             < datetime.now(timezone.utc).replace(tzinfo=None)).delete()
+        _session.query(BrowserSignIn).filter(
+            BrowserSignIn.expires_at
+            < datetime.now(timezone.utc).replace(tzinfo=None)).delete()
         _session.commit()
     except exc.OperationalError:  # Database is not writeable
         print('Settings database is not writeable. Exiting...')
@@ -6259,6 +6416,20 @@ def purge_orphaned_accounts(_session):
     except Exception as e:  # leftover rows are inert; never block startup
         _session.rollback()
         log.error("Could not remove data left by deleted accounts: %s", e)
+
+
+def remove_guest_read_marks(_session):
+    # Guests share one account and could mark books read for each other until
+    # #3337. They can't change marks any more, so what they left goes.
+    try:
+        guests = _session.query(User.id).filter(
+            User.role.op('&')(constants.ROLE_ANONYMOUS) == constants.ROLE_ANONYMOUS)
+        for mark in _session.query(ReadBook).filter(ReadBook.user_id.in_(guests.subquery().select())):
+            _session.delete(mark)
+        _session.commit()
+    except Exception as e:  # never block startup over old marks
+        _session.rollback()
+        log.error("Could not remove read marks left by guests: %s", e)
 
 
 # Save downloaded books per user in calibre-web's own database
@@ -6400,16 +6571,9 @@ def _create_app_db_engine(app_db_path, **engine_options):
         if not wal_mode['configured']:
             with wal_mode_lock:
                 if not wal_mode['configured']:
-                    if network_share_mode:
-                        log.warning(
-                            "NETWORK_SHARE_MODE=true disables SQLite WAL for every database, "
-                            "including app.db %s even when /config is on local disk, because "
-                            "WAL is unsafe on network filesystems. app.db is using legacy "
-                            "sqlite3 transaction control with a rollback journal; call sites "
-                            "requiring contained SAVEPOINTs acquire a local write transaction.",
-                            app_db_path,
-                        )
-                    else:
+                    # What NETWORK_SHARE_MODE does is logged once, at startup
+                    # (sqlite_utils.log_sqlite_modes).
+                    if not network_share_mode:
                         journal_mode, wal_error = _request_app_db_wal(dbapi_connection)
                         wal_enabled = str(journal_mode).lower() == 'wal'
                         if not wal_enabled:
@@ -6527,6 +6691,7 @@ def init_db(app_db_path):
         migrate_Database(session)
         clean_database(session)
         purge_orphaned_accounts(session)
+        remove_guest_read_marks(session)
     else:
         Base.metadata.create_all(engine)
         migrate_hardcover_match_queue_dedup(engine, session)

@@ -126,6 +126,8 @@
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
+.hint a { color: var(--accent-text); }
+.hint a:hover { text-decoration: underline; }
 
 .body { grid-column: 2; min-width: 0; }
 /* Starts under the title like the rest, and runs on to the edge of the window. For

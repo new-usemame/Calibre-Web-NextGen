@@ -161,7 +161,7 @@ def test_kobo_auth_returns_clear_conflict_when_new_device_exceeds_cap(monkeypatc
 
     monkeypatch.setattr(kobo_auth, "get_auth_token", lambda: "valid-token")
     monkeypatch.setattr(kobo_auth.limiter, "check", lambda: None)
-    monkeypatch.setattr(kobo_auth, "login_user", lambda _user: None)
+    monkeypatch.setattr(kobo_auth, "login_user", lambda _user, **_kw: None)
     monkeypatch.setattr(ub, "session", SimpleNamespace(query=lambda *_args: AuthQuery()))
 
     def at_cap(**_kwargs):

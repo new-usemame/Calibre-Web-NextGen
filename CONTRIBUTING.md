@@ -8,6 +8,15 @@ Bug reports, fixes, translations, and small features welcome.
 
 A report without steps to reproduce is still useful. We'll ask follow-up questions before we can act on it.
 
+### What happens after you file
+
+You never have to close your own issue. We do that.
+
+- When a fix is in a release, we say so on the issue and name the version. If we couldn't try it on your setup, the issue gets the `awaiting-verification` label and stays open.
+- Reply at any time, even only to say it still happens. Your reply takes the label off, and the issue is open work again.
+- After 14 days without a reply, we take it that the fix works and close the issue. If the problem comes back later, comment there and we'll reopen it.
+- A report on Discord gets an issue here too, so it isn't lost. You can follow up in either place.
+
 ## Submitting a PR
 
 1. Fork → branch off `main` → commit → push → open PR against `main`.

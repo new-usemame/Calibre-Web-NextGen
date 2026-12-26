@@ -46,7 +46,7 @@ from .embed_helper import get_calibre_binarypath
 from .gdriveutils import is_gdrive_ready, gdrive_support
 from .render_template import render_title_template, get_sidebar_config, get_custom_column_visibility_options
 from .custom_column_visibility import load_browsable_columns, save_cc_visibility
-from .services import file_lock, page_counts
+from .services import file_lock, page_counts, sign_ins
 from .services.worker import WorkerThread
 from .services.opds_filename import validate_template as validate_opds_filename_template
 from .services.mail_filename import validate_mail_filename_template
@@ -198,6 +198,7 @@ def before_request():
     g.constants = constants
     g.google_site_verification = os.getenv('GOOGLE_SITE_VERIFICATION', '')
     g.allow_registration = config.config_public_reg
+    g.hide_own_ratings = config.config_hide_own_ratings
     g.allow_anonymous = config.config_anonbrowse
     g.allow_upload = config.config_uploading
     # Fork #319 SethMilliken: per-user hide-books gate. Exposed via g so
@@ -966,40 +967,43 @@ def _view_configuration_draft(form):
     return draft
 
 
-@admi.route("/admin/viewconfig")
-@user_login_required
-@admin_required
-def view_configuration(opds_filename_template=None, opds_filename_error=None, draft_config=None):
-    read_column = calibre_db.session.query(db.CustomColumns) \
-        .filter(and_(db.CustomColumns.datatype == 'bool', db.CustomColumns.mark_for_delete == 0)).all()
-    restrict_columns = calibre_db.session.query(db.CustomColumns) \
-        .filter(db.CustomColumns.datatype.in_(RESTRICTION_DATATYPES)) \
-        .filter(db.CustomColumns.mark_for_delete == 0).all()
-    # Display-ignore policy hides reader fields, not the administrator's choices.
-    sortable_columns = load_eligible_columns() or []
+def custom_column_choices():
+    """The library's custom columns, by what the Display settings can use them for."""
+    def of_type(*datatypes):
+        return calibre_db.session.query(db.CustomColumns).filter(
+            db.CustomColumns.datatype.in_(datatypes), db.CustomColumns.mark_for_delete == 0).all()
+
     # Every browsable column with its stored hierarchy verdict, so the admin can
     # override the data-derived one. The verdict is a tri-state and is passed
     # through as a string for exactly that reason: "automatic" is a real answer
     # and collapsing it into a boolean would make it indistinguishable from
     # "flat", which is the opposite.
-    cc_modes = []
-    for column in (load_browsable_columns() or []):
-        verdict = cc_sidecar.hierarchy_verdict(column.id)
-        cc_modes.append({
-            'id': column.id,
-            'name': column.name,
-            'mode': ('hierarchical' if verdict.value is True
-                     else 'flat' if verdict.value is False
-                     else 'auto'),
-        })
+    modes = {True: "hierarchical", False: "flat"}
+    return {
+        "read": of_type("bool"),
+        "restrict": of_type(*RESTRICTION_DATATYPES),
+        "page_count": page_counts.whole_number_columns(calibre_db),
+        # Display-ignore policy hides reader fields, not the administrator's choices.
+        "sortable": load_eligible_columns() or [],
+        "hierarchy": [{"id": column.id, "name": column.name,
+                       "mode": modes.get(cc_sidecar.hierarchy_verdict(column.id).value, "auto")}
+                      for column in (load_browsable_columns() or [])],
+    }
+
+
+@admi.route("/admin/viewconfig")
+@user_login_required
+@admin_required
+def view_configuration(opds_filename_template=None, opds_filename_error=None, draft_config=None):
+    columns = custom_column_choices()
     languages = calibre_db.speaking_language()
     translations = get_available_locale()
     return render_title_template("config_view_edit.html", conf=draft_config or config,
                                  opds_filename_template=opds_filename_template,
-                                 opds_filename_error=opds_filename_error, readColumns=read_column,
-                                 pageCountColumns=page_counts.whole_number_columns(calibre_db),
-                                 restrictColumns=restrict_columns, sortableColumns=sortable_columns,
-                                 ccModes=cc_modes,
+                                 opds_filename_error=opds_filename_error, readColumns=columns["read"],
+                                 pageCountColumns=columns["page_count"],
+                                 restrictColumns=columns["restrict"], sortableColumns=columns["sortable"],
+                                 ccModes=columns["hierarchy"],
                                  restriction_is_bool=(restricted_column_datatype(
                                      (draft_config or config).config_restricted_column) == "bool"),
                                  languages=languages,
@@ -1335,7 +1339,7 @@ def update_table_settings():
     return ""
 
 
-def _save_cc_hierarchy_verdicts():
+def _save_cc_hierarchy_verdicts(form):
     """Write the per-column hierarchy modes submitted with the UI config.
 
     One field, ``cc_hierarchy_mode_<id>``, carrying one of ``auto`` /
@@ -1349,8 +1353,8 @@ def _save_cc_hierarchy_verdicts():
     form is also posted by partial clients, and a missing field means "not
     mentioned", not "clear it".
     """
-    saved, failed = 0, 0
-    for field, value in request.form.items():
+    failed = 0
+    for field, value in form.items():
         if not field.startswith("cc_hierarchy_mode_"):
             continue
         # The field NAME carries the id, so it is attacker-controlled form input
@@ -1371,29 +1375,58 @@ def _save_cc_hierarchy_verdicts():
             log.error("Ignoring unknown custom-column hierarchy mode %r for id %s",
                       value, column_id)
             continue
-        if cc_sidecar.set_hierarchy_verdict(column_id, verdict):
-            saved += 1
-        else:
+        if not cc_sidecar.set_hierarchy_verdict(column_id, verdict):
             failed += 1
-    if failed:
-        flash(_("Could not save the custom column hierarchy setting for {count} "
-                "column(s).").format(count=failed), category="error")
-    return saved
+    if not failed:
+        return []
+    return [_("Could not save the custom column hierarchy setting for {count} "
+              "column(s).").format(count=failed)]
+
+
+class SettingRefused(ValueError):
+    """A submitted setting can't be stored; the text says why, ``key`` which one."""
+
+    def __init__(self, message, key=None):
+        super().__init__(message)
+        self.key = key
 
 
 @admi.route("/admin/viewconfig", methods=["POST"])
 @user_login_required
 @admin_required
 def update_view_configuration():
-    to_save = request.form.to_dict()
+    try:
+        notes = save_view_configuration(request.form)
+    except SettingRefused as refused:
+        draft = _view_configuration_draft(request.form)
+        if refused.key == "config_opds_filename_template":
+            return view_configuration(opds_filename_template=request.form[refused.key],
+                                      opds_filename_error=str(refused), draft_config=draft)
+        flash(str(refused), category="error")
+        return view_configuration(draft_config=draft)
+    for note in notes:
+        flash(note, category="error")
+    flash(_("Calibre-Web NextGen configuration updated"), category="success")
+    before_request()
+
+    return view_configuration()
+
+
+def save_view_configuration(form):
+    """Store the fields of the classic Display page; the new UI saves through it too.
+
+    Everything is checked before anything changes, or ``SettingRefused`` is raised.
+    Returns what did not work although the settings are saved.
+    """
+    notes = []
+    to_save = form.to_dict()
 
     if "config_opds_filename_template" in to_save:
         try:
             validate_opds_filename_template(to_save["config_opds_filename_template"])
         except ValueError as error:
-            return view_configuration(opds_filename_template=to_save["config_opds_filename_template"],
-                                      opds_filename_error=_("Invalid OPDS filename template: %(error)s", error=str(error)),
-                                      draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("Invalid OPDS filename template: %(error)s", error=str(error)),
+                                 "config_opds_filename_template") from None
 
     # Validate a switch to Boolean restrictions before changing any settings:
     # these persisted fields are comma-separated literals, so silently changing
@@ -1404,64 +1437,60 @@ def update_view_configuration():
     if (restricted_column_datatype(selected_restriction_column) == "bool"
             and str(selected_restriction_column) != str(config.config_restricted_column)
             and not boolean_restrictions_compatible()):
-        flash(_("Cannot select this Boolean column until incompatible global and user restrictions are corrected or cleared."),
-              category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Cannot select this Boolean column until incompatible global and user restrictions are corrected or cleared."))
+
+    for key in ("config_columns_to_ignore", "config_title_regex"):
+        if to_save.get(key, getattr(config, key, "")) != getattr(config, key, ""):
+            try:
+                re.compile(to_save[key])
+            except re.error as error:
+                raise SettingRefused(_("“%(text)s” is not a valid regular expression: %(error)s",
+                                       text=to_save[key], error=str(error)), key) from None
 
     # This settings card is optional on legacy/partial POST clients. Validate
     # its complete submitted value before mutating any other configuration.
-    support_settings_submitted = request.form.get("support_settings_present") == "1"
+    support_settings_submitted = form.get("support_settings_present") == "1"
     support_url = support_label = None
     if support_settings_submitted:
         try:
             support_url, support_label = validate_support_settings(
-                request.form.get("config_support_url", ""),
-                request.form.get("config_support_label", ""),
+                form.get("config_support_url", ""),
+                form.get("config_support_label", ""),
             )
         except ValueError:
-            flash(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters."), category="error")
-            return view_configuration(draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters.")) from None
 
     sidebar_links = None
-    if "config_sidebar_links" in request.form:
+    if "config_sidebar_links" in form:
         try:
-            sidebar_links = validate_links_text(request.form["config_sidebar_links"])
+            sidebar_links = validate_links_text(form["config_sidebar_links"])
         except ValueError:
-            flash(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."), category="error")
-            return view_configuration(draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /.")) from None
 
     # Validate both presets before any other form fields mutate the config.
     # This keeps a stale/manual POST from partially applying unrelated settings.
     try:
         font_updates = validate_default_font_updates(to_save)
     except ValueError as ex:
-        message = (_("Invalid default body font option")
-                   if "body" in str(ex)
-                   else _("Invalid default display font option"))
-        flash(message, category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid default body font option") if "body" in str(ex)
+                             else _("Invalid default display font option")) from None
 
     if not check_valid_read_column(to_save.get("config_read_column", "0")):
-        flash(_("Invalid Read Column"), category="error")
-        log.debug("Invalid Read column")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid Read Column"))
 
     page_count_column = to_save.get("config_page_count_column", "0")
     if not page_count_column.isdecimal() or not page_counts.is_choice(calibre_db, int(page_count_column)):
-        flash(_("Invalid page count column"), category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid page count column"))
 
     if not check_valid_restricted_column(to_save.get("config_restricted_column", "0")):
-        flash(_("Invalid Restricted Column"), category="error")
-        log.debug("Invalid Restricted Column")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid Restricted Column"))
 
     _config_string(to_save, "config_calibre_web_title")
     _config_string(to_save, "config_columns_to_ignore")
     # Preserve valid choices across temporary hides and invalid ignore patterns.
     persist_configured_columns(
         config,
-        request.form.getlist("config_sortable_custom_columns"),
+        form.getlist("config_sortable_custom_columns"),
         load_eligible_columns(),
     )
     if _config_string(to_save, "config_title_regex"):
@@ -1479,13 +1508,16 @@ def update_view_configuration():
             log.info("Title-sort regex changed; recomputed sort for %s books", updated)
         except Exception as ex:
             log.error("Title-sort recompute failed: %s", ex)
-            flash(_("The title-sort rule was saved, but reordering the existing "
-                    "library failed — books may keep their previous order until "
-                    "you retry or edit them."), category="error")
+            notes.append(_("The title-sort rule was saved, but reordering the existing "
+                           "library failed — books may keep their previous order until "
+                           "you retry or edit them."))
 
     if "sort_settings_present" in to_save:
         _config_checkbox(to_save, "config_author_sort_as_written")
         _config_checkbox(to_save, "config_ignore_file_sort")
+
+    if "own_ratings_present" in to_save:
+        _config_checkbox(to_save, "config_hide_own_ratings")
 
     _config_int(to_save, "config_read_column")
     _config_int(to_save, "config_page_count_column")
@@ -1524,19 +1556,16 @@ def update_view_configuration():
         config.config_default_show |= constants.DETAIL_RANDOM
 
     if support_settings_submitted:
-        config.config_show_project_support = "config_show_project_support" in request.form
+        config.config_show_project_support = "config_show_project_support" in form
         config.config_support_url = support_url
         config.config_support_label = support_label
     if sidebar_links is not None:
         config.config_sidebar_links = sidebar_links
 
-    _save_cc_hierarchy_verdicts()
+    notes += _save_cc_hierarchy_verdicts(form)
     config.save()
-    flash(_("Calibre-Web NextGen configuration updated"), category="success")
     log.debug("Calibre-Web NextGen configuration updated")
-    before_request()
-
-    return view_configuration()
+    return notes
 
 
 @admi.route("/ajax/loaddialogtexts/<element_id>", methods=['POST'])
@@ -2971,64 +3000,66 @@ def send_broadcast():
 @user_login_required
 @admin_required
 def edit_scheduledtasks():
-    content = config.get_scheduled_task_settings()
-    time_field = list()
-    duration_field = list()
-
-    for n in range(24):
-        time_field.append((n, format_time(datetime_time(hour=n), format="short", )))
-    for n in range(5, 65, 5):
-        t = timedelta(hours=n // 60, minutes=n % 60)
-        duration_field.append((n, format_timedelta(t, threshold=.97)))
-
+    start_times, durations = scheduled_task_choices()
     return render_title_template("schedule_edit.html",
-                                 config=content,
-                                 starttime=time_field,
-                                 duration=duration_field,
+                                 config=config.get_scheduled_task_settings(),
+                                 starttime=start_times,
+                                 duration=durations,
                                  title=_("Edit Scheduled Tasks Settings"))
+
+
+def scheduled_task_choices():
+    """(value, text) pairs for when the scheduled tasks start and how long they may run."""
+    start_times = [(n, format_time(datetime_time(hour=n), format="short")) for n in range(24)]
+    durations = [(n, format_timedelta(timedelta(minutes=n), threshold=.97)) for n in range(5, 65, 5)]
+    return start_times, durations
 
 
 @admi.route("/admin/scheduledtasks", methods=["POST"])
 @user_login_required
 @admin_required
 def update_scheduledtasks():
-    error = False
-    to_save = request.form.to_dict()
-    if 0 <= int(to_save.get("schedule_start_time")) <= 23:
-        _config_int(to_save, "schedule_start_time")
-    else:
-        flash(_("Invalid start time for task specified"), category="error")
-        error = True
-    if 0 < int(to_save.get("schedule_duration")) <= 60:
-        _config_int(to_save, "schedule_duration")
-    else:
-        flash(_("Invalid duration for task specified"), category="error")
-        error = True
+    problems = save_scheduled_tasks(request.form.to_dict())
+    for problem in problems:
+        flash(problem, category="error")
+    if not problems:
+        flash(_("Scheduled tasks settings updated"), category="success")
+    return edit_scheduledtasks()
+
+
+def save_scheduled_tasks(to_save):
+    """Store what a whole Scheduled tasks form sent and plan the tasks anew.
+
+    Returns what is wrong with it; then nothing is stored.
+    """
+    problems = []
+    if not 0 <= int(to_save.get("schedule_start_time")) <= 23:
+        problems.append(_("Invalid start time for task specified"))
+    if not 0 < int(to_save.get("schedule_duration")) <= 60:
+        problems.append(_("Invalid duration for task specified"))
+    if problems:
+        return problems
+    _config_int(to_save, "schedule_start_time")
+    _config_int(to_save, "schedule_duration")
     _config_checkbox(to_save, "schedule_generate_book_covers")
     _config_checkbox(to_save, "schedule_generate_series_covers")
     _config_checkbox(to_save, "schedule_metadata_backup")
     _config_checkbox(to_save, "schedule_reconnect")
-
-    if not error:
-        try:
-            config.save()
-            flash(_("Scheduled tasks settings updated"), category="success")
-
-            # Cancel any running tasks
-            schedule.end_scheduled_tasks()
-
-            # Re-register tasks with new settings
-            schedule.register_scheduled_tasks(config.schedule_reconnect)
-        except IntegrityError:
-            ub.session.rollback()
-            log.error("An unknown error occurred while saving scheduled tasks settings")
-            flash(_("Oops! An unknown error occurred. Please try again later."), category="error")
-        except OperationalError:
-            ub.session.rollback()
-            log.error("Settings DB is not Writeable")
-            flash(_("Settings DB is not Writeable"), category="error")
-
-    return edit_scheduledtasks()
+    try:
+        config.save()
+        # Cancel any running tasks
+        schedule.end_scheduled_tasks()
+        # Re-register tasks with new settings
+        schedule.register_scheduled_tasks(config.schedule_reconnect)
+    except IntegrityError:
+        ub.session.rollback()
+        log.error("An unknown error occurred while saving scheduled tasks settings")
+        return [_("Oops! An unknown error occurred. Please try again later.")]
+    except OperationalError:
+        ub.session.rollback()
+        log.error("Settings DB is not Writeable")
+        return [_("Settings DB is not Writeable")]
+    return []
 
 
 def _build_opds_context(user):
@@ -3561,15 +3592,29 @@ def _content_server_settings_error(to_save):
     return None
 
 
+class _ChangedSettings(dict):
+    """The settings a new UI page changed, written the way the classic form writes them.
+
+    The classic form sends everything it shows, so a checkbox missing from it was
+    cleared. Here a missing setting was not touched, whatever default is asked for.
+    """
+
+    def get(self, key, default=None):
+        return super().get(key)
+
+
 @content_server.configuration_update(on_busy=_library_busy_configuration_result)
-def _configuration_update_helper():
+def _configuration_update_helper(changes=None):
+    """Save the posted classic form, or only ``changes`` (cps/api/admin_server.py)."""
     reboot_required = False
     content_server_changed = False
-    to_save = request.form.to_dict()
+    whole_form = changes is None
+    to_save = request.form.to_dict() if whole_form else _ChangedSettings(changes)
     server_before = content_server.configuration_identity()
     if to_save.get("config_calibre_server_enabled") == "on" and content_server.setting("config_calibre_split"):
         return _configuration_result(_("Disable split library mode before enabling the Calibre content server."))
-    server_error = _content_server_settings_error(to_save)
+    checks_server = whole_form or "config_calibre_server_enabled" in to_save
+    server_error = _content_server_settings_error(to_save) if checks_server else None
     if server_error:
         return _configuration_result(server_error)
     prev_hardcover_sync = config.hardcover_sync_enabled()
@@ -3662,7 +3707,7 @@ def _configuration_update_helper():
             reboot_required |= _config_int(to_save, "config_login_type")
 
         # LDAP configurator
-        if config.config_login_type == constants.LOGIN_LDAP:
+        if whole_form and config.config_login_type == constants.LOGIN_LDAP:
             reboot, message = _configuration_ldap_helper(to_save)
             if message:
                 return message
@@ -3671,7 +3716,8 @@ def _configuration_update_helper():
         # Remote login configuration
         _config_checkbox(to_save, "config_remote_login")
         if not config.config_remote_login:
-            ub.session.query(ub.RemoteAuthToken).filter(ub.RemoteAuthToken.token_type == 0).delete()
+            from .services import browser_sign_in
+            browser_sign_in.drop_all()
 
         # Goodreads configuration
         _config_checkbox(to_save, "config_use_goodreads")
@@ -3745,7 +3791,7 @@ def _configuration_update_helper():
 
         _config_string(to_save, "config_oauth_redirect_host")
 
-        if config.config_login_type == constants.LOGIN_OAUTH:
+        if whole_form and config.config_login_type == constants.LOGIN_OAUTH:
             reboot, message = _configuration_oauth_helper(to_save)
             if message:
                 return message
@@ -3769,7 +3815,9 @@ def _configuration_update_helper():
         _config_checkbox(to_save, "config_password_upper")
         _config_checkbox(to_save, "config_password_character")
         _config_checkbox(to_save, "config_password_special")
-        if 0 < int(to_save.get("config_password_min_length", "0")) < 41:
+        if not whole_form and "config_password_min_length" not in to_save:
+            pass
+        elif 0 < int(to_save.get("config_password_min_length", "0")) < 41:
             _config_int(to_save, "config_password_min_length")
         else:
             return _configuration_result(_('Password length has to be between 1 and 40'))
@@ -3807,11 +3855,15 @@ def _configuration_update_helper():
             content_server.start()
         else:
             content_server.stop()
+    kepub_note = None
     if queue_kepub_backfill:
-        from .tasks.kepub_backfill import enqueue_kepub_backfill
-        if not enqueue_kepub_backfill(current_user.name):
-            flash(_("KEPUB conversion was not queued. Check that the preference and Kepubify path are enabled."),
-                  category="warning")
+        from .tasks.kepub_backfill import enqueue_kepub_backfill, is_kepub_backfill_pending
+        if enqueue_kepub_backfill(current_user.name):
+            kepub_note = ("success", _("Converting the missing KEPUBs. You can follow it under Tasks."))
+        elif is_kepub_backfill_pending():
+            kepub_note = ("info", _("The missing KEPUBs are already being converted. You can follow it under Tasks."))
+        else:
+            kepub_note = ("warning", _("KEPUB conversion was not queued. Check that the preference and Kepubify path are enabled."))
     # Keep the retired cwa.db auto-fetch flag synchronized solely for safe
     # rollback. Runtime consumers use ConfigSQL.hardcover_sync_enabled().
     effective_hardcover_sync, _hardcover_sync_changed = \
@@ -3829,7 +3881,7 @@ def _configuration_update_helper():
         web_server.stop(True)
 
     return _configuration_result(None, reboot_required, " ".join(filter(
-        None, [unrar_warning, arch_warning, proxy_warning])))
+        None, [unrar_warning, arch_warning, proxy_warning])), kepub_note)
 
 
 @admi.route("/admin/config/clear_calibre_server_password", methods=['POST'])
@@ -3848,7 +3900,8 @@ def clear_calibre_server_password():
     return _configuration_result()
 
 
-def _configuration_result(error_flash=None, reboot=False, warning_flash=None):
+def _configuration_result(error_flash=None, reboot=False, warning_flash=None, note=None):
+    """The save's answer. ``note`` is one more ``(alert type, message)`` to show with it."""
     resp = {}
     if error_flash:
         log.error(error_flash)
@@ -3860,6 +3913,8 @@ def _configuration_result(error_flash=None, reboot=False, warning_flash=None):
         if warning_flash:
             log.warning(warning_flash)
             resp['result'].append({'type': "warning", 'message': warning_flash})
+        if note:
+            resp['result'].append({'type': note[0], 'message': note[1]})
     resp['reboot'] = reboot
     resp['config_upload'] = config.config_upload_formats
     resp['calibre_server_password_set'] = bool(content_server.setting("config_calibre_server_password_e"))
@@ -4222,6 +4277,7 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
             content.role &= ~constants.ROLE_ANONYMOUS
             if to_save.get("password", ""):
                 content.password = generate_password_hash(helper.valid_password(to_save.get("password", "")))
+                sign_ins.end_others(content.id)
         new_email = valid_email(to_save.get("email", content.email))
         if not new_email:
             raise Exception(_("Email can't be empty and has to be a valid Email"))

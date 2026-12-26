@@ -26,6 +26,59 @@ var reader;
         });
     }
 
+    /*
+     * epub.js cuts text into words at spaces only and measures the exact
+     * character a saved place points at. Where the book's file breaks its
+     * lines, a page's first word is saved as the line break before it, which is
+     * drawn at the end of the previous page, so the book reopened a page early.
+     * Cut at any white space, and measure the first character that is not.
+     * The new reader has the same in frontend/src/lib/reader/epubPlaces.ts.
+     */
+    function keepPlacesOnTheirPage(contents) {
+        var proto = Object.getPrototypeOf(contents);
+        var locationOf = proto.locationOf;
+        if (typeof locationOf === 'function' && !proto.cwngPlaces) {
+            proto.cwngPlaces = true;
+            proto.locationOf = function (target, ignoreClass) {
+                try {
+                    var place = /^epubcfi\(/.test(target) && this.range(target, ignoreClass);
+                    var node = place && place.startContainer;
+                    if (node && node.nodeType === 3) {
+                        var skipped = node.data.slice(place.startOffset).search(/\S/);
+                        if (skipped >= 0) {
+                            var at = place.startOffset + skipped;
+                            var character = this.document.createRange();
+                            character.setStart(node, at);
+                            character.setEnd(node, at + (/[\uD800-\uDBFF]/.test(node.data[at]) ? 2 : 1));
+                            var box = character.getBoundingClientRect();
+                            if (box.width || box.height) { return { left: box.left, top: box.top }; }
+                        }
+                    }
+                } catch (e) { /* epub.js has its own answer for a place it can't find */ }
+                return locationOf.call(this, target, ignoreClass);
+            };
+        }
+        var mapping = reader.rendition.manager && reader.rendition.manager.mapping;
+        var words = mapping && Object.getPrototypeOf(mapping);
+        if (words && typeof words.splitTextNodeIntoRanges === 'function' && !words.cwngPlaces) {
+            words.cwngPlaces = true;
+            var split = words.splitTextNodeIntoRanges;
+            words.splitTextNodeIntoRanges = function (node) {
+                var ranges = [], word, find = /\S+/g;
+                while (node.nodeType === 3 && (word = find.exec(node.data))) {
+                    var range = node.ownerDocument.createRange();
+                    range.setStart(node, word.index);
+                    range.setEnd(node, find.lastIndex);
+                    ranges.push(range);
+                }
+                return ranges.length ? ranges : split.apply(this, arguments);
+            };
+        }
+    }
+    if (reader && reader.rendition && reader.rendition.hooks && reader.rendition.hooks.content) {
+        reader.rendition.hooks.content.register(keepPlacesOnTheirPage);
+    }
+
     function showReaderError(message, error) {
         try {
             console.error(message, error || "");

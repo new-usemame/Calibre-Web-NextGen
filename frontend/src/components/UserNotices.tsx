@@ -5,6 +5,7 @@ import type { UserNotice } from '../lib/api';
 import { useDismissNotice, useDismissNotices, useNotices } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useT } from '../lib/i18n';
+import { NewSignInNotice } from './SignIns';
 import styles from './UserNotices.module.css';
 
 function noticeTitle(notice: UserNotice, t: ReturnType<typeof useT>) {
@@ -62,6 +63,7 @@ export function UserNoticeBanner() {
   if (!group.length) return null;
 
   const first = group[0];
+  if (first.type === 'new-sign-in') return <NewSignInNotice key={first.id} notice={first} />;
   const affectedBookCount = new Set(
     group.flatMap((notice) => notice.book ? [notice.book.id] : []),
   ).size;

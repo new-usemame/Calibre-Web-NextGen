@@ -29,7 +29,14 @@ import { Upload } from './pages/Upload';
 import { Admin } from './pages/Admin';
 import { AdminDevices } from './pages/AdminDevices';
 import { AdminAcquisition } from './pages/AdminAcquisition';
+import { AdminServer } from './pages/AdminServer';
+import { AdminAutomation } from './pages/AdminAutomation';
+import { AdminLibrary } from './pages/AdminLibrary';
+import { AdminUser } from './pages/AdminUser';
+import { AdminLogs } from './pages/AdminLogs';
+import { AdminTools } from './pages/AdminTools';
 import { AdminValueMaps } from './pages/AdminValueMaps';
+import { LibraryRule } from './pages/LibraryRule';
 import { ManagedLibrary } from './pages/ManagedLibrary';
 import { FindBooks } from './pages/FindBooks';
 import { About } from './pages/About';
@@ -301,14 +308,36 @@ export function App() {
           <Route path={SPA_ROUTES.adminDevices}>
             {() => me.role?.admin ? <AdminDevices /> : <NotFound />}
           </Route>
+          <Route path={SPA_ROUTES.adminServer}>
+            {() => me.role?.admin ? <AdminServer /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminAutomation}>
+            {() => me.role?.admin ? <AdminAutomation /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminLibrary}>
+            {() => me.role?.admin ? <AdminLibrary /> : <NotFound />}
+          </Route>
           <Route path={SPA_ROUTES.adminAcquisition}>
             {() => me.role?.admin ? <AdminAcquisition /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.adminValueMaps}>
             {() => me.role?.admin ? <AdminValueMaps /> : <NotFound />}
           </Route>
+          <Route path={SPA_ROUTES.libraryRule}>{() => <LibraryRule />}</Route>
+          <Route path={SPA_ROUTES.adminUserLibraryRule}>
+            {({ id }) => me.role?.admin ? <LibraryRule key={id} userId={Number(id)} /> : <NotFound />}
+          </Route>
           <Route path={SPA_ROUTES.adminUserLibrary}>
             {({ id }) => me.role?.admin ? <ManagedLibrary key={id} userId={Number(id)} /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminLogs}>
+            {() => me.role?.admin ? <AdminLogs /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminTools}>
+            {() => me.role?.admin ? <AdminTools /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminUser}>
+            {({ id }) => me.role?.admin ? <AdminUser key={id} userId={Number(id)} /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.admin}>{() => <Admin />}</Route>
 

@@ -26,8 +26,10 @@
   --reader-chrome-hover: rgba(56, 45, 24, 0.09);
   --reader-scrim: rgba(56, 45, 24, 0.42);
 }
-.bg_dark {
-  background: #15110c;
+.bg_black { background: #000000; }
+.bg_dark { background: #15110c; }
+.bg_dark,
+.bg_black {
   --reader-chrome: rgba(20, 28, 36, 0.96);
   --reader-chrome-text: #ece8e1;
   --reader-chrome-muted: #c5cdd5;
@@ -173,6 +175,20 @@
   min-width: 0;
 }
 
+/* A page narrower than the window: it sits in the middle, and the space beside
+   it turns the page. */
+.stageNarrow { justify-content: center; }
+.stageNarrow .viewer { flex: 0 1 auto; }
+@media (min-width: 601px) and (not (pointer: coarse)) {
+  .stageNarrow .navZone { flex: 1 0 64px; padding-inline: 18px; }
+  .stageNarrow .navLeft { justify-content: flex-start; }
+  .stageNarrow .navRight { justify-content: flex-end; }
+  /* Tinting a third of the window on hover would be louder than the page. */
+  .stageNarrow .navZone:hover { background: none; }
+}
+/* A phone is never wide enough for it to change anything. */
+@media (max-width: 600px) { .lineWidthChoice { display: none; } }
+
 .navZone {
   display: flex;
   align-items: center;
@@ -204,6 +220,16 @@
   .navZone svg { width: 18px; height: 18px; }
   .navZone:focus-visible { opacity: 1; }
 }
+
+/* Eight 44px buttons fit a 360px phone, and nothing narrower. */
+@media (max-width: 355px) { .fullscreenBtn { display: none; } }
+.choice.aloudChoice { display: none; }
+@media (max-width: 480px) {
+  .aloudBtn { display: none; }
+  .choice.aloudChoice { display: flex; flex-shrink: 0; }
+}
+/* While the book is read aloud, a small screen's bar belongs to the player. */
+@media (max-width: 720px) { .barAloud .barControls { display: none; } }
 
 @media (max-width: 600px) {
   .bar { gap: 2px; padding-inline: 2px; }
@@ -460,6 +486,16 @@
   border-left: 1px solid var(--border);
 }
 
+.contentsTabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.bookmarked { fill: color-mix(in srgb, currentColor 25%, transparent); }
+.bookmarkRow { display: flex; align-items: flex-start; }
+.bookmarkRow .searchResult { flex: 1; min-width: 0; }
+.bookmarkRemove {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: var(--r-sm); color: var(--text-muted);
+}
+.bookmarkRemove:hover { background: var(--surface-2); color: var(--danger); }
+
 /* Search shares the TOC drawer shell, then becomes a compact form + result
  * list. All content here is on the app surface, so use app tokens regardless of
  * the separately-selected reading-page theme. */
@@ -538,6 +574,22 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* Where the page is: chapter, pages left in it, and how far through the book. */
+.placeLine {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: 26px;
+  padding-inline: var(--sp-4);
+  color: var(--reader-chrome-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+}
+.placeTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placeCount { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 
 /* Progress */
 .progressBar {

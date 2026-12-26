@@ -68,7 +68,6 @@ unit/test_758_opds_subroute_titles.py 1
 unit/test_783_bulk_metadata_add_mode.py 1
 unit/test_832_kobo_side_loaded_removal.py 2
 unit/test_870_magic_shelf_kobo_toggle.py 1
-unit/test_886_admin_book_language_i18n.py 1
 unit/test_896_metadata_keys_resolver.py 2
 unit/test_914_tag_rename.py 1
 unit/test_917_book_reviews.py 1
@@ -192,7 +191,7 @@ unit/test_offloaded_request_context_i18n.py 1
 unit/test_opds_auth_error_atom_401.py 2
 unit/test_opds_auth_multiplex_121_reopen.py 1
 unit/test_opds_bugs_180_181_182_183.py 5
-unit/test_opds_filename_template.py 17
+unit/test_opds_filename_template.py 12
 unit/test_opds_lang_propagation_160.py 5
 unit/test_opds_search_custom_column_restrictions.py 1
 unit/test_paused_reading_states.py 7

@@ -12,40 +12,17 @@ from flask import g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from . import api_v1
-from .. import calibre_db, ub, constants, config, user_library
+from .. import ub, constants, config, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write
-from .options import locale_options, book_language_options
 from ..usermanagement import login_required_if_no_ano
-from ..services import service_tokens
+from ..services import service_tokens, sign_ins
 from ..helper import (send_test_mail, valid_email, check_email, check_username, valid_password,
                       generate_password_hash, reset_password)
-from ..ui_themes import ALLOWED_THEME_SLUGS, config_theme_code, config_theme_slug, theme_code
-from ..ui_font_preferences import (seed_new_user_ui_font_defaults,
-                                   validate_default_font_updates)
+from ..ui_themes import config_theme_code
+from ..ui_font_preferences import seed_new_user_ui_font_defaults
 from ..admin import _delete_user
-from ..string_helper import strip_whitespaces
-from ..services import page_counts
-from ..services.opds_filename import validate_template as validate_opds_filename_template
 from ..services.mail_filename import validate_mail_filename_template
-from ..services.sidebar_links import parse_links, validate_links
-
-# UI-configuration fields the SPA admin form can read/write natively. Scoped to
-# the safe, high-traffic display settings — the deep security config (LDAP,
-# OAuth, SMTP, SSL, external binaries) stays on the legacy pages.
-#
-# config_theme is deliberately NOT here: it travels as a slug, not a raw int
-# (see _ui_config_payload / admin_update_config). Sending it as an int is what
-# let the admin form invent its own Light=0/Dark=1 numbering and drift out of
-# sync with ui_themes.THEME_CODES — the #736 bug.
-_UI_CONFIG_INT = ("config_books_per_page", "config_random_books",
-                  "config_authors_max", "config_page_count_column")
-_UI_CONFIG_STR = ("config_calibre_web_title", "config_default_language",
-                  "config_default_locale", "config_server_announcement",
-                  "config_opds_filename_template", "config_upload_tags")
-
-_UI_CONFIG_BOOL = ("config_author_sort_as_written", "config_ignore_file_sort",
-                   "config_crosspoint_pictures", "config_upload_user_tag")
 
 # SPA role key -> the User.role bitmask bit. ROLE_ANONYMOUS is intentionally
 # excluded — it's not an admin-assignable permission.
@@ -61,9 +38,13 @@ ROLE_BITS = {
     "browse_global": constants.ROLE_BROWSE_GLOBAL,
 }
 
-# Roles a service token (#548) can neither grant nor reach. A token picks the
-# password of every account it makes or updates, so whoever holds it can sign in
-# as any of them: these rights must stay out of its hands.
+# What people who are not signed in can be allowed to do.
+GUEST_ROLES = {"upload", "edit", "download", "delete_books", "viewer", "browse_global"}
+
+# Roles a service token (#548) can neither grant nor reach, except those of
+# service_tokens.MANAGEABLE_ROLES that an admin allowed for it (#3350). A token
+# picks the password of every account it makes or updates, so whoever holds it
+# can sign in as any of them: these rights stay out of its hands by default.
 TOKEN_BLOCKED_ROLES = ("admin", "upload", "edit", "delete_books")
 TOKEN_BLOCKED_MASK = (constants.ROLE_ADMIN | constants.ROLE_UPLOAD
                       | constants.ROLE_EDIT | constants.ROLE_DELETE_BOOKS
@@ -135,21 +116,37 @@ def _managed_user(user_id):
     return user
 
 
+def _token_blocked_mask():
+    """TOKEN_BLOCKED_MASK less the roles an admin allowed for this token."""
+    mask = TOKEN_BLOCKED_MASK
+    for key in service_tokens.managed_roles(_service_token()):
+        mask &= ~ROLE_BITS[key]
+    return mask
+
+
 def _hidden_from_token(u):
     """True when a service token must act as if ``u`` does not exist (#548).
 
-    A token manages reader accounts only. The Guest account and any account
-    holding one of TOKEN_BLOCKED_ROLES are out of its reach entirely: it cannot
-    list, change, reset or delete them."""
+    The Guest account and any account holding a role in _token_blocked_mask()
+    are out of its reach entirely: it cannot list, change, reset or delete
+    them."""
     return _service_token() is not None and (
-        bool(u.role & TOKEN_BLOCKED_MASK) or _is_guest(u))
+        bool(u.role & _token_blocked_mask()) or _is_guest(u))
+
+
+def _trusted_roles_note(u):
+    """Names the MANAGEABLE_ROLES ``u`` holds, for the request's log line."""
+    held = [key for key in service_tokens.MANAGEABLE_ROLES if u.role & ROLE_BITS[key]]
+    return ", roles: %s" % ", ".join(held) if held else ""
 
 
 def _refuse_blocked_roles(roles, name):
     """A 403 when a service token asks for a role it can't grant, else None."""
     if _service_token() is None or not isinstance(roles, dict):
         return None
-    asked = [key for key in TOKEN_BLOCKED_ROLES if roles.get(key)]
+    blocked = _token_blocked_mask()
+    asked = [key for key in TOKEN_BLOCKED_ROLES
+             if roles.get(key) and ROLE_BITS[key] & blocked]
     if not asked:
         return None
     _note("tried to grant %s to '%s'" % (", ".join(asked), name))
@@ -182,11 +179,9 @@ def admin_list_users():
     if guard:
         return guard
     users = ub.session.query(ub.User).order_by(ub.User.id.asc()).all()
-    # Hide the anonymous/guest row unless anon browsing is on (matches the legacy
-    # admin table behaviour).
+    # The Guest account matters only while people can browse without signing in.
     items = [_serialize_user(u) for u in users
-             if (u.role & constants.ROLE_ANONYMOUS) != constants.ROLE_ANONYMOUS
-             and not _hidden_from_token(u)]
+             if (config.config_anonbrowse or not _is_guest(u)) and not _hidden_from_token(u)]
     return jsonify({"items": items})
 
 
@@ -361,37 +356,6 @@ def admin_reset_user_password(user_id):
     return jsonify({"ok": True, "message": "A password reset email has been queued."}), 202
 
 
-def _ui_config_payload():
-    return {
-        "config_calibre_web_title": config.config_calibre_web_title,
-        "config_books_per_page": config.config_books_per_page,
-        "config_random_books": config.config_random_books,
-        "config_authors_max": config.config_authors_max,
-        # A slug from ui_themes (the SSOT the SPA mirrors), never the raw int.
-        "config_theme": config_theme_slug(config.config_theme),
-        "config_default_language": config.config_default_language,
-        "config_default_locale": config.config_default_locale,
-        "config_default_ui_font_body": getattr(config, "config_default_ui_font_body", ""),
-        "config_default_ui_font_display": getattr(config, "config_default_ui_font_display", ""),
-        "config_author_sort_as_written": bool(getattr(config, "config_author_sort_as_written", False)),
-        "config_ignore_file_sort": bool(getattr(config, "config_ignore_file_sort", False)),
-        "config_server_announcement": config.config_server_announcement or "",
-        "sidebar_links": parse_links(getattr(config, "config_sidebar_links", "")),
-        "config_kindle_usb_enabled": bool(getattr(config, "config_kindle_usb_enabled", False)),
-        "config_crosspoint_pictures": bool(getattr(config, "config_crosspoint_pictures", True)),
-        "config_upload_user_tag": bool(getattr(config, "config_upload_user_tag", False)),
-        "config_upload_tags": getattr(config, "config_upload_tags", "") or "",
-        "config_opds_filename_template": getattr(config, "config_opds_filename_template", "") or "",
-        "config_page_count_column": getattr(config, "config_page_count_column", 0) or 0,
-        "page_count_columns": [{"id": column.id, "name": column.name}
-                               for column in page_counts.whole_number_columns(calibre_db)],
-        # Shared with the account form so the two settings pages can never
-        # disagree about these options again (#886).
-        "locales": locale_options(),
-        "languages": book_language_options(),
-    }
-
-
 def _mail_configured():
     try:
         return bool(config.get_mail_server_configured())
@@ -499,86 +463,6 @@ def admin_send_test_mail():
                     "message": "Test email queued for %s, check Tasks for the result" % current_user.email}), 202
 
 
-@api_v1.route("/admin/config")
-@login_required_if_no_ano
-def admin_get_config():
-    """Read the SPA-editable UI configuration (admin only)."""
-    guard = _require_admin()
-    if guard:
-        return guard
-    return jsonify(_ui_config_payload())
-
-
-@api_v1.route("/admin/config", methods=["POST"])
-@login_required_if_no_ano
-def admin_update_config():
-    """Update the SPA-editable UI configuration. Only the whitelisted display
-    fields are writable here; deep/security config stays on the legacy pages."""
-    guard = _require_admin()
-    if guard:
-        return guard
-    data = request.get_json(silent=True) or {}
-    try:
-        font_updates = validate_default_font_updates(data)
-    except ValueError as ex:
-        return _err("invalid_request", str(ex), 400)
-    if "config_opds_filename_template" in data:
-        try:
-            validate_opds_filename_template(data["config_opds_filename_template"] if data["config_opds_filename_template"] is not None else "")
-        except ValueError as error:
-            return _err("invalid_opds_filename_template", str(error), 400)
-    sidebar_links = None
-    if "sidebar_links" in data:
-        try:
-            sidebar_links = validate_links(data["sidebar_links"])
-        except ValueError as error:
-            return _err("invalid_sidebar_links", str(error), 400)
-    integer_updates = {}
-    for key in _UI_CONFIG_INT:
-        if key in data:
-            try:
-                value = int(data[key])
-                if not -(2 ** 63) <= value < 2 ** 63:
-                    raise ValueError('Number exceeds the settings database range')
-                integer_updates[key] = value
-            except (TypeError, ValueError, OverflowError):
-                return _err("invalid_request", "%s must be a number" % key, 400)
-    if not page_counts.is_choice(calibre_db, integer_updates.get("config_page_count_column", 0)):
-        return _err("invalid_request", "Page counts need a custom column for whole numbers", 400)
-    if "config_theme" in data:
-        # Validated against the SSOT slug set, exactly like the per-account
-        # endpoint (cps/api/account.py), so an unknown theme is rejected loudly
-        # instead of being stored and silently falling back to dark on read.
-        if data["config_theme"] not in ALLOWED_THEME_SLUGS:
-            return _err("invalid_request", "Invalid theme option", 400)
-        integer_updates['config_theme'] = theme_code(data["config_theme"])
-    if "config_kindle_usb_enabled" in data:
-        enabled = data["config_kindle_usb_enabled"]
-        if not isinstance(enabled, bool):
-            return _err("invalid_request", "Kindle USB setting must be a boolean", 400)
-        config.config_kindle_usb_enabled = enabled
-    for key in _UI_CONFIG_BOOL:
-        if key in data:
-            if not isinstance(data[key], bool):
-                return _err("invalid_request", "%s must be a boolean" % key, 400)
-            setattr(config, key, data[key])
-    for key, value in integer_updates.items():
-        setattr(config, key, value)
-    for key in _UI_CONFIG_STR:
-        if key in data:
-            value = str(data[key] or "")
-            setattr(config, key, strip_whitespaces(value) if key in ("config_opds_filename_template", "config_upload_tags") else value)
-    for key, value in font_updates.items():
-        setattr(config, key, value)
-    if sidebar_links is not None:
-        config.config_sidebar_links = sidebar_links
-    try:
-        config.save()
-    except Exception as ex:
-        return _err("db_error", "Could not save configuration: %s" % ex, 500)
-    return jsonify(_ui_config_payload())
-
-
 @api_v1.route("/admin/users", methods=["POST"])
 @login_required_if_no_ano
 def admin_create_user():
@@ -624,7 +508,7 @@ def admin_create_user():
         new_user.role = config.config_default_role
     if _service_token() is not None:
         # The default role may include rights a token can't grant: drop them.
-        new_user.role &= ~TOKEN_BLOCKED_MASK
+        new_user.role &= ~_token_blocked_mask()
 
     # Hygiene: refuse a request locale we do not ship, and do not let an
     # unvalidated config_default_locale seed a new account either. Read-time
@@ -655,7 +539,7 @@ def admin_create_user():
         ub.session.rollback()
         return _err("db_error", "Could not create user: %s" % ex, 500)
 
-    _note("created user '%s'" % new_user.name)
+    _note("created user '%s'%s" % (new_user.name, _trusted_roles_note(new_user)))
     return jsonify(_serialize_user(new_user)), 201
 
 
@@ -675,6 +559,9 @@ def admin_update_user(user_id):
     denied = _refuse_blocked_roles(data.get("roles"), user.name)
     if denied:
         return denied
+
+    if _is_guest(user) and isinstance(data.get("roles"), dict) and data["roles"].keys() - GUEST_ROLES:
+        return _err("invalid_target", "The Guest account can't have this permission", 409)
 
     new_password_hash = None
     if "password" in data:
@@ -761,8 +648,10 @@ def admin_update_user(user_id):
             user_library.mark_response_user_specific()
         if auto_add is not None:
             user_library.set_auto_add(user, auto_add)
+            user_library.end_rule(user)
         if new_password_hash is not None:
             user.password = new_password_hash
+            sign_ins.end_others(user.id)
     except Exception as ex:  # validators raise generic Exception with a message
         ub.session.rollback()
         code = ("library_mode_rejected"
@@ -776,7 +665,9 @@ def admin_update_user(user_id):
         ub.session.rollback()
         return _err("db_error", "Could not save user: %s" % ex, 500)
 
-    _note("updated user '%s'%s" % (user.name, ", password set" if new_password_hash is not None else ""))
+    _note("updated user '%s'%s%s" % (
+        user.name, ", password set" if new_password_hash is not None else "",
+        _trusted_roles_note(user)))
     return jsonify(_serialize_user(user))
 
 

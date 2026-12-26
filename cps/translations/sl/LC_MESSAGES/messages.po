@@ -208,7 +208,7 @@ msgstr "Stolpec po meri št. %(column)d ne obstaja v zbirki podatkov Calibre"
 msgid "Edit Users"
 msgstr "Urejanje uporabnikov"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_user.py
 msgid "User not found"
 msgstr "Ne najdem uporabnika"
 
@@ -281,6 +281,10 @@ msgid ""
 msgstr ""
 
 #: cps/admin.py
+msgid "Calibre-Web NextGen configuration updated"
+msgstr ""
+
+#: cps/admin.py
 #, python-format
 msgid "Invalid OPDS filename template: %(error)s"
 msgstr ""
@@ -289,6 +293,11 @@ msgstr ""
 msgid ""
 "Cannot select this Boolean column until incompatible global and user "
 "restrictions are corrected or cleared."
+msgstr ""
+
+#: cps/admin.py
+#, python-format
+msgid "“%(text)s” is not a valid regular expression: %(error)s"
 msgstr ""
 
 #: cps/admin.py
@@ -328,10 +337,6 @@ msgstr "Neveljavni stolpec za omejitev"
 msgid ""
 "The title-sort rule was saved, but reordering the existing library failed — "
 "books may keep their previous order until you retry or edit them."
-msgstr ""
-
-#: cps/admin.py
-msgid "Calibre-Web NextGen configuration updated"
 msgstr ""
 
 #: cps/admin.py
@@ -693,16 +698,16 @@ msgid "Edit Scheduled Tasks Settings"
 msgstr "Urejanje nastavitev načrtovanih opravil"
 
 #: cps/admin.py
+msgid "Scheduled tasks settings updated"
+msgstr "Posodobljene nastavitve načrtovanih opravil"
+
+#: cps/admin.py
 msgid "Invalid start time for task specified"
 msgstr "Nepravilen začetni čas za določeno nalogo"
 
 #: cps/admin.py
 msgid "Invalid duration for task specified"
 msgstr "Nepravilno trajanje za določeno nalogo"
-
-#: cps/admin.py
-msgid "Scheduled tasks settings updated"
-msgstr "Posodobljene nastavitve načrtovanih opravil"
 
 #: cps/admin.py cps/web.py
 msgid "Oops! An unknown error occurred. Please try again later."
@@ -913,6 +918,16 @@ msgstr ""
 #: cps/admin.py
 msgid "Password length has to be between 1 and 40"
 msgstr "Dolžina gesla mora biti med 1 in 40"
+
+#: cps/admin.py
+msgid "Converting the missing KEPUBs. You can follow it under Tasks."
+msgstr ""
+
+#: cps/admin.py
+msgid ""
+"The missing KEPUBs are already being converted. You can follow it under "
+"Tasks."
+msgstr ""
 
 #: cps/admin.py
 msgid ""
@@ -1343,6 +1358,56 @@ msgstr ""
 msgid "Cover save failed."
 msgstr ""
 
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Newest"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Oldest"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Title A–Z"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Title Z–A"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Author A–Z"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Author Z–A"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Series A–Z"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Series Z–A"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Newest published"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+msgid "Oldest published"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+#: cps/templates/_book_organizer.html
+msgid "Your rating, highest first"
+msgstr ""
+
+#: cps/custom_column_sort.py cps/spa_strings.py
+#: cps/templates/_book_organizer.html
+msgid "Your rating, lowest first"
+msgstr ""
+
 #: cps/cwa_functions.py
 msgid "Theme switching is temporarily disabled until v5.0.0"
 msgstr "Preklapljanje tem je začasno onemogočeno do različice 5.0.0"
@@ -1621,9 +1686,9 @@ msgstr "{} uporabnikov uspešno izbrisanih"
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr ""
 
-#: cps/db.py cps/spa_strings.py cps/templates/config_edit.html
-#: cps/templates/config_view_edit.html cps/templates/email_edit.html
-#: cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
+#: cps/templates/config_edit.html cps/templates/config_view_edit.html
+#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Nobeno"
 
@@ -2482,9 +2547,9 @@ msgstr ""
 msgid "Unread Books"
 msgstr "Neprebrane knjige"
 
-#: cps/opds.py cps/render_template.py cps/spa_strings.py
-#: cps/templates/book_table.html cps/templates/cwa_settings.html
-#: cps/templates/hardcover_missing_ids.html
+#: cps/api/admin_automation.py cps/opds.py cps/render_template.py
+#: cps/spa_strings.py cps/templates/book_table.html
+#: cps/templates/cwa_settings.html cps/templates/hardcover_missing_ids.html
 #: cps/templates/hardcover_review_matches.html
 msgid "Authors"
 msgstr "Avtorji"
@@ -2513,10 +2578,11 @@ msgstr "Oznake"
 msgid "Books grouped by tags"
 msgstr "Knjige, razvrščene po oznakah"
 
-#: cps/opds.py cps/render_template.py cps/spa_strings.py
-#: cps/templates/book_edit.html cps/templates/book_table.html
-#: cps/templates/cwa_settings.html cps/templates/hardcover_review_matches.html
-#: cps/templates/search_form.html cps/web.py
+#: cps/api/admin_automation.py cps/opds.py cps/render_template.py
+#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/templates/book_table.html cps/templates/cwa_settings.html
+#: cps/templates/hardcover_review_matches.html cps/templates/search_form.html
+#: cps/web.py
 msgid "Series"
 msgstr "Serije"
 
@@ -2598,22 +2664,41 @@ msgstr "{} zvezdic"
 msgid "Search"
 msgstr "Iskanje"
 
+#: cps/remotelogin.py
+msgid ""
+"Too many sign-ins are waiting on this network. Try again in ten minutes."
+msgstr ""
+
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
 msgid "Login"
 msgstr "Prijava"
 
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "Too many attempts. Wait a minute and try again."
+msgstr ""
+
 #: cps/remotelogin.py
-msgid "Token not found"
-msgstr "ne najdem žetona"
+msgid ""
+"Nothing is waiting with this code. Check it, or get a new code on the other "
+"device."
+msgstr ""
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "This code has already been approved or declined."
+msgstr ""
+
+#: cps/remotelogin.py cps/spa_strings.py
+msgid "The other device declined this sign-in."
+msgstr ""
 
 #: cps/remotelogin.py
 msgid "Token has expired"
 msgstr "Veljavnost žetona je potekla"
 
 #: cps/remotelogin.py
-msgid "Success! Please return to your device"
-msgstr "Uspeh! Vrnite se v svojo napravo"
+msgid "Token not found"
+msgstr "ne najdem žetona"
 
 #: cps/render_template.py
 msgid ""
@@ -2722,7 +2807,7 @@ msgstr "Seznam knjig"
 msgid "Show Books List"
 msgstr "Prikaži seznam knjig"
 
-#: cps/render_template.py cps/spa_strings.py
+#: cps/api/admin_automation.py cps/render_template.py cps/spa_strings.py
 msgid "Duplicates"
 msgstr "Dvojniki"
 
@@ -3010,11 +3095,6 @@ msgid ""
 "from the beginning."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Added to new books uploaded in the browser. Separate several with commas."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
 msgstr ""
@@ -3027,47 +3107,13 @@ msgid ""
 "a separate format opt-in."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Files Jane Austen under J instead of A. Applies when a book is added or "
-"edited, and moves that author's other books too."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Ignore sort names in imported files"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"New books always use this library's sorting, even if the file has its own "
-"sort title or author."
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Sort authors by name as written"
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Search log"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tags for uploaded books"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Save fetched page counts in"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Fetching metadata then fills this column. Only custom columns for whole "
-"numbers are listed."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
@@ -3223,14 +3269,6 @@ msgid "SSL"
 msgstr "SSL"
 
 #: cps/spa_strings.py
-msgid "Series A–Z"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Series Z–A"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Series order"
 msgstr ""
 
@@ -3349,7 +3387,7 @@ msgstr ""
 msgid "Adding…"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 #: cps/templates/user_table.html
 msgid "Browse global library"
@@ -3779,7 +3817,7 @@ msgstr "Da"
 
 #: cps/api/search.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/kobo_reconcile.html cps/templates/modal_dialogs.html
-#: cps/templates/search_form.html
+#: cps/templates/remote_login_confirm.html cps/templates/search_form.html
 msgid "No"
 msgstr "Ne"
 
@@ -3961,27 +3999,29 @@ msgstr ""
 msgid "Theme"
 msgstr "Tema"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "System"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Light"
 msgstr "Svetlo"
 
-#: cps/spa_strings.py cps/templates/read.html cps/templates/readcbr.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
+#: cps/templates/readcbr.html
 msgid "Dark"
 msgstr "Temno"
 
-#: cps/spa_strings.py cps/templates/read.html
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/read.html
 msgid "Sepia"
 msgstr "Sepia"
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "High contrast"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Midnight (AMOLED)"
 msgstr ""
 
@@ -3995,30 +4035,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not save theme."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Default theme for new accounts"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Applies to accounts created from now on. Everyone picks their own under "
-"Account → Theme."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI body font for new users"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Default UI display font for new users"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Applies to accounts created from now on. Each user can change these fonts "
-"under Account settings."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -4046,7 +4062,7 @@ msgstr ""
 msgid "App passwords"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/kobo_reconcile.html
 #: cps/templates/search_form.html
 msgid "Author"
@@ -4293,15 +4309,18 @@ msgstr ""
 msgid "Default (Bookish Serif)"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "System Sans-Serif"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Bookish Serif"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Monospace"
 msgstr ""
 
@@ -4407,7 +4426,7 @@ msgstr ""
 msgid "Public shelf"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/detail.html
 #: cps/templates/hardcover_review_matches.html cps/templates/listenmp3.html
 #: cps/templates/search_form.html
@@ -4571,7 +4590,7 @@ msgstr ""
 msgid "Tags (comma separated)"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/book_table.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_table.html
 #: cps/templates/config_view_edit.html cps/templates/cover_flag_repair.html
 #: cps/templates/cwa_settings.html cps/templates/hardcover_missing_ids.html
 #: cps/templates/shelf_edit.html cps/templates/tasks.html
@@ -4637,6 +4656,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) archived. You can find them under Archived."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} book(s) deleted."
 msgstr ""
 
@@ -4648,6 +4672,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) removed from your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) unarchived."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -4710,7 +4739,7 @@ msgstr ""
 msgid "List view"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "Sync"
 msgstr ""
 
@@ -4843,7 +4872,8 @@ msgstr ""
 msgid "Published"
 msgstr "Objavljeno"
 
-#: cps/spa_strings.py cps/templates/cwa_settings.html
+#: cps/api/admin_automation.py cps/spa_strings.py
+#: cps/templates/cwa_settings.html
 msgid "Format"
 msgstr ""
 
@@ -4952,6 +4982,190 @@ msgid "Library refresh failed"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "A page without text"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark added"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "From Wiktionary"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Look up"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Looking it up…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Read aloud"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Previous sentence"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Next sentence"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Play"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Pause"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Stop reading aloud"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Voice and speed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Voice"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Speed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Stop after"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} minutes"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "online"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"An online voice sends the text it reads to the company behind your browser."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This browser has no voice to read with."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The voice stopped. Try another one."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No definition found."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The dictionary could not be reached."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark removed"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmark this page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bookmarks"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Chapters"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load your bookmarks."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not open that bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not remove the bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the bookmark."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove bookmark"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove bookmark: {place}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "(and {n} rules that pointed at it)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A rename, merge or delete on the Tags page adds a rule here only when “Also "
+"add a rule” is ticked. Every edit made there is listed in History, where it "
+"can be undone."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Also add a rule in Metadata clean-up"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Clean-up run"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Open Metadata clean-up"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags page edit"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule drops “{name}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Tags page: rule “{from}” → “{to}”"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "<"
 msgstr ""
 
@@ -4988,7 +5202,7 @@ msgid "Delete “{name}”? It is removed from {count} books, which are kept."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Dismiss Ko-fi support message"
+msgid "Dismiss support message"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -5050,15 +5264,22 @@ msgid "Could not dismiss the notice. Please try again."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Open Ko-fi →"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/cwa_settings.html
-msgid "Publication Date"
+msgid "How to help →"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Support us on Ko-fi!"
+msgid ""
+"You've used Calibre-Web NextGen for a while now. It's free, and you can help "
+"keep it going."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/spa_strings.py
+#: cps/templates/cwa_settings.html
+msgid "Publication Date"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/support_links.html
+msgid "Support Calibre-Web NextGen"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -5569,6 +5790,10 @@ msgid "1 level"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "1 page left in chapter"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "1 selected."
 msgstr ""
 
@@ -5576,7 +5801,7 @@ msgstr ""
 msgid "2:3 (publisher cover — no padding for typical covers)"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "3:4 (generic)"
 msgstr ""
@@ -5986,14 +6211,6 @@ msgid "Authentication & security"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Author A–Z"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Author Z–A"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Author text"
 msgstr ""
 
@@ -6017,7 +6234,8 @@ msgstr ""
 msgid "Auto-create users on first login"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Automatic"
 msgstr ""
 
@@ -6062,6 +6280,111 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Basic settings"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "1 change"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the settings."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not save the settings."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Find a setting"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library and display"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permissions and My Library are on the list of accounts."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What visitors who are not signed in can see."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Visitors who are not signed in"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More tools"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"How lists and book pages look for everyone, and what new accounts start with."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Everything is back to its default."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Folder names as tags are under"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Import and automation"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Put every setting on this page back to its default? Your current settings "
+"are lost."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sections"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What happens to new books, and what the server does by itself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Language, lists and tags for uploads are under"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No setting matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Removed when you save"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. The server is restarting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. Type a new one to replace it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saving restarts the server."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sign-in methods, HTTPS and proxies are under"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your settings are saved, but the server has not come back yet. Check its log."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} changes"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6165,18 +6488,12 @@ msgstr ""
 msgid "Books awaiting authority"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Books per page"
 msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books placement"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid ""
-"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
-"folder do not."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6443,6 +6760,14 @@ msgid "Clear selection"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Show names"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hide names"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Client ID"
 msgstr ""
 
@@ -6565,7 +6890,7 @@ msgstr ""
 msgid "Contacting the source"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/remote_login_confirm.html
 msgid "Continue"
 msgstr ""
 
@@ -7082,7 +7407,7 @@ msgstr ""
 msgid "Creating…"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Crop to fill — no border, trims the edges"
 msgstr ""
@@ -7135,7 +7460,8 @@ msgstr ""
 msgid "Custom colours"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Custom columns"
 msgstr ""
 
@@ -7191,16 +7517,13 @@ msgstr "Datum dodajanja"
 msgid "Declined. {name} was not connected."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Default (System Sans-Serif)"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Default book language"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Default interface language"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7334,7 +7657,7 @@ msgstr ""
 msgid "Dense"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/search_form.html
 msgid "Description"
 msgstr "Opis"
@@ -7570,7 +7893,7 @@ msgstr ""
 msgid "E-reader sync on"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_automation.py cps/spa_strings.py
 msgid "E-readers"
 msgstr ""
 
@@ -7584,12 +7907,12 @@ msgstr ""
 msgid "Each type (isbn, amazon, google, doi…) may appear once."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Edge blur — soft bokeh border"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Edge mirror — extend the artwork (recommended)"
 msgstr ""
@@ -7665,7 +7988,7 @@ msgid ""
 "in a moment."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/admin.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
 #: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Email"
@@ -7740,7 +8063,7 @@ msgstr ""
 msgid "Empty"
 msgstr "Prazen"
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 msgid "Enable Kobo sync"
 msgstr "Omogoči sinhronizacijo s Kobo"
 
@@ -7814,10 +8137,6 @@ msgstr ""
 msgid "Exact place"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Example:"
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Excluded"
 msgstr ""
@@ -7880,10 +8199,6 @@ msgstr ""
 msgid "Fetch metadata from web"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Filename template fields and examples"
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Field"
 msgstr ""
@@ -7902,7 +8217,7 @@ msgstr ""
 msgid "Files that could not be parsed: {formats}"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Fill style"
 msgstr ""
@@ -7953,10 +8268,6 @@ msgstr ""
 #: cps/templates/search_form.html
 msgid "Finished"
 msgstr "Končano"
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "First character:"
-msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8059,6 +8370,10 @@ msgid "Full screen"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Full width"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Full sync requested. Sync your Kobo to receive your library again."
 msgstr ""
 
@@ -8106,7 +8421,7 @@ msgstr ""
 msgid "Go to your library"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Gradient — palette-matched top/bottom blend"
 msgstr ""
@@ -8269,6 +8584,16 @@ msgstr ""
 msgid "How should multi-value fields be applied?"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid ""
+"How the shelf opens, here and in OPDS apps. Everyone can still sort it "
+"another way for themselves."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid "Custom field, not available now"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "How switching between the global library and My Library works"
 msgstr ""
@@ -8353,21 +8678,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Importing"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "In KOReader, enable Use server filenames for the OPDS catalog."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Shrink pictures for CrossPoint readers"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8539,7 +8849,7 @@ msgstr ""
 msgid "Kobo highlight restore: {state}"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
 msgid "Language"
 msgstr "Jezik"
@@ -8555,6 +8865,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Last modified"
 msgstr "Zadnjič spremenjeno"
+
+#: cps/spa_strings.py
+msgid "Last page of chapter"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Last reported"
@@ -8581,12 +8895,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Leave a field empty to use its default."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Leave blank to keep the current title and first-author filename. Do not "
-"include the file extension."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/email_edit.html
@@ -8643,12 +8951,12 @@ msgstr ""
 msgid "Library rating"
 msgstr ""
 
-#: cps/spa_strings.py
-msgid "Library settings"
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Line height"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Line width"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8737,8 +9045,80 @@ msgstr ""
 msgid "Login with"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_server.py cps/spa_strings.py
 msgid "Logs"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Everything"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Warnings and errors"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search the log"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Log file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Log level: {level}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change it"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The newest entries come first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "For a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Text for a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"These are the entries below without the names of your accounts, email and "
+"network addresses, and sign-in tokens. Book titles stay. Have a look before "
+"you post it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your browser did not allow copying. The text is selected, so you can copy it "
+"yourself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing in the log matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The log is empty."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Older entries are in the file you can download."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The server writes its log to the console instead of a file. Read it there, "
+"for example with “docker logs”, or change it under Basic settings."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8817,10 +9197,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Max"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Max authors shown"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8979,12 +9355,6 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid ""
-"Missing metadata becomes empty text. Title and series use their sort names. "
-"Slashes become underscores, not folders."
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."
 msgstr ""
@@ -9113,7 +9483,7 @@ msgstr ""
 msgid "New name"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_user.py cps/spa_strings.py
 msgid "New password"
 msgstr ""
 
@@ -9159,14 +9529,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "First page"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Newest"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Newest published"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9457,10 +9819,6 @@ msgstr ""
 msgid "OPDS catalog"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "OPDS download filename template"
-msgstr ""
-
 #: cps/spa_strings.py
 msgid ""
 "Off by default. Nothing is fetched and no permission changes until you turn "
@@ -9482,12 +9840,13 @@ msgid ""
 "devices together on the book’s highlights page and in the web reader."
 msgstr ""
 
-#: cps/spa_strings.py
-msgid "Oldest"
+#: cps/spa_strings.py cps/templates/remote_login.html
+msgid "Only go on there if it shows this code:"
 msgstr ""
 
-#: cps/spa_strings.py
-msgid "Oldest published"
+#: cps/spa_strings.py cps/templates/remote_login.html
+#, python-brace-format
+msgid "No camera? Open {url} there and type the code."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9630,7 +9989,7 @@ msgid ""
 "the OPDS menu."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/user_edit.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
 msgid "Give each Kobo its own highlights back"
 msgstr ""
 
@@ -9682,10 +10041,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "PDF reader"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
-msgid "Padded series number:"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9907,11 +10262,7 @@ msgstr ""
 msgid "Quote"
 msgstr ""
 
-#: cps/spa_strings.py
-msgid "Random books shown"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/book_edit.html
+#: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html
 msgid "Rating"
 msgstr "Ocena"
@@ -10071,6 +10422,16 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from shelf"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10509,7 +10870,7 @@ msgstr ""
 msgid "Scanning book files…"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_automation.py cps/spa_strings.py
 msgid "Scheduled tasks"
 msgstr ""
 
@@ -10721,11 +11082,8 @@ msgstr ""
 msgid "Server SSL / HTTPS"
 msgstr ""
 
-#: cps/spa_strings.py
-msgid "Server announcement (shown to all users)"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
 msgid "Sidebar links"
 msgstr ""
 
@@ -10733,7 +11091,7 @@ msgstr ""
 msgid "Web address"
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_display.py cps/spa_strings.py
 msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr ""
 
@@ -11036,10 +11394,6 @@ msgid "SimSun"
 msgstr "SimSun"
 
 #: cps/spa_strings.py
-msgid "Site title"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Size (pt)"
 msgstr ""
 
@@ -11104,7 +11458,7 @@ msgstr ""
 msgid "Something went wrong. Try again."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Sort order"
 msgstr ""
 
@@ -11164,7 +11518,7 @@ msgstr ""
 msgid "Strategy"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Stretch to fill — no border, slight distortion"
 msgstr ""
@@ -11175,10 +11529,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Subtitle"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Support on Ko-fi →"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11238,10 +11588,6 @@ msgstr ""
 msgid "Tag removed from {n} book(s)."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
-msgid "Tag uploaded books with the uploader's name"
-msgstr ""
-
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tag removed from {succeeded}; {failed} failed."
@@ -11263,7 +11609,7 @@ msgstr ""
 msgid "Tap Sync on the Kobo. Your NextGen books should appear."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
 msgid "Target aspect ratio"
 msgstr ""
@@ -11728,6 +12074,12 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"This source was still searching after 50 seconds. Try again: it may have the "
+"results ready by then."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "This catalog does not offer search."
 msgstr ""
 
@@ -11749,10 +12101,6 @@ msgstr ""
 msgid ""
 "This changes the cover stored with the book. Everyone who can access the "
 "book sees it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "This code has already been approved or declined."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11932,14 +12280,6 @@ msgid "Tick this value to paste into it"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Title A–Z"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Title Z–A"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Title text"
 msgstr ""
 
@@ -11966,10 +12306,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Token URL"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Too many attempts. Wait a minute and try again."
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/_book_list_export.html
@@ -12241,16 +12577,12 @@ msgid "User object filter"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "User restrictions"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Userinfo URL"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
-#: cps/templates/register.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
+#: cps/templates/login.html cps/templates/register.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
 msgid "Username"
 msgstr "Uporabniško ime"
 
@@ -12487,14 +12819,6 @@ msgstr ""
 msgid "Your rating saved."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/_book_organizer.html
-msgid "Your rating, highest first"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/_book_organizer.html
-msgid "Your rating, lowest first"
-msgstr ""
-
 #: cps/spa_strings.py
 msgid "Your requests"
 msgstr ""
@@ -12649,6 +12973,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} matches"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} pages left in chapter"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13529,16 +13858,6 @@ msgid "Could not connect."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Enable Kindle USB (experimental)"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
-"with download permission manage files on a connected Kindle."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
 msgstr ""
 
@@ -13719,8 +14038,9 @@ msgid ""
 "Let an invitation service such as Wizarr create and manage reader accounts "
 "for you. A token can only list, create, update, delete and reset passwords "
 "of reader accounts. It can’t see or change the Guest account or anyone who "
-"can administer the server or upload, edit or delete books, can’t grant those "
-"rights, and can’t use any other part of the app."
+"can administer the server, and can’t use any other part of the app. Accounts "
+"that can upload, edit or delete books are off limits too, unless you allow "
+"them for that token."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13795,6 +14115,38 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not revoke the token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Also manage accounts that can:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Whoever holds this token can sign in as any account it manages. With “Delete "
+"books” ticked, a leaked token can delete books."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Also manages accounts that can: {roles}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change roles"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Change roles for {label}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token updated."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not update the token."
 msgstr ""
 
 #: cps/tag_hierarchy.py
@@ -14245,6 +14597,1750 @@ msgstr ""
 msgid "Invalid book ID."
 msgstr "Neveljavna vloga"
 
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 15 Minutes"
+msgstr "Vsakih 15 minut"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 30 Minutes"
+msgstr "Vsakih 30 minut"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every Hour"
+msgstr "Vsako uro"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 2 Hours"
+msgstr "Vsaki 2 uri"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 4 Hours"
+msgstr "Vsake 4 ure"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 6 Hours"
+msgstr "Vsakih 6 ur"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Every 12 Hours"
+msgstr "Vsakih 12 ur"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Daily at Specific Time"
+msgstr "Dnevno ob določenem času"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Weekly on Specific Day"
+msgstr "Tedensko na določen dan"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Monthly on Specific Day"
+msgstr "Mesečno na določen dan"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Day of Week:"
+msgstr "Dan v tednu:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Monday"
+msgstr "Ponedeljek"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Tuesday"
+msgstr "Torek"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Wednesday"
+msgstr "Sreda"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Thursday"
+msgstr "Četrtek"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Friday"
+msgstr "Petek"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Saturday"
+msgstr "Sobota"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Sunday"
+msgstr "Nedelja"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Day of Month:"
+msgstr "Dan v mesecu:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Time of Day:"
+msgstr "Čas dneva:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, python-format
+msgid "(Server timezone: %(tz)s)"
+msgstr "(Časovni pas strežnika: %(tz)s)"
+
+#: cps/api/admin_automation.py
+msgid "New books"
+msgstr ""
+
+#: cps/api/admin_automation.py
+msgid "When a new book is already in the library"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Discards duplicate import, keeps library copy"
+msgstr "Zavrže podvojen uvoz, ohrani kopijo v knjižnici"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Overwrites library copy with newly imported file"
+msgstr "Prepiše kopijo v knjižnici z novo uvoženo datoteko"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Creates a duplicate record, keeping both copies"
+msgstr "Ustvari podvojen zapis in ohrani obe kopiji"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Auto-Ingest - Ignored Formats"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The formats selected here will be ignored by NextGen's Auto-Ingest feature, "
+"meaning files in these formats won't be added to the library by NextGen "
+"during the ingest process"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Extra file extensions"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Files with these extensions are imported from the ingest folder exactly as "
+"they are and are never converted. Separate them with commas, for example: "
+"physical, print. Without a Calibre plugin that can read the format, the "
+"title comes from the file name. To upload these files in the browser too, "
+"add the extensions to Allowed Upload Fileformats in the Basic Configuration."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The ComicInfo.xml standard requires the file to sit at the root of the "
+"archive; comicapi (and every other reader we're aware of) only looks there. "
+"Some real-world .cbz releases package it one folder down instead, so their "
+"title/series/author/publisher never get picked up. When enabled, ingest "
+"rewrites a copy of the archive with ComicInfo.xml moved to the root before "
+"it's imported — only when it's present but misplaced, never touching an "
+"already-correct file. Zip-based archives (.cbz) only; .cbr/.cb7/.cbt are not "
+"zip containers and are left as-is. Your original download is never modified, "
+"only the copy that gets imported."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Auto-Send Delay for New Books"
+msgstr "Zakasnitev samodejnega pošiljanja za nove knjige"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Delay (in minutes) before automatically sending newly ingested books to "
+"eReaders. This allows time for metadata fetching and other processing to "
+"complete before sending. Only applies to users who have enabled auto-send in "
+"their profile."
+msgstr ""
+"Zakasnitev (v minutah) pred samodejnim pošiljanjem na novo uvoženih knjig v "
+"e-bralnike. To omogoča čas za pridobivanje metapodatkov in drugo obdelavo "
+"pred pošiljanjem. Velja le za uporabnike, ki so v svojem profilu omogočili "
+"samodejno pošiljanje."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Ingest Processing Timeout"
+msgstr "Časovna omejitev obdelave uvoza"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Maximum time (in minutes) to allow for processing a single book before "
+"timing out. Files that timeout are moved to the failed backup folder for "
+"investigation."
+msgstr ""
+"Najdaljši čas (v minutah) za obdelavo posamezne knjige. Datoteke, ki "
+"prekoračijo ta čas, so premaknjene v mapo za spodletele poskuse."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Stale temp age (minutes):"
+msgstr "Starost zastarelih datotek (minute):"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Ignored temporary upload files (.uploading, .part, etc.) can be cleaned "
+"after a set age. Setting either value to 0 disables cleanup. Changes apply "
+"on the next cleanup cycle."
+msgstr ""
+"Prezrte začasne datoteke prenosov (.uploading, .part itd.) se lahko očistijo "
+"po določenem času. Nastavitev na 0 onemogoči čiščenje."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Stale temp cleanup interval (seconds):"
+msgstr "Interval čiščenja zastarelih datotek (sekunde):"
+
+#: cps/api/admin_automation.py
+msgid "Conversion"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Auto-Convert"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Choose a target format:"
+msgstr "Pretvori vrsto knjige:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When the Auto-Convert feature is active, all ingested books will be "
+"automatically converted to the format chosen here (except those formats "
+"selected in the ignore list below)"
+msgstr ""
+"Ko je funkcija samodejne pretvorbe aktivna, bodo vse uvožene knjige "
+"samodejno pretvorjene v tukaj izbran format (razen formatov na spodnjem "
+"seznamu prezrtih)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Auto-Convert - Ignored Formats"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The formats selected here will be ignored by NextGen's Auto-Conversion "
+"feature when it's active, meaning they will be imported as is."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Auto-Convert - Retained Formats"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"The formats selected here will always be added to the library, even after "
+"they have been converted to the target format. However, if the format is in "
+"the \"NextGen Auto-Ingest - Ignored Formats\" list, it will not be imported. "
+"Note that the target format is always retained."
+msgstr ""
+
+#: cps/api/admin_automation.py
+msgid "Book files"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Automatic Cover & Metadata Enforcement Service"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"On by default, when active, whenever the Metadata and/or Cover Image is "
+"edited in the Web UI, the NextGen Metadata Enforcement service \n"
+"        will then apply those changes the ebook files themselves. Normally "
+"in Stock CW or when this setting is disabled, the changes made \n"
+"        are only applied to what you see in the Web UI, not the ebook files "
+"themselves. This feature currently only supports files in EPUB \n"
+"        or AZW3 format."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Preserve cover aspect ratio in EPUBs"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When the enforcement service writes a new cover into an EPUB, its cover page "
+"keeps the image's proportions instead of stretching it to fill the screen. "
+"This matches Calibre's own 'Preserve cover aspect ratio' option. Applies to "
+"covers written from now on; KEPUB files are not changed."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Kindle EPUB Fixer"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, the encoding among other attributes of all EPUB files processed "
+"by NextGen will be checked and fixed to ensure maximum \n"
+"        compatibility with Amazon's Send-to-Kindle Service. This feature is "
+"particularly useful for users who frequently send EPUB files to their Kindle "
+"devices and have experienced issues with \n"
+"        file rejections or formatting problems."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Aggressive EPUB Fixer Mode (riskier)"
+msgstr "Omogoči agresivni način popravljanja EPUB (tvegano)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Aggressive mode applies more invasive fixes and will attempt lower-"
+"confidence encoding conversions. Safe mode is recommended for most libraries."
+msgstr ""
+"Agresivni način uporablja invazivnejše popravke in poskuša pretvorbe "
+"kodiranja z nižjo stopnjo zaupanja. Za večino knjižnic je priporočljiv varni "
+"način."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Tags/Genres"
+msgstr "Oznake/Žanri"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Identifiers (ISBN, etc.)"
+msgstr "Identifikatorji"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Cover Image"
+msgstr "Naslovnica"
+
+#: cps/api/admin_automation.py
+msgid "Book information"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Automatic Metadata Fetching for New Books"
+msgstr "Omogoči samodejno pridobivanje metapodatkov za nove knjige"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, NextGen will automatically attempt to fetch and apply metadata "
+"(title, author, description, cover, etc.) for newly ingested books using the "
+"configured metadata provider hierarchy. This helps improve the quality of "
+"book information, especially for books with poor or missing metadata."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Smart Metadata Application"
+msgstr "Omogoči pametno uveljavljanje metapodatkov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When enabled, fetched metadata only fills in what a book is missing (for "
+"example an empty description, a missing series or cover) and adds new tags, "
+"but never replaces data the book already has. When disabled, fetched "
+"metadata will replace existing data as-is from the preferred provider."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Metadata Fields to Update"
+msgstr "Metapodatki so bili uspešno posodobljeni"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Select which metadata fields should be updated when auto-fetching. Unchecked "
+"fields will never be modified during automatic metadata fetching, preserving "
+"your existing data."
+msgstr ""
+"Izberite, katera polja metapodatkov naj se posodobijo pri samodejnem "
+"pridobivanju. Neoznačena polja ne bodo nikoli spremenjena."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Metadata Providers"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"New books are looked up at these providers from top to bottom. Drag a "
+"provider to move it. Untick one to stop using it, also when you fetch "
+"metadata for a book yourself. It keeps its place in the list."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Cover File Max Size (MB):"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Limits the maximum size of cover images downloaded from metadata providers "
+"or URLs to prevent slow or stalled saves."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Run Schedule:"
+msgstr "Urnik zagona:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Never (auto-fetch off)"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Automatically search Hardcover for books without Hardcover IDs. High-"
+"confidence matches are applied automatically; low-confidence matches are "
+"queued for manual review."
+msgstr ""
+"Samodejno iskanje po Hardcover za knjige brez ID-jev Hardcover. Ujemanja z "
+"visoko stopnjo zaupanja se uveljavijo samodejno; ujemanja z nizko stopnjo "
+"zaupanja se uvrstijo v čakalno vrsto za ročni pregled."
+
+#: cps/api/admin_automation.py
+msgid "Add a Hardcover API key in Basic settings first."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Hardcover sync is disabled, so auto-fetch, reading-progress sync, and "
+"annotation sync are off."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Minimum Confidence Threshold:"
+msgstr "Prag minimalnega zaupanja:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Matches with confidence scores above this threshold are automatically "
+"applied. Lower scores are queued for manual review. Higher values = fewer "
+"auto-matches but higher accuracy."
+msgstr ""
+"Ujemanja z oceno zaupanja nad tem pragom se uveljavijo samodejno. Nižje "
+"ocene se uvrstijo v vrsto za ročni pregled. Višje vrednosti = manj "
+"samodejnih ujemanj, a večja natančnost."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Batch Size:"
+msgstr "Velikost serije:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Number of books to process in each scheduled run. Smaller batches reduce API "
+"load; larger batches process your library faster."
+msgstr ""
+"Število knjig, obdelanih v vsakem načrtovanem zagonu. Manjše serije "
+"zmanjšajo obremenitev API-ja; večje serije hitreje obdelajo vašo knjižnico."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Rate Limit Delay (seconds):"
+msgstr "Zakasnitev zaradi omejitve števila zahtev (sekunde):"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Delay between API requests to Hardcover. Prevents rate limiting and protects "
+"your API key. Uses exponential backoff on errors."
+msgstr ""
+"Zakasnitev med API zahtevami na Hardcover. Preprečuje omejevanje zahtev in "
+"ščiti vaš API ključ. Ob napakah uporablja eksponentno podaljševanje časa."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When enabled, marked smart shelves reach your Kobo as collections. Enable "
+"Kobo Sync in Basic Configuration too."
+msgstr ""
+"Ko je omogočeno, označene pametne police prispejo na Kobo kot zbirke. V "
+"osnovnih nastavitvah omogočite tudi sinhronizacijo Kobo."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "KOReader also receives marked smart shelves in its library."
+msgstr "KOReader prav tako prejme označene pametne police v svoji knjižnici."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable KOReader Sync (NextGen Plugin)"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When enabled, NextGen exposes the /kosync endpoints and stores KOReader-"
+"compatible checksums in metadata.db for progress syncing. Requires the "
+"KOReader plugin on your device."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Note: Enabling this starts a checksum backfill service at startup which can "
+"temporarily lock metadata.db. To stop a running backfill, restart the "
+"container after disabling."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/services/ereader_scope.py
+#: cps/templates/cwa_settings.html cps/templates/magic_shelf_edit.html
+msgid "Sync smart shelves to e-readers (Kobo and KOReader)"
+msgstr "Sinhroniziraj pametne police z e-bralniki (Kobo in KOReader)"
+
+#: cps/api/admin_automation.py cps/services/ereader_scope.py
+#: cps/templates/cwa_settings.html cps/templates/magic_shelf_edit.html
+msgid "Sync smart shelves to Kobo"
+msgstr "Sinhroniziraj pametne police s Kobo"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Enable Duplicate Detection"
+msgstr "Omogočanje javne registracije"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Enable or disable the duplicate detection system. When disabled, duplicate "
+"scanning will not run and no notifications will be shown."
+msgstr ""
+"Omogočite ali onemogočite sistem za zaznavanje dvojnikov. Ko je onemogočeno, "
+"se iskanje dvojnikov ne bo izvajalo in obvestila ne bodo prikazana."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "NextGen Duplicate Detection Criteria"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Configure which metadata fields are used to determine if books are "
+"duplicates. Books must match ALL selected criteria to be considered "
+"duplicates."
+msgstr ""
+"Nastavite, katera polja metapodatkov se uporabijo za določanje dvojnikov. "
+"Knjige se morajo ujemati v VSEH izbranih kriterijih, da štejejo za dvojnike."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"At least one criterion must be selected. Title and Author are recommended as "
+"core criteria."
+msgstr ""
+"Izbran mora biti vsaj en kriterij. Kot osnovna kriterija sta priporočena "
+"naslov in avtor."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Enable Duplicate Notifications"
+msgstr "Omogočanje javne registracije"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Show popup notifications when unresolved duplicates are detected. Admins and "
+"users with edit rights will see a badge on the Duplicates sidebar button and "
+"a notification popup when they login."
+msgstr ""
+"Prikaži pojavna obvestila ob zaznavi nerazrešenih dvojnikov. Skrbniki in "
+"uporabniki s pravico urejanja bodo ob prijavi videli značko na gumbu "
+"Dvojniki v stranski vrstici in pojavno obvestilo."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable automatic duplicate scans"
+msgstr "Omogoči samodejno iskanje dvojnikov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Configure background duplicate scans. These run automatically without "
+"blocking the UI."
+msgstr ""
+"Nastavite iskanje dvojnikov v ozadju. Ta se izvajajo samodejno brez "
+"blokiranja uporabniškega vmesnika."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "After import scans"
+msgstr "Iskanje po uvozu"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Run after each import (debounced)"
+msgstr "Zaženi po vsakem uvozu (z omejitvijo pogostosti)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Manual only"
+msgstr "Ročno?"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "After import debounce (seconds)"
+msgstr "Čas čakanja po uvozu (sekunde)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Wait this many seconds after the last import before starting a background "
+"scan."
+msgstr "Počakaj toliko sekund po zadnjem uvozu pred začetkom iskanja v ozadju."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Scheduled scans (cron expression)"
+msgstr "Načrtovana iskanja (cron izraz)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Leave blank to disable scheduled scans. Example:"
+msgstr "Pustite prazno za onemogočanje načrtovanih iskanj. Primer:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#: cps/templates/duplicates.html
+msgid "Next scheduled scan:"
+msgstr "Naslednje načrtovano iskanje:"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Duplicate Detection Method"
+msgstr "Metoda zaznavanja dvojnikov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Hybrid (SQL prefilter + Python validation)"
+msgstr "Hibridno (SQL predfilter + Python validacija)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Python only (slowest, most robust)"
+msgstr "Samo Python (najpočasneje, najzanesljivejše)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Legacy SQL only (experimental)"
+msgstr "Samo zastarel SQL (eksperimentalno)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Hybrid mode uses a fast SQL pre-filter to narrow candidates, then applies "
+"the robust Python logic for final results."
+msgstr ""
+"Hibridni način uporablja hiter SQL predfilter za zožitev kandidatov, nato pa "
+"uporabi zanesljivo Python logiko za končne rezultate."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Enable Automatic Duplicate Resolution"
+msgstr "Omogočanje javne registracije"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"This will automatically delete books based on the strategy below. Original "
+"files will be backed up to"
+msgstr ""
+"To bo samodejno izbrisalo knjige na podlagi spodnje strategije. Izvirne "
+"datoteke bodo varnostno kopirane v"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Auto-Resolution Strategy"
+msgstr "Strategija samodejne razrešitve"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Newest"
+msgstr "Ohrani najnovejšo"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Delete older copies, keep the most recently added book"
+msgstr "Izbriši starejše kopije, ohrani nazadnje dodano knjigo"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Oldest"
+msgstr "Ohrani najstarejšo"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Delete newer copies, keep the earliest added"
+msgstr "Izbriši novejše kopije, ohrani prvo dodano"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Merge Formats"
+msgstr "Izvirna oblika"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Merge formats into the newest book, delete the rest"
+msgstr "Združi formate v najnovejšo knjigo, ostale izbriši"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Highest Quality Format"
+msgstr "Ohrani format najvišje kakovosti"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Prefer formats based on your Duplicate Format Priority Ranking"
+msgstr ""
+"Prednost daj formatom na podlagi vašega vrstnega reda prioritete formatov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Keep Most Metadata"
+msgstr "Pridobivanje metapodatkov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep book with most complete information"
+msgstr "Ohrani knjigo z najbolj popolnimi informacijami"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep Largest File Size"
+msgstr "Ohrani največjo datoteko"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Keep book with largest total file size"
+msgstr "Ohrani knjigo z največjo skupno velikostjo datotek"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Duplicate Format Priority Ranking"
+msgstr "Vrstni red prioritete formatov dvojnikov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When resolving duplicates with \"Highest Quality Format\" strategy, books "
+"with higher-ranked formats will be kept. Lower priority formats will be "
+"deleted."
+msgstr ""
+"Pri razreševanju dvojnikov s strategijo „Format najvišje kakovosti“ bodo "
+"knjige z višje uvrščenimi formati ohranjene, tiste z nižjo prioriteto pa "
+"izbrisane."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Cooldown Period (minutes)"
+msgstr "Obdobje mirovanja (minute)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Minimum time between automatic resolutions (0 to disable). Prevents rapid-"
+"fire deletions during batch imports."
+msgstr ""
+"Najkrajši čas med samodejnimi razrešitvami (0 za onemogočanje). Preprečuje "
+"zaporedne izbrise med množičnim uvozom."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Automatic Backup Settings"
+msgstr "Nastavitve OAuth"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Import Auto-Backup"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "When active, a copy of all imported files will be stored in"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Conversion Auto-Backup"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, the originals of ingested files that undergo conversion will be "
+"stored in"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen EPUB Fixer Auto-Backup"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, the originals of EPUBs processed by the NextGen Kindle EPUB "
+"Fixer service will be stored in"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Auto-Zip Backups"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, just before midnight each day, the cwa-auto-zipper service will "
+"make zip archives of all the backed up converted, imported and failed files "
+"from that day. This helps keep the backup subdirectories organised and "
+"minimises disk space usage."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html cps/templates/tasks.html
+msgid "Start Time"
+msgstr "Čas začetka"
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Maximum Duration"
+msgstr "Najdaljše trajanje"
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Scheduled Thumbnail Refresh"
+msgstr "Načrtovano osveževanje sličic"
+
+#: cps/api/admin_automation.py cps/templates/schedule_edit.html
+msgid ""
+"Automatically refresh all thumbnails during scheduled maintenance. "
+"Thumbnails are always generated on-demand regardless of this setting."
+msgstr ""
+"Samodejno osveži vse sličice med načrtovanim vzdrževanjem. Sličice se vedno "
+"generirajo na zahtevo, ne glede na to nastavitev."
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Reconnect Calibre Database"
+msgstr "Ponovna povezava podatkovne zbirke Calibre"
+
+#: cps/api/admin_automation.py cps/templates/admin.html
+#: cps/templates/schedule_edit.html
+msgid "Generate Metadata Backup Files"
+msgstr "Ustvarjanje varnostnih datotek metapodatkov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+#, fuzzy
+msgid "Enable Archived Book Cleanup"
+msgstr "Arhivirane knjige"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Removes stale archived book references in app.db when the book no longer "
+"exists in the Calibre library. Helps keep archived counts accurate."
+msgstr ""
+"Odstrani zastarele reference arhiviranih knjig v app.db, ko knjiga ne "
+"obstaja več v knjižnici Calibre. Pomaga ohranjati natančno število "
+"arhiviranih elementov."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Cleanup Schedule:"
+msgstr "Urnik čiščenja:"
+
+#: cps/api/admin_automation.py
+msgid "Notices"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable NextGen Update Notifications"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When active, you will receive notifications in the Web UI when a new version "
+"of NextGen is released"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Enable Contribute Translations Notifications"
+msgstr "Omogoči obvestila za prispevanje prevodov"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"When disabled, you will no longer receive notifications in the Web UI when "
+"using a language other than English if the translations for your chosen "
+"language are not complete."
+msgstr ""
+"Ko je onemogočeno, ne boste več prejemali obvestil v spletnem vmesniku, če "
+"uporabljate jezik, ki ni angleščina, in prevodi za ta jezik niso popolni."
+
+#: cps/api/admin_automation.py cps/api/settings_fields.py
+#, python-format
+msgid "Check the value of “%(name)s”"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html
+msgid "Admin User"
+msgstr "Administratorski uporabnik"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Downloads"
+msgstr "Dovoli prenose"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow eBook Viewer"
+msgstr "Dovoli pregledovalnik e-knjig"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Uploads"
+msgstr "Dovoli nalaganje"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Edit"
+msgstr "Omogoči urejanje"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Delete Books"
+msgstr "Dovoli izbris knjig"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/user_edit.html
+msgid "Allow Changing Password"
+msgstr "Dovoli spreminjanje gesla"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html
+msgid "Allow Editing Public Shelves"
+msgstr "Omogoči urejanje javnih polic"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#: cps/templates/user_edit.html cps/templates/user_table.html
+msgid "Show Random Books in Detail View"
+msgstr "Prikaži naključne knjige v podrobnem pogledu"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Link Read/Unread Status to Calibre Column"
+msgstr "Poveži stanje prebrano/neprebrano s stolpcem Calibre"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#, fuzzy
+msgid "Sync read/unread status with a Calibre boolean custom column."
+msgstr "Poveži stanje prebrano/neprebrano s stolpcem Calibre"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Save fetched page counts in"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Fetching metadata then fills this column. Only custom columns for whole "
+"numbers are listed."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Lists can be sorted by"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Ignoring Columns"
+msgstr "Regularni izraz za ignoriranje stolpcev"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regex pattern to hide custom columns from being displayed in the UI."
+msgstr ""
+"Regex vzorec za prikritje po meri nastavljenih stolpcev v uporabniškem "
+"vmesniku."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "View Restrictions based on Calibre column"
+msgstr "Prikaz omejitev na podlagi stolpca Calibre"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Restrict book visibility based on values in a Calibre text, enumeration, or "
+"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Automatic follows the hierarchy preference in Calibre. Older libraries "
+"without that preference infer the hierarchy from their values. Choose an "
+"explicit mode to override it for this website."
+msgstr ""
+
+#: cps/api/admin_display.py
+#, python-format
+msgid "Hierarchy of “%(name)s”"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Always a hierarchy"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Never a hierarchy"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Only books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas. Leave empty to show books with any tag."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these tags"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Only books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Never books with these values in the restriction column"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#, fuzzy
+msgid "Permissions"
+msgstr "Različica"
+
+#: cps/api/admin_display.py
+msgid "Default theme for new accounts"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid ""
+"Applies to accounts created from now on. Everyone picks their own under "
+"Account → Theme."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Default interface language"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#, fuzzy
+msgid "Default book language filter for new users."
+msgstr "Privzete vidnosti za nove uporabnike"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI body font for new users"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default UI display font for new users"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts created from now on. Each user can change these fonts "
+"under Account settings."
+msgstr ""
+
+#: cps/api/admin_display.py cps/api/admin_user.py
+msgid "Shown in the sidebar"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Default Settings for New Users"
+msgstr "Privzete nastavitve za nove uporabnike"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#, fuzzy
+msgid "Site Customization"
+msgstr "Prikaži nastavitve"
+
+#: cps/api/admin_display.py
+msgid "Site title"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "The title displayed in the browser tab and navbar."
+msgstr "Naslov, prikazan v zavihku brskalnika in navigacijski vrstici."
+
+#: cps/api/admin_display.py
+msgid "Server announcement (shown to all users)"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
+"independently; editing the text re-shows it for everyone."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Show Calibre-Web NextGen support links to readers"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When enabled, readers see the project support links. Administrators always "
+"see them."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support URL"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"When project support links are hidden, readers can use this destination "
+"instead. Leave blank to hide those links without a replacement. Use an "
+"absolute HTTP or HTTPS URL without username or password."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Your support link label"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Up to 80 characters. If left blank while a URL is set, the link says "
+"“Contact support”."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+#, fuzzy
+msgid "Custom CSS"
+msgstr "Filter po meri"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Injected into every page as the last stylesheet, so it overrides the built-"
+"in themes. Applies to all users. Leave blank to disable."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Lists and book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Number of books to display per page in list views (1-200)."
+msgstr "Število knjig za prikaz na stran v seznamu (1-200)."
+
+#: cps/api/admin_display.py
+msgid "Random books shown"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Max authors shown"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Maximum number of authors to show in book details before truncating. Set to "
+"0 to disable."
+msgstr ""
+"Največje število avtorjev v podrobnostih knjige pred skrajšanjem. Nastavite "
+"na 0 za onemogočanje."
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Hide personal ratings and reviews on book pages"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Applies to accounts that have not chosen for themselves. Each reader can "
+"turn them back on in their account."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Sorting"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Sort authors by name as written"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Files Jane Austen under J instead of A. Applies when a book is added or "
+"edited, and moves that author's other books too."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Ignore sort names in imported files"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"New books always use this library's sorting, even if the file has its own "
+"sort title or author."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Regular Expression for Title Sorting"
+msgstr "Regularni izraz za razvrščanje naslovov"
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
+"\"A\", \"An\")."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Leave empty to sort titles as written."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/admin.html
+#: cps/templates/cwa_stats_i18n.html
+msgid "Uploads"
+msgstr "Nalaganje"
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tags for uploaded books"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Added to new books uploaded in the browser. Separate several with commas."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid "Tag uploaded books with the uploader's name"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_edit.html
+msgid ""
+"Books uploaded in the browser get the tag user/NAME. Books from the ingest "
+"folder do not."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Reading apps and devices"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS download filename template"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Leave blank to keep the current title and first-author filename. Do not "
+"include the file extension."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Missing metadata becomes empty text. Title and series use their sort names. "
+"Slashes become underscores, not folders."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Filename template fields and examples"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "First character:"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Padded series number:"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Example:"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "In KOReader, enable Use server filenames for the OPDS catalog."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "OPDS Default Locale for Anonymous Clients"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "(none — fall back to English)"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"Used for anonymous OPDS feed responses when the client does not send an "
+"Accept-Language header and the request does not include a ?lang= override. "
+"Authenticated users keep their own selected locale."
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid "Shrink pictures for CrossPoint readers"
+msgstr ""
+
+#: cps/api/admin_display.py cps/templates/config_view_edit.html
+msgid ""
+"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+"catalog get grayscale pictures sized for its screen. The text and the files "
+"in your library stay as they are."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Enable Kindle USB (experimental)"
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid ""
+"Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
+"with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/api/admin_logs.py
+#, python-format
+msgid "The log could not be read: %(error)s"
+msgstr ""
+
+#: cps/api/admin_logs.py
+msgid ""
+"The names of your accounts could not be removed from the log. Try again."
+msgstr ""
+
+#: cps/api/admin_server.py
+#, python-format
+msgid "Set by %(name)s when the server starts"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allow Kobo highlight restore"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Lets a Kobo that loses a book’s highlights, for example after the book is "
+"downloaded again, get them back from this server. Each Kobo only gets the "
+"highlights made on it. Off by default, and each user also has to turn it on "
+"for their own account."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Proxy unknown requests to Kobo Store"
+msgstr "Posredovanje neznanih zahtev do trgovine Kobo"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Produce and prefer KEPUB for Kobo delivery"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Missing KEPUB files are created for books already delivered to a Kobo. EPUB "
+"remains the source format."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Kepubify was not found. Set its path under External binaries before this "
+"preference can convert books."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Suppress unchanged Kobo entitlement replays"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"On by default. Books already acknowledged by the same reader are protected "
+"for every sync-token shape. Use Full Sync or resend to deliberately deliver "
+"them again."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Server External Port (for port forwarded API calls)"
+msgstr "Zunanja vrata strežnika (za posredovane klice API)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#, fuzzy
+msgid "Sync Kobo annotations to Hardcover (Requires API key per user)"
+msgstr ""
+"Sinhronizacija napredka branja Kobo s knjigo (zahteva ključ API za "
+"uporabnika)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Pad book covers to Kobo screen aspect ratio"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Eliminates the white letterbox bars that Kobo devices show on covers whose "
+"aspect ratio does not match the screen. Padding is applied server-side; "
+"original cover files on disk are unchanged."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Kobo Libra Color / Libra 2 (1264x1680)"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Kobo Clara HD / 2E / BW / Colour (1072x1448)"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "2:3 (publisher cover, no padding for typical covers)"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Solid: most-common color in the cover"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Solid: average color of the cover"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Solid: custom color"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#: cps/templates/cover_picker.html
+msgid "Custom border color (hex)"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Calibre Content Server"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Calibre Content Server"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Port"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Listen Address"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"127.0.0.1 keeps the content server reachable only from this machine. Enter "
+"0.0.0.0 to expose it on the network, which is required to reach it from "
+"another container or host."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allow Anonymous Writes (no username or password required)"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Without a username and password, anyone who can reach the listen address can "
+"read the whole library. Behind Docker port mapping or a reverse proxy on "
+"this machine, every client appears to come from the same address, so "
+"allowing that address lets everyone write."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Addresses Allowed to Write Without a Password (Comma Separated IPs/CIDRs)"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Leave empty to allow unauthenticated writes only from this machine. Every "
+"address listed here can add, edit and delete books in the library without "
+"any credentials, so keep it as narrow as possible."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Username"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Content Server Password"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Use Goodreads"
+msgstr "Uporabi Goodreads"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Goodreads API Key"
+msgstr "Ključ API Goodreads"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#, fuzzy
+msgid "Enable Hardcover Sync"
+msgstr "Omogoči sinhronizacijo s Kobo"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Hardcover API Key"
+msgstr "Hardcover API ključ"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#, fuzzy
+msgid "Google Books API Key"
+msgstr "Ključ API Goodreads"
+
+#: cps/api/admin_server.py
+msgid "Book information services"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Accounts"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Anonymous Browsing"
+msgstr "Omogočanje anonimnega brskanja"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Public Registration"
+msgstr "Omogočanje javne registracije"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Use Email as Username"
+msgstr "Uporabi e-pošto kot uporabniško ime"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allow users to hide books from their personal library"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"On by default for new installations; an existing saved choice is preserved "
+"during upgrades. When enabled, each user gets a hide button on the book "
+"detail page that drops the book out of their own index/search/OPDS without "
+"affecting other users. Recovery is via the profile page (Hidden Books link)."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Uploads and downloads"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Uploads"
+msgstr "Omogoči nalaganje"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Allowed Upload Fileformats"
+msgstr "Dovoljene vrste datotek za nalaganje"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Check if file extensions matches file content on upload"
+msgstr ""
+"Preveri ali se končnice datotek ujemajo z vsebino datoteke pri nalaganju"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Convert non-English characters in title and author while saving to disk"
+msgstr ""
+"Pretvarjanje neangleških znakov v naslovu in avtorju med shranjevanjem na "
+"disk"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Embed Metadata to Ebook File on Download/Conversion/e-mail (needs Calibre/"
+"Kepubify binaries)"
+msgstr ""
+"Vstavljanje metapodatkov v datoteko e-knjige ob prenosu/pretvorbi/"
+"elektronski pošti (potrebujete binarne datoteke Calibre/Kepubify)"
+
+#: cps/api/admin_server.py
+msgid "Covers"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Default cover design"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"The design the cover designer opens on, and the one used for covers "
+"generated automatically."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Design a cover for books that arrive without one"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"New books imported without a cover get a generated cover in the default "
+"design instead of the grey placeholder. Books that already have a cover are "
+"never touched."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"No cover renderer is available on this installation, so no cover can be "
+"generated."
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Leave a new book without a cover if its file has none"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Otherwise an EPUB without a cover gets a picture of its first page, and a "
+"converted book gets a plain title card. With this on, you can list such "
+"books in a smart shelf and add covers yourself. A PDF still uses its first "
+"page."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Passwords and sessions"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "User Password policy"
+msgstr "Pravilnik o geslih uporabnikov"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Minimum password length"
+msgstr "Najmanjša dolžina gesla"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce number"
+msgstr "Obvezna uporaba številk"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce lowercase characters"
+msgstr "Obvezna uporaba malih črk"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce uppercase characters"
+msgstr "Obvezna uporaba velikih črk"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce characters (needed For Chinese/Japanese/Korean Characters)"
+msgstr "Obvezna uporaba znakov (potrebno za kitajske/japonske/korejske znake)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enforce special characters"
+msgstr "Obvezna uporaba posebnih znakov"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#, fuzzy
+msgid "Session protection"
+msgstr "Zaščita seje"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Basic"
+msgstr "Osnovna"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Strong"
+msgstr "Močna"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Limit failed login attempts"
+msgstr "Omejitev neuspelih poskusov prijave"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Configure Backend for Limiter"
+msgstr "Nastavitev zalednega sistema za omejitve"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Options for Limiter Backend"
+msgstr "Možnosti za omejitev zalednega sistema"
+
+#: cps/api/admin_server.py
+msgid "Server"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Trusted Hosts (Comma Separated)"
+msgstr "Zaupanja vredni gostitelji (ločeni z vejico)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Update Channel"
+msgstr "Kanal za posodobitve"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Stable"
+msgstr "Stabilen"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Nightly"
+msgstr "Nočen"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "External binaries"
+msgstr "Zunanje binarne datoteke"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Path to Calibre Binaries"
+msgstr "Pot do binarnih datotek Calibre"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#, fuzzy
+msgid "Calibre E-Book Converter Settings"
+msgstr "Nastavitve pretvornika e-knjig Calibre"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Path to Kepubify E-Book Converter"
+msgstr "Pot do Kepubify pretvornika e-knjig"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Location of Unrar binary"
+msgstr "Lokacija binarnega programa Unrar"
+
+#: cps/api/admin_server.py cps/templates/admin.html
+#: cps/templates/config_edit.html
+msgid "Log Level"
+msgstr "Raven dnevnika"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+#, fuzzy
+msgid "Location and name of logfile (/dev/stdout for no entry)"
+msgstr "Lokacija in ime dnevniške datoteke dostopa (access.log, če ni vneseno)"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Enable Access Log"
+msgstr "Omogoči dnevnik dostopa"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Location and name of access logfile (access.log for no entry)"
+msgstr "Lokacija in ime dnevniške datoteke dostopa (access.log, če ni vneseno)"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Language of Books"
+msgstr "Jezik knjig"
+
+#: cps/api/admin_user.py
+msgid "Books this account can see"
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+#, fuzzy
+msgid "Sidebar Display Settings"
+msgstr "Varnostne nastavitve"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+#, fuzzy
+msgid "Expose only books in selected shelves to OPDS"
+msgstr "Sinhroniziranje samo knjig na izbranih policah s Kobo"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Sync only books in selected shelves with Kobo"
+msgstr "Sinhroniziranje samo knjig na izbranih policah s Kobo"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"New accounts sync only selected shelves. If no books arrive, add books to a "
+"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Off by default. A Kobo that loses a book’s highlights, for example after the "
+"book is downloaded again, gets them back. Each Kobo only gets the highlights "
+"made on it. An administrator also has to allow this for the server."
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Account Information"
+msgstr "Podatki o računu"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+#, fuzzy
+msgid "Interface Language"
+msgstr "Vnesi jezike"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+#, fuzzy
+msgid "eReader Configuration"
+msgstr "Nastavitve strežnika"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+#, fuzzy
+msgid "Send to eReader Email Address"
+msgstr "Pošlji v e-pošto e-bralnika"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"Email address(es) for your eReader devices. Separate multiple addresses with "
+"commas."
+msgstr "E-poštni naslovi za vaše e-bralnike. Več naslovov ločite z vejicami."
+
+#: cps/api/admin_user.py cps/templates/admin.html cps/templates/user_edit.html
+#, fuzzy
+msgid "Send to eReader Subject"
+msgstr "Pošlji v e-bralnik"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Enable Send-to-eReader Pop-up Modal"
+msgstr ""
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+#, fuzzy
+msgid ""
+"When disabled, emails will be sent to all configured eReader addresses "
+"without prompting."
+msgstr ""
+"Ko je omogočeno, bodo na novo uvožene knjige samodejno poslane na vse zgoraj "
+"nastavljene e-poštne naslove e-bralnikov."
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid "Automatically send new books to my eReader(s)"
+msgstr "Samodejno pošlji nove knjige v moje e-bralnike"
+
+#: cps/api/admin_user.py cps/templates/user_edit.html
+msgid ""
+"When enabled, newly ingested books will be automatically sent to all "
+"configured eReader email addresses above."
+msgstr ""
+"Ko je omogočeno, bodo na novo uvožene knjige samodejno poslane na vse zgoraj "
+"nastavljene e-poštne naslove e-bralnikov."
+
 #: cps/api/browse.py
 msgid "Tag could not be deleted"
 msgstr ""
@@ -14429,6 +16525,15 @@ msgstr ""
 msgid "Regular shelves %(symbol)s %(count)s"
 msgstr ""
 
+#: cps/api/settings_fields.py
+msgid "Nothing to save"
+msgstr ""
+
+#: cps/api/settings_fields.py
+#, python-format
+msgid "This setting can't be changed here: %(name)s"
+msgstr ""
+
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
 msgstr "Vtičnik za sinhronizacijo KOReader"
@@ -14445,16 +16550,6 @@ msgstr ""
 #: cps/progress_syncing/protocols/kosync_library.py
 msgid "Connect to Wi-Fi and open it from your library: it downloads by itself."
 msgstr ""
-
-#: cps/services/ereader_scope.py cps/templates/cwa_settings.html
-#: cps/templates/magic_shelf_edit.html
-msgid "Sync smart shelves to e-readers (Kobo and KOReader)"
-msgstr "Sinhroniziraj pametne police z e-bralniki (Kobo in KOReader)"
-
-#: cps/services/ereader_scope.py cps/templates/cwa_settings.html
-#: cps/templates/magic_shelf_edit.html
-msgid "Sync smart shelves to Kobo"
-msgstr "Sinhroniziraj pametne police s Kobo"
 
 #: cps/services/ereader_scope.py
 #, python-format
@@ -14970,11 +17065,6 @@ msgstr "Uporabniki&nbsp;&nbsp;👤"
 msgid "Send to eReader Email"
 msgstr "Pošlji v e-pošto e-bralnika"
 
-#: cps/templates/admin.html cps/templates/user_edit.html
-#, fuzzy
-msgid "Send to eReader Subject"
-msgstr "Pošlji v e-bralnik"
-
 #: cps/templates/admin.html
 msgid "View Books"
 msgstr "Oglejte si knjige"
@@ -15028,10 +17118,6 @@ msgstr "Nastavitve⚙️"
 msgid "Calibre Database Directory"
 msgstr "Imenik zbirk podatkov Calibre"
 
-#: cps/templates/admin.html cps/templates/config_edit.html
-msgid "Log Level"
-msgstr "Raven dnevnika"
-
 #: cps/templates/admin.html
 msgid "External Port"
 msgstr "Zunanja vrata"
@@ -15039,10 +17125,6 @@ msgstr "Zunanja vrata"
 #: cps/templates/admin.html cps/templates/config_view_edit.html
 msgid "Books per Page"
 msgstr "Število knjig na stran"
-
-#: cps/templates/admin.html cps/templates/cwa_stats_i18n.html
-msgid "Uploads"
-msgstr "Nalaganje"
 
 #: cps/templates/admin.html
 msgid "Anonymous Browsing"
@@ -15089,30 +17171,9 @@ msgstr ""
 msgid "Scheduled Tasks&nbsp;&nbsp;⌛"
 msgstr "Načrtovana opravila"
 
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-#: cps/templates/tasks.html
-msgid "Start Time"
-msgstr "Čas začetka"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Maximum Duration"
-msgstr "Najdaljše trajanje"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Scheduled Thumbnail Refresh"
-msgstr "Načrtovano osveževanje sličic"
-
 #: cps/templates/admin.html
 msgid "Generate series cover thumbnails"
 msgstr "Ustvarjanje sličic naslovnic serij"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Reconnect Calibre Database"
-msgstr "Ponovna povezava podatkovne zbirke Calibre"
-
-#: cps/templates/admin.html cps/templates/schedule_edit.html
-msgid "Generate Metadata Backup Files"
-msgstr "Ustvarjanje varnostnih datotek metapodatkov"
 
 #: cps/templates/admin.html
 msgid "Refresh Thumbnail Cache"
@@ -16144,37 +18205,8 @@ msgstr ""
 "prazno)"
 
 #: cps/templates/config_edit.html
-msgid "Update Channel"
-msgstr "Kanal za posodobitve"
-
-#: cps/templates/config_edit.html
-msgid "Stable"
-msgstr "Stabilen"
-
-#: cps/templates/config_edit.html
-msgid "Nightly"
-msgstr "Nočen"
-
-#: cps/templates/config_edit.html
-msgid "Trusted Hosts (Comma Separated)"
-msgstr "Zaupanja vredni gostitelji (ločeni z vejico)"
-
-#: cps/templates/config_edit.html
 msgid "Logfile Configuration"
 msgstr "Nastavitev dnevniške datoteke"
-
-#: cps/templates/config_edit.html
-#, fuzzy
-msgid "Location and name of logfile (/dev/stdout for no entry)"
-msgstr "Lokacija in ime dnevniške datoteke dostopa (access.log, če ni vneseno)"
-
-#: cps/templates/config_edit.html
-msgid "Enable Access Log"
-msgstr "Omogoči dnevnik dostopa"
-
-#: cps/templates/config_edit.html
-msgid "Location and name of access logfile (access.log for no entry)"
-msgstr "Lokacija in ime dnevniške datoteke dostopa (access.log, če ni vneseno)"
 
 #: cps/templates/config_edit.html
 #, fuzzy
@@ -16182,109 +18214,12 @@ msgid "Feature Configuration"
 msgstr "Nastavitve strežnika"
 
 #: cps/templates/config_edit.html
-msgid "Convert non-English characters in title and author while saving to disk"
-msgstr ""
-"Pretvarjanje neangleških znakov v naslovu in avtorju med shranjevanjem na "
-"disk"
-
-#: cps/templates/config_edit.html
-msgid ""
-"Embed Metadata to Ebook File on Download/Conversion/e-mail (needs Calibre/"
-"Kepubify binaries)"
-msgstr ""
-"Vstavljanje metapodatkov v datoteko e-knjige ob prenosu/pretvorbi/"
-"elektronski pošti (potrebujete binarne datoteke Calibre/Kepubify)"
-
-#: cps/templates/config_edit.html
-msgid "Enable Uploads"
-msgstr "Omogoči nalaganje"
-
-#: cps/templates/config_edit.html
 msgid "(Please ensure that users also have upload permissions)"
 msgstr "(prepričaj se, da imajo uporabniki tudi dovoljenja za nalaganje)"
 
 #: cps/templates/config_edit.html
-msgid "Allowed Upload Fileformats"
-msgstr "Dovoljene vrste datotek za nalaganje"
-
-#: cps/templates/config_edit.html
-msgid "Default cover design"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"The design the cover designer opens on, and the one used for covers "
-"generated automatically."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Design a cover for books that arrive without one"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"New books imported without a cover get a generated cover in the default "
-"design instead of the grey placeholder. Books that already have a cover are "
-"never touched."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"No cover renderer is available on this installation, so no cover can be "
-"generated."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Leave a new book without a cover if its file has none"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Otherwise an EPUB without a cover gets a picture of its first page, and a "
-"converted book gets a plain title card. With this on, you can list such "
-"books in a smart shelf and add covers yourself. A PDF still uses its first "
-"page."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Enable Anonymous Browsing"
-msgstr "Omogočanje anonimnega brskanja"
-
-#: cps/templates/config_edit.html
-msgid "Enable Public Registration"
-msgstr "Omogočanje javne registracije"
-
-#: cps/templates/config_edit.html
-msgid "Use Email as Username"
-msgstr "Uporabi e-pošto kot uporabniško ime"
-
-#: cps/templates/config_edit.html
 msgid "Enable Magic Link Remote Login"
 msgstr "Omogoči oddaljeno prijavo prek povezave Magic Link"
-
-#: cps/templates/config_edit.html
-msgid "Allow users to hide books from their personal library"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"On by default for new installations; an existing saved choice is preserved "
-"during upgrades. When enabled, each user gets a hide button on the book "
-"detail page that drops the book out of their own index/search/OPDS without "
-"affecting other users. Recovery is via the profile page (Hidden Books link)."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Allow Kobo highlight restore"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Lets a Kobo that loses a book’s highlights, for example after the book is "
-"downloaded again, get them back from this server. Each Kobo only gets the "
-"highlights made on it. Off by default, and each user also has to turn it on "
-"for their own account."
-msgstr ""
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -16293,143 +18228,7 @@ msgid ""
 msgstr ""
 
 #: cps/templates/config_edit.html
-msgid "Proxy unknown requests to Kobo Store"
-msgstr "Posredovanje neznanih zahtev do trgovine Kobo"
-
-#: cps/templates/config_edit.html
-msgid "Produce and prefer KEPUB for Kobo delivery"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Kepubify was not found. Set its path under External binaries before this "
-"preference can convert books."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Missing KEPUB files are created for books already delivered to a Kobo. EPUB "
-"remains the source format."
-msgstr ""
-
-#: cps/templates/config_edit.html
 msgid "Convert missing KEPUBs now"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Suppress unchanged Kobo entitlement replays"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"On by default. Books already acknowledged by the same reader are protected "
-"for every sync-token shape. Use Full Sync or resend to deliberately deliver "
-"them again."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Server External Port (for port forwarded API calls)"
-msgstr "Zunanja vrata strežnika (za posredovane klice API)"
-
-#: cps/templates/config_edit.html
-#, fuzzy
-msgid "Sync Kobo annotations to Hardcover (Requires API key per user)"
-msgstr ""
-"Sinhronizacija napredka branja Kobo s knjigo (zahteva ključ API za "
-"uporabnika)"
-
-#: cps/templates/config_edit.html
-msgid "Pad book covers to Kobo screen aspect ratio"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Eliminates the white letterbox bars that Kobo devices show on covers whose "
-"aspect ratio does not match the screen. Padding is applied server-side; "
-"original cover files on disk are unchanged."
-msgstr ""
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Kobo Libra Color / Libra 2 (1264x1680)"
-msgstr ""
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Kobo Clara HD / 2E / BW / Colour (1072x1448)"
-msgstr ""
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "2:3 (publisher cover, no padding for typical covers)"
-msgstr ""
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Solid: most-common color in the cover"
-msgstr ""
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Solid: average color of the cover"
-msgstr ""
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Solid: custom color"
-msgstr ""
-
-#: cps/templates/config_edit.html cps/templates/cover_picker.html
-msgid "Custom border color (hex)"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Enable Calibre Content Server"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Content Server Port"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Content Server Listen Address"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"127.0.0.1 keeps the content server reachable only from this machine. Enter "
-"0.0.0.0 to expose it on the network, which is required to reach it from "
-"another container or host."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Allow Anonymous Writes (no username or password required)"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Without a username and password, anyone who can reach the listen address can "
-"read the whole library. Behind Docker port mapping or a reverse proxy on "
-"this machine, every client appears to come from the same address, so "
-"allowing that address lets everyone write."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Addresses Allowed to Write Without a Password (Comma Separated IPs/CIDRs)"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid ""
-"Leave empty to allow unauthenticated writes only from this machine. Every "
-"address listed here can add, edit and delete books in the library without "
-"any credentials, so keep it as narrow as possible."
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Content Server Username"
-msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Content Server Password"
 msgstr ""
 
 #: cps/templates/config_edit.html
@@ -16441,19 +18240,6 @@ msgid "The content server stays stopped until a new password is saved."
 msgstr ""
 
 #: cps/templates/config_edit.html
-msgid "Use Goodreads"
-msgstr "Uporabi Goodreads"
-
-#: cps/templates/config_edit.html
-msgid "Goodreads API Key"
-msgstr "Ključ API Goodreads"
-
-#: cps/templates/config_edit.html
-#, fuzzy
-msgid "Enable Hardcover Sync"
-msgstr "Omogoči sinhronizacijo s Kobo"
-
-#: cps/templates/config_edit.html
 msgid ""
 "Controls Hardcover auto-fetch and reading-progress sync from one setting."
 msgstr ""
@@ -16463,10 +18249,6 @@ msgid ""
 "Managed by HARDCOVER_SYNC_ENABLED; change the environment variable to enable "
 "or disable Hardcover sync."
 msgstr ""
-
-#: cps/templates/config_edit.html
-msgid "Hardcover API Key"
-msgstr "Hardcover API ključ"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -16506,11 +18288,6 @@ msgstr ""
 #: cps/templates/config_edit.html
 msgid "Expiry: not provided by this token."
 msgstr ""
-
-#: cps/templates/config_edit.html
-#, fuzzy
-msgid "Google Books API Key"
-msgstr "Ključ API Goodreads"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -16893,40 +18670,6 @@ msgstr ""
 msgid "Default Permissions for New Generic OAuth Users"
 msgstr "Privzete nastavitve za nove uporabnike"
 
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Downloads"
-msgstr "Dovoli prenose"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow eBook Viewer"
-msgstr "Dovoli pregledovalnik e-knjig"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Uploads"
-msgstr "Dovoli nalaganje"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Edit"
-msgstr "Omogoči urejanje"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Delete Books"
-msgstr "Dovoli izbris knjig"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/user_edit.html
-msgid "Allow Changing Password"
-msgstr "Dovoli spreminjanje gesla"
-
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-msgid "Allow Editing Public Shelves"
-msgstr "Omogoči urejanje javnih polic"
-
 #: cps/templates/config_edit.html
 msgid ""
 "These permissions are applied only when a new user is created via Generic "
@@ -16952,27 +18695,6 @@ msgstr "%(provider)s Id odjemalca OAuth"
 #, python-format
 msgid "%(provider)s OAuth Client Secret"
 msgstr "%(provider)s skrivnost odjemalca OAuth"
-
-#: cps/templates/config_edit.html
-msgid "External binaries"
-msgstr "Zunanje binarne datoteke"
-
-#: cps/templates/config_edit.html
-msgid "Path to Calibre Binaries"
-msgstr "Pot do binarnih datotek Calibre"
-
-#: cps/templates/config_edit.html
-#, fuzzy
-msgid "Calibre E-Book Converter Settings"
-msgstr "Nastavitve pretvornika e-knjig Calibre"
-
-#: cps/templates/config_edit.html
-msgid "Path to Kepubify E-Book Converter"
-msgstr "Pot do Kepubify pretvornika e-knjig"
-
-#: cps/templates/config_edit.html
-msgid "Location of Unrar binary"
-msgstr "Lokacija binarnega programa Unrar"
 
 #: cps/templates/config_edit.html
 msgid "Security Settings"
@@ -17019,75 +18741,9 @@ msgstr ""
 "skrbniških vlog na plošči za upravljanje uporabnikov, s čimer preprečite, da "
 "bi prijave preko OAuth povozile lokalne dodelitve vlog."
 
-#: cps/templates/config_edit.html
-msgid "Limit failed login attempts"
-msgstr "Omejitev neuspelih poskusov prijave"
-
-#: cps/templates/config_edit.html
-msgid "Configure Backend for Limiter"
-msgstr "Nastavitev zalednega sistema za omejitve"
-
-#: cps/templates/config_edit.html
-msgid "Options for Limiter Backend"
-msgstr "Možnosti za omejitev zalednega sistema"
-
-#: cps/templates/config_edit.html
-msgid "Check if file extensions matches file content on upload"
-msgstr ""
-"Preveri ali se končnice datotek ujemajo z vsebino datoteke pri nalaganju"
-
-#: cps/templates/config_edit.html
-#, fuzzy
-msgid "Session protection"
-msgstr "Zaščita seje"
-
-#: cps/templates/config_edit.html
-msgid "Basic"
-msgstr "Osnovna"
-
-#: cps/templates/config_edit.html
-msgid "Strong"
-msgstr "Močna"
-
-#: cps/templates/config_edit.html
-msgid "User Password policy"
-msgstr "Pravilnik o geslih uporabnikov"
-
-#: cps/templates/config_edit.html
-msgid "Minimum password length"
-msgstr "Najmanjša dolžina gesla"
-
-#: cps/templates/config_edit.html
-msgid "Enforce number"
-msgstr "Obvezna uporaba številk"
-
-#: cps/templates/config_edit.html
-msgid "Enforce lowercase characters"
-msgstr "Obvezna uporaba malih črk"
-
-#: cps/templates/config_edit.html
-msgid "Enforce uppercase characters"
-msgstr "Obvezna uporaba velikih črk"
-
-#: cps/templates/config_edit.html
-msgid "Enforce characters (needed For Chinese/Japanese/Korean Characters)"
-msgstr "Obvezna uporaba znakov (potrebno za kitajske/japonske/korejske znake)"
-
-#: cps/templates/config_edit.html
-msgid "Enforce special characters"
-msgstr "Obvezna uporaba posebnih znakov"
-
 #: cps/templates/config_view_edit.html
 msgid "View Configuration"
 msgstr "Prikaži nastavitve"
-
-#: cps/templates/config_view_edit.html
-msgid "The title displayed in the browser tab and navbar."
-msgstr "Naslov, prikazan v zavihku brskalnika in navigacijski vrstici."
-
-#: cps/templates/config_view_edit.html
-msgid "Number of books to display per page in list views (1-200)."
-msgstr "Število knjig za prikaz na stran v seznamu (1-200)."
 
 #: cps/templates/config_view_edit.html
 msgid "No. of Random Books to Display"
@@ -17102,131 +18758,12 @@ msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr ""
 "Število avtorjev, ki se prikažejo pred skrivanjem (0 = onemogoči skrivanje)"
 
-#: cps/templates/config_view_edit.html
-msgid ""
-"Maximum number of authors to show in book details before truncating. Set to "
-"0 to disable."
-msgstr ""
-"Največje število avtorjev v podrobnostih knjige pred skrajšanjem. Nastavite "
-"na 0 za onemogočanje."
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Default Theme"
-msgstr "Privzeto"
-
-#: cps/templates/config_view_edit.html
-msgid "caliBlur! Dark Theme"
-msgstr "caliBlur! temna tema"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Default theme for new users and anonymous browsing. Users can select their "
-"own preferred theme in their profile."
-msgstr ""
-"Privzeta tema za nove uporabnike in anonimno brskanje. Uporabniki lahko "
-"izberejo svojo želeno temo v svojem profilu."
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Ignoring Columns"
-msgstr "Regularni izraz za ignoriranje stolpcev"
-
-#: cps/templates/config_view_edit.html
-msgid "Regex pattern to hide custom columns from being displayed in the UI."
-msgstr ""
-"Regex vzorec za prikritje po meri nastavljenih stolpcev v uporabniškem "
-"vmesniku."
-
 #: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
 msgid "Sort by"
 msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Automatic follows the hierarchy preference in Calibre. Older libraries "
-"without that preference infer the hierarchy from their values. Choose an "
-"explicit mode to override it for this website."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Always a hierarchy"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Never a hierarchy"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Link Read/Unread Status to Calibre Column"
-msgstr "Poveži stanje prebrano/neprebrano s stolpcem Calibre"
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Sync read/unread status with a Calibre boolean custom column."
-msgstr "Poveži stanje prebrano/neprebrano s stolpcem Calibre"
-
-#: cps/templates/config_view_edit.html
-msgid "View Restrictions based on Calibre column"
-msgstr "Prikaz omejitev na podlagi stolpca Calibre"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Restrict book visibility based on values in a Calibre text, enumeration, or "
-"Boolean custom column. Boolean columns distinguish Yes, No, and Undefined."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Regular Expression for Title Sorting"
-msgstr "Regularni izraz za razvrščanje naslovov"
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Regex to strip prefixes from titles for proper sorting (e.g., \"The\", "
-"\"A\", \"An\")."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Leave empty to sort titles as written."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Site Customization"
-msgstr "Prikaži nastavitve"
-
-#: cps/templates/config_view_edit.html
-msgid "Show Calibre-Web NextGen support links to readers"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When enabled, readers see the project support links. Administrators always "
-"see them."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Your support URL"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"When project support links are hidden, readers can use this destination "
-"instead. Leave blank to hide those links without a replacement. Use an "
-"absolute HTTP or HTTPS URL without username or password."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Your support link label"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Up to 80 characters. If left blank while a URL is set, the link says "
-"“Contact support”."
 msgstr ""
 
 #: cps/templates/config_view_edit.html
@@ -17241,20 +18778,9 @@ msgstr ""
 
 #: cps/templates/config_view_edit.html
 msgid ""
-"Up to 500 characters. HTML is escaped. Each user dismisses the banner "
-"independently; editing the text re-shows it for everyone."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid ""
 "One per line: a name, a | and the address. Everyone who is signed in sees "
 "them in the sidebar. They open in a new tab."
 msgstr ""
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Custom CSS"
-msgstr "Filter po meri"
 
 #: cps/templates/config_view_edit.html
 #, python-brace-format
@@ -17262,28 +18788,9 @@ msgid "e.g. .navbar { background: #2b2b2b; }"
 msgstr ""
 
 #: cps/templates/config_view_edit.html
-msgid ""
-"Injected into every page as the last stylesheet, so it overrides the built-"
-"in themes. Applies to all users. Leave blank to disable."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "Default Settings for New Users"
-msgstr "Privzete nastavitve za nove uporabnike"
-
-#: cps/templates/config_view_edit.html
 msgid "These settings will be applied to all newly created user accounts."
 msgstr ""
 "Te nastavitve bodo uporabljene za vse na novo ustvarjene uporabniške račune."
-
-#: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Permissions"
-msgstr "Različica"
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-msgid "Admin User"
-msgstr "Administratorski uporabnik"
 
 #: cps/templates/config_view_edit.html
 #, fuzzy
@@ -17304,26 +18811,6 @@ msgid "Default Visible Language of Books"
 msgstr "Privzet vidni jezik knjig"
 
 #: cps/templates/config_view_edit.html
-#, fuzzy
-msgid "Default book language filter for new users."
-msgstr "Privzete vidnosti za nove uporabnike"
-
-#: cps/templates/config_view_edit.html
-msgid "OPDS Default Locale for Anonymous Clients"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid "(none — fall back to English)"
-msgstr ""
-
-#: cps/templates/config_view_edit.html
-msgid ""
-"Used for anonymous OPDS feed responses when the client does not send an "
-"Accept-Language header and the request does not include a ?lang= override. "
-"Authenticated users keep their own selected locale."
-msgstr ""
-
-#: cps/templates/config_view_edit.html
 msgid "OPDS Downloads"
 msgstr ""
 
@@ -17336,11 +18823,6 @@ msgid "Choose which sidebar sections are visible by default for new users."
 msgstr ""
 "Izberite, kateri razdelki stranske vrstice so privzeto vidni za nove "
 "uporabnike."
-
-#: cps/templates/config_view_edit.html cps/templates/user_edit.html
-#: cps/templates/user_table.html
-msgid "Show Random Books in Detail View"
-msgstr "Prikaži naključne knjige v podrobnem pogledu"
 
 #: cps/templates/config_view_edit.html cps/templates/user_edit.html
 msgid "Add Allowed/Denied Tags"
@@ -17869,56 +19351,11 @@ msgid "Enable/Disable Calibre-Web NextGen Services"
 msgstr "Nastavitve pretvornika e-knjig Calibre"
 
 #: cps/templates/cwa_settings.html
-msgid "Enable NextGen Auto-Convert"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
 msgid ""
 "On by default, when active all ingested books will automatically be "
 "converted to the target format specified below (epub by default) \n"
 "        <em>EXCEPT</em> those you have specifically told NextGen to ignore "
 "below."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Automatic Cover & Metadata Enforcement Service"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"On by default, when active, whenever the Metadata and/or Cover Image is "
-"edited in the Web UI, the NextGen Metadata Enforcement service \n"
-"        will then apply those changes the ebook files themselves. Normally "
-"in Stock CW or when this setting is disabled, the changes made \n"
-"        are only applied to what you see in the Web UI, not the ebook files "
-"themselves. This feature currently only supports files in EPUB \n"
-"        or AZW3 format."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Preserve cover aspect ratio in EPUBs"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When the enforcement service writes a new cover into an EPUB, its cover page "
-"keeps the image's proportions instead of stretching it to fill the screen. "
-"This matches Calibre's own 'Preserve cover aspect ratio' option. Applies to "
-"covers written from now on; KEPUB files are not changed."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Kindle EPUB Fixer"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, the encoding among other attributes of all EPUB files processed "
-"by NextGen will be checked and fixed to ensure maximum \n"
-"        compatibility with Amazon's Send-to-Kindle Service. This feature is "
-"particularly useful for users who frequently send EPUB files to their Kindle "
-"devices and have experienced issues with \n"
-"        file rejections or formatting problems."
 msgstr ""
 
 #: cps/templates/cwa_settings.html
@@ -17932,223 +19369,20 @@ msgstr ""
 "href=\"https://github.com/innocenat\">innocenat</a>."
 
 #: cps/templates/cwa_settings.html
-msgid "Enable KOReader Sync (NextGen Plugin)"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When enabled, NextGen exposes the /kosync endpoints and stores KOReader-"
-"compatible checksums in metadata.db for progress syncing. Requires the "
-"KOReader plugin on your device."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Note: Enabling this starts a checksum backfill service at startup which can "
-"temporarily lock metadata.db. To stop a running backfill, restart the "
-"container after disabling."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Aggressive EPUB Fixer Mode (riskier)"
-msgstr "Omogoči agresivni način popravljanja EPUB (tvegano)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Aggressive mode applies more invasive fixes and will attempt lower-"
-"confidence encoding conversions. Safe mode is recommended for most libraries."
-msgstr ""
-"Agresivni način uporablja invazivnejše popravke in poskuša pretvorbe "
-"kodiranja z nižjo stopnjo zaupanja. Za večino knjižnic je priporočljiv varni "
-"način."
-
-#: cps/templates/cwa_settings.html
-msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The ComicInfo.xml standard requires the file to sit at the root of the "
-"archive; comicapi (and every other reader we're aware of) only looks there. "
-"Some real-world .cbz releases package it one folder down instead, so their "
-"title/series/author/publisher never get picked up. When enabled, ingest "
-"rewrites a copy of the archive with ComicInfo.xml moved to the root before "
-"it's imported — only when it's present but misplaced, never touching an "
-"already-correct file. Zip-based archives (.cbz) only; .cbr/.cb7/.cbt are not "
-"zip containers and are left as-is. Your original download is never modified, "
-"only the copy that gets imported."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Enable Archived Book Cleanup"
-msgstr "Arhivirane knjige"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Removes stale archived book references in app.db when the book no longer "
-"exists in the Calibre library. Helps keep archived counts accurate."
-msgstr ""
-"Odstrani zastarele reference arhiviranih knjig v app.db, ko knjiga ne "
-"obstaja več v knjižnici Calibre. Pomaga ohranjati natančno število "
-"arhiviranih elementov."
-
-#: cps/templates/cwa_settings.html
-msgid "Cleanup Schedule:"
-msgstr "Urnik čiščenja:"
-
-#: cps/templates/cwa_settings.html
 msgid "Frequent Intervals"
 msgstr "Pogosti intervali"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 15 Minutes"
-msgstr "Vsakih 15 minut"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 30 Minutes"
-msgstr "Vsakih 30 minut"
-
-#: cps/templates/cwa_settings.html
-msgid "Every Hour"
-msgstr "Vsako uro"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 2 Hours"
-msgstr "Vsaki 2 uri"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 4 Hours"
-msgstr "Vsake 4 ure"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 6 Hours"
-msgstr "Vsakih 6 ur"
-
-#: cps/templates/cwa_settings.html
-msgid "Every 12 Hours"
-msgstr "Vsakih 12 ur"
 
 #: cps/templates/cwa_settings.html
 msgid "Daily/Weekly/Monthly"
 msgstr "Dnevno/Tedensko/Mesečno"
 
 #: cps/templates/cwa_settings.html
-msgid "Daily at Specific Time"
-msgstr "Dnevno ob določenem času"
-
-#: cps/templates/cwa_settings.html
-msgid "Weekly on Specific Day"
-msgstr "Tedensko na določen dan"
-
-#: cps/templates/cwa_settings.html
-msgid "Monthly on Specific Day"
-msgstr "Mesečno na določen dan"
-
-#: cps/templates/cwa_settings.html
 msgid "Default: daily at 03:00"
 msgstr "Privzeto: dnevno ob 03:00"
 
 #: cps/templates/cwa_settings.html
-msgid "Day of Week:"
-msgstr "Dan v tednu:"
-
-#: cps/templates/cwa_settings.html
-msgid "Monday"
-msgstr "Ponedeljek"
-
-#: cps/templates/cwa_settings.html
-msgid "Tuesday"
-msgstr "Torek"
-
-#: cps/templates/cwa_settings.html
-msgid "Wednesday"
-msgstr "Sreda"
-
-#: cps/templates/cwa_settings.html
-msgid "Thursday"
-msgstr "Četrtek"
-
-#: cps/templates/cwa_settings.html
-msgid "Friday"
-msgstr "Petek"
-
-#: cps/templates/cwa_settings.html
-msgid "Saturday"
-msgstr "Sobota"
-
-#: cps/templates/cwa_settings.html
-msgid "Sunday"
-msgstr "Nedelja"
-
-#: cps/templates/cwa_settings.html
-msgid "Day of Month:"
-msgstr "Dan v mesecu:"
-
-#: cps/templates/cwa_settings.html
 msgid "(1-28)"
 msgstr "(1-28)"
-
-#: cps/templates/cwa_settings.html
-msgid "Time of Day:"
-msgstr "Čas dneva:"
-
-#: cps/templates/cwa_settings.html
-#, python-format
-msgid "(Server timezone: %(tz)s)"
-msgstr "(Časovni pas strežnika: %(tz)s)"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Automatic Metadata Fetching for New Books"
-msgstr "Omogoči samodejno pridobivanje metapodatkov za nove knjige"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, NextGen will automatically attempt to fetch and apply metadata "
-"(title, author, description, cover, etc.) for newly ingested books using the "
-"configured metadata provider hierarchy. This helps improve the quality of "
-"book information, especially for books with poor or missing metadata."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Enable Smart Metadata Application"
-msgstr "Omogoči pametno uveljavljanje metapodatkov"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When enabled, fetched metadata only fills in what a book is missing (for "
-"example an empty description, a missing series or cover) and adds new tags, "
-"but never replaces data the book already has. When disabled, fetched "
-"metadata will replace existing data as-is from the preferred provider."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Metadata Fields to Update"
-msgstr "Metapodatki so bili uspešno posodobljeni"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Select which metadata fields should be updated when auto-fetching. Unchecked "
-"fields will never be modified during automatic metadata fetching, preserving "
-"your existing data."
-msgstr ""
-"Izberite, katera polja metapodatkov naj se posodobijo pri samodejnem "
-"pridobivanju. Neoznačena polja ne bodo nikoli spremenjena."
-
-#: cps/templates/cwa_settings.html
-msgid "Tags/Genres"
-msgstr "Oznake/Žanri"
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Identifiers (ISBN, etc.)"
-msgstr "Identifikatorji"
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Cover Image"
-msgstr "Naslovnica"
 
 #: cps/templates/cwa_settings.html cps/templates/user_edit.html
 msgid "Tip"
@@ -18164,31 +19398,8 @@ msgstr ""
 "Pametni način bo dodatno uporabil kriterije kakovosti."
 
 #: cps/templates/cwa_settings.html
-msgid "Cover File Max Size (MB):"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 1-200 MB (default: 15)"
 msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Limits the maximum size of cover images downloaded from metadata providers "
-"or URLs to prevent slow or stalled saves."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Ingest Processing Timeout"
-msgstr "Časovna omejitev obdelave uvoza"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Maximum time (in minutes) to allow for processing a single book before "
-"timing out. Files that timeout are moved to the failed backup folder for "
-"investigation."
-msgstr ""
-"Najdaljši čas (v minutah) za obdelavo posamezne knjige. Datoteke, ki "
-"prekoračijo ta čas, so premaknjene v mapo za spodletele poskuse."
 
 #: cps/templates/cwa_settings.html
 msgid "Timeout (minutes):"
@@ -18203,45 +19414,12 @@ msgid "Stale temp cleanup"
 msgstr "Čiščenje zastarelih začasnih datotek"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Ignored temporary upload files (.uploading, .part, etc.) can be cleaned "
-"after a set age. Setting either value to 0 disables cleanup. Changes apply "
-"on the next cleanup cycle."
-msgstr ""
-"Prezrte začasne datoteke prenosov (.uploading, .part itd.) se lahko očistijo "
-"po določenem času. Nastavitev na 0 onemogoči čiščenje."
-
-#: cps/templates/cwa_settings.html
-msgid "Stale temp age (minutes):"
-msgstr "Starost zastarelih datotek (minute):"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 0-10080 minutes (default: 120)"
 msgstr "Razpon: 0-10080 minut (privzeto: 120)"
 
 #: cps/templates/cwa_settings.html
-msgid "Stale temp cleanup interval (seconds):"
-msgstr "Interval čiščenja zastarelih datotek (sekunde):"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 0-86400 seconds (default: 600)"
 msgstr "Razpon: 0-86400 sekund (privzeto: 600)"
-
-#: cps/templates/cwa_settings.html
-msgid "Auto-Send Delay for New Books"
-msgstr "Zakasnitev samodejnega pošiljanja za nove knjige"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Delay (in minutes) before automatically sending newly ingested books to "
-"eReaders. This allows time for metadata fetching and other processing to "
-"complete before sending. Only applies to users who have enabled auto-send in "
-"their profile."
-msgstr ""
-"Zakasnitev (v minutah) pred samodejnim pošiljanjem na novo uvoženih knjig v "
-"e-bralnike. To omogoča čas za pridobivanje metapodatkov in drugo obdelavo "
-"pred pošiljanjem. Velja le za uporabnike, ki so v svojem profilu omogočili "
-"samodejno pošiljanje."
 
 #: cps/templates/cwa_settings.html
 msgid "Delay (minutes):"
@@ -18250,17 +19428,6 @@ msgstr "Zakasnitev (minute):"
 #: cps/templates/cwa_settings.html
 msgid "Range: 1-60 minutes (default: 5)"
 msgstr "Razpon: 1-60 minut (privzeto: 5)"
-
-#: cps/templates/cwa_settings.html
-msgid "Metadata Providers"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"New books are looked up at these providers from top to bottom. Drag a "
-"provider to move it. Untick one to stop using it, also when you fetch "
-"metadata for a book yourself. It keeps its place in the list."
-msgstr ""
 
 #: cps/templates/cwa_settings.html
 msgid "Most Preferred"
@@ -18326,83 +19493,21 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Hardcover sync is disabled, so auto-fetch, reading-progress sync, and "
-"annotation sync are off."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Automatically search Hardcover for books without Hardcover IDs. High-"
-"confidence matches are applied automatically; low-confidence matches are "
-"queued for manual review."
-msgstr ""
-"Samodejno iskanje po Hardcover za knjige brez ID-jev Hardcover. Ujemanja z "
-"visoko stopnjo zaupanja se uveljavijo samodejno; ujemanja z nizko stopnjo "
-"zaupanja se uvrstijo v čakalno vrsto za ročni pregled."
-
-#: cps/templates/cwa_settings.html
-msgid "Run Schedule:"
-msgstr "Urnik zagona:"
-
-#: cps/templates/cwa_settings.html
-msgid "Never (auto-fetch off)"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
 msgid "How often to automatically run the Hardcover ID fetch task"
 msgstr ""
 "Kako pogosto naj se samodejno zažene opravilo pridobivanja Hardcover ID-jev"
-
-#: cps/templates/cwa_settings.html
-msgid "Minimum Confidence Threshold:"
-msgstr "Prag minimalnega zaupanja:"
 
 #: cps/templates/cwa_settings.html
 msgid "Range: 0.50-1.00 (default: 0.85)"
 msgstr "Razpon: 0.50-1.00 (privzeto: 0.85)"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Matches with confidence scores above this threshold are automatically "
-"applied. Lower scores are queued for manual review. Higher values = fewer "
-"auto-matches but higher accuracy."
-msgstr ""
-"Ujemanja z oceno zaupanja nad tem pragom se uveljavijo samodejno. Nižje "
-"ocene se uvrstijo v vrsto za ročni pregled. Višje vrednosti = manj "
-"samodejnih ujemanj, a večja natančnost."
-
-#: cps/templates/cwa_settings.html
-msgid "Batch Size:"
-msgstr "Velikost serije:"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 10-200 books per run (default: 50)"
 msgstr "Razpon: 10-200 knjig na zagon (privzeto: 50)"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Number of books to process in each scheduled run. Smaller batches reduce API "
-"load; larger batches process your library faster."
-msgstr ""
-"Število knjig, obdelanih v vsakem načrtovanem zagonu. Manjše serije "
-"zmanjšajo obremenitev API-ja; večje serije hitreje obdelajo vašo knjižnico."
-
-#: cps/templates/cwa_settings.html
-msgid "Rate Limit Delay (seconds):"
-msgstr "Zakasnitev zaradi omejitve števila zahtev (sekunde):"
-
-#: cps/templates/cwa_settings.html
 msgid "Range: 0-60 seconds (default: 5.0)"
 msgstr "Razpon: 0-60 sekund (privzeto: 5.0)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Delay between API requests to Hardcover. Prevents rate limiting and protects "
-"your API key. Uses exponential backoff on errors."
-msgstr ""
-"Zakasnitev med API zahtevami na Hardcover. Preprečuje omejevanje zahtev in "
-"ščiti vaš API ključ. Ob napakah uporablja eksponentno podaljševanje časa."
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -18415,16 +19520,6 @@ msgstr ""
 #, fuzzy
 msgid "Web UI Settings"
 msgstr "Nastavitve"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Update Notifications"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, you will receive notifications in the Web UI when a new version "
-"of NextGen is released"
-msgstr ""
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
@@ -18464,31 +19559,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid "Enable Contribute Translations Notifications"
-msgstr "Omogoči obvestila za prispevanje prevodov"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When disabled, you will no longer receive notifications in the Web UI when "
-"using a language other than English if the translations for your chosen "
-"language are not complete."
-msgstr ""
-"Ko je onemogočeno, ne boste več prejemali obvestil v spletnem vmesniku, če "
-"uporabljate jezik, ki ni angleščina, in prevodi za ta jezik niso popolni."
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When enabled, marked smart shelves reach your Kobo as collections. Enable "
-"Kobo Sync in Basic Configuration too."
-msgstr ""
-"Ko je omogočeno, označene pametne police prispejo na Kobo kot zbirke. V "
-"osnovnih nastavitvah omogočite tudi sinhronizacijo Kobo."
-
-#: cps/templates/cwa_settings.html
-msgid "KOReader also receives marked smart shelves in its library."
-msgstr "KOReader prav tako prejme označene pametne police v svoji knjižnici."
-
-#: cps/templates/cwa_settings.html
 msgid "Enable Blurred Backgrounds on Mobile (&lt;768px)"
 msgstr "Omogoči zamegljena ozadja na mobilnih napravah (&lt;768px)"
 
@@ -18501,96 +19571,14 @@ msgstr ""
 "zaslonih. Onemogočite, če opazite upočasnitev pri pomikanju ali animacijah."
 
 #: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Automatic Backup Settings"
-msgstr "Nastavitve OAuth"
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Import Auto-Backup"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "When active, a copy of all imported files will be stored in"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Conversion Auto-Backup"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, the originals of ingested files that undergo conversion will be "
-"stored in"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen EPUB Fixer Auto-Backup"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, the originals of EPUBs processed by the NextGen Kindle EPUB "
-"Fixer service will be stored in"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Enable NextGen Auto-Zip Backups"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When active, just before midnight each day, the cwa-auto-zipper service will "
-"make zip archives of all the backed up converted, imported and failed files "
-"from that day. This helps keep the backup subdirectories organised and "
-"minimises disk space usage."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Conversion Target Format - EPUB by Default"
 msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"When the Auto-Convert feature is active, all ingested books will be "
-"automatically converted to the format chosen here (except those formats "
-"selected in the ignore list below)"
-msgstr ""
-"Ko je funkcija samodejne pretvorbe aktivna, bodo vse uvožene knjige "
-"samodejno pretvorjene v tukaj izbran format (razen formatov na spodnjem "
-"seznamu prezrtih)"
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Choose a target format:"
-msgstr "Pretvori vrsto knjige:"
 
 #: cps/templates/cwa_settings.html
 msgid ""
 "Note: NextGen's Metadata Enforcement service can currently only support file "
 "in either EPUB and AZW3 format. Files in other formats will simply be "
 "ignored by the service"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Auto-Convert - Ignored Formats"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The formats selected here will be ignored by NextGen's Auto-Conversion "
-"feature when it's active, meaning they will be imported as is."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Auto-Convert - Retained Formats"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The formats selected here will always be added to the library, even after "
-"they have been converted to the target format. However, if the format is in "
-"the \"NextGen Auto-Ingest - Ignored Formats\" list, it will not be imported. "
-"Note that the target format is always retained."
 msgstr ""
 
 #: cps/templates/cwa_settings.html
@@ -18614,43 +19602,7 @@ msgstr ""
 "knjige ali pa ohrani obe (privzeto)."
 
 #: cps/templates/cwa_settings.html
-msgid "Discards duplicate import, keeps library copy"
-msgstr "Zavrže podvojen uvoz, ohrani kopijo v knjižnici"
-
-#: cps/templates/cwa_settings.html
-msgid "Overwrites library copy with newly imported file"
-msgstr "Prepiše kopijo v knjižnici z novo uvoženo datoteko"
-
-#: cps/templates/cwa_settings.html
-msgid "Creates a duplicate record, keeping both copies"
-msgstr "Ustvari podvojen zapis in ohrani obe kopiji"
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Auto-Ingest - Ignored Formats"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"The formats selected here will be ignored by NextGen's Auto-Ingest feature, "
-"meaning files in these formats won't be added to the library by NextGen "
-"during the ingest process"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Ingest - Extra File Extensions"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Files with these extensions are imported from the ingest folder exactly as "
-"they are and are never converted. Separate them with commas, for example: "
-"physical, print. Without a Calibre plugin that can read the format, the "
-"title comes from the file name. To upload these files in the browser too, "
-"add the extensions to Allowed Upload Fileformats in the Basic Configuration."
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Extra file extensions"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
@@ -18658,93 +19610,13 @@ msgid "NextGen Duplicate Detection System"
 msgstr ""
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"Enable or disable the duplicate detection system. When disabled, duplicate "
-"scanning will not run and no notifications will be shown."
-msgstr ""
-"Omogočite ali onemogočite sistem za zaznavanje dvojnikov. Ko je onemogočeno, "
-"se iskanje dvojnikov ne bo izvajalo in obvestila ne bodo prikazana."
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Enable Duplicate Detection"
-msgstr "Omogočanje javne registracije"
-
-#: cps/templates/cwa_settings.html
 msgid "When enabled, NextGen will scan for duplicate books after each import"
 msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid "Duplicate Detection Method"
-msgstr "Metoda zaznavanja dvojnikov"
-
-#: cps/templates/cwa_settings.html
-msgid "Hybrid (SQL prefilter + Python validation)"
-msgstr "Hibridno (SQL predfilter + Python validacija)"
-
-#: cps/templates/cwa_settings.html
-msgid "Python only (slowest, most robust)"
-msgstr "Samo Python (najpočasneje, najzanesljivejše)"
-
-#: cps/templates/cwa_settings.html
-msgid "Legacy SQL only (experimental)"
-msgstr "Samo zastarel SQL (eksperimentalno)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Hybrid mode uses a fast SQL pre-filter to narrow candidates, then applies "
-"the robust Python logic for final results."
-msgstr ""
-"Hibridni način uporablja hiter SQL predfilter za zožitev kandidatov, nato pa "
-"uporabi zanesljivo Python logiko za končne rezultate."
 
 #: cps/templates/cwa_settings.html
 #, fuzzy
 msgid "Automatic Duplicate Scanning"
 msgstr "Nastavitve OAuth"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Configure background duplicate scans. These run automatically without "
-"blocking the UI."
-msgstr ""
-"Nastavite iskanje dvojnikov v ozadju. Ta se izvajajo samodejno brez "
-"blokiranja uporabniškega vmesnika."
-
-#: cps/templates/cwa_settings.html
-msgid "Enable automatic duplicate scans"
-msgstr "Omogoči samodejno iskanje dvojnikov"
-
-#: cps/templates/cwa_settings.html
-msgid "After import scans"
-msgstr "Iskanje po uvozu"
-
-#: cps/templates/cwa_settings.html
-msgid "Run after each import (debounced)"
-msgstr "Zaženi po vsakem uvozu (z omejitvijo pogostosti)"
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Manual only"
-msgstr "Ročno?"
-
-#: cps/templates/cwa_settings.html
-msgid "After import debounce (seconds)"
-msgstr "Čas čakanja po uvozu (sekunde)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Wait this many seconds after the last import before starting a background "
-"scan."
-msgstr "Počakaj toliko sekund po zadnjem uvozu pred začetkom iskanja v ozadju."
-
-#: cps/templates/cwa_settings.html
-msgid "Scheduled scans (cron expression)"
-msgstr "Načrtovana iskanja (cron izraz)"
-
-#: cps/templates/cwa_settings.html
-msgid "Leave blank to disable scheduled scans. Example:"
-msgstr "Pustite prazno za onemogočanje načrtovanih iskanj. Primer:"
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -18754,23 +19626,6 @@ msgstr ""
 "Če je omogočeno, se lahko izvajata tako iskanje po uvozu kot načrtovano "
 "iskanje (cron). Uporabite „Samo ročno“, da onemogočite iskanja po uvozu, a "
 "ohranite urnike cron."
-
-#: cps/templates/cwa_settings.html cps/templates/duplicates.html
-msgid "Next scheduled scan:"
-msgstr "Naslednje načrtovano iskanje:"
-
-#: cps/templates/cwa_settings.html
-msgid "NextGen Duplicate Detection Criteria"
-msgstr ""
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Configure which metadata fields are used to determine if books are "
-"duplicates. Books must match ALL selected criteria to be considered "
-"duplicates."
-msgstr ""
-"Nastavite, katera polja metapodatkov se uporabijo za določanje dvojnikov. "
-"Knjige se morajo ujemati v VSEH izbranih kriterijih, da štejejo za dvojnike."
 
 #: cps/templates/cwa_settings.html
 msgid "Consider book titles when detecting duplicates"
@@ -18798,18 +19653,6 @@ msgstr "Upoštevaj format datoteke pri zaznavanju dvojnikov"
 
 #: cps/templates/cwa_settings.html
 msgid ""
-"At least one criterion must be selected. Title and Author are recommended as "
-"core criteria."
-msgstr ""
-"Izbran mora biti vsaj en kriterij. Kot osnovna kriterija sta priporočena "
-"naslov in avtor."
-
-#: cps/templates/cwa_settings.html
-msgid "Duplicate Format Priority Ranking"
-msgstr "Vrstni red prioritete formatov dvojnikov"
-
-#: cps/templates/cwa_settings.html
-msgid ""
 "Configure which file formats are preferred when using the \"Highest Quality "
 "Format\" auto-resolution strategy. Drag and drop to reorder formats by "
 "priority (higher = better)."
@@ -18823,16 +19666,6 @@ msgid "Tip:"
 msgstr "Nasvet:"
 
 #: cps/templates/cwa_settings.html
-msgid ""
-"When resolving duplicates with \"Highest Quality Format\" strategy, books "
-"with higher-ranked formats will be kept. Lower priority formats will be "
-"deleted."
-msgstr ""
-"Pri razreševanju dvojnikov s strategijo „Format najvišje kakovosti“ bodo "
-"knjige z višje uvrščenimi formati ohranjene, tiste z nižjo prioriteto pa "
-"izbrisane."
-
-#: cps/templates/cwa_settings.html
 msgid "Duplicate Notifications & Auto-Resolution"
 msgstr "Obvestila o dvojnikih in samodejna razrešitev"
 
@@ -18844,92 +19677,9 @@ msgstr ""
 "Nastavite način obveščanja o podvojenih knjigah in po želji omogočite "
 "samodejno razreševanje."
 
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Enable Duplicate Notifications"
-msgstr "Omogočanje javne registracije"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Show popup notifications when unresolved duplicates are detected. Admins and "
-"users with edit rights will see a badge on the Duplicates sidebar button and "
-"a notification popup when they login."
-msgstr ""
-"Prikaži pojavna obvestila ob zaznavi nerazrešenih dvojnikov. Skrbniki in "
-"uporabniki s pravico urejanja bodo ob prijavi videli značko na gumbu "
-"Dvojniki v stranski vrstici in pojavno obvestilo."
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Enable Automatic Duplicate Resolution"
-msgstr "Omogočanje javne registracije"
-
 #: cps/templates/cwa_settings.html cps/templates/duplicates.html
 msgid "Warning:"
 msgstr "Opozorilo:"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"This will automatically delete books based on the strategy below. Original "
-"files will be backed up to"
-msgstr ""
-"To bo samodejno izbrisalo knjige na podlagi spodnje strategije. Izvirne "
-"datoteke bodo varnostno kopirane v"
-
-#: cps/templates/cwa_settings.html
-msgid "Auto-Resolution Strategy"
-msgstr "Strategija samodejne razrešitve"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Newest"
-msgstr "Ohrani najnovejšo"
-
-#: cps/templates/cwa_settings.html
-msgid "Delete older copies, keep the most recently added book"
-msgstr "Izbriši starejše kopije, ohrani nazadnje dodano knjigo"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Oldest"
-msgstr "Ohrani najstarejšo"
-
-#: cps/templates/cwa_settings.html
-msgid "Delete newer copies, keep the earliest added"
-msgstr "Izbriši novejše kopije, ohrani prvo dodano"
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Merge Formats"
-msgstr "Izvirna oblika"
-
-#: cps/templates/cwa_settings.html
-msgid "Merge formats into the newest book, delete the rest"
-msgstr "Združi formate v najnovejšo knjigo, ostale izbriši"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Highest Quality Format"
-msgstr "Ohrani format najvišje kakovosti"
-
-#: cps/templates/cwa_settings.html
-msgid "Prefer formats based on your Duplicate Format Priority Ranking"
-msgstr ""
-"Prednost daj formatom na podlagi vašega vrstnega reda prioritete formatov"
-
-#: cps/templates/cwa_settings.html
-#, fuzzy
-msgid "Keep Most Metadata"
-msgstr "Pridobivanje metapodatkov"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep book with most complete information"
-msgstr "Ohrani knjigo z najbolj popolnimi informacijami"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep Largest File Size"
-msgstr "Ohrani največjo datoteko"
-
-#: cps/templates/cwa_settings.html
-msgid "Keep book with largest total file size"
-msgstr "Ohrani knjigo z največjo skupno velikostjo datotek"
 
 #: cps/templates/cwa_settings.html
 msgid "Choose which book to keep when duplicates are automatically resolved."
@@ -18941,18 +19691,6 @@ msgstr ""
 #, fuzzy
 msgid "Rate Limiting"
 msgstr "Ocena"
-
-#: cps/templates/cwa_settings.html
-msgid "Cooldown Period (minutes)"
-msgstr "Obdobje mirovanja (minute)"
-
-#: cps/templates/cwa_settings.html
-msgid ""
-"Minimum time between automatic resolutions (0 to disable). Prevents rapid-"
-"fire deletions during batch imports."
-msgstr ""
-"Najkrajši čas med samodejnimi razrešitvami (0 za onemogočanje). Preprečuje "
-"zaporedne izbrise med množičnim uvozom."
 
 #: cps/templates/cwa_settings.html
 msgid ""
@@ -20632,6 +21370,10 @@ msgstr ""
 "To je vnaprej konfigurirana predloga police. Lahko jo poljubno urejate."
 
 #: cps/templates/magic_shelf_edit.html
+msgid "As last used"
+msgstr ""
+
+#: cps/templates/magic_shelf_edit.html
 #, python-format
 msgid ""
 "Turn on “%(setting)s” in CWA Settings first. Until then, this checkbox has "
@@ -20949,13 +21691,75 @@ msgstr "Po preverjanju boste samodejno prijavljeni v to napravo."
 msgid "This verification link will expire in 10 minutes."
 msgstr "Ta povezava za preverjanje poteče čez 10 minut."
 
-#: cps/templates/schedule_edit.html
-msgid ""
-"Automatically refresh all thumbnails during scheduled maintenance. "
-"Thumbnails are always generated on-demand regardless of this setting."
+#: cps/templates/remote_login_confirm.html
+msgid "Let a new device in"
 msgstr ""
-"Samodejno osveži vse sličice med načrtovanim vzdrževanjem. Sličice se vedno "
-"generirajo na zahtevo, ne glede na to nastavitev."
+
+#: cps/templates/remote_login_confirm.html
+msgid "Let this device in?"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device using %(name)s wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "A device of an unknown kind wants to sign in as %(account)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Only go on if the device in front of you shows this code:"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid ""
+"This request came from a different network than the one you are using. If "
+"you did not just ask to sign in on another device, choose No."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It will be able to do everything you can do here."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+#, python-format
+msgid "Asked from %(address)s."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Yes, let it in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Code on the new device"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device is let in"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It signs in by itself in a few seconds. You can close this page."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "The device was turned away"
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "It was not signed in. You can close this page."
+msgstr ""
+
+#: cps/templates/remote_login_confirm.html
+msgid "Back to the library"
+msgstr ""
 
 #: cps/templates/schedule_edit.html
 msgid "Generate Series Cover Thumbnails"
@@ -21177,10 +21981,6 @@ msgstr "Nameščena različica"
 msgid "Support"
 msgstr ""
 
-#: cps/templates/support_links.html
-msgid "Support Calibre-Web NextGen"
-msgstr ""
-
 #: cps/templates/tasks.html
 msgid "Background Tasks Overview"
 msgstr "Pregled nalog v ozadju"
@@ -21368,10 +22168,6 @@ msgid "User Settings"
 msgstr "Nastavitve"
 
 #: cps/templates/user_edit.html
-msgid "Account Information"
-msgstr "Podatki o računu"
-
-#: cps/templates/user_edit.html
 msgid ""
 "If you need to change your email address or password, you can do so here."
 msgstr ""
@@ -21402,28 +22198,8 @@ msgid "including"
 msgstr ""
 
 #: cps/templates/user_edit.html
-#, fuzzy
-msgid "eReader Configuration"
-msgstr "Nastavitve strežnika"
-
-#: cps/templates/user_edit.html
-#, fuzzy
-msgid "Send to eReader Email Address"
-msgstr "Pošlji v e-pošto e-bralnika"
-
-#: cps/templates/user_edit.html
 msgid "Use comma to separate multiple addresses"
 msgstr "Uporabite vejico za ločevanje več naslovov"
-
-#: cps/templates/user_edit.html
-msgid ""
-"Email address(es) for your eReader devices. Separate multiple addresses with "
-"commas."
-msgstr "E-poštni naslovi za vaše e-bralnike. Več naslovov ločite z vejicami."
-
-#: cps/templates/user_edit.html
-msgid "Enable Send-to-eReader Pop-up Modal"
-msgstr ""
 
 #: cps/templates/user_edit.html
 msgid ""
@@ -21433,38 +22209,8 @@ msgid ""
 msgstr ""
 
 #: cps/templates/user_edit.html
-#, fuzzy
-msgid ""
-"When disabled, emails will be sent to all configured eReader addresses "
-"without prompting."
-msgstr ""
-"Ko je omogočeno, bodo na novo uvožene knjige samodejno poslane na vse zgoraj "
-"nastavljene e-poštne naslove e-bralnikov."
-
-#: cps/templates/user_edit.html
-msgid "Automatically send new books to my eReader(s)"
-msgstr "Samodejno pošlji nove knjige v moje e-bralnike"
-
-#: cps/templates/user_edit.html
-msgid ""
-"When enabled, newly ingested books will be automatically sent to all "
-"configured eReader email addresses above."
-msgstr ""
-"Ko je omogočeno, bodo na novo uvožene knjige samodejno poslane na vse zgoraj "
-"nastavljene e-poštne naslove e-bralnikov."
-
-#: cps/templates/user_edit.html
 msgid "Language & Theme Preferences"
 msgstr "Nastavitve jezika in teme"
-
-#: cps/templates/user_edit.html
-#, fuzzy
-msgid "Interface Language"
-msgstr "Vnesi jezike"
-
-#: cps/templates/user_edit.html
-msgid "Language of Books"
-msgstr "Jezik knjig"
 
 #: cps/templates/user_edit.html
 msgid "Filter the library to only show books in a specific language."
@@ -21533,23 +22279,6 @@ msgid ""
 msgstr ""
 
 #: cps/templates/user_edit.html
-msgid "Sync only books in selected shelves with Kobo"
-msgstr "Sinhroniziranje samo knjig na izbranih policah s Kobo"
-
-#: cps/templates/user_edit.html
-msgid ""
-"New accounts sync only selected shelves. If no books arrive, add books to a "
-"shelf and enable its Kobo sync mark. Uncheck this to sync your whole library."
-msgstr ""
-
-#: cps/templates/user_edit.html
-msgid ""
-"Off by default. A Kobo that loses a book’s highlights, for example after the "
-"book is downloaded again, gets them back. Each Kobo only gets the highlights "
-"made on it. An administrator also has to allow this for the server."
-msgstr ""
-
-#: cps/templates/user_edit.html
 msgid ""
 "Only applies when choosing My Library above. The user starts with no books "
 "and adds what they want from the global library, so they need the global-"
@@ -21565,16 +22294,6 @@ msgstr ""
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"
 msgstr ""
-
-#: cps/templates/user_edit.html
-#, fuzzy
-msgid "Expose only books in selected shelves to OPDS"
-msgstr "Sinhroniziranje samo knjig na izbranih policah s Kobo"
-
-#: cps/templates/user_edit.html
-#, fuzzy
-msgid "Sidebar Display Settings"
-msgstr "Varnostne nastavitve"
 
 #: cps/templates/user_edit.html
 msgid "Choose which sections to display in your sidebar navigation."
@@ -21868,6 +22587,23 @@ msgstr "Usklajevanje izbrane police s Kobo"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Prikaži razdelek Prebrano/neprebrano"
+
+#, fuzzy
+#~ msgid "Default Theme"
+#~ msgstr "Privzeto"
+
+#~ msgid "caliBlur! Dark Theme"
+#~ msgstr "caliBlur! temna tema"
+
+#~ msgid ""
+#~ "Default theme for new users and anonymous browsing. Users can select "
+#~ "their own preferred theme in their profile."
+#~ msgstr ""
+#~ "Privzeta tema za nove uporabnike in anonimno brskanje. Uporabniki lahko "
+#~ "izberejo svojo želeno temo v svojem profilu."
+
+#~ msgid "Success! Please return to your device"
+#~ msgstr "Uspeh! Vrnite se v svojo napravo"
 
 #~ msgid "Discover (Random Books)"
 #~ msgstr "Odkrivanje (naključne knjige)"

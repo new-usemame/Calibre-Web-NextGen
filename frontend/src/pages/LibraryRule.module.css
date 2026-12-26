@@ -1,0 +1,12 @@
+.option { display: flex; align-items: flex-start; gap: var(--sp-2); min-height: 44px; margin-bottom: var(--sp-4); cursor: pointer; }
+.option input { flex: none; margin-top: var(--sp-1); accent-color: var(--accent); }
+.option span { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
+.option small { color: var(--text-muted); font-size: var(--fs-sm); }
+.preview {
+  margin: 0 0 var(--sp-4); padding: var(--sp-3); font-size: var(--fs-sm);
+  background: var(--accent-soft); border: 1px solid var(--border); border-radius: var(--r-md);
+}
+.titles { display: block; margin-top: var(--sp-1); color: var(--text-muted); overflow-wrap: anywhere; }
+.error { margin: 0 0 var(--sp-4); color: var(--danger-text); font-size: var(--fs-sm); }
+.saved { margin: 0 0 var(--sp-4); font-size: var(--fs-sm); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

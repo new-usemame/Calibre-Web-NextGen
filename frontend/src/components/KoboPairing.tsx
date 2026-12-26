@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Cable, CheckCircle2, Copy, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'wouter';
 import { apiUrl, ApiError } from '../lib/api';
 import {
   useCreateKoboSyncToken, useDeleteKoboSyncToken, useForceKoboFullSync, useKoboSyncToken,
@@ -145,7 +146,7 @@ export function KoboPairing({ devices, enabled, koreaderEnabled, isAdmin }: {
             <p role="status" className={styles.pairingStatus}>
               {t('Kobo sync is not enabled on this server.')}{' '}
               {visibility.disabledSettingsUrl ? (
-                <a href={visibility.disabledSettingsUrl}>{t('Enable Kobo sync in Basic settings')}</a>
+                <Link href={visibility.disabledSettingsUrl}>{t('Enable Kobo sync in Basic settings')}</Link>
               ) : t('An administrator needs to enable Kobo sync.')}
             </p>
           )}

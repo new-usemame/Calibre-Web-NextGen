@@ -5,7 +5,13 @@ echo "========== STARTING METADATA CHANGE DETECTOR ==========="
 
 # The service body lives in scripts/services so it can run outside s6 (#2094).
 # Only the container has the abc account, so the watch folder gets its owner here.
-install -d -o abc -g abc "${CWA_METADATA_CHANGE_LOGS_DIR:-/config/metadata_change_logs}"
+# Started as an ordinary user, everything already runs as that user (#3212).
+change_logs="${CWA_METADATA_CHANGE_LOGS_DIR:-/config/metadata_change_logs}"
+if [ "$(id -u)" = "0" ]; then
+    install -d -o abc -g abc "$change_logs"
+elif ! mkdir -p "$change_logs" || [ ! -w "$change_logs" ]; then
+    echo "[metadata-change-detector] ERROR: user $(id -u) can't write to $change_logs, so edits won't reach the book files" >&2
+fi
 # Calibre children get the abc-owned, plugin-free runtime config cwa-init prepared (#2518).
 export CALIBRE_CONFIG_DIRECTORY="${CALIBRE_CONFIG_DIRECTORY:-/config/.config/calibre-runtime}"
 export CWA_RUN_AS=cwa-as-abc

@@ -6,13 +6,15 @@ import {
 import { useEffect, useRef, useState, useCallback, useId, useMemo } from 'react';
 import { Link, useSearch } from 'wouter';
 import ePub from 'epubjs';
+import '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
   SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
-  Search, MapPin, Copy,
+  Search, MapPin, Copy, Bookmark, BookmarkCheck, BookA, Headphones,
 } from 'lucide-react';
 import {
   type ReaderSettings, isWorthResending, useBook, useBookmark, useReaderSettings,
+  useAddPageBookmark, useMe, usePageBookmarks, useRemovePageBookmarks, type PageBookmark,
   useReadingSources, useRecordReaderOpen, useSaveBookmark, useSaveReaderSettings, useReaderFonts, type ReadingSource,
 } from '../lib/queries';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
@@ -20,12 +22,19 @@ import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { VisuallyHidden } from '../components/VisuallyHidden';
 import { useFocusTrap } from '../lib/a11y/useFocusTrap';
+import { WordLookup } from '../components/WordLookup';
+import { ReadAloudPlayer } from '../components/ReadAloudPlayer';
+import { canReadAloud, useReadAloud, type ReadAloudProblem } from '../lib/reader/useReadAloud';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import {
   DEFAULT_HIT_CAP, MIN_QUERY_LENGTH, searchBook, type SearchHit,
 } from '../lib/reader/searchBook';
 import { chapterLabelForHref, splitSearchExcerpt } from '../lib/reader/searchUi';
+import { chapterPlace, opensDocument, type ChapterPlace } from '../lib/reader/chapterPlace';
+import {
+  bookmarksOnPage, inReadingOrder, pageExcerpt, type PageRange,
+} from '../lib/reader/pageBookmarks';
 import { flattenToc, tocFromNavigation, type TocItem } from '../lib/reader/toc';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../lib/safeStorage';
 import { getReaderContentUrl, withLookupMode } from '../lib/readerTarget';
@@ -326,6 +335,11 @@ function clearReaderSelection(rendition: any) {
   } catch { /* a disposed frame has no selection */ }
 }
 
+/** A word or a short phrase, rather than a passage. */
+function isLookupText(text: string): boolean {
+  return /\p{L}/u.test(text) && text.length <= 60 && text.trim().split(/\s+/).length <= 4;
+}
+
 function SelectionCopy({ text }: { text: string }) {
   const t = useT();
   const announce = useAnnouncer();
@@ -512,6 +526,7 @@ export function Reader({ id }: { id: string }) {
   // into their document; a section in its own file is otherwise a raw path.
   const tocEntries = useMemo(() => flattenToc(toc), [toc]);
   const [tocOpen, setTocOpen] = useState(false);
+  const [contentsTab, setContentsTab] = useState<'contents' | 'bookmarks'>('contents');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
@@ -589,8 +604,20 @@ export function Reader({ id }: { id: string }) {
   }, [fontCatalog, fontFamily]);
   const [settingsHydrated, setSettingsHydrated] = useState(false);
   const [progress, setProgress] = useState(0);
+  // Unknown until the book's index is built; 0% before that would be a guess.
+  const [progressKnown, setProgressKnown] = useState(false);
+  const [place, setPlace] = useState<ChapterPlace | null>(null);
+  const [relocations, setRelocations] = useState(0);
+  const [pageRange, setPageRange] = useState<PageRange | null>(null);
+  const [lineWidth, setLineWidth] = useState<ReaderSettings['lineWidth']>('comfortable');
+  const [fixedLayout, setFixedLayout] = useState(false);
+  // 40em is 80 to 90 characters in most book fonts. It grows with the text, so
+  // larger type keeps the same number of characters on a line.
+  const columnWidth = lineWidth === 'full' || fixedLayout ? null
+    : (spread === 'nonespread' ? 1 : 2) * (Math.round(40 * 16 * fontPct / 100) + margin * 2);
   // Pending text selection awaiting a highlight-color choice.
   const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string } | null>(null);
+  const [lookup, setLookup] = useState<{ word: string; language: string } | null>(null);
   // Existing highlight the user tapped — drives the edit/remove popover (#782).
   // `note` is the row's current note_text ('' when it has none).
   const [activeHl, setActiveHl] = useState<
@@ -730,6 +757,13 @@ export function Reader({ id }: { id: string }) {
     setChromeVisible(true);
     if (!coarsePointer && touchSelectionRef.current) closePendingSel();
   }, [id, coarsePointer, closePendingSel]);
+  const closeLookup = useCallback(() => setLookup(null), []);
+  const lookUpSelection = () => {
+    if (!pendingSel) return;
+    const metadata = bookRef.current?.packaging?.metadata || bookRef.current?.package?.metadata;
+    setLookup({ word: pendingSel.text, language: metadata?.language || '' });
+    closePendingSel();
+  };
   const closeActiveHl = useCallback(() => setActiveHl(null), []);
   const closeComposer = useCallback(() => setComposer(null), []);
   const closeAnnDrawer = useCallback(() => setAnnOpen(false), []);
@@ -1196,6 +1230,62 @@ export function Reader({ id }: { id: string }) {
     }
   }, [announce, closeSearch, t]);
 
+  // A guest has no account to keep bookmarks in.
+  const me = useMe().data;
+  const canBookmark = !!me && !me.role?.anonymous;
+  const { data: savedBookmarks, isError: bookmarksFailed } = usePageBookmarks(id, canBookmark);
+  const pageBookmarks = useMemo(() => inReadingOrder(savedBookmarks ?? []), [savedBookmarks]);
+  const bookmarksHere = useMemo(() => bookmarksOnPage(pageBookmarks, pageRange), [pageBookmarks, pageRange]);
+  const addBookmark = useAddPageBookmark(id);
+  const removeBookmarks = useRemovePageBookmarks(id);
+  const bookmarkBusy = addBookmark.isPending || removeBookmarks.isPending;
+
+  const removeBookmarkRows = (rows: PageBookmark[]) => removeBookmarks.mutate(rows.map((row) => row.id), {
+    onSuccess: () => announce(t('Bookmark removed')),
+    onError: () => announce(t('Could not remove the bookmark.')),
+  });
+
+  const toggleBookmark = () => {
+    if (!pageRange || bookmarkBusy) return;
+    if (bookmarksHere.length) {
+      removeBookmarkRows(bookmarksHere);
+      return;
+    }
+    const rendition = renditionRef.current;
+    const locations = bookRef.current?.locations;
+    let excerpt = '';
+    try {
+      excerpt = pageExcerpt(rendition?.getRange?.(pageRange.start), rendition?.getRange?.(pageRange.end));
+    } catch { /* the words are only for the list */ }
+    addBookmark.mutate({
+      cfi: pageRange.start,
+      chapter: place?.title ?? '',
+      excerpt,
+      percentage: locations?.length() ? locations.percentageFromCfi(pageRange.start) * 100 : null,
+    }, {
+      onSuccess: () => announce(t('Bookmark added')),
+      onError: () => announce(t('Could not save the bookmark.')),
+    });
+  };
+
+  // Like a highlight, a bookmark is a look: the reading place moves on the next
+  // page turn, not on the jump. See previewingRef.
+  const goToBookmark = (row: PageBookmark) => {
+    setTocOpen(false);
+    setPreviewSource(null);
+    previewingRef.current = true;
+    previewTargetRef.current = row.cfi;
+    const failed = () => {
+      previewingRef.current = false;
+      announce(t('Could not open that bookmark.'));
+    };
+    try {
+      Promise.resolve(renditionRef.current?.display(row.cfi)).catch(failed);
+    } catch {
+      failed();
+    }
+  };
+
   const toggleFullscreen = useCallback(() => {
     const d = document as FsDoc;
     if (fullscreenElement()) {
@@ -1301,6 +1391,7 @@ export function Reader({ id }: { id: string }) {
       setMargin(settings.margin);
       setLineHeight(settings.lineHeight);
       if (settings.spread) setSpread(settings.spread);
+      if (settings.lineWidth) setLineWidth(settings.lineWidth);
     }
     // Start epub.js only on the next render, after this server snapshot has
     // become the state captured by the rendition callbacks.
@@ -1441,7 +1532,11 @@ export function Reader({ id }: { id: string }) {
     // WebKit can retain old multicolumn geometry and SVG positions when an
     // existing frame's gutter changes. Recreate the section through epub.js's
     // normal lifecycle, retaining the book, annotations and reading anchor.
-    if (currentCfi) rendition.clear();
+    // Before the first page there is nothing to clear, and epub.js throws.
+    const drawn = !!rendition.manager?.isRendered?.();
+    if (drawn && currentCfi) rendition.clear();
+    // The page may have become wider or narrower with these settings.
+    if (drawn) rendition.manager.resize();
     rendition.themes.fontSize(`${fontPct}%`);
     rendition.themes.font(fontCssFamily);
     try {
@@ -1456,28 +1551,68 @@ export function Reader({ id }: { id: string }) {
     rendition.settings.gap = margin * 2;
     if (rendition.manager) rendition.manager.settings.gap = margin * 2;
     rendition.spread(spread === 'nonespread' ? 'none' : 'auto');
-    if (currentCfi) {
+    if (drawn && currentCfi) {
       Promise.resolve(rendition.display(currentCfi)).catch(() => { /* disposed rendition */ });
     }
-  }, [fontPct, fontCssFamily, margin, lineHeight, spread, captureReadingAnchor]);
+  }, [fontPct, fontCssFamily, margin, lineHeight, spread, columnWidth, captureReadingAnchor]);
+
+  // The chapter and what is left of it, for the line under the page.
+  useEffect(() => {
+    const epubBook = bookRef.current;
+    const rendition = renditionRef.current;
+    const at = rendition?.currentLocation?.();
+    if (!epubBook || !at?.start?.displayed || !at.end) return;
+    let stale = false;
+    const pageWidth = rendition.manager?.layout?.pageWidth;
+    const contents = (rendition.getContents?.() || []).find((c: any) => c.sectionIndex === at.start.index);
+    // On a spread that runs into the next file, this file's own last page is showing.
+    const end = at.end.index === at.start.index ? at.end.displayed.page : at.start.displayed.total;
+    void chapterPlace(tocEntries, {
+      file: at.start.index,
+      start: at.start.displayed.page,
+      end,
+      total: at.start.displayed.total,
+      lastFile: (epubBook.spine as any).last()?.index,
+      fileOf: (href) => (epubBook.spine as any).get(href.split('#')[0])?.index ?? -1,
+      pageOf: (fragment) => {
+        const element = contents?.document?.getElementById(fragment);
+        // Right-to-left files are laid out from the other end; don't guess there.
+        if (!element || !pageWidth || rtl) return null;
+        return Math.floor(element.getBoundingClientRect().left / pageWidth) + 1;
+      },
+      opensFile: async (file, fragment) => {
+        const section = (epubBook.spine as any).get(file);
+        return opensDocument(await (epubBook as any).load(section.url) as Document, fragment);
+      },
+    }).then((found) => { if (!stale) setPlace(found); }, () => { if (!stale) setPlace(null); });
+    return () => { stale = true; };
+  }, [relocations, tocEntries, rtl]);
 
   // A page turn is the reader moving themselves, so it ends any preview: from
   // here on the relocations are theirs and the position saves again -- except
   // while an automatic resume is still pending (see autoResumePendingRef).
+  const readOnFromHere = useCallback(() => {
+    setRemoteResume(null);
+    setPreviewSource(null);
+    if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
+    if (!autoResumePendingRef.current) previewingRef.current = false;
+  }, []);
   const goPrev = useCallback(() => {
-    setRemoteResume(null);
-    setPreviewSource(null);
-    if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
-    if (!autoResumePendingRef.current) previewingRef.current = false;
+    readOnFromHere();
     return renditionRef.current?.prev();
-  }, []);
+  }, [readOnFromHere]);
   const goNext = useCallback(() => {
-    setRemoteResume(null);
-    setPreviewSource(null);
-    if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
-    if (!autoResumePendingRef.current) previewingRef.current = false;
+    readOnFromHere();
     return renditionRef.current?.next();
-  }, []);
+  }, [readOnFromHere]);
+
+  const [aloudProblem, setAloudProblem] = useState<ReadAloudProblem | null>(null);
+  const aloud = useReadAloud({
+    rendition: renditionRef,
+    viewer: viewerRef,
+    takeOver: readOnFromHere,
+    onProblem: setAloudProblem,
+  });
 
   // Which way the page physically turns. In an RTL book the left of the screen
   // is forward, so the left zone advances and the right zone goes back. Labels
@@ -1489,6 +1624,7 @@ export function Reader({ id }: { id: string }) {
   // than only when the direction changes.
   const goLeft = useCallback(() => (rtl ? goNext() : goPrev()), [rtl, goNext, goPrev]);
   const goRight = useCallback(() => (rtl ? goPrev() : goNext()), [rtl, goPrev, goNext]);
+  const readAloud = () => { setAloudProblem(null); aloud.play(); };
   const leftLabel = rtl ? t('Next page') : t('Previous page');
   const rightLabel = rtl ? t('Previous page') : t('Next page');
 
@@ -1502,7 +1638,7 @@ export function Reader({ id }: { id: string }) {
   }
 
   function turnFromTouch(side: PageSide) {
-    if (pendingSel || activeHl || liveSelection(renditionRef.current)) return;
+    if (pendingSel || activeHl || lookup || liveSelection(renditionRef.current)) return;
     if (side === 'left') goLeft();
     else goRight();
   }
@@ -1811,6 +1947,9 @@ export function Reader({ id }: { id: string }) {
     let cancelled = false;
     let stopSelectionObserver: (() => void) | undefined;
     setRendered(false);
+    setProgressKnown(false);
+    setPlace(null);
+    setFixedLayout(false);
     setRenderError(null);
     previewTargetRef.current = undefined;
     autoResumePendingRef.current = false;
@@ -1840,6 +1979,9 @@ export function Reader({ id }: { id: string }) {
           gap: appearanceRef.current.margin * 2,
           spread: appearanceRef.current.spread === 'nonespread' ? 'none' : 'auto',
         };
+        epubBook.loaded.metadata.then((metadata: any) => {
+          if (!cancelled && metadata?.layout === 'pre-paginated') setFixedLayout(true);
+        }).catch(() => { /* the book failed to open; reported below */ });
         const rendition = epubBook.renderTo(viewerRef.current!, renditionOptions);
         renditionRef.current = rendition;
 
@@ -1955,7 +2097,15 @@ export function Reader({ id }: { id: string }) {
         }
         previewTargetRef.current = initialTarget;
         autoResumePendingRef.current = !initialTarget && resume?.mode === 'automatic';
-        await rendition.display(initialTarget);
+        try {
+          await rendition.display(initialTarget);
+        } catch (e) {
+          // The saved place can name a section this file no longer has, after the
+          // book was replaced by a shorter copy. Open at the start instead.
+          if (!initialTarget || cancelled) throw e;
+          previewTargetRef.current = undefined;
+          await rendition.display();
+        }
         if (cancelled) return;
         // display() resolves only after the package document is parsed, so the
         // spine's page-progression-direction is readable by here.
@@ -2007,6 +2157,7 @@ export function Reader({ id }: { id: string }) {
             const loc = rendition.currentLocation() as any;
             if (loc?.start?.cfi && epubBook.locations.length()) {
               setProgress(Math.round(epubBook.locations.percentageFromCfi(loc.start.cfi) * 100));
+              setProgressKnown(true);
             }
             // #2783: a place the reader saved before the index existed went out
             // without a percentage, and the percentage is what the server shares
@@ -2061,7 +2212,9 @@ export function Reader({ id }: { id: string }) {
             setRemoteResume(null);
             persistCfi(cfi, exact);
           }
-          if (exact !== undefined) setProgress(Math.round(exact));
+          if (exact !== undefined) { setProgress(Math.round(exact)); setProgressKnown(true); }
+          setRelocations((n) => n + 1);
+          setPageRange({ start: cfi, end: location.end?.cfi ?? cfi });
         });
 
         // Render existing highlights (the CFI-anchored ones we can place). Each
@@ -2229,7 +2382,7 @@ export function Reader({ id }: { id: string }) {
       window.removeEventListener('resize', scheduleLinkSync);
       window.removeEventListener('orientationchange', scheduleLinkSync);
     };
-  }, [rendered, theme, fontPct, fontFamily, margin, lineHeight, spread, scheduleLinkSync]);
+  }, [rendered, theme, fontPct, fontFamily, margin, lineHeight, spread, columnWidth, scheduleLinkSync]);
 
   // Arrow-key navigation (the iframe also forwards keys via rendition).
   useEffect(() => {
@@ -2324,7 +2477,8 @@ export function Reader({ id }: { id: string }) {
     <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`}>
       {/* Top bar */}
       <header ref={toolbarRef}
-        className={coarsePointer && !chromeVisible ? `${styles.bar} ${styles.barHidden}` : styles.bar}
+        className={[styles.bar, coarsePointer && !chromeVisible && aloud.state === 'off' && styles.barHidden,
+          aloud.state !== 'off' && styles.barAloud].filter(Boolean).join(' ')}
         onFocus={coarsePointer ? () => setChromeVisible(true) : undefined}>
         {/* Page heading for the reader view (SC 1.3.1), visually the bar title. */}
         <VisuallyHidden as="h1">{book.title}</VisuallyHidden>
@@ -2332,11 +2486,27 @@ export function Reader({ id }: { id: string }) {
           <X size={20} aria-hidden="true" focusable={false} />
         </Link>
         <span className={styles.bookTitle} aria-hidden="true">{book.title}</span>
+        {aloud.state !== 'off' && <ReadAloudPlayer aloud={aloud} />}
         <div className={styles.barControls}>
+          {canReadAloud && rendered && aloud.state === 'off' && (
+            <button className={`${styles.iconBtn} ${styles.aloudBtn}`} onClick={readAloud}
+              aria-label={t('Read aloud')} title={t('Read aloud')}>
+              <Headphones size={19} aria-hidden="true" focusable={false} />
+            </button>
+          )}
           <button className={styles.iconBtn} onClick={() => { closeSearch(); setTocOpen((o) => !o); }}
             aria-label={t('Table of contents')} aria-expanded={tocOpen} title={t('Contents')}>
             <List size={19} aria-hidden="true" focusable={false} />
           </button>
+          {canBookmark && (
+            <button className={styles.iconBtn} onClick={toggleBookmark}
+              aria-pressed={bookmarksHere.length > 0} aria-label={t('Bookmark this page')}
+              title={bookmarksHere.length > 0 ? t('Remove bookmark') : t('Bookmark this page')}>
+              {bookmarksHere.length > 0
+                ? <BookmarkCheck size={19} className={styles.bookmarked} aria-hidden="true" focusable={false} />
+                : <Bookmark size={19} aria-hidden="true" focusable={false} />}
+            </button>
+          )}
           <button className={styles.iconBtn} onClick={() => {
             setTocOpen(false); closeSearch(); setAnnOpen((o) => !o);
           }}
@@ -2359,7 +2529,7 @@ export function Reader({ id }: { id: string }) {
             <Search size={19} aria-hidden="true" focusable={false} />
           </button>
           {canFullscreen && (
-            <button className={styles.iconBtn} onClick={toggleFullscreen}
+            <button className={`${styles.iconBtn} ${styles.fullscreenBtn}`} onClick={toggleFullscreen}
               aria-label={isFullscreen ? t('Exit full screen') : t('Full screen')}
               aria-pressed={isFullscreen}
               title={isFullscreen ? t('Exit full screen') : t('Full screen')}>
@@ -2391,7 +2561,42 @@ export function Reader({ id }: { id: string }) {
                 <X size={18} aria-hidden="true" focusable={false} />
               </button>
             </div>
-            {toc.length === 0 ? (
+            {canBookmark && (
+              <div className={styles.contentsTabs} role="group" aria-label={t('Contents')}>
+                {(['contents', 'bookmarks'] as const).map((tab) => (
+                  <button key={tab} aria-pressed={contentsTab === tab} onClick={() => setContentsTab(tab)}
+                    className={contentsTab === tab ? styles.choiceActive : styles.choice}>
+                    {tab === 'contents' ? t('Chapters') : t('Bookmarks')}
+                  </button>
+                ))}
+              </div>
+            )}
+            {canBookmark && contentsTab === 'bookmarks' ? (
+              bookmarksFailed ? (
+                <p className={styles.tocEmpty} role="alert">{t('Could not load your bookmarks.')}</p>
+              ) : pageBookmarks.length === 0 ? (
+                <p className={styles.tocEmpty}>{t('No bookmarks yet. Mark a page with the bookmark button at the top.')}</p>
+              ) : (
+                <ul className={styles.searchResults} role="list">
+                  {pageBookmarks.map((row) => (
+                    <li key={row.id} className={styles.bookmarkRow}>
+                      <button className={styles.searchResult} onClick={() => goToBookmark(row)}>
+                        <span className={styles.searchChapter}>
+                          {[row.chapter, row.percentage === null ? '' : `${Math.round(row.percentage)}%`]
+                            .filter(Boolean).join(' · ')}
+                        </span>
+                        <span className={styles.searchExcerpt}>{row.excerpt || t('A page without text')}</span>
+                      </button>
+                      <button className={styles.bookmarkRemove} disabled={bookmarkBusy}
+                        onClick={() => removeBookmarkRows([row])} title={t('Remove bookmark')}
+                        aria-label={t('Remove bookmark: {place}', { place: row.excerpt || row.chapter })}>
+                        <Trash2 size={16} aria-hidden="true" focusable={false} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : toc.length === 0 ? (
               <p className={styles.tocEmpty}>{t('No contents found.')}</p>
             ) : (
               <TocList items={toc} onPick={goToc} untitled={t('Untitled')} />
@@ -2506,6 +2711,17 @@ export function Reader({ id }: { id: string }) {
             });
           }}>{t('Resume at {percent} from another device', { percent: `${Math.round(remoteResume.percentage)}%` })}</button>
           <button onClick={() => setRemoteResume(null)} aria-label={t('Dismiss')}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {aloudProblem && (
+        <div className={styles.resumeNotice} role="alert">
+          <span>{aloudProblem === 'no-voice'
+            ? t('This browser has no voice to read with.')
+            : t('The voice stopped. Try another one.')}</span>
+          <button onClick={() => setAloudProblem(null)} aria-label={t('Dismiss')}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>
@@ -2697,6 +2913,14 @@ export function Reader({ id }: { id: string }) {
                 <X size={18} aria-hidden="true" focusable={false} />
               </button>
             </div>
+            {/* A phone's bar has no room for its button. */}
+            {canReadAloud && rendered && (
+              <button className={`${styles.choice} ${styles.aloudChoice}`} onClick={() => {
+                setSettingsOpen(false); readAloud();
+              }}>
+                <Headphones size={17} aria-hidden="true" focusable={false} /> {t('Read aloud')}
+              </button>
+            )}
             <fieldset className={styles.settingGroup}>
               <legend>{t('Page theme')}</legend>
               <div className={styles.themeChoices}>
@@ -2732,6 +2956,27 @@ export function Reader({ id }: { id: string }) {
                 ))}
               </div>
             </fieldset>
+            {!fixedLayout && (
+              <fieldset className={`${styles.settingGroup} ${styles.lineWidthChoice}`}>
+                <legend>{t('Line width')}</legend>
+                <div className={styles.themeChoices}>
+                  {([
+                    ['comfortable', t('Comfortable')],
+                    ['full', t('Full width')],
+                  ] as const).map(([value, label]) => (
+                    <button key={value}
+                      className={lineWidth === value ? styles.choiceActive : styles.choice}
+                      aria-pressed={lineWidth === value}
+                      onClick={() => {
+                        setLineWidth(value);
+                        persistSetting('lineWidth', value);
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <label className={styles.settingField}>
               <span>{t('Font family')}</span>
               {fontsError && <span role="status">{t('Could not load reader fonts.')}</span>}
@@ -2765,12 +3010,13 @@ export function Reader({ id }: { id: string }) {
       )}
 
       {/* Viewer + page-turn zones */}
-      <div className={styles.stage}>
+      <div className={columnWidth ? `${styles.stage} ${styles.stageNarrow}` : styles.stage}>
         <button className={`${styles.navZone} ${styles.navLeft}`}
           onClick={() => { if (!coarsePointer || !clearTouchPopover()) goLeft(); }} aria-label={leftLabel}>
           <ChevronLeft size={28} aria-hidden="true" focusable={false} />
         </button>
-        <div ref={viewerRef} className={styles.viewer} />
+        <div ref={viewerRef} className={styles.viewer}
+          style={columnWidth ? { flexBasis: columnWidth } : undefined} />
         <button className={`${styles.navZone} ${styles.navRight}`}
           onClick={() => { if (!coarsePointer || !clearTouchPopover()) goRight(); }} aria-label={rightLabel}>
           <ChevronRight size={28} aria-hidden="true" focusable={false} />
@@ -2856,12 +3102,20 @@ export function Reader({ id }: { id: string }) {
             <StickyNote size={15} aria-hidden="true" focusable={false} />
             <span>{t('Add note')}</span>
           </button>
+          {isLookupText(pendingSel.text) && (
+            <button className={styles.hiliteNote} onClick={lookUpSelection}>
+              <BookA size={15} aria-hidden="true" focusable={false} />
+              <span>{t('Look up')}</span>
+            </button>
+          )}
           {coarsePointer && pendingSel.text && <SelectionCopy key={pendingSel.cfiRange} text={pendingSel.text} />}
           <button className={styles.hiliteCancel} onClick={closePendingSel} aria-label={t('Cancel')}>
             <X size={16} aria-hidden="true" focusable={false} />
           </button>
         </div>
       )}
+
+      {lookup && <WordLookup {...lookup} onClose={closeLookup} />}
 
       {/* Edit/remove popover for a tapped existing highlight (#782).
           Swatches recolor (PATCH); the Remove button deletes (DELETE) + unpaints. */}
@@ -2940,6 +3194,19 @@ export function Reader({ id }: { id: string }) {
           </div>
         </div>
       )}
+
+      {/* The line keeps its height while empty, so the page never re-flows when it fills. */}
+      <div className={styles.placeLine}>
+        <span className={styles.placeTitle}>{place?.title}</span>
+        <span className={styles.placeCount}>
+          {[
+            place?.left == null ? '' : place.left === 0 ? t('Last page of chapter')
+              : place.left === 1 ? t('1 page left in chapter')
+                : t('{count} pages left in chapter', { count: place.left }),
+            progressKnown ? `${progress}%` : '',
+          ].filter(Boolean).join(' · ')}
+        </span>
+      </div>
 
       {/* Progress (SC 4.1.2: a named progressbar, not an aria-hidden bar). */}
       <div className={styles.progressBar} role="progressbar"

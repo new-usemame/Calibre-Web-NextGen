@@ -7,6 +7,7 @@
 
 import datetime
 import os
+import re
 import threading
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -150,8 +151,11 @@ def register_scheduled_tasks(reconnect=True):
     scheduler = BackgroundScheduler()
 
     if scheduler:
-        # Remove all existing jobs
-        scheduler.remove_all_jobs()
+        # Remove the recurring jobs. Those with one date, such as a book waiting
+        # to be sent, aren't planned here and would be lost until a restart.
+        for job in scheduler.get_jobs():
+            if not isinstance(job.trigger, DateTrigger):
+                scheduler.remove_job(job.id)
 
         start = config.schedule_start_time
         duration = config.schedule_duration
@@ -307,6 +311,12 @@ def _local_zone():
     return datetime.datetime.now().astimezone().tzinfo
 
 
+def local_zone_name():
+    """What to call that zone, for example "Europe/Paris" or "CET"."""
+    zone = _local_zone()
+    return getattr(zone, "key", None) or datetime.datetime.now(zone).tzname()
+
+
 def schedule_window_active(now, start, duration):
     """Whether the daily task window contains ``now``.
 
@@ -338,13 +348,50 @@ def calclulate_end_time(start, duration):
     return start_time + datetime.timedelta(hours=duration // 60, minutes=duration % 60)
 
 
+def cron_trigger(text, timezone=None):
+    """The trigger for a crontab line; ValueError when it isn't one.
+
+    APScheduler counts weekdays from Monday, crontab from Sunday, so numbers are
+    given to it as names.
+    """
+    fields = text.split()
+    if len(fields) == 5:
+        fields[4] = ",".join(_cron_weekdays(part) for part in fields[4].split(","))
+    return CronTrigger.from_crontab(" ".join(fields), timezone=timezone)
+
+
+def _cron_weekdays(part):
+    match = re.fullmatch(r"(?:(\d)(?:-(\d))?|\*(?=/))(?:/([1-9]))?", part)
+    if not match:
+        return part  # a lone *, a name, or something APScheduler refuses
+    first, last, step = match.groups()
+    start = int(first or 0)
+    end = int(last) if last else 6 if step else start
+    if not start <= end <= 7:
+        raise ValueError(f"No such weekdays: {part}")
+    names = ("sun", "mon", "tue", "wed", "thu", "fri", "sat", "sun")
+    return ",".join(names[day] for day in range(start, end + 1, int(step or 1)))
+
+
+def get_next_duplicate_scan_run(settings):
+    """When the scheduled duplicate scan runs next, or None without a valid schedule."""
+    cron_expr = (settings.get('duplicate_scan_cron') or '').strip()
+    if not settings.get('duplicate_scan_enabled', 0) or not cron_expr:
+        return None
+    try:
+        now = datetime.datetime.now().astimezone()
+        next_run = cron_trigger(cron_expr, now.tzinfo).get_next_fire_time(None, now)
+    except ValueError:
+        return None
+    return next_run.isoformat() if next_run else None
+
+
 def _schedule_duplicate_scan(scheduler, timezone_info):
     """Schedule background duplicate scan based on CWA settings."""
     try:
         from cps.cwa_db_loader import load_cwa_db
         CWA_DB = load_cwa_db().CWA_DB
         from .tasks.duplicate_scan import TaskDuplicateScan
-        from apscheduler.triggers.cron import CronTrigger
 
         db = CWA_DB()
         enabled = bool(db.cwa_settings.get('duplicate_scan_enabled', 0))
@@ -354,7 +401,7 @@ def _schedule_duplicate_scan(scheduler, timezone_info):
             return
 
         if cron_expr:
-            trigger = CronTrigger.from_crontab(cron_expr, timezone=timezone_info)
+            trigger = cron_trigger(cron_expr, timezone_info)
         else:
             # manual/after_import handled elsewhere
             return
@@ -363,7 +410,7 @@ def _schedule_duplicate_scan(scheduler, timezone_info):
                                 user='System', trigger=trigger, name='duplicate scan', hidden=False)
     except Exception:
         # Scheduling is best-effort; never block startup
-        pass
+        log.exception("Could not schedule the duplicate scan")
 
 
 def _schedule_hardcover_auto_fetch(scheduler, timezone_info, configuration=None):
@@ -485,6 +532,23 @@ def refresh_hardcover_auto_fetch():
         _schedule_hardcover_auto_fetch(scheduler, timezone_info)
 
 
+def refresh_recurring_jobs():
+    """Plan the jobs whose schedule is a CWA setting anew, after one changed."""
+    scheduler = BackgroundScheduler()
+    if not scheduler:
+        return
+    for job in scheduler.get_jobs():
+        if getattr(job, "name", None) in ("duplicate scan", ARCHIVED_CLEANUP_JOB):
+            scheduler.remove_job(job.id)
+    timezone_info = datetime.datetime.now(datetime.timezone.utc).astimezone().tzinfo
+    _schedule_duplicate_scan(scheduler, timezone_info)
+    _schedule_archived_book_cleanup(scheduler, timezone_info)
+    refresh_hardcover_auto_fetch()
+
+
+ARCHIVED_CLEANUP_JOB = 'clean archived book references'
+
+
 def _schedule_archived_book_cleanup(scheduler, timezone_info):
     """Schedule cleanup for stale archived_book entries (default 03:00 local)."""
     try:
@@ -508,7 +572,7 @@ def _schedule_archived_book_cleanup(scheduler, timezone_info):
         }
 
         trigger = None
-        name = 'clean archived book references'
+        name = ARCHIVED_CLEANUP_JOB
 
         if schedule_type == '15min':
             trigger = IntervalTrigger(minutes=15, timezone=timezone_info)

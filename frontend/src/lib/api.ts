@@ -127,6 +127,8 @@ export interface Me {
     show_project_links: boolean;
     url: string | null;
     label: string | null;
+    /** This administrator has run the app for a month and hasn't been asked for support yet. */
+    ask?: boolean;
   };
   display?: {
     books_per_page: number;
@@ -567,6 +569,17 @@ export interface AppPassword {
   last_used_at: string | null;
 }
 
+/** One browser the account is signed in with (GET /account/sign-ins). */
+export interface SignIn {
+  id: number;
+  browser: string | null;
+  system: string | null;
+  way: 'password' | 'link' | 'sso' | null;
+  created_at: string | null;
+  last_used_at: string;
+  current: boolean;
+}
+
 /** Mirrors the server-side valid_password() settings. */
 export interface PasswordPolicy {
   enabled: boolean;
@@ -608,6 +621,8 @@ export interface Account {
   my_library_seeded: boolean;
   /** New books join My Library by themselves (#2791). */
   auto_add_new_books: boolean;
+  /** Books that match a rule join it instead (#3271). */
+  library_rule: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -769,6 +784,8 @@ export interface AdminUser {
   my_library_seeded: boolean;
   /** New books join My Library by themselves (#2791). */
   auto_add_new_books: boolean;
+  /** Books that match a rule join it instead (#3271). */
+  library_rule: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -779,6 +796,8 @@ export interface LibraryModePayload {
   my_library_seeded: boolean;
   /** New books join My Library by themselves (#2791). */
   auto_add_new_books: boolean;
+  /** Books that match a rule join it instead (#3271). */
+  library_rule: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;

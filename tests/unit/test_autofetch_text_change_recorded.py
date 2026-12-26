@@ -35,6 +35,11 @@ class _RealCDB:
     def __init__(self, session):
         self.session = session
 
+    def ensure_session(self):
+        pass
+
+    set_metadata_dirty = db.CalibreDB.set_metadata_dirty
+
     def get_book(self, book_id):
         return self.session.get(db.Books, book_id)
 
@@ -126,6 +131,8 @@ def test_text_only_fill_stamps_last_modified_and_queues_the_embed(harness, setti
 
     assert _last_modified(harness["book"]) > OLD
     assert harness["logged"] == [(1, {"metadata": True})]
+    # Calibre's metadata backup rewrites metadata.opf for the books listed here.
+    assert [row.book for row in harness["cdb"].session.query(db.Metadata_Dirtied)] == [1]
 
 
 def test_nothing_applied_records_nothing(harness):

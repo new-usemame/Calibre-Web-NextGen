@@ -248,6 +248,7 @@ def test_currently_reading_magic_shelf_items_expose_in_progress():
         user_id=9,
         is_public=False,
         is_system=True,
+        default_sort=None,
         kobo_sync=False,
         rules={"condition": "AND", "rules": []},
     )

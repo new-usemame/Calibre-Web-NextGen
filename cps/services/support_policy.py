@@ -1,5 +1,6 @@
 """Policy and validation for the site support destinations (issue #1402)."""
 
+from datetime import date, timedelta
 import unicodedata
 from urllib.parse import urlsplit
 
@@ -75,6 +76,28 @@ def support_policy(settings, *, is_admin=False, contact_support_label="Contact s
         "url": url or None,
         "label": (label or contact_support_label) if url else None,
     }
+
+
+# How long someone has run this app before it asks, once, for support.
+ASK_AFTER = timedelta(days=30)
+
+
+def support_ask_due(user, today=None):
+    """Whether to ask this administrator now if they would like to support the project.
+
+    The wait starts when we first see the account, not when its database was
+    made: someone who brought an old one along from CWA is still new here.
+    Closing the message ends it for the account, on every device.
+    """
+    today = today or date.today()
+    if user.get_view_property("preferences", "support_ask_closed") is True:
+        return False
+    try:
+        since = date.fromisoformat(user.get_view_property("preferences", "support_ask_since"))
+    except (TypeError, ValueError):
+        user.set_view_property("preferences", "support_ask_since", today.isoformat())
+        return False
+    return today - since >= ASK_AFTER
 
 
 def has_control_characters(value):

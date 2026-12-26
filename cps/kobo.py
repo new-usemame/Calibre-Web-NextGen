@@ -4743,7 +4743,12 @@ def sync_shelves(sync_token, sync_results, only_kobo_shelves=False, resend_all=F
         if not shelf_lib.check_shelf_view_permissions(shelf):
             continue
 
-        new_tags_last_modified = max(books_cursor_datetime(shelf.last_modified), new_tags_last_modified)
+        # Both dates the filter above looks at. A book's date can be the later one,
+        # and a cursor behind it would send this shelf again on every sync.
+        new_tags_last_modified = max(
+            new_tags_last_modified, books_cursor_datetime(shelf.last_modified),
+            *(books_cursor_datetime(book.date_added) for book in shelf.books if book.date_added),
+        )
 
         tag = create_kobo_tag(shelf)
         if not tag:

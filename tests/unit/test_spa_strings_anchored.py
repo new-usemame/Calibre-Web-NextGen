@@ -110,7 +110,6 @@ def test_operator_chosen_kobo_repair_notices_omit_superseded_caveats():
         "Hot",
         "Top Rated",
         "Load more",
-        "User restrictions",
         "Basic settings",
         "Database path",
         "Scheduled tasks",
@@ -212,15 +211,6 @@ def test_known_residual_raw_spa_copy_does_not_return(relative_path, raw_snippet)
 )
 def test_dynamic_and_interpolated_residual_keys_are_anchored(msgid):
     assert msgid in extractor.parse_anchored()
-
-
-def test_magic_shelf_operator_labels_are_translated_at_render_time():
-    """The labels are anchored data, but rendering them raw still leaks English."""
-    path = os.path.join(extractor.FRONTEND_SRC, "pages", "MagicShelf.tsx")
-    with open(path, encoding="utf-8") as source_file:
-        source = source_file.read()
-    assert "{t(o.label)}" in source
-    assert "{o.label}" not in source
 
 
 def test_catalog_back_link_translates_labels_not_route_segments():

@@ -101,10 +101,10 @@ test('desktop swaps the catalog rail for fixed admin navigation and restores it 
   await expect(adminNav.getByRole('link', { name: 'Back to library' })).toBeVisible();
   expect(await page.locator('[data-context-sidebar="admin"]').evaluate((node) => getComputedStyle(node).width)).toBe('240px');
 
-  await adminNav.getByRole('link', { name: 'Library', exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/admin#library-settings$/);
-  await expect(adminNav.getByRole('link', { name: 'Library', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#library-settings')).toBeVisible();
+  await adminNav.getByRole('link', { name: 'Library and display', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/admin\/library$/);
+  await expect(adminNav.getByRole('link', { name: 'Library and display', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByLabel('Books per page')).toBeVisible();
 
   // A fresh direct section URL must resolve after the async admin forms mount.
   await page.goto('/app/admin#email-settings');
@@ -138,7 +138,7 @@ test('desktop short viewport keeps labels single-line and the final destination 
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.goto('/app/admin');
   const adminNav = page.getByRole('navigation', { name: 'Admin navigation' });
-  const logs = adminNav.getByRole('link', { name: 'Logs' });
+  const last = adminNav.getByRole('link', { name: 'More tools' });
   await expect(adminNav).toBeVisible();
 
   await expect.poll(() => adminNav.evaluate((node) => {
@@ -148,28 +148,28 @@ test('desktop short viewport keeps labels single-line and the final destination 
   expect(await page.locator('[data-context-sidebar="admin"]').evaluate((node) => getComputedStyle(node).width)).toBe('240px');
   await assertLabelsFitOneLine(adminNav);
 
-  // Keyboard: tab through the native links; focus scrolling must reveal Logs.
+  // Keyboard: tab through the native links; focus scrolling must reveal the last one.
   const links = adminNav.getByRole('link');
   await links.first().focus();
   for (let index = 1; index < await links.count(); index += 1) {
     await page.keyboard.press('Tab');
   }
-  await expect(logs).toBeFocused();
-  await expectFullyVisibleInScroller(logs);
+  await expect(last).toBeFocused();
+  await expectFullyVisibleInScroller(last);
 
   // Wheel: the pointer remains over the contained rail while it reaches bottom.
   await adminNav.evaluate((node) => { node.scrollTop = 0; });
   await adminNav.hover();
   await page.mouse.wheel(0, 2000);
   await expect.poll(() => adminNav.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-  await expectFullyVisibleInScroller(logs);
+  await expectFullyVisibleInScroller(last);
 
   // The regression contract itself: Playwright must be able to scroll the last
   // destination fully into the short viewport (not merely find it in the DOM).
   await adminNav.evaluate((node) => { node.scrollTop = 0; });
-  await logs.scrollIntoViewIfNeeded();
+  await last.scrollIntoViewIfNeeded();
   await expect.poll(() => adminNav.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-  await expectFullyVisibleInScroller(logs);
+  await expectFullyVisibleInScroller(last);
 
   await attachEvidence(page, testInfo, 'admin-desktop-700px');
 });
@@ -201,9 +201,9 @@ test('mobile admin drawer stays reachable, locked, inert, and keyboard dismissib
     await attachEvidence(page, testInfo, `admin-mobile-${theme}`);
   }
 
-  const logs = adminNav.getByRole('link', { name: /Logs/ });
-  await logs.scrollIntoViewIfNeeded();
-  await expect(logs).toBeVisible();
+  const last = adminNav.getByRole('link', { name: /More tools/ });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeVisible();
 
   await page.keyboard.press('Escape');
   await expect(adminNav).toHaveAttribute('inert', '');

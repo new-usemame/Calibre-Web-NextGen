@@ -25,6 +25,8 @@ import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
 import { useT } from '../lib/i18n';
 import { authorityLabel, authorityTone, opaqueLabel } from '../lib/koboTwoWay';
 import { shelfMarkAudience } from '../lib/ereaderWording';
+import { SPA_ROUTES } from '../lib/routes';
+import { NewBooksChoice } from '../components/NewBooksChoice';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Account.module.css';
@@ -116,6 +118,17 @@ export function Account() {
     setUiFontBody(account.ui_font_body || '');
     setUiFontDisplay(account.ui_font_display || '');
   }, [account]);
+
+  // The browser's own jump to #password comes before the form is there.
+  const loaded = !!account;
+  useEffect(() => {
+    if (!loaded || window.location.hash !== '#password') return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('password')?.scrollIntoView();
+      document.getElementById('acc-cur')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loaded]);
 
   const layout = { width: 'text', title: t('Account'), icon: PAGE_ICONS.account } as const;
   if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
@@ -513,13 +526,9 @@ export function Account() {
                   <small>{t('Only the books you choose. Add them from the global library; remove them any time.')}</small></span>
               </label>
               {account.library_mode === 'personal_library' && (
-                <label className={`${styles.scopeOption} ${styles.scopeNested}`}>
-                  <input type="checkbox" checked={account.auto_add_new_books}
-                    disabled={updateLibraryMode.isPending}
-                    onChange={(event) => chooseAutoAdd(event.currentTarget.checked)} />
-                  <span className={styles.scopeText}><strong>{t('Add every new book automatically')}</strong>
-                    <small>{t('Each book added to the server from now on joins your library too. Books you remove stay removed.')}</small></span>
-                </label>
+                <NewBooksChoice autoAdd={account.auto_add_new_books} rule={account.library_rule}
+                  rulePage={SPA_ROUTES.libraryRule} disabled={updateLibraryMode.isPending} onChoose={chooseAutoAdd}
+                  everyBookHint={t('Each book added to the server from now on joins your library too. Books you remove stay removed.')} />
               )}
             </>
           ) : <p className={styles.muted}>{t('Your library contents are managed by an administrator.')}</p>}
@@ -697,7 +706,7 @@ export function Account() {
 
       {/* Password */}
       {account.can_change_password && (
-        <form className={styles.card} onSubmit={onChangePassword}>
+        <form id="password" className={styles.card} onSubmit={onChangePassword}>
           <h2 className={styles.cardTitle}><KeyRound size={16} aria-hidden="true" focusable={false} /> {t('Change password')}</h2>
 
           {/* An account created by reverse-proxy login has no password to

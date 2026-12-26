@@ -91,6 +91,8 @@ class _Settings(_Base):
     config_author_sort_as_written = Column(Boolean, default=False)
     # #3062: sort new books by the library's rules, not the file's sort names.
     config_ignore_file_sort = Column(Boolean, default=False)
+    # For accounts that never chose for themselves (#3219).
+    config_hide_own_ratings = Column(Boolean, default=False)
     config_theme = Column(Integer, default=1)
 
     config_log_level = Column(SmallInteger, default=logger.DEFAULT_LOG_LEVEL)
@@ -545,8 +547,11 @@ class ConfigSQL(object):
         return bool(oauth_check)
 
     def get_mail_server_configured(self):
-        return bool((self.mail_server != constants.DEFAULT_MAIL_SERVER and self.mail_server_type == 0)
-                    or (self.mail_gmail_token != {} and self.mail_server_type == 1))
+        # A cleared server field is stored as "", which is no more set up than
+        # the example address a new install starts with (#3345).
+        server = (self.mail_server or "").strip()
+        return bool((server not in ("", constants.DEFAULT_MAIL_SERVER) and self.mail_server_type == 0)
+                    or (self.mail_gmail_token and self.mail_server_type == 1))
 
     def get_scheduled_task_settings(self):
         return {k: v for k, v in self.__dict__.items() if k.startswith('schedule_')}

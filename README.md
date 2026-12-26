@@ -52,15 +52,15 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 10 open, 2,221 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 11 open, 2,246 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 330 happy, 89 not fixed, 607 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 339 happy, 89 not fixed, 617 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On December 23, 2026, 10 pull requests were open and 2,221 closed, 2,028 of them merged. Of 1,026 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 79% of the time. 4 replies wait to be judged and are left out.
+On December 24, 2026, 11 pull requests were open and 2,246 closed, 2,051 of them merged. Of 1,045 fixes delivered to a person, 32% heard back happy, 9% not fixed and 59% got no reply. When someone did answer, the answer was happy 79% of the time. 2 replies wait to be judged and are left out.
 
 A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
@@ -68,14 +68,14 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 
 | Month | PRs opened | PRs closed | Open, daily average | Happy | Not fixed | No reply |
 |---|---:|---:|---:|---:|---:|---:|
-| May 2026 | 270 | 266 | 2 | 36 | 15 | 169 |
+| May 2026 | 270 | 266 | 2 | 38 | 15 | 169 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
 | Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
 | Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
-| Oct 2026 | 277 | 239 | 34 | 44 | 7 | 58 |
+| Oct 2026 | 277 | 239 | 34 | 45 | 7 | 58 |
 | Nov 2026 | 175 | 201 | 43 | 25 | 5 | 104 |
-| Dec 2026 | 180 | 194 | 25 | 29 | 5 | 90 |
+| Dec 2026 | 206 | 219 | 24 | 35 | 5 | 100 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -137,7 +137,7 @@ CWNG is built on CWA and adds the changes listed in [`CHANGES-vs-upstream.md`](C
 - [Reading status](docs/reading-status.md), [ratings](docs/personal-book-ratings.md) and [private reviews](docs/private-book-reviews.md) kept per account.
 - All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed.
 - Sharper covers for high-DPI e-readers, a [cover designer](docs/cover-designer.md) for books that have none, and [ISBN lookup inside book files](docs/file-isbn.md).
-- [Service tokens](docs/service-tokens.md) so an invitation service such as Wizarr can create and manage reader accounts, but not administrators or anyone who can change your library.
+- [Service tokens](docs/service-tokens.md) so an invitation service such as Wizarr can create and manage reader accounts, but not administrators, or anyone who can change your library unless you allow it.
 - [Book sources (Beta)](docs/book-sources.md): request books from OPDS catalogs and Newznab/Torznab indexers and have them imported through the normal ingest. New UI only, off by default.
 - A Docker healthcheck that also fails when the library database, the ingest service or the metadata-change service is down.
 - An update helper in the app that gives the exact update command for your setup.
@@ -289,7 +289,15 @@ podman run -d --name calibre-web \
   ghcr.io/new-usemame/calibre-web-nextgen:latest
 ```
 
-Rootless Podman remaps user IDs, so if the container can't write to your volumes, add `--userns=keep-id` or run it rootful. Podman also has its own automatic updates with rollback (`podman auto-update`). A step-by-step guide will follow once this recipe has been verified against the image.
+**Rootless Podman:** let the container run as your own user, so your books and settings stay yours. Replace the `PUID`/`PGID` line (they have no effect here) with:
+
+```bash
+  --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 -e TZ=America/New_York \
+```
+
+The config, library and ingest folders must be writable by your user. A user reported this kind of setup working on Podman 6.1, with group 100 instead of 1000.
+
+Podman also has its own automatic updates with rollback (`podman auto-update`).
 
 ---
 
@@ -509,7 +517,7 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
    docker logs calibre-web 2>&1 | grep "Registered Calibre plugin"
    ```
 
-Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input an Adobe login) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/DeACSM/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart.
+Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input a ByteBooks ID) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/ACSMInput/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart. If you still use DeACSM, see [Moving from DeACSM to ACSM Input](docs/calibre-plugins.md#moving-from-deacsm-to-acsm-input) before June 2027.
 
 #### Adding or updating a plugin after first setup
 
@@ -828,35 +836,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Portuguese (`pt`) | `████████████████████` 99% | 4708/4770 | 0 |
-| French (`fr`) | `████████████████████` 98% | 4691/4770 | 0 |
-| Hungarian (`hu`) | `███████████████████░` 93% | 4419/4770 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `██████████████████░░` 92% | 4398/4770 | 0 |
-| German (`de`) | `██████████████████░░` 92% | 4398/4770 | 0 |
-| Slovak (`sk`) | `██████████████████░░` 92% | 4399/4770 | 0 |
-| Russian (`ru`) | `█████████████████░░░` 85% | 4055/4770 | 0 |
-| ca (`ca`) | `█████████████████░░░` 85% | 4055/4770 | 0 |
-| Dutch (`nl`) | `████████████████░░░░` 78% | 3739/4770 | 277 |
-| Swedish (`sv`) | `██████████████░░░░░░` 68% | 3265/4770 | 0 |
-| Italian (`it`) | `█████████████░░░░░░░` 64% | 3077/4770 | 0 |
-| Spanish (`es`) | `█████████████░░░░░░░` 64% | 3062/4770 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 56% | 2647/4770 | 170 |
-| Polish (`pl`) | `███████████░░░░░░░░░` 54% | 2558/4770 | 0 |
-| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 30% | 1455/4770 | 0 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 30% | 1418/4770 | 294 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1321/4770 | 232 |
-| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1217/4770 | 299 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 20% | 966/4770 | 253 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4770 | 340 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 703/4770 | 339 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 11% | 536/4770 | 377 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 508/4770 | 386 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 477/4770 | 355 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 462/4770 | 414 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4770 | 335 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 388/4770 | 368 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 322/4770 | 366 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 240/4770 | 327 |
+| Dutch (`nl`) | `████████████████████` 100% | 4928/4928 | 0 |
+| French (`fr`) | `████████████████████` 100% | 4928/4928 | 0 |
+| Portuguese (`pt`) | `███████████████████░` 95% | 4697/4928 | 0 |
+| Hungarian (`hu`) | `██████████████████░░` 90% | 4409/4928 | 0 |
+| Slovak (`sk`) | `██████████████████░░` 89% | 4389/4928 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `██████████████████░░` 89% | 4388/4928 | 0 |
+| German (`de`) | `██████████████████░░` 89% | 4388/4928 | 0 |
+| Russian (`ru`) | `████████████████░░░░` 82% | 4045/4928 | 0 |
+| ca (`ca`) | `████████████████░░░░` 82% | 4045/4928 | 0 |
+| Swedish (`sv`) | `█████████████░░░░░░░` 66% | 3255/4928 | 0 |
+| Italian (`it`) | `████████████░░░░░░░░` 62% | 3067/4928 | 0 |
+| Spanish (`es`) | `████████████░░░░░░░░` 62% | 3052/4928 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 54% | 2638/4928 | 170 |
+| Polish (`pl`) | `██████████░░░░░░░░░░` 52% | 2549/4928 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 29% | 1450/4928 | 0 |
+| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 29% | 1411/4928 | 293 |
+| Japanese (`ja`) | `█████░░░░░░░░░░░░░░░` 27% | 1317/4928 | 231 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 25% | 1214/4928 | 298 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 20% | 964/4928 | 252 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 14% | 701/4928 | 338 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 14% | 702/4928 | 339 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 11% | 534/4928 | 376 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 10% | 506/4928 | 385 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 476/4928 | 354 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 9% | 461/4928 | 413 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 454/4928 | 334 |
+| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 386/4928 | 367 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 6% | 320/4928 | 365 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 238/4928 | 326 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>
@@ -877,7 +885,7 @@ Governance: [`GOVERNANCE.md`](GOVERNANCE.md). Contribution details: [`CONTRIBUTI
 ## Supporting the project
 
 <!-- funding-stats:start (regenerate with scripts/funding-stats.sh; do not hand-edit) -->
-Since May 2026: **188 releases, 673 merged pull requests, 262 issues closed, and 155 contributors credited by name.**
+Since May 2026: **264 releases, 2065 merged pull requests, 867 issues closed, and 210 contributors credited by name.**
 <!-- funding-stats:end -->
 
 Nothing here is paywalled, and nothing ever will be: no sponsor-only features, no private Discord, no early access, no "pro" tier. Every line is GPL-3.0-or-later and free whether you contribute or not. Sponsorship keeps the work going.

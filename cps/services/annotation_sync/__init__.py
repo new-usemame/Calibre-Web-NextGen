@@ -17,8 +17,9 @@ See notes/2026-05-21-annotation-decouple-source-target-DESIGN.md §3.4.
 
 from __future__ import annotations
 
+import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List
 
 from sqlalchemy.exc import IntegrityError
@@ -658,6 +659,58 @@ def execute_jobs(session, user, jobs, book_loader=None) -> None:
                 log.warning("annotation_sync: unknown job op %r", op)
         except Exception:
             log.exception("annotation_sync: job %r failed", job)
+
+
+def send_left_behind(session, user, book_loader=None, limit=100) -> int:
+    """Send this user's highlights that an earlier run could not.
+
+    Those are the ones refused because the remote was busy, and the ones still
+    waiting after an hour: their queue was lost when the app stopped. Ends as
+    soon as the remote is busy again. Returns how many were tried.
+    """
+    from sqlalchemy import and_, or_
+    from cps import ub
+    target = ub.AnnotationSyncTarget
+    rows = (
+        session.query(ub.Annotation)
+        .join(target, target.annotation_id == ub.Annotation.id)
+        .filter(
+            ub.Annotation.user_id == user.id,
+            ub.Annotation.hidden.isnot(True),
+            or_(
+                and_(target.status == "failed", target.error_message.like("%429%")),
+                and_(target.status == "pending",
+                     target.updated_at < _now() - timedelta(hours=1)),
+            ),
+        )
+        .order_by(target.updated_at)
+        .limit(limit)
+        .all()
+    )
+    tried = 0
+    for annotation in rows:
+        execute_jobs(session, user, [{
+            "op": "push", "annotation": annotation.id, "book": annotation.book_id,
+            "payload": _stored_payload(annotation),
+        }], book_loader=book_loader)
+        # Kept one by one: a stop halfway must not send the first ones twice.
+        session.commit()
+        tried += 1
+        if any(st.status == "failed" and "429" in (st.error_message or "")
+               for st in annotation.sync_targets):
+            break
+    return tried
+
+
+def _stored_payload(annotation):
+    """What the Kobo said about where this highlight is, as its upload carried it."""
+    stored = annotation.kobo_materialization
+    if stored is None:
+        return None
+    try:
+        return {"location": json.loads(stored.raw_location_json)}
+    except (TypeError, ValueError):
+        return None
 
 
 def _mark_pending(session, annotation, user):

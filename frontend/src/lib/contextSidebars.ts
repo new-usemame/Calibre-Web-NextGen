@@ -1,16 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  BarChart3,
-  Clock,
-  Database,
-  FileText,
-  Files,
-  Mail,
-  Server,
-  Settings,
-  Shield,
-  SlidersHorizontal,
-  Table2,
+  BarChart3, Clock, Database, FileText, Files, LayoutList, Mail, Settings, Shield, SlidersHorizontal, Wrench,
 } from 'lucide-react';
 import { PAGE_ICONS } from './pageIcons';
 
@@ -74,6 +64,34 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       label: 'Configuration',
       items: [
         {
+          key: 'basic-config',
+          href: '/admin/server',
+          label: 'Basic settings',
+          icon: Settings,
+          spa: true,
+        },
+        {
+          key: 'automation',
+          href: '/admin/automation',
+          label: 'Import and automation',
+          icon: PAGE_ICONS.automation,
+          spa: true,
+        },
+        {
+          key: 'duplicate-settings',
+          href: '/admin/automation#duplicates',
+          label: 'Duplicates',
+          icon: Files,
+          spa: true,
+        },
+        {
+          key: 'scheduled-tasks',
+          href: '/admin/automation#scheduled-tasks',
+          label: 'Scheduled tasks',
+          icon: Clock,
+          spa: true,
+        },
+        {
           key: 'ingest-folder-labels',
           href: '/admin#ingest-folder-labels',
           label: 'Ingest folder labels',
@@ -82,9 +100,9 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
         },
         {
           key: 'library-settings',
-          href: '/admin#library-settings',
-          label: 'Library',
-          icon: Settings,
+          href: '/admin/library',
+          label: 'Library and display',
+          icon: SlidersHorizontal,
           spa: true,
         },
         {
@@ -142,15 +160,11 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       key: 'server-tools',
       label: 'Server tools',
       items: [
-        { key: 'full-users', href: '/admin/view', label: 'User restrictions', icon: Table2, classic: true },
-        { key: 'basic-config', href: '/admin/config', label: 'Basic settings', icon: Settings, classic: true },
-        { key: 'display-config', href: '/admin/viewconfig', label: 'Display', icon: SlidersHorizontal, classic: true },
         { key: 'database-config', href: '/admin/dbconfig', label: 'Database path', icon: Database, classic: true },
-        { key: 'scheduled-tasks', href: '/admin/scheduledtasks', label: 'Scheduled tasks', icon: Clock, classic: true },
-        { key: 'cwa-settings', href: '/cwa-settings', label: 'CWA settings', icon: Server, classic: true },
-        { key: 'duplicate-settings', href: '/cwa-settings#duplicate-detection', label: 'Duplicates', icon: Files, classic: true },
         { key: 'statistics', href: '/cwa-stats-show', label: 'Statistics', icon: BarChart3, classic: true },
-        { key: 'logs', href: '/admin/logfile', label: 'Logs', icon: FileText, classic: true },
+        { key: 'logs', href: '/admin/logs', label: 'Logs', icon: FileText, spa: true },
+        { key: 'tools', href: '/admin/tools', label: 'Tools', icon: Wrench, spa: true },
+        { key: 'classic-admin', href: '/admin/view', label: 'More tools', icon: LayoutList, classic: true },
       ],
     },
   ],

@@ -60,14 +60,6 @@
       </div>
       
       <div class="form-group">
-        <label for="config_theme">{{_('Default Theme')}}</label>
-        <select name="config_theme" id="config_theme" class="form-control">
-          <option value="1" selected>{{ _("caliBlur! Dark Theme") }}</option>
-        </select>
-        <p class="settings-explanation">{{_('Default theme for new users and anonymous browsing. Users can select their own preferred theme in their profile.')}}</p>
-      </div>
-      
-      <div class="form-group">
         <label for="config_columns_to_ignore">{{_('Regular Expression for Ignoring Columns')}}</label>
         <input type="text" class="form-control" name="config_columns_to_ignore" id="config_columns_to_ignore" value="{% if conf.config_columns_to_ignore != None %}{{ conf.config_columns_to_ignore }}{% endif %}" autocomplete="off">
         <p class="settings-explanation">{{_('Regex pattern to hide custom columns from being displayed in the UI.')}}</p>
@@ -153,6 +145,12 @@
         <input type="checkbox" name="config_ignore_file_sort" id="config_ignore_file_sort" {% if conf.config_ignore_file_sort %}checked{% endif %} style="accent-color: var(--color-secondary);">
         <label for="config_ignore_file_sort">{{_('Ignore sort names in imported files')}}</label>
         <p class="settings-explanation">{{_('New books always use this library\'s sorting, even if the file has its own sort title or author.')}}</p>
+      </div>
+      <input type="hidden" name="own_ratings_present" value="1">
+      <div class="form-group">
+        <input type="checkbox" name="config_hide_own_ratings" id="config_hide_own_ratings" {% if conf.config_hide_own_ratings %}checked{% endif %} style="accent-color: var(--color-secondary);">
+        <label for="config_hide_own_ratings">{{_('Hide personal ratings and reviews on book pages')}}</label>
+        <p class="settings-explanation">{{_('Applies to accounts that have not chosen for themselves. Each reader can turn them back on in their account.')}}</p>
       </div>
     </div>
 

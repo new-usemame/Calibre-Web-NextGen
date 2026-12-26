@@ -1,0 +1,34 @@
+/* Sits where the note composer does, in the reader's own colours. */
+.card {
+  position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 51;
+  display: flex; flex-direction: column;
+  width: min(480px, calc(100vw - 24px)); max-height: min(50vh, 420px);
+  /* The chrome colour lets 4% through, enough to read the page behind; twice hides it. */
+  background: linear-gradient(var(--reader-chrome), var(--reader-chrome)), var(--reader-chrome);
+  color: var(--reader-chrome-text);
+  border: 1px solid var(--reader-chrome-border); border-radius: 16px; box-shadow: var(--elev-3);
+}
+.head { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 0 16px; }
+.word { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.close {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; color: var(--reader-chrome-muted); cursor: pointer;
+}
+.body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px; font-size: 15px; line-height: 1.5; }
+.base { margin: 12px 0 0; font-size: 16px; }
+.kind { margin: 8px 0 2px; font-size: 13px; color: var(--reader-chrome-muted); }
+.meanings { list-style: decimal; margin: 0; padding-left: 22px; overflow-wrap: anywhere; }
+.meanings li { margin-bottom: 4px; }
+.quiet { margin: 4px 0 12px; }
+.again { min-height: 44px; text-decoration: underline; cursor: pointer; }
+.source {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  font-size: 13px; color: var(--reader-chrome-muted); text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .card {
+    left: 8px; right: 8px; transform: none; width: auto;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+}

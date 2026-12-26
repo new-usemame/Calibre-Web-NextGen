@@ -14,6 +14,7 @@ from flask import (
     current_app,
     jsonify,
     redirect,
+    url_for,
     has_request_context,
     session as flask_session,
 )
@@ -523,6 +524,11 @@ def pair_shortcut():
     code = normalize_user_code(request.args.get("code", ""))
     if code:
         query["code"] = code
+    elif config.config_remote_login:
+        # A new browser shows a code to type too (the magic link). That page
+        # takes either kind and passes an e-reader's code on to the e-readers
+        # page. Only an e-reader's QR code carries its code here.
+        return redirect(url_for("remotelogin.verify_token"))
     target = "%saccount/devices?%s" % (spa_shell_url(), urlencode(query))
     if not current_user.is_authenticated or current_user.is_anonymous:
         return redirect("%slogin?%s" % (spa_shell_url(), urlencode({"next": target})))

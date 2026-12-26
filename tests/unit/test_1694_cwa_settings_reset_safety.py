@@ -64,7 +64,7 @@ def settings_client(monkeypatch):
     monkeypatch.setattr(cwa_functions.config, "config_hardcover_sync", False, raising=False)
     monkeypatch.setattr(cwa_functions.config, "save", lambda: None)
     monkeypatch.setattr(cwa_functions.config, "resolved_hardcover_token", lambda: None)
-    monkeypatch.setattr(schedule, "refresh_hardcover_auto_fetch", lambda: None)
+    monkeypatch.setattr(schedule, "refresh_recurring_jobs", lambda: None)
     monkeypatch.setattr(cwa_functions, "get_next_duplicate_scan_run", lambda _settings: None)
     monkeypatch.setattr(
         cwa_functions,
@@ -178,7 +178,6 @@ def _render_cwa_settings_template():
         _=translate,
         autoingest_options=(),
         config=SimpleNamespace(
-            config_timezone="UTC",
             hardcover_sync_enabled=lambda: False,
         ),
         cwa_settings=defaultdict(lambda: False),
@@ -187,6 +186,7 @@ def _render_cwa_settings_template():
         next_duplicate_scan_run=None,
         target_formats=(),
         title="CWA Settings",
+        csrf_token=lambda: "token",
         url_for=lambda endpoint: f"/{endpoint}",
     )
 

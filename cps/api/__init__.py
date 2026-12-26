@@ -442,6 +442,13 @@ from . import columns  # noqa: E402,F401
 from . import cc_values  # noqa: E402,F401
 from . import comic     # noqa: E402,F401
 from . import admin_security  # noqa: E402,F401
+from . import admin_server  # noqa: E402,F401
+from . import admin_automation  # noqa: E402,F401
+from . import admin_display  # noqa: E402,F401
+from . import admin_user  # noqa: E402,F401
+from . import admin_logs  # noqa: E402,F401
+from . import admin_tools  # noqa: E402,F401
+from . import library_rules  # noqa: E402,F401
 from . import notices   # noqa: E402,F401
 from . import kobo_two_way  # noqa: E402,F401
 from . import kobo_pairing  # noqa: E402,F401
@@ -454,6 +461,8 @@ from . import value_maps  # noqa: E402,F401
 from . import admin_libraries  # noqa: E402,F401
 from . import admin_service_tokens  # noqa: E402,F401
 from . import annotations  # noqa: E402,F401
+from . import page_bookmarks  # noqa: E402,F401
+from . import dictionary  # noqa: E402,F401
 
 # #2842 part 2: convert_format lets a reader app ask for a format the book lacks
 # (an EPUB of an AZW3-only book); it keeps its own edit-role check, so an app

@@ -63,7 +63,7 @@ from .constants import (STATIC_DIR as _STATIC_DIR, CACHE_TYPE_THUMBNAILS, THUMBN
                         SUPPORTED_CALIBRE_BINARIES, EXTENSIONS_CONVERT_TO)
 from .subproc_wrapper import process_wait
 from .services.file_move import copy_with_metadata_fallback, move_path
-from .services import parallel, small_screen_epub
+from .services import parallel, sign_ins, small_screen_epub
 from .services.cover_url_validator import cover_fetch_headers
 from .services.conversion_capabilities import get_conversion_capabilities
 from .services.opds_filename import render_filename as render_opds_filename
@@ -2231,6 +2231,7 @@ def reset_password(user_id):
     try:
         password = generate_random_password(config.config_password_min_length)
         existing_user.password = generate_password_hash(password)
+        sign_ins.end_others(existing_user.id)
         ub.session.flush()
         send_registration_mail(existing_user.email, existing_user.name, password, True)
         ub.session.commit()

@@ -200,7 +200,7 @@ local function sync(answer, real_apply, fetch, root, broken, blocking, automatic
         end,
     }
     local runtime = setmetatable({
-        settings = { username = "reader", password = "secret" },
+        settings = { username = "reader", password = "secret", show_library_sync = automatic == "shown" },
         device_id = "device",
     }, { __index = Runtime })
     function runtime:libraryEnabled() return true end
@@ -489,8 +489,8 @@ local function testTheReaderCanTapWhileTheListArrives()
         "the list is asked for in pages small enough for a cold server disk, got " .. tostring(outcome.limit))
 end
 
-local function testAFirstFillShowsHowFarItHasGot()
-    -- #2329: the only sign of a first fill was a 3-second "Adding N books…".
+-- What the screen showed while a library of 60 books arrived in three pages.
+local function noticesOfABigSync(automatic)
     local before = #shown
     notices.open = 0
     local outcome = sync(function(cursor)
@@ -501,15 +501,30 @@ local function testAFirstFillShowsHowFarItHasGot()
             list[i] = { book_id = id, filename = id .. ".epub", title = "Book " .. id, rev = "1" }
         end
         return { books = list, next_cursor = page < 3 and page or nil, revision = "r1", total = 60 }
-    end, true, function() return true, { size = 1, mtime = 1 } end)
+    end, true, function() return true, { size = 1, mtime = 1 } end, nil, nil, nil, automatic)
     assertEqual(outcome.ok, true, "the sync finishes")
+    assertEqual(outcome.fetched, 60, "every cover arrives")
+    assertEqual(notices.open, 0, "no progress notice is left on screen once the sync ends")
     local seen = {}
     for i = before + 1, #shown do seen[shown[i]] = true end
+    return seen, #shown - before
+end
+
+local function testAFirstFillShowsHowFarItHasGot()
+    -- #2329: the only sign of a first fill was a 3-second "Adding N books…".
+    local seen = noticesOfABigSync()
     assert(seen["Getting your library list: 20 of 60 books"], "the list's progress is shown")
     assert(seen["Adding 60 books to your library…"], "the fill is announced")
     assert(seen["Adding books to your library: 18 of 60"], "the fill's progress is shown")
     assert(seen["Adding books to your library: 54 of 60"], "and kept up to date")
-    assertEqual(notices.open, 0, "no progress notice is left on screen once the sync ends")
+
+    -- #2708: nobody asked for an automatic sync, and an e-ink screen flashes
+    -- with every notice.
+    local _, count = noticesOfABigSync(true)
+    assertEqual(count, 0, "an automatic sync shows nothing")
+    seen = noticesOfABigSync("shown")
+    assert(seen["Getting your library list: 20 of 60 books"] and seen["Adding books to your library: 18 of 60"],
+        "unless the reader wants to see it")
 end
 
 local function testTheHomeListsCoversAsAFirstFillAddsThem()

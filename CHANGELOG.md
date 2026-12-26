@@ -16,6 +16,78 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.97] - 2026-12-25
+
+### Added
+
+- **Choose who can use Book sources on each account's card** in User administration, next to their other permissions. They're the same two switches as on the Book sources page, and they show up while Book sources is on. (#2639)
+
+- **The web reader shows where you are:** the chapter, how many pages are left in it and how far through the book you are, in a line under the page (#325).
+
+- **"Tags for uploaded books" suggests the tags you already have.** It works as in the book editor, also after a comma when you enter several (#3343).
+
+- **Choose which trusted accounts a service token can manage.** Under Admin →
+  Service tokens, tick Upload books, Edit metadata or Delete books, and an
+  invitation service such as Wizarr can also create, update and remove accounts
+  with those rights. You can change this on an existing token without replacing
+  it. Nothing is ticked unless you do it, and admins, the Guest account and
+  accounts whose book requests are approved automatically stay out of reach.
+  Requested and built by @mstewart14. (#3350)
+
+### Changed
+
+- **The plugin docs explain how to move from DeACSM to ACSM Input.** They cover the June 2027 cut-off, signing in with a ByteBooks ID, backing up, merging the new key and rolling back (#3126).
+
+- **Lines in the web reader stay a comfortable length on wide screens** instead of running across the whole window (#325). The space beside the page turns it. "Full width" under Reading appearance brings the old layout back.
+
+### Fixed
+
+- **No more false ownership and time zone errors when the container runs as an ordinary user**, as with rootless Podman and `--user`. CWNG no longer tries to hand your library to another account or to write the system time zone files, which it can't do there and doesn't need. A folder it really can't write to is still reported. (#3212)
+
+- **Time zones such as `America/Indiana/Knox` are recognised at startup.** Only names with two parts were. (#3212)
+
+- **A book opens in the web reader again after its file was replaced by a shorter one.** A saved place in a part that no longer exists stopped it with "No Section Found"; it now opens at the beginning.
+
+- **The web reader's Black theme is black across the whole window.**
+
+- **"Send to e-reader" is hidden when no mail server is set up.** Clearing the server field and saving counted as set up, so the button stayed. The classic book page showed it to anyone with an e-reader address, mail server or not (#3345).
+
+- **Running `python cps.py` from a source checkout no longer leaves cover thumbnails, `user_profiles.json` and other generated files in `git status`** (#3351). The Google sign-in files it can keep there are ignored too, so they can't be committed by accident. Thanks to @Rol3333 for reporting it.
+
+- **With "Automatic Metadata enforcement" off, automatically fetched details now reach the `metadata.opf` file beside the book** at the next metadata backup. That file kept the details from the import for good, so apps that read it, such as Audiobookshelf, never saw the new ones.
+
+- **A Kobo no longer gets the same collection again on every sync.** This could happen after you added a book to a shelf, until the shelf changed again.
+
+- **OPDS paging stays on feeds whose address contains characters such as `#`, `?` or `+`.** For example, following Next in a path-based search for C# or C++ now opens the next results page instead of repeating page one.
+
+## [v4.1.96] - 2026-12-24
+
+### Added
+
+- **Advanced search in the new interface can leave out languages and series.** Only tags and formats could be excluded there; the classic search form already had all four.
+
+- **You can type the magic link's code instead of scanning it.** Open `/pair` on your server from a signed-in device and enter the code the new one shows.
+
+### Changed
+
+- **Books already waiting when the server starts are imported sooner.** The importer used to watch each one for 2.5 seconds to see whether it was still being copied. It now does that only for files that changed in the last minute (#2907).
+
+- **Import messages about Adobe `.acsm` tickets name the current plugin.** They pointed to DeACSM and its folder; the plugin is now called ACSM Input and keeps its account in `plugins/ACSMInput`. They also say that versions before 0.1.1 stop working after June 2027. (#3126)
+
+### Fixed
+
+- **Running the server directly on Windows: folders work, and a timed-out export leaves nothing behind.** Uploads, library refresh and conversion refused every folder, including valid ones such as `C:\Books\ingest`. And when an export took too long, Calibre's worker process kept running after the export was stopped. (#2233, #2601)
+
+- **Downloads with metadata embedding include the current library cover.** Changing a book's cover left the previous image inside OPDS and other embedded downloads, even though the catalog already showed the new one. The export now writes the updated cover into the delivered file and removes the leftover cover image from the temp directory. (#3236)
+
+- **Guests can no longer mark books as read.** All guests share one account, so one person's mark showed up for everyone. The option is gone for guests in the new interface, the server refuses the change, and marks guests had already set are removed (#3337).
+
+- **Excluding languages in Advanced Search now excludes books in those languages instead of books in a series.** Books in the excluded language stayed in the results, and every book that belongs to a series was dropped.
+
+### Security
+
+- **The magic link now asks first.** Opening the link or QR code on a signed-in device shows which kind of device wants to sign in, as whom, and the code it shows. Nothing happens until you choose Yes. The link no longer contains what the new device signs in with, and that isn't written to the log. Only servers with the magic link switched on are affected; it's off by default.
+
 ## [v4.1.95] - 2026-12-24
 
 ### Added

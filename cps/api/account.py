@@ -21,7 +21,7 @@ from .options import locale_options, book_language_options
 from ..helper import valid_password, valid_email
 from ..email_change import address_to_confirm, apply_code, change_own_email, send_code
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
-from ..services import app_passwords, hardcover, parallel
+from ..services import app_passwords, hardcover, parallel, sign_ins
 from ..ui_themes import ALLOWED_THEME_SLUGS, theme_slug, theme_code
 from ..ui_font_preferences import ALLOWED_UI_FONT_BODY, ALLOWED_UI_FONT_DISPLAY
 from ..user_preferences import (NAMED_BOOLEAN_PREFERENCE_PATHS,
@@ -173,6 +173,7 @@ def update_library_mode():
         user_library.set_library_mode(current_user, mode, commit=False)
         if auto_add is not None:
             user_library.set_auto_add(current_user, auto_add)
+            user_library.end_rule(current_user)
         ub.session.commit()
     except user_library.UserLibraryError as ex:
         ub.session.rollback()
@@ -364,6 +365,7 @@ def change_password():
         return _err("invalid_request", str(ex), 400)
 
     current_user.password = generate_password_hash(validated)
+    sign_ins.end_others(current_user.id)
     try:
         ub.session.commit()
     except Exception as ex:
@@ -412,6 +414,39 @@ def revoke_app_password(app_password_id):
     except Exception as ex:
         ub.session.rollback()
         return _err("db_error", "Could not revoke app password: %s" % ex, 500)
+    return "", 204
+
+
+@api_v1.route("/account/sign-ins")
+def list_sign_ins():
+    guard = _require_real_user()
+    if guard:
+        return guard
+    response = jsonify({"sign_ins": sign_ins.listing(current_user.id)})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@api_v1.route("/account/sign-ins/<int:sign_in_id>/end", methods=["POST"])
+def end_sign_in(sign_in_id):
+    return _end_sign_ins(lambda: sign_ins.end(current_user.id, sign_in_id))
+
+
+@api_v1.route("/account/sign-ins/end-others", methods=["POST"])
+def end_other_sign_ins():
+    return _end_sign_ins(lambda: sign_ins.end_others(current_user.id))
+
+
+def _end_sign_ins(end):
+    guard = _require_real_user()
+    if guard:
+        return guard
+    try:
+        end()  # One that is gone already is signed out, which is what was asked.
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not sign out: %s" % ex, 500)
     return "", 204
 
 

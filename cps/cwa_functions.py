@@ -10,7 +10,6 @@ from markupsafe import escape
 
 from . import logger, config, constants, csrf, ub, calibre_db, reverseproxy
 from .constants import LOG_ARCHIVE
-from .metadata_constants import DEFAULT_METADATA_PROVIDER_HIERARCHY_JSON
 from .usermanagement import login_required_if_no_ano, user_login_required
 from .admin import admin_required
 from .render_template import render_title_template
@@ -40,7 +39,9 @@ FLOAT_SETTINGS = _cwa_db_module.FLOAT_SETTINGS
 JSON_SETTINGS = _cwa_db_module.JSON_SETTINGS
 from .services.background_scheduler import BackgroundScheduler, DateTrigger
 from .schedule import (
-    DEFAULT_HARDCOVER_AUTO_FETCH_SCHEDULE,
+    cron_trigger,
+    get_next_duplicate_scan_run,
+    local_zone_name,
     resolve_hardcover_auto_fetch_schedule,
 )
 from .services.worker import WorkerThread, STAT_FINISH_SUCCESS, STAT_FAIL, STAT_ENDED, STAT_CANCELLED
@@ -746,7 +747,7 @@ def cwa_internal_reconnect_db():
         from .db import CalibreDB
         CalibreDB.refresh_for_new_data()
         from . import user_library
-        user_library.add_new_books()
+        user_library.add_new_books(after_import=True)
         return jsonify({"status": "refreshed"}), 200
     except Exception as e:
         log.exception("Internal reconnect-db failed")
@@ -798,74 +799,262 @@ def cwa_scheduled_cancel():
 ##                                                                            ##
 ##————————————————————————————————————————————————————————————————————————————##
 
-@csrf.exempt
+IGNORABLE_FORMATS = ('acsm', 'lcpl', 'azw', 'azw3', 'azw4', 'cbz', 'cbr', 'cb7', 'cbc', 'chm',
+                     'djvu', 'docx', 'epub', 'fb2', 'fbz', 'html', 'htmlz', 'kepub', 'lit',
+                     'lrf', 'mobi', 'odt', 'pdf', 'prc', 'pdb', 'pml', 'rb', 'rtf', 'snb',
+                     'tcr', 'txt', 'txtz', 'kfx', 'kfx-zip')
+TARGET_FORMATS = ('epub', 'azw3', 'kepub', 'mobi', 'pdf')
+AUTOMERGE_OPTIONS = ('ignore', 'overwrite', 'new_record')
+
+# What the forms name each format of a list setting.
+FORMAT_LIST_PREFIXES = {
+    'auto_ingest_ignored_formats': 'ignore_ingest_',
+    'auto_convert_ignored_formats': 'ignore_convert_',
+    'auto_convert_retained_formats': 'convert_retained_',
+}
+
+# Lowest and highest value of each number; one outside is moved to the nearest.
+NUMBER_LIMITS = {
+    'ingest_timeout_minutes': (5, 120),
+    'ingest_stale_temp_minutes': (0, 10080),  # up to 7 days
+    'ingest_stale_temp_interval': (0, 86400),  # up to 24 hours
+    'auto_send_delay_minutes': (1, 60),
+    'hardcover_auto_fetch_batch_size': (10, 200),
+    'hardcover_auto_fetch_schedule_hour': (0, 23),
+    'archived_cleanup_schedule_hour': (0, 23),
+    'duplicate_scan_hour': (0, 23),
+    'duplicate_scan_chunk_size': (500, 50000),
+    'duplicate_scan_debounce_seconds': (10, 600),
+    'duplicate_auto_resolve_cooldown_minutes': (0, 1440),
+    'cover_download_max_mb': (1, 200),
+    'hardcover_auto_fetch_min_confidence': (0.5, 1.0),
+    'hardcover_auto_fetch_rate_limit': (0.0, 60.0),
+}
+
+
+def _setting_kinds(defaults):
+    """The names of the on/off settings and of the text settings a form sends."""
+    boolean_settings = []
+    # Named here because an empty default doesn't tell text from a list.
+    string_settings = ['duplicate_scan_cron', EXTRA_FORMATS_SETTING,
+                       'archived_cleanup_schedule', 'archived_cleanup_schedule_day']
+    # hardcover_auto_fetch_enabled was retired as runtime input by #900. It
+    # remains in cwa.db only as a rollback mirror of config_hardcover_sync.
+    elsewhere = {*INTEGER_SETTINGS, *FLOAT_SETTINGS, *JSON_SETTINGS, *FORMAT_LIST_PREFIXES,
+                 *string_settings, 'hardcover_auto_fetch_enabled'}
+    for setting, default in defaults.items():
+        if setting in elsewhere:
+            continue
+        if isinstance(default, int):
+            boolean_settings.append(setting)
+        else:
+            string_settings.append(setting)
+    return boolean_settings, string_settings
+
+
+def _json_setting(setting, text):
+    """The JSON to store for a setting that holds some, or None when it isn't valid."""
+    try:
+        value = json.loads(text)
+    except (ValueError, TypeError):
+        return None
+    if setting == 'metadata_provider_hierarchy':
+        if not (isinstance(value, list) and all(isinstance(provider, str) for provider in value)):
+            return None
+    elif setting == 'metadata_providers_enabled':
+        if not isinstance(value, dict):
+            return None
+        value = {provider: on for provider, on in value.items() if isinstance(on, bool)}
+    return json.dumps(value)
+
+
+def save_cwa_settings(form, cwa_db):
+    """Store the CWA settings a whole form sent; returns what to tell the admin.
+
+    ``form`` is the classic page's form or the same thing built by the new UI: a
+    switch that isn't in it is off. A number, list or schedule that is missing or
+    not valid keeps its stored value.
+    """
+    problems = []
+    cwa_settings = cwa_db.cwa_settings
+    previous_koreader_enabled = bool(cwa_settings.get('koreader_sync_enabled', 0))
+    boolean_settings, string_settings = _setting_kinds(cwa_db.cwa_default_settings)
+    result = {setting: [fmt for fmt in IGNORABLE_FORMATS if form.get(prefix + fmt) is not None]
+              for setting, prefix in FORMAT_LIST_PREFIXES.items()}
+    for setting in boolean_settings:
+        if (setting == 'auto_ingest_folder_label_nested'
+                and 'auto_ingest_folder_label_target' not in form
+                and setting not in form):
+            # Older/partial clients may post unrelated settings only.
+            # Keep the paired folder-label preference untouched then.
+            continue
+        result[setting] = int(form.get(setting) is not None)
+
+    for setting in string_settings:
+        if form.get(setting) is not None:
+            result[setting] = form.get(setting)
+    hardcover_schedule = result.get('hardcover_auto_fetch_schedule')
+    if hardcover_schedule is not None and resolve_hardcover_auto_fetch_schedule(hardcover_schedule) != hardcover_schedule:
+        log.warning("Ignoring unrecognized Hardcover auto-fetch schedule %r", hardcover_schedule)
+        del result['hardcover_auto_fetch_schedule']
+    result.setdefault('auto_convert_target_format', cwa_settings['auto_convert_target_format'])
+
+    # Prevent ignoring of target format
+    if result['auto_convert_target_format'] in result['auto_convert_ignored_formats']:
+        result['auto_convert_ignored_formats'].remove(result['auto_convert_target_format'])
+    if result['auto_convert_target_format'] in result['auto_ingest_ignored_formats']:
+        result['auto_ingest_ignored_formats'].remove(result['auto_convert_target_format'])
+
+    # Prevent retaining of ignored ingest formats (create a copy to avoid modification during iteration)
+    for ignored_format in result['auto_ingest_ignored_formats'][:]:
+        if ignored_format in result['auto_convert_retained_formats']:
+            result['auto_convert_retained_formats'].remove(ignored_format)
+
+    # Force target format to be retained (ensure it's not already there to avoid duplicates)
+    if result['auto_convert_target_format'] not in result['auto_convert_retained_formats']:
+        result['auto_convert_retained_formats'].append(result['auto_convert_target_format'])
+
+    for setting in [*INTEGER_SETTINGS, *FLOAT_SETTINGS]:
+        try:
+            value = (float if setting in FLOAT_SETTINGS else int)(form.get(setting))
+        except (ValueError, TypeError):
+            continue
+        low, high = NUMBER_LIMITS[setting]
+        result[setting] = max(low, min(high, value))
+
+    for setting in JSON_SETTINGS:
+        value = _json_setting(setting, form.get(setting))
+        if value is not None:
+            result[setting] = value
+
+    if result.get(EXTRA_FORMATS_SETTING) is not None:
+        extra_formats, refused = parse_extra_formats(result[EXTRA_FORMATS_SETTING])
+        result[EXTRA_FORMATS_SETTING] = ','.join(extra_formats)
+        if refused:
+            problems.append(_("These can't be used as extra file extensions and were left out: %(names)s",
+                    names=', '.join(refused)))
+
+    # Validate cron expression if provided
+    cron_expr = result.get('duplicate_scan_cron', '')
+    if cron_expr:
+        try:
+            cron_trigger(cron_expr)
+        except ValueError:
+            # Revert to previous value and notify user
+            result['duplicate_scan_cron'] = cwa_db.cwa_settings.get('duplicate_scan_cron', '')
+            problems.append(_("Invalid cron expression for duplicate scans. Changes were not saved."))
+
+    # Save Kobo Sync Magic Shelves setting (stored in app.db, not cwa.db)
+    config.config_kobo_sync_magic_shelves = 'config_kobo_sync_magic_shelves' in form
+    config.save()
+
+    # Validate the selected target before writing it. The importer
+    # repeats this check at its Calibre transaction boundary in case
+    # metadata.db changes after the settings form is saved.
+    invalid_folder_label_settings = _folder_label_settings_for_post(
+        result, form, cwa_settings, _ingest_folder_label_columns(),
+    )
+    if invalid_folder_label_settings:
+        problems.append(_("Choose Tags or an existing comma-separated text custom column. Folder-label settings were not saved."))
+
+    # Preserve the legacy CWA column for downgrade compatibility;
+    # this page no longer owns a second Hardcover enable switch.
+    result['hardcover_auto_fetch_enabled'] = int(
+        bool(getattr(config, 'config_hardcover_sync', False))
+    )
+
+    duplicate_criteria_changed = False
+    try:
+        from .duplicate_index import get_criteria_fingerprint
+        submitted_settings = dict(cwa_settings)
+        submitted_settings.update(result)
+        duplicate_criteria_changed = (
+            get_criteria_fingerprint(cwa_settings) != get_criteria_fingerprint(submitted_settings)
+        )
+    except Exception as e:
+        log.warning("[cwa-duplicates] Could not compare duplicate criteria settings: %s", str(e))
+
+    cwa_db.update_cwa_settings(result)
+    cwa_settings = cwa_db.get_cwa_settings()
+
+    if duplicate_criteria_changed:
+        try:
+            from .duplicate_index import mark_duplicate_index_pending
+            mark_duplicate_index_pending("duplicate criteria settings changed")
+        except Exception as e:
+            log.warning("[cwa-duplicates] Could not mark duplicate index pending: %s", str(e))
+
+    # If KOReader sync was just enabled, ensure required tables exist
+    if not previous_koreader_enabled and bool(cwa_settings.get('koreader_sync_enabled', 0)):
+        log.warning(
+            "KOReader sync enabled: checksum backfill runs at startup and may temporarily lock metadata.db. "
+            "Disable and restart the container to stop a running backfill."
+        )
+        try:
+            from .progress_syncing.models import ensure_calibre_db_tables, ensure_app_db_tables
+            from .progress_syncing.settings import is_koreader_sync_enabled
+            if is_koreader_sync_enabled():
+                try:
+                    with calibre_db.engine.connect() as conn:
+                        ensure_calibre_db_tables(conn)
+                except Exception as e:
+                    log.error(f"Failed to initialize KOReader checksum tables: {e}")
+                try:
+                    if ub.session and ub.session.bind is not None:
+                        ensure_app_db_tables(ub.session.bind.raw_connection())
+                except Exception as e:
+                    log.error(f"Failed to initialize KOReader progress tables: {e}")
+        except Exception as e:
+            log.error(f"Failed to enable KOReader sync tables: {e}")
+    elif previous_koreader_enabled and not bool(cwa_settings.get('koreader_sync_enabled', 0)):
+        log.warning(
+            "KOReader sync disabled: checksum backfill will stop after container restart."
+        )
+
+    _refresh_scheduled_jobs()
+    return problems
+
+
+def _refresh_scheduled_jobs():
+    """Plan the recurring jobs anew, so a changed schedule needs no restart."""
+    try:
+        from . import schedule
+        schedule.refresh_recurring_jobs()
+    except Exception:
+        log.exception("Unable to refresh scheduled tasks after CWA settings update")
+
+
+def reset_cwa_settings():
+    """Put every CWA setting back to its default."""
+    cwa_db = CWA_DB()
+    duplicate_criteria_changed = False
+    cwa_settings = cwa_db.cwa_settings
+    try:
+        from .duplicate_index import get_criteria_fingerprint
+        previous_fingerprint = get_criteria_fingerprint(cwa_settings)
+        default_settings = dict(cwa_db.cwa_default_settings)
+        duplicate_criteria_changed = previous_fingerprint != get_criteria_fingerprint(default_settings)
+    except Exception as e:
+        log.warning("[cwa-duplicates] Could not compare duplicate criteria defaults: %s", str(e))
+    cwa_db.set_default_settings(force=True)
+    # Applying CWA defaults resets every legacy column, including the
+    # retired Hardcover flag. Restore its canonical app.db mirror so a
+    # rollback cannot unexpectedly disable sync.
+    _mirror_hardcover_sync_for_rollback(cwa_db)
+    cwa_settings = cwa_db.get_cwa_settings()
+    if duplicate_criteria_changed:
+        try:
+            from .duplicate_index import mark_duplicate_index_pending
+            mark_duplicate_index_pending("duplicate criteria settings changed")
+        except Exception as e:
+            log.warning("[cwa-duplicates] Could not mark duplicate index pending: %s", str(e))
+    _refresh_scheduled_jobs()
+
+
 @cwa_settings.route("/cwa-settings", methods=["GET", "POST"])
 @login_required_if_no_ano
 @admin_required
 def set_cwa_settings():
-    cwa_db = CWA_DB()
-    cwa_default_settings = cwa_db.cwa_default_settings
-    cwa_settings = cwa_db.cwa_settings
-    previous_koreader_enabled = bool(cwa_settings.get('koreader_sync_enabled', 0))
-
-    ignorable_formats = ['acsm', 'lcpl', 'azw', 'azw3', 'azw4', 'cbz',
-                        'cbr', 'cb7', 'cbc', 'chm',
-                        'djvu', 'docx', 'epub', 'fb2',
-                        'fbz', 'html', 'htmlz', 'kepub', 'lit',
-                        'lrf', 'mobi', 'odt', 'pdf',
-                        'prc', 'pdb', 'pml', 'rb',
-                        'rtf', 'snb', 'tcr', 'txt', 'txtz',
-                        'kfx', 'kfx-zip']
-    target_formats = ['epub', 'azw3', 'kepub', 'mobi', 'pdf']
-    automerge_options = ['ignore', 'overwrite', 'new_record']
-    autoingest_options = ['ignore', 'overwrite', 'new_record']
-
-    boolean_settings = []
-    string_settings = []
-    list_settings = []
-    # Shared with cwa_db.get_cwa_settings(). Keeping one definition is what
-    # stops the two readers drifting apart the way they did in #944.
-    integer_settings = INTEGER_SETTINGS  # Special handling for integer settings
-    float_settings = FLOAT_SETTINGS  # Special handling for float settings
-    json_settings = JSON_SETTINGS  # Special handling for JSON settings
-    skip_settings = [
-        'auto_convert_ignored_formats',
-        'auto_ingest_ignored_formats',
-        'auto_convert_retained_formats',
-        # Retired as runtime input by #900. It remains in cwa.db only as a
-        # rollback mirror of app.db's config_hardcover_sync.
-        'hardcover_auto_fetch_enabled',
-    ]
-    
-    for setting in cwa_default_settings:
-        if setting in integer_settings or setting in float_settings or setting in json_settings or setting in skip_settings:
-            continue  # Handle separately
-        elif isinstance(cwa_default_settings[setting], int):
-            boolean_settings.append(setting)
-        elif isinstance(cwa_default_settings[setting], str) and cwa_default_settings[setting] != "":
-            string_settings.append(setting)
-        else:
-            list_settings.append(setting)
-
-    # Ensure cron expression is treated as a string even if default is empty
-    if 'duplicate_scan_cron' not in string_settings:
-        string_settings.append('duplicate_scan_cron')
-
-    # Text whose default is empty, so the loop above can't tell it from a list
-    if EXTRA_FORMATS_SETTING not in string_settings:
-        string_settings.append(EXTRA_FORMATS_SETTING)
-
-    # Ensure archived cleanup schedule fields are treated as strings
-    if 'archived_cleanup_schedule' not in string_settings:
-        string_settings.append('archived_cleanup_schedule')
-    if 'archived_cleanup_schedule_day' not in string_settings:
-        string_settings.append('archived_cleanup_schedule_day')
-
-    for format in ignorable_formats:
-        string_settings.append(f"ignore_ingest_{format}")
-        string_settings.append(f"ignore_convert_{format}")
-        string_settings.append(f"convert_retained_{format}")
-
     if request.method == 'POST':
         action = request.form.get('settings_action')
         if action is None:
@@ -875,344 +1064,13 @@ def set_cwa_settings():
                 "Submit": "save",
                 "Apply Default Settings": "reset",
             }.get(request.form.get('submit_button'))
-
         if action == "save":
-            result = {"auto_convert_ignored_formats":[], "auto_ingest_ignored_formats":[], "auto_convert_retained_formats":[]}
-            # set boolean_settings
-            for setting in boolean_settings:
-                if (setting == 'auto_ingest_folder_label_nested'
-                        and 'auto_ingest_folder_label_target' not in request.form
-                        and setting not in request.form):
-                    # Older/partial clients may post unrelated settings only.
-                    # Keep the paired folder-label preference untouched then.
-                    continue
-                value = request.form.get(setting)
-                if value is None:
-                    value = 0
-                else:
-                    value = 1
-                result |= {setting:value}
-            # set string settings
-            for setting in string_settings:
-                value = request.form.get(setting)
-                if setting[:14] == "ignore_convert":
-                    if value is not None:
-                        result["auto_convert_ignored_formats"].append(value)
-                    continue
-                elif setting[:13] == "ignore_ingest":
-                    if value is not None:
-                        result["auto_ingest_ignored_formats"].append(value)
-                    continue
-                elif setting.startswith("convert_retained"):
-                    if value is not None:
-                        result["auto_convert_retained_formats"].append(value)
-                    continue
-                elif setting == "auto_convert_target_format":
-                    if value is None:
-                        value = cwa_db.cwa_settings['auto_convert_target_format']
-                elif setting == "hardcover_auto_fetch_schedule":
-                    if value is None:
-                        value = cwa_db.cwa_settings.get(
-                            setting,
-                            DEFAULT_HARDCOVER_AUTO_FETCH_SCHEDULE,
-                        )
-                    elif resolve_hardcover_auto_fetch_schedule(value) != value:
-                        log.warning(
-                            "Ignoring unrecognized Hardcover auto-fetch schedule %r",
-                            value,
-                        )
-                        value = cwa_db.cwa_settings.get(
-                            setting,
-                            DEFAULT_HARDCOVER_AUTO_FETCH_SCHEDULE,
-                        )
-
-                result |= {setting:value}
-            
-            # Prevent ignoring of target format
-            if result['auto_convert_target_format'] in result['auto_convert_ignored_formats']:
-                result['auto_convert_ignored_formats'].remove(result['auto_convert_target_format'])
-            if result['auto_convert_target_format'] in result['auto_ingest_ignored_formats']:
-                result['auto_ingest_ignored_formats'].remove(result['auto_convert_target_format'])
-
-            # Prevent retaining of ignored ingest formats (create a copy to avoid modification during iteration)
-            for ignored_format in result['auto_ingest_ignored_formats'][:]:
-                if ignored_format in result['auto_convert_retained_formats']:
-                    result['auto_convert_retained_formats'].remove(ignored_format)
-
-            # Force target format to be retained (ensure it's not already there to avoid duplicates)
-            if result['auto_convert_target_format'] not in result['auto_convert_retained_formats']:
-                result['auto_convert_retained_formats'].append(result['auto_convert_target_format'])
-
-            # Handle integer settings
-            for setting in integer_settings:
-                value = request.form.get(setting)
-                if value is not None:
-                    try:
-                        int_value = int(value)
-                        # Validate range
-                        if setting == 'ingest_timeout_minutes':
-                            int_value = max(5, min(120, int_value))  # Clamp between 5 and 120 minutes
-                        elif setting == 'ingest_stale_temp_minutes':
-                            int_value = max(0, min(10080, int_value))  # Clamp between 0 and 10080 minutes (7 days)
-                        elif setting == 'ingest_stale_temp_interval':
-                            int_value = max(0, min(86400, int_value))  # Clamp between 0 and 86400 seconds (24 hours)
-                        elif setting == 'auto_send_delay_minutes':
-                            int_value = max(1, min(60, int_value))  # Clamp between 1 and 60 minutes
-                        elif setting == 'hardcover_auto_fetch_batch_size':
-                            int_value = max(10, min(200, int_value))  # Clamp between 10 and 200
-                        elif setting == 'hardcover_auto_fetch_schedule_hour':
-                            int_value = max(0, min(23, int_value))  # Clamp between 0 and 23 hours
-                        elif setting == 'archived_cleanup_schedule_hour':
-                            int_value = max(0, min(23, int_value))  # Clamp between 0 and 23 hours
-                        elif setting == 'duplicate_scan_hour':
-                            int_value = max(0, min(23, int_value))
-                        elif setting == 'duplicate_scan_chunk_size':
-                            int_value = max(500, min(50000, int_value))
-                        elif setting == 'duplicate_scan_debounce_seconds':
-                            int_value = max(10, min(600, int_value))
-                        elif setting == 'cover_download_max_mb':
-                            int_value = max(1, min(200, int_value))
-                        result[setting] = int_value
-                    except (ValueError, TypeError):
-                        # Use current value if conversion fails
-                        if setting == 'ingest_timeout_minutes':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 15)  # Default to 15 minutes
-                        elif setting == 'ingest_stale_temp_minutes':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 120)  # Default to 120 minutes
-                        elif setting == 'ingest_stale_temp_interval':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 600)  # Default to 600 seconds
-                        elif setting == 'auto_send_delay_minutes':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 5)  # Default to 5 minutes
-                        elif setting == 'hardcover_auto_fetch_batch_size':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 50)  # Default to 50
-                        elif setting == 'hardcover_auto_fetch_schedule_hour':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 2)  # Default to 2 AM
-                        elif setting == 'archived_cleanup_schedule_hour':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 3)  # Default to 3 AM
-                        elif setting == 'duplicate_scan_debounce_seconds':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 30)
-                        elif setting == 'cover_download_max_mb':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 15)  # Default to 15 MB
-                else:
-                    if setting == 'ingest_timeout_minutes':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 15)  # Default to 15 minutes
-                    elif setting == 'ingest_stale_temp_minutes':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 120)  # Default to 120 minutes
-                    elif setting == 'ingest_stale_temp_interval':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 600)  # Default to 600 seconds
-                    elif setting == 'auto_send_delay_minutes':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 5)  # Default to 5 minutes
-                    elif setting == 'hardcover_auto_fetch_batch_size':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 50)  # Default to 50
-                    elif setting == 'hardcover_auto_fetch_schedule_hour':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 2)  # Default to 2 AM
-                    elif setting == 'archived_cleanup_schedule_hour':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 3)  # Default to 3 AM
-                    elif setting == 'duplicate_scan_debounce_seconds':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 30)
-                    elif setting == 'cover_download_max_mb':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 15)  # Default to 15 MB
-
-            # Handle float settings
-            for setting in float_settings:
-                value = request.form.get(setting)
-                if value is not None:
-                    try:
-                        float_value = float(value)
-                        # Validate range
-                        if setting == 'hardcover_auto_fetch_min_confidence':
-                            float_value = max(0.5, min(1.0, float_value))  # Clamp between 0.5 and 1.0
-                        elif setting == 'hardcover_auto_fetch_rate_limit':
-                            float_value = max(0.0, min(60.0, float_value))  # Clamp between 0 and 60 seconds
-                        result[setting] = float_value
-                    except (ValueError, TypeError):
-                        # Use current value if conversion fails
-                        if setting == 'hardcover_auto_fetch_min_confidence':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 0.85)  # Default to 0.85
-                        elif setting == 'hardcover_auto_fetch_rate_limit':
-                            result[setting] = cwa_db.cwa_settings.get(setting, 5.0)  # Default to 5.0 seconds
-                else:
-                    if setting == 'hardcover_auto_fetch_min_confidence':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 0.85)  # Default to 0.85
-                    elif setting == 'hardcover_auto_fetch_rate_limit':
-                        result[setting] = cwa_db.cwa_settings.get(setting, 5.0)  # Default to 5.0 seconds
-
-
-            # Handle JSON settings
-            for setting in json_settings:
-                value = request.form.get(setting)
-                if value is not None:
-                    try:
-                        # Try to parse as JSON
-                        import json
-                        json_value = json.loads(value)
-                        if setting == 'metadata_provider_hierarchy':
-                            # Validate that it's a list of strings (provider IDs)
-                            if isinstance(json_value, list) and all(isinstance(provider, str) for provider in json_value):
-                                result[setting] = json.dumps(json_value)  # Store as JSON string
-                            else:
-                                # Use current value if validation fails
-                                result[setting] = cwa_db.cwa_settings.get(setting, DEFAULT_METADATA_PROVIDER_HIERARCHY_JSON)
-                        elif setting == 'metadata_providers_enabled':
-                            # Validate dict mapping provider_id -> bool
-                            if isinstance(json_value, dict):
-                                # Just validate the basic structure - provider validation happens at runtime
-                                cleaned_map = {}
-                                for k, v in json_value.items():
-                                    if isinstance(k, str) and isinstance(v, bool):
-                                        cleaned_map[k] = v
-                                result[setting] = json.dumps(cleaned_map)
-                            else:
-                                result[setting] = cwa_db.cwa_settings.get(setting, '{}')
-                        else:
-                            result[setting] = json.dumps(json_value)
-                    except (json.JSONDecodeError, ValueError, TypeError):
-                        # Use current value if JSON parsing fails
-                        if setting == 'metadata_provider_hierarchy':
-                            result[setting] = cwa_db.cwa_settings.get(setting, DEFAULT_METADATA_PROVIDER_HIERARCHY_JSON)
-                        elif setting == 'metadata_providers_enabled':
-                            result[setting] = cwa_db.cwa_settings.get(setting, '{}')
-                        else:
-                            result[setting] = cwa_db.cwa_settings.get(setting, '[]')
-                else:
-                    # Use current value if not provided
-                    if setting == 'metadata_provider_hierarchy':
-                        result[setting] = cwa_db.cwa_settings.get(setting, DEFAULT_METADATA_PROVIDER_HIERARCHY_JSON)
-                    elif setting == 'metadata_providers_enabled':
-                        result[setting] = cwa_db.cwa_settings.get(setting, '{}')
-                    else:
-                        result[setting] = cwa_db.cwa_settings.get(setting, '[]')
-
-            if result.get(EXTRA_FORMATS_SETTING) is not None:
-                extra_formats, refused = parse_extra_formats(result[EXTRA_FORMATS_SETTING])
-                result[EXTRA_FORMATS_SETTING] = ','.join(extra_formats)
-                if refused:
-                    flash(_("These can't be used as extra file extensions and were left out: %(names)s",
-                            names=', '.join(refused)), category="error")
-
-            # Validate cron expression if provided
-            cron_expr = result.get('duplicate_scan_cron', '')
-            if cron_expr:
-                try:
-                    from apscheduler.triggers.cron import CronTrigger
-                    CronTrigger.from_crontab(cron_expr)
-                except Exception:
-                    # Revert to previous value and notify user
-                    result['duplicate_scan_cron'] = cwa_db.cwa_settings.get('duplicate_scan_cron', '')
-                    flash(_("Invalid cron expression for duplicate scans. Changes were not saved."), category="error")
-
-            # DEBUGGING
-            # with open("/config/post_request" ,"w") as f:
-            #     for key in result.keys():
-            #         if key == "auto_convert_ignored_formats" or key == "auto_ingest_ignored_formats":
-            #             f.write(f"{key} - {', '.join(result[key])}\n")
-            #         else:
-            #             f.write(f"{key} - {result[key]}\n")
-
-            # Save Kobo Sync Magic Shelves setting (stored in app.db, not cwa.db)
-            config.config_kobo_sync_magic_shelves = 'config_kobo_sync_magic_shelves' in request.form
-            config.save()
-
-            # Validate the selected target before writing it. The importer
-            # repeats this check at its Calibre transaction boundary in case
-            # metadata.db changes after the settings form is saved.
-            invalid_folder_label_settings = _folder_label_settings_for_post(
-                result, request.form, cwa_settings, _ingest_folder_label_columns(),
-            )
-            if invalid_folder_label_settings:
-                flash(_("Choose Tags or an existing comma-separated text custom column. Folder-label settings were not saved."), category="error")
-
-            # Preserve the legacy CWA column for downgrade compatibility;
-            # this page no longer owns a second Hardcover enable switch.
-            result['hardcover_auto_fetch_enabled'] = int(
-                bool(getattr(config, 'config_hardcover_sync', False))
-            )
-
-            duplicate_criteria_changed = False
-            try:
-                from .duplicate_index import get_criteria_fingerprint
-                submitted_settings = dict(cwa_settings)
-                submitted_settings.update(result)
-                duplicate_criteria_changed = (
-                    get_criteria_fingerprint(cwa_settings) != get_criteria_fingerprint(submitted_settings)
-                )
-            except Exception as e:
-                log.warning("[cwa-duplicates] Could not compare duplicate criteria settings: %s", str(e))
-
-            cwa_db.update_cwa_settings(result)
-            cwa_settings = cwa_db.get_cwa_settings()
-
-            if duplicate_criteria_changed:
-                try:
-                    from .duplicate_index import mark_duplicate_index_pending
-                    mark_duplicate_index_pending("duplicate criteria settings changed")
-                except Exception as e:
-                    log.warning("[cwa-duplicates] Could not mark duplicate index pending: %s", str(e))
-
-            # If KOReader sync was just enabled, ensure required tables exist
-            if not previous_koreader_enabled and bool(cwa_settings.get('koreader_sync_enabled', 0)):
-                log.warning(
-                    "KOReader sync enabled: checksum backfill runs at startup and may temporarily lock metadata.db. "
-                    "Disable and restart the container to stop a running backfill."
-                )
-                try:
-                    from .progress_syncing.models import ensure_calibre_db_tables, ensure_app_db_tables
-                    from .progress_syncing.settings import is_koreader_sync_enabled
-                    if is_koreader_sync_enabled():
-                        try:
-                            with calibre_db.engine.connect() as conn:
-                                ensure_calibre_db_tables(conn)
-                        except Exception as e:
-                            log.error(f"Failed to initialize KOReader checksum tables: {e}")
-
-                        try:
-                            if ub.session and ub.session.bind is not None:
-                                ensure_app_db_tables(ub.session.bind.raw_connection())
-                        except Exception as e:
-                            log.error(f"Failed to initialize KOReader progress tables: {e}")
-                except Exception as e:
-                    log.error(f"Failed to enable KOReader sync tables: {e}")
-            elif previous_koreader_enabled and not bool(cwa_settings.get('koreader_sync_enabled', 0)):
-                log.warning(
-                    "KOReader sync disabled: checksum backfill will stop after container restart."
-                )
-
+            for problem in save_cwa_settings(request.form, CWA_DB()):
+                flash(problem, category="error")
         elif action == "reset":
-            cwa_db = CWA_DB()
-            duplicate_criteria_changed = False
-            try:
-                from .duplicate_index import get_criteria_fingerprint
-                previous_fingerprint = get_criteria_fingerprint(cwa_settings)
-                default_settings = dict(cwa_db.cwa_default_settings)
-                duplicate_criteria_changed = previous_fingerprint != get_criteria_fingerprint(default_settings)
-            except Exception as e:
-                log.warning("[cwa-duplicates] Could not compare duplicate criteria defaults: %s", str(e))
-            cwa_db.set_default_settings(force=True)
-            # Applying CWA defaults resets every legacy column, including the
-            # retired Hardcover flag. Restore its canonical app.db mirror so a
-            # rollback cannot unexpectedly disable sync.
-            _mirror_hardcover_sync_for_rollback(cwa_db)
-            cwa_settings = cwa_db.get_cwa_settings()
-            if duplicate_criteria_changed:
-                try:
-                    from .duplicate_index import mark_duplicate_index_pending
-                    mark_duplicate_index_pending("duplicate criteria settings changed")
-                except Exception as e:
-                    log.warning("[cwa-duplicates] Could not mark duplicate index pending: %s", str(e))
+            reset_cwa_settings()
 
-    elif request.method == 'GET':
-        cwa_db = CWA_DB()
-        cwa_settings = cwa_db.get_cwa_settings()
-
-    if request.method == 'POST':
-        # Schedule controls live on this page even though the enable switch
-        # now lives in Basic Configuration. Rebuild jobs from the just-saved
-        # values so changes take effect without a container restart.
-        try:
-            from . import schedule
-            schedule.refresh_hardcover_auto_fetch()
-        except Exception:
-            log.exception("Unable to refresh scheduled tasks after CWA settings update")
+    cwa_settings = CWA_DB().get_cwa_settings()
 
     # Check if Hardcover token is available
     hardcover_token_available = bool(config.resolved_hardcover_token())
@@ -1228,35 +1086,15 @@ def set_cwa_settings():
 
     ingest_folder_label_columns = _ingest_folder_label_columns()
     return render_title_template("cwa_settings.html", title=_("Calibre-Web NextGen User Settings"), page="cwa-settings",
-                                    cwa_settings=rendered_cwa_settings, ignorable_formats=ignorable_formats, target_formats=target_formats,
-                                    automerge_options=automerge_options, autoingest_options=autoingest_options,
+                                    cwa_settings=rendered_cwa_settings, ignorable_formats=IGNORABLE_FORMATS, target_formats=TARGET_FORMATS,
+                                    automerge_options=AUTOMERGE_OPTIONS, autoingest_options=AUTOMERGE_OPTIONS,
                                     hardcover_token_available=hardcover_token_available,
                                     next_duplicate_scan_run=next_scan_run,
+                                    server_timezone=local_zone_name(),
                                     processed_books_dir=constants.processed_books_dir(),
                                     ingest_folder_label_columns=ingest_folder_label_columns,
                                     koreader_sync=ereader_scope.koreader_library_on(),
                                     config=config)
-
-
-def get_next_duplicate_scan_run(settings):
-    """Compute next scheduled duplicate scan run time based on settings."""
-    try:
-        enabled = bool(settings.get('duplicate_scan_enabled', 0))
-        cron_expr = (settings.get('duplicate_scan_cron') or '').strip()
-
-        if not enabled:
-            return None
-
-        if not cron_expr:
-            return None
-
-        from apscheduler.triggers.cron import CronTrigger
-        now = datetime.now().astimezone()
-        trigger = CronTrigger.from_crontab(cron_expr, timezone=now.tzinfo)
-        next_run = trigger.get_next_fire_time(None, now)
-        return next_run.isoformat() if next_run else None
-    except Exception:
-        return None
 
 
 ##————————————————————————————————————————————————————————————————————————————##

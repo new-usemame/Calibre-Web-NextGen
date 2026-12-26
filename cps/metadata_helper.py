@@ -438,11 +438,12 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
             # set_dirty=False on purpose: `book` belongs to calibre_db_instance's
             # session, while helper's set_metadata_dirty writes through helper's
             # own module-level calibre_db — a different session, and the wrong
-            # one to touch from the ingest subprocess. The caller owns the
-            # metadata write-back for this very fetch; the timestamp is the part
-            # that was being dropped, and it is a plain attribute assignment.
+            # one to touch from the ingest subprocess. The mark goes through this
+            # session instead, in the same commit: without it metadata.opf kept
+            # the values from the import, for good.
             from cps import helper
             helper.mark_book_modified(book, set_dirty=False)
+            calibre_db_instance.set_metadata_dirty(book.id)
 
         if updated:
             calibre_db_instance.session.commit()

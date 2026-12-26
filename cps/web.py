@@ -41,7 +41,7 @@ from .services.ereader_send import (
     send_includes_own_address,
 )
 from .email_change import address_to_confirm, apply_code, change_own_email, send_code
-from .services import app_passwords, ereader_scope, reading_position, discover_source as discover_source_service
+from .services import app_passwords, ereader_scope, reading_position, sign_ins, discover_source as discover_source_service
 from .services.read_status import stop_reading as stop_reading_status
 from .search import render_search_results, render_adv_search_results
 from .gdriveutils import getFileFromEbooksFolder, do_gdrive_download
@@ -57,6 +57,8 @@ from .custom_column_sort import (
     load_configured_columns,
     resolve as resolve_custom_column_sort,
     resolve_magic_shelf_sort,
+    clean_shelf_sort,
+    shelf_sort_choices,
 )
 from .custom_column_visibility import retryable_column_reads, BROWSABLE_DATATYPES, browsable_columns, is_cc_visible, save_cc_visibility
 from .redirect import get_redirect_location
@@ -1535,8 +1537,9 @@ def render_magic_shelf(shelf_id, sort_param, page):
         abort(403)
     
     custom_sort_columns = load_configured_columns(config)
+    # The shelf's own order comes before the one last used on any smart shelf.
     requested_sort = (
-        current_user.get_view_property("magicshelf", "stored")
+        shelf.default_sort or current_user.get_view_property("magicshelf", "stored")
         if sort_param == "stored"
         else sort_param
     )
@@ -2025,6 +2028,7 @@ def create_magic_shelf():
                 rules=rules,
                 icon=icon,
                 kobo_sync=kobo_sync,
+                default_sort=clean_shelf_sort(data.get('default_sort')),
                 is_public=1 if is_public else 0
             )
             ub.session.add(new_shelf)
@@ -2069,6 +2073,7 @@ def create_magic_shelf():
                                  kobo_magic_sync_enabled=bool(config.config_kobo_sync_magic_shelves),
                                  koreader_sync=ereader_scope.koreader_library_on(),
                                  allowed_icons=ALLOWED_ICONS,
+                                 sort_choices=shelf_sort_choices(config),
                                  rule_schema=magic_shelf.build_rule_schema_for_locale(get_locale()))
 
 
@@ -2159,6 +2164,8 @@ def edit_magic_shelf(shelf_id):
             shelf.rules = rules
             shelf.icon = icon
             shelf.kobo_sync = kobo_sync
+            if 'default_sort' in data:
+                shelf.default_sort = clean_shelf_sort(data['default_sort'])
             shelf.is_public = 1 if is_public else 0
             flag_modified(shelf, "rules")
             if current_user.opds_only_shelves_sync and 'opds_expose' in data:
@@ -2207,6 +2214,7 @@ def edit_magic_shelf(shelf_id):
                                  kobo_magic_sync_enabled=bool(config.config_kobo_sync_magic_shelves),
                                  koreader_sync=ereader_scope.koreader_library_on(),
                                  allowed_icons=ALLOWED_ICONS,
+                                 sort_choices=shelf_sort_choices(config),
                                  rule_schema=magic_shelf.build_rule_schema_for_locale(get_locale()))
 
 
@@ -2242,6 +2250,7 @@ def duplicate_magic_shelf(shelf_id):
             name=new_name,
             icon=shelf.icon,
             rules=shelf.rules.copy() if shelf.rules else {},
+            default_sort=shelf.default_sort,
             is_system=False,  # Duplicates are never system shelves
             is_public=0  # Duplicates start as private
         )
@@ -3382,20 +3391,6 @@ def register():
 
 def handle_login_user(user, remember, message, category):
     login_user(user, remember=remember)
-    
-    # Track login activity
-    try:
-        from cps.cwa_db_loader import load_cwa_db
-        CWA_DB = load_cwa_db().CWA_DB
-        cwa_db = CWA_DB()
-        cwa_db.log_activity(
-            user_id=int(user.id),
-            user_name=user.name,
-            event_type='LOGIN'
-        )
-    except Exception as e:
-        log.debug(f"Failed to log login activity: {e}")
-    
     flash(message, category=category)
     rate_limits.clear_current_limits(limiter)
 
@@ -3788,6 +3783,7 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
         if current_user.role_passwd() or current_user.role_admin():
             if to_save.get("password", "") != "":
                 current_user.password = generate_password_hash(valid_password(to_save.get("password")))
+                sign_ins.end_others(current_user.id)
         if to_save.get("kindle_mail", current_user.kindle_mail) != current_user.kindle_mail:
             current_user.kindle_mail = valid_email(to_save.get("kindle_mail"))
         if to_save.get("kindle_mail_subject", current_user.kindle_mail_subject) != current_user.kindle_mail_subject:
@@ -4529,7 +4525,8 @@ def show_book(book_id):
         # Offer sending only where send_mail sends: a book reached through a
         # public shelf opens here without membership, but it is not sent.
         entry.email_share_list = (check_send_to_ereader(entry)
-                                  if get_sendable_book(book_id, current_user) else [])
+                                  if config.get_mail_server_configured()
+                                  and get_sendable_book(book_id, current_user) else [])
         entry.reader_list = check_read_formats(entry)
         # Such a book is not in the reader's library either, so the page keeps
         # the library's own controls (shelves, favorite, read and archive

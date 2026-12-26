@@ -264,6 +264,8 @@ def _transfer(url, policy, consume, max_bytes, checkpoint, session_factory, *, f
                     return url, total, response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower(), response.status_code, {key.lower(): value for key, value in response.headers.items() if key.lower() in ('set-cookie', 'x-transmission-session-id') and len(value) <= 4096}
         except TransportError:
             raise
+        except requests.ReadTimeout:
+            raise TransportError('transfer_timeout') from None
         except requests.RequestException:
             raise TransportError('source_unreachable') from None
     raise TransportError('redirect_limit')

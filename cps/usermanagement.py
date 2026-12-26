@@ -18,7 +18,7 @@ from werkzeug.datastructures import Authorization
 from werkzeug.security import check_password_hash
 
 from . import lm, ub, config, logger, limiter, constants, services, rate_limits, cloudflare_access
-from .services import app_passwords
+from .services import app_passwords, sign_ins
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults
 
@@ -542,6 +542,7 @@ def load_user(user_id, random, session_key):
         if not user:
             return None
             
+        entry = None
         if session_key:
             entry = ub.session.query(ub.User_Sessions).filter(ub.User_Sessions.random == random,
                                                               ub.User_Sessions.session_key == session_key).first()
@@ -551,6 +552,8 @@ def load_user(user_id, random, session_key):
             entry = ub.session.query(ub.User_Sessions).filter(ub.User_Sessions.random == random).first()
             if not entry or entry.user_id != user.id:
                 return None
+        if entry is not None:
+            sign_ins.note_use(entry)
         return user
     except (ValueError, TypeError) as e:
         log.error("Invalid user_id in load_user: %s", e)

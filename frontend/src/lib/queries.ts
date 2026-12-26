@@ -24,10 +24,10 @@ import { dismissNoticeIdsInBatches } from './noticeDismissal';
 import type { MetadataProvider, MetaSearchResponse, OtherEreader } from './api';
 import type {
   CcPickerValues,
-  Me, SidebarLink, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
+  Me, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
   BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
-  NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
+  NoticeInbox, SignIn, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
   GlobalLibraryPage, LibraryModePayload, LibraryRemovalImpact, DeliveryDevice,
   DeviceDeliveryResult, MyLibraryIntroState,
   KoboSyncToken, KoreaderPairRequest,
@@ -192,6 +192,8 @@ export function useLogin() {
 
 export interface MagicLinkSession {
   token: string;
+  /** What a signed-in person compares or types, like K7M4-QX2P. */
+  user_code: string;
   verify_url: string;
   qrcode: string;
   expires_in_minutes: number;
@@ -199,6 +201,7 @@ export interface MagicLinkSession {
 
 export type MagicLinkPoll =
   | { status: 'not_verified' }
+  | { status: 'denied' }
   | { status: 'expired' }
   | { status: 'not_found' }
   | { status: 'success'; user: Me };
@@ -711,6 +714,8 @@ export interface TagWriteResult {
   deleted?: boolean;
   /** How many books moved (merge) or lost the tag (delete). */
   books?: number;
+  /** The clean-up rule this edit added, when an admin ticked "Also add a rule". */
+  rule?: { incoming: string; targets: string[] };
 }
 
 /** Read the conflicting tag off a failed rename, or null if this wasn't one. */
@@ -734,9 +739,13 @@ export function useRenameTag(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
     // `merge` is only sent when explicitly true — the server refuses anything
-    // else, and a merge cannot be undone.
-    mutationFn: ({ name, merge }: { name: string; merge?: boolean }) =>
-      apiPost<TagWriteResult>(`/api/v1/tags/${id}`, merge === true ? { name, merge: true } : { name }),
+    // else. `add_rule` likewise: the rule only exists when the box was ticked.
+    mutationFn: ({ name, merge, addRule }: { name: string; merge?: boolean; addRule?: boolean }) =>
+      apiPost<TagWriteResult>(`/api/v1/tags/${id}`, {
+        name,
+        ...(merge === true ? { merge: true } : {}),
+        ...(addRule === true ? { add_rule: true } : {}),
+      }),
     onSuccess: () => invalidateTagViews(qc),
   });
 }
@@ -744,7 +753,8 @@ export function useRenameTag(id: string | number) {
 export function useDeleteTag(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => apiDelete<TagWriteResult>(`/api/v1/tags/${id}`),
+    mutationFn: (addRule?: boolean) =>
+      apiDelete<TagWriteResult>(`/api/v1/tags/${id}${addRule === true ? '?add_rule=1' : ''}`),
     onSuccess: () => invalidateTagViews(qc),
   });
 }
@@ -1110,52 +1120,6 @@ export function useResetAdminUserPassword() {
   });
 }
 
-export interface AdminConfig {
-  config_calibre_web_title: string;
-  config_books_per_page: number;
-  config_random_books: number;
-  config_authors_max: number;
-  /** ui_themes slug (e.g. "light"), not the legacy int code — see #736. */
-  config_theme: string;
-  config_default_language: string;
-  config_default_locale: string;
-  config_default_ui_font_body: string;
-  config_default_ui_font_display: string;
-  config_author_sort_as_written: boolean;
-  config_ignore_file_sort: boolean;
-  config_server_announcement: string;
-  config_opds_filename_template: string;
-  config_crosspoint_pictures: boolean;
-  config_kindle_usb_enabled: boolean;
-  config_upload_user_tag: boolean;
-  config_upload_tags: string;
-  /** Absent on older servers. */
-  sidebar_links?: SidebarLink[];
-  /** Custom column that fetched page counts are saved in; 0 is none. */
-  config_page_count_column: number;
-  page_count_columns: { id: number; name: string }[];
-  locales: { id: string; name: string }[];
-  languages: { id: string; name: string }[];
-}
-
-export function useAdminConfig() {
-  return useQuery<AdminConfig>({
-    queryKey: ['admin-config'],
-    queryFn: () => apiGet<AdminConfig>('/api/v1/admin/config'),
-  });
-}
-
-export function useUpdateAdminConfig() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: Partial<AdminConfig>) => apiPost<AdminConfig>('/api/v1/admin/config', vars),
-    onSuccess: (data) => {
-      qc.setQueryData(['admin-config'], data);
-      void qc.invalidateQueries({ queryKey: ['me'] });
-    },
-  });
-}
-
 export interface MailConfig {
   mail_server: string;
   mail_port: number;
@@ -1445,9 +1409,19 @@ export function useBulkActions() {
       settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/read`, { read: v.read })),
     onSuccess: refresh,
   });
+  const setArchived = useMutation({
+    mutationFn: (v: { ids: number[]; archived: boolean }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/archived`, { archived: v.archived })),
+    onSuccess: refresh,
+  });
   const addToShelf = useMutation({
     mutationFn: (v: { ids: number[]; shelfId: number }) =>
       addShelfBooks(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}`)),
+    onSuccess: refresh,
+  });
+  const removeFromShelf = useMutation({
+    mutationFn: (v: { ids: number[]; shelfId: number }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}/delete`)),
     onSuccess: refresh,
   });
   const deleteBooks = useMutation({
@@ -1494,7 +1468,7 @@ export function useBulkActions() {
       }),
     onSuccess: refresh,
   });
-  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
+  return { markRead, setArchived, addToShelf, removeFromShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
 }
 
 /** Merge books: the first id is the target (kept); the rest are merged into it
@@ -1821,6 +1795,7 @@ export interface ReaderSettings {
   margin: number;
   lineHeight: number;
   spread: 'spread' | 'nonespread';
+  lineWidth: 'comfortable' | 'full';
   reflow: boolean;
 }
 
@@ -1941,6 +1916,59 @@ export function useSaveBookmark(bookId: string | number) {
   });
 }
 
+/** A page marked in the web reader. */
+export interface PageBookmark {
+  id: number;
+  cfi: string;
+  chapter: string;
+  excerpt: string;
+  percentage: number | null;
+}
+
+export interface DictionaryAnswer {
+  word: string;
+  url?: string;
+  entries: { word: string; part_of_speech: string; language: string; meanings: string[] }[];
+}
+
+export function useDictionary(word: string, language: string) {
+  return useQuery<DictionaryAnswer>({
+    queryKey: ['dictionary', word, language],
+    queryFn: () => apiGet<DictionaryAnswer>(
+      `/api/v1/dictionary?${new URLSearchParams({ word, language })}`),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export function usePageBookmarks(bookId: string | number, enabled: boolean) {
+  return useQuery<PageBookmark[]>({
+    queryKey: ['page-bookmarks', String(bookId)],
+    queryFn: async () =>
+      (await apiGet<{ items: PageBookmark[] }>(`/api/v1/books/${bookId}/page-bookmarks`)).items,
+    enabled,
+  });
+}
+
+export function useAddPageBookmark(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (page: Omit<PageBookmark, 'id'>) =>
+      apiPost<PageBookmark>(`/api/v1/books/${bookId}/page-bookmarks`, page),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
+  });
+}
+
+export function useRemovePageBookmarks(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) await apiDelete(`/api/v1/books/${bookId}/page-bookmarks/${id}`);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
+  });
+}
+
 // ── Account ──────────────────────────────────────────────────────────────────
 
 export function useAccount(options?: { enabled?: boolean }) {
@@ -2007,6 +2035,27 @@ export function useCreateAppPassword() {
     mutationFn: (label: string) =>
       apiPost<{ id: number; label: string; token: string }>('/api/v1/account/app-passwords', { label }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['account'] }),
+  });
+}
+
+export function useSignIns() {
+  return useQuery<{ sign_ins: SignIn[] }>({
+    queryKey: ['sign-ins'],
+    queryFn: () => apiGet<{ sign_ins: SignIn[] }>('/api/v1/account/sign-ins'),
+    // Somebody comes here to see what is signed in now, not when they last looked.
+    staleTime: 0,
+  });
+}
+
+/** Sign one browser out by its id, or every other one. */
+export function useEndSignIn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (which: number | 'others') =>
+      apiPost(which === 'others' ? '/api/v1/account/sign-ins/end-others' : `/api/v1/account/sign-ins/${which}/end`),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['sign-ins'] }), qc.invalidateQueries({ queryKey: ['notices'] }),
+    ]),
   });
 }
 
@@ -2197,6 +2246,8 @@ export interface MagicRuleSet { condition: 'AND' | 'OR'; rules: MagicRuleNode[] 
 /** A rule set may nest groups: the classic builder's "Add group" writes them. */
 export type MagicRuleNode = MagicRule | MagicRuleSet;
 export interface MagicRuleField {
+  /** The column holds several values at once. */
+  multiple?: boolean;
   id: string;
   label: string;
   type: 'string' | 'integer' | 'double' | 'date' | 'datetime';
@@ -2212,6 +2263,7 @@ export interface MagicRuleOperator {
 export interface MagicRuleSchema {
   fields: MagicRuleField[];
   operators: MagicRuleOperator[];
+  custom_sort_options?: MagicShelfSortOption[];
 }
 
 export function useMagicShelfRuleSchema() {
@@ -2233,7 +2285,7 @@ export function useMagicShelfPreview() {
 export function useCreateMagicShelf() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean; default_sort?: string | null }) =>
       apiPost<{ success: boolean; shelf_id?: number; message?: string }>('/magicshelf', v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['magicshelves'] }),
   });
@@ -2242,7 +2294,7 @@ export function useCreateMagicShelf() {
 export function useEditMagicShelf(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean; default_sort?: string | null }) =>
       apiPost<{ success: boolean; message?: string }>(`/magicshelf/${id}/edit`, v),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['magicshelves'] });
@@ -2282,6 +2334,8 @@ export interface MagicShelfItem {
   is_owner: boolean;
   is_system: boolean;
   kobo_sync?: boolean;
+  /** The order the shelf opens in; null when nobody set one (#2790). */
+  default_sort?: string | null;
   can_edit: boolean;
   can_delete: boolean;
   can_duplicate: boolean;

@@ -14,6 +14,7 @@ local ANNOTATION_TIMEOUTS = { 5, 15 }
 -- payload itself can also be larger than progress or annotation traffic.
 local INVENTORY_TIMEOUTS = { 10, 30 }
 
+-- The plugin sets plugin_version and on_sign_in_refused when it starts.
 local CWNGSyncClient = {
     service_spec = nil,
     service_url = nil,
@@ -80,7 +81,9 @@ function CWNGSyncClient.plainReason(reason)
         return _("this device could not reach that address")
     end
     local status = CWNGSyncClient.statusOf(reason)
-    if status then
+    if status == 401 then
+        return _("the server did not accept this device's sign-in")
+    elseif status then
         return (_("the server answered with error %1"):gsub("%%1", tostring(status)))
     end
     -- Where in KOReader's code it was raised means nothing to a reader.
@@ -88,9 +91,18 @@ function CWNGSyncClient.plainReason(reason)
 end
 
 
+-- A 401 doesn't pass by itself, and until the device connects again nothing
+-- syncs, so the plugin tells the reader (#2693). Not from an inline call: the
+-- device is going to sleep, and the next call says the same.
+local function noteRefusal(reason, inline)
+    if not inline and CWNGSyncClient.statusOf(reason) == 401 and CWNGSyncClient.on_sign_in_refused then
+        CWNGSyncClient.on_sign_in_refused()
+    end
+end
+
 -- Report a completed call. `reason` is nil when it succeeded, and otherwise
 -- names why, so callers never have to guess from a bare boolean.
-local function finish(callback, ok, res, label)
+local function finish(callback, ok, res, label, inline)
     if ok then
         local succeeded = res.status == 200
         -- Not `succeeded and nil or ...`: that idiom cannot yield nil, so a
@@ -98,6 +110,7 @@ local function finish(callback, ok, res, label)
         -- `reason` would treat every sync as failed.
         local reason
         if not succeeded then reason = "HTTP " .. tostring(res.status) end
+        noteRefusal(reason, inline)
         callback(succeeded, res.body, reason)
     else
         -- The projection, not the raw error. Raising this from dbg to warn puts
@@ -105,6 +118,7 @@ local function finish(callback, ok, res, label)
         -- what goes in is kept to the message/status rather than whatever object
         -- the transport happened to raise.
         logger.warn(label .. " failure:", describeFailure(res))
+        noteRefusal(describeFailure(res), inline)
         callback(false, nil, describeFailure(res))
     end
 end
@@ -183,6 +197,10 @@ function CWNGSyncClient:init()
         -- same ones the delivery download already sends.
         if args.device_id then req.headers["X-CWNG-Device-ID"] = args.device_id end
         if args.device then req.headers["X-CWNG-Device-Name"] = args.device end
+        -- Older plugins send the two above for the library but not when they
+        -- ask for a place, so the version is what tells the server that
+        -- "Share my place" works here before a first place is sent.
+        req.headers["X-CWNG-Plugin-Version"] = CWNGSyncClient.plugin_version
     end
     package.loaded["Spore.Middleware.AsyncHTTP"] = {}
     require("Spore.Middleware.AsyncHTTP").call = function(args, req)
@@ -241,7 +259,7 @@ local function performRequest(self, operation, timeouts, callback, label, inline
         -- Suspend and Wi-Fi teardown need the reply before the event returns.
         local ok, res = pcall(operation)
         socketutil:reset_timeout()
-        return finish(callback, ok, res, label)
+        return finish(callback, ok, res, label, true)
     end
     local co = coroutine.create(function()
         local ok, res = pcall(operation)

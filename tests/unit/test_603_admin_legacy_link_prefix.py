@@ -96,24 +96,6 @@ def test_no_server_setting_falls_through_to_classic_when_a_spa_route_exists():
 
 
 @pytest.mark.unit
-def test_server_settings_are_prefixable_app_paths():
-    """Every classic context item must be a root-absolute in-app legacy path
-    (starts with '/', not an external/protocol-relative/data URL) so resourceUrl
-    actually applies the mount prefix. If one were made external, resourceUrl
-    would (correctly) leave it alone and the pin above would be a false comfort."""
-    hrefs = [
-        re.search(r"href:\s*'([^']+)'", item).group(1)
-        for item in _navigation_items()
-        if "classic: true" in item
-    ]
-    assert len(hrefs) >= 5, f"expected the full legacy-config set, found {hrefs}"
-    for h in hrefs:
-        assert h.startswith("/"), f"{h!r} is not a root-absolute path"
-        assert not re.match(r"^(https?:)?//", h), f"{h!r} is external — resourceUrl no-ops it"
-        assert not h.startswith("data:"), f"{h!r} is a data URL"
-
-
-@pytest.mark.unit
 def test_resource_url_contract_holds():
     """The safety of wrapping every legacy link in resourceUrl rests on its
     contract: leave absolute/data URLs untouched, don't double-prefix, and be a

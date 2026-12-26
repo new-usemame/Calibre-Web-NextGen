@@ -20,6 +20,7 @@ from sqlalchemy.sql.expression import func, text, or_, and_, true, false
 from sqlalchemy.exc import InvalidRequestError, OperationalError, SQLAlchemyError
 
 from . import logger, config, db, calibre_db, ub, isoLanguages, constants, magic_shelf, hierarchy, tag_hierarchy, user_library
+from .custom_column_sort import resolve_magic_shelf_sort
 from .custom_column_visibility import retryable_column_reads, browsable_columns, is_cc_visible
 from .usermanagement import requires_basic_auth_if_no_ano, auth
 from .helper import get_download_link, get_book_cover, hot_books_page, read_statuses_for_books, \
@@ -58,6 +59,20 @@ def _opds_propagate_lang(endpoint, values):
         values['lang'] = lang
 
 
+def _opds_request_path():
+    """Return the current feed's path, escaped for use in a link."""
+    from urllib.parse import quote
+
+    path = request.path
+    if request.endpoint == 'opds.feed_cc_search':
+        # This route reads a bare "+" as a space, so link to the term it
+        # searched for: a space becomes %20 and a real plus sign %2B.
+        path = '/opds/search/' + g.opds_path_search_term
+    # Flask gives us a decoded path. Escape delimiters such as '#' and '?'
+    # so they stay part of the selected feed path.
+    return quote(request.script_root + path, safe="/!$&'()*,;=:@")
+
+
 def _opds_paged_url(offset):
     """Build a same-path URL for OPDS pagination links with the rest of the
     inbound query args preserved (most importantly ``?lang=``). ``offset``
@@ -80,7 +95,7 @@ def _opds_paged_url(offset):
             args.append((key, value))
     if offset is not None:
         args.append(('offset', str(offset)))
-    base = request.script_root + request.path
+    base = _opds_request_path()
     if not args:
         return base
     return base + '?' + urlencode(args)
@@ -656,6 +671,7 @@ def feed_cc_search(query):
         plus_query = unquote_plus(path_only)
     else:
         plus_query = query.replace('+', ' ')
+    g.opds_path_search_term = plus_query
     return feed_search(plus_query.strip())
 
 
@@ -1211,10 +1227,11 @@ def feed_magic_shelf(shelf_id):
 
     per_page = int(config.config_books_per_page) if config.config_books_per_page else 20
     page = int(off) // per_page + 1
-    sort_order = BOOK_SORT_ORDERS["new"]
+    order = resolve_magic_shelf_sort(shelf.default_sort or "new", config, viewer=auth.current_user())
     query, __ = magic_shelf.build_book_query_for_magic_shelf(
         shelf_id,
-        sort_order=sort_order,
+        sort_order=list(order.order_by),
+        sort_join=order.join,
         extra_filter=get_opds_book_filter(),
     )
     if query is None:

@@ -95,6 +95,7 @@ def test_password_change_success_204():
              patch.object(mod, "check_password_hash", return_value=True), \
              patch.object(mod, "valid_password", return_value="Newpass123"), \
              patch.object(mod, "generate_password_hash", return_value="NEWHASH"), \
+             patch.object(mod, "sign_ins"), \
              patch.object(mod, "ub", SimpleNamespace(session=mock_session)):
             resp = inspect.unwrap(mod.change_password)()
     assert resp[1] == 204

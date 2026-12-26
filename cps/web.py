@@ -41,7 +41,7 @@ from .services.ereader_send import (
     send_includes_own_address,
 )
 from .email_change import address_to_confirm, apply_code, change_own_email, send_code
-from .services import app_passwords, ereader_scope, reading_position, discover_source as discover_source_service
+from .services import app_passwords, ereader_scope, reading_position, sign_ins, discover_source as discover_source_service
 from .services.read_status import stop_reading as stop_reading_status
 from .search import render_search_results, render_adv_search_results
 from .gdriveutils import getFileFromEbooksFolder, do_gdrive_download
@@ -3391,20 +3391,6 @@ def register():
 
 def handle_login_user(user, remember, message, category):
     login_user(user, remember=remember)
-    
-    # Track login activity
-    try:
-        from cps.cwa_db_loader import load_cwa_db
-        CWA_DB = load_cwa_db().CWA_DB
-        cwa_db = CWA_DB()
-        cwa_db.log_activity(
-            user_id=int(user.id),
-            user_name=user.name,
-            event_type='LOGIN'
-        )
-    except Exception as e:
-        log.debug(f"Failed to log login activity: {e}")
-    
     flash(message, category=category)
     rate_limits.clear_current_limits(limiter)
 
@@ -3797,6 +3783,7 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
         if current_user.role_passwd() or current_user.role_admin():
             if to_save.get("password", "") != "":
                 current_user.password = generate_password_hash(valid_password(to_save.get("password")))
+                sign_ins.end_others(current_user.id)
         if to_save.get("kindle_mail", current_user.kindle_mail) != current_user.kindle_mail:
             current_user.kindle_mail = valid_email(to_save.get("kindle_mail"))
         if to_save.get("kindle_mail_subject", current_user.kindle_mail_subject) != current_user.kindle_mail_subject:

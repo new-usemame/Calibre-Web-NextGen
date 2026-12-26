@@ -112,7 +112,7 @@ def test_shared_logout_cleanup_deletes_session_and_oauth_state():
     user.id = 73
     user.is_authenticated = True
     with app.test_request_context("/logout"):
-        flask.session["_id"] = "session-key"
+        flask.session["_random"] = "this-sign-in"
         flask.session["_login_redirect_count"] = 2
         flask.session[
             cps.logout.oauth_auto_redirect.AUTO_REDIRECT_STATES_KEY
@@ -125,7 +125,7 @@ def test_shared_logout_cleanup_deletes_session_and_oauth_state():
             cps.logout.cleanup_local_logout()
 
         oauth_logout.assert_called_once_with()
-        delete_session.assert_called_once_with(73, "session-key")
+        delete_session.assert_called_once_with(73, "this-sign-in")
         logout_user.assert_called_once_with()
         assert "_login_redirect_count" not in flask.session
         assert (

@@ -24,7 +24,7 @@ from flask_babel import get_locale, gettext as _
 from . import config, limiter, logger, ub
 from .cw_login import current_user, login_user
 from .render_template import render_title_template
-from .services import browser_sign_in
+from .services import browser_sign_in, sign_ins
 from .services.koreader_pairing import (PairingError, display_user_code, find_waiting,
                                         normalize_user_code, same_network)
 from .usermanagement import user_login_required
@@ -164,6 +164,8 @@ def verify_token(code=None):
         approve = answer == 'approve'
         if not browser_sign_in.decide(code, current_user.id, approve=approve):
             return _page(409, state='enter', error=_("This code has already been approved or declined."))
+        if approve:
+            sign_ins.let_in_from_here()
         log.info("Magic link: %s %s a new browser", current_user.name,
                  "let in" if approve else "turned away")
         return _page(state='approved' if approve else 'denied')
@@ -178,6 +180,7 @@ def verify_token(code=None):
 def token_verified():
     state, user = browser_sign_in.poll(request.form.get('token'))
     if state == 'success':
+        sign_ins.by(sign_ins.LINK)
         login_user(user)
         flash(_("Success! You are now logged in as: %(nickname)s", nickname=user.name), category="success")
         return jsonify({'status': 'success'})

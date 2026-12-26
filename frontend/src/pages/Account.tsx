@@ -119,6 +119,17 @@ export function Account() {
     setUiFontDisplay(account.ui_font_display || '');
   }, [account]);
 
+  // The browser's own jump to #password comes before the form is there.
+  const loaded = !!account;
+  useEffect(() => {
+    if (!loaded || window.location.hash !== '#password') return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('password')?.scrollIntoView();
+      document.getElementById('acc-cur')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loaded]);
+
   const layout = { width: 'text', title: t('Account'), icon: PAGE_ICONS.account } as const;
   if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !account) {
@@ -695,7 +706,7 @@ export function Account() {
 
       {/* Password */}
       {account.can_change_password && (
-        <form className={styles.card} onSubmit={onChangePassword}>
+        <form id="password" className={styles.card} onSubmit={onChangePassword}>
           <h2 className={styles.cardTitle}><KeyRound size={16} aria-hidden="true" focusable={false} /> {t('Change password')}</h2>
 
           {/* An account created by reverse-proxy login has no password to

@@ -15,6 +15,7 @@ import { KoboPairing } from '../components/KoboPairing';
 import { DeviceBookScope } from '../components/DeviceBookScope';
 import { DeviceSleepScreen } from '../components/DeviceSleepScreen';
 import { PageLayout } from '../components/PageLayout';
+import { SignIns } from '../components/SignIns';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Devices.module.css';
 
@@ -460,6 +461,7 @@ export function Devices() {
         <p role="alert">{t('Could not load devices and browsers.')}</p>
         <button type="button" className={styles.primaryButton} onClick={() => void removed.refetch()}>{t('Try again')}</button>
       </div>}
+      {!isLoading && !staleDevicePage && <SignIns />}
       {removedDevices.length > 0 && <section aria-labelledby="removed-devices-title" className={styles.section}>
         <h2 id="removed-devices-title" className={styles.sectionTitle}>{t('Removed devices')}</h2>
         <ul className={styles.list} role="list">

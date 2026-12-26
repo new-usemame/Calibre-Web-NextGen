@@ -1,4 +1,5 @@
 .card {
+  scroll-margin-top: calc(var(--topbar-h) + var(--sp-2));
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);

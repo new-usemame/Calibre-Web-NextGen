@@ -17,7 +17,7 @@ from ..progress_syncing.settings import is_koreader_sync_enabled
 from ..cw_login import current_user, login_user
 from ..logout import cleanup_local_logout
 from ..remotelogin import qr_data_url, verify_link
-from ..services import browser_sign_in
+from ..services import browser_sign_in, sign_ins
 from ..services.koreader_pairing import display_user_code
 from ..usermanagement import can_choose_local_sign_in, proxy_account_to_return_to
 from ..ui_themes import config_theme_code
@@ -498,6 +498,7 @@ def auth_magic_link_poll():
     status, user = browser_sign_in.poll(data.get("token"))
     if status != "success":
         return jsonify({"status": status})
+    sign_ins.by(sign_ins.LINK)
     login_user(user)
     return jsonify({"status": "success", "user": _me_payload(user)})
 

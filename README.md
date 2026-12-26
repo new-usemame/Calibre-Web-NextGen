@@ -840,7 +840,7 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | English (source) | 100% | source | n/a |
 | Dutch (`nl`) | `████████████████████` 100% | 5157/5158 | 0 |
 | French (`fr`) | `████████████████████` 100% | 5157/5158 | 0 |
-| Portuguese (`pt`) | `██████████████████░░` 91% | 4696/5158 | 0 |
+| Portuguese (`pt`) | `██████████████████░░` 92% | 4752/5158 | 0 |
 | Hungarian (`hu`) | `█████████████████░░░` 86% | 4408/5158 | 0 |
 | Chinese (Simplified, China) (`zh_Hans_CN`) | `█████████████████░░░` 85% | 4387/5158 | 0 |
 | German (`de`) | `█████████████████░░░` 85% | 4387/5158 | 0 |

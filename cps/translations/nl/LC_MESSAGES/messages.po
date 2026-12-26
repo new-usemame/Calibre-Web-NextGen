@@ -8319,6 +8319,48 @@ msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
 #: cps/spa_strings.py
+msgid "Email your users"
+msgstr "Je gebruikers mailen"
+
+msgid "Could not load the accounts."
+msgstr "Kan de accounts niet laden."
+
+msgid "Send this email to one person?"
+msgstr "Deze e-mail naar één persoon sturen?"
+
+msgid "Send this email to {count} people?"
+msgstr "Deze e-mail naar {count} personen sturen?"
+
+msgid "Sent to you. Look at how it arrived before you send it to everyone."
+msgstr "Naar jou gestuurd. Kijk hoe hij aankomt voordat je hem naar iedereen stuurt."
+
+msgid "Text of the email"
+msgstr "Tekst van de e-mail"
+
+msgid "The email is on its way."
+msgstr "De e-mail is onderweg."
+
+msgid "This server cannot send email yet."
+msgstr "Deze server kan nog geen e-mail versturen."
+
+msgid "Set up the mail server"
+msgstr "De mailserver instellen"
+
+msgid "Write it as you would any email. HTML works too, for links and bold text."
+msgstr "Schrijf hem zoals elke andere e-mail. HTML werkt ook, voor links en vette tekst."
+
+msgid "Everyone with an email address ({count})"
+msgstr "Iedereen met een e-mailadres ({count})"
+
+msgid "Only some of them"
+msgstr "Alleen een paar van hen"
+
+msgid "Send a test to me"
+msgstr "Een test naar mij sturen"
+
+msgid "See the tasks"
+msgstr "De taken bekijken"
+
 msgid "They are added to your own account, in the books this library has."
 msgstr "Ze komen in je eigen account, bij de boeken die deze bibliotheek heeft."
 

@@ -8460,6 +8460,48 @@ msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
 #: cps/spa_strings.py
+msgid "Email your users"
+msgstr "Écrire à vos utilisateurs"
+
+msgid "Could not load the accounts."
+msgstr "Impossible de charger les comptes."
+
+msgid "Send this email to one person?"
+msgstr "Envoyer cet e-mail à une personne ?"
+
+msgid "Send this email to {count} people?"
+msgstr "Envoyer cet e-mail à {count} personnes ?"
+
+msgid "Sent to you. Look at how it arrived before you send it to everyone."
+msgstr "Envoyé à vous. Regardez comment il est arrivé avant de l’envoyer à tout le monde."
+
+msgid "Text of the email"
+msgstr "Texte de l’e-mail"
+
+msgid "The email is on its way."
+msgstr "L’e-mail est en route."
+
+msgid "This server cannot send email yet."
+msgstr "Ce serveur ne peut pas encore envoyer d’e-mails."
+
+msgid "Set up the mail server"
+msgstr "Configurer le serveur de messagerie"
+
+msgid "Write it as you would any email. HTML works too, for links and bold text."
+msgstr "Écrivez-le comme n’importe quel e-mail. Le HTML fonctionne aussi, pour les liens et le gras."
+
+msgid "Everyone with an email address ({count})"
+msgstr "Toutes les personnes ayant une adresse e-mail ({count})"
+
+msgid "Only some of them"
+msgstr "Seulement certaines"
+
+msgid "Send a test to me"
+msgstr "M’envoyer un test"
+
+msgid "See the tasks"
+msgstr "Voir les tâches"
+
 msgid "They are added to your own account, in the books this library has."
 msgstr "Ils sont ajoutés à votre propre compte, dans les livres de cette bibliothèque."
 

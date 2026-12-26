@@ -1,0 +1,19 @@
+.form { display: flex; flex-direction: column; gap: var(--sp-5); }
+.field { display: flex; flex-direction: column; gap: var(--sp-1); font-weight: var(--fw-medium); }
+.field input, .field textarea { width: 100%; min-height: 44px; padding: var(--sp-2) var(--sp-3); color: var(--text); font: inherit; font-weight: var(--fw-normal); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); }
+.field textarea { resize: vertical; line-height: 1.5; }
+.field small { color: var(--text-muted); font-size: var(--fs-sm); font-weight: var(--fw-normal); }
+.link { align-self: flex-start; min-height: 44px; padding: 0; color: var(--accent-text); background: none; border: 0; text-decoration: underline; }
+.to { margin: 0; padding: 0; border: 0; }
+.to legend { padding: 0; font-weight: var(--fw-medium); }
+.to label { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; }
+.to ul { max-height: 20rem; margin: 0 0 0 var(--sp-5); padding: 0; overflow-y: auto; list-style: none; }
+.to span { min-width: 0; overflow-wrap: anywhere; }
+.to small { display: block; color: var(--text-muted); font-size: var(--fs-sm); }
+.to input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.warning { margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4); background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.warning a, .good a { color: var(--accent-text); text-decoration: underline; }
+.good { margin: var(--sp-4) 0 0; }
+.bad { margin: var(--sp-4) 0 0; color: var(--danger); }
+.empty { margin: 0; }

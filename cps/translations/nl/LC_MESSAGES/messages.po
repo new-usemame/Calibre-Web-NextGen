@@ -216,7 +216,7 @@ msgstr "Aangepaste kolom Nr.%(column)d bestaat niet in de Calibre Database"
 msgid "Edit Users"
 msgstr "Gebruikers bewerken"
 
-#: cps/admin.py cps/api/admin_user.py
+#: cps/admin.py cps/api/admin_user.py cps/api/library_rules.py
 msgid "User not found"
 msgstr "Gebruiker niet gevonden"
 
@@ -1632,15 +1632,15 @@ msgstr "⛔ Noch de Ingest Service noch de Metadata Change Detector draait"
 msgid "An Error has occurred"
 msgstr "Er is een fout opgetreden"
 
-#: cps/cwa_functions.py
+#: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "Could not start the run."
 msgstr "Kan de taak niet starten."
 
-#: cps/cwa_functions.py
+#: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "A run is already in progress. Cancel it or wait for it to finish."
 msgstr "Er is al een taak bezig. Annuleer die of wacht tot hij klaar is."
 
-#: cps/cwa_functions.py
+#: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "No run is in progress."
 msgstr "Er is geen taak bezig."
 
@@ -3996,7 +3996,8 @@ msgstr ""
 "Je beheerder kiest welke boeken in je bibliotheek staan. Vraag om boeken toe "
 "te voegen of om je door de globale bibliotheek te laten bladeren."
 
-#: cps/spa_strings.py cps/templates/user_edit.html cps/web.py
+#: cps/api/library_rules.py cps/spa_strings.py cps/templates/user_edit.html
+#: cps/web.py
 msgid "Your library contents are managed by an administrator."
 msgstr "De inhoud van je bibliotheek wordt door een beheerder beheerd."
 
@@ -6620,135 +6621,6 @@ msgid "Find a setting"
 msgstr "Zoek een instelling"
 
 #: cps/spa_strings.py
-msgid "Back up the details of every book"
-msgstr "De gegevens van elk boek opslaan"
-
-msgid "Changes to a book are not written into its files: the service for it is not running."
-msgstr "Wijzigingen aan een boek komen niet in de bestanden: de dienst daarvoor draait niet."
-
-msgid "Check uncertain matches"
-msgstr "Onzekere treffers nakijken"
-
-msgid "Choose another format"
-msgstr "Een ander formaat kiezen"
-
-msgid "Convert the library to {format}"
-msgstr "De bibliotheek omzetten naar {format}"
-
-msgid "Could not load the tools."
-msgstr "De hulpmiddelen konden niet worden geladen."
-
-msgid "Download the support pack"
-msgstr "Het ondersteuningspakket downloaden"
-
-msgid "Find books on Hardcover"
-msgstr "Boeken op Hardcover zoeken"
-
-msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
-msgstr "Herstelt fouten waardoor een Kindle een boek weigert of verkeerd toont."
-
-msgid "For covers that look blurred, or are not the ones you chose."
-msgstr "Voor omslagen die onscherp zijn, of niet de omslagen die je hebt gekozen."
-
-msgid "It holds the log and the settings without passwords, names and addresses. Making it can take a minute."
-msgstr "Het bevat het logboek en de instellingen, zonder wachtwoorden, namen en adressen. Het maken kan een minuut duren."
-
-msgid "Last run: {date}"
-msgstr "Laatst uitgevoerd: {date}"
-
-msgid "Looks up the Hardcover ID of books that have none."
-msgstr "Zoekt het Hardcover-ID van boeken die er geen hebben."
-
-msgid "Make the cover thumbnails again"
-msgstr "De miniaturen van de omslagen opnieuw maken"
-
-msgid "Adds {format} to every book that does not have it yet."
-msgstr "Voegt {format} toe aan elk boek dat dat formaat nog niet heeft."
-
-msgid "Puts the cover, title, author and the rest, as you see them here, into the files of every book."
-msgstr "Zet de omslag, titel, auteur en de rest, zoals je ze hier ziet, in de bestanden van elk boek."
-
-msgid "Reconnect the library"
-msgstr "De bibliotheek opnieuw verbinden"
-
-msgid "Reconnect when the library was changed or replaced from outside and the change does not show here."
-msgstr "Verbind opnieuw als de bibliotheek van buitenaf is gewijzigd of vervangen en dat hier niet te zien is."
-
-msgid "Repair EPUB files"
-msgstr "EPUB-bestanden herstellen"
-
-msgid "Nothing to repair in this EPUB."
-msgstr "Niets te herstellen in deze EPUB."
-
-msgid "Repair"
-msgstr "Herstellen"
-
-msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
-msgstr "De EPUB kon niet worden hersteld. Beheer ▸ Hulpmiddelen laat zien waarom."
-
-msgid "The EPUB is repaired. Problems fixed: {n}."
-msgstr "De EPUB is hersteld. Opgeloste problemen: {n}."
-
-msgid "Restart the server? Everyone has to wait for about a minute."
-msgstr "De server herstarten? Iedereen moet ongeveer een minuut wachten."
-
-msgid "Running…"
-msgstr "Bezig…"
-
-msgid "Shut down"
-msgstr "Uitzetten"
-
-msgid "Shut the server down? Nobody can use it until you start it again where it is installed."
-msgstr "De server uitzetten? Niemand kan hem gebruiken tot je hem weer start waar hij is geïnstalleerd."
-
-msgid "Something is wrong and you want to report it?"
-msgstr "Werkt er iets niet en wil je het melden?"
-
-msgid "Stopping…"
-msgstr "Bezig met stoppen…"
-
-msgid "That did not work. Check the log."
-msgstr "Dat is niet gelukt. Kijk in het logboek."
-
-msgid "The import and the service that updates book files are running."
-msgstr "De import en de dienst die boekbestanden bijwerkt draaien."
-
-msgid "The import is not running: new files in the import folder stay there."
-msgstr "De import draait niet: nieuwe bestanden in de importmap blijven daar staan."
-
-msgid "The server"
-msgstr "De server"
-
-msgid "The server has not come back yet. Check its log."
-msgstr "De server is nog niet terug. Kijk in het logboek."
-
-msgid "The server is back."
-msgstr "De server is terug."
-
-msgid "The server is restarting…"
-msgstr "De server herstart…"
-
-msgid "There is no such job."
-msgstr "Die taak bestaat niet."
-
-msgid "This goes through every book in the library and can take hours. Start it now?"
-msgstr "Dit gaat alle boeken in de bibliotheek langs en kan uren duren. Nu starten?"
-
-msgid "Tools"
-msgstr "Hulpmiddelen"
-
-msgid "What it is doing"
-msgstr "Wat er gebeurt"
-
-msgid "Write covers and details into the files"
-msgstr "Omslagen en gegevens in de bestanden zetten"
-
-msgid "Writes a metadata.opf next to each book, as Calibre does."
-msgstr "Schrijft een metadata.opf naast elk boek, zoals Calibre dat doet."
-
-msgid "{n} of {total} books"
-msgstr "{n} van {total} boeken"
-
 msgid "Library and display"
 msgstr "Bibliotheek en weergave"
 
@@ -6767,6 +6639,215 @@ msgstr "Bezoekers die niet zijn ingelogd"
 #: cps/spa_strings.py
 msgid "More tools"
 msgstr "Meer hulpmiddelen"
+
+#: cps/spa_strings.py
+msgid "Back up the details of every book"
+msgstr "De gegevens van elk boek opslaan"
+
+#: cps/spa_strings.py
+msgid ""
+"Changes to a book are not written into its files: the service for it is not "
+"running."
+msgstr ""
+"Wijzigingen aan een boek komen niet in de bestanden: de dienst daarvoor "
+"draait niet."
+
+#: cps/spa_strings.py
+msgid "Check uncertain matches"
+msgstr "Onzekere treffers nakijken"
+
+#: cps/spa_strings.py
+msgid "Choose another format"
+msgstr "Een ander formaat kiezen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Convert the library to {format}"
+msgstr "De bibliotheek omzetten naar {format}"
+
+#: cps/spa_strings.py
+msgid "Could not load the tools."
+msgstr "De hulpmiddelen konden niet worden geladen."
+
+#: cps/spa_strings.py
+msgid "Download the support pack"
+msgstr "Het ondersteuningspakket downloaden"
+
+#: cps/spa_strings.py
+msgid "Find books on Hardcover"
+msgstr "Boeken op Hardcover zoeken"
+
+#: cps/spa_strings.py
+msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
+msgstr ""
+"Herstelt fouten waardoor een Kindle een boek weigert of verkeerd toont."
+
+#: cps/spa_strings.py
+msgid "For covers that look blurred, or are not the ones you chose."
+msgstr ""
+"Voor omslagen die onscherp zijn, of niet de omslagen die je hebt gekozen."
+
+#: cps/spa_strings.py
+msgid ""
+"It holds the log and the settings without passwords, names and addresses. "
+"Making it can take a minute."
+msgstr ""
+"Het bevat het logboek en de instellingen, zonder wachtwoorden, namen en "
+"adressen. Het maken kan een minuut duren."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last run: {date}"
+msgstr "Laatst uitgevoerd: {date}"
+
+#: cps/spa_strings.py
+msgid "Looks up the Hardcover ID of books that have none."
+msgstr "Zoekt het Hardcover-ID van boeken die er geen hebben."
+
+#: cps/spa_strings.py
+msgid "Make the cover thumbnails again"
+msgstr "De miniaturen van de omslagen opnieuw maken"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Adds {format} to every book that does not have it yet."
+msgstr "Voegt {format} toe aan elk boek dat dat formaat nog niet heeft."
+
+#: cps/spa_strings.py
+msgid ""
+"Puts the cover, title, author and the rest, as you see them here, into the "
+"files of every book."
+msgstr ""
+"Zet de omslag, titel, auteur en de rest, zoals je ze hier ziet, in de "
+"bestanden van elk boek."
+
+#: cps/spa_strings.py
+msgid "Reconnect the library"
+msgstr "De bibliotheek opnieuw verbinden"
+
+#: cps/spa_strings.py
+msgid ""
+"Reconnect when the library was changed or replaced from outside and the "
+"change does not show here."
+msgstr ""
+"Verbind opnieuw als de bibliotheek van buitenaf is gewijzigd of vervangen en "
+"dat hier niet te zien is."
+
+#: cps/spa_strings.py
+msgid "Repair EPUB files"
+msgstr "EPUB-bestanden herstellen"
+
+#: cps/spa_strings.py
+msgid "Nothing to repair in this EPUB."
+msgstr "Niets te herstellen in deze EPUB."
+
+#: cps/spa_strings.py
+msgid "Repair"
+msgstr "Herstellen"
+
+#: cps/spa_strings.py
+msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
+msgstr ""
+"De EPUB kon niet worden hersteld. Beheer ▸ Hulpmiddelen laat zien waarom."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "The EPUB is repaired. Problems fixed: {n}."
+msgstr "De EPUB is hersteld. Opgeloste problemen: {n}."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Restart"
+msgstr "Herstarten"
+
+#: cps/spa_strings.py
+msgid "Restart the server? Everyone has to wait for about a minute."
+msgstr "De server herstarten? Iedereen moet ongeveer een minuut wachten."
+
+#: cps/spa_strings.py
+msgid "Running…"
+msgstr "Bezig…"
+
+#: cps/spa_strings.py
+msgid "Shut down"
+msgstr "Uitzetten"
+
+#: cps/spa_strings.py
+msgid ""
+"Shut the server down? Nobody can use it until you start it again where it is "
+"installed."
+msgstr ""
+"De server uitzetten? Niemand kan hem gebruiken tot je hem weer start waar "
+"hij is geïnstalleerd."
+
+#: cps/spa_strings.py
+msgid "Something is wrong and you want to report it?"
+msgstr "Werkt er iets niet en wil je het melden?"
+
+#: cps/spa_strings.py cps/templates/cwa_convert_library.html
+#: cps/templates/cwa_cover_enforcer.html cps/templates/cwa_epub_fixer.html
+#: cps/templates/index.xml
+msgid "Start"
+msgstr "Starten"
+
+#: cps/spa_strings.py
+msgid "Stopping…"
+msgstr "Bezig met stoppen…"
+
+#: cps/spa_strings.py
+msgid "That did not work. Check the log."
+msgstr "Dat is niet gelukt. Kijk in het logboek."
+
+#: cps/spa_strings.py
+msgid "The import and the service that updates book files are running."
+msgstr "De import en de dienst die boekbestanden bijwerkt draaien."
+
+#: cps/spa_strings.py
+msgid "The import is not running: new files in the import folder stay there."
+msgstr ""
+"De import draait niet: nieuwe bestanden in de importmap blijven daar staan."
+
+#: cps/spa_strings.py
+msgid "The server"
+msgstr "De server"
+
+#: cps/spa_strings.py
+msgid "The server has not come back yet. Check its log."
+msgstr "De server is nog niet terug. Kijk in het logboek."
+
+#: cps/spa_strings.py
+msgid "The server is back."
+msgstr "De server is terug."
+
+#: cps/spa_strings.py
+msgid "The server is restarting…"
+msgstr "De server herstart…"
+
+#: cps/spa_strings.py
+msgid ""
+"This goes through every book in the library and can take hours. Start it now?"
+msgstr ""
+"Dit gaat alle boeken in de bibliotheek langs en kan uren duren. Nu starten?"
+
+#: cps/spa_strings.py
+msgid "Tools"
+msgstr "Hulpmiddelen"
+
+#: cps/spa_strings.py
+msgid "What it is doing"
+msgstr "Wat er gebeurt"
+
+#: cps/spa_strings.py
+msgid "Write covers and details into the files"
+msgstr "Omslagen en gegevens in de bestanden zetten"
+
+#: cps/spa_strings.py
+msgid "Writes a metadata.opf next to each book, as Calibre does."
+msgstr "Schrijft een metadata.opf naast elk boek, zoals Calibre dat doet."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} of {total} books"
+msgstr "{n} van {total} boeken"
 
 #: cps/spa_strings.py
 msgid ""
@@ -8237,69 +8318,103 @@ msgstr "Apparaten"
 msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
+#: cps/spa_strings.py
 msgid "Where you're signed in"
 msgstr "Waar je bent ingelogd"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{browser} on {system}"
 msgstr "{browser} op {system}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Browser on {system}"
 msgstr "Browser op {system}"
 
+#: cps/spa_strings.py
 msgid "Unknown browser"
 msgstr "Onbekende browser"
 
+#: cps/spa_strings.py
 msgid "This browser"
 msgstr "Deze browser"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Signed in with a password on {date}"
 msgstr "Ingelogd met een wachtwoord op {date}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Signed in with a magic link on {date}"
 msgstr "Ingelogd met een magische link op {date}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Signed in with single sign-on on {date}"
 msgstr "Ingelogd met single sign-on op {date}"
 
+#: cps/spa_strings.py
 msgid "App password"
 msgstr "App-wachtwoord"
 
+#: cps/spa_strings.py
 msgid "Sign it out"
 msgstr "Uitloggen"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Sign out {name}"
 msgstr "{name} uitloggen"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{name} is signed out."
 msgstr "{name} is uitgelogd."
 
+#: cps/spa_strings.py
 msgid "Sign out all other browsers"
 msgstr "Alle andere browsers uitloggen"
 
+#: cps/spa_strings.py
 msgid "All other browsers are signed out."
 msgstr "Alle andere browsers zijn uitgelogd."
 
+#: cps/spa_strings.py
 msgid "Could not sign it out. Try again."
 msgstr "Uitloggen is niet gelukt. Probeer het opnieuw."
 
+#: cps/spa_strings.py
 msgid "Could not load where you are signed in."
 msgstr "Kan niet laden waar je bent ingelogd."
 
-msgid "Apps that use your account password, such as OPDS readers, are not listed."
-msgstr "Apps die het wachtwoord van je account gebruiken, zoals OPDS-lezers, staan er niet bij."
+#: cps/spa_strings.py
+msgid ""
+"Apps that use your account password, such as OPDS readers, are not listed."
+msgstr ""
+"Apps die het wachtwoord van je account gebruiken, zoals OPDS-lezers, staan "
+"er niet bij."
 
+#: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
 msgstr "Een nieuw wachtwoord stopt ze en logt elke andere browser uit."
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "New device: {name}"
 msgstr "Nieuw apparaat: {name}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "A magic link let it into your account {when}."
 msgstr "Een magische link gaf het toegang tot je account, {when}."
 
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "Dit is van mij"
 
+#: cps/spa_strings.py
 msgid "That did not work. Try again."
 msgstr "Dat is niet gelukt. Probeer het opnieuw."
 
@@ -14654,89 +14769,126 @@ msgstr "Mijn bibliotheek leeg starten"
 msgid "Add every new book automatically"
 msgstr "Elk nieuw boek automatisch toevoegen"
 
+#: cps/spa_strings.py
 msgid "New books in My Library"
 msgstr "Nieuwe boeken in Mijn bibliotheek"
 
+#: cps/spa_strings.py
 msgid "Only books added by hand"
 msgstr "Alleen boeken die met de hand zijn toegevoegd"
 
+#: cps/spa_strings.py
 msgid "New books stay in the global library until someone adds them here."
-msgstr "Nieuwe boeken blijven in de globale bibliotheek totdat iemand ze hier toevoegt."
+msgstr ""
+"Nieuwe boeken blijven in de globale bibliotheek totdat iemand ze hier "
+"toevoegt."
 
+#: cps/spa_strings.py
 msgid "Add books that match a rule"
 msgstr "Boeken toevoegen die aan een regel voldoen"
 
+#: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
 msgstr "Bijvoorbeeld elk boek met “Kinderen” in een van je Calibre-kolommen."
 
+#: cps/spa_strings.py
 msgid "Change the rule"
 msgstr "Regel wijzigen"
 
-msgid "A rule fills this library now. Ticking this ends the rule. You can change the rule in the new interface."
-msgstr "Een regel vult deze bibliotheek nu. Als je dit aanvinkt, stopt de regel. Je kunt de regel wijzigen in de nieuwe interface."
-
+#: cps/spa_strings.py
 msgid "Turn off the rule"
 msgstr "Regel uitschakelen"
 
+#: cps/spa_strings.py
 msgid "Turn off the rule? The books it added stay in the library."
-msgstr "De regel uitschakelen? De boeken die hij heeft toegevoegd blijven in de bibliotheek."
+msgstr ""
+"De regel uitschakelen? De boeken die hij heeft toegevoegd blijven in de "
+"bibliotheek."
 
+#: cps/spa_strings.py
 msgid "Rule for My Library"
 msgstr "Regel voor Mijn bibliotheek"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Rule for {name}'s library"
 msgstr "Regel voor de bibliotheek van {name}"
 
-msgid "Books that match join the library by themselves, now and whenever a book starts to match. A book taken out by hand stays out."
-msgstr "Boeken die aan de regel voldoen komen vanzelf in de bibliotheek, nu en zodra een boek eraan gaat voldoen. Een boek dat met de hand is verwijderd, blijft weg."
+#: cps/spa_strings.py
+msgid ""
+"Books that match join the library by themselves, now and whenever a book "
+"starts to match. A book taken out by hand stays out."
+msgstr ""
+"Boeken die aan de regel voldoen komen vanzelf in de bibliotheek, nu en zodra "
+"een boek eraan gaat voldoen. Een boek dat met de hand is verwijderd, blijft "
+"weg."
 
+#: cps/spa_strings.py
 msgid "Also take books out when they stop matching"
 msgstr "Boeken ook verwijderen als ze niet meer voldoen"
 
-msgid "They also leave the account's own shelves, and its Kobo at the next sync. Highlights, notes and reading progress are kept. Books that never matched stay."
-msgstr "Ze verdwijnen ook van de eigen planken van het account, en van de Kobo bij de volgende synchronisatie. Markeringen, notities en leesvoortgang blijven bewaard. Boeken die nooit voldeden blijven staan."
+#: cps/spa_strings.py
+msgid ""
+"They also leave the account's own shelves, and its Kobo at the next sync. "
+"Highlights, notes and reading progress are kept. Books that never matched "
+"stay."
+msgstr ""
+"Ze verdwijnen ook van de eigen planken van het account, en van de Kobo bij "
+"de volgende synchronisatie. Markeringen, notities en leesvoortgang blijven "
+"bewaard. Boeken die nooit voldeden blijven staan."
 
+#: cps/spa_strings.py
 msgid "1 book matches."
 msgstr "1 boek voldoet."
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} books match."
 msgstr "{count} boeken voldoen."
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Saving adds {adds} and takes out {out}."
 msgstr "Opslaan voegt er {adds} toe en haalt er {out} weg."
 
+#: cps/spa_strings.py
 msgid "Saving changes nothing in the library now."
 msgstr "Opslaan verandert nu niets aan de bibliotheek."
 
+#: cps/spa_strings.py
 msgid "Save rule"
 msgstr "Regel opslaan"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Set “{value}” in {column} when a book is added by hand"
 msgstr "“{value}” in {column} zetten als een boek met de hand wordt toegevoegd"
 
-msgid "And clear it when a book is taken out by hand. Everyone on this server sees that column. Its other values stay."
-msgstr "En het weghalen als een boek met de hand wordt verwijderd. Iedereen op deze server ziet die kolom. De andere waarden blijven staan."
+#: cps/spa_strings.py
+msgid ""
+"And clear it when a book is taken out by hand. Everyone on this server sees "
+"that column. Its other values stay."
+msgstr ""
+"En het weghalen als een boek met de hand wordt verwijderd. Iedereen op deze "
+"server ziet die kolom. De andere waarden blijven staan."
 
+#: cps/spa_strings.py
 msgid "Saved. The library now follows this rule."
 msgstr "Opgeslagen. De bibliotheek volgt nu deze regel."
 
+#: cps/spa_strings.py
 msgid "The rule is off. The books it added stay in the library."
-msgstr "De regel is uit. De boeken die hij heeft toegevoegd blijven in de bibliotheek."
+msgstr ""
+"De regel is uit. De boeken die hij heeft toegevoegd blijven in de "
+"bibliotheek."
 
-msgid "This rule can't be used any more. Its column may have been deleted. The library stays as it is until you change the rule."
-msgstr "Deze regel werkt niet meer. Misschien is de kolom verwijderd. De bibliotheek blijft zoals ze is totdat je de regel wijzigt."
-
-msgid "This account sees the global library, so there is nothing to fill."
-msgstr "Dit account ziet de globale bibliotheek, dus er valt niets te vullen."
-
-msgid "Add at least one condition."
-msgstr "Voeg minstens één voorwaarde toe."
-
-msgid "Fill in every condition first."
-msgstr "Vul eerst elke voorwaarde in."
-
-msgid "One of the conditions can't be used. Its column may have been deleted."
-msgstr "Een van de voorwaarden werkt niet. Misschien is de kolom verwijderd."
+#: cps/spa_strings.py
+msgid ""
+"This rule can't be used any more. Its column may have been deleted. The "
+"library stays as it is until you change the rule."
+msgstr ""
+"Deze regel werkt niet meer. Misschien is de kolom verwijderd. De bibliotheek "
+"blijft zoals ze is totdat je de regel wijzigt."
 
 #: cps/spa_strings.py
 msgid ""
@@ -17602,6 +17754,10 @@ msgstr "Toegangslog aanzetten"
 msgid "Location and name of access logfile (access.log for no entry)"
 msgstr "Locatie en naam van het toegangslog (access.log indien niet opgegeven)"
 
+#: cps/api/admin_tools.py
+msgid "There is no such job."
+msgstr "Die taak bestaat niet."
+
 #: cps/api/admin_user.py cps/templates/user_edit.html
 msgid "Language of Books"
 msgstr "Taal van boeken"
@@ -17868,6 +18024,22 @@ msgstr "Die waarde bestaat al"
 #: cps/api/cc_values.py
 msgid "The value could not be created"
 msgstr "De waarde kon niet worden aangemaakt"
+
+#: cps/api/library_rules.py
+msgid "This account sees the global library, so there is nothing to fill."
+msgstr "Dit account ziet de globale bibliotheek, dus er valt niets te vullen."
+
+#: cps/api/library_rules.py
+msgid "Add at least one condition."
+msgstr "Voeg minstens één voorwaarde toe."
+
+#: cps/api/library_rules.py
+msgid "Fill in every condition first."
+msgstr "Vul eerst elke voorwaarde in."
+
+#: cps/api/library_rules.py
+msgid "One of the conditions can't be used. Its column may have been deleted."
+msgstr "Een van de voorwaarden werkt niet. Misschien is de kolom verwijderd."
 
 #: cps/api/magicshelves.py
 msgid "You are not allowed to view this shelf"
@@ -18609,10 +18781,6 @@ msgid ""
 msgstr ""
 "Volledig, niet-opgeschoond pakket. Alleen voor beheerders en privégebruik — "
 "bevat geheimen en IP-adressen."
-
-#: cps/templates/admin.html
-msgid "Restart"
-msgstr "Herstarten"
 
 #: cps/templates/admin.html
 msgid "Shutdown"
@@ -20536,11 +20704,6 @@ msgstr "Eerdere uitvoeringen"
 #: cps/templates/cwa_epub_fixer.html cps/templates/cwa_read_log.html
 msgid "Download Log"
 msgstr "Log downloaden"
-
-#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
-#: cps/templates/cwa_epub_fixer.html cps/templates/index.xml
-msgid "Start"
-msgstr "Starten"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid "Schedule 5m"
@@ -23850,6 +24013,14 @@ msgid ""
 msgstr ""
 "Als Mijn bibliotheek aanstaat, komt elk boek dat vanaf nu op de server komt "
 "er ook in. Boeken die uit Mijn bibliotheek zijn verwijderd, blijven weg."
+
+#: cps/templates/user_edit.html
+msgid ""
+"A rule fills this library now. Ticking this ends the rule. You can change "
+"the rule in the new interface."
+msgstr ""
+"Een regel vult deze bibliotheek nu. Als je dit aanvinkt, stopt de regel. Je "
+"kunt de regel wijzigen in de nieuwe interface."
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"

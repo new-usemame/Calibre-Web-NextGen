@@ -5,13 +5,15 @@ import { useSyncExternalStore } from 'react';
 const listeners = new Set<() => void>();
 let offline = false;
 
-/** Called with every answer about who is signed in. */
-export function noteConnection(answer: Response) {
-  const now = answer.headers.has('X-Kept-On-Device');
+function set(now: boolean) {
   if (now === offline) return;
   offline = now;
   listeners.forEach((listener) => listener());
 }
+/** Called with every answer about who is signed in. */
+export const noteConnection = (answer: Response) => set(answer.headers.has('X-Kept-On-Device'));
+/** A place in a kept book could not be sent. */
+export const noteUnreachable = () => set(true);
 
 /** The app runs from this device, because the library can't be reached. */
 export const useOffline = () => useSyncExternalStore(

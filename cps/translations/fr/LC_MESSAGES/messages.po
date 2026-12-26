@@ -234,7 +234,7 @@ msgstr ""
 msgid "Edit Users"
 msgstr "Modifier les utilisateurs"
 
-#: cps/admin.py cps/api/admin_user.py
+#: cps/admin.py cps/api/admin_user.py cps/api/library_rules.py
 msgid "User not found"
 msgstr "L'utilisateur n'a pas été trouvé"
 
@@ -1704,16 +1704,16 @@ msgstr ""
 msgid "An Error has occurred"
 msgstr "Une erreur s'est produite"
 
-#: cps/cwa_functions.py
+#: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "Could not start the run."
 msgstr "Impossible de lancer la tâche."
 
-#: cps/cwa_functions.py
+#: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "A run is already in progress. Cancel it or wait for it to finish."
 msgstr ""
 "Une tâche est déjà en cours. Annulez-la ou attendez qu’elle se termine."
 
-#: cps/cwa_functions.py
+#: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "No run is in progress."
 msgstr "Aucune tâche n’est en cours."
 
@@ -4110,7 +4110,8 @@ msgstr ""
 "Demandez-lui d’ajouter des livres ou de vous autoriser à parcourir la "
 "bibliothèque globale."
 
-#: cps/spa_strings.py cps/templates/user_edit.html cps/web.py
+#: cps/api/library_rules.py cps/spa_strings.py cps/templates/user_edit.html
+#: cps/web.py
 msgid "Your library contents are managed by an administrator."
 msgstr "Le contenu de votre bibliothèque est géré par un administrateur."
 
@@ -6748,135 +6749,6 @@ msgid "Find a setting"
 msgstr "Chercher un paramètre"
 
 #: cps/spa_strings.py
-msgid "Back up the details of every book"
-msgstr "Sauvegarder les informations de chaque livre"
-
-msgid "Changes to a book are not written into its files: the service for it is not running."
-msgstr "Les modifications d’un livre ne sont pas écrites dans ses fichiers : le service qui s’en charge n’est pas lancé."
-
-msgid "Check uncertain matches"
-msgstr "Vérifier les correspondances incertaines"
-
-msgid "Choose another format"
-msgstr "Choisir un autre format"
-
-msgid "Convert the library to {format}"
-msgstr "Convertir la bibliothèque en {format}"
-
-msgid "Could not load the tools."
-msgstr "Impossible de charger les outils."
-
-msgid "Download the support pack"
-msgstr "Télécharger le dossier d’assistance"
-
-msgid "Find books on Hardcover"
-msgstr "Trouver les livres sur Hardcover"
-
-msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
-msgstr "Corrige les défauts à cause desquels une Kindle refuse un livre ou l’affiche mal."
-
-msgid "For covers that look blurred, or are not the ones you chose."
-msgstr "Si des couvertures sont floues, ou ne sont pas celles que vous avez choisies."
-
-msgid "It holds the log and the settings without passwords, names and addresses. Making it can take a minute."
-msgstr "Il contient le journal et les réglages, sans mots de passe, noms ni adresses. Le préparer peut prendre une minute."
-
-msgid "Last run: {date}"
-msgstr "Dernière exécution : {date}"
-
-msgid "Looks up the Hardcover ID of books that have none."
-msgstr "Cherche l’identifiant Hardcover des livres qui n’en ont pas."
-
-msgid "Make the cover thumbnails again"
-msgstr "Refaire les vignettes des couvertures"
-
-msgid "Adds {format} to every book that does not have it yet."
-msgstr "Ajoute le format {format} à chaque livre qui ne l’a pas encore."
-
-msgid "Puts the cover, title, author and the rest, as you see them here, into the files of every book."
-msgstr "Écrit la couverture, le titre, l’auteur et le reste, tels que vous les voyez ici, dans les fichiers de chaque livre."
-
-msgid "Reconnect the library"
-msgstr "Reconnecter la bibliothèque"
-
-msgid "Reconnect when the library was changed or replaced from outside and the change does not show here."
-msgstr "Reconnectez si la bibliothèque a été modifiée ou remplacée de l’extérieur et que cela ne se voit pas ici."
-
-msgid "Repair EPUB files"
-msgstr "Réparer les fichiers EPUB"
-
-msgid "Nothing to repair in this EPUB."
-msgstr "Rien à réparer dans cet EPUB."
-
-msgid "Repair"
-msgstr "Réparer"
-
-msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
-msgstr "L’EPUB n’a pas pu être réparé. Administration ▸ Outils indique pourquoi."
-
-msgid "The EPUB is repaired. Problems fixed: {n}."
-msgstr "L’EPUB est réparé. Problèmes corrigés : {n}."
-
-msgid "Restart the server? Everyone has to wait for about a minute."
-msgstr "Redémarrer le serveur ? Tout le monde devra attendre environ une minute."
-
-msgid "Running…"
-msgstr "En cours…"
-
-msgid "Shut down"
-msgstr "Éteindre"
-
-msgid "Shut the server down? Nobody can use it until you start it again where it is installed."
-msgstr "Éteindre le serveur ? Personne ne pourra l’utiliser tant que vous ne l’aurez pas relancé là où il est installé."
-
-msgid "Something is wrong and you want to report it?"
-msgstr "Quelque chose ne va pas et vous voulez le signaler ?"
-
-msgid "Stopping…"
-msgstr "Arrêt en cours…"
-
-msgid "That did not work. Check the log."
-msgstr "Cela n’a pas fonctionné. Consultez le journal."
-
-msgid "The import and the service that updates book files are running."
-msgstr "L’import et le service qui met à jour les fichiers des livres fonctionnent."
-
-msgid "The import is not running: new files in the import folder stay there."
-msgstr "L’import n’est pas lancé : les nouveaux fichiers du dossier d’import y restent."
-
-msgid "The server"
-msgstr "Le serveur"
-
-msgid "The server has not come back yet. Check its log."
-msgstr "Le serveur n’est pas encore revenu. Consultez son journal."
-
-msgid "The server is back."
-msgstr "Le serveur est de retour."
-
-msgid "The server is restarting…"
-msgstr "Le serveur redémarre…"
-
-msgid "There is no such job."
-msgstr "Cette tâche n’existe pas."
-
-msgid "This goes through every book in the library and can take hours. Start it now?"
-msgstr "Cela passe en revue tous les livres de la bibliothèque et peut prendre des heures. Lancer maintenant ?"
-
-msgid "Tools"
-msgstr "Outils"
-
-msgid "What it is doing"
-msgstr "Ce qu’elle fait"
-
-msgid "Write covers and details into the files"
-msgstr "Écrire les couvertures et les informations dans les fichiers"
-
-msgid "Writes a metadata.opf next to each book, as Calibre does."
-msgstr "Écrit un metadata.opf à côté de chaque livre, comme le fait Calibre."
-
-msgid "{n} of {total} books"
-msgstr "{n} livres sur {total}"
-
 msgid "Library and display"
 msgstr "Bibliothèque et affichage"
 
@@ -6896,6 +6768,220 @@ msgstr "Visiteurs non connectés"
 #: cps/spa_strings.py
 msgid "More tools"
 msgstr "Autres outils"
+
+#: cps/spa_strings.py
+msgid "Back up the details of every book"
+msgstr "Sauvegarder les informations de chaque livre"
+
+#: cps/spa_strings.py
+msgid ""
+"Changes to a book are not written into its files: the service for it is not "
+"running."
+msgstr ""
+"Les modifications d’un livre ne sont pas écrites dans ses fichiers : le "
+"service qui s’en charge n’est pas lancé."
+
+#: cps/spa_strings.py
+msgid "Check uncertain matches"
+msgstr "Vérifier les correspondances incertaines"
+
+#: cps/spa_strings.py
+msgid "Choose another format"
+msgstr "Choisir un autre format"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Convert the library to {format}"
+msgstr "Convertir la bibliothèque en {format}"
+
+#: cps/spa_strings.py
+msgid "Could not load the tools."
+msgstr "Impossible de charger les outils."
+
+#: cps/spa_strings.py
+msgid "Download the support pack"
+msgstr "Télécharger le dossier d’assistance"
+
+#: cps/spa_strings.py
+msgid "Find books on Hardcover"
+msgstr "Trouver les livres sur Hardcover"
+
+#: cps/spa_strings.py
+msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
+msgstr ""
+"Corrige les défauts à cause desquels une Kindle refuse un livre ou l’affiche "
+"mal."
+
+#: cps/spa_strings.py
+msgid "For covers that look blurred, or are not the ones you chose."
+msgstr ""
+"Si des couvertures sont floues, ou ne sont pas celles que vous avez choisies."
+
+#: cps/spa_strings.py
+msgid ""
+"It holds the log and the settings without passwords, names and addresses. "
+"Making it can take a minute."
+msgstr ""
+"Il contient le journal et les réglages, sans mots de passe, noms ni "
+"adresses. Le préparer peut prendre une minute."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last run: {date}"
+msgstr "Dernière exécution : {date}"
+
+#: cps/spa_strings.py
+msgid "Looks up the Hardcover ID of books that have none."
+msgstr "Cherche l’identifiant Hardcover des livres qui n’en ont pas."
+
+#: cps/spa_strings.py
+msgid "Make the cover thumbnails again"
+msgstr "Refaire les vignettes des couvertures"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Adds {format} to every book that does not have it yet."
+msgstr "Ajoute le format {format} à chaque livre qui ne l’a pas encore."
+
+#: cps/spa_strings.py
+msgid ""
+"Puts the cover, title, author and the rest, as you see them here, into the "
+"files of every book."
+msgstr ""
+"Écrit la couverture, le titre, l’auteur et le reste, tels que vous les voyez "
+"ici, dans les fichiers de chaque livre."
+
+#: cps/spa_strings.py
+msgid "Reconnect the library"
+msgstr "Reconnecter la bibliothèque"
+
+#: cps/spa_strings.py
+msgid ""
+"Reconnect when the library was changed or replaced from outside and the "
+"change does not show here."
+msgstr ""
+"Reconnectez si la bibliothèque a été modifiée ou remplacée de l’extérieur et "
+"que cela ne se voit pas ici."
+
+#: cps/spa_strings.py
+msgid "Repair EPUB files"
+msgstr "Réparer les fichiers EPUB"
+
+#: cps/spa_strings.py
+msgid "Nothing to repair in this EPUB."
+msgstr "Rien à réparer dans cet EPUB."
+
+#: cps/spa_strings.py
+msgid "Repair"
+msgstr "Réparer"
+
+#: cps/spa_strings.py
+msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
+msgstr ""
+"L’EPUB n’a pas pu être réparé. Administration ▸ Outils indique pourquoi."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "The EPUB is repaired. Problems fixed: {n}."
+msgstr "L’EPUB est réparé. Problèmes corrigés : {n}."
+
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Restart"
+msgstr "Redémarrer"
+
+#: cps/spa_strings.py
+msgid "Restart the server? Everyone has to wait for about a minute."
+msgstr ""
+"Redémarrer le serveur ? Tout le monde devra attendre environ une minute."
+
+#: cps/spa_strings.py
+msgid "Running…"
+msgstr "En cours…"
+
+#: cps/spa_strings.py
+msgid "Shut down"
+msgstr "Éteindre"
+
+#: cps/spa_strings.py
+msgid ""
+"Shut the server down? Nobody can use it until you start it again where it is "
+"installed."
+msgstr ""
+"Éteindre le serveur ? Personne ne pourra l’utiliser tant que vous ne l’aurez "
+"pas relancé là où il est installé."
+
+#: cps/spa_strings.py
+msgid "Something is wrong and you want to report it?"
+msgstr "Quelque chose ne va pas et vous voulez le signaler ?"
+
+#: cps/spa_strings.py cps/templates/cwa_convert_library.html
+#: cps/templates/cwa_cover_enforcer.html cps/templates/cwa_epub_fixer.html
+#: cps/templates/index.xml
+msgid "Start"
+msgstr "Démarrer"
+
+#: cps/spa_strings.py
+msgid "Stopping…"
+msgstr "Arrêt en cours…"
+
+#: cps/spa_strings.py
+msgid "That did not work. Check the log."
+msgstr "Cela n’a pas fonctionné. Consultez le journal."
+
+#: cps/spa_strings.py
+msgid "The import and the service that updates book files are running."
+msgstr ""
+"L’import et le service qui met à jour les fichiers des livres fonctionnent."
+
+#: cps/spa_strings.py
+msgid "The import is not running: new files in the import folder stay there."
+msgstr ""
+"L’import n’est pas lancé : les nouveaux fichiers du dossier d’import y "
+"restent."
+
+#: cps/spa_strings.py
+msgid "The server"
+msgstr "Le serveur"
+
+#: cps/spa_strings.py
+msgid "The server has not come back yet. Check its log."
+msgstr "Le serveur n’est pas encore revenu. Consultez son journal."
+
+#: cps/spa_strings.py
+msgid "The server is back."
+msgstr "Le serveur est de retour."
+
+#: cps/spa_strings.py
+msgid "The server is restarting…"
+msgstr "Le serveur redémarre…"
+
+#: cps/spa_strings.py
+msgid ""
+"This goes through every book in the library and can take hours. Start it now?"
+msgstr ""
+"Cela passe en revue tous les livres de la bibliothèque et peut prendre des "
+"heures. Lancer maintenant ?"
+
+#: cps/spa_strings.py
+msgid "Tools"
+msgstr "Outils"
+
+#: cps/spa_strings.py
+msgid "What it is doing"
+msgstr "Ce qu’elle fait"
+
+#: cps/spa_strings.py
+msgid "Write covers and details into the files"
+msgstr "Écrire les couvertures et les informations dans les fichiers"
+
+#: cps/spa_strings.py
+msgid "Writes a metadata.opf next to each book, as Calibre does."
+msgstr "Écrit un metadata.opf à côté de chaque livre, comme le fait Calibre."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} of {total} books"
+msgstr "{n} livres sur {total}"
 
 #: cps/spa_strings.py
 msgid ""
@@ -8373,69 +8459,104 @@ msgstr "Appareils"
 msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
+#: cps/spa_strings.py
 msgid "Where you're signed in"
 msgstr "Où vous êtes connecté"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{browser} on {system}"
 msgstr "{browser} sur {system}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Browser on {system}"
 msgstr "Navigateur sur {system}"
 
+#: cps/spa_strings.py
 msgid "Unknown browser"
 msgstr "Navigateur inconnu"
 
+#: cps/spa_strings.py
 msgid "This browser"
 msgstr "Ce navigateur"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Signed in with a password on {date}"
 msgstr "Connecté avec un mot de passe le {date}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Signed in with a magic link on {date}"
 msgstr "Connecté avec un lien magique le {date}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Signed in with single sign-on on {date}"
 msgstr "Connecté par authentification unique le {date}"
 
+#: cps/spa_strings.py
 msgid "App password"
 msgstr "Mot de passe d’application"
 
+#: cps/spa_strings.py
 msgid "Sign it out"
 msgstr "Le déconnecter"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Sign out {name}"
 msgstr "Déconnecter {name}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{name} is signed out."
 msgstr "{name} est déconnecté."
 
+#: cps/spa_strings.py
 msgid "Sign out all other browsers"
 msgstr "Déconnecter tous les autres navigateurs"
 
+#: cps/spa_strings.py
 msgid "All other browsers are signed out."
 msgstr "Tous les autres navigateurs sont déconnectés."
 
+#: cps/spa_strings.py
 msgid "Could not sign it out. Try again."
 msgstr "La déconnexion a échoué. Réessayez."
 
+#: cps/spa_strings.py
 msgid "Could not load where you are signed in."
 msgstr "Impossible de charger la liste de vos connexions."
 
-msgid "Apps that use your account password, such as OPDS readers, are not listed."
-msgstr "Les applications qui utilisent le mot de passe de votre compte, comme les lecteurs OPDS, ne figurent pas dans la liste."
+#: cps/spa_strings.py
+msgid ""
+"Apps that use your account password, such as OPDS readers, are not listed."
+msgstr ""
+"Les applications qui utilisent le mot de passe de votre compte, comme les "
+"lecteurs OPDS, ne figurent pas dans la liste."
 
+#: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
-msgstr "Un nouveau mot de passe les arrête et déconnecte tous les autres navigateurs."
+msgstr ""
+"Un nouveau mot de passe les arrête et déconnecte tous les autres navigateurs."
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "New device: {name}"
 msgstr "Nouvel appareil : {name}"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "A magic link let it into your account {when}."
 msgstr "Un lien magique lui a donné accès à votre compte {when}."
 
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "C’est le mien"
 
+#: cps/spa_strings.py
 msgid "That did not work. Try again."
 msgstr "Cela n’a pas fonctionné. Réessayez."
 
@@ -14839,89 +14960,128 @@ msgstr "Démarrer Ma bibliothèque vide"
 msgid "Add every new book automatically"
 msgstr "Ajouter automatiquement chaque nouveau livre"
 
+#: cps/spa_strings.py
 msgid "New books in My Library"
 msgstr "Nouveaux livres dans Ma bibliothèque"
 
+#: cps/spa_strings.py
 msgid "Only books added by hand"
 msgstr "Uniquement les livres ajoutés à la main"
 
+#: cps/spa_strings.py
 msgid "New books stay in the global library until someone adds them here."
-msgstr "Les nouveaux livres restent dans la bibliothèque globale jusqu’à ce que quelqu’un les ajoute ici."
+msgstr ""
+"Les nouveaux livres restent dans la bibliothèque globale jusqu’à ce que "
+"quelqu’un les ajoute ici."
 
+#: cps/spa_strings.py
 msgid "Add books that match a rule"
 msgstr "Ajouter les livres qui correspondent à une règle"
 
+#: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
-msgstr "Par exemple tous les livres avec « Enfants » dans l’une de vos colonnes Calibre."
+msgstr ""
+"Par exemple tous les livres avec « Enfants » dans l’une de vos colonnes "
+"Calibre."
 
+#: cps/spa_strings.py
 msgid "Change the rule"
 msgstr "Modifier la règle"
 
-msgid "A rule fills this library now. Ticking this ends the rule. You can change the rule in the new interface."
-msgstr "Une règle remplit actuellement cette bibliothèque. Cocher cette case met fin à la règle. Vous pouvez modifier la règle dans la nouvelle interface."
-
+#: cps/spa_strings.py
 msgid "Turn off the rule"
 msgstr "Désactiver la règle"
 
+#: cps/spa_strings.py
 msgid "Turn off the rule? The books it added stay in the library."
-msgstr "Désactiver la règle ? Les livres qu’elle a ajoutés restent dans la bibliothèque."
+msgstr ""
+"Désactiver la règle ? Les livres qu’elle a ajoutés restent dans la "
+"bibliothèque."
 
+#: cps/spa_strings.py
 msgid "Rule for My Library"
 msgstr "Règle pour Ma bibliothèque"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Rule for {name}'s library"
 msgstr "Règle pour la bibliothèque de {name}"
 
-msgid "Books that match join the library by themselves, now and whenever a book starts to match. A book taken out by hand stays out."
-msgstr "Les livres qui correspondent rejoignent la bibliothèque d’eux-mêmes, maintenant et dès qu’un livre se met à correspondre. Un livre retiré à la main n’y revient pas."
+#: cps/spa_strings.py
+msgid ""
+"Books that match join the library by themselves, now and whenever a book "
+"starts to match. A book taken out by hand stays out."
+msgstr ""
+"Les livres qui correspondent rejoignent la bibliothèque d’eux-mêmes, "
+"maintenant et dès qu’un livre se met à correspondre. Un livre retiré à la "
+"main n’y revient pas."
 
+#: cps/spa_strings.py
 msgid "Also take books out when they stop matching"
 msgstr "Retirer aussi les livres qui ne correspondent plus"
 
-msgid "They also leave the account's own shelves, and its Kobo at the next sync. Highlights, notes and reading progress are kept. Books that never matched stay."
-msgstr "Ils quittent aussi les étagères du compte, et sa Kobo à la prochaine synchronisation. Surlignages, notes et progression de lecture sont conservés. Les livres qui n’ont jamais correspondu restent."
+#: cps/spa_strings.py
+msgid ""
+"They also leave the account's own shelves, and its Kobo at the next sync. "
+"Highlights, notes and reading progress are kept. Books that never matched "
+"stay."
+msgstr ""
+"Ils quittent aussi les étagères du compte, et sa Kobo à la prochaine "
+"synchronisation. Surlignages, notes et progression de lecture sont "
+"conservés. Les livres qui n’ont jamais correspondu restent."
 
+#: cps/spa_strings.py
 msgid "1 book matches."
 msgstr "1 livre correspond."
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} books match."
 msgstr "{count} livres correspondent."
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Saving adds {adds} and takes out {out}."
 msgstr "L’enregistrement en ajoute {adds} et en retire {out}."
 
+#: cps/spa_strings.py
 msgid "Saving changes nothing in the library now."
 msgstr "L’enregistrement ne change rien à la bibliothèque pour l’instant."
 
+#: cps/spa_strings.py
 msgid "Save rule"
 msgstr "Enregistrer la règle"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Set “{value}” in {column} when a book is added by hand"
 msgstr "Inscrire « {value} » dans {column} quand un livre est ajouté à la main"
 
-msgid "And clear it when a book is taken out by hand. Everyone on this server sees that column. Its other values stay."
-msgstr "Et l’effacer quand un livre est retiré à la main. Tout le monde sur ce serveur voit cette colonne. Ses autres valeurs restent."
+#: cps/spa_strings.py
+msgid ""
+"And clear it when a book is taken out by hand. Everyone on this server sees "
+"that column. Its other values stay."
+msgstr ""
+"Et l’effacer quand un livre est retiré à la main. Tout le monde sur ce "
+"serveur voit cette colonne. Ses autres valeurs restent."
 
+#: cps/spa_strings.py
 msgid "Saved. The library now follows this rule."
 msgstr "Enregistré. La bibliothèque suit maintenant cette règle."
 
+#: cps/spa_strings.py
 msgid "The rule is off. The books it added stay in the library."
-msgstr "La règle est désactivée. Les livres qu’elle a ajoutés restent dans la bibliothèque."
+msgstr ""
+"La règle est désactivée. Les livres qu’elle a ajoutés restent dans la "
+"bibliothèque."
 
-msgid "This rule can't be used any more. Its column may have been deleted. The library stays as it is until you change the rule."
-msgstr "Cette règle n’est plus utilisable. Sa colonne a peut-être été supprimée. La bibliothèque reste telle quelle jusqu’à ce que vous modifiiez la règle."
-
-msgid "This account sees the global library, so there is nothing to fill."
-msgstr "Ce compte voit la bibliothèque globale, il n’y a donc rien à remplir."
-
-msgid "Add at least one condition."
-msgstr "Ajoutez au moins une condition."
-
-msgid "Fill in every condition first."
-msgstr "Remplissez d’abord chaque condition."
-
-msgid "One of the conditions can't be used. Its column may have been deleted."
-msgstr "L’une des conditions n’est pas utilisable. Sa colonne a peut-être été supprimée."
+#: cps/spa_strings.py
+msgid ""
+"This rule can't be used any more. Its column may have been deleted. The "
+"library stays as it is until you change the rule."
+msgstr ""
+"Cette règle n’est plus utilisable. Sa colonne a peut-être été supprimée. La "
+"bibliothèque reste telle quelle jusqu’à ce que vous modifiiez la règle."
 
 #: cps/spa_strings.py
 msgid ""
@@ -17855,6 +18015,10 @@ msgid "Location and name of access logfile (access.log for no entry)"
 msgstr ""
 "Emplacement et nom du fichier journal d’accès (access.log pour aucune entrée)"
 
+#: cps/api/admin_tools.py
+msgid "There is no such job."
+msgstr "Cette tâche n’existe pas."
+
 #: cps/api/admin_user.py cps/templates/user_edit.html
 msgid "Language of Books"
 msgstr "Langue des livres"
@@ -18124,6 +18288,24 @@ msgstr "Cette valeur existe déjà"
 #: cps/api/cc_values.py
 msgid "The value could not be created"
 msgstr "Impossible de créer la valeur"
+
+#: cps/api/library_rules.py
+msgid "This account sees the global library, so there is nothing to fill."
+msgstr "Ce compte voit la bibliothèque globale, il n’y a donc rien à remplir."
+
+#: cps/api/library_rules.py
+msgid "Add at least one condition."
+msgstr "Ajoutez au moins une condition."
+
+#: cps/api/library_rules.py
+msgid "Fill in every condition first."
+msgstr "Remplissez d’abord chaque condition."
+
+#: cps/api/library_rules.py
+msgid "One of the conditions can't be used. Its column may have been deleted."
+msgstr ""
+"L’une des conditions n’est pas utilisable. Sa colonne a peut-être été "
+"supprimée."
 
 #: cps/api/magicshelves.py
 msgid "You are not allowed to view this shelf"
@@ -18875,10 +19057,6 @@ msgid ""
 msgstr ""
 "Pack complet non expurgé. Réservé à l’usage privé des administrateurs — "
 "contient des secrets et des adresses IP."
-
-#: cps/templates/admin.html
-msgid "Restart"
-msgstr "Redémarrer"
 
 #: cps/templates/admin.html
 msgid "Shutdown"
@@ -20850,11 +21028,6 @@ msgstr "Lancer l’archivage"
 #: cps/templates/cwa_epub_fixer.html cps/templates/cwa_read_log.html
 msgid "Download Log"
 msgstr "Télécharger le journal"
-
-#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
-#: cps/templates/cwa_epub_fixer.html cps/templates/index.xml
-msgid "Start"
-msgstr "Démarrer"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid "Schedule 5m"
@@ -24237,6 +24410,14 @@ msgid ""
 msgstr ""
 "Quand Ma bibliothèque est activée, chaque livre ajouté désormais au serveur "
 "la rejoint aussi. Les livres retirés de Ma bibliothèque restent retirés."
+
+#: cps/templates/user_edit.html
+msgid ""
+"A rule fills this library now. Ticking this ends the rule. You can change "
+"the rule in the new interface."
+msgstr ""
+"Une règle remplit actuellement cette bibliothèque. Cocher cette case met fin "
+"à la règle. Vous pouvez modifier la règle dans la nouvelle interface."
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"

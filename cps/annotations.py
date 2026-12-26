@@ -1572,6 +1572,14 @@ def annotations_import_form():
     )
 
 
+@annotations_bp.route("/api/annotations/calibre-readers")
+@user_login_required
+@admin_required
+def annotations_calibre_readers():
+    """Whose highlights from Calibre's own viewer this library holds."""
+    return jsonify({"readers": calibre_annotations.readers(calibre_db.session)})
+
+
 @annotations_bp.route("/annotations/import/calibre", methods=["POST"])
 @user_login_required
 @admin_required

@@ -49,6 +49,7 @@ import { WhatsNew } from './pages/WhatsNew';
 import { MagicShelf } from './pages/MagicShelf';
 import { MagicShelfView } from './pages/MagicShelfView';
 import { GlobalLibrary } from './pages/GlobalLibrary';
+import { ImportHighlights } from './pages/ImportHighlights';
 import { KeptBooks } from './pages/KeptBooks';
 import { OfflineGate, useKeptBooksUpkeep } from './components/OfflineGate';
 import { AppShell } from './components/AppShell';
@@ -235,6 +236,7 @@ export function App() {
           <Route path={SPA_ROUTES.editBook}>{(p) => <EditBook key={p.id} id={p.id} />}</Route>
           <Route path={SPA_ROUTES.coverPicker}>{(p) => <CoverPicker id={p.id} />}</Route>
           <Route path={SPA_ROUTES.annotations}>{(p) => <Annotations id={p.id} />}</Route>
+          <Route path={SPA_ROUTES.importHighlights}>{() => <ImportHighlights />}</Route>
           <Route path={SPA_ROUTES.book} component={BookDetail} />
 
           {/* Browse: entity lists + per-entity filtered catalog */}

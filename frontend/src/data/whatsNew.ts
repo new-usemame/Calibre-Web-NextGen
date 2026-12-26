@@ -56,6 +56,35 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.99',
+    date: '2026-12-26',
+    items: [
+      {
+        title: 'Your highlights, one tap away',
+        body: 'When a book has highlights, its page shows a square with their number beside the other buttons. It opens all of them, with your notes. Before, they were only in the menu.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Change one permission for everyone',
+        body: 'On the page with your accounts, “By permission” shows who may download, upload or edit, and gives it to everyone or takes it away at once. With many accounts there is a search too.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Move your library without surprises',
+        body: 'Admin ▸ Library location says what is in a folder before you switch to it: your own library in a new place, or another one. Another library would delete the places, highlights and ratings your readers stored, so it now asks first.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Smaller pictures for more small e-readers',
+        body: 'Readers running CrossInk, InkPoint X, CrossMux, CrossPlay or Witch(hunt) Reader now get picture books sized for their screen from the OPDS catalog, as CrossPoint readers already did. They download faster, and pictures that were missing appear.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.98',
     date: '2026-12-26',
     items: [

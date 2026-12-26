@@ -16,6 +16,32 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.99] - 2026-12-26
+
+### Added
+
+- **Change one permission for many accounts.** On Admin ▸ Users, "By permission" shows who has a permission and gives it to everyone, or takes it away, at once. With many accounts there is a search. (#584)
+
+### Changed
+
+- **The library's location is part of the new interface.** Admin ▸ Library location shows which library is in use and how many books it has. If you enter another folder, the page first says what is there. Another library deletes what your readers stored with the old books, so you have to agree to that; before, it happened without a word. (#584)
+
+- **Accounts can be imported from LDAP in the new interface.** When people sign in with LDAP, the button is on Admin ▸ Users. (#584)
+
+- **A book's highlights are one tap away.** When a book has highlights, its page shows a square with their number beside the other buttons, and it opens them. Before, they were only in the menu. Asked for by @iroQuai. (#882)
+
+- **CrossInk and other CrossPoint forks get the smaller pictures too.** Since
+  #3170, an EPUB that a CrossPoint reader downloads from the OPDS catalog gets
+  grayscale pictures sized for its screen. Forks that send their own name, such
+  as CrossInk (and CrumBLE and YACP, which send CrossInk's), InkPoint X,
+  CrossMux, CrossPlay and Witch(hunt) Reader, got the original book.
+  They now get the same copy. Forks that still send CrossPoint's name, such as
+  CPR-vCodex, CrossPet, Matcha Reader and Inx, already got it.
+
+### Fixed
+
+- **"Email Your Users" lines up with the button next to it** in the classic admin page. (#3386)
+
 ## [v4.1.98] - 2026-12-26
 
 ### Added

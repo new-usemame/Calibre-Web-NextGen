@@ -8460,6 +8460,48 @@ msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
 #: cps/spa_strings.py
+msgid "Keep on this device"
+msgstr "Garder sur cet appareil"
+
+msgid "Remove from this device"
+msgstr "Retirer de cet appareil"
+
+msgid "Remove {title} from this device"
+msgstr "Retirer {title} de cet appareil"
+
+msgid "Removed from this device."
+msgstr "Retiré de cet appareil."
+
+msgid "Please wait…"
+msgstr "Veuillez patienter…"
+
+msgid "Read it in this browser without a connection."
+msgstr "Pour le lire dans ce navigateur sans connexion."
+
+msgid "You can now read this book here without a connection."
+msgstr "Vous pouvez maintenant lire ce livre ici sans connexion."
+
+msgid "The book could not be kept on this device."
+msgstr "Le livre n’a pas pu être gardé sur cet appareil."
+
+msgid "This book is on this device. You can read it here without a connection."
+msgstr "Ce livre est sur cet appareil. Vous pouvez le lire ici sans connexion."
+
+msgid "Your library can't be reached right now. You can read these, and your place is saved to your account once it can."
+msgstr "Votre bibliothèque est injoignable pour le moment. Vous pouvez lire ces livres, et votre position sera enregistrée dans votre compte dès qu’elle répondra."
+
+msgid "You can read these in this browser without a connection. Signing out removes them."
+msgstr "Vous pouvez les lire dans ce navigateur sans connexion. Se déconnecter les retire."
+
+msgid "Nothing here yet. Open a book and choose “Keep on this device” under Files."
+msgstr "Rien ici pour le moment. Ouvrez un livre et choisissez « Garder sur cet appareil » sous Fichiers."
+
+msgid "Browsers only allow this when the library has an https address."
+msgstr "Les navigateurs ne le permettent que si la bibliothèque a une adresse https."
+
+msgid "{size} in all"
+msgstr "{size} au total"
+
 msgid "Where you're signed in"
 msgstr "Où vous êtes connecté"
 

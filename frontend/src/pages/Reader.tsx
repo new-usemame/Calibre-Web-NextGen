@@ -18,6 +18,7 @@ import {
   useReadingSources, useRecordReaderOpen, useSaveBookmark, useSaveReaderSettings, useReaderFonts, type ReadingSource,
 } from '../lib/queries';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
+import { savePlace } from '../lib/keptBooks';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { VisuallyHidden } from '../components/VisuallyHidden';
@@ -2336,11 +2337,8 @@ export function Reader({ id }: { id: string }) {
         const cfi = lastCfiRef.current;
         if (cfi && !lookupModeRef.current) {
           const pct = lastPercentRef.current;
-          void apiPost(
-            `/api/v1/books/${id}/bookmark`,
-            readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current),
-            { keepalive: true },
-          );
+          void savePlace(id, readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current), { keepalive: true })
+            .catch(() => { /* the page is going away */ });
         }
       }
       try { renditionRef.current?.destroy(); } catch { /* noop */ }

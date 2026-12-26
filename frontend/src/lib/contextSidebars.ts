@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  BarChart3, Clock, Database, FileText, Files, LayoutList, Mail, Settings, Shield, SlidersHorizontal, Wrench,
+  BarChart3, Clock, Database, FileText, Files, LayoutList, Mail, Megaphone, Settings, Shield, SlidersHorizontal, Wrench,
 } from 'lucide-react';
 import { PAGE_ICONS } from './pageIcons';
 
@@ -50,6 +50,7 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
           defaultForPath: true,
           under: '/admin/users/',
         },
+        { key: 'write', href: '/admin/email-users', label: 'Email your users', icon: Megaphone, spa: true },
         {
           key: 'devices',
           href: '/admin/devices',

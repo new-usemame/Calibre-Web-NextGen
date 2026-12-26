@@ -142,7 +142,7 @@ class TaskEmail(CalibreTask):
         message['Subject'] = self.subject
         message['Date'] = formatdate(localtime=True)
         message['Message-ID'] = make_msgid(domain=self.get_msgid_domain())
-        message.set_content(self.text.encode('UTF-8'), "text", "plain")
+        message.set_content(str(self.text), cte="base64")   # as text, so that it names its charset
         # Fork #225: add the HTML alternative before any attachment so the
         # resulting structure is multipart/alternative (then nested under
         # multipart/mixed if an attachment is also present).

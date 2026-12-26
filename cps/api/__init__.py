@@ -448,6 +448,9 @@ from . import admin_display  # noqa: E402,F401
 from . import admin_user  # noqa: E402,F401
 from . import admin_logs  # noqa: E402,F401
 from . import admin_tools  # noqa: E402,F401
+from . import admin_statistics  # noqa: E402,F401
+from . import admin_broadcast  # noqa: E402,F401
+from . import admin_hardcover  # noqa: E402,F401
 from . import library_rules  # noqa: E402,F401
 from . import notices   # noqa: E402,F401
 from . import kobo_two_way  # noqa: E402,F401
@@ -462,6 +465,7 @@ from . import admin_libraries  # noqa: E402,F401
 from . import admin_service_tokens  # noqa: E402,F401
 from . import annotations  # noqa: E402,F401
 from . import page_bookmarks  # noqa: E402,F401
+from . import reading_year  # noqa: E402,F401
 from . import dictionary  # noqa: E402,F401
 
 # #2842 part 2: convert_format lets a reader app ask for a format the book lacks

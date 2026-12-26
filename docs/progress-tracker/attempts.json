@@ -1524,11 +1524,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
+  "outcome": "unread",
+  "basis": "reply not judged yet",
   "quote": "",
   "evidence": "",
-  "judged_by": "rule",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "crocodilestick/Calibre-Web-Automated#1254@2026-05-13T20:23:21Z"
  },
  {
@@ -1629,11 +1629,11 @@
   "delivered_via": [
    "our comment"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
+  "outcome": "unread",
+  "basis": "reply not judged yet",
   "quote": "",
   "evidence": "",
-  "judged_by": "rule",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "crocodilestick/Calibre-Web-Automated#1295@2026-05-13T18:37:02Z"
  },
  {
@@ -7510,11 +7510,11 @@
   "delivered_via": [
    "PR #1300"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "That blinking is gone for some time now btw!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/628#issuecomment-8069985442",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#628@2026-08-02T14:10:15Z"
  },
  {
@@ -8111,7 +8111,10 @@
    "PR #1542",
    "PR #1543",
    "PR #1544",
-   "PR #1552"
+   "PR #1552",
+   "PR #3358",
+   "PR #3361",
+   "PR #3374"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
@@ -11140,13 +11143,14 @@
   "title": "[bug] LDAP libs are causing problems on windows",
   "person": "Rol3333",
   "delivered_via": [
-   "PR #2642"
+   "PR #2642",
+   "closed"
   ],
   "outcome": "happy",
   "basis": "reply: fixed",
-  "quote": "yes, it no longer fails with LDAP libs.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2342#issuecomment-6401845625",
-  "judged_by": "deepseek-v4.1-flash",
+  "quote": "I just tried with 3.11 and everything went very well. you can close this.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2342#issuecomment-8047979920",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#2342@2026-10-18T08:39:57Z"
  },
  {
@@ -11583,7 +11587,8 @@
   "title": "Koreader syncplugin \"share my place\"",
   "person": "uschi1",
   "delivered_via": [
-   "closed"
+   "closed",
+   "PR #3363"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
@@ -13185,14 +13190,15 @@
   "person": "Godferdom",
   "delivered_via": [
    "PR #2668",
-   "PR #3179"
+   "PR #3179",
+   "PR #3357"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "issue#2438@2026-11-20T06:57:25Z"
+  "id": "issue#2438@2026-12-25T15:58:32Z"
  },
  {
   "date": "2026-11-20",
@@ -14265,14 +14271,17 @@
   "title": "How to update Calibre plugins?",
   "person": "nrbeaton",
   "delivered_via": [
+   "closed",
+   "PR #3336",
+   "PR #3352",
    "closed"
   ],
-  "outcome": "unread",
-  "basis": "reply not judged yet",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "issue#3126@2026-12-11T05:28:05Z"
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Removing DeACSM with calibre-customize -r worked as described.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3126#issuecomment-8049071640",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#3126@2026-12-24T17:05:49Z"
  },
  {
   "date": "2026-12-11",
@@ -14643,11 +14652,11 @@
   "delivered_via": [
    "PR #3167"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Install app works again on Android + Edge browser.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2950#issuecomment-8045048944",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#2950@2026-12-13T12:14:45Z"
  },
  {
@@ -15451,10 +15460,10 @@
    "PR #3252",
    "PR #3256"
   ],
-  "outcome": "not_fixed",
-  "basis": "reply: not_fixed",
-  "quote": "No joy.",
-  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-8038049309",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Kobo syncs to the same mid-chapter location from KOreader.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/324#issuecomment-8043454993",
   "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#324@2026-12-21T04:25:24Z"
  },
@@ -15731,11 +15740,11 @@
    "PR #3309",
    "closed"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Yesss works! Thanks :)",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/1695#issuecomment-8060523980",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#1695@2026-12-23T11:32:48Z"
  },
  {
@@ -15762,11 +15771,11 @@
    "PR #3313",
    "closed"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
+  "outcome": "happy",
+  "basis": "reply: content",
+  "quote": "Awesome! Thank you!!",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3275#issuecomment-8042133893",
+  "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3275@2026-12-23T19:17:40Z"
  },
  {
@@ -15870,14 +15879,15 @@
   "title": "[bug] os.killpg on Windows",
   "person": "Rol3333",
   "delivered_via": [
-   "PR #3333"
+   "PR #3333",
+   "closed"
   ],
   "outcome": "no_reply",
   "basis": "nothing heard",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "issue#2233@2026-12-24T12:52:45Z"
+  "id": "issue#2233@2026-12-25T00:55:57Z"
  },
  {
   "date": "2026-12-24",
@@ -15911,6 +15921,21 @@
  },
  {
   "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2639",
+  "title": "Who can use booksources checkboxes in Users priviledges",
+  "person": "misko903",
+  "delivered_via": [
+   "PR #3348"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2639@2026-12-24T22:47:33Z"
+ },
+ {
+  "date": "2026-12-24",
   "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3104",
   "title": "Set default tag for ingested/uploaded works",
   "person": "darkmatterpelican",
@@ -15923,21 +15948,6 @@
   "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3104#issuecomment-8039809155",
   "judged_by": "ocg/deepseek-v4.1-flash",
   "id": "issue#3104@2026-12-24T16:06:31Z"
- },
- {
-  "date": "2026-12-24",
-  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3126",
-  "title": "How to update Calibre plugins?",
-  "person": "nrbeaton",
-  "delivered_via": [
-   "PR #3336"
-  ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
-  "quote": "",
-  "evidence": "",
-  "judged_by": "rule",
-  "id": "issue#3126@2026-12-24T17:05:49Z"
  },
  {
   "date": "2026-12-24",
@@ -15960,14 +15970,30 @@
   "title": "Guest user should be prevented from marking books read",
   "person": "valankar",
   "delivered_via": [
-   "PR #3340"
+   "PR #3340",
+   "closed"
   ],
-  "outcome": "no_reply",
-  "basis": "nothing heard",
+  "outcome": "happy",
+  "basis": "reply: fixed",
+  "quote": "Yes looks good, thanks.",
+  "evidence": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3337#issuecomment-8060409280",
+  "judged_by": "ocg/deepseek-v4.1-flash",
+  "id": "issue#3337@2026-12-24T16:39:47Z"
+ },
+ {
+  "date": "2026-12-24",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3345",
+  "title": "UI suggestion: hide the « Send to e-reader » button if no SMTP server is configured ?",
+  "person": "marcbela85",
+  "delivered_via": [
+   "PR #3346"
+  ],
+  "outcome": "happy",
+  "basis": "reaction",
   "quote": "",
   "evidence": "",
   "judged_by": "rule",
-  "id": "issue#3337@2026-12-24T16:39:47Z"
+  "id": "issue#3345@2026-12-24T21:29:13Z"
  },
  {
   "date": "2026-12-24",
@@ -16028,5 +16054,96 @@
   "evidence": "",
   "judged_by": "rule",
   "id": "pr#3334@2026-12-24T14:38:16Z"
+ },
+ {
+  "date": "2026-12-25",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/2137",
+  "title": "dev ignores discussions tab",
+  "person": "iroQuai",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#2137@2026-12-25T18:57:01Z"
+ },
+ {
+  "date": "2026-12-25",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/issues/3350",
+  "title": "[Feature request] Let admins choose which library roles a service token can manage",
+  "person": "mstewart14",
+  "delivered_via": [
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "issue#3350@2026-12-25T01:47:56Z"
+ },
+ {
+  "date": "2026-12-25",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3349",
+  "title": "Fix escaped paths in OPDS pagination links",
+  "person": "jusbenny0",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3349@2026-12-25T04:02:09Z"
+ },
+ {
+  "date": "2026-12-25",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3352",
+  "title": "docs: how to move from DeACSM to ACSM Input (#3126)",
+  "person": "sgreadly",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3352@2026-12-25T02:08:41Z"
+ },
+ {
+  "date": "2026-12-25",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3353",
+  "title": "Let admins choose which trusted roles a service token can manage (#3350)",
+  "person": "mstewart14",
+  "delivered_via": [
+   "merged"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3353@2026-12-25T01:47:54Z"
+ },
+ {
+  "date": "2026-12-25",
+  "thread": "https://github.com/new-usemame/Calibre-Web-NextGen/pull/3357",
+  "title": "Tags page: add a clean-up rule from a rename or delete, with undo (#2438)",
+  "person": "splitsec2",
+  "delivered_via": [
+   "merged",
+   "closed"
+  ],
+  "outcome": "no_reply",
+  "basis": "nothing heard",
+  "quote": "",
+  "evidence": "",
+  "judged_by": "rule",
+  "id": "pr#3357@2026-12-25T15:58:32Z"
  }
 ]

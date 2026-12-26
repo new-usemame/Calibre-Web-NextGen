@@ -57,7 +57,7 @@ msgstr ""
 "Sucesso! Livros colocados em fila para cópia de segurança de metadados, "
 "consulte Tarefas para ver o resultado."
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_hardcover.py
 msgid ""
 "Error: Hardcover sync is disabled. Enable it in Basic Configuration or with "
 "HARDCOVER_SYNC_ENABLED."
@@ -114,19 +114,19 @@ msgstr "Não existem correspondências pendentes para rejeitar."
 msgid "Rejected %(count)s match(es)"
 msgstr "%(count)s correspondência(s) rejeitada(s)"
 
-#: cps/admin.py
+#: cps/admin.py cps/spa_strings.py
 msgid "Waiting for review"
 msgstr "A aguardar revisão"
 
-#: cps/admin.py
+#: cps/admin.py cps/spa_strings.py
 msgid "Rejected"
 msgstr "Rejeitado"
 
-#: cps/admin.py
+#: cps/admin.py cps/spa_strings.py
 msgid "Skipped"
 msgstr "Ignorado"
 
-#: cps/admin.py
+#: cps/admin.py cps/spa_strings.py
 msgid "Not matched yet"
 msgstr "Ainda sem correspondência"
 
@@ -681,18 +681,18 @@ msgstr "Atualização das configurações do servidor de e-mail"
 msgid "Email Your Users"
 msgstr "Enviar e-mail aos utilizadores"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_broadcast.py
 msgid ""
 "Please configure the email server under Edit Email Server Settings first."
 msgstr ""
 "Configure primeiro o servidor de e-mail em Editar configurações do servidor "
 "de e-mail."
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_broadcast.py
 msgid "Please enter a subject for the announcement email."
 msgstr "Por favor, insira um assunto para o e-mail de anúncio."
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_broadcast.py
 msgid "Please enter a message body for the announcement email."
 msgstr "Por favor, insira o corpo da mensagem para o e-mail de anúncio."
 
@@ -700,7 +700,7 @@ msgstr "Por favor, insira o corpo da mensagem para o e-mail de anúncio."
 msgid "Please set an email address on your own account first..."
 msgstr "Defina primeiro um endereço de e-mail na sua própria conta..."
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_broadcast.py
 msgid "Please select at least one recipient."
 msgstr "Selecione pelo menos um destinatário."
 
@@ -1216,10 +1216,19 @@ msgstr ""
 "Restauro concluído. Cópias de segurança e registo de restauro guardados em "
 "%(dir)s. Todos os dados associados aos livros foram repostos."
 
-#: cps/annotations.py cps/templates/annotations_import.html
+#: cps/annotations.py cps/spa_strings.py cps/templates/annotations_import.html
 #: cps/templates/annotations_view.html
 msgid "Import highlights and notes"
 msgstr "Importar destaques e notas"
+
+#: cps/annotations.py
+#, python-format
+msgid "File exceeds %(max)d MB."
+msgstr "O ficheiro excede %(max)d MB."
+
+#: cps/annotations.py
+msgid "This file holds no Kindle highlights."
+msgstr ""
 
 #: cps/annotations.py
 msgid "No file uploaded."
@@ -1234,11 +1243,6 @@ msgid "Uploaded database has no readable Kobo Bookmark table."
 msgstr ""
 "A base de dados enviada não contém uma tabela de marcadores do Kobo que "
 "possa ser lida."
-
-#: cps/annotations.py
-#, python-format
-msgid "File exceeds %(max)d MB."
-msgstr "O ficheiro excede %(max)d MB."
 
 #: cps/annotations.py cps/templates/annotations_view.html
 #, python-format
@@ -8309,6 +8313,700 @@ msgid "Devices and browsers"
 msgstr "Dispositivos e navegadores"
 
 #: cps/spa_strings.py
+msgid "Could not load the statistics."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Last 7 days"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Last 30 days"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Last 12 months"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "All time"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Period"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Person"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Everyone"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "People"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Save as a spreadsheet"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Active people"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books opened"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+#: cps/templates/cwa_stats_i18n.html cps/web.py
+msgid "Downloads"
+msgstr "Descarregamentos"
+
+#: cps/spa_strings.py
+msgid "Sent to e-readers"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
+#: cps/templates/cwa_user_activity.html
+msgid "Searches"
+msgstr "Pesquisas"
+
+#: cps/spa_strings.py
+msgid "Books added"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books opened, downloaded or sent"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No books were opened, downloaded or sent in this time."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show as a table"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Most used books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Opened"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sent"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last active: {date}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Kobo syncs"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Visits from OPDS apps"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What the server did"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Files imported"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Files converted"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "EPUB files repaired"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Covers and details written into files"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "The latest {count}:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Failed sign-ins"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No failed sign-ins in this time."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No name"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last try: {date}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tries"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "IP address"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"{count} books have the date {date}. Did you mark them as read in one go?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Leave them out"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books no longer count for {year}."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Your {year} in books"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "My {year} in books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your year in books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Only you can see this page."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books finished"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hours read on a Kobo"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Most read author, {count} books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Make a picture to share"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The picture could not be made."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Share"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Save the picture"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tap a cover to leave that book out of the picture."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Left out of the picture."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Back in the picture."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "When did you finish {title}?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "I don't know when"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Year"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your year could not be loaded."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"No books finished in {year}. A book counts once you finish it on a connected "
+"e-reader or mark it as read."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Is a date wrong? Tap it to change it."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title}, finished {date}. Change the date"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "You finished {count} books. See them all."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bring in what you marked on a Kindle or a Kobo."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "From a Kindle"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "updated from a newer note"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "without their words: the publisher's limit on copying was reached"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not found in this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "If one of these is here under another title, choose it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Connect the Kindle with its USB cable and choose the file My Clippings.txt "
+"from the folder documents on it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"On a Mac, a Kindle Scribe or a Kindle from 2024 or later shows its files "
+"only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The "
+"same file from KOReader or an Xteink reader works too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "My Clippings.txt"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} imported into {title}."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Highlights: {count}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose the book for {title}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Choose the book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search for the book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Kindle file"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download the NextGen Sync plugin."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books on Hardcover"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover is switched off, or there is no key for it yet."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Is it the same book?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There is nothing to check right now."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The search was not sure about these. Choose the right one, so that your "
+"progress and highlights reach it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "See it on Hardcover"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This one: {title}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This one"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "None of these"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title} is linked to Hardcover."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title} will not be looked up again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} more after these."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Books without a Hardcover ID ({count})"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Progress, read status and highlights of these books do not reach Hardcover."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The search has started. Look under Tasks for how far it is."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Look them all up again"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Allow again: {title}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Allow again"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title} takes part in the next search."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Look up by hand: {title}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Look up by hand"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Email your users"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the accounts."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Send this email to one person?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send this email to {count} people?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sent to you. Look at how it arrived before you send it to everyone."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The email is on its way."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This server cannot send email yet."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Set up the mail server"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/broadcast_email.html
+msgid "Subject"
+msgstr "Assunto"
+
+#: cps/spa_strings.py
+msgid "Text of the email"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/broadcast_email.html
+msgid "Recipients"
+msgstr "Destinatários"
+
+#: cps/spa_strings.py
+msgid ""
+"Write it as you would any email. HTML works too, for links and bold text."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/broadcast_email.html
+msgid "Use current announcement banner text"
+msgstr "Usar texto atual do banner de anúncio"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Everyone with an email address ({count})"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Only some of them"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Send a test to me"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "See the tasks"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "They are added to your own account, in the books this library has."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr "De um Kobo"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+#: cps/templates/kobo_reconcile.html
+msgid "KoboReader.sqlite"
+msgstr "KoboReader.sqlite"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr "Do Calibre"
+
+#: cps/spa_strings.py
+msgid ""
+"Connect the Kobo with its USB cable and choose the file KoboReader.sqlite "
+"from the folder .kobo on it. That folder is hidden: on a Mac, press Command, "
+"Shift and the full stop to see it, on Windows turn on “Hidden items”."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The server reads the file once and does not keep it."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Importing… {count} books left"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "updated from a newer copy on the Kobo"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "deleted on the Kobo (skipped)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "unreadable in the file (skipped)"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{highlights} highlights in {books} books"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} in Calibre's content server"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr "Leitor do Calibre num computador"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "Made by"
+msgstr "Feito por"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid ""
+"The import stopped before it was done. Start it again to continue; nothing "
+"is imported twice."
+msgstr ""
+"A importação parou antes de terminar. Inicie-a novamente para continuar; "
+"nada é importado duas vezes."
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid ""
+"This library holds highlights made in Calibre's own e-book viewer. Import "
+"them to see them here and on your devices. They go into your account only, "
+"and nothing in the library changes."
+msgstr ""
+"Esta biblioteca contém destaques feitos no próprio leitor de e-books do "
+"Calibre. Importa-os para os veres aqui e nos teus dispositivos. Vão apenas "
+"para a tua conta e nada na biblioteca é alterado."
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr "alterados aqui desde a importação (mantidos como estão)"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr "não foi possível guardar. Importar novamente tenta outra vez"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr "eliminados aqui desde a importação (não repostos)"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr "de livros que não pode abrir (ignorados)"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr "importados anteriormente (ignorados)"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr "novos destaques importados"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid ""
+"of these not found in the book's EPUB, so listed without a place in the text"
+msgstr ""
+"destes não encontrados no EPUB do livro, por isso listados sem localização "
+"no texto"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr "atualizados a partir de uma cópia mais recente do Calibre"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr "sem qualquer texto (ignorados)"
+
+#: cps/spa_strings.py
+msgid "Highlights and bookmarks need a connection to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Keep on this device"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Remove from this device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove {title} from this device"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Removed from this device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Please wait…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Read it in this browser without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "You can now read this book here without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The book could not be kept on this device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This book is on this device. You can read it here without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Your library can't be reached right now. You can read these, and your place "
+"is saved to your account once it can."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"You can read these in this browser without a connection. Signing out removes "
+"them."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Nothing here yet. Open a book and choose “Keep on this device” under Files."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Browsers only allow this when the library has an https address."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{size} in all"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Where you're signed in"
 msgstr ""
 
@@ -9454,10 +10152,6 @@ msgstr "Etiquetas da pasta de ingestão"
 #: cps/spa_strings.py
 msgid "Ingest folder settings saved."
 msgstr "Definições da pasta de ingestão guardadas."
-
-#: cps/spa_strings.py
-msgid "Install or update the NextGen Sync plugin."
-msgstr "Instale ou atualize o plugin NextGen Sync."
 
 #: cps/spa_strings.py
 msgid ""
@@ -15616,10 +16310,6 @@ msgstr "A estante não estava escondida"
 msgid "Error unhiding shelf"
 msgstr "Erro ao mostrar a estante"
 
-#: cps/templates/admin.html cps/templates/cwa_stats_i18n.html cps/web.py
-msgid "Downloads"
-msgstr "Descarregamentos"
-
 #: cps/web.py
 msgid "Your ratings"
 msgstr "As suas avaliações"
@@ -17211,6 +17901,10 @@ msgstr ""
 "leitores com sessão iniciada e permissão de transferência giram ficheiros "
 "num Kindle ligado."
 
+#: cps/api/admin_hardcover.py
+msgid "Hardcover match not found"
+msgstr ""
+
 #: cps/api/admin_logs.py
 #, python-format
 msgid "The log could not be read: %(error)s"
@@ -18741,28 +19435,6 @@ msgid "Updating, please do not reload this page"
 msgstr "A atualizar, por favor não recarregues esta página"
 
 #: cps/templates/annotations_import.html
-msgid "From Calibre"
-msgstr "Do Calibre"
-
-#: cps/templates/annotations_import.html
-msgid ""
-"This library holds highlights made in Calibre's own e-book viewer. Import "
-"them to see them here and on your devices. They go into your account only, "
-"and nothing in the library changes."
-msgstr ""
-"Esta biblioteca contém destaques feitos no próprio leitor de e-books do "
-"Calibre. Importa-os para os veres aqui e nos teus dispositivos. Vão apenas "
-"para a tua conta e nada na biblioteca é alterado."
-
-#: cps/templates/annotations_import.html
-msgid "Made by"
-msgstr "Feito por"
-
-#: cps/templates/annotations_import.html
-msgid "Calibre's viewer on a computer"
-msgstr "Leitor do Calibre num computador"
-
-#: cps/templates/annotations_import.html
 #, python-format
 msgid "%(name)s in Calibre's content server"
 msgstr "%(name)s no servidor de conteúdos do Calibre"
@@ -18783,10 +19455,6 @@ msgstr ""
 "Calibre."
 
 #: cps/templates/annotations_import.html
-msgid "From a Kobo"
-msgstr "De um Kobo"
-
-#: cps/templates/annotations_import.html
 #, python-format
 msgid ""
 "Upload your Kobo device's %(filename)s file to import every highlight and "
@@ -18805,10 +19473,6 @@ msgid ""
 msgstr ""
 "O ficheiro é analisado em memória e eliminado após a conclusão da "
 "importação. Nunca é guardado no servidor."
-
-#: cps/templates/annotations_import.html cps/templates/kobo_reconcile.html
-msgid "KoboReader.sqlite"
-msgstr "KoboReader.sqlite"
 
 #: cps/templates/annotations_import.html
 msgid "new annotations imported"
@@ -18872,45 +19536,6 @@ msgid "Network error."
 msgstr "Erro de rede."
 
 #: cps/templates/annotations_import.html
-msgid "new highlights imported"
-msgstr "novos destaques importados"
-
-#: cps/templates/annotations_import.html
-msgid ""
-"of these not found in the book's EPUB, so listed without a place in the text"
-msgstr ""
-"destes não encontrados no EPUB do livro, por isso listados sem localização "
-"no texto"
-
-#: cps/templates/annotations_import.html
-msgid "updated from a newer Calibre copy"
-msgstr "atualizados a partir de uma cópia mais recente do Calibre"
-
-#: cps/templates/annotations_import.html
-msgid "imported earlier (skipped)"
-msgstr "importados anteriormente (ignorados)"
-
-#: cps/templates/annotations_import.html
-msgid "changed here since the import (kept as they are)"
-msgstr "alterados aqui desde a importação (mantidos como estão)"
-
-#: cps/templates/annotations_import.html
-msgid "deleted here since the import (not brought back)"
-msgstr "eliminados aqui desde a importação (não repostos)"
-
-#: cps/templates/annotations_import.html
-msgid "for books you can't open (skipped)"
-msgstr "de livros que não pode abrir (ignorados)"
-
-#: cps/templates/annotations_import.html
-msgid "without any text (skipped)"
-msgstr "sem qualquer texto (ignorados)"
-
-#: cps/templates/annotations_import.html
-msgid "could not be saved. Importing again retries them"
-msgstr "não foi possível guardar. Importar novamente tenta outra vez"
-
-#: cps/templates/annotations_import.html
 msgid "Importing..."
 msgstr "A importar..."
 
@@ -18918,14 +19543,6 @@ msgstr "A importar..."
 #, python-format
 msgid "Importing... %(count)s books left"
 msgstr "A importar... faltam %(count)s livros"
-
-#: cps/templates/annotations_import.html
-msgid ""
-"The import stopped before it was done. Start it again to continue; nothing "
-"is imported twice."
-msgstr ""
-"A importação parou antes de terminar. Inicie-a novamente para continuar; "
-"nada é importado duas vezes."
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -19302,10 +19919,6 @@ msgstr ""
 "mensagens entram em fila e são enviadas em segundo plano — consulta as "
 "Tarefas para ver o estado da entrega."
 
-#: cps/templates/broadcast_email.html
-msgid "Subject"
-msgstr "Assunto"
-
 #: cps/templates/broadcast_email.html cps/templates/tasks.html
 msgid "Message"
 msgstr "Mensagem"
@@ -19323,14 +19936,6 @@ msgstr ""
 "É permitido HTML para formatação (por exemplo, ligações e negrito). Os "
 "destinatários em clientes de e-mail de texto simples recebem automaticamente "
 "uma versão apenas em texto."
-
-#: cps/templates/broadcast_email.html
-msgid "Use current announcement banner text"
-msgstr "Usar texto atual do banner de anúncio"
-
-#: cps/templates/broadcast_email.html
-msgid "Recipients"
-msgstr "Destinatários"
 
 #: cps/templates/broadcast_email.html
 msgid "Select all users with an email address"
@@ -21362,10 +21967,6 @@ msgstr "Tentativas de login mal sucedidas"
 #: cps/templates/cwa_stats_i18n.html
 msgid "Logouts"
 msgstr "Logouts"
-
-#: cps/templates/cwa_stats_i18n.html cps/templates/cwa_user_activity.html
-msgid "Searches"
-msgstr "Pesquisas"
 
 #: cps/templates/cwa_stats_i18n.html
 msgid "Added to Shelf"
@@ -24253,6 +24854,9 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid "Install or update the NextGen Sync plugin."
+#~ msgstr "Instale ou atualize o plugin NextGen Sync."
 
 #~ msgid "Library settings"
 #~ msgstr "Definições da biblioteca"

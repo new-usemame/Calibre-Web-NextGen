@@ -207,7 +207,7 @@ test('device manager renames and removes only through counted confirmation, then
   await expect(dialog).toContainText('2 annotations assigned to this source');
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await dialog.getByRole('button', { name: 'Remove device' }).click();
-  await expect(page.getByText('Travel Kobo removed.')).toBeVisible();
+  await expect(page.locator('#main').getByText('Travel Kobo removed.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('heading', { name: 'Travel Kobo' })).toBeVisible();
   expect(calls.restored()).toBe(1);
@@ -356,7 +356,7 @@ test('slow device changes cannot be restarted or leak an undo error to another s
     await page.getByRole('button', { name: 'More actions for Second Kobo' }).click();
     await page.getByRole('button', { name: 'Remove device', exact: true }).click();
     await dialog.getByRole('button', { name: 'Remove device', exact: true }).click();
-    await expect(page.getByText('Second Kobo removed.', { exact: true })).toBeVisible();
+    await expect(page.locator('#main').getByText('Second Kobo removed.', { exact: true })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'Could not restore' })).toHaveCount(0);
     expect(patches).toBe(1);
     expect(deletes).toBe(2);

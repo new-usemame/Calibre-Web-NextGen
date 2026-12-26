@@ -4,7 +4,7 @@
   top: calc(var(--topbar-h) + var(--sp-3));
   left: 50%;
   transform: translateX(-50%);
-  z-index: var(--z-overlay);
+  z-index: calc(var(--z-overlay) + 2); /* the reader fills the screen on this layer */
   display: flex;
   align-items: flex-start;
   gap: var(--sp-3);

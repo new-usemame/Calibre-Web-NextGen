@@ -244,6 +244,9 @@ def test_a_reader_gets_the_highlight_and_may_send_it_back_but_not_invent_one(wor
 
 def test_only_an_admin_can_import(world):
     mark(world, "a", "singular sentence", spine=1)
+    names = "/api/annotations/calibre-readers"
+    assert world.browser("admin").get(names).get_json()["readers"][0]["user"] == "viewer"
+    assert world.browser("alice").get(names).status_code == 403
     answer = world.browser("alice").post(URL, data={"user_type": "local", "user": "viewer"})
     assert answer.status_code == 403
     assert not rows(world)

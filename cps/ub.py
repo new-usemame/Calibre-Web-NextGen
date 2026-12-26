@@ -103,10 +103,13 @@ def store_user_session():
     if flask_session.get('_user_id', ""):
         try:
             if not check_user_session(_user, _id, _random):
+                from .services import sign_ins
                 expiry = int((datetime.now()  + timedelta(days=31)).timestamp())
                 user_session = User_Sessions(_user, _id, _random, expiry)
+                sign_ins.describe_new(user_session)
                 session.add(user_session)
                 session.commit()
+                sign_ins.announce(user_session)
                 log.debug("Login and store session : " + _id)
             else:
                 log.debug("Found stored session: " + _id)
@@ -117,11 +120,12 @@ def store_user_session():
         log.error("No user id in session")
 
 
-def delete_user_session(user_id, session_key):
+def delete_user_session(user_id, random):
+    """End one sign-in. ``random`` names it; the session key is the same for
+    every browser of this version at this address."""
     try:
-        log.debug("Deleted session_key: " + session_key)
         session.query(User_Sessions).filter(User_Sessions.user_id == user_id,
-                                            User_Sessions.session_key == session_key).delete()
+                                            User_Sessions.random == random).delete()
         session.commit()
     except (exc.OperationalError, exc.InvalidRequestError) as ex:
         session.rollback()
@@ -133,7 +137,7 @@ def check_user_session(user_id, session_key, random):
         found = session.query(User_Sessions).filter(User_Sessions.user_id==user_id,
                                                     User_Sessions.session_key==session_key,
                                                     User_Sessions.random == random,
-                                                    ).one_or_none()
+                                                    ).first()
         if found is not None:
             new_expiry = int((datetime.now()  + timedelta(days=31)).timestamp())
             if new_expiry - found.expiry > 86400:
@@ -542,7 +546,13 @@ class User_Sessions(Base):
     session_key = Column(String, default="")
     random = Column(String, default="")
     expiry = Column(Integer)
-
+    # What the list of signed-in browsers shows (services/sign_ins.py). All
+    # NULL on a row from before these columns, until it is used again.
+    way = Column(String)
+    browser = Column(String)
+    system = Column(String)
+    created_at = Column(DateTime)
+    last_used_at = Column(DateTime)
 
     def __init__(self, user_id, session_key, random, expiry):
         super().__init__()
@@ -4483,6 +4493,21 @@ def migrate_koreader_pairing_table(engine, _session):
     )
 
 
+def migrate_user_session_details(engine, _session):
+    """Add what the list of signed-in browsers shows to ``user_session``."""
+    with engine.connect() as conn:
+        columns = {row[1] for row in conn.execute(text("PRAGMA table_info(user_session)"))}
+    for name, kind in (("way", "VARCHAR"), ("browser", "VARCHAR"), ("system", "VARCHAR"),
+                       ("created_at", "DATETIME"), ("last_used_at", "DATETIME")):
+        if not columns or name in columns:
+            continue
+        try:
+            _run_ddl_with_retry(engine, f"ALTER TABLE user_session ADD COLUMN {name} {kind}")
+        except exc.OperationalError as error:  # another process may have just added it
+            if "duplicate column" not in str(error).lower():
+                raise
+
+
 def migrate_browser_sign_in_table(engine, _session):
     """Create the magic-link request table on upgraded app.db files."""
     Base.metadata.create_all(
@@ -6272,6 +6297,7 @@ def migrate_Database(_session):
     migrate_user_book_cover_table(engine, _session)
     migrate_koreader_pairing_table(engine, _session)
     migrate_browser_sign_in_table(engine, _session)
+    migrate_user_session_details(engine, _session)
     migrate_user_app_password_digest(engine, _session)
     migrate_service_token_table(engine, _session)
     migrate_cover_design_preset_tables(engine, _session)

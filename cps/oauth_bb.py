@@ -59,6 +59,7 @@ from .usermanagement import user_login_required
 
 from . import app, config, constants, logger, oauth_auto_redirect, ub
 from . import oauth_config
+from .services import sign_ins
 from .oauth_config import effective_default_role as _oauth_effective_default_role
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults
@@ -671,6 +672,7 @@ def bind_oauth_or_register(provider_id, provider_user_id, redirect_url, provider
                 log.warning("User %s tried to link OAuth account already bound to user %s",
                             current_user.id, oauth_entry.user_id)
                 return redirect(url_for('web.profile'))
+            sign_ins.by(sign_ins.SINGLE_SIGN_ON)
             login_user(oauth_entry.user)
             log.debug("You are now logged in as: '%s'", oauth_entry.user.name)
             flash(_("Success! You are now logged in as: %(nickname)s", nickname=oauth_entry.user.name),

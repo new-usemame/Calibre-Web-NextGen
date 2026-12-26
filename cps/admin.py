@@ -46,7 +46,7 @@ from .embed_helper import get_calibre_binarypath
 from .gdriveutils import is_gdrive_ready, gdrive_support
 from .render_template import render_title_template, get_sidebar_config, get_custom_column_visibility_options
 from .custom_column_visibility import load_browsable_columns, save_cc_visibility
-from .services import file_lock, page_counts
+from .services import file_lock, page_counts, sign_ins
 from .services.worker import WorkerThread
 from .services.opds_filename import validate_template as validate_opds_filename_template
 from .services.mail_filename import validate_mail_filename_template
@@ -4277,6 +4277,7 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
             content.role &= ~constants.ROLE_ANONYMOUS
             if to_save.get("password", ""):
                 content.password = generate_password_hash(helper.valid_password(to_save.get("password", "")))
+                sign_ins.end_others(content.id)
         new_email = valid_email(to_save.get("email", content.email))
         if not new_email:
             raise Exception(_("Email can't be empty and has to be a valid Email"))

@@ -22,7 +22,7 @@ def cleanup_local_logout():
                 pass
             else:
                 logout_oauth_user()
-        ub.delete_user_session(current_user.id, flask_session.get('_id', ""))
+        ub.delete_user_session(current_user.id, flask_session.get('_random', ""))
         logout_user()
 
     # Signing out of a local account hands the browser back to the proxy (#3289).

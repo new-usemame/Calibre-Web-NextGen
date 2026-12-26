@@ -16,7 +16,7 @@ from .. import ub, constants, config, user_library
 from ..cw_login import current_user
 from ..cw_babel import sanitize_locale_for_write
 from ..usermanagement import login_required_if_no_ano
-from ..services import service_tokens
+from ..services import service_tokens, sign_ins
 from ..helper import (send_test_mail, valid_email, check_email, check_username, valid_password,
                       generate_password_hash, reset_password)
 from ..ui_themes import config_theme_code
@@ -651,6 +651,7 @@ def admin_update_user(user_id):
             user_library.end_rule(user)
         if new_password_hash is not None:
             user.password = new_password_hash
+            sign_ins.end_others(user.id)
     except Exception as ex:  # validators raise generic Exception with a message
         ub.session.rollback()
         code = ("library_mode_rejected"

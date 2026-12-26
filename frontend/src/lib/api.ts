@@ -569,6 +569,17 @@ export interface AppPassword {
   last_used_at: string | null;
 }
 
+/** One browser the account is signed in with (GET /account/sign-ins). */
+export interface SignIn {
+  id: number;
+  browser: string | null;
+  system: string | null;
+  way: 'password' | 'link' | 'sso' | null;
+  created_at: string | null;
+  last_used_at: string;
+  current: boolean;
+}
+
 /** Mirrors the server-side valid_password() settings. */
 export interface PasswordPolicy {
   enabled: boolean;

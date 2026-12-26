@@ -7,6 +7,7 @@ from flask import jsonify, request
 from . import api_v1
 from .. import ub
 from ..cw_login import current_user
+from ..services.sign_ins import notices_for_here
 from ..services.user_notices import dismiss_notice, dismiss_notices, list_active_notices, serialize_notice
 from ..usermanagement import login_required_if_no_ano
 
@@ -35,7 +36,7 @@ def active_notices():
         ub.session, user_id=current_user.id, book_id=book_id,
         notice_type=notice_type or None, mark_presented=True,
     )
-    return _response(events)
+    return _response(notices_for_here(current_user.id, events))
 
 
 @api_v1.route("/notices/<int:notice_id>/dismiss", methods=["POST"])

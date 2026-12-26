@@ -27,7 +27,7 @@ import type {
   Me, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
   BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
-  NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
+  NoticeInbox, SignIn, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
   GlobalLibraryPage, LibraryModePayload, LibraryRemovalImpact, DeliveryDevice,
   DeviceDeliveryResult, MyLibraryIntroState,
   KoboSyncToken, KoreaderPairRequest,
@@ -2035,6 +2035,27 @@ export function useCreateAppPassword() {
     mutationFn: (label: string) =>
       apiPost<{ id: number; label: string; token: string }>('/api/v1/account/app-passwords', { label }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['account'] }),
+  });
+}
+
+export function useSignIns() {
+  return useQuery<{ sign_ins: SignIn[] }>({
+    queryKey: ['sign-ins'],
+    queryFn: () => apiGet<{ sign_ins: SignIn[] }>('/api/v1/account/sign-ins'),
+    // Somebody comes here to see what is signed in now, not when they last looked.
+    staleTime: 0,
+  });
+}
+
+/** Sign one browser out by its id, or every other one. */
+export function useEndSignIn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (which: number | 'others') =>
+      apiPost(which === 'others' ? '/api/v1/account/sign-ins/end-others' : `/api/v1/account/sign-ins/${which}/end`),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['sign-ins'] }), qc.invalidateQueries({ queryKey: ['notices'] }),
+    ]),
   });
 }
 

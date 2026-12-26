@@ -14,6 +14,7 @@ from .. import config, constants, ub
 from ..cw_babel import sanitize_locale_for_write
 from ..helper import check_email, check_username, generate_password_hash, valid_email, valid_password
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
+from ..services import sign_ins
 from ..usermanagement import login_required_if_no_ano
 from .admin import _conflict_message, _err, _is_guest, _managed_user, _require_admin
 from .admin_display import comma_list, restriction_fields, sidebar_entries
@@ -82,6 +83,7 @@ def _store(user, changes):
         user.email = check_email(changes["email"], user.id)
     if "password" in changes:
         user.password = generate_password_hash(valid_password(changes["password"]))
+        sign_ins.end_others(user.id)
     if "locale" in changes:
         user.locale = sanitize_locale_for_write(changes["locale"]) or user.locale
     if "kindle_mail" in changes:

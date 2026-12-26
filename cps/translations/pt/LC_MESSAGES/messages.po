@@ -556,7 +556,9 @@ msgstr "Ação inválida"
 
 #: cps/admin.py
 msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
-msgstr "A verificação do Cloudflare Access precisa de um domínio de equipa e de uma etiqueta AUD"
+msgstr ""
+"A verificação do Cloudflare Access precisa de um domínio de equipa e de uma "
+"etiqueta AUD"
 
 #: cps/admin.py
 msgid "The Cloudflare Access team domain must start with https://"
@@ -567,7 +569,8 @@ msgstr "O domínio de equipa do Cloudflare Access tem de começar por https://"
 msgid ""
 "Could not get signing keys from that Cloudflare Access team domain: %(error)s"
 msgstr ""
-"Não foi possível obter as chaves de assinatura desse domínio de equipa do Cloudflare Access: %(error)s"
+"Não foi possível obter as chaves de assinatura desse domínio de equipa do "
+"Cloudflare Access: %(error)s"
 
 #: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
@@ -988,8 +991,7 @@ msgid ""
 "The missing KEPUBs are already being converted. You can follow it under "
 "Tasks."
 msgstr ""
-"Os KEPUB em falta já estão a ser convertidos. Podes acompanhar em "
-"Tarefas."
+"Os KEPUB em falta já estão a ser convertidos. Podes acompanhar em Tarefas."
 
 #: cps/admin.py
 msgid ""
@@ -2783,7 +2785,8 @@ msgstr "Pesquisar"
 msgid ""
 "Too many sign-ins are waiting on this network. Try again in ten minutes."
 msgstr ""
-"Existem demasiados inícios de sessão em espera nesta rede. Tenta novamente dentro de dez minutos."
+"Existem demasiados inícios de sessão em espera nesta rede. Tenta novamente "
+"dentro de dez minutos."
 
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
@@ -5377,7 +5380,8 @@ msgstr "Não foi possível guardar o marcador."
 
 #: cps/spa_strings.py
 msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
-msgstr "Ainda não tens marcadores. Marca uma página com o botão de marcador no topo."
+msgstr ""
+"Ainda não tens marcadores. Marca uma página com o botão de marcador no topo."
 
 #: cps/spa_strings.py
 msgid "Remove bookmark"
@@ -5420,12 +5424,15 @@ msgstr "Abrir Limpeza de metadados"
 msgid ""
 "Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
 msgstr ""
-"Regra adicionada: “{from}” passa a “{to}” quando as regras de limpeza são aplicadas."
+"Regra adicionada: “{from}” passa a “{to}” quando as regras de limpeza são "
+"aplicadas."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
-msgstr "Regra adicionada: “{from}” é removida quando as regras de limpeza são aplicadas."
+msgstr ""
+"Regra adicionada: “{from}” é removida quando as regras de limpeza são "
+"aplicadas."
 
 #: cps/spa_strings.py
 msgid "Tags page edit"
@@ -17880,13 +17887,11 @@ msgstr "Reduzir imagens para leitores CrossPoint"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
+"EPUBs that an Xteink or similar reader running CrossPoint, or a fork of it "
+"such as CrossInk, downloads from the OPDS catalog get grayscale pictures "
+"sized for its screen. The text and the files in your library stay as they "
+"are."
 msgstr ""
-"Os ficheiros EPUB que um leitor Xteink ou outro leitor CrossPoint transfira "
-"do catálogo OPDS recebem imagens em tons de cinza ajustadas ao ecrã. O texto "
-"e os ficheiros na tua biblioteca mantêm-se como estão."
 
 #: cps/api/admin_display.py
 msgid "Enable Kindle USB (experimental)"
@@ -24854,6 +24859,15 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid ""
+#~ "EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
+#~ "catalog get grayscale pictures sized for its screen. The text and the "
+#~ "files in your library stay as they are."
+#~ msgstr ""
+#~ "Os ficheiros EPUB que um leitor Xteink ou outro leitor CrossPoint "
+#~ "transfira do catálogo OPDS recebem imagens em tons de cinza ajustadas ao "
+#~ "ecrã. O texto e os ficheiros na tua biblioteca mantêm-se como estão."
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Instale ou atualize o plugin NextGen Sync."

@@ -8373,6 +8373,9 @@ msgstr "Appareils"
 msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
+msgid "Highlights and bookmarks need a connection to your library."
+msgstr "Les surlignages et les signets nécessitent une connexion à votre bibliothèque."
+
 msgid "Keep on this device"
 msgstr "Garder sur cet appareil"
 

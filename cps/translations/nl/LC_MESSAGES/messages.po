@@ -8237,6 +8237,9 @@ msgstr "Apparaten"
 msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
+msgid "Highlights and bookmarks need a connection to your library."
+msgstr "Voor markeringen en bladwijzers is een verbinding met je bibliotheek nodig."
+
 msgid "Keep on this device"
 msgstr "Op dit apparaat bewaren"
 

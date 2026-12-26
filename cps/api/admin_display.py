@@ -214,7 +214,7 @@ def _sections():
                     _("Used for anonymous OPDS feed responses when the client does not send an Accept-Language header and the request does not include a ?lang= override. Authenticated users keep their own selected locale."),
                     value=config.config_opds_default_locale or ""),
             _bool("config_crosspoint_pictures", _("Shrink pictures for CrossPoint readers"),
-                  _("EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are.")),
+                  _("EPUBs that an Xteink or similar reader running CrossPoint, or a fork of it such as CrossInk, downloads from the OPDS catalog get grayscale pictures sized for its screen. The text and the files in your library stay as they are.")),
             _bool("config_kindle_usb_enabled", _("Enable Kindle USB (experimental)"),
                   _("Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers with download permission manage files on a connected Kindle.")),
         ]},

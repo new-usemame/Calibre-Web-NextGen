@@ -17994,12 +17994,13 @@ msgstr "Afbeeldingen verkleinen voor CrossPoint-readers"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
+"EPUBs that an Xteink or similar reader running CrossPoint, or a fork of it "
+"such as CrossInk, downloads from the OPDS catalog get grayscale pictures "
+"sized for its screen. The text and the files in your library stay as they "
+"are."
 msgstr ""
-"EPUB’s die een Xteink of andere CrossPoint-reader uit de OPDS-catalogus "
-"downloadt, krijgen afbeeldingen in grijstinten op het formaat van het "
+"EPUB’s die een Xteink of vergelijkbare reader met CrossPoint, of een "
+"variant daarvan zoals CrossInk, uit de OPDS-catalogus downloadt, krijgen afbeeldingen in grijstinten op het formaat van het "
 "scherm. De tekst en de bestanden in je bibliotheek blijven zoals ze zijn."
 
 #: cps/api/admin_display.py

@@ -6,6 +6,8 @@
 
 - **Uncertain Hardcover matches are part of the new interface.** Admin ▸ Tools ▸ "Check uncertain matches" shows your book beside the ones it might be. Choose one, or none of them, which you can undo. Below it are the books without a Hardcover ID. (#584)
 
+- **The KOReader plugin downloads straight from the Devices page.** "Set up by hand" used to send you to the old interface for it. (#584)
+
 ### Fixed
 
 - **Choosing a Hardcover match keeps the book's own ISBN.** The ISBN of the book on Hardcover replaced it, even when that was another edition.

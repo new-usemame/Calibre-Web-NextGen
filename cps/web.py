@@ -3530,8 +3530,10 @@ def login():
             return redirect(url_for(oauth_endpoint, **values))
 
     # Every configured login mode has an SPA authentication path. Only the
-    # transient Classic escape hatch keeps this browser session on Classic login.
-    if spa.preferred_spa_html_request():
+    # transient Classic escape hatch keeps this browser session on Classic login,
+    # and a server without a library: there every page of the new interface leads
+    # to the classic setup page, and that one leads here.
+    if getattr(config, "db_configured", True) and spa.preferred_spa_html_request():
         # The destination is fixed and app-owned. spa_shell_url() preserves a
         # valid reverse-proxy subpath while rejecting hostile forwarded prefixes;
         # ``next`` is carried only as encoded data for the SPA's strict

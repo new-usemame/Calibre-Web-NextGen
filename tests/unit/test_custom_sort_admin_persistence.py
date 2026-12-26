@@ -16,7 +16,7 @@ pytestmark = pytest.mark.unit
 def test_actual_admin_save_keeps_valid_sort_configuration_when_columns_are_hidden(
         sortable_library, monkeypatch):
     ignore = "Internal.*"
-    from cps import admin, db, custom_column_sort
+    from cps import admin, db, custom_column_sort, custom_column_visibility
     from cps.config_sql import ConfigSQL
     actual_view = inspect.unwrap(admin.view_configuration)
     engine, _difficulty, _decoy = sortable_library
@@ -40,6 +40,8 @@ def test_actual_admin_save_keeps_valid_sort_configuration_when_columns_are_hidde
     monkeypatch.setattr(admin, "get_available_locale", lambda: [])
     monkeypatch.setattr(admin, "render_title_template", lambda _template, **context: context)
     monkeypatch.setattr(custom_column_sort, "calibre_db", SimpleNamespace(session=session))
+    # Without this the ignore rule is checked against whatever library an earlier test left.
+    monkeypatch.setattr(custom_column_visibility, "load_browsable_columns", lambda: [])
     monkeypatch.setattr(admin, "before_request", lambda: None)
     monkeypatch.setattr(admin, "view_configuration", lambda: "saved configuration")
     monkeypatch.setattr(admin, "flash", lambda *_a, **_k: None)

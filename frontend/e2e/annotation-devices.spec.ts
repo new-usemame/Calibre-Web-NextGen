@@ -207,7 +207,7 @@ test('device manager renames and removes only through counted confirmation, then
   await expect(dialog).toContainText('2 annotations assigned to this source');
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await dialog.getByRole('button', { name: 'Remove device' }).click();
-  await expect(page.getByText('Travel Kobo removed.')).toBeVisible();
+  await expect(page.locator('#main').getByText('Travel Kobo removed.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('heading', { name: 'Travel Kobo' })).toBeVisible();
   expect(calls.restored()).toBe(1);

@@ -975,6 +975,7 @@ def test_real_unauthorized_login_redirect_drains_classic_flash(tmp_path):
     app, web_mod, monkey = _unauthorized_login_app(tmp_path)
     try:
         with patch.object(web_mod.config, "config_login_type", 0, create=True), \
+             patch.object(web_mod.config, "db_configured", True, create=True), \
              patch.object(web_mod.config,
                           "config_allow_reverse_proxy_header_login", False,
                           create=True), \

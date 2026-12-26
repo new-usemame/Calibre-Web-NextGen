@@ -97,8 +97,11 @@ test.describe('account menu — no Classic switch', () => {
       const trigger = page.getByRole('button', { name: /account:/i });
       await expect(trigger).toBeVisible({ timeout: 20_000 });
       await trigger.click();
+      // Books kept on the device are cleared first, so the page is still on /app for a moment after the click.
+      const signedOut = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/logout'));
       await trigger.locator('xpath=ancestor::div[1]')
         .getByRole('button', { name: 'Sign out', exact: true }).click();
+      await signedOut;
 
       // Anonymous browsing is an instance setting, not an invariant of either
       // E2E rig. Ask /auth/me after logout because its Guest-vs-401 contract is

@@ -40,6 +40,12 @@ def _app():
     return app
 
 
+@pytest.fixture(autouse=True)
+def _server_has_a_library():
+    with patch("cps.web.config.db_configured", True, create=True):
+        yield
+
+
 def _oauth_only_patches(*, spa_preferred=False, standard_login_disabled=True):
     # ``config_login_type`` and ``config_disable_standard_login`` are separate
     # settings: the first picks the mechanism, the second decides whether the

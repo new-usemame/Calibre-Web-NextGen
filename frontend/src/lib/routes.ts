@@ -9,6 +9,7 @@ export const SPA_ROUTES = {
   editBook: '/book/:id/edit',
   coverPicker: '/book/:id/cover',
   annotations: '/book/:id/annotations',
+  importHighlights: '/import-highlights',
   book: '/book/:id',
   authors: '/authors',
   author: '/authors/:id',

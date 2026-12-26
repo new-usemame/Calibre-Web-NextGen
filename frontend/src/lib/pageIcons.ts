@@ -1,6 +1,6 @@
 import {
   Bot,
-  Archive, BookCopy, BookPlus, Building2, Files, FileType, Flame, Globe, Highlighter, Image,
+  Archive, BookCopy, BookPlus, Building2, Files, FileType, Flame, Globe, HardDriveDownload, Highlighter, Image,
   Info, Languages, Layers, Library, ListChecks, Pencil, SearchX, Shuffle, SlidersHorizontal,
   Smartphone, Sparkles, Star, Table2, Tag, UploadCloud, Usb, User, Users, Wand2,
 } from 'lucide-react';
@@ -34,6 +34,7 @@ export const PAGE_ICONS = {
   search: SlidersHorizontal,
   account: User,
   devices: Smartphone,
+  keptBooks: HardDriveDownload,
   connectedDevice: Usb,
   upload: UploadCloud,
   editBook: Pencil,

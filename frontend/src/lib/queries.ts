@@ -10,6 +10,7 @@ import {
   navigateToLogout, noteSessionIdentity, TASK_FINISHED,
   getMetadataProviders, setMetadataProviderActive,
 } from './api';
+import { forgetBooks, savePlace, sendPlaces } from './keptBooks';
 import type { PickerBook } from './shelfPicker';
 import { removeBookFromCache, applyBookEditToCache } from './scrollCache';
 import { replaceCachedIdentity } from './identityCache';
@@ -321,7 +322,8 @@ export function useForgotPassword() {
 
 export function useLogout() {
   return useMutation({
-    mutationFn: async () => navigateToLogout(),
+    // Whoever uses this browser next doesn't get to read the last one's books.
+    mutationFn: () => sendPlaces().then(forgetBooks).catch(() => undefined).then(() => navigateToLogout()),
   });
 }
 
@@ -1844,8 +1846,8 @@ export function useSaveReaderSettings() {
 export function useBookmark(bookId: string | number, format = 'epub') {
   return useQuery<ReaderBookmark>({
     queryKey: ['bookmark', String(bookId), format],
-    queryFn: () => apiGet<ReaderBookmark>(
-      `/api/v1/books/${bookId}/bookmark?format=${encodeURIComponent(format)}`),
+    queryFn: () => sendPlaces().then(() => apiGet<ReaderBookmark>(
+      `/api/v1/books/${bookId}/bookmark?format=${encodeURIComponent(format)}`)),
     staleTime: 0,
     retry: retryUnlessUnauthorized,
   });
@@ -1904,8 +1906,9 @@ export function useSaveBookmark(bookId: string | number) {
       bookmark: string;
       percentage?: number;
       share_with_devices?: boolean;
-    }) =>
-      apiPost(`/api/v1/books/${bookId}/bookmark`, vars),
+    }) => savePlace(bookId, vars),
+    // Without a connection it has to fail, not wait: the place is then kept here.
+    networkMode: 'always',
     // #1318: deliberately NO react-query `retry` here. The route now answers
     // 5xx when the write did not land, which is worth re-sending — but a
     // built-in retry re-sends the SAME variables, and the reader fires a save

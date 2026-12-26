@@ -93,6 +93,115 @@ _SECRET_SUBSTRINGS = (
     "apikey",
 )
 
+# The settings a shared archive shows by value. Every other setting is shown
+# only as "set" or "unset", so a setting added later stays hidden until someone
+# decides it is safe to show, rather than the other way round.
+#
+# Only what cannot carry a name, a domain or a path belongs here: switches,
+# numbers (ports, limits, levels, policy values) and the few texts that are
+# picked from a fixed set of choices. Free text stays off this list even where
+# it looks harmless (server title, announcement, custom CSS, support link and
+# label, trusted hosts, the LDAP names and filters): people put names and domains
+# in those. Kept alphabetical for diff clarity.
+_SAFE_SETTINGS = frozenset({
+    "config_access_log",
+    "config_allow_reverse_proxy_header_login",
+    "config_anonbrowse",
+    "config_author_sort_as_written",
+    "config_authors_max",
+    "config_books_per_page",
+    "config_calibre_server_anonymous_writes",
+    "config_calibre_server_enabled",
+    "config_calibre_server_env",
+    "config_calibre_server_port",
+    "config_calibre_split",
+    "config_cc_visibility_seeded",
+    "config_check_extensions",
+    "config_cover_generator_auto_enabled",
+    "config_cover_generator_default_preset",
+    "config_crosspoint_pictures",
+    "config_default_language",
+    "config_default_locale",
+    "config_default_role",
+    "config_default_show",
+    "config_default_ui_font_body",
+    "config_default_ui_font_display",
+    "config_disable_standard_login",
+    "config_embed_metadata",
+    "config_enable_oauth_auto_forward",
+    "config_enable_oauth_group_admin_management",
+    "config_external_port",
+    "config_hardcover_annotations_sync",
+    "config_hardcover_sync",
+    "config_hardcover_sync_migrated",
+    "config_hide_own_ratings",
+    "config_ignore_file_sort",
+    "config_import_no_made_up_covers",
+    "config_kindle_usb_enabled",
+    "config_kobo_cover_padding_aspect",
+    "config_kobo_cover_padding_color",
+    "config_kobo_cover_padding_enabled",
+    "config_kobo_cover_padding_fill_mode",
+    "config_kobo_kepub_backfill_completed",
+    "config_kobo_kepub_backfill_watermark",
+    "config_kobo_kepub_package_repair_version",
+    "config_kobo_prefer_kepub",
+    "config_kobo_proxy",
+    "config_kobo_sync",
+    "config_kobo_sync_magic_shelves",
+    "config_ldap_authentication",
+    "config_ldap_auto_create_users",
+    "config_ldap_encryption",
+    "config_ldap_openldap",
+    "config_ldap_port",
+    "config_log_level",
+    "config_login_type",
+    "config_opds_default_locale",
+    "config_page_count_column",
+    "config_password_character",
+    "config_password_lower",
+    "config_password_min_length",
+    "config_password_number",
+    "config_password_policy",
+    "config_password_special",
+    "config_password_upper",
+    "config_public_reg",
+    "config_random_books",
+    "config_ratelimiter",
+    "config_read_column",
+    "config_register_email",
+    "config_remote_login",
+    "config_restricted_column",
+    "config_reverse_proxy_auto_create_users",
+    "config_session",
+    "config_theme",
+    "config_unicode_filename",
+    "config_updatechannel",
+    "config_upload_formats",
+    "config_upload_formats_fbz_migrated",
+    "config_upload_formats_lcpl_migrated",
+    "config_upload_user_tag",
+    "config_uploading",
+    "config_use_goodreads",
+    "config_use_google_drive",
+    "config_use_https",
+    "config_user_hide_enabled",
+    "db_configured",
+    "mail_port",
+    "mail_server_type",
+    "mail_size",
+    "mail_use_ssl",
+    "schedule_duration",
+    "schedule_generate_book_covers",
+    "schedule_generate_series_covers",
+    "schedule_metadata_backup",
+    "schedule_reconnect",
+    "schedule_start_time",
+})
+
+_SETTING_SET = "set"
+_SETTING_UNSET = "unset"
+
 # Defense-in-depth: even legitimate non-secret fields can carry a value
 # that LOOKS like a JWT or a long bearer token. Redact those too.
 # Three base64url segments separated by dots = JWT shape.
@@ -134,15 +243,31 @@ def _redact_value(value, *, aggressive=False):
     return text
 
 
-def _redact_for_export(settings_dict):
-    """Return settings with secrets and private install fields replaced
-    and JWT-shaped string values scrubbed.
+def _setting_presence(value) -> str:
+    """"unset" for no value at all (None, an empty string, an empty list or
+    dict), "set" for anything else. False and 0 are values somebody chose, so
+    they read as "set"."""
+    if value is None or (isinstance(value, (str, list, tuple, set, dict)) and not value):
+        return _SETTING_UNSET
+    return _SETTING_SET
 
-    A field whose name LOOKS sensitive is only redacted if its value is
+
+def _redact_for_export(settings_dict):
+    """Return settings for a shared archive: only the named safe settings keep
+    their value, and every other setting shows just whether it is set.
+
+    A setting that is not on ``_SAFE_SETTINGS`` never shows its value, whatever
+    it is called and however harmless it looks, so a new setting is hidden
+    until it is listed. Credentials, mail identifiers and file paths are in
+    that group.
+
+    For the ones that are listed, the older guards still apply as a second
+    line. A field whose name LOOKS sensitive is only redacted if its value is
     a non-empty string — booleans and integers can't be credentials, and
     catching `config_password_min_length` (a policy integer) as a "leak"
     blanks legitimate diagnostic content. Container testing of fork
-    issue #312 caught this false-positive.
+    issue #312 caught this false-positive. JWT-shaped string values are
+    scrubbed too.
 
     The broader "long token shape" heuristic only runs on fields whose
     KEY already matched the sensitive substring set — otherwise it
@@ -156,6 +281,9 @@ def _redact_for_export(settings_dict):
     out = copy.deepcopy(settings_dict)
     for key in list(out.keys()):
         value = out[key]
+        if key not in _SAFE_SETTINGS:
+            out[key] = _setting_presence(value)
+            continue
         sensitive_name = _looks_sensitive(key)
         if sensitive_name and isinstance(value, str) and value:
             out[key] = REDACTED_PLACEHOLDER
@@ -953,7 +1081,10 @@ _SANITIZED_NOTE = (
     "This debug pack has been sanitized for sharing in public issues.\n"
     "\n"
     "What was removed or replaced:\n"
-    "  * Settings: credentials, SMTP identifiers, and configured file paths.\n"
+    "  * Settings: only a short list of options that cannot identify anyone\n"
+    "    (switches, numbers, and choices from a fixed list) shows its value.\n"
+    "    Every other setting shows only as \"set\" or \"unset\", so a setting\n"
+    "    added later stays hidden until it is listed.\n"
     "  * KOReader document and device references, legacy progress payloads,\n"
     "    and private details in KOReader pairing records and sync errors.\n"
     "  * Logs: public IPs, /config/ and /calibre-library/ paths,\n"

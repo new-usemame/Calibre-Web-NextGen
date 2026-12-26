@@ -36,7 +36,7 @@ def _local_day(moment, zone):
     return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).astimezone(zone).date()
 
 
-def _books(ids):
+def visible_books(ids):
     try:
         everywhere = bool(current_user.role_browse_global())
     except (AttributeError, RuntimeError):
@@ -88,7 +88,7 @@ def reading_year():
         return _err("invalid_year", "That is not a year", 400)
     ids = sorted((book_id for book_id, day in days.items() if day.year == year),
                  key=lambda book_id: (days[book_id], book_id))
-    books, covers = _books(ids), user_cover.overrides_for_user(user_id, ids)
+    books, covers = visible_books(ids), user_cover.overrides_for_user(user_id, ids)
     ids = [book_id for book_id in ids if book_id in books]
     first, last = (datetime.combine(date(y, 1, 1), time(), zone).astimezone(timezone.utc).replace(tzinfo=None)
                    for y in (year, year + 1))

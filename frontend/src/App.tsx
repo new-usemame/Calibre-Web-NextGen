@@ -35,6 +35,7 @@ import { AdminLibrary } from './pages/AdminLibrary';
 import { AdminUser } from './pages/AdminUser';
 import { AdminLogs } from './pages/AdminLogs';
 import { AdminHardcover } from './pages/AdminHardcover';
+import { AdminStatistics } from './pages/AdminStatistics';
 import { AdminTools } from './pages/AdminTools';
 import { AdminWrite } from './pages/AdminWrite';
 import { AdminValueMaps } from './pages/AdminValueMaps';
@@ -344,6 +345,9 @@ export function App() {
           </Route>
           <Route path={SPA_ROUTES.adminLogs}>
             {() => me.role?.admin ? <AdminLogs /> : <NotFound />}
+          </Route>
+          <Route path={SPA_ROUTES.adminStatistics}>
+            {() => me.role?.admin ? <AdminStatistics /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.adminTools}>
             {() => me.role?.admin ? <AdminTools /> : <NotFound />}

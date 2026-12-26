@@ -234,6 +234,25 @@ def test_only_a_crosspoint_reader_gets_the_small_copy(world, monkeypatch, tmp_pa
     assert download(world, **CROSSPOINT) == original
 
 
+@pytest.mark.parametrize("user_agent", [
+    "CrossInk-ESP32-2.0.0",
+    "InkPoint-ESP32-1.0.0",
+    "CrossMux-X4-1.3.0",
+    "CrossPlay-ESP32-0.4.1",
+    "WitchReader-ESP32-1.2.0",
+    "Biscuit-ESP32-1.0.0",
+])
+def test_a_crosspoint_fork_gets_the_small_copy_too(world, user_agent):
+    small = download(world, **{"User-Agent": user_agent})
+    assert "OPS/img/photo-2.jpg" in read_epub(io.BytesIO(small))
+
+
+@pytest.mark.parametrize("user_agent", [
+    None, "", "KOReader/2024.11", "Mozilla/5.0 (CrossPoint-ESP32-2.0.0)", "CrossInkwell/1.0"])
+def test_other_readers_are_not_taken_for_crosspoint(user_agent):
+    assert not small_screen_epub.wanted_by(user_agent)
+
+
 def test_a_cut_download_continues_with_the_same_file(world):
     def get(**headers):
         return world.app.test_client().get("/opds/download/1/epub/", headers={

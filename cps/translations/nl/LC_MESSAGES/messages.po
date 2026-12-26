@@ -8319,6 +8319,81 @@ msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
 #: cps/spa_strings.py
+msgid "{count} books have the date {date}. Did you mark them as read in one go?"
+msgstr "{count} boeken hebben de datum {date}. Heb je ze in één keer als gelezen gemarkeerd?"
+
+msgid "Leave them out"
+msgstr "Laat ze weg"
+
+msgid "{count} books no longer count for {year}."
+msgstr "{count} boeken tellen niet meer mee voor {year}."
+
+msgid "Your {year} in books"
+msgstr "Jouw {year} in boeken"
+
+msgid "My {year} in books"
+msgstr "Mijn {year} in boeken"
+
+msgid "Your year in books"
+msgstr "Jouw jaar in boeken"
+
+msgid "Only you can see this page."
+msgstr "Alleen jij kunt deze pagina zien."
+
+msgid "Books finished"
+msgstr "Boeken uitgelezen"
+
+msgid "Hours read on a Kobo"
+msgstr "Uren gelezen op een Kobo"
+
+msgid "Most read author, {count} books"
+msgstr "Meest gelezen auteur, {count} boeken"
+
+msgid "Make a picture to share"
+msgstr "Een afbeelding maken om te delen"
+
+msgid "The picture could not be made."
+msgstr "De afbeelding kon niet worden gemaakt."
+
+msgid "Share"
+msgstr "Delen"
+
+msgid "Save the picture"
+msgstr "De afbeelding opslaan"
+
+msgid "Tap a cover to leave that book out of the picture."
+msgstr "Tik op een omslag om dat boek uit de afbeelding te laten."
+
+msgid "Left out of the picture."
+msgstr "Uit de afbeelding gelaten."
+
+msgid "Back in the picture."
+msgstr "Terug in de afbeelding."
+
+msgid "When did you finish {title}?"
+msgstr "Wanneer heb je {title} uitgelezen?"
+
+msgid "I don't know when"
+msgstr "Ik weet niet wanneer"
+
+msgid "Year"
+msgstr "Jaar"
+
+msgid "Your year could not be loaded."
+msgstr "Je jaar kon niet worden geladen."
+
+msgid "No books finished in {year}. A book counts once you finish it on a connected e-reader or mark it as read."
+msgstr "Geen boeken uitgelezen in {year}. Een boek telt mee zodra je het uitleest op een gekoppelde e-reader of het als gelezen markeert."
+
+msgid "Is a date wrong? Tap it to change it."
+msgstr "Klopt een datum niet? Tik erop om hem te wijzigen."
+
+msgid "{title}, finished {date}. Change the date"
+msgstr "{title}, uitgelezen op {date}. De datum wijzigen"
+
+msgid "You finished {count} books. See them all."
+msgstr "Je hebt {count} boeken uitgelezen. Bekijk ze allemaal."
+
 msgid "Bring in what you marked on a Kindle or a Kobo."
 msgstr "Haal binnen wat je op een Kindle of Kobo hebt gemarkeerd."
 

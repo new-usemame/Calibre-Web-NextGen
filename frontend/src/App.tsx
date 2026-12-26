@@ -53,6 +53,8 @@ import { MagicShelfView } from './pages/MagicShelfView';
 import { GlobalLibrary } from './pages/GlobalLibrary';
 import { ImportHighlights } from './pages/ImportHighlights';
 import { KeptBooks } from './pages/KeptBooks';
+import { ReadingYear } from './pages/ReadingYear';
+import { YearCard } from './components/YearCard';
 import { OfflineGate, useKeptBooksUpkeep } from './components/OfflineGate';
 import { AppShell } from './components/AppShell';
 import { RoutedErrorBoundary } from './components/ErrorBoundary';
@@ -123,7 +125,7 @@ function LibraryLanding({
   if (hasPostAuthDestination) {
     return isGuest ? <Login /> : <AuthenticatedAuthLanding />;
   }
-  return <Library defaultFilter={defaultFilter} />;
+  return <>{!isGuest && <YearCard />}<Library defaultFilter={defaultFilter} /></>;
 }
 
 export function App() {
@@ -238,6 +240,7 @@ export function App() {
           <Route path={SPA_ROUTES.editBook}>{(p) => <EditBook key={p.id} id={p.id} />}</Route>
           <Route path={SPA_ROUTES.coverPicker}>{(p) => <CoverPicker id={p.id} />}</Route>
           <Route path={SPA_ROUTES.annotations}>{(p) => <Annotations id={p.id} />}</Route>
+          <Route path={SPA_ROUTES.readingYear}>{() => <ReadingYear />}</Route>
           <Route path={SPA_ROUTES.importHighlights}>{() => <ImportHighlights />}</Route>
           <Route path={SPA_ROUTES.book} component={BookDetail} />
 

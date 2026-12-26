@@ -37,7 +37,7 @@ import {
   canDeleteBooks, canDownloadBooks, canEditBookCover, canReadBooks, canUploadBooks,
 } from '../lib/permissions';
 import { PageLayout } from '../components/PageLayout';
-import { KeepOnDevice, KeptNote } from '../components/KeepOnDevice';
+import { KeepOnDevice, KeptNote, useKeepOnDevice } from '../components/KeepOnDevice';
 import { formatBytes } from '../lib/formatBytes';
 import styles from './BookDetail.module.css';
 import { useCardActionsHidden } from '../lib/useCardActionsHidden';
@@ -475,6 +475,7 @@ export function BookDetail() {
   // reader's own notes and progress, without personal membership. Membership
   // actions (shelves, favorites, archive, removal) still require inLibrary.
   const canAccessBook = inLibrary || book?.accessible_via_public_shelf === true;
+  const keep = useKeepOnDevice(book?.id ?? 0);
   // The cover editor needs the library cover (editors) or a private cover the
   // server keeps for this book; a public shelf alone grants neither.
   const canEditCover = canEditBookCover(me, inLibrary);
@@ -744,6 +745,11 @@ export function BookDetail() {
       label: t('Send to device'),
       icon: <TabletSmartphone size={15} />,
       onSelect: () => { setDeviceSendOpen((v) => !v); setDeviceSendBanner(null); },
+    });
+  }
+  if (keep && canAccessBook && canDownloadBooks(me) && formats.some((format) => format.toLowerCase() === 'epub')) {
+    menuItems.push({
+      id: 'keep-on-device', label: keep.label, icon: keep.icon, disabled: keep.busy, onSelect: () => { void keep.change(); },
     });
   }
   for (const device of devices) {
@@ -1420,6 +1426,7 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
   const { task: conversion, gone: conversionGone } = useConversionTask(
     id, converting?.taskId ?? null, converting?.at);
   const [repairing, setRepairing] = useState(false);
+  const keep = useKeepOnDevice(Number(id));
   const conversionStat = conversion?.stat;
   useEffect(() => {
     if (!converting) return;
@@ -1530,7 +1537,7 @@ function FilesSection({ id, canAccessBook }: { id: string; canAccessBook: boolea
                 {t('Download')}
               </a>
             )}
-            {canDownload && f.format.toUpperCase() === 'EPUB' && <KeepOnDevice id={book.id} className={styles.fileAction} />}
+            {canDownload && f.format.toUpperCase() === 'EPUB' && <KeepOnDevice keep={keep} className={styles.fileAction} />}
             {me?.role?.admin && f.format.toUpperCase() === 'EPUB' && (
               <button type="button" className={styles.fileAction} disabled={repairing} onClick={() => { void repair(); }}
                 title={t('Fixes faults that make a Kindle refuse a book or show it wrong.')}>

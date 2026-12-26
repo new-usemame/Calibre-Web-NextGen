@@ -66,8 +66,8 @@ test('user generates settings, copies them, and confirms the first device check-
   await expect(pairing).toContainText('.kobo/Kobo/Kobo eReader.conf');
   // The manual KOReader route stays one click away under the two easy ones.
   await pairing.getByText('Set up by hand', { exact: true }).click();
-  await expect(pairing.getByRole('link', { name: 'Install or update the NextGen Sync plugin.' }))
-    .toHaveAttribute('href', '/kosync');
+  await expect(pairing.getByRole('link', { name: 'Download the NextGen Sync plugin.' }))
+    .toHaveAttribute('href', '/static/koplugin.zip');
 
   await pairing.getByRole('button', { name: 'Copy sync URL' }).click();
   await expect(pairing.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -146,8 +146,8 @@ test('KOReader setup remains discoverable without stock Kobo sync or a token', a
   await expect(pairing.getByText(serverUrl, { exact: true })).toBeVisible();
   await expect(pairing.getByRole('button', { name: 'Copy server address' })).toBeVisible();
   await pairing.getByText('Set up by hand', { exact: true }).click();
-  await expect(pairing.getByRole('link', { name: 'Install or update the NextGen Sync plugin.' }))
-    .toHaveAttribute('href', '/kosync');
+  await expect(pairing.getByRole('link', { name: 'Download the NextGen Sync plugin.' }))
+    .toHaveAttribute('href', '/static/koplugin.zip');
   await expect(pairing.getByRole('button', { name: 'Generate sync URL' })).toHaveCount(0);
   const disabled = pairing.getByRole('status').filter({ hasText: /^Kobo sync is not enabled on this server\./ });
   await expect(disabled).toBeVisible();

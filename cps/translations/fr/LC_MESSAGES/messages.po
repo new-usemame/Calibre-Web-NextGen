@@ -8373,6 +8373,9 @@ msgstr "Appareils"
 msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
+msgid "Download the NextGen Sync plugin."
+msgstr "Télécharger le plugin NextGen Sync."
+
 msgid "Books on Hardcover"
 msgstr "Livres sur Hardcover"
 

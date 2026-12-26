@@ -8,6 +8,15 @@ Open **Account** in the new UI and find **Highlights and notes**. **Download Mar
 
 To export a single book, open it in the classic web reader and choose **Open annotations page**. That page offers Markdown, CSV and JSON.
 
+## Bring highlights in
+
+Under **Account ▸ Highlights and notes**, choose **Import highlights and notes**.
+
+- **From a Kindle:** connect it over USB and choose the file `documents/My Clippings.txt`. The same file from KOReader or an Xteink reader works too.
+- **From a Kobo:** connect it over USB and choose the file `.kobo/KoboReader.sqlite`. The `.kobo` folder is hidden, so your computer may have to show hidden files first.
+
+Each highlight goes to its book and its place in the text. If a book isn't recognised, you choose it from your library. Importing the same file again adds only what is new.
+
 ## Fetch them from a script
 
 `GET /api/v1/annotations` answers the same JSON. Sign in with HTTP Basic: your user name, and an **app password** from your account page. Your normal password works too, but an app password can be revoked on its own.

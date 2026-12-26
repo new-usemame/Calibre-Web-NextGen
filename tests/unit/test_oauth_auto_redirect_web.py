@@ -40,6 +40,12 @@ def _app():
     return app
 
 
+@pytest.fixture(autouse=True)
+def _server_has_a_library():
+    with patch("cps.web.config.db_configured", True, create=True):
+        yield
+
+
 def _oauth_only_patches(*, spa_preferred=False, standard_login_disabled=True):
     # ``config_login_type`` and ``config_disable_standard_login`` are separate
     # settings: the first picks the mechanism, the second decides whether the
@@ -185,6 +191,20 @@ def test_local_parameter_falls_through_to_spa_preference():
     assert response.status_code == 302
     assert response.location.endswith("/app")
     render_login.assert_not_called()
+
+
+@pytest.mark.parametrize("library, answer", [(True, 302), (False, 200)])
+def test_without_a_library_sign_in_does_not_lead_in_circles(library, answer):
+    """No library: /app/ leads to the setup page, that one to /login, and /login must stop there."""
+    with patch("cps.web.current_user", _Anonymous()), \
+            patch("cps.web.config.config_login_type", cps.web.constants.LOGIN_STANDARD, create=True), \
+            patch("cps.web.config.db_configured", library, create=True), \
+            patch("cps.web.spa.preferred_spa_html_request", return_value=True), \
+            patch("cps.web.spa.spa_shell_url", return_value="/app/"), \
+            patch("cps.web.render_login", return_value="the form"):
+        response = _app().test_client().get("/login?next=/admin/dbconfig")
+
+    assert response.status_code == answer
 
 
 def test_local_parameter_falls_through_to_classic_login():

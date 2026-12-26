@@ -1,0 +1,26 @@
+.chart { margin: 0; padding: var(--sp-4); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.chart figcaption { margin-bottom: var(--sp-5); color: var(--text); font-weight: var(--fw-medium); }
+.frame { display: grid; grid-template-columns: auto 1fr; column-gap: var(--sp-2); color: var(--text-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.axis { display: flex; flex-direction: column; justify-content: space-between; height: 160px; text-align: right; }
+.axis span { line-height: 0; }
+.plot {
+  position: relative; display: flex; height: 160px; touch-action: pan-y;
+  background: linear-gradient(var(--border), var(--border)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--border), var(--border)) 0 50% / 100% 1px no-repeat;
+  border-bottom: 1px solid var(--border-strong);
+}
+.band { display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; min-width: 0; padding: 0 1px; }
+.band span { width: 100%; max-width: 24px; min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.band[data-at] { background: var(--accent-soft); }
+.tip {
+  position: absolute; bottom: calc(100% + var(--sp-1)); margin: 0; padding: var(--sp-1) var(--sp-2); color: var(--text-muted);
+  white-space: nowrap; pointer-events: none; background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+}
+.tip strong { color: var(--text); }
+.dates { position: relative; grid-column: 2; height: 1.5rem; margin-top: var(--sp-1); }
+.dates span { position: absolute; white-space: nowrap; transform: translateX(-50%); }
+.chart details { color: var(--text-muted); font-size: var(--fs-sm); }
+.chart summary { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.chart table { border-collapse: collapse; }
+.chart th { padding: var(--sp-1) var(--sp-5) var(--sp-1) 0; font-weight: var(--fw-normal); text-align: left; }
+.chart td { color: var(--text); font-variant-numeric: tabular-nums; text-align: right; }
+@media (pointer: coarse) { .chart summary { min-height: 44px; } }

@@ -33,12 +33,13 @@ from .annotation_types import to_storage_type
 
 log = logger.create()
 
-_VALID_SOURCES = {"kobo", "webreader", "koreader", "textquote", "crosspoint", "calibre"}
+_VALID_SOURCES = {"kobo", "webreader", "koreader", "textquote", "crosspoint", "calibre", "clippings"}
 # Sources a pushed payload may create. ``crosspoint`` rows are made only by the
 # CrossPoint clippings route, with the layout sidecar the firmware needs back
 # (progress_syncing/protocols/crosspoint_clippings), and ``calibre`` rows only
-# by the import from the library's metadata.db (services/calibre_annotations).
-ECHO_ONLY_SOURCES = frozenset({"crosspoint", "calibre"})
+# by the import from the library's metadata.db (services/calibre_annotations),
+# ``clippings`` rows by that from a Kindle's file (services/clippings).
+ECHO_ONLY_SOURCES = frozenset({"crosspoint", "calibre", "clippings"})
 _PUSH_SOURCES = _VALID_SOURCES - ECHO_ONLY_SOURCES
 # Sources whose client names a highlight by its words: the stored quote goes
 # back to that client unchanged.

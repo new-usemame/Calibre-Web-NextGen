@@ -1,4 +1,5 @@
 /* Typed fetch helpers — same-origin, credentials included. */
+import { noteConnection } from './connection';
 
 declare global {
   interface Window { __CWNG_PREFIX__?: string; }
@@ -903,8 +904,9 @@ export class ApiError extends Error {
  *  every verb surfaces structured error fields identically. */
 async function readApiError(res: Response): Promise<{ message: string; detail?: Record<string, unknown> }> {
   try {
-    const d = await res.json() as { error?: string | Record<string, unknown> };
-    if (typeof d.error === 'string') return { message: d.error };
+    const d = await res.json() as { error?: string | Record<string, unknown>; message?: unknown };
+    // Older routes send a code in `error` and the sentence beside it.
+    if (typeof d.error === 'string') return { message: typeof d.message === 'string' && d.message ? d.message : d.error };
     if (d.error && typeof d.error === 'object') {
       const message = typeof d.error.message === 'string' ? d.error.message : res.statusText;
       return { message, detail: d.error };
@@ -1083,6 +1085,8 @@ async function classifiedFetch(
     }
     throw error;
   }
+
+  if (path === '/api/v1/auth/me') noteConnection(response);
 
   // Do not inspect Location or response.url. The only navigation target is the
   // app-owned /logout route above, regardless of what an intermediary returned.

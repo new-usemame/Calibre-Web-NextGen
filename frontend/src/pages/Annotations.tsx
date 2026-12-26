@@ -14,6 +14,7 @@ import { VirtualizedList } from '../components/VirtualizedList';
 import { useT } from '../lib/i18n';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
+import { SPA_ROUTES } from '../lib/routes';
 import styles from './Annotations.module.css';
 
 interface Annotation {
@@ -208,7 +209,7 @@ export function Annotations({ id }: { id: string }) {
     ? ({ yellow: t('Yellow'), red: t('Red'), green: t('Green'), blue: t('Blue'),
          pink: t('Pink'), grey: t('Grey') } as Record<string, string>)[color] || t('Unknown color')
     : t('Unknown color'));
-  const sourceLabel = (source: string | null) => source === 'kobo' ? t('Kobo') : source === 'koreader' ? t('KOReader') : source === 'webreader' ? t('Web reader') : source === 'textquote' ? t('Reading app') : source === 'crosspoint' ? t('CrossPoint') : source === 'calibre' ? t('Calibre') : t('Unknown source');
+  const sourceLabel = (source: string | null) => source === 'kobo' ? t('Kobo') : source === 'koreader' ? t('KOReader') : source === 'webreader' ? t('Web reader') : source === 'textquote' ? t('Reading app') : source === 'crosspoint' ? t('CrossPoint') : source === 'calibre' ? t('Calibre') : source === 'clippings' ? t('Kindle file') : t('Unknown source');
   const toggle = (annotationId: string) => setSelected((current) => {
     const next = new Set(current); if (next.has(annotationId)) next.delete(annotationId); else next.add(annotationId); return next;
   });
@@ -269,12 +270,12 @@ export function Annotations({ id }: { id: string }) {
           <details className={styles.desktopDataAction}><summary><Download size={14} aria-hidden="true" /> {t('Export')}</summary><div className={styles.exportMenu}>
             {['md', 'csv', 'json'].map((format) => <a key={format} href={apiUrl(`/annotations/${id}/export.${format}`)} download target="_blank" rel="noopener">{format === 'md' ? 'Markdown' : format.toUpperCase()}</a>)}
           </div></details>
-          <a className={styles.desktopDataAction} href={apiUrl('/annotations/import')}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</a>
+          <Link className={styles.desktopDataAction} href={`${SPA_ROUTES.importHighlights}?book=${id}`}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</Link>
           <details className={styles.mobileDataAction}><summary role="button" aria-label={t('Import and export')}><MoreHorizontal aria-hidden="true" /></summary>
             <div className={styles.exportMenu}>
               <strong>{t('Export')}</strong>
               {['md', 'csv', 'json'].map((format) => <a key={format} href={apiUrl(`/annotations/${id}/export.${format}`)} download target="_blank" rel="noopener">{format === 'md' ? 'Markdown' : format.toUpperCase()}</a>)}
-              <a href={apiUrl('/annotations/import')}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</a>
+              <Link href={`${SPA_ROUTES.importHighlights}?book=${id}`}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</Link>
             </div>
           </details>
         </div>

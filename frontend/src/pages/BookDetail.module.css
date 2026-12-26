@@ -883,6 +883,7 @@
   margin: calc(-1 * var(--sp-2)) 0 var(--sp-4);
   max-width: 70ch;
 }
+.fileNote a { color: var(--accent-text); text-decoration: underline; }
 
 .convertForm {
   display: flex;

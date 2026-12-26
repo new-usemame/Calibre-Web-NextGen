@@ -56,6 +56,23 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.100',
+    date: '2026-12-26',
+    items: [
+      {
+        title: 'On an iPhone, the page keeps its size',
+        body: 'Tapping a field, already when signing in, made Safari zoom in and stay there, with the edges of every page cut off. That is gone.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Reading aloud shows where it is, on iPhone and iPad too',
+        body: 'Safari left earlier sentences marked and marked only part of the current one. Now it is always the one sentence being read.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.99',
     date: '2026-12-26',
     items: [

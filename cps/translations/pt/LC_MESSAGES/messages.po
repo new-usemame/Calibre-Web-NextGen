@@ -304,7 +304,7 @@ msgstr ""
 #: cps/admin.py
 #, python-format
 msgid "“%(text)s” is not a valid regular expression: %(error)s"
-msgstr ""
+msgstr "“%(text)s” não é uma expressão regular válida: %(error)s"
 
 #: cps/admin.py
 msgid ""
@@ -556,17 +556,18 @@ msgstr "Ação inválida"
 
 #: cps/admin.py
 msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
-msgstr ""
+msgstr "A verificação do Cloudflare Access precisa de um domínio de equipa e de uma etiqueta AUD"
 
 #: cps/admin.py
 msgid "The Cloudflare Access team domain must start with https://"
-msgstr ""
+msgstr "O domínio de equipa do Cloudflare Access tem de começar por https://"
 
 #: cps/admin.py
 #, python-format
 msgid ""
 "Could not get signing keys from that Cloudflare Access team domain: %(error)s"
 msgstr ""
+"Não foi possível obter as chaves de assinatura desse domínio de equipa do Cloudflare Access: %(error)s"
 
 #: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
@@ -980,13 +981,15 @@ msgstr "A dimensão da palavra-passe deve estar entre 1 e 40"
 
 #: cps/admin.py
 msgid "Converting the missing KEPUBs. You can follow it under Tasks."
-msgstr ""
+msgstr "A converter os KEPUB em falta. Podes acompanhar em Tarefas."
 
 #: cps/admin.py
 msgid ""
 "The missing KEPUBs are already being converted. You can follow it under "
 "Tasks."
 msgstr ""
+"Os KEPUB em falta já estão a ser convertidos. Podes acompanhar em "
+"Tarefas."
 
 #: cps/admin.py
 msgid ""
@@ -1002,6 +1005,8 @@ msgid ""
 "Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
 "keeps its current sign-in. Sign out to switch."
 msgstr ""
+"O teu proxy inicia sessão como “%(name)s”, que não é administrador, por isso "
+"este navegador mantém a sessão atual. Termina a sessão para mudar."
 
 #: cps/admin.py
 msgid "Database Settings updated"
@@ -2774,6 +2779,7 @@ msgstr "Pesquisar"
 msgid ""
 "Too many sign-ins are waiting on this network. Try again in ten minutes."
 msgstr ""
+"Existem demasiados inícios de sessão em espera nesta rede. Tenta novamente dentro de dez minutos."
 
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
@@ -2789,6 +2795,8 @@ msgid ""
 "Nothing is waiting with this code. Check it, or get a new code on the other "
 "device."
 msgstr ""
+"Não existe nada em espera com este código. Verifica-o ou obtém um novo "
+"código no outro dispositivo."
 
 #: cps/remotelogin.py cps/spa_strings.py
 msgid "This code has already been approved or declined."
@@ -2796,7 +2804,7 @@ msgstr "Este código já foi aprovado ou recusado."
 
 #: cps/remotelogin.py cps/spa_strings.py
 msgid "The other device declined this sign-in."
-msgstr ""
+msgstr "O outro dispositivo recusou este início de sessão."
 
 #: cps/remotelogin.py
 msgid "Token has expired"
@@ -3210,6 +3218,8 @@ msgid ""
 "Your Kobo then shows its books as not downloaded, so you have to download "
 "the ones you want again."
 msgstr ""
+"O teu Kobo passará a mostrar os livros como não transferidos, por isso terás "
+"de transferir novamente os que quiseres."
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
@@ -4900,7 +4910,7 @@ msgstr "{n} livro(s) adicionado(s) à estante."
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) archived. You can find them under Archived."
-msgstr ""
+msgstr "{n} livro(s) arquivado(s). Podes encontrá-los em Arquivados."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4922,7 +4932,7 @@ msgstr "{n} livro(s) removido(s) da sua biblioteca."
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) unarchived."
-msgstr ""
+msgstr "{n} livro(s) desarquivado(s)."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5240,143 +5250,144 @@ msgstr "Falha ao atualizar a biblioteca"
 
 #: cps/spa_strings.py
 msgid "A page without text"
-msgstr ""
+msgstr "Uma página sem texto"
 
 #: cps/spa_strings.py
 msgid "Bookmark added"
-msgstr ""
+msgstr "Marcador adicionado"
 
 #: cps/spa_strings.py
 msgid "From Wiktionary"
-msgstr ""
+msgstr "Do Wiktionary"
 
 #: cps/spa_strings.py
 msgid "Look up"
-msgstr ""
+msgstr "Consultar"
 
 #: cps/spa_strings.py
 msgid "Looking it up…"
-msgstr ""
+msgstr "A consultar…"
 
 #: cps/spa_strings.py
 msgid "Read aloud"
-msgstr ""
+msgstr "Ler em voz alta"
 
 #: cps/spa_strings.py
 msgid "Previous sentence"
-msgstr ""
+msgstr "Frase anterior"
 
 #: cps/spa_strings.py
 msgid "Next sentence"
-msgstr ""
+msgstr "Frase seguinte"
 
 #: cps/spa_strings.py
 msgid "Play"
-msgstr ""
+msgstr "Reproduzir"
 
 #: cps/spa_strings.py
 msgid "Pause"
-msgstr ""
+msgstr "Pausar"
 
 #: cps/spa_strings.py
 msgid "Stop reading aloud"
-msgstr ""
+msgstr "Parar leitura em voz alta"
 
 #: cps/spa_strings.py
 msgid "Voice and speed"
-msgstr ""
+msgstr "Voz e velocidade"
 
 #: cps/spa_strings.py
 msgid "Voice"
-msgstr ""
+msgstr "Voz"
 
 #: cps/spa_strings.py
 msgid "Speed"
-msgstr ""
+msgstr "Velocidade"
 
 #: cps/spa_strings.py
 msgid "Stop after"
-msgstr ""
+msgstr "Parar após"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} minutes"
-msgstr ""
+msgstr "{count} minutos"
 
 #: cps/spa_strings.py
 msgid "online"
-msgstr ""
+msgstr "online"
 
 #: cps/spa_strings.py
 msgid ""
 "An online voice sends the text it reads to the company behind your browser."
 msgstr ""
+"Uma voz online envia o texto que lê para a empresa por trás do teu navegador."
 
 #: cps/spa_strings.py
 msgid "This browser has no voice to read with."
-msgstr ""
+msgstr "Este navegador não tem nenhuma voz para ler."
 
 #: cps/spa_strings.py
 msgid "The voice stopped. Try another one."
-msgstr ""
+msgstr "A voz parou. Experimenta outra."
 
 #: cps/spa_strings.py
 msgid "No definition found."
-msgstr ""
+msgstr "Nenhuma definição encontrada."
 
 #: cps/spa_strings.py
 msgid "The dictionary could not be reached."
-msgstr ""
+msgstr "Não foi possível aceder ao dicionário."
 
 #: cps/spa_strings.py
 msgid "Bookmark removed"
-msgstr ""
+msgstr "Marcador removido"
 
 #: cps/spa_strings.py
 msgid "Bookmark this page"
-msgstr ""
+msgstr "Marcar esta página"
 
 #: cps/spa_strings.py
 msgid "Bookmarks"
-msgstr ""
+msgstr "Marcadores"
 
 #: cps/spa_strings.py
 msgid "Chapters"
-msgstr ""
+msgstr "Capítulos"
 
 #: cps/spa_strings.py
 msgid "Could not load your bookmarks."
-msgstr ""
+msgstr "Não foi possível carregar os teus marcadores."
 
 #: cps/spa_strings.py
 msgid "Could not open that bookmark."
-msgstr ""
+msgstr "Não foi possível abrir esse marcador."
 
 #: cps/spa_strings.py
 msgid "Could not remove the bookmark."
-msgstr ""
+msgstr "Não foi possível remover o marcador."
 
 #: cps/spa_strings.py
 msgid "Could not save the bookmark."
-msgstr ""
+msgstr "Não foi possível guardar o marcador."
 
 #: cps/spa_strings.py
 msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
-msgstr ""
+msgstr "Ainda não tens marcadores. Marca uma página com o botão de marcador no topo."
 
 #: cps/spa_strings.py
 msgid "Remove bookmark"
-msgstr ""
+msgstr "Remover marcador"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Remove bookmark: {place}"
-msgstr ""
+msgstr "Remover marcador: {place}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "(and {n} rules that pointed at it)"
-msgstr ""
+msgstr "(e {n} regras que apontavam para ele)"
 
 #: cps/spa_strings.py
 msgid ""
@@ -5384,43 +5395,47 @@ msgid ""
 "add a rule” is ticked. Every edit made there is listed in History, where it "
 "can be undone."
 msgstr ""
+"Renomear, fundir ou eliminar na página Etiquetas adiciona uma regra aqui "
+"apenas quando “Também adicionar uma regra” está assinalado. Cada edição "
+"feita aí fica listada no Histórico, onde pode ser anulada."
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"
-msgstr ""
+msgstr "Também adicionar uma regra na Limpeza de metadados"
 
 #: cps/spa_strings.py
 msgid "Clean-up run"
-msgstr ""
+msgstr "Limpeza executada"
 
 #: cps/spa_strings.py
 msgid "Open Metadata clean-up"
-msgstr ""
+msgstr "Abrir Limpeza de metadados"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
 msgstr ""
+"Regra adicionada: “{from}” passa a “{to}” quando as regras de limpeza são aplicadas."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
-msgstr ""
+msgstr "Regra adicionada: “{from}” é removida quando as regras de limpeza são aplicadas."
 
 #: cps/spa_strings.py
 msgid "Tags page edit"
-msgstr ""
+msgstr "Edição na página Etiquetas"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tags page: rule drops “{name}”"
-msgstr ""
+msgstr "Página Etiquetas: regra remove “{name}”"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tags page: rule “{from}” → “{to}”"
-msgstr ""
+msgstr "Página Etiquetas: regra “{from}” → “{to}”"
 
 #: cps/spa_strings.py
 msgid "<"

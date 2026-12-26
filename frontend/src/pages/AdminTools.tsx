@@ -141,7 +141,7 @@ export function AdminTools() {
             onClick={() => { void classic('backup', '/metadata_backup'); }}>
             <Play size={14} aria-hidden="true" focusable={false} /> {t('Start')}</Button>} />}
         {data.hardcover && <Tool title={t('Find books on Hardcover')} about={<>{t('Looks up the Hardcover ID of books that have none.')}{' '}
-          <a href={apiUrl('/admin/hardcover/review-matches')}>{t('Check uncertain matches')}</a></>}
+          <Link href="/admin/hardcover">{t('Check uncertain matches')}</Link></>}
           note={note('hardcover')} button={<Button variant="ghost" size="sm" disabled={busy === 'hardcover'}
             onClick={() => { void classic('hardcover', '/hardcover_auto_fetch'); }}>
             <Play size={14} aria-hidden="true" focusable={false} /> {t('Start')}</Button>} />}

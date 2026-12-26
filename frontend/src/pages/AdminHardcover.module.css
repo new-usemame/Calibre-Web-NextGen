@@ -1,0 +1,32 @@
+.section { margin-bottom: var(--sp-6); }
+.section h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); }
+.about { margin: 0 0 var(--sp-4); color: var(--text-muted); }
+.section a, .warning a { color: var(--accent-text); }
+
+.match { scroll-margin-top: 9rem; margin-bottom: var(--sp-4); padding: var(--sp-4); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.ours { display: flex; align-items: center; gap: var(--sp-3); }
+.ours h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.ours p { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.cover { flex: none; align-self: flex-start; width: 60px; aspect-ratio: 2 / 3; overflow: hidden; background: var(--surface-2); border-radius: var(--r-sm); }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+.match ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--sp-3); margin: var(--sp-4) 0; padding: 0; list-style: none; }
+.match li { display: flex; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); }
+.found { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+.found span { color: var(--text-muted); font-size: var(--fs-sm); }
+.found a { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 44px; font-size: var(--fs-sm); }
+.found button { margin-top: auto; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.bar select { min-height: 44px; padding: 0 var(--sp-3); color: var(--text); font: inherit; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); }
+.books { margin: 0 0 var(--sp-4); padding: 0; list-style: none; }
+.books li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); min-height: 56px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.books li > div { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.books li > div span { display: block; color: var(--text-muted); font-size: var(--fs-sm); }
+.books li > a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); }
+.kind { color: var(--text-muted); font-size: var(--fs-sm); }
+
+.warning { margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4); background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.good, .bad { position: sticky; z-index: 1; top: calc(var(--topbar-h) + var(--sp-2)); margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-4); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.good button { min-height: 44px; padding: 0 var(--sp-1); color: var(--accent-text); font: inherit; background: none; border: 0; text-decoration: underline; }
+.bad { color: var(--danger); }
+.empty { margin: 0; }

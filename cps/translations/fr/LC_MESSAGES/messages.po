@@ -8373,6 +8373,72 @@ msgstr "Appareils"
 msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
+msgid "Books on Hardcover"
+msgstr "Livres sur Hardcover"
+
+msgid "Could not load the matches."
+msgstr "Impossible de charger les correspondances."
+
+msgid "Hardcover is switched off, or there is no key for it yet."
+msgstr "Hardcover est désactivé, ou il n’y a pas encore de clé."
+
+msgid "See it on Hardcover"
+msgstr "Le voir sur Hardcover"
+
+msgid "Is it the same book?"
+msgstr "Est-ce le même livre ?"
+
+msgid "There is nothing to check right now."
+msgstr "Il n’y a rien à vérifier pour le moment."
+
+msgid "The search was not sure about these. Choose the right one, so that your progress and highlights reach it."
+msgstr "La recherche n’était pas sûre pour ceux-ci. Choisissez le bon, pour que votre progression et vos surlignages y arrivent."
+
+msgid "This one: {title}"
+msgstr "Celui-ci : {title}"
+
+msgid "This one"
+msgstr "Celui-ci"
+
+msgid "None of these"
+msgstr "Aucun de ceux-ci"
+
+msgid "{title} is linked to Hardcover."
+msgstr "{title} est lié à Hardcover."
+
+msgid "{title} will not be looked up again."
+msgstr "{title} ne sera plus recherché."
+
+msgid "{count} more after these."
+msgstr "Encore {count} après ceux-ci."
+
+msgid "Books without a Hardcover ID ({count})"
+msgstr "Livres sans identifiant Hardcover ({count})"
+
+msgid "Progress, read status and highlights of these books do not reach Hardcover."
+msgstr "La progression, le statut de lecture et les surlignages de ces livres n’arrivent pas sur Hardcover."
+
+msgid "The search has started. Look under Tasks for how far it is."
+msgstr "La recherche a commencé. Regardez dans Tâches où elle en est."
+
+msgid "Look them all up again"
+msgstr "Tous les rechercher à nouveau"
+
+msgid "Allow again: {title}"
+msgstr "Autoriser à nouveau : {title}"
+
+msgid "Allow again"
+msgstr "Autoriser à nouveau"
+
+msgid "{title} takes part in the next search."
+msgstr "{title} participera à la prochaine recherche."
+
+msgid "Look up by hand: {title}"
+msgstr "Rechercher à la main : {title}"
+
+msgid "Look up by hand"
+msgstr "Rechercher à la main"
+
 msgid "Email your users"
 msgstr "Écrire à vos utilisateurs"
 

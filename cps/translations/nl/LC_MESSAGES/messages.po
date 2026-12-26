@@ -8237,6 +8237,72 @@ msgstr "Apparaten"
 msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
+msgid "Books on Hardcover"
+msgstr "Boeken op Hardcover"
+
+msgid "Could not load the matches."
+msgstr "Kan de overeenkomsten niet laden."
+
+msgid "Hardcover is switched off, or there is no key for it yet."
+msgstr "Hardcover staat uit, of er is nog geen sleutel voor."
+
+msgid "See it on Hardcover"
+msgstr "Op Hardcover bekijken"
+
+msgid "Is it the same book?"
+msgstr "Is het hetzelfde boek?"
+
+msgid "There is nothing to check right now."
+msgstr "Er is nu niets te controleren."
+
+msgid "The search was not sure about these. Choose the right one, so that your progress and highlights reach it."
+msgstr "De zoekfunctie wist het bij deze niet zeker. Kies het juiste boek, zodat je voortgang en markeringen daar aankomen."
+
+msgid "This one: {title}"
+msgstr "Deze: {title}"
+
+msgid "This one"
+msgstr "Deze"
+
+msgid "None of these"
+msgstr "Geen van deze"
+
+msgid "{title} is linked to Hardcover."
+msgstr "{title} is gekoppeld aan Hardcover."
+
+msgid "{title} will not be looked up again."
+msgstr "{title} wordt niet meer opgezocht."
+
+msgid "{count} more after these."
+msgstr "Hierna nog {count}."
+
+msgid "Books without a Hardcover ID ({count})"
+msgstr "Boeken zonder Hardcover-ID ({count})"
+
+msgid "Progress, read status and highlights of these books do not reach Hardcover."
+msgstr "Voortgang, leesstatus en markeringen van deze boeken komen niet op Hardcover aan."
+
+msgid "The search has started. Look under Tasks for how far it is."
+msgstr "Het zoeken is begonnen. Kijk bij Taken hoe ver het is."
+
+msgid "Look them all up again"
+msgstr "Allemaal opnieuw opzoeken"
+
+msgid "Allow again: {title}"
+msgstr "Weer toestaan: {title}"
+
+msgid "Allow again"
+msgstr "Weer toestaan"
+
+msgid "{title} takes part in the next search."
+msgstr "{title} doet mee met de volgende zoekactie."
+
+msgid "Look up by hand: {title}"
+msgstr "Zelf opzoeken: {title}"
+
+msgid "Look up by hand"
+msgstr "Zelf opzoeken"
+
 msgid "Email your users"
 msgstr "Je gebruikers mailen"
 

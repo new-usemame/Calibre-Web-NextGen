@@ -447,6 +447,12 @@
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
+.highlights { position: relative; }
+.highlights span {
+  position: absolute; top: -7px; inset-inline-end: -7px; min-width: 19px; padding: 0 5px;
+  border-radius: 10px; background: var(--accent); color: var(--on-accent);
+  font-size: 11px; font-weight: 700; line-height: 19px; text-align: center;
+}
 .actionIcon:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); }
 .actionIconOn { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-soft); }
 .actionIcon:disabled, .actionIconOn:disabled { opacity: .5; cursor: not-allowed; }

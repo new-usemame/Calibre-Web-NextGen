@@ -118,7 +118,17 @@ test.describe('SPA post-auth destination', () => {
     await page.waitForTimeout(700);
     await expect(page).toHaveURL(new RegExp(`${bookHref!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/?$`));
     await expect(page.locator('main h1')).toBeVisible();
+
     await verifierContext.close();
+
+    // The account's other browsers are told until one answers; the one that let it in is not.
+    const otherContext = await browser.newContext({ baseURL, storageState: STORAGE });
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto('/app');
+    const notice = otherPage.getByRole('region', { name: /^New device: / });
+    await notice.getByRole('button', { name: "It's mine" }).click();
+    await expect(notice).toHaveCount(0);
+    await otherContext.close();
   });
 
   test('magic-link polling retries a 5xx, then stops visibly on a 429', async ({ page }, testInfo) => {

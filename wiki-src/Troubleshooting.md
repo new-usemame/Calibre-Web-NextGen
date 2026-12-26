@@ -6,6 +6,8 @@
 
 {{repo:README.md#kobo-says-sync-failed-please-try-again|heading}}
 
+{{repo:README.md#highlights-disappear-from-a-kobo-when-you-close-or-reopen-the-book|heading}}
+
 {{repo:README.md#database-is-locked--app-frozen|heading}}
 
 {{repo:README.md#session-protection-warnings-forced-re-login-on-every-page|heading}}

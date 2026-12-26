@@ -8319,6 +8319,33 @@ msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
 #: cps/spa_strings.py
+msgid "They are added to your own account, in the books this library has."
+msgstr "Ze komen in je eigen account, bij de boeken die deze bibliotheek heeft."
+
+msgid "Connect the Kobo with its USB cable and choose the file KoboReader.sqlite from the folder .kobo on it. That folder is hidden: on a Mac, press Command, Shift and the full stop to see it, on Windows turn on “Hidden items”."
+msgstr "Sluit de Kobo aan met de USB-kabel en kies het bestand KoboReader.sqlite uit de map .kobo erop. Die map is verborgen: druk op een Mac op Command, Shift en de punt om hem te zien, zet in Windows “Verborgen items” aan."
+
+msgid "The server reads the file once and does not keep it."
+msgstr "De server leest het bestand één keer en bewaart het niet."
+
+msgid "Importing… {count} books left"
+msgstr "Importeren… nog {count} boeken"
+
+msgid "updated from a newer copy on the Kobo"
+msgstr "bijgewerkt vanuit een nieuwere versie op de Kobo"
+
+msgid "deleted on the Kobo (skipped)"
+msgstr "verwijderd op de Kobo (overgeslagen)"
+
+msgid "unreadable in the file (skipped)"
+msgstr "onleesbaar in het bestand (overgeslagen)"
+
+msgid "{highlights} highlights in {books} books"
+msgstr "{highlights} markeringen in {books} boeken"
+
+msgid "{name} in Calibre's content server"
+msgstr "{name} in de contentserver van Calibre"
+
 msgid "Highlights and bookmarks need a connection to your library."
 msgstr "Voor markeringen en bladwijzers is een verbinding met je bibliotheek nodig."
 

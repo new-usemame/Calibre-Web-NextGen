@@ -8237,6 +8237,55 @@ msgstr "Apparaten"
 msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
+msgid "Bring in what you marked on a Kindle or a Kobo."
+msgstr "Haal binnen wat je op een Kindle of Kobo hebt gemarkeerd."
+
+msgid "From a Kindle"
+msgstr "Van een Kindle"
+
+msgid "updated from a newer note"
+msgstr "bijgewerkt met een nieuwere notitie"
+
+msgid "without their words: the publisher's limit on copying was reached"
+msgstr "zonder tekst: de kopieerlimiet van de uitgever was bereikt"
+
+msgid "Not found in this library"
+msgstr "Niet gevonden in deze bibliotheek"
+
+msgid "If one of these is here under another title, choose it."
+msgstr "Staat er een hier onder een andere titel? Kies hem dan."
+
+msgid "Connect the Kindle with its USB cable and choose the file My Clippings.txt from the folder documents on it."
+msgstr "Sluit de Kindle aan met de USB-kabel en kies het bestand My Clippings.txt uit de map documents erop."
+
+msgid "On a Mac, a Kindle Scribe or a Kindle from 2024 or later shows its files only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The same file from KOReader or an Xteink reader works too."
+msgstr "Op een Mac toont een Kindle Scribe of een Kindle uit 2024 of later zijn bestanden alleen in Amazons app ‘Send to Kindle’, onder Tools ▸ USB File Manager. Hetzelfde bestand van KOReader of een Xteink-reader werkt ook."
+
+msgid "My Clippings.txt"
+msgstr "My Clippings.txt"
+
+msgid "{count} imported into {title}."
+msgstr "{count} geïmporteerd in {title}."
+
+msgid "Highlights: {count}"
+msgstr "Markeringen: {count}"
+
+msgid "Choose the book for {title}"
+msgstr "Kies het boek voor {title}"
+
+msgid "Choose the book"
+msgstr "Kies het boek"
+
+msgid "Search for the book"
+msgstr "Zoek het boek"
+
+#: cps/annotations.py
+msgid "This file holds no Kindle highlights."
+msgstr "In dit bestand staan geen Kindle-markeringen."
+
+msgid "Kindle file"
+msgstr "Kindle-bestand"
+
 msgid "Download the NextGen Sync plugin."
 msgstr "De NextGen Sync-plugin downloaden."
 

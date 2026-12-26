@@ -48,7 +48,7 @@ from flask_babel import gettext as _
 from sqlalchemy import and_, case, false, func, literal, or_, select, union_all
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import calibre_db, logger, ub
+from . import calibre_db, db, logger, ub
 from .admin import admin_required
 from .cw_login import current_user
 from .db import FilteredBookVisibilityUnavailable
@@ -63,7 +63,7 @@ from .services.annotation_colors import (
     to_storage_color,
 )
 from .services import (
-    calibre_annotations, device_capabilities, device_delivery, device_registry, highlight_sharing,
+    calibre_annotations, clippings, device_capabilities, device_delivery, device_registry, highlight_sharing,
 )
 from .services.kobo_import import (
     KoboUploadError,
@@ -1602,6 +1602,39 @@ def annotations_import_calibre():
     except SQLAlchemyError:
         return _database_error_response("Calibre import")
     return jsonify(summary)
+
+
+@annotations_bp.route("/annotations/import/clippings", methods=["POST"])
+@user_login_required
+def annotations_import_clippings():
+    """Copy the highlights and notes of a Kindle's ``My Clippings.txt`` into this account.
+
+    One call does a part, as for Calibre's highlights. With ``book_id``, only the
+    book headed ``title`` and ``author`` in the file, into that one here.
+    """
+    upload = request.files.get("file")
+    raw = upload.read(clippings.MAX_BYTES + 1) if upload else b""
+    if len(raw) > clippings.MAX_BYTES:
+        return jsonify({"error": "too_large", "message": _(
+            "File exceeds %(max)d MB.", max=clippings.MAX_BYTES // (1024 * 1024))}), 413
+    found = clippings.parse(raw)
+    if not found:
+        return jsonify({"error": "not_clippings", "message": _(
+            "This file holds no Kindle highlights.")}), 400
+    visible = {"allow_show_archived": True, "allow_show_hidden": True, "allow_show_global": True}
+    book_id = request.form.get("book_id", type=int)
+    try:
+        return jsonify(clippings.import_clippings(
+            found, user_id=current_user.id,
+            library=lambda: [clippings.Book(*row) for row in calibre_db.session.query(
+                db.Books.id, db.Books.title, db.Books.author_sort).filter(calibre_db.common_filters(**visible))],
+            book_lookup=lambda one: calibre_db.get_filtered_book(one, **visible),
+            epub_lookup=lambda book: _book_format_path(book, "EPUB"),
+            session=ub.session, commit=ub.session_commit,
+            only=((request.form.get("title", ""), request.form.get("author", "")), book_id) if book_id else None,
+            after=max(0, request.form.get("after", 0, type=int))))
+    except SQLAlchemyError:
+        return _database_error_response("Clippings import")
 
 
 @annotations_bp.route("/annotations/import", methods=["POST"])

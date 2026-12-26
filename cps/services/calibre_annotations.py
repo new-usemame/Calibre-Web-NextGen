@@ -130,7 +130,7 @@ def _place_all(epub_path, highlights) -> dict:
         try:
             found[highlight.annotation_id] = place(epub_path, highlight)
         except Exception:
-            log.warning("Could not place a Calibre highlight in %s", epub_path, exc_info=True)
+            log.warning("Could not place a highlight in %s", epub_path, exc_info=True)
     return found
 
 
@@ -168,12 +168,12 @@ def _merge(row, highlight, found, now) -> str:
     return "skipped_existing" if same else "skipped_newer_server"
 
 
-def _import_book(book, highlights, *, user_id, epub_path, session, commit) -> dict:
+def import_book(book, highlights, *, source=SOURCE, user_id, epub_path, session, commit) -> dict:
     counts = dict.fromkeys(COUNTS, 0)
     highlights = [h for h in highlights if text_anchor.fold(h.text) or h.note]
     existing = {row.annotation_id: row for row in session.query(ub.Annotation).filter(
         ub.Annotation.user_id == user_id, ub.Annotation.book_id == book.id,
-        ub.Annotation.source == SOURCE)}
+        ub.Annotation.source == source)}
     wanted = [h for h in highlights if h.annotation_id not in existing
               or existing[h.annotation_id].position_type == "text_quote"]
     # Reading the book's text is file work; keep it off the request greenlet.
@@ -187,7 +187,7 @@ def _import_book(book, highlights, *, user_id, epub_path, session, commit) -> di
             continue
         row = ub.Annotation(
             user_id=user_id, book_id=book.id, annotation_id=highlight.annotation_id,
-            source=SOURCE, annotation_type="highlight", hidden=False,
+            source=source, annotation_type="highlight", hidden=False,
             note_text=highlight.note, highlight_color=highlight.color,
             # Calibre keeps one time, that of the last change.
             created_at=highlight.modified_at or now,
@@ -200,7 +200,7 @@ def _import_book(book, highlights, *, user_id, epub_path, session, commit) -> di
     try:
         _commit_required(commit)
     except Exception:
-        log.error("Importing Calibre highlights of book %s failed", book.id, exc_info=True)
+        log.error("Importing %s highlights of book %s failed", source, book.id, exc_info=True)
         session.rollback()
         counts["failed"] = counts["imported"] + counts["updated"]
         counts["imported"] = counts["updated"] = counts["unplaced"] = 0
@@ -241,7 +241,7 @@ def import_highlights(*, library, user_type, user, user_id, book_lookup, epub_lo
         if book is None:
             totals["skipped_orphan"] += len(highlights)
         else:
-            counts = _import_book(book, highlights, user_id=user_id,
+            counts = import_book(book, highlights, user_id=user_id,
                                   epub_path=epub_lookup(book), session=session, commit=commit)
             for name, count in counts.items():
                 totals[name] += count

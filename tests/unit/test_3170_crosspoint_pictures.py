@@ -240,7 +240,6 @@ def test_only_a_crosspoint_reader_gets_the_small_copy(world, monkeypatch, tmp_pa
     "CrossMux-X4-1.3.0",
     "CrossPlay-ESP32-0.4.1",
     "WitchReader-ESP32-1.2.0",
-    "Biscuit-ESP32-1.0.0",
 ])
 def test_a_crosspoint_fork_gets_the_small_copy_too(world, user_agent):
     small = download(world, **{"User-Agent": user_agent})

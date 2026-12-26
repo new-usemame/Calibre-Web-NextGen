@@ -47,7 +47,6 @@ USER_AGENT_PREFIXES = (
     "CrossMux-",
     "CrossPlay-ESP32",
     "WitchReader-ESP32",
-    "Biscuit-ESP32",
 )
 CACHE_TYPE = "crosspoint"
 CACHE_LIMIT_BYTES = 512 * 1024 * 1024

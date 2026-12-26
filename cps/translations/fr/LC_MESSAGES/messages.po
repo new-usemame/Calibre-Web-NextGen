@@ -18249,12 +18249,13 @@ msgstr "Réduire les images pour les liseuses CrossPoint"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
+"EPUBs that an Xteink or similar reader running CrossPoint, or a fork of it "
+"such as CrossInk, downloads from the OPDS catalog get grayscale pictures "
+"sized for its screen. The text and the files in your library stay as they "
+"are."
 msgstr ""
-"Les EPUB qu’une liseuse Xteink ou une autre liseuse CrossPoint télécharge "
-"depuis le catalogue OPDS reçoivent des images en niveaux de gris à la taille "
+"Les EPUB qu’une liseuse Xteink ou similaire sous CrossPoint, ou un dérivé "
+"comme CrossInk, télécharge depuis le catalogue OPDS reçoivent des images en niveaux de gris à la taille "
 "de son écran. Le texte et les fichiers de votre bibliothèque ne changent pas."
 
 #: cps/api/admin_display.py

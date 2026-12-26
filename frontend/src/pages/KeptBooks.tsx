@@ -3,6 +3,7 @@ import { PageLayout } from '../components/PageLayout';
 import { EmptyState } from '../components/EmptyState';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { resourceUrl } from '../lib/api';
+import { formatAuthors } from '../lib/authors';
 import { useOffline } from '../lib/connection';
 import { useT } from '../lib/i18n';
 import { canKeepBooks, removeBook, useKeptBooks } from '../lib/keptBooks';
@@ -34,7 +35,7 @@ export function KeptBooks() {
                 <img src={resourceUrl(`/cover/${book.id}/sm`)} alt="" className={styles.cover} />
                 <span className={styles.what}>
                   <span className={styles.name}>{book.title}</span>
-                  <span className={styles.meta}>{book.authors.join(', ')}</span>
+                  <span className={styles.meta}>{formatAuthors(book.authors)}</span>
                 </span>
               </Link>
               <button type="button" className={styles.remove}

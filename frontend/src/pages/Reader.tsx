@@ -18,6 +18,8 @@ import {
   useReadingSources, useRecordReaderOpen, useSaveBookmark, useSaveReaderSettings, useReaderFonts, type ReadingSource,
 } from '../lib/queries';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
+import { savePlace } from '../lib/keptBooks';
+import { useOffline } from '../lib/connection';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { VisuallyHidden } from '../components/VisuallyHidden';
@@ -125,7 +127,7 @@ interface AnnRow {
   highlighted_text: string | null;
   note_text: string | null;
   highlight_color: string | null;
-  /** 'webreader' | 'kobo' | 'koreader' | 'textquote' | 'crosspoint' | 'calibre' | null — shown so a device highlight is
+  /** 'webreader' | 'kobo' | 'koreader' | 'textquote' | 'crosspoint' | 'calibre' | 'clippings' | null — shown so a device highlight is
    *  identifiable, and because only some origins carry a usable CFI. */
   source: string | null;
   /** Public id of the device that MADE this highlight, or null. Resolved
@@ -385,7 +387,7 @@ export function Reader({ id }: { id: string }) {
   const { mutate: recordReaderOpen } = useRecordReaderOpen(id);
   const bookLoaded = Boolean(book);
   useEffect(() => {
-    if (bookLoaded && !lookupMode) recordReaderOpen();
+    if (bookLoaded && !lookupMode) recordReaderOpen('epub');
   }, [id, bookLoaded, lookupMode, recordReaderOpen]);
   const saveSettings = useSaveReaderSettings();
   const readingSources = useReadingSources(id, placesOpen);
@@ -1018,6 +1020,11 @@ export function Reader({ id }: { id: string }) {
     return true;
   }, [id, paintHighlight]);
 
+  const offline = useOffline();
+  const notSaved = useCallback((message: string) => announce(
+    offline ? t('Highlights and bookmarks need a connection to your library.') : message,
+    { assertive: true, show: true }), [announce, offline, t]);
+
   // One-tap colour highlight. On a refused write the selection and its colour
   // choices come back, so another tap retries the same highlight.
   const createHighlight = useCallback(async (color: string) => {
@@ -1026,9 +1033,9 @@ export function Reader({ id }: { id: string }) {
     setPendingSel(null);
     if (!await persistHighlight(sel.cfiRange, sel.text, color, '')) {
       setPendingSel((cur) => cur ?? sel);
-      announce(t('Could not save that highlight.'), { assertive: true });
+      notSaved(t('Could not save that highlight.'));
     }
-  }, [pendingSel, persistHighlight, announce, t]);
+  }, [pendingSel, persistHighlight, notSaved, t]);
 
   // "Add note" on a fresh selection — hand the selection to the composer, which
   // creates the highlight and its note together on save.
@@ -1242,7 +1249,7 @@ export function Reader({ id }: { id: string }) {
 
   const removeBookmarkRows = (rows: PageBookmark[]) => removeBookmarks.mutate(rows.map((row) => row.id), {
     onSuccess: () => announce(t('Bookmark removed')),
-    onError: () => announce(t('Could not remove the bookmark.')),
+    onError: () => notSaved(t('Could not remove the bookmark.')),
   });
 
   const toggleBookmark = () => {
@@ -1264,7 +1271,7 @@ export function Reader({ id }: { id: string }) {
       percentage: locations?.length() ? locations.percentageFromCfi(pageRange.start) * 100 : null,
     }, {
       onSuccess: () => announce(t('Bookmark added')),
-      onError: () => announce(t('Could not save the bookmark.')),
+      onError: () => notSaved(t('Could not save the bookmark.')),
     });
   };
 
@@ -1333,8 +1340,8 @@ export function Reader({ id }: { id: string }) {
   // that one: the failure is announced, but their popover is not replaced.
   const reopenRefusedHighlight = useCallback((hl: NonNullable<typeof activeHl>) => {
     setActiveHl((cur) => cur ?? hl);
-    announce(t('Could not save that highlight.'), { assertive: true });
-  }, [announce, t]);
+    notSaved(t('Could not save that highlight.'));
+  }, [notSaved, t]);
 
   const removeHighlight = useCallback(async () => {
     const hl = activeHl;
@@ -2336,11 +2343,8 @@ export function Reader({ id }: { id: string }) {
         const cfi = lastCfiRef.current;
         if (cfi && !lookupModeRef.current) {
           const pct = lastPercentRef.current;
-          void apiPost(
-            `/api/v1/books/${id}/bookmark`,
-            readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current),
-            { keepalive: true },
-          );
+          void savePlace(id, readerBookmarkBody(cfi, pct, lastShareWithDevicesRef.current), { keepalive: true })
+            .catch(() => { /* the page is going away */ });
         }
       }
       try { renditionRef.current?.destroy(); } catch { /* noop */ }

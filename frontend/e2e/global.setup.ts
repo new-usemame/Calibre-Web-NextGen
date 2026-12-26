@@ -43,5 +43,9 @@ setup('authenticate', async ({ page, baseURL }) => {
     await adminApi.dispose().catch(() => undefined);
   }
 
+  // The card about the past year shows only around New Year. No other spec should notice the date.
+  await page.evaluate(() => {
+    for (const ago of [0, 1]) localStorage.setItem(`cwng:year-card-closed-${new Date().getFullYear() - ago}`, '1');
+  });
   await page.context().storageState({ path: STORAGE });
 });

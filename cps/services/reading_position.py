@@ -91,7 +91,7 @@ def coerce_percentage(raw) -> Optional[float]:
 
 def record_web_reader_progress(user, book_id: int, percentage: float,
                                *, origin_device_id=None, cfi=None,
-                               share_with_devices=True, fmt="epub") -> bool:
+                               share_with_devices=True, fmt="epub", observed_at=None) -> bool:
     """Record a Browser position and, by default, advance shared carriers.
 
     Returns ``True`` when the Browser journal was recorded without sharing or
@@ -99,6 +99,8 @@ def record_web_reader_progress(user, book_id: int, percentage: float,
     the session — both bookmark routes already do. M1 carries
     ``origin_device_id`` through this write boundary; M3 adds the per-device
     position row that can persist it independently of the shared carrier.
+
+    ``observed_at`` is when it was read, for a place that arrives later.
 
     Skipped without a write when:
       * ``percentage`` is not a positive number.  A 0% sample is what the
@@ -157,7 +159,7 @@ def record_web_reader_progress(user, book_id: int, percentage: float,
     if mode is not None:
         return _record_gated_progress(
             user, book_id, percentage, origin_device_id, cfi, fmt,
-            share_with_devices=share_with_devices, checked=mode,
+            share_with_devices=share_with_devices, checked=mode, observed_at=observed_at,
         )
 
     # Status remains an independent manual-intent guard. Position acceptance is
@@ -178,7 +180,7 @@ def record_web_reader_progress(user, book_id: int, percentage: float,
     # exact epub.js CFI is intentionally private to this browser row; Kobo and
     # KOReader continue to receive only the portable percentage.
     if origin_device_id:
-        observed_at = datetime.now(timezone.utc)
+        observed_at = observed_at or datetime.now(timezone.utc)
         try:
             with ub.begin_contained_nested(ub.session):
                 stage_position(
@@ -456,7 +458,7 @@ def record_gated_reader_open(user, book_id):
 
 
 def _record_gated_progress(user, book_id, percentage, device_id, cfi, fmt,
-                           *, share_with_devices, checked):
+                           *, share_with_devices, checked, observed_at=None):
     from .place_journal import write_report
     from .place_arbiter import Report
     from .kosync_place import latest_write, shared_report
@@ -465,13 +467,14 @@ def _record_gated_progress(user, book_id, percentage, device_id, cfi, fmt,
         PERCENTAGE_ONLY_LOCATOR, WEB_READER_DEVICE, get_book_checksums,
         get_progress_record, read_status_for_percentage, update_book_read_status,
     )
-    observed_at = datetime.now(timezone.utc)
+    received_at = datetime.now(timezone.utc)
+    observed_at = observed_at or received_at
     status = read_status_for_percentage(percentage)
     try:
         with ub.begin_contained_nested(ub.session):
             own = write_report(
                 device_id=device_id, book_id=book_id, client_at=observed_at,
-                received_at=observed_at,
+                received_at=received_at,
                 place=dict(progress_percent=percentage, cfi=cfi,
                            location_source=None, location_type=None, location_value=None),
                 status=status, status_supplied=True,
@@ -508,9 +511,9 @@ def _record_gated_progress(user, book_id, percentage, device_id, cfi, fmt,
                 dict(progress=PERCENTAGE_ONLY_LOCATOR, percentage=percentage,
                      device=WEB_READER_DEVICE, device_id=None,
                      web_cfi=cfi if fmt == "epub" else None,
-                     timestamp=observed_at, client_modified_at=observed_at),
+                     timestamp=received_at, client_modified_at=observed_at),
                 client_column="client_modified_at", server_column="timestamp",
-                candidate=Report(observed_at, observed_at),
+                candidate=Report(observed_at, received_at),
             ):
                 return False
             ub.session.query(KOSyncProgress).filter(
@@ -520,7 +523,7 @@ def _record_gated_progress(user, book_id, percentage, device_id, cfi, fmt,
             outcome = update_book_read_status(
                 user, book_id, percentage, shared_accepted=True,
                 client_at=observed_at, web_report=True, source_cfi=cfi, source_format=fmt,
-                report_received_at=observed_at,
+                report_received_at=received_at,
                 web_status_accepted=own.status_accepted,
             )
             return outcome.accepted

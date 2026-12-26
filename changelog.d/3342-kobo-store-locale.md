@@ -1,6 +1,3 @@
 ### Fixed
 
-- **Kobo metadata searches use the bookstore for the book's language.** French
-  and other non-English books now match their local Kobo storefront instead of
-  the US English one, with the US store kept as the fallback, and Kobo can
-  answer ISBN lookups. Reported in #3342.
+- **Kobo finds books that aren't in English.** Fetching details from Kobo always searched the US store, which leaves out other languages. New books are now looked up in the store for their own language, and a search by hand uses the language of your interface: French, German, Spanish, Italian, Dutch, Portuguese and Japanese, and the US store for the rest. Kobo can also look a book up by its ISBN. (#3342, thanks @iceyy-y, reported by @mchainey97)

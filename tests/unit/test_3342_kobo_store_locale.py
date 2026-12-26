@@ -142,3 +142,41 @@ def test_isbn_query_uses_the_search_url_and_follows_the_redirected_edition(monke
         url.startswith("https://www.kobo.com/ca/fr/search?query=9782760412668") for url in calls
     ), calls
     assert fetched == [(detail_url, "", "fr")]
+
+
+FRENCH = "https://www.kobo.com/ca/fr/ebook/la-bete-integrale"
+ENGLISH = "https://www.kobo.com/us/en/ebook/la-bete-integrale"
+
+
+def _page(row, publisher):
+    return f"""<meta name="description" content="Les trois romans de la Bête en un seul volume.">
+      <h1 data-testid="title">La Bête intégrale</h1>
+      <dl><dt data-testid="series-product-type-and-number">{row}</dt>
+      <dd data-testid="series-product-type-and-number"><a href="/x/series/la-bete">La Bête</a></dd></dl>
+      <div class="bookitem-secondary-metadata"><ul>{publisher}</ul></div>"""
+
+
+@pytest.mark.parametrize("sold_in_the_us", [True, False])
+def test_an_edition_from_another_store_is_read_where_the_labels_are_english(monkeypatch, sold_in_the_us):
+    """Series and publisher are found by their English labels, which only the US store has."""
+    from cps.metadata_provider.kobo import Kobo
+
+    provider, asked = Kobo(), []
+    pages = {FRENCH: _page("Livre 3 -", "")}
+    if sold_in_the_us:
+        pages[ENGLISH] = _page("Book 3 -", "<li>Imprint: <span>Stanké</span></li>")
+
+    def fake_get(url, headers=None, timeout=None, allow_redirects=True):
+        asked.append((url, headers["accept-language"][:2]))
+        return _Response(pages[url], url=url) if url in pages else _Response(url=url, status_code=404)
+
+    monkeypatch.setattr(provider, "_get", fake_get)
+    monkeypatch.setattr(provider, "_load_cookie", lambda: "")
+    record = provider._fetch_detail(FRENCH, "", "fr")
+    assert record.title == "La Bête intégrale"
+    assert record.url == FRENCH, "the link opens the reader's own store"
+    if sold_in_the_us:
+        assert (record.series, record.series_index, record.publisher) == ("La Bête", 3, "Stanké")
+        assert asked == [(ENGLISH, "en")]
+    else:
+        assert asked == [(ENGLISH, "en"), (FRENCH, "fr")]

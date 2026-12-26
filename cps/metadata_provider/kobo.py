@@ -407,12 +407,30 @@ class Kobo(Metadata):
             pass
         return out
 
+    def _get_detail_page(self, url: str, locale: str) -> Any:
+        """The page to read an edition from.
+
+        The parsers know the English labels ("Book 3 -", "Release Date:"), and an
+        edition has the same slug in every store. So one found in another store is
+        read from the US one, and from its own when that doesn't sell it. Japanese
+        editions have always been read from the Japanese store.
+        """
+        slug = self._extract_kobo_id_from_url(url)
+        if slug and self._store_for_locale(locale)[1] not in ("en", "ja"):
+            try:
+                headers = self._apply_cookies(self._headers_for_locale("en"))
+                r = self._get(f"https://www.kobo.com/us/en/ebook/{slug}", headers=headers, timeout=10)
+                if r.status_code == 200 and self._extract_kobo_id_from_url(str(r.url)) == slug:
+                    return r
+            except Exception as ex:
+                log.debug("Kobo's US store has no page for %s: %s", slug, ex)
+        r = self._get(url, headers=self._apply_cookies(self._headers_for_locale(locale)), timeout=10)
+        r.raise_for_status()
+        return r
+
     def _fetch_detail(self, url: str, generic_cover: str, locale: str) -> Optional[MetaRecord]:
         # Data precedence: NEXT_DATA > hidden synopsis > DOM > meta/LD-JSON
-        headers = self._headers_for_locale(locale)
-        headers = self._apply_cookies(headers)
-        r = self._get(url, headers=headers, timeout=10)
-        r.raise_for_status()
+        r = self._get_detail_page(url, locale)
         soup = BS(r.text, "lxml")
         next_data = self._get_next_data_json(soup)
 

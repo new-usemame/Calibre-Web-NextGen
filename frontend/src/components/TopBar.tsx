@@ -346,6 +346,9 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
           {!isGuest && (
             <MenuItem icon={<PAGE_ICONS.account size={15} />} label={t('My account')} to="/account" onSelect={close} />
           )}
+          {!isGuest && (
+            <MenuItem icon={<PAGE_ICONS.readingYear size={15} />} label={t('Your year in books')} to={SPA_ROUTES.readingYear} onSelect={close} />
+          )}
           {keptBooks > 0 && (
             <MenuItem icon={<PAGE_ICONS.keptBooks size={15} />} label={t('Books on this device')} to={SPA_ROUTES.keptBooks} onSelect={close} />
           )}

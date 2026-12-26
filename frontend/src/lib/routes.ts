@@ -45,6 +45,7 @@ export const SPA_ROUTES = {
   deviceDetail: '/account/devices/:id',
   devices: '/account/devices',
   keptBooks: '/on-this-device',
+  readingYear: '/my-year',
   upload: '/upload',
   admin: '/admin',
   adminDevices: '/admin/devices',

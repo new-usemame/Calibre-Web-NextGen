@@ -8460,6 +8460,81 @@ msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
 #: cps/spa_strings.py
+msgid "{count} books have the date {date}. Did you mark them as read in one go?"
+msgstr "{count} livres portent la date du {date}. Les avez-vous marqués comme lus en une fois ?"
+
+msgid "Leave them out"
+msgstr "Ne pas les compter"
+
+msgid "{count} books no longer count for {year}."
+msgstr "{count} livres ne comptent plus pour {year}."
+
+msgid "Your {year} in books"
+msgstr "Votre année {year} en livres"
+
+msgid "My {year} in books"
+msgstr "Mon année {year} en livres"
+
+msgid "Your year in books"
+msgstr "Votre année en livres"
+
+msgid "Only you can see this page."
+msgstr "Vous seul pouvez voir cette page."
+
+msgid "Books finished"
+msgstr "Livres terminés"
+
+msgid "Hours read on a Kobo"
+msgstr "Heures de lecture sur une Kobo"
+
+msgid "Most read author, {count} books"
+msgstr "Auteur le plus lu, {count} livres"
+
+msgid "Make a picture to share"
+msgstr "Créer une image à partager"
+
+msgid "The picture could not be made."
+msgstr "L'image n'a pas pu être créée."
+
+msgid "Share"
+msgstr "Partager"
+
+msgid "Save the picture"
+msgstr "Enregistrer l'image"
+
+msgid "Tap a cover to leave that book out of the picture."
+msgstr "Touchez une couverture pour retirer ce livre de l'image."
+
+msgid "Left out of the picture."
+msgstr "Retiré de l'image."
+
+msgid "Back in the picture."
+msgstr "De nouveau dans l'image."
+
+msgid "When did you finish {title}?"
+msgstr "Quand avez-vous terminé {title} ?"
+
+msgid "I don't know when"
+msgstr "Je ne sais plus quand"
+
+msgid "Year"
+msgstr "Année"
+
+msgid "Your year could not be loaded."
+msgstr "Votre année n'a pas pu être chargée."
+
+msgid "No books finished in {year}. A book counts once you finish it on a connected e-reader or mark it as read."
+msgstr "Aucun livre terminé en {year}. Un livre compte dès que vous le terminez sur une liseuse connectée ou que vous le marquez comme lu."
+
+msgid "Is a date wrong? Tap it to change it."
+msgstr "Une date est fausse ? Touchez-la pour la changer."
+
+msgid "{title}, finished {date}. Change the date"
+msgstr "{title}, terminé le {date}. Changer la date"
+
+msgid "You finished {count} books. See them all."
+msgstr "Vous avez terminé {count} livres. Voyez-les tous."
+
 msgid "Bring in what you marked on a Kindle or a Kobo."
 msgstr "Importez ce que vous avez surligné sur un Kindle ou une Kobo."
 

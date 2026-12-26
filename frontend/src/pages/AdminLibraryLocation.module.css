@@ -1,0 +1,17 @@
+.form section { margin-bottom: var(--sp-6); }
+.form h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); }
+.form p { margin: 0 0 var(--sp-3); color: var(--text-muted); }
+.form label { display: block; margin-bottom: var(--sp-1); }
+.form input:not([type='checkbox']) { width: 100%; min-height: 44px; margin-bottom: var(--sp-3); padding: 0 var(--sp-3); color: var(--text); font: var(--fs-md) ui-monospace, monospace; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); }
+.now code { color: var(--text); font-size: var(--fs-md); overflow-wrap: anywhere; }
+.form .check { display: flex; align-items: flex-start; gap: var(--sp-3); min-height: 44px; padding: var(--sp-2) 0; }
+.check input { flex: none; margin-top: 0.3em; }
+.check small { display: block; color: var(--text-muted); }
+.found, .careful { margin-bottom: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--r-md); }
+.careful { border-color: var(--danger-border); background: var(--danger-soft); }
+.found p, .careful p { margin: 0; color: var(--text); }
+.good { color: var(--text) !important; }
+.bad { color: var(--danger-text) !important; }
+.form .rest { margin: var(--sp-6) 0 0; font-size: var(--fs-sm); }
+.rest a { color: var(--accent-text); }

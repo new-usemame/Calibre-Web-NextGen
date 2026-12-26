@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2, Mail, Pencil, UserPlus, Lock, RefreshCw, KeyRound, Info, AlertTriangle, LibraryBig } from 'lucide-react';
 import { Link } from 'wouter';
 import { useEffect } from 'react';
@@ -15,6 +15,7 @@ import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { IngestFolderLabels } from '../components/IngestFolderLabels';
 import { MyLibraryIntro } from '../components/MyLibraryIntro';
+import { PermissionByAccount } from '../components/PermissionByAccount';
 import { PasswordInput } from '../components/PasswordInput';
 import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
@@ -23,7 +24,7 @@ import { CoverFlagRepairAdmin } from '../components/CoverFlagRepairAdmin';
 import { MovedFilesAdmin } from '../components/MovedFilesAdmin';
 import { ServiceTokensAdmin } from '../components/ServiceTokensAdmin';
 import type { AdminUser } from '../lib/api';
-import { ApiError } from '../lib/api';
+import { apiPost, ApiError } from '../lib/api';
 import { getAcquisitionSettings } from '../lib/acquisition';
 import { useAcquisitionGrants, useSetAcquisitionGrant } from '../lib/useAcquisitionGrants';
 import { useT } from '../lib/i18n';
@@ -60,6 +61,9 @@ const ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'browse_global', label: 'Browse global library' },
 ];
 
+/** With so many accounts, a search helps. */
+const MANY = 8;
+
 export function Admin() {
   const t = useT();
   const { data, isLoading, error } = useAdminUsers();
@@ -77,6 +81,16 @@ export function Admin() {
   const [form, setForm] = useState({ name: '', password: '', email: '', upload: false });
   const [modeHelpOpen, setModeHelpOpen] = useState<Record<number, boolean>>({});
   const [startEmpty, setStartEmpty] = useState<Record<number, boolean>>({});
+  const [byPermission, setByPermission] = useState(false);
+  const [search, setSearch] = useState('');
+  const client = useQueryClient();
+  const importLdap = useMutation({
+    mutationFn: () => apiPost<{ imported: number; problem: string | null }>('/api/v1/admin/users/import-ldap', {}),
+    onMutate: () => setBanner(null),
+    onSuccess: ({ imported, problem }) => setBanner({ ok: !problem, text: [t('New accounts: {count}.', { count: imported }), problem].filter(Boolean).join(' ') }),
+    onError: (err) => setBanner({ ok: false, text: err instanceof ApiError ? err.message : t('Update failed.') }),
+    onSettled: () => client.invalidateQueries({ queryKey: ['admin-users'] }),
+  });
 
   const layout = {
     id: 'user-administration', width: 'text', title: t('User administration'), icon: PAGE_ICONS.adminUsers,
@@ -176,8 +190,13 @@ export function Admin() {
     });
   };
 
+  const words = search.trim().toLowerCase();
+  const users = data.items.filter(({ name, email }) => !words || name.toLowerCase().includes(words) || email?.toLowerCase().includes(words));
   return (
-    <PageLayout {...layout} actions={
+    <PageLayout {...layout} actions={<>
+      {data.ldap && <button type="button" className={styles.addBtn} disabled={importLdap.isPending} onClick={() => importLdap.mutate()}>
+        <RefreshCw size={16} aria-hidden="true" focusable={false} /> {t('Import from LDAP')}
+      </button>}
       <button
         type="button"
         className={styles.addBtn}
@@ -185,7 +204,7 @@ export function Admin() {
       >
         <UserPlus size={16} aria-hidden="true" focusable={false} /> {t('New user')}
       </button>
-    }>
+    </>}>
       <p className={banner ? (banner.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">{banner?.text}</p>
 
       {showNew && (
@@ -235,8 +254,19 @@ export function Admin() {
           Its bulk action replaces the old header button entirely. */}
       <MyLibraryIntro />
 
-      <div className={styles.users}>
-        {data.items.map((user) => {
+      {data.items.length > 2 && <div className={styles.view}>
+        <div role="group" aria-label={t('Show permissions')}>
+          <button type="button" aria-pressed={!byPermission} onClick={() => setByPermission(false)}>{t('By account')}</button>
+          <button type="button" aria-pressed={byPermission} onClick={() => setByPermission(true)}>{t('By permission')}</button>
+        </div>
+        {data.items.length > MANY && <input type="search" value={search} placeholder={t('Find an account')} aria-label={t('Find an account')}
+          onChange={(event) => setSearch(event.target.value)} />}
+      </div>}
+      {words && !users.length && <p role="status">{t('No account has this name or address.')}</p>}
+      {byPermission && users.length > 0 && <PermissionByAccount users={users} permissions={ROLE_FIELDS} guest={GUEST_ROLES} />}
+
+      <div className={styles.users} hidden={byPermission}>
+        {!byPermission && users.map((user) => {
           const isSelf = me?.id === user.id;
           const sources = bookSources.data?.enabled ? grants.data?.users.find((row) => row.id === user.id) : undefined;
           return (

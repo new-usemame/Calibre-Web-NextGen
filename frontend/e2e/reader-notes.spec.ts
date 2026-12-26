@@ -789,26 +789,19 @@ test.describe('reader column count (#325)', () => {
       await expect(page.getByRole('button', { name: 'Two columns' })).toBeVisible();
 
       await page.getByRole('button', { name: 'Two columns' }).click();
-      let twoUp = 0;
       await expect.poll(async () => {
         const measured = await layout();
-        if (!measured || !(measured.column > 0)
-          || measured.column >= measured.viewport * 0.7) return false;
-        twoUp = measured.column;
-        return true;
+        return !!measured && measured.column > 0 && measured.column < measured.viewport * 0.7;
       }, { message: 'Two columns must actually fit beside each other' }).toBe(true);
 
       await page.getByRole('button', { name: 'One column' }).click();
-      // A temporarily absent frame is not a changed layout. Capture the same
-      // measurement that proves the one-column layout has finished applying.
-      let oneUp = 0;
-      await expect.poll(async () => {
+      // Of the page and not in pixels: the account's saved line width, which
+      // other specs change, decides how wide the page itself is.
+      const oneColumn = async () => {
         const measured = await layout();
-        if (!measured || !(measured.column > 0) || measured.column <= twoUp * 1.5
-          || measured.column < measured.viewport * 0.8) return false;
-        oneUp = measured.column;
-        return true;
-      }, { timeout: 15_000, message: 'One column must occupy the reader width' }).toBe(true);
+        return !!measured && measured.column >= measured.viewport * 0.8;
+      };
+      await expect.poll(oneColumn, { timeout: 15_000, message: 'One column must occupy the reader width' }).toBe(true);
 
       // The preference is persisted server-side, so it must come back.
       await waitForSavedSetting(page, 'spread', 'nonespread');
@@ -818,7 +811,7 @@ test.describe('reader column count (#325)', () => {
       await expect(page.getByRole('button', { name: 'One column' }))
         .toHaveAttribute('aria-pressed', 'true');
       // ...and be APPLIED, not merely remembered by the button.
-      await expect.poll(async () => (await layout())?.column, { timeout: 15_000 }).toBe(oneUp);
+      await expect.poll(oneColumn, { timeout: 15_000 }).toBe(true);
     });
 });
 

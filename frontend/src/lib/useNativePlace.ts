@@ -47,7 +47,7 @@ export function useNativePlace(id: string, format: string, { active, share }: {
     return () => { alive = false; };
   }, [id, format, signedIn]);
 
-  useEffect(() => { if (keeps) recordOpen(); }, [id, keeps, recordOpen]);
+  useEffect(() => { if (keeps) recordOpen(format); }, [id, format, keeps, recordOpen]);
 
   const send = useCallback((leaving = false) => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }

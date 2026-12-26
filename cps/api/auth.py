@@ -18,6 +18,7 @@ from ..cw_login import current_user, login_user
 from ..logout import cleanup_local_logout
 from ..remotelogin import qr_data_url, verify_link
 from ..services import browser_sign_in, sign_ins
+from ..services.activity import record_failed_login
 from ..services.koreader_pairing import display_user_code
 from ..usermanagement import can_choose_local_sign_in, proxy_account_to_return_to
 from ..ui_themes import config_theme_code
@@ -317,6 +318,12 @@ def auth_me():
     return jsonify(_me_payload(current_user))
 
 
+def _wrong_credentials(username, method):
+    record_failed_login(username, request.remote_addr, method)
+    return jsonify({"error": {"code": "invalid_credentials",
+                              "message": "Invalid username or password"}}), 401
+
+
 @api_v1.route("/auth/login", methods=["POST"])
 @limiter.limit("40/day", key_func=_login_key_func)
 @limiter.limit("3/minute", key_func=_login_key_func)
@@ -405,16 +412,14 @@ def auth_login():
             except Exception as ex:
                 log.error("LDAP auto-creation error for '%s': %s", username, ex)
         # Either LDAP bind failed or user creation failed — return 401.
-        return jsonify({"error": {"code": "invalid_credentials",
-                                  "message": "Invalid username or password"}}), 401
+        return _wrong_credentials(username, "LDAP")
 
     # ── Local password authentication ──────────────────────────────────
     if user and not user.role_anonymous() and check_password_hash(str(user.password), password):
         login_user(user, remember=bool(data.get("remember")))
         _clear_current_rate_limits()
         return jsonify(_me_payload(user))
-    return jsonify({"error": {"code": "invalid_credentials",
-                              "message": "Invalid username or password"}}), 401
+    return _wrong_credentials(username, "standard")
 
 
 @api_v1.route("/auth/logout", methods=["POST"])

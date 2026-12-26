@@ -41,6 +41,7 @@ from .services.ereader_send import (
     send_includes_own_address,
 )
 from .email_change import address_to_confirm, apply_code, change_own_email, send_code
+from .services.activity import record_failed_login, record_read
 from .services import app_passwords, ereader_scope, reading_position, sign_ins, discover_source as discover_source_service
 from .services.read_status import stop_reading as stop_reading_status
 from .search import render_search_results, render_adv_search_results
@@ -3663,21 +3664,7 @@ def login_post():
                 ip_address = request.remote_addr
                 log.warning('LDAP Login failed for user "%s" IP-address: %s', username, ip_address)
                 
-                # Track failed login attempt
-                try:
-                    from cps.cwa_db_loader import load_cwa_db
-                    CWA_DB = load_cwa_db().CWA_DB
-                    cwa_db = CWA_DB()
-                    cwa_db.log_activity(
-                        user_id=None,
-                        user_name='Anonymous',
-                        event_type='LOGIN_FAILED',
-                        item_id=None,
-                        item_title=None,
-                        extra_data=json.dumps({'username_attempted': username, 'ip': ip_address, 'method': 'LDAP'})
-                    )
-                except Exception as e:
-                    log.debug(f"Failed to log failed login attempt: {e}")
+                record_failed_login(username, ip_address, 'LDAP')
                 
                 flash(_(u"Wrong Username or Password"), category="error")
     else:
@@ -3706,21 +3693,7 @@ def login_post():
             else:
                 log.warning('Login failed for user "{}" IP-address: {}'.format(username, ip_address))
                 
-                # Track failed login attempt
-                try:
-                    from cps.cwa_db_loader import load_cwa_db
-                    CWA_DB = load_cwa_db().CWA_DB
-                    cwa_db = CWA_DB()
-                    cwa_db.log_activity(
-                        user_id=None,
-                        user_name='Anonymous',
-                        event_type='LOGIN_FAILED',
-                        item_id=None,
-                        item_title=None,
-                        extra_data=json.dumps({'username_attempted': username, 'ip': ip_address, 'method': 'standard'})
-                    )
-                except Exception as e:
-                    log.debug(f"Failed to log failed login attempt: {e}")
+                record_failed_login(username, ip_address, 'standard')
                 
                 flash(_(u"Wrong Username or Password"), category="error")
     return render_login(username, form.get("password", ""))
@@ -4346,9 +4319,6 @@ def read_book(book_id, book_format):
     # Track read activity
     if current_user.is_authenticated and not lookup_mode:
         try:
-            from cps.cwa_db_loader import load_cwa_db
-            CWA_DB = load_cwa_db().CWA_DB
-
             # Detect source of book discovery
             source = request.args.get('from', 'direct')
             referer = request.headers.get('Referer', '')
@@ -4364,15 +4334,7 @@ def read_book(book_id, book_format):
                 elif '/shelf' in referer:
                     source = 'shelf'
             
-            cwa_db = CWA_DB()
-            cwa_db.log_activity(
-                user_id=int(current_user.id),
-                user_name=current_user.name,
-                event_type='READ',
-                item_id=book_id,
-                item_title=book.title,
-                extra_data=json.dumps({'format': book_format.upper(), 'source': source})
-            )
+            record_read(current_user, book_id, book.title, book_format, source)
         except Exception as e:
             log.debug(f"Failed to log read activity: {e}")
 

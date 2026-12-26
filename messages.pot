@@ -7,7 +7,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Calibre-Web Automated v4.0.8\n"
+"Project-Id-Version: Calibre-Web Automated dev\n"
 "Report-Msgid-Bugs-To: https://github.com/crocodilestick/Calibre-Web-"
 "Automated\n"
 "POT-Creation-Date: 2026-07-17 21:21-0400\n"
@@ -16648,9 +16648,10 @@ msgstr ""
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the "
-"files in your library stay as they are."
+"EPUBs that an Xteink or similar reader running CrossPoint, or a fork of "
+"it such as CrossInk, downloads from the OPDS catalog get grayscale "
+"pictures sized for its screen. The text and the files in your library "
+"stay as they are."
 msgstr ""
 
 #: cps/api/admin_display.py

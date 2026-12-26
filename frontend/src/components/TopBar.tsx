@@ -17,6 +17,7 @@ import styles from './TopBar.module.css';
 import { canDownloadSupportPack, canUploadBooks, showsProjectSupport, SUPPORT_PACK_URL } from '../lib/permissions';
 import { usePackDownload, type PackStatus } from '../lib/usePackDownload';
 import { apiUrl } from '../lib/api';
+import { useKeptBooks } from '../lib/keptBooks';
 import { useAnnouncer } from '../lib/a11y/announcer';
 
 interface TopBarProps {
@@ -316,6 +317,7 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
   // People's book requests stand still until an administrator decides, so say so here.
   const requestsWaiting = me?.book_requests_waiting ?? 0;
   const requestsLabel = t('Book requests to approve: {count}', { count: requestsWaiting });
+  const keptBooks = useKeptBooks().length;
   return (
     <div className={styles.menu} {...wrapperProps}>
       <button
@@ -343,6 +345,9 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
           )}
           {!isGuest && (
             <MenuItem icon={<PAGE_ICONS.account size={15} />} label={t('My account')} to="/account" onSelect={close} />
+          )}
+          {keptBooks > 0 && (
+            <MenuItem icon={<PAGE_ICONS.keptBooks size={15} />} label={t('Books on this device')} to={SPA_ROUTES.keptBooks} onSelect={close} />
           )}
           {canUpload && (
             <MenuItem icon={<PAGE_ICONS.upload size={15} />} label={t('Upload books')} to="/upload" onSelect={close} />

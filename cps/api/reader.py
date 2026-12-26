@@ -7,7 +7,7 @@ Reads/writes the SAME ub.Bookmark row the legacy reader uses
 progress is shared between the legacy reader and the SPA reader: open a book in
 one, resume in the other. The bookmark_key is the epub.js CFI string.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from flask import g, jsonify, request
@@ -49,6 +49,18 @@ def _bookmark_filter(book_id, fmt):
         ub.Bookmark.book_id == book_id,
         ub.Bookmark.format == fmt,
     )
+
+
+def _utc(moment):
+    return moment.replace(tzinfo=timezone.utc) if moment.tzinfo is None else moment
+
+
+def _read_at(seconds_ago, now):
+    """When a place was read. The device sends its age, not a time: the clocks of
+    a phone and a server needn't agree."""
+    if isinstance(seconds_ago, bool) or not isinstance(seconds_ago, (int, float)) or not seconds_ago > 0:
+        return now
+    return now - timedelta(seconds=min(seconds_ago, 365 * 86400))
 
 
 def _reader_font_id_set_for(settings, patch=None, *, required=False):
@@ -102,6 +114,14 @@ def save_bookmark(book_id):
     data = request.get_json(silent=True) or {}
     fmt = (data.get("format") or "epub").lower()
     bookmark_key = data.get("bookmark") or ""
+    now = datetime.now(timezone.utc)
+    read_at = _read_at(data.get("read_seconds_ago"), now)
+    if read_at < now:
+        # Read without a connection and sent later. Another browser may have
+        # moved on in the meantime, and then this place is history.
+        newer = ub.session.query(ub.Bookmark).filter(_bookmark_filter(book_id, fmt)).first()
+        if newer is not None and newer.updated_at is not None and _utc(newer.updated_at) > read_at:
+            return "", 204
 
     # Replace-on-write: one bookmark per (user, book, format), like the legacy route.
     ub.session.query(ub.Bookmark).filter(_bookmark_filter(book_id, fmt)).delete()
@@ -122,9 +142,10 @@ def save_bookmark(book_id):
         # user's other devices. Mirrors the legacy route so both readers behave
         # the same. Only on a save — an empty bookmark is a clear.
         percentage = reading_position.coerce_percentage(data.get("percentage"))
+        shared = False
         if percentage is not None:
             try:
-                reading_position.record_web_reader_progress(
+                shared = reading_position.record_web_reader_progress(
                     current_user,
                     book_id,
                     percentage,
@@ -135,13 +156,15 @@ def save_bookmark(book_id):
                     # the reader chooses to continue there, create/update only
                     # the Browser source rather than rewriting device carriers.
                     share_with_devices=data.get("share_with_devices", True) is not False,
+                    observed_at=read_at,
                 )
             except Exception as e:
                 # Position sharing must never cost the user their bookmark.
                 log.warning("Could not share web reader progress for book %s: %s", book_id, e)
 
-        # Stamp after sharing: our own mirror must never supersede this CFI.
-        row.updated_at = datetime.now(timezone.utc)
+        # Stamp after sharing: our own mirror must never supersede this CFI. A
+        # late place that didn't win keeps its age, so the newer one is offered.
+        row.updated_at = datetime.now(timezone.utc) if shared or read_at == now else read_at
 
     # The SPA debounces one of these every 800ms; answering 204 on a rolled-back
     # write drops the position silently and tells the client not to retry.

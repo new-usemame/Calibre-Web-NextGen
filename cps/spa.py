@@ -14,6 +14,7 @@ from flask import (
     current_app,
     jsonify,
     redirect,
+    send_from_directory,
     url_for,
     has_request_context,
     session as flask_session,
@@ -368,8 +369,8 @@ def _app_names():
 def web_app_manifest():
     """What a browser needs to install the web app (#2950).
 
-    There is deliberately no service worker: browsers no longer ask for one to
-    install an app, and one could keep serving a page from before an upgrade.
+    Installing needs no service worker. The one there is belongs to the books a
+    reader keeps on a device (kept_books_worker).
     """
     if not spa_available():
         abort(404)
@@ -393,6 +394,37 @@ def web_app_manifest():
     })
     resp.mimetype = "application/manifest+json"
     resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@spa.route("/app/kept-books-worker.js")
+def kept_books_worker():
+    """The service worker behind "Keep on this device".
+
+    Served from here and not from /static, because a worker only reaches pages
+    below its own address. A server without this route answers 404, which makes
+    the browser drop the worker.
+    """
+    if not spa_available():
+        abort(404)
+    resp = send_from_directory(os.path.join(os.path.dirname(__file__), "static", "js"), "kept-books-worker.js",
+                               mimetype="text/javascript")
+    resp.headers["Service-Worker-Allowed"] = mount_prefix() + "/app"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@spa.route("/app/kept-books-files.json")
+def kept_books_files():
+    """Every file of the new interface, for a device that keeps it for later."""
+    if not spa_available():
+        abort(404)
+    prefix = mount_prefix()
+    files = sorted(
+        "%s/static/app/%s" % (prefix, os.path.relpath(os.path.join(folder, name), _SPA_DIR).replace(os.sep, "/"))
+        for folder, _folders, names in os.walk(_SPA_DIR) for name in names if name != "index.html")
+    resp = jsonify({"files": files})
+    resp.headers["Cache-Control"] = "no-store"
     return resp
 
 

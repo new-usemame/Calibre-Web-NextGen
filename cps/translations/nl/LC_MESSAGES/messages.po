@@ -8319,6 +8319,48 @@ msgid "Devices and browsers"
 msgstr "Apparaten en browsers"
 
 #: cps/spa_strings.py
+msgid "Keep on this device"
+msgstr "Op dit apparaat bewaren"
+
+msgid "Remove from this device"
+msgstr "Van dit apparaat verwijderen"
+
+msgid "Remove {title} from this device"
+msgstr "{title} van dit apparaat verwijderen"
+
+msgid "Removed from this device."
+msgstr "Van dit apparaat verwijderd."
+
+msgid "Please wait…"
+msgstr "Even geduld…"
+
+msgid "Read it in this browser without a connection."
+msgstr "Om het in deze browser zonder verbinding te lezen."
+
+msgid "You can now read this book here without a connection."
+msgstr "Je kunt dit boek nu hier zonder verbinding lezen."
+
+msgid "The book could not be kept on this device."
+msgstr "Het boek kon niet op dit apparaat worden bewaard."
+
+msgid "This book is on this device. You can read it here without a connection."
+msgstr "Dit boek staat op dit apparaat. Je kunt het hier zonder verbinding lezen."
+
+msgid "Your library can't be reached right now. You can read these, and your place is saved to your account once it can."
+msgstr "Je bibliotheek is nu niet bereikbaar. Je kunt deze boeken lezen, en je plek wordt in je account opgeslagen zodra het weer kan."
+
+msgid "You can read these in this browser without a connection. Signing out removes them."
+msgstr "Je kunt ze in deze browser zonder verbinding lezen. Uitloggen verwijdert ze."
+
+msgid "Nothing here yet. Open a book and choose “Keep on this device” under Files."
+msgstr "Hier staat nog niets. Open een boek en kies “Op dit apparaat bewaren” onder Bestanden."
+
+msgid "Browsers only allow this when the library has an https address."
+msgstr "Browsers staan dit alleen toe als de bibliotheek een https-adres heeft."
+
+msgid "{size} in all"
+msgstr "{size} in totaal"
+
 msgid "Where you're signed in"
 msgstr "Waar je bent ingelogd"
 

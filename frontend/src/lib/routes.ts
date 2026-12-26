@@ -43,6 +43,7 @@ export const SPA_ROUTES = {
   libraryRule: '/account/library-rule',
   deviceDetail: '/account/devices/:id',
   devices: '/account/devices',
+  keptBooks: '/on-this-device',
   upload: '/upload',
   admin: '/admin',
   adminDevices: '/admin/devices',

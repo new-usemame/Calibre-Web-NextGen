@@ -1,4 +1,5 @@
 /* Typed fetch helpers — same-origin, credentials included. */
+import { noteConnection } from './connection';
 
 declare global {
   interface Window { __CWNG_PREFIX__?: string; }
@@ -1083,6 +1084,8 @@ async function classifiedFetch(
     }
     throw error;
   }
+
+  if (path === '/api/v1/auth/me') noteConnection(response);
 
   // Do not inspect Location or response.url. The only navigation target is the
   // app-owned /logout route above, regardless of what an intermediary returned.

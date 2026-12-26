@@ -49,6 +49,8 @@ import { WhatsNew } from './pages/WhatsNew';
 import { MagicShelf } from './pages/MagicShelf';
 import { MagicShelfView } from './pages/MagicShelfView';
 import { GlobalLibrary } from './pages/GlobalLibrary';
+import { KeptBooks } from './pages/KeptBooks';
+import { OfflineGate, useKeptBooksUpkeep } from './components/OfflineGate';
 import { AppShell } from './components/AppShell';
 import { RoutedErrorBoundary } from './components/ErrorBoundary';
 import { SpinnerCentered } from './components/Spinner';
@@ -127,6 +129,7 @@ export function App() {
   // Anonymous browsing (#1023): /me answers with the Guest identity rather than
   // 401ing, so `me != null` means "we know who you are", not "you signed in".
   const isGuest = !!me?.role?.anonymous;
+  useKeptBooksUpkeep(me);
 
   // #701 — apply the user's UI font presets by overriding the design tokens
   // (--font-body / --font-display) on the document root. The stored value is a
@@ -220,6 +223,7 @@ export function App() {
 
         {/* Everything else lives inside the shell. */}
         <Route>
+          <OfflineGate>
           <AppShell userName={me.name} instanceName={me.instance_name} onLogout={() => logout.mutate()}>
             <Switch>
           {/* #1023: with anonymous browsing on, `me` is populated for a visitor
@@ -300,6 +304,7 @@ export function App() {
           <Route path={SPA_ROUTES.account}>{() => <Account />}</Route>
           <Route path={SPA_ROUTES.deviceDetail}>{(p) => <DeviceDetail publicId={p.id} />}</Route>
           <Route path={SPA_ROUTES.devices}>{() => <Devices />}</Route>
+          <Route path={SPA_ROUTES.keptBooks}>{() => <KeptBooks />}</Route>
 
           {/* Upload */}
           <Route path={SPA_ROUTES.upload}>{() => <Upload />}</Route>
@@ -369,6 +374,7 @@ export function App() {
           <Route>{() => <NotFound />}</Route>
             </Switch>
           </AppShell>
+          </OfflineGate>
         </Route>
       </Switch>
       </RouteBoundary>

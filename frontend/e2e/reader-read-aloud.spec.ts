@@ -40,11 +40,8 @@ const standIn = () => {
 const withTheVoice = (page: Page) => page.evaluate(() => {
   const frame = document.querySelector('iframe')!;
   const shown = frame.closest('.epub-container')!.getBoundingClientRect();
-  const shift = frame.getBoundingClientRect().left;
-  const marked = (frame.contentWindow as any).CSS.highlights?.get('cwng-read-aloud');
-  if (!marked) return false;
-  return [...([...marked][0] as Range).getClientRects()]
-    .some((r) => r.width > 0 && r.left + shift >= shown.left - 1 && r.left + shift < shown.right);
+  return [...document.querySelectorAll('[data-read-aloud] > div')].map((box) => box.getBoundingClientRect())
+    .some((r) => r.width > 0 && r.left >= shown.left - 1 && r.left < shown.right);
 });
 
 test('the page turns with the voice, and the voice follows a page turned by hand', async ({ page }) => {

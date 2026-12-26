@@ -116,3 +116,8 @@
     border: 0;
   }
 }
+
+/* An iPhone zooms into a field with letters under 16px and stays zoomed, with the edges of the page cut off. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea { font-size: max(16px, 1em) !important; }
+}

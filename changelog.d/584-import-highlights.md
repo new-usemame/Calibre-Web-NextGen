@@ -4,6 +4,10 @@
 
 - **Writing to all accounts is part of the new interface.** Admin ▸ Email your users sends an email to everyone or to the people you tick, with a test to yourself first. Paragraphs and line breaks now arrive as you typed them, without writing HTML. (#584)
 
+- **Uncertain Hardcover matches are part of the new interface.** Admin ▸ Tools ▸ "Check uncertain matches" shows your book beside the ones it might be. Choose one, or none of them, which you can undo. Below it are the books without a Hardcover ID. (#584)
+
 ### Fixed
+
+- **Choosing a Hardcover match keeps the book's own ISBN.** The ISBN of the book on Hardcover replaced it, even when that was another edition.
 
 - **Accented letters arrive intact in plain-text emails.** Every email CWNG sent left out which character set its text uses, so some mail apps showed "Ã©" instead of "é".

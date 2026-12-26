@@ -8460,6 +8460,9 @@ msgid "Devices and browsers"
 msgstr "Appareils et navigateurs"
 
 #: cps/spa_strings.py
+msgid "Download the NextGen Sync plugin."
+msgstr "Télécharger le plugin NextGen Sync."
+
 msgid "Books on Hardcover"
 msgstr "Livres sur Hardcover"
 

@@ -847,28 +847,28 @@ msgstr "Minstens een LDAP Gebruiker is niet gevonden in de Database"
 msgid "{} User Successfully Imported"
 msgstr "{} Gebruiker succesvol geïmporteerd"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Library maintenance is running; try again when it finishes."
 msgstr ""
 "Bibliotheekonderhoud is bezig; probeer het opnieuw wanneer het klaar is."
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Disable the Calibre content server before enabling split library mode."
 msgstr ""
 "Schakel de Calibre-inhoudsserver uit voordat je de gesplitste bibliotheek "
 "inschakelt."
 
 #: cps/admin.py
+msgid "DB is not Writeable"
+msgstr "Kan niet schrijven naar database"
+
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Books path not valid"
 msgstr "Boekenpad is niet geldig"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "DB Location is not Valid, Please Enter Correct Path"
 msgstr "Database niet gevonden, voer de juiste locatie in"
-
-#: cps/admin.py
-msgid "DB is not Writeable"
-msgstr "Kan niet schrijven naar database"
 
 #: cps/admin.py
 msgid ""
@@ -8326,90 +8326,155 @@ msgstr "Apparaten en browsers"
 msgid "Library location"
 msgstr "Locatie van de bibliotheek"
 
+#: cps/spa_strings.py
 msgid "There is no Calibre library here: metadata.db is missing."
 msgstr "Hier staat geen Calibre-bibliotheek: metadata.db ontbreekt."
 
-msgid "There is a metadata.db here, but it can’t be opened. It may be damaged, or this server may not read it."
-msgstr "Hier staat een metadata.db, maar het bestand kan niet worden geopend. Misschien is het beschadigd, of mag deze server het niet lezen."
+#: cps/spa_strings.py
+msgid ""
+"There is a metadata.db here, but it can’t be opened. It may be damaged, or "
+"this server may not read it."
+msgstr ""
+"Hier staat een metadata.db, maar het bestand kan niet worden geopend. "
+"Misschien is het beschadigd, of mag deze server het niet lezen."
 
-msgid "{books}, but this server may not change the library. Check the owner and the permissions of the folder."
-msgstr "{books}, maar deze server mag de bibliotheek niet wijzigen. Controleer de eigenaar en de rechten van de map."
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"{books}, but this server may not change the library. Check the owner and the "
+"permissions of the folder."
+msgstr ""
+"{books}, maar deze server mag de bibliotheek niet wijzigen. Controleer de "
+"eigenaar en de rechten van de map."
 
+#: cps/spa_strings.py
 msgid "The library"
 msgstr "De bibliotheek"
 
-msgid "The container finds your library in /calibre-library by itself when it starts. To use another one, change which folder of your computer is mounted there in docker-compose.yml, on the left of the colon."
-msgstr "De container vindt je bibliotheek bij het starten zelf in /calibre-library. Wil je een andere gebruiken, wijzig dan in docker-compose.yml welke map van je computer daar is gekoppeld, links van de dubbele punt."
+#: cps/spa_strings.py
+msgid ""
+"The container finds your library in /calibre-library by itself when it "
+"starts. To use another one, change which folder of your computer is mounted "
+"there in docker-compose.yml, on the left of the colon."
+msgstr ""
+"De container vindt je bibliotheek bij het starten zelf in /calibre-library. "
+"Wil je een andere gebruiken, wijzig dan in docker-compose.yml welke map van "
+"je computer daar is gekoppeld, links van de dubbele punt."
 
+#: cps/spa_strings.py
 msgid "Folder with metadata.db"
 msgstr "Map met metadata.db"
 
-msgid "This is the library you use now, in a new place: {books}. Everything your readers stored stays."
-msgstr "Dit is de bibliotheek die je nu gebruikt, op een nieuwe plek: {books}. Alles wat je lezers hebben opgeslagen blijft bewaard."
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"This is the library you use now, in a new place: {books}. Everything your "
+"readers stored stays."
+msgstr ""
+"Dit is de bibliotheek die je nu gebruikt, op een nieuwe plek: {books}. Alles "
+"wat je lezers hebben opgeslagen blijft bewaard."
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "This is another library, with {books}."
 msgstr "Dit is een andere bibliotheek, met {books}."
 
-msgid "Delete what all accounts stored with the books of the old library: reading places, highlights, ratings and the books on their shelves. This can’t be undone."
-msgstr "Verwijderen wat alle accounts bij de boeken van de oude bibliotheek hebben opgeslagen: leesposities, markeringen, beoordelingen en de boeken op hun planken. Dit kan niet ongedaan worden gemaakt."
+#: cps/spa_strings.py
+msgid ""
+"Delete what all accounts stored with the books of the old library: reading "
+"places, highlights, ratings and the books on their shelves. This can’t be "
+"undone."
+msgstr ""
+"Verwijderen wat alle accounts bij de boeken van de oude bibliotheek hebben "
+"opgeslagen: leesposities, markeringen, beoordelingen en de boeken op hun "
+"planken. Dit kan niet ongedaan worden gemaakt."
 
+#: cps/spa_strings.py
 msgid "The books"
 msgstr "De boeken"
 
+#: cps/spa_strings.py
 msgid "The books are in another folder than metadata.db"
 msgstr "De boeken staan in een andere map dan metadata.db"
 
+#: cps/spa_strings.py
 msgid "Not possible while the Calibre content server is on."
 msgstr "Niet mogelijk zolang de Calibre-inhoudsserver aan staat."
 
+#: cps/spa_strings.py
 msgid "Folder with the books"
 msgstr "Map met de boeken"
 
+#: cps/spa_strings.py
 msgid "Look what is there"
 msgstr "Kijken wat daar staat"
 
-msgid "Google Drive, and rebuilding a damaged library from its book folders, are in the old interface:"
-msgstr "Google Drive en het herstellen van een beschadigde bibliotheek uit de boekmappen staan in de oude interface:"
+#: cps/spa_strings.py
+msgid ""
+"Google Drive, and rebuilding a damaged library from its book folders, are in "
+"the old interface:"
+msgstr ""
+"Google Drive en het herstellen van een beschadigde bibliotheek uit de "
+"boekmappen staan in de oude interface:"
 
-msgid "Rebuilding a damaged library from its book folders is in the old interface:"
-msgstr "Het herstellen van een beschadigde bibliotheek uit de boekmappen staat in de oude interface:"
+#: cps/spa_strings.py
+msgid ""
+"Rebuilding a damaged library from its book folders is in the old interface:"
+msgstr ""
+"Het herstellen van een beschadigde bibliotheek uit de boekmappen staat in de "
+"oude interface:"
 
+#: cps/spa_strings.py
 msgid "Open the old page"
 msgstr "De oude pagina openen"
 
+#: cps/spa_strings.py
 msgid "Permission"
 msgstr "Recht"
 
+#: cps/spa_strings.py
 msgid "Allow all of them"
 msgstr "Voor al deze accounts toestaan"
 
+#: cps/spa_strings.py
 msgid "Allow none"
 msgstr "Voor geen enkel account"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} of {total} accounts have it."
 msgstr "{count} van {total} accounts hebben het."
 
+#: cps/spa_strings.py
 msgid "Import from LDAP"
 msgstr "Importeren uit LDAP"
 
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "New accounts: {count}."
 msgstr "Nieuwe accounts: {count}."
 
+#: cps/spa_strings.py
 msgid "Show permissions"
 msgstr "Rechten tonen"
 
+#: cps/spa_strings.py
 msgid "By account"
 msgstr "Per account"
 
+#: cps/spa_strings.py
 msgid "By permission"
 msgstr "Per recht"
 
+#: cps/spa_strings.py
 msgid "Find an account"
 msgstr "Een account zoeken"
 
+#: cps/spa_strings.py
 msgid "No account has this name or address."
 msgstr "Geen account heeft deze naam of dit adres."
 
+#: cps/spa_strings.py
 msgid "Could not load the statistics."
 msgstr "De statistieken konden niet worden geladen."
 
@@ -18086,9 +18151,10 @@ msgid ""
 "sized for its screen. The text and the files in your library stay as they "
 "are."
 msgstr ""
-"EPUB’s die een Xteink of vergelijkbare reader met CrossPoint, of een "
-"variant daarvan zoals CrossInk, uit de OPDS-catalogus downloadt, krijgen afbeeldingen in grijstinten op het formaat van het "
-"scherm. De tekst en de bestanden in je bibliotheek blijven zoals ze zijn."
+"EPUB’s die een Xteink of vergelijkbare reader met CrossPoint, of een variant "
+"daarvan zoals CrossInk, uit de OPDS-catalogus downloadt, krijgen "
+"afbeeldingen in grijstinten op het formaat van het scherm. De tekst en de "
+"bestanden in je bibliotheek blijven zoals ze zijn."
 
 #: cps/api/admin_display.py
 msgid "Enable Kindle USB (experimental)"

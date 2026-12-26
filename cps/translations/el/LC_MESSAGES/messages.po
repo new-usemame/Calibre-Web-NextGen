@@ -803,26 +803,26 @@ msgstr "Τουλάχιστον Ένας Χρήστης LDAP Δεν Βρέθηκ�
 msgid "{} User Successfully Imported"
 msgstr ""
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Library maintenance is running; try again when it finishes."
 msgstr ""
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Disable the Calibre content server before enabling split library mode."
 msgstr ""
 
 #: cps/admin.py
+msgid "DB is not Writeable"
+msgstr "Η DB δεν μπορεί να Γραφτεί"
+
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Books path not valid"
 msgstr ""
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "DB Location is not Valid, Please Enter Correct Path"
 msgstr ""
 "Η Τοποθεσία DB δεν είναι Έγκυρη, Παρακαλούμε Συμπληρώστε Τη Σωστή Πορεία"
-
-#: cps/admin.py
-msgid "DB is not Writeable"
-msgstr "Η DB δεν μπορεί να Γραφτεί"
 
 #: cps/admin.py
 msgid ""
@@ -7889,6 +7889,142 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Devices and browsers"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library location"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There is no Calibre library here: metadata.db is missing."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"There is a metadata.db here, but it can’t be opened. It may be damaged, or "
+"this server may not read it."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"{books}, but this server may not change the library. Check the owner and the "
+"permissions of the folder."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The container finds your library in /calibre-library by itself when it "
+"starts. To use another one, change which folder of your computer is mounted "
+"there in docker-compose.yml, on the left of the colon."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Folder with metadata.db"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"This is the library you use now, in a new place: {books}. Everything your "
+"readers stored stays."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This is another library, with {books}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Delete what all accounts stored with the books of the old library: reading "
+"places, highlights, ratings and the books on their shelves. This can’t be "
+"undone."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books are in another folder than metadata.db"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not possible while the Calibre content server is on."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Folder with the books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Look what is there"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Google Drive, and rebuilding a damaged library from its book folders, are in "
+"the old interface:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Rebuilding a damaged library from its book folders is in the old interface:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Open the old page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permission"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Allow all of them"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Allow none"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} of {total} accounts have it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Import from LDAP"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New accounts: {count}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show permissions"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "By account"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "By permission"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Find an account"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No account has this name or address."
 msgstr ""
 
 #: cps/spa_strings.py

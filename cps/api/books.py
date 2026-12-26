@@ -28,6 +28,7 @@ from ..annotations import count_user_annotations
 from ..catalog_files import search_worker_enabled
 from ..cw_login import current_user
 from ..services import catalog_search_worker, user_cover, discover_source
+from ..services.activity import record_search
 from ..shelf import sort_shelves_for_user
 from ..helper import edit_book_read_status, canonical_read_status, \
     book_ids_with_read_status, read_statuses_for_books, set_explicit_book_read_status, \
@@ -1370,6 +1371,9 @@ def _list_books():
     has_entity_filter = any(value not in (None, "") for value in (
         author_id, series_id, tag_id, publisher_id, language_code, rating_id, book_format, personal_rating,
     ))
+
+    if search and page == 1 and not select_all and _real_user_id() is not None:
+        record_search(current_user, search)
 
     if search or tag_path is not None:
         offset = (page - 1) * per_page

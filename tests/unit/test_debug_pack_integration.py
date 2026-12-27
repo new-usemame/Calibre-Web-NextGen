@@ -49,7 +49,7 @@ def fake_config_and_logs(tmp_path, monkeypatch):
         "mail_password": "smtp-secret-789",
         "mail_gmail_token": json.dumps({"refresh_token": "1//abc.def"}),
         "config_ldap_serv_password": "ldap-bind-pw",
-        "config_port": 8083,
+        "config_external_port": 8083,
         "config_title_regex": r"^(A|The)\s+",
     }
 
@@ -115,9 +115,30 @@ class TestBuildDebugZipSanitized:
         settings.update(private)
         with zipfile.ZipFile(_build_debug_zip(sanitize=sanitize)) as zf:
             exported = json.loads(zf.read("settings.txt"))
-        assert exported["config_port"] == 8083
+        assert exported["config_external_port"] == 8083
         for key, value in private.items():
-            assert exported[key] == ("<redacted>" if sanitize else value), key
+            assert exported[key] == ("set" if sanitize else value), key
+
+    @pytest.mark.parametrize("sanitize", [True, False])
+    def test_only_listed_settings_show_their_value_in_the_shareable_pack(self, fake_config_and_logs, sanitize):
+        from cps.debug_info import _build_debug_zip
+
+        _, _, _, settings = fake_config_and_logs
+        settings.update({
+            "config_calibre_web_title": "The Smiths' Library",
+            "config_server_announcement": "",
+            "config_future_option": "added after this was written",
+        })
+        with zipfile.ZipFile(_build_debug_zip(sanitize=sanitize)) as zf:
+            exported = json.loads(zf.read("settings.txt"))
+        assert exported["config_external_port"] == 8083
+        if sanitize:
+            assert exported["config_calibre_web_title"] == "set"
+            assert exported["config_server_announcement"] == "unset"
+            assert exported["config_future_option"] == "set"
+        else:
+            assert exported["config_calibre_web_title"] == "The Smiths' Library"
+            assert exported["config_future_option"] == "added after this was written"
 
     @pytest.mark.parametrize("sanitize", [True, False])
     def test_old_progress_payloads_are_private(self, fake_config_and_logs, sanitize):

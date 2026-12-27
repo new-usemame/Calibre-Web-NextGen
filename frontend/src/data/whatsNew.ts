@@ -56,6 +56,32 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.104',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'Links to a book survive signing in',
+        body: 'Follow a link to a book while signed out, sign in, and you are at that book. You used to end up in the library and had to look for it.',
+        category: 'Account',
+      },
+      {
+        title: 'The page reaches the edges of your iPhone',
+        body: 'Safari used to keep dark blue bars around a light, sepia or black page. They now take the colour of the page you read.',
+        category: 'Reading',
+      },
+      {
+        title: 'A smaller menu when you highlight',
+        body: 'On a phone, the colours, Add note, Look up and Copy now sit in one row, so more of the text stays in view.',
+        category: 'Reading',
+      },
+      {
+        title: 'Your descriptions stay',
+        body: 'Reloading metadata from disk no longer empties a book’s description when the file has none of its own.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.103',
     date: '2026-12-27',
     items: [

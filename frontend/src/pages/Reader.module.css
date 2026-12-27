@@ -635,6 +635,15 @@
 .placeTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .placeCount { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 
+/* With the toolbar the place becomes a slider: beside the words on a wide screen, instead of them on a phone.
+   It says how far too, so the thin line at the edge goes. */
+.placeLineSlides + .progressBar { opacity: 0; }
+.placeLineSlides .placeTitle { max-width: 32%; }
+.placeLine:has([data-dragging]) > span { visibility: hidden; }
+@media (max-width: 799px) {
+  .placeLineSlides .placeTitle, .placeLineSlides .placeLeft { display: none; }
+}
+
 /* Progress */
 .progressBar {
   height: 3px;

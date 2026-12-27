@@ -445,6 +445,14 @@ test.describe('reader: opening a book is not reading it (#324)', () => {
     expect(saves, 'opening the book at its saved place must not save it again').toHaveLength(0);
     expect(spineSection(await savedPosition(page, bookId!))).toBe(spineSection(saved));
 
+    // Sliding to the end is a look as well: saved, it would finish the book on every device.
+    const slider = page.getByRole('slider', { name: 'Moving through the book' });
+    await slider.press('End');
+    await expect(slider).toHaveValue(/^(9\d|100)$/);
+    await page.waitForTimeout(3_000);
+    expect(saves, 'looking at the end must not save it').toHaveLength(0);
+    await page.getByRole('button', { name: 'Back to where you were' }).click();
+
     // The other half: a fix that stopped saving altogether would pass the
     // assertion above. Turning a page is reading, so it must save.
     await turnPage(page, 2);

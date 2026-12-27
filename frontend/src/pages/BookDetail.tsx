@@ -21,13 +21,14 @@ import { MetadataTypeahead } from '../components/MetadataTypeahead';
 import { Pill } from '../components/Pill';
 import { AddToShelf } from '../components/AddToShelf';
 import { Menu, type MenuSectionDef } from '../components/Menu';
+import { ReadingStatusPill } from '../components/ReadingStatusPill';
 import { StarRating } from '../components/StarRating';
 import { MoreByAuthor } from '../components/MoreByAuthor';
 import { HierarchicalMetadataValue } from '../components/HierarchicalMetadataValue';
 import { AUTHOR_SEPARATOR } from '../lib/authors';
 import { SpinnerCentered, Spinner } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
-import type { ReadingStatus, CustomColumn, CustomColumnValue, EntityRef, DeliveryDevice, OtherEreader } from '../lib/api';
+import type { CustomColumn, CustomColumnValue, EntityRef, DeliveryDevice, OtherEreader } from '../lib/api';
 import { apiGet, ApiError, apiPost, resourceUrl, resourceSrcSet, TASK_FAILED, TASK_FINISHED, TASK_ENDED, TASK_CANCELLED } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { formatCustomColumnDate, formatPublishedDate } from '../lib/customColumnDisplay';
@@ -1200,54 +1201,14 @@ export function BookDetail() {
                 <StarRating rating={book.rating} size={16} />
               </div>
             )}
-            {inLibrary && !me?.role?.anonymous && (
-              <div className={styles.readingStatusControl}>
-                <label htmlFor="reading-status">{t('Reading status')}</label>
-                <select id="reading-status"
-                  value={book.read_status ?? (book.read ? 'finished' : book.in_progress ? 'in_progress' : 'unread')}
-                  disabled={setReadingStatus.isPending}
-                  aria-invalid={setReadingStatus.isError || undefined}
-                  aria-describedby={`reading-status-help${setReadingStatus.isError ? ' reading-status-error' : ''}`}
-                  onChange={e => setReadingStatus.mutate(e.target.value as ReadingStatus)}>
-                  <option value="unread">{t('Unread')}</option>
-                  <option value="finished">{t('Finished')}</option>
-                  <option value="in_progress">{t('Currently reading')}</option>
-                  <option value="did_not_finish">{t('Did not finish')}</option>
-                  <option value="on_hold">{t('On hold')}</option>
-                </select>
-                <p id="reading-status-help">{t('Did not finish and On hold keep your reading position.')}</p>
-                <p role="status">{setReadingStatus.isPending ? t('Saving…') : setReadingStatus.isSuccess ? t('Reading status updated') : ''}</p>
-                {setReadingStatus.isError && <p id="reading-status-error" role="alert">{t('Could not update reading status. Please try again.')}</p>}
-              </div>
+            {canAccessBook && (
+              <ReadingStatusPill book={book} change={inLibrary && !me?.role?.anonymous ? setReadingStatus : undefined} />
             )}
-            {/* Passive read state — the gear menu's "Mark as unread" is the
-                control; this badge is the visible "already read" marker the
-                action row's toggle used to double as. The plain 'Read' msgid
-                keeps locales that translate it (Dutch: "Gelezen ✓") correct. */}
-            {inLibrary && book.read && (
-              <p className={styles.readState} data-testid="book-read-badge">
-                <BookCheck size={14} aria-hidden="true" focusable={false} />
-                {`${t('Read')} ✓`}
-              </p>
-            )}
-            {/* Passive "currently reading" marker (fork #634) — mirrors the classic
-                detail page. Sync-driven display only; the gear menu's read/unread
-                item stays a 2-state control. Shows the synced percent when known. */}
-            {canAccessBook && book.in_progress && (
-              <div className={styles.readProgressWrap}>
-                <p className={styles.currentlyReading}>
-                  <BookOpen size={14} aria-hidden="true" focusable={false} />
-                  {book.kosync_progress != null
-                    ? `${t('Currently reading')} · ${Math.round(book.kosync_progress)}%`
-                    : t('Currently reading')}
-                </p>
-                {book.kosync_progress != null && (
-                  <div className={styles.readProgress} role="progressbar"
-                    aria-label={t('Reading progress')} aria-valuemin={0} aria-valuemax={100}
-                    aria-valuenow={Math.round(book.kosync_progress)}>
-                    <span style={{ width: `${Math.max(0, Math.min(100, book.kosync_progress))}%` }} />
-                  </div>
-                )}
+            {canAccessBook && book.in_progress && book.kosync_progress != null && (
+              <div className={styles.readProgress} role="progressbar"
+                aria-label={t('Reading progress')} aria-valuemin={0} aria-valuemax={100}
+                aria-valuenow={Math.round(book.kosync_progress)}>
+                <span style={{ width: `${Math.max(0, Math.min(100, book.kosync_progress))}%` }} />
               </div>
             )}
           </div>

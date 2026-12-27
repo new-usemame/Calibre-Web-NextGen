@@ -532,18 +532,17 @@ test('a read book shows a visible Read ✓ state badge; unread shows none', asyn
     if (!got) return;
     const { response: res, body: book } = got;
     book.read = read;
+    book.read_status = read ? 'finished' : 'unread';
     await route.fulfill({ response: res, json: book });
   });
 
   await page.goto(`/app/book/${bookId}`, { waitUntil: 'domcontentloaded' });
-  // The badge text is the plain 'Read' msgid + ✓ (Dutch renders "Gelezen ✓" —
-  // the status word must never be an untranslated composite).
-  await expect(page.getByTestId('book-read-badge')).toHaveText('Read ✓', { timeout: 10_000 });
+  await expect(page.getByTestId('book-status-pill')).toHaveText('Finished', { timeout: 10_000 });
 
   read = false;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('book-actions-menu')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId('book-read-badge')).toHaveCount(0);
+  await expect(page.getByTestId('book-status-pill')).toHaveText('Unread');
 });
 
 /* Description clamp: long descriptions show ~5 lines with a fade and a

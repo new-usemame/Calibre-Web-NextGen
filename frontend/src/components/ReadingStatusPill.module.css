@@ -1,0 +1,17 @@
+.wrap { margin-top: var(--sp-1); }
+.plain { margin: var(--sp-2) 0 0; }
+.control { position: relative; display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
+/* 16px or more keeps Safari on an iPhone from zooming in. */
+.control select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-full);
+  font-size: var(--fs-sm); font-weight: 600; line-height: 1.6;
+}
+.pill[data-status='in_progress'] { color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
+.edit { margin-inline-start: 2px; opacity: .75; }
+.control:hover .pill { border-color: var(--accent); }
+.control:has(select:focus-visible) .pill { outline: 2px solid var(--accent); outline-offset: 2px; }
+.control:has(select:disabled) .pill { opacity: .6; }
+.note, .error { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.error { color: var(--danger-text); }

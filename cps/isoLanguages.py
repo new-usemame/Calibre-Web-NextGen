@@ -6,6 +6,7 @@
 # See CONTRIBUTORS for full list of authors.
 
 import sys
+from functools import lru_cache
 
 from .iso_language_names import LANGUAGE_NAMES as _LANGUAGE_NAMES
 from . import logger
@@ -132,6 +133,21 @@ def _reference_language_codes():
     return _LANGUAGE_NAMES["en"]
 
 
+@lru_cache(maxsize=1)
+def _registry_names():
+    """Code -> English name for every language of the ISO 639-3 registry (about 7900)."""
+    try:
+        return {language.alpha_3: language.name for language in pyc_languages}
+    except NameError:  # iso-639 instead of pycountry
+        return {}
+
+
+def _fallback_name(lang_code):
+    """English name of a valid code the locale table has no name for (#3403)."""
+    name, resolved = _resolve_lang_code(_reference_language_codes(), lang_code)
+    return name if resolved else _registry_names().get(lang_code)
+
+
 def get_language_name(locale, lang_code):
     UNKNOWN_TRANSLATION = "Unknown"
     names = get_language_names(locale)
@@ -142,6 +158,8 @@ def get_language_name(locale, lang_code):
 
     name, resolved = _resolve_lang_code(names, lang_code)
     if not resolved:
+        name = _fallback_name(lang_code)
+    if not name:
         # A code we cannot map is a metadata problem, not an application
         # fault. Logging it at ERROR put it in the stream users copy into
         # unrelated bug reports, once per lookup per book.
@@ -159,6 +177,14 @@ def get_language_code_from_name(locale, language_names, remainder=None):
         if val in language_names:
             lang.append(key)
             language_names.remove(val)
+    # get_language_name shows a language without a translation in English.
+    for table in (_reference_language_codes(), _registry_names()):
+        if not language_names:
+            break
+        for key, val in table.items():
+            if val.lower() in language_names:
+                lang.append(key)
+                language_names.remove(val.lower())
     if remainder is not None and language_names:
         remainder.extend(language_names)
     return lang
@@ -189,7 +215,7 @@ def get_valid_language_codes_from_code(locale, language_names, remainder=None):
         # has no name for it, and upload rejects the book with "'ell' is not
         # a valid language". The locale table is still consulted so a code it
         # somehow carries that the reference lacks stays accepted.
-        if canonical in names or canonical in reference:
+        if canonical in names or canonical in reference or canonical in _registry_names():
             if canonical not in lang:
                 lang.append(canonical)
             language_names.remove(code)

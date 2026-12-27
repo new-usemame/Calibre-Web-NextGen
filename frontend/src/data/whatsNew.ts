@@ -56,6 +56,32 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.103',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'The reader wears one set of colours',
+        body: 'Contents, search and Reading appearance now match the page you read, light or dark. On a computer the page stays in full light while you change its look.',
+        category: 'Reading',
+      },
+      {
+        title: 'See where you are in the contents',
+        body: 'Open the contents of a book and the chapter you are reading is marked, with the list already at the right spot.',
+        category: 'Reading',
+      },
+      {
+        title: 'Books in a better letter',
+        body: 'A book that sets its own font now keeps it, and one that names none is set in Literata. If you chose a font under Reading appearance, nothing changes.',
+        category: 'Reading',
+      },
+      {
+        title: 'Coloured text on dark pages',
+        body: 'Titles and notes a book prints in dark blue or black no longer disappear on the dark and black pages.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
     version: 'v4.1.102',
     date: '2026-12-27',
     items: [

@@ -246,11 +246,11 @@ test('SPA applies Literata in the EPUB document and serves the bundled font', as
   const page = pageForTest();
   const useTouch = await verifyViewport(page, testInfo);
   const id = await firstEpubId(page);
-  await openFixture(page, id, false);
-
+  // The fixture names no font, so it opens in Literata.
   const fontResponse = page.waitForResponse((response) =>
     response.url().includes(REGULAR_FONT_PATH) && response.status() === 200,
   );
+  await openFixture(page, id, false);
   await openAppearance(page, useTouch);
   await page.getByLabel('Font family').selectOption('Literata');
   await assertFontRequest(fontResponse);

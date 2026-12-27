@@ -3089,8 +3089,8 @@ def reload_metadata_from_disk(book_id):
             book.title = strip_whitespaces(meta.title)
             updated.append('title')
 
-        # Comments / description.
-        if meta.description is not None and isinstance(meta.description, str):
+        # A missing or blank embedded description leaves the library's description intact.
+        if isinstance(meta.description, str) and strip_whitespaces(meta.description):
             if edit_book_comments(meta.description, book):
                 updated.append('comments')
 

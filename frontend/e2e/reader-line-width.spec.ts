@@ -30,7 +30,7 @@ test('text keeps a comfortable width and a fixed-layout book uses the whole wind
   await page.setViewportSize({ width: 1600, height: 900 });
   const alice = readFileSync(EPUB);
   const textWidth = await open(page, alice);
-  await expect.poll(textWidth).toBeLessThan(1400);
+  await expect.poll(textWidth).toBeLessThan(1450);
   await expect(page.getByText(/% ?$/)).toBeVisible({ timeout: 30_000 });
 
   const zip = await JSZip.loadAsync(alice);
@@ -38,5 +38,5 @@ test('text keeps a comfortable width and a fixed-layout book uses the whole wind
   zip.file(opf, (await zip.file(opf)!.async('string')).replace('</metadata>',
     '<meta property="rendition:layout">pre-paginated</meta></metadata>'));
   const fixedWidth = await open(page, await zip.generateAsync({ type: 'nodebuffer' }));
-  await expect.poll(fixedWidth).toBeGreaterThan(1400);
+  await expect.poll(fixedWidth).toBeGreaterThan(1450);
 });

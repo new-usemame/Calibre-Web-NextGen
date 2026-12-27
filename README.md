@@ -833,7 +833,7 @@ What you get in Calibre-Web NextGen that Calibre-Web-Automated (CWA) doesn't hav
 | Calibre in the image | 9.1 | 9.21 |
 | Docker healthcheck | Checks that the web page answers | Also fails when the library database, the ingest service or the metadata-change service is down |
 
-Much is the same in both: automatic import and conversion, the EPUB fixer, sending to an e-reader, OPDS, single sign-on, and Kobo sync, including syncing only the shelves you choose. [Switching from CWA](#switch-from-upstream-cwa) keeps your library, users and settings.
+Much is the same in both: automatic import and conversion, the EPUB fixer, sending to an e-reader, OPDS catalogs for reading apps, single sign-on, and Kobo sync, including syncing only the shelves you choose. [Switching from CWA](#switch-from-upstream-cwa) keeps your library, users and settings.
 
 [`CHANGES-vs-upstream.md`](CHANGES-vs-upstream.md) lists the changes in this build with their authors. Backports are conservative: anything that touches auth, schema or dependencies gets a manual review before merging.
 

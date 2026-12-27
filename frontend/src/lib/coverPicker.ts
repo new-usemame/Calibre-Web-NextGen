@@ -84,6 +84,14 @@ export interface ProviderKey {
   /** Where to get one, and how. */
   signup: string;
   help: string;
+  /** "key" (default) is a secret; "email" is the visible Open Library contact. */
+  kind?: 'key' | 'email';
+  secret?: boolean;
+  label?: string;
+  placeholder?: string;
+  signup_label?: string;
+  /** Only returned for a non-secret credential and only to an admin. */
+  value?: string;
 }
 
 export interface EreaderOptions {

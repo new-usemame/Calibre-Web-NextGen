@@ -331,6 +331,9 @@ $(function () {
         type: "POST",
         data: $.extend({
           query: keyword,
+          // Lets /metadata/search queue the Open Library search-data save for
+          // this book (classic editor). The SPA passes the same field.
+          book_id: $("#meta-search input[name='book_id']").val(),
           csrf_token: $("input[name='csrf_token']").first().val(),
         }, knownBook(keyword)),
         dataType: "json",
@@ -467,28 +470,49 @@ $(function () {
       $("#meta-keys-list").html('<p class="text-muted">' + _("No key-supporting providers found.") + "</p>");
       return;
     }
+    function esc(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
     var $list = $("<div></div>");
     entries.forEach(function (entry) {
       var inputId = "meta-key-input-" + entry.id;
+      var kind = entry.kind || "key";
+      var isEmail = kind === "email";
+      var label = entry.label || (isEmail ? _("Contact email") : _("API key"));
+      var signupLabel = entry.signup_label || _("Get key");
       var statusBadge = entry.configured
         ? '<span class="label label-success">' + _("Configured") + "</span>"
         : '<span class="label label-default">' + _("Not configured") + "</span>";
       var actionButton = entry.can_edit
-        ? '<button type="button" class="btn btn-primary btn-sm meta-key-save" data-provider="' + entry.id + '">' + _("Save") + "</button>"
+        ? '<button type="button" class="btn btn-primary btn-sm meta-key-save" data-provider="' + esc(entry.id) + '">' + _("Save") + "</button>"
         : '<span class="text-muted">' + _("Admin only") + "</span>";
-      var inputAttrs = entry.can_edit ? "" : ' disabled';
-      var placeholder = entry.configured
-        ? _("Leave blank to keep the existing key, or paste a new one to replace it. Type 'clear' to remove.")
-        : _("Paste your API key here");
+      var inputAttrs = (entry.can_edit ? "" : ' disabled') +
+        ' aria-label="' + esc(label) + '"';
+      var placeholder;
+      if (isEmail) {
+        placeholder = entry.placeholder || _("you@example.org");
+      } else if (entry.configured) {
+        placeholder = _("Leave blank to keep the existing key, or paste a new one to replace it. Type 'clear' to remove.");
+      } else {
+        placeholder = entry.placeholder || _("Paste your API key here");
+      }
+      // Only the non-secret Open Library address is returned by the API, and
+      // only to an admin; prefill it so the current value is visible.
+      var valueAttr = (isEmail && entry.value)
+        ? ' value="' + esc(entry.value) + '"' : "";
+      var inputType = isEmail ? "email" : "text";
+      var autocomplete = isEmail ? "email" : "off";
       var row = $(
-        '<div class="meta-key-row" style="margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,.07);">' +
+        '<div class="meta-key-row" data-kind="' + esc(kind) + '" style="margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,.07);">' +
           '<div style="margin-bottom:6px;">' +
-            '<strong>' + entry.name + '</strong> ' + statusBadge +
-            ' &middot; <a href="' + entry.signup + '" target="_blank" rel="noopener">' + _("Get key") + ' &rarr;</a>' +
+            '<strong>' + esc(entry.name) + '</strong> ' + statusBadge +
+            ' &middot; <a href="' + esc(entry.signup) + '" target="_blank" rel="noopener">' + esc(signupLabel) + ' &rarr;</a>' +
           '</div>' +
-          '<div class="text-muted" style="font-size:88%; margin-bottom:6px;">' + entry.help + '</div>' +
+          '<div class="text-muted" style="font-size:88%; margin-bottom:6px;">' + esc(entry.help) + '</div>' +
           '<div class="input-group">' +
-            '<input type="text" class="form-control meta-key-input" id="' + inputId + '" placeholder="' + placeholder + '" autocomplete="off"' + inputAttrs + '>' +
+            '<input type="' + inputType + '" class="form-control meta-key-input" id="' + inputId + '" placeholder="' + esc(placeholder) + '" autocomplete="' + autocomplete + '"' + valueAttr + inputAttrs + '>' +
             '<span class="input-group-btn">' + actionButton + '</span>' +
           '</div>' +
           '<div class="meta-key-feedback text-success" style="display:none; margin-top:6px;"></div>' +
@@ -529,12 +553,15 @@ $(function () {
     var $row = $btn.closest(".meta-key-row");
     var $input = $row.find(".meta-key-input");
     var $feedback = $row.find(".meta-key-feedback");
+    var isEmail = ($row.data("kind") || "key") === "email";
     var raw = ($input.val() || "").trim();
-    if (!raw) {
+    if (!raw && !isEmail) {
       $feedback.removeClass("text-success").addClass("text-danger")
         .text(_("Enter a key, or type 'clear' to remove an existing one.")).show();
       return;
     }
+    // For the contact email, blank + Save means "clear"; keep the explicit
+    // 'clear' word working for both kinds.
     var payloadValue = (raw.toLowerCase() === "clear") ? "" : raw;
     $btn.prop("disabled", true).text("…");
     $.ajax({
@@ -545,11 +572,13 @@ $(function () {
       headers: { "X-CSRFToken": $('input[name="csrf_token"]').val() },
       dataType: "json",
       success: function (resp) {
-        $input.val("");
+        $input.val(isEmail && payloadValue ? payloadValue : "");
         $feedback.removeClass("text-danger").addClass("text-success")
-          .text(resp.configured ? _("Key saved.") : _("Key cleared."))
+          .text(isEmail
+            ? (resp.configured ? _("Saved.") : _("Cleared."))
+            : (resp.configured ? _("Key saved.") : _("Key cleared.")))
           .show();
-        // Refresh the inventory so the badge re-renders.
+        // Refresh the inventory so the badge and the email prefill re-render.
         loadKeysPanel();
       },
       error: function (xhr) {

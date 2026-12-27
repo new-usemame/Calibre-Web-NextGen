@@ -28,6 +28,7 @@ from cps.services.cover_picker import format_provider_summary
 from cps.services.cover_booster import boost_covers
 from .clean_html import clean_string
 from . import calibre_db, config, constants, db, logger, search_trace, ub, web_server
+from .config_sql import normalize_contact_email
 from .helper import tags_filters
 from .usermanagement import user_login_required
 from .metadata_constants import metadata_provider_enabled, ORDER_OPT_IN_METADATA_PROVIDERS
@@ -184,6 +185,20 @@ PROVIDER_KEY_REGISTRY = {
                   "every install sends, so it can hit the rate limit. A free key "
                   "gives you your own quota.",
     },
+    "openlibrary": {
+        "name": "Open Library",
+        "config": "config_openlibrary_contact_email",
+        "resolver": "resolved_openlibrary_contact_email",
+        "kind": "email",
+        "secret": False,
+        "label": "Contact email (optional)",
+        "placeholder": "you@example.org",
+        "signup": "https://openlibrary.org/developers/api",
+        "signup_label": "Open Library API policy",
+        "help": "Open Library has no API key. Giving a contact email raises the "
+                "request limit for this server. The address is sent to Open Library "
+                "and the Internet Archive in each request.",
+    },
 }
 
 
@@ -192,6 +207,23 @@ def _is_admin_user() -> bool:
         return bool(current_user.role_admin())
     except Exception:
         return False
+
+
+def _can_edit_books() -> bool:
+    """True only for a user who may change a book's records/files."""
+    try:
+        return bool(current_user.role_edit())
+    except Exception:
+        return False
+
+
+def _parse_book_id(value):
+    """A positive integer book id, or None for anything else."""
+    try:
+        book_id = int(value)
+    except (TypeError, ValueError):
+        return None
+    return book_id if book_id > 0 else None
 
 
 def _provider_configured(spec) -> bool:
@@ -211,7 +243,7 @@ def _provider_configured(spec) -> bool:
 @meta.route("/metadata/keys")
 @user_login_required
 def metadata_keys():
-    """Return the API-key inventory for providers that support one.
+    """Return the credential inventory for providers that support one.
 
     Never returns the actual key value — only whether a key is configured.
     Used to populate the modal's 🔑 Keys panel.
@@ -219,14 +251,27 @@ def metadata_keys():
     payload = []
     can_edit = _is_admin_user()
     for pid, spec in PROVIDER_KEY_REGISTRY.items():
-        payload.append({
-            "id":         pid,
-            "name":       spec["name"],
-            "configured": _provider_configured(spec),
-            "signup":     spec["signup"],
-            "help":       spec["help"],
-            "can_edit":   can_edit,
-        })
+        secret = spec.get("secret", True)
+        entry = {
+            "id":            pid,
+            "name":          spec["name"],
+            "configured":    _provider_configured(spec),
+            "signup":        spec.get("signup", ""),
+            "help":          spec.get("help", ""),
+            "can_edit":      can_edit,
+            "kind":          spec.get("kind", "key"),
+            "secret":        secret,
+            "label":         spec.get("label", "API key"),
+            "placeholder":   spec.get("placeholder", ""),
+            "signup_label":  spec.get("signup_label", "Get key"),
+        }
+        if not secret and can_edit:
+            resolver = getattr(config, spec.get("resolver") or "", None)
+            if callable(resolver):
+                entry["value"] = resolver() or ""
+            else:
+                entry["value"] = getattr(config, spec["config"], None) or ""
+        payload.append(entry)
     return make_response(jsonify(payload))
 
 
@@ -253,6 +298,12 @@ def metadata_keys_save(prov_id):
         return make_response(jsonify({"error": "unknown provider"}), 404)
     body = request.get_json(silent=True) or {}
     value = (body.get("value") or "").strip()
+    if spec.get("kind") == "email":
+        # Empty means "clear"; anything non-empty must be a safe header value.
+        normalized = normalize_contact_email(value)
+        if value and not normalized:
+            return make_response(jsonify({"error": "invalid email"}), 400)
+        value = normalized
     try:
         setattr(config, spec["config"], value or None)
         config.save()
@@ -500,6 +551,17 @@ def metadata_search():
     # types something else, only their words count (#3024).
     isbn = book_lookup.first_isbn(form.get("isbn")) or normalize_isbn(query)
     author = book_lookup.first_author(form.get("authors"))
+    # A search from a book's edit page carries the book id. Queue the Open
+    # Library search-data save for that book so the edition JSON + MARC records
+    # are written as soon as the search succeeds, not only after the user
+    # applies a result and saves the form. The search itself stays available to
+    # every logged-in user; only an editor may start a job that writes into a
+    # book's folder. Best-effort: the task skips books without a valid ISBN and
+    # archives that are already complete.
+    book_id = _parse_book_id(form.get("book_id"))
+    if book_id is not None and _can_edit_books():
+        from cps.services.openlibrary_save import queue_save_search_data
+        queue_save_search_data(book_id)
     # Optional comma-separated provider allowlist. The editions drill-down asks
     # for one provider's own identifier syntax (`hardcover-id:<id>`); without
     # this every other enabled provider was handed that literal string, searched

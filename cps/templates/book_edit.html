@@ -381,6 +381,9 @@
         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
         <h4 class="modal-title text-center" id="metaModalLabel">{{_('Fetch Metadata')}}</h4>
         <form class="padded-bottom" id="meta-search">
+          {# The classic search endpoint queues the Open Library search-data
+             save only when it knows which book the search belongs to. #}
+          <input type="hidden" name="book_id" value="{{ book.id }}">
           <div class="input-group">
             <label class="sr-only" for="keyword">{{_('Keyword')}}</label>
             <input type="text" class="form-control" id="keyword" name="keyword" placeholder="{{_("Search keyword")}}">
@@ -410,7 +413,7 @@
         <div id="meta-keys-panel" class="panel panel-default" style="display:none; margin-bottom:15px;" role="region" aria-labelledby="meta-keys-toggle">
           <div class="panel-body">
             <p class="text-muted" style="margin-bottom:10px;">
-              {{_('Some metadata sources need an API key. Adding a key here improves cover quality and unblocks rate-limited services. Keys are stored once for the whole instance — admins only.')}}
+              {{_("Some metadata sources need an API key. Adding a key here improves cover quality and unblocks rate-limited services. Open Library accepts an optional contact email instead; it is sent to Open Library and the Internet Archive with each request. Credentials are stored once for the whole instance - admins only.")}}
             </p>
             <div id="meta-keys-list">{{_("Loading...")}}</div>
           </div>

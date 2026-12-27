@@ -32,6 +32,7 @@ from . import config, ub, db, calibre_db
 from .config_sql import uploads_enabled
 from .services.worker import WorkerThread
 from .services import hardcover_exclusions, page_counts, parallel
+from .services.openlibrary_save import queue_save_search_data
 from .tasks.upload import TaskUpload
 from .render_template import render_title_template
 from .kobo_sync_status import change_archived_books
@@ -926,6 +927,12 @@ def change_book_param(param, vals):
 
         with helper.files_follow_rollback(book):
             calibre_db.session.commit()
+        # A manual metadata apply (the "Search metadata" modal, the inline
+        # editor) lands here, not in metadata_helper's auto-fetch. Queue the
+        # Open Library archive for the book whose metadata just changed, so a
+        # user-applied record is archived too. Best-effort, after the commit.
+        if metadata_changed:
+            queue_save_search_data(book.id)
         # revert change for sort if automatic fields link is deactivated
         if param == 'title' and vals.get('checkT') == "false":
             book.sort = sort_param
@@ -1215,6 +1222,9 @@ def table_xchange_author_title():
 
             if config.config_use_google_drive:
                 gdriveutils.updateGdriveCalibreFromLocal()
+            # Archive Open Library search data after the bulk commit.
+            if modify_date and book.id:
+                queue_save_search_data(book.id)
         return json.dumps({'success': True})
     return ""
 
@@ -1404,6 +1414,13 @@ def do_edit_book(book_id, upload_formats=None):
         # with apsw.BusyError on filesystems with unreliable POSIX
         # locks (mergerfs, SMB, NFS). See fork issue #192.
         _commit_edited_book(book, request_start)
+
+        # Archive the Open Library search data after the metadata commit
+        # succeeds. Queued before the cover publish so a cover download or
+        # staging failure cannot prevent archival of metadata that was already
+        # committed (fixes_v2 P0).
+        if modify_date and book.id:
+            queue_save_search_data(book.id)
 
         if cover_stage is not None:
             published, publish_error = cover_stage.publish()

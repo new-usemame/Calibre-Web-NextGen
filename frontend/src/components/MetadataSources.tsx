@@ -98,15 +98,19 @@ export function ApiKeysPanel({ hint }: { hint: string }) {
 function KeyRow({ k }: { k: ProviderKey }) {
   const t = useT();
   const helpId = useId();
-  const [value, setValue] = useState('');
+  const isEmail = k.kind === 'email';
+  const [value, setValue] = useState(k.value ?? '');
   const [configured, setConfigured] = useState(k.configured);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  // A blank email + Save clears it; a blank secret key is not a valid save.
+  const canSave = isEmail ? (value.trim().length > 0 || configured) : !!value.trim();
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setState('saving');
     try {
-      setConfigured((await coverApi.saveKey(k.id, value.trim())).configured);
-      setValue('');
+      const trimmed = value.trim();
+      setConfigured((await coverApi.saveKey(k.id, trimmed)).configured);
+      setValue(isEmail ? trimmed : '');
       setState('saved');
     } catch {
       setState('failed');
@@ -119,23 +123,38 @@ function KeyRow({ k }: { k: ProviderKey }) {
         <span className={configured ? styles.keyOn : styles.keyOff}>
           {configured ? t('Configured') : t('Not configured')}
         </span>
-        {k.can_edit && <a className={styles.keyLink} href={k.signup} target="_blank" rel="noreferrer">{t('Get a key')}</a>}
+        {k.can_edit && k.signup && (
+          <a className={styles.keyLink} href={k.signup} target="_blank" rel="noreferrer">
+            {t(k.signup_label || 'Get key')} {'\u2192'}
+          </a>
+        )}
       </div>
       {k.can_edit && (
         <>
           <form className={styles.keyForm} onSubmit={save}>
-            <PasswordInput wrapClassName={styles.keyWrap} className={styles.keyInput} value={value}
-              placeholder="••••••" autoComplete="new-password" aria-describedby={helpId}
-              aria-label={t('{name} API key', { name: k.name })}
-              onChange={(e) => { setValue(e.target.value); setState('idle'); }} />
-            <Button type="submit" size="sm" variant="ghost" disabled={state === 'saving' || !value.trim()}>{t('Save')}</Button>
+            {isEmail ? (
+              <input type="email" className={`${styles.keyWrap} ${styles.keyInput}`} value={value}
+                placeholder={k.placeholder || 'you@example.org'} autoComplete="email"
+                aria-describedby={helpId}
+                aria-label={t(k.label || '{name} contact email', { name: k.name })}
+                onChange={(e) => { setValue(e.target.value); setState('idle'); }} />
+            ) : (
+              <PasswordInput wrapClassName={styles.keyWrap} className={styles.keyInput} value={value}
+                placeholder="••••••" autoComplete="new-password" aria-describedby={helpId}
+                aria-label={t(k.label || '{name} API key', { name: k.name })}
+                onChange={(e) => { setValue(e.target.value); setState('idle'); }} />
+            )}
+            <Button type="submit" size="sm" variant="ghost" disabled={state === 'saving' || !canSave}>{t('Save')}</Button>
           </form>
           <p id={helpId} className={styles.muted}>{k.help}</p>
         </>
       )}
       <span role="status" className={state === 'failed' ? styles.problem : styles.keyOn}>
-        {state === 'saved' ? t('Key saved. Search again to use it.')
-          : state === 'failed' ? t('The key could not be saved.') : ''}
+        {state === 'saved'
+          ? (isEmail ? t('Saved. Search again to use it.') : t('Key saved. Search again to use it.'))
+          : state === 'failed'
+            ? (isEmail ? t('The contact email could not be saved.') : t('The key could not be saved.'))
+            : ''}
       </span>
     </li>
   );

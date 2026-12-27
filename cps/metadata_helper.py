@@ -20,6 +20,7 @@ from cps.search_metadata import cl as metadata_providers
 from cps.cwa_db_loader import load_cwa_db
 from cps.services import page_counts
 from cps.services.isbn import ISBN_IDENTIFIER_TYPES, isbn13, is_valid as isbn_is_valid, normalize as normalize_isbn
+from cps.services.openlibrary_save import queue_save_search_data
 CWA_DB = load_cwa_db().CWA_DB
 
 log = logger.create()
@@ -179,6 +180,7 @@ def fetch_and_apply_metadata(book_id: int, user_enabled: bool = False) -> bool:
                 if _apply_metadata_to_book(book, metadata, calibre_db_instance):
                     log.info(f"Successfully applied metadata from {provider.__name__} for book: {searched_title}")
                     metadata_found = True
+                    queue_save_search_data(getattr(book, "id", None))
                     break
                     
             except Exception as e:

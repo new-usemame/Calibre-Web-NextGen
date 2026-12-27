@@ -1,0 +1,103 @@
+# Calibre-Web Automated – fork of Calibre-Web
+# Copyright (C) 2024-2026 Calibre-Web-NextGen contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Open Library provider refusals and MARC source ordering.
+
+No network. The retry helper is stubbed so a refusal is tested without the
+back-off waits, and MARC parsing is replaced at the module boundary.
+"""
+from __future__ import annotations
+
+import pytest
+
+import cps.metadata_provider.openlibrary as ol_mod
+from cps.metadata_provider.openlibrary import OpenLibrary
+from cps.services.Metadata import ProviderRefused
+from cps.services.openlibrary_edition import OLUnavailable, marc_locators, ordered_marc_locators
+
+pytestmark = pytest.mark.unit
+
+ISBN_QUERY = "isbn:9780521821490"
+
+
+@pytest.fixture
+def provider(monkeypatch):
+    instance = OpenLibrary()
+    instance.active = True
+    # The helper's real job is covered in test_openlibrary_http.py.
+    monkeypatch.setattr(ol_mod, "call_with_retries", lambda fn, **_kwargs: fn())
+    return instance
+
+
+def _raise(exc):
+    def fail(_isbn):
+        raise exc
+    return fail
+
+
+@pytest.mark.parametrize("status", ["rate_limited", "blocked", "error"])
+def test_an_isbn_lookup_refusal_becomes_provider_refused(provider, monkeypatch, status):
+    monkeypatch.setattr(ol_mod, "fetch_edition", _raise(
+        OLUnavailable("HTTP failure", status=status)))
+    with pytest.raises(ProviderRefused) as info:
+        provider.search(ISBN_QUERY)
+    assert info.value.status == status
+    assert str(info.value)
+
+
+def test_a_rate_limit_explains_the_contact_email(provider, monkeypatch):
+    monkeypatch.setattr(ol_mod, "fetch_edition", _raise(
+        OLUnavailable("HTTP 429", status="rate_limited")))
+    with pytest.raises(ProviderRefused) as info:
+        provider.search(ISBN_QUERY)
+    assert info.value.status == "rate_limited"
+    assert "contact email" in str(info.value)
+    assert "@" not in str(info.value)
+
+
+def test_invalid_edition_json_is_an_error_refusal(provider, monkeypatch):
+    monkeypatch.setattr(ol_mod, "fetch_edition", _raise(ValueError("bad json")))
+    with pytest.raises(ProviderRefused) as info:
+        provider.search(ISBN_QUERY)
+    assert info.value.status == "error"
+    assert "could not read" in str(info.value)
+
+
+def test_a_missing_edition_is_an_empty_result_not_a_refusal(provider, monkeypatch):
+    monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: None)
+    assert provider.search(ISBN_QUERY) == []
+
+
+def test_the_series_lookup_prefers_the_loc_updates_record(provider, monkeypatch):
+    edition = {"source_records": [
+        "marc:scriblio/other.utf8:1:2",
+        "marc:marc_loc_2016/BooksAll.utf8:3:4",
+        "marc:marc_loc_updates/BooksAll.utf8:5:6",
+    ]}
+    seen = []
+
+    def fetch_marc(*args):
+        seen.append(args)
+        return b"record"
+
+    monkeypatch.setattr(ol_mod, "fetch_marc", fetch_marc)
+    monkeypatch.setattr(ol_mod, "parse_marc", lambda _data: object())
+    monkeypatch.setattr(ol_mod, "series_from_marc", lambda _record: ("Series", 7))
+
+    assert provider._series(edition) == ("Series", 7)
+    assert seen[0][0] == "marc_loc_updates"
+
+
+def test_the_task_order_keeps_the_original_positions():
+    edition = {"source_records": [
+        "marc:scriblio/other.utf8:1:2",
+        "marc:marc_loc_2016/BooksAll.utf8:3:4",
+        "marc:marc_loc_updates/BooksAll.utf8:5:6",
+    ]}
+    # The provider reorders for authority; the save task must not, because its
+    # file names contain the 1-based position.
+    assert [loc[0] for loc in marc_locators(edition)] == [
+        "scriblio", "marc_loc_2016", "marc_loc_updates"]
+    assert [loc[0] for loc in ordered_marc_locators(edition)] == [
+        "marc_loc_updates", "marc_loc_2016", "scriblio"]

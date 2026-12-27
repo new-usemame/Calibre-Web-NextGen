@@ -362,7 +362,8 @@ export function EditBook({ id }: { id: string }) {
 
       <MetadataFetch defaultQuery={form.title} onApply={applySelected}
         known={knownBook(form.authors, form.identifiers)}
-        review={queue ? { id, next: neighbours(queue, Number(id)).next } : undefined} />
+        review={queue ? { id, next: neighbours(queue, Number(id)).next } : undefined}
+        bookId={id} />
 
       <form id={EDIT_FORM} className={styles.form} onSubmit={onSubmit}>
         <Field label={t('Title')} error={fieldErrors.title}>
@@ -549,9 +550,9 @@ function ReviewBar({ queue, id, title, canSave, busy, applied, problem, onSkip, 
  *  ComicVine, …). Each result expands a per-field checklist so you apply only the
  *  values you want (fork #580) instead of overwriting the whole form. Reuses the
  *  legacy /metadata/search endpoint (per-user provider toggles live there). */
-function MetadataFetch({ defaultQuery, known, review, onApply }:
+function MetadataFetch({ defaultQuery, known, review, onApply, bookId }:
   { defaultQuery: string; known: KnownBook; review?: { id: string; next?: number };
-    onApply: (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => void }) {
+    onApply: (r: MetaResult, sel: Set<ApplyKey>, replaceTags: boolean) => void; bookId?: string }) {
   const t = useT();
   const search = useMetadataSearch();
   const searchBook = useBookSearch();
@@ -596,6 +597,7 @@ function MetadataFetch({ defaultQuery, known, review, onApply }:
       query: term,
       providers: ed ? ['hardcover'] : undefined,
       known: !ed && isOwnTitle(term) ? known : undefined,
+      bookId,
     }, {
       onSuccess: (r) => {
         if (mine !== seq.current) return; // superseded/abandoned — ignore

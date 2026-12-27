@@ -168,8 +168,12 @@ def _sent_by(monkeypatch, module_name, class_name):
         sent.append({"url": url, "params": params, "json": json})
         raise Sent
 
+    # Most providers use their own imported ``requests``; Open Library goes
+    # through the shared openlibrary_edition service instead.
+    import requests as requests_module
+    requests_owner = getattr(module, "requests", requests_module)
     for name in ("get", "post"):
-        monkeypatch.setattr(module.requests, name, capture)
+        monkeypatch.setattr(requests_owner, name, capture)
         if hasattr(provider, "session"):
             monkeypatch.setattr(provider.session, name, capture, raising=False)
     if module_name == "hardcover":
@@ -187,7 +191,6 @@ def _sent_by(monkeypatch, module_name, class_name):
 
 @pytest.mark.parametrize(("module_name", "class_name", "field", "expected"), [
     ("google", "Google", "q", f"isbn:{ISBN}"),
-    ("openlibrary", "OpenLibrary", "isbn", ISBN),
     ("apple_books", "AppleBooks", "isbn", ISBN),
     ("amazon", "Amazon", "field-keywords", ISBN),
     ("douban", "Douban", "q", ISBN),
@@ -198,6 +201,12 @@ def test_isbn_lookup_reaches_the_source_in_its_own_syntax(monkeypatch, module_na
     fields = {k: v[0] for k, v in parse_qs(urlsplit(sent[0]["url"]).query).items()}
     fields.update(sent[0]["params"] or {})
     assert fields[field] == expected
+
+
+def test_open_library_isbn_lookup_uses_the_edition_endpoint(monkeypatch):
+    sent = _sent_by(monkeypatch, "openlibrary", "OpenLibrary")
+    assert len(sent) == 1
+    assert sent[0]["url"] == f"https://openlibrary.org/isbn/{ISBN}.json"
 
 
 def test_hardcover_is_asked_for_the_bare_isbn(monkeypatch):

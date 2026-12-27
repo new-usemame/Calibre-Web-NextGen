@@ -231,6 +231,11 @@ services:
       # Free at https://comicvine.gamespot.com/api/
       # - COMICVINE_API_KEY=...
 
+      # Optional: an Open Library contact email. It raises the request
+      # limit and is sent to Open Library / the Internet Archive on each
+      # request. Leave it unset to stay anonymous.
+      # - OPENLIBRARY_CONTACT_EMAIL=you@example.org
+
       # Optional: paths inside the container. The volume targets
       # below must use the same paths.
       # - CWA_INGEST_FOLDER=/cwa-book-ingest

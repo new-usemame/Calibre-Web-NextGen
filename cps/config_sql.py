@@ -6,6 +6,7 @@
 # See CONTRIBUTORS for full list of authors.
 
 import os
+import re
 import shutil
 import stat
 import sys
@@ -194,6 +195,7 @@ class _Settings(_Base):
     config_hardcover_token = Column(String)
     config_google_books_api_key = Column(String)
     config_comicvine_api_key = Column(String)
+    config_openlibrary_contact_email = Column(String)
     
     config_register_email = Column(Boolean, default=False)
     config_login_type = Column(Integer, default=0)
@@ -368,7 +370,9 @@ def _read_secret_file(path):
         return ""
     fd = None
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        # O_NONBLOCK is POSIX-only; on Windows a regular-file open is already
+        # the only thing this can reach, so the flag is simply absent.
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             log.warning(
                 "Ignoring secret file %s: not a regular file. A secret file "
@@ -385,6 +389,24 @@ def _read_secret_file(path):
             except OSError:
                 pass
     return data.decode("utf-8", "replace").split("\n", 1)[0].strip()
+
+
+_CONTACT_EMAIL_RE = re.compile(r"[^@\s<>()]+@[^@\s<>()]+\.[^@\s<>()]+")
+
+
+def normalize_contact_email(value):
+    """A trimmed, header-safe contact address, or "" when invalid.
+
+    The value is placed inside a User-Agent header, so reject anything with
+    whitespace, angle brackets, parentheses or a second ``@``. Reused by the
+    Keys endpoint so the API and the resolver apply the same rule.
+    """
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    if not value or len(value) > 254:
+        return ""
+    return value if _CONTACT_EMAIL_RE.fullmatch(value) else ""
 
 
 class ConfigSQL(object):
@@ -774,6 +796,22 @@ class ConfigSQL(object):
             if isinstance(raw, str) and raw.strip():
                 return raw.strip()
         return _read_secret_file(os.environ.get("COMICVINE_API_KEY_FILE"))
+
+    def resolved_openlibrary_contact_email(self):
+        """Optional contact address for Open Library / archive.org requests.
+
+        Precedence: the admin-configured value, then
+        ``OPENLIBRARY_CONTACT_EMAIL``, then the file named by
+        ``OPENLIBRARY_CONTACT_EMAIL_FILE``. Invalid values are ignored rather
+        than sent, so a typo silently falls back to an anonymous request.
+        """
+        for raw in (getattr(self, "config_openlibrary_contact_email", None),
+                    os.environ.get("OPENLIBRARY_CONTACT_EMAIL")):
+            email = normalize_contact_email(raw)
+            if email:
+                return email
+        return normalize_contact_email(
+            _read_secret_file(os.environ.get("OPENLIBRARY_CONTACT_EMAIL_FILE")))
 
     def _on_serving_thread(self):
         serving = self.__dict__.get("_serving_thread")

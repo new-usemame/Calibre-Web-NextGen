@@ -1696,17 +1696,20 @@ export interface KnownBook { authors: string; isbn: string }
 /** Search online metadata providers (reuses the legacy /metadata/search).
  *  `providers` restricts the run to specific provider ids — used by the
  *  editions drill-down, whose query is one provider's own identifier syntax
- *  and means nothing to the rest (#303). Omit it for a normal search. */
+ *  and means nothing to the rest (#303). Omit it for a normal search.
+ *  `bookId` (a book's edit page) makes the server queue the Open Library
+ *  search-data save for that book as soon as the search runs. */
 export function useMetadataSearch() {
   return useMutation({ mutationFn: searchMetadata });
 }
 
-function searchMetadata({ query, providers, known }:
-  { query: string; providers?: string[]; known?: KnownBook }) {
+function searchMetadata({ query, providers, known, bookId }:
+  { query: string; providers?: string[]; known?: KnownBook; bookId?: string }) {
   return apiPostForm<MetaSearchResponse>('/metadata/search', {
     query,
     ...(providers?.length ? { providers: providers.join(',') } : {}),
     ...known,
+    ...(bookId ? { book_id: bookId } : {}),
   });
 }
 

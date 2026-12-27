@@ -25107,6 +25107,15 @@ msgstr "De {n} geselecteerde boeken als gelezen markeren?"
 msgid "Mark {n} selected books as unread?"
 msgstr "De {n} geselecteerde boeken als ongelezen markeren?"
 
+msgid "Text alignment"
+msgstr "Tekstuitlijning"
+
+msgid "As in the book"
+msgstr "Zoals in het boek"
+
+msgid "Justified"
+msgstr "Uitgevuld"
+
 msgid "Moving through the book"
 msgstr "Door het boek gaan"
 

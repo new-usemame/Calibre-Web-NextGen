@@ -3,7 +3,8 @@
 """Canonical validation and defaults for per-user web-reader appearance."""
 
 READER_THEMES = {"lightTheme", "darkTheme", "sepiaTheme", "blackTheme"}
-READER_FONTS = {"default", "Yahei", "SimSun", "KaiTi", "Arial", "Literata"}
+READER_FONTS = {"default", "Yahei", "SimSun", "KaiTi", "Arial", "Literata",
+                "Bitter", "EB Garamond", "Atkinson Hyperlegible Next", "OpenDyslexic"}
 READER_SPREADS = {"spread", "nonespread"}
 READER_LINE_WIDTHS = {"comfortable", "full"}
 READER_FLOWS = {"pages", "scroll"}
@@ -15,7 +16,8 @@ READER_DEFAULTS = {
     "fontSize": 100,
     "margin": 16,
     "lineHeight": 150,
-    "spread": "nonespread",
+    # Two pages need a wide window; a narrower one shows one page whatever this says.
+    "spread": "spread",
     "lineWidth": "comfortable",
     "flow": "pages",
     "align": "book",

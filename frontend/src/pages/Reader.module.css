@@ -381,7 +381,6 @@
   color: var(--text);
   background: var(--danger-soft);
 }
-.placesFootnote { color: var(--text-muted); font-size: var(--fs-xs); line-height: var(--lh-base); }
 
 .settingsPanel {
   position: fixed;
@@ -508,7 +507,9 @@
 .tocEmpty { color: var(--text-muted); font-size: var(--fs-sm); }
 
 .tocItem {
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
   width: 100%;
   text-align: left;
   padding: var(--sp-2) var(--sp-3);
@@ -519,6 +520,8 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
+.tocItem > span { min-width: 0; overflow-wrap: anywhere; }
+.tocItem > .tocBegins { flex: none; font-variant-numeric: tabular-nums; opacity: .75; }
 .tocItem:hover { background: var(--surface-2); color: var(--text); }
 .tocItem[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 
@@ -707,15 +710,15 @@
   border-radius: 999px; background: var(--accent); color: var(--on-accent);
   font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
 }
-.annItem { margin-bottom: var(--sp-1); }
+.annItem { display: flex; flex-wrap: wrap; align-items: flex-start; margin-bottom: var(--sp-1); }
+.annChapter { flex: 0 0 100%; margin: var(--sp-3) 0 var(--sp-1); padding-inline-start: var(--sp-2); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; }
 .annEdit {
-  min-width: 44px; min-height: 44px; padding: var(--sp-2) var(--sp-3);
-  margin-inline-start: var(--sp-2); border-radius: var(--r-sm);
-  color: var(--text); background: var(--surface-2); cursor: pointer;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-sm);
+  color: var(--text-muted); cursor: pointer;
 }
-.annEdit:hover { background: var(--surface-3); }
+.annEdit:hover { color: var(--text); background: var(--surface-2); }
 .annJump {
-  display: flex; gap: var(--sp-2); width: 100%; text-align: left;
+  display: flex; gap: var(--sp-2); flex: 1; min-width: 0; text-align: left;
   padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer;
   transition: background var(--dur-fast) var(--ease);
 }

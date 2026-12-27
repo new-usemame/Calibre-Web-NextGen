@@ -24402,6 +24402,14 @@ msgstr "Sincronizza gli scaffali selezionati con OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Mostra sezione Libri letti e Libri da leggere"
 
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr "Vai al punto in cui sei su un altro dispositivo. Su quel dispositivo non cambia nulla."
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Vai a questo punto"
+
 #~ msgid "CWA settings"
 #~ msgstr "Impostazioni CWA"
 

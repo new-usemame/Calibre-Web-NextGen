@@ -24365,6 +24365,14 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
 
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr "Ve a donde vas en otro dispositivo. En ese dispositivo no cambia nada."
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Ir a este lugar"
+
 #~ msgid "CWA settings"
 #~ msgstr "Configuración de CWA"
 

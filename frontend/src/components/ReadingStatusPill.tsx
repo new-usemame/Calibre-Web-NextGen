@@ -7,7 +7,7 @@ import styles from './ReadingStatusPill.module.css';
 const ICONS = { unread: Bookmark, finished: BookCheck, in_progress: BookOpen, did_not_finish: BookX, on_hold: Pause };
 
 interface Props {
-  book: { read?: boolean; in_progress?: boolean; read_status?: ReadingStatus | null; kosync_progress?: number | null };
+  book: { read?: boolean; in_progress?: boolean; read_status?: ReadingStatus | null; kosync_progress?: number | null; web_progress?: number | null };
   /** Without it the pill only tells the status, and an unread book shows none. */
   change?: ReturnType<typeof useSetReadingStatus>;
 }
@@ -21,12 +21,14 @@ export function ReadingStatusPill({ book, change }: Props) {
     did_not_finish: t('Did not finish'), on_hold: t('On hold'),
   };
   if (!change && status === 'unread') return null;
+  // How far the reader is, or stopped: on a synced e-reader, else in the browser.
+  const percent = status === 'unread' || status === 'finished' ? null : book.kosync_progress ?? book.web_progress;
   const Icon = ICONS[status];
   const pill = (
     <span className={styles.pill} data-status={status} data-testid="book-status-pill" aria-hidden={change ? true : undefined}>
       <Icon size={15} aria-hidden="true" focusable={false} />
       {labels[status]}
-      {status === 'in_progress' && book.kosync_progress != null && ` · ${Math.round(book.kosync_progress)}%`}
+      {percent != null && ` · ${Math.round(percent)}%`}
       {change && <Pencil size={13} className={styles.edit} aria-hidden="true" focusable={false} />}
     </span>
   );

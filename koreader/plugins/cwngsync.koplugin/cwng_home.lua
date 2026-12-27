@@ -20,6 +20,8 @@ local Descriptions = require("cwng_descriptions")
 local Device = require("device")
 local DocSettings = require("docsettings")
 local DocumentRegistry = require("document/documentregistry")
+local Font = require("ui/font")
+local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local IconButton = require("ui/widget/iconbutton")
@@ -29,6 +31,7 @@ local LineWidget = require("ui/widget/linewidget")
 local Menu = require("ui/widget/menu")
 local ReadHistory = require("readhistory")
 local Size = require("ui/size")
+local TextWidget = require("ui/widget/textwidget")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -361,7 +364,11 @@ function Home:useGrid(on)
         self.display_mode_type = "mosaic"
         self.updateItems = modules.CoverMenu.updateItems
         self._recalculateDimen = modules.MosaicMenu._recalculateDimen
-        self._updateItemsBuildUI = modules.MosaicMenu._updateItemsBuildUI
+        self._updateItemsBuildUI = function(menu)
+            local selected = modules.MosaicMenu._updateItemsBuildUI(menu)
+            menu:labelCovers()
+            return selected
+        end
         self.used_covers = true
     else
         -- Back to the class's own (Menu's) list drawing.
@@ -372,10 +379,78 @@ function Home:useGrid(on)
     end
 end
 
-local function bookItems(list)
+-- The series and volume at the foot of a cover, over whatever the cover shows
+-- there. KOReader's reading marks and our own cloud on a book still to download
+-- are along the same edge, so the label moves up for them. A long series name is cut, never the number.
+local function paintSeries(item, bb, x, y, in_series)
+    local cover = item[1] and item[1][1] and item[1][1][1]
+    if not (cover and cover.dimen) then return end
+    local book = item.entry.book
+    local volume = Catalog.volume(book)
+    local face = Font:getFace("smallinfofont", 14)
+    local padding = Size.padding.small
+    local row = HorizontalGroup:new{}
+    local named = not (in_series and volume)
+    local number = volume and TextWidget:new{ text = named and " " .. volume or volume, face = face, bold = true }
+    if named then
+        local room = cover.dimen.w - 2 * (padding + Size.border.thin) - (number and number:getSize().w or 0)
+        table.insert(row, TextWidget:new{
+            text = book.series, face = face, max_width = math.max(room, 1),
+        })
+    end
+    if number then table.insert(row, number) end
+    local label = FrameContainer:new{
+        background = Blitbuffer.COLOR_WHITE,
+        bordersize = Size.border.thin,
+        padding = 0,
+        padding_left = padding,
+        padding_right = padding,
+        row,
+    }
+    local size = label:getSize()
+    local marks = 0
+    if not book.downloaded then
+        marks = math.ceil(cover.dimen.h * 0.16)
+    elseif item.been_opened or item.show_progress_bar then
+        marks = math.floor(math.min(item.width, item.height) / 8)
+    end
+    local left = BD.mirroredUILayout() and cover.dimen.x + cover.dimen.w - size.w or cover.dimen.x
+    label:paintTo(bb, left, cover.dimen.y + cover.dimen.h - marks - size.h)
+    label:free()
+end
+
+function Home:labelCovers()
+    local in_series = self.view.group ~= nil and self.view.tab == "series"
+    for _, line in ipairs(self.layout) do
+        for _, item in ipairs(line) do
+            if item.entry and item.entry.book and item.entry.book.series then
+                local paint = item.paintTo
+                item.paintTo = function(this, bb, x, y)
+                    paint(this, bb, x, y)
+                    paintSeries(this, bb, x, y, in_series)
+                end
+            end
+        end
+    end
+end
+
+-- For the plain list, where the title needs most of the line.
+local function seriesShort(entry, in_series)
+    if not entry.series then return nil end
+    local volume = Catalog.volume(entry)
+    if in_series and volume then return volume end
+    local letters = util.splitToChars(entry.series)
+    local name = #letters > 24 and table.concat(letters, "", 1, 23) .. "…" or entry.series
+    return volume and name .. " " .. volume or name
+end
+
+local function bookItems(list, in_series)
     local items = {}
     for i, entry in ipairs(list) do
-        items[i] = { text = entry.title, path = entry.path, is_file = true, book = entry }
+        items[i] = {
+            text = entry.title, path = entry.path, is_file = true, book = entry,
+            mandatory = seriesShort(entry, in_series),
+        }
     end
     return items
 end
@@ -452,7 +527,7 @@ function Home:render(view, page)
         subtitle = ""
     elseif kind == "books" then
         self:useGrid(true)
-        items = bookItems(list)
+        items = bookItems(list, view.group ~= nil and view.tab == "series")
         subtitle = self:bookCount(#list)
     else
         self:useGrid(false)
@@ -573,10 +648,13 @@ function Home:openBook(item)
 end
 
 local function bookHeading(book)
-    if book and #book.authors > 0 then
-        return book.title .. "\n" .. table.concat(book.authors, ", ")
+    if not book then return "" end
+    local lines = { book.title }
+    if book.series then
+        lines[2] = book.series .. (Catalog.volume(book) and " " .. Catalog.volume(book) or "")
     end
-    return book and book.title or ""
+    if #book.authors > 0 then lines[#lines + 1] = table.concat(book.authors, ", ") end
+    return table.concat(lines, "\n")
 end
 
 local function libraryDescription(plugin, book_id, show)

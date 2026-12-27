@@ -56,6 +56,22 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.107',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'Reading status in one tap',
+        body: "A book's page shows its reading status as one small pill under the title. Tap it to pick another status; it no longer pushes the description down.",
+        category: 'Library',
+      },
+      {
+        title: 'Books in rare languages keep their language',
+        body: 'A language missing from our list showed as "Unknown", and editing the book could remove it. It now shows its name and stays when you change something else.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.106',
     date: '2026-12-27',
     items: [

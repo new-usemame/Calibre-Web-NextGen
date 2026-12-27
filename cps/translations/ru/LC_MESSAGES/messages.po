@@ -5991,6 +5991,13 @@ msgid "3:4 (generic)"
 msgstr "3:4 (стандартный)"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
 msgstr "Копия уже была в библиотеке; она сохранена."
 
@@ -6038,6 +6045,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6545,6 +6558,10 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
 msgid "Authentication"
 msgstr "Авторизация"
@@ -6661,6 +6678,10 @@ msgid ""
 msgstr ""
 "От {min} до {max} пикселей. Зафиксировано на 2:3 — это соотношение "
 "использует каждая рамка обложки в приложении."
+
+#: cps/spa_strings.py
+msgid "Bitter"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Black"
@@ -8546,6 +8567,10 @@ msgid "E-readers"
 msgstr "Электронные книги"
 
 #: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "EPUB files repaired"
 msgstr ""
 
@@ -8666,6 +8691,10 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
 msgstr ""
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
@@ -9255,6 +9284,12 @@ msgstr "Перейти к этому выделению"
 #: cps/spa_strings.py
 msgid "Go to your library"
 msgstr "Перейти в вашу библиотеку"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10535,6 +10570,12 @@ msgid "New books and fetched metadata"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "New books are no longer added to your library."
 msgstr ""
 
@@ -11195,6 +11236,10 @@ msgid "Open without saving progress"
 msgstr "Открыть без сохранения прогресса"
 
 #: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "OpenLDAP server"
 msgstr "Сервер OpenLDAP"
 
@@ -11553,6 +11598,10 @@ msgid "Rating"
 msgstr "Рейтинг"
 
 #: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Рейтинг (звёзды)"
+
+#: cps/spa_strings.py
 msgid ""
 "Re-enter the credential when changing the connection to a different server."
 msgstr ""
@@ -11679,6 +11728,10 @@ msgstr "Обновить"
 #: cps/spa_strings.py
 msgid "Refresh catalogs"
 msgstr "Обновить каталоги"
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Registering…"
@@ -11911,6 +11964,10 @@ msgstr "Заменить обложку?"
 #: cps/spa_strings.py
 msgid "Replace existing"
 msgstr "Заменить существующие"
+
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12712,6 +12769,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Сначала настройте синхронизацию с Kobo — после этого данная настройка станет "
@@ -13324,6 +13385,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14642,6 +14707,10 @@ msgstr "Разблокируйте обложку, чтобы изменить �
 msgid "Unpin sidebar"
 msgstr "Открепить боковую панель"
 
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
 msgid "Unrated"
@@ -15082,6 +15151,10 @@ msgid "You finished {count} books. See them all."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "You now see the global library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "You're probably a long time user of calibre-web. Please let us know your "
 "feedback on this, why or why not this works with your flow."
@@ -15167,6 +15240,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Your library now shows your selection."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Your own cover is private to you and your e-reader deliveries. The library "
 "cover stays unchanged for everyone else."
@@ -15188,6 +15265,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
 msgstr "Ваша оценка"
+
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Ваша оценка (звёзды)"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating saved."
@@ -15280,6 +15361,10 @@ msgstr ""
 #, python-brace-format
 msgid "at least {count} characters"
 msgstr ""
+
+#: cps/spa_strings.py
+msgid "books"
+msgstr "книги"
 
 #: cps/spa_strings.py
 msgid "books match"
@@ -15489,6 +15574,16 @@ msgstr "Каталогов ещё не проверено: {count}."
 #, python-brace-format
 msgid "{count} changes"
 msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} column"
+msgstr "Колонок: {count}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} columns"
+msgstr "Колонок: {count}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -24536,14 +24631,6 @@ msgstr "Показать раздел прочитанного/непрочит�
 #~ msgid "Database path"
 #~ msgstr "Путь к базе данных"
 
-#: cps/spa_strings.py
-msgid "books"
-msgstr "книги"
-
-#: cps/spa_strings.py
-msgid "Your rating (stars)"
-msgstr "Ваша оценка (звёзды)"
-
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Установите или обновите плагин NextGen Sync."
 
@@ -24719,18 +24806,6 @@ msgstr "Ваша оценка (звёзды)"
 #, python-brace-format
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "В разделе «{items}» нет совпадений по запросу «{query}»."
-
-#: cps/spa_strings.py
-msgid "Rating (stars)"
-msgstr "Рейтинг (звёзды)"
-
-#, python-brace-format
-msgid "{count} column"
-msgstr "Колонок: {count}"
-
-#, python-brace-format
-msgid "{count} columns"
-msgstr "Колонок: {count}"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

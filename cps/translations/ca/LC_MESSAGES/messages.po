@@ -6036,6 +6036,13 @@ msgid "3:4 (generic)"
 msgstr "3:4 (genèric)"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
 msgstr "Ja n'hi havia un exemplar a la biblioteca; es va mantenir."
 
@@ -6082,6 +6089,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6589,6 +6602,10 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
 msgid "Authentication"
 msgstr "Autenticació"
@@ -6705,6 +6722,10 @@ msgid ""
 msgstr ""
 "Entre {min} i {max} px. La relació d'aspecte és fixa, de 2:3, com la de tots "
 "els marcs de coberta de l'aplicació."
+
+#: cps/spa_strings.py
+msgid "Bitter"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Black"
@@ -8599,6 +8620,10 @@ msgid "E-readers"
 msgstr "Lectors electrònics"
 
 #: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "EPUB files repaired"
 msgstr ""
 
@@ -8717,6 +8742,10 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
 msgstr ""
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
@@ -9312,6 +9341,12 @@ msgstr "Ves a aquest fragment destacat"
 #: cps/spa_strings.py
 msgid "Go to your library"
 msgstr "Ves a la biblioteca"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10595,6 +10630,12 @@ msgid "New books and fetched metadata"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "New books are no longer added to your library."
 msgstr ""
 
@@ -11267,6 +11308,10 @@ msgid "Open without saving progress"
 msgstr "Obre sense desar el progrés"
 
 #: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "OpenLDAP server"
 msgstr "Servidor OpenLDAP"
 
@@ -11626,6 +11671,10 @@ msgid "Rating"
 msgstr "Valoració"
 
 #: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Valoració (estrelles)"
+
+#: cps/spa_strings.py
 msgid ""
 "Re-enter the credential when changing the connection to a different server."
 msgstr ""
@@ -11753,6 +11802,10 @@ msgstr "Actualitza"
 #: cps/spa_strings.py
 msgid "Refresh catalogs"
 msgstr "Actualitza els catàlegs"
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Registering…"
@@ -11985,6 +12038,10 @@ msgstr "Voleu substituir la coberta?"
 #: cps/spa_strings.py
 msgid "Replace existing"
 msgstr "Substitueix l'existent"
+
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12792,6 +12849,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Configureu primer la sincronització de Kobo; després podreu activar aquesta "
@@ -13403,6 +13464,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14731,6 +14796,10 @@ msgstr "Desbloqueja la coberta per canviar-la"
 msgid "Unpin sidebar"
 msgstr "Desfixa la barra lateral"
 
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
 msgid "Unrated"
@@ -15178,6 +15247,10 @@ msgid "You finished {count} books. See them all."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "You now see the global library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "You're probably a long time user of calibre-web. Please let us know your "
 "feedback on this, why or why not this works with your flow."
@@ -15264,6 +15337,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Your library now shows your selection."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Your own cover is private to you and your e-reader deliveries. The library "
 "cover stays unchanged for everyone else."
@@ -15286,6 +15363,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
 msgstr "La vostra valoració"
+
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "La vostra valoració (estrelles)"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating saved."
@@ -15380,6 +15461,10 @@ msgstr ""
 #, python-brace-format
 msgid "at least {count} characters"
 msgstr ""
+
+#: cps/spa_strings.py
+msgid "books"
+msgstr "llibres"
 
 #: cps/spa_strings.py
 msgid "books match"
@@ -15589,6 +15674,16 @@ msgstr "Encara no s’han cercat {count} catàlegs."
 #, python-brace-format
 msgid "{count} changes"
 msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} column"
+msgstr "{count} columna"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} columns"
+msgstr "{count} columnes"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -24701,14 +24796,6 @@ msgstr "Mostra la secció de llibres llegits i no llegits"
 #~ msgid "Database path"
 #~ msgstr "Camí de la base de dades"
 
-#: cps/spa_strings.py
-msgid "books"
-msgstr "llibres"
-
-#: cps/spa_strings.py
-msgid "Your rating (stars)"
-msgstr "La vostra valoració (estrelles)"
-
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Instal·leu o actualitzeu el connector NextGen Sync."
 
@@ -24884,18 +24971,6 @@ msgstr "La vostra valoració (estrelles)"
 #, python-brace-format
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "No hi ha cap {items} que coincideixi amb \"{query}\"."
-
-#: cps/spa_strings.py
-msgid "Rating (stars)"
-msgstr "Valoració (estrelles)"
-
-#, python-brace-format
-msgid "{count} column"
-msgstr "{count} columna"
-
-#, python-brace-format
-msgid "{count} columns"
-msgstr "{count} columnes"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

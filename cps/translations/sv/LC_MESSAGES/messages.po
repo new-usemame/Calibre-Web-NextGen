@@ -5929,6 +5929,13 @@ msgid "3:4 (generic)"
 msgstr "3:4 (allmänt)"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
 msgstr ""
 
@@ -5970,6 +5977,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6460,6 +6473,10 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
 msgid "Authentication"
 msgstr "Autentisering"
@@ -6576,6 +6593,10 @@ msgid ""
 msgstr ""
 "Mellan {min} och {max} px. Låst till 2:3, proportionen som varje omslagsram "
 "i appen använder."
+
+#: cps/spa_strings.py
+msgid "Bitter"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Black"
@@ -8427,6 +8448,10 @@ msgid "E-readers"
 msgstr "E-boksläsare"
 
 #: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "EPUB files repaired"
 msgstr ""
 
@@ -8542,6 +8567,10 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
 msgstr ""
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
@@ -9121,6 +9150,12 @@ msgstr "Gå till den här markeringen"
 #: cps/spa_strings.py
 msgid "Go to your library"
 msgstr "Gå till ditt bibliotek"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10375,6 +10410,12 @@ msgid "New books and fetched metadata"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "New books are no longer added to your library."
 msgstr ""
 
@@ -11022,6 +11063,10 @@ msgid "Open without saving progress"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "OpenLDAP server"
 msgstr "OpenLDAP-server"
 
@@ -11379,6 +11424,10 @@ msgid "Rating"
 msgstr "Betyg"
 
 #: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Betyg (stjärnor)"
+
+#: cps/spa_strings.py
 msgid ""
 "Re-enter the credential when changing the connection to a different server."
 msgstr ""
@@ -11499,6 +11548,10 @@ msgstr "Uppdatera"
 
 #: cps/spa_strings.py
 msgid "Refresh catalogs"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11732,6 +11785,10 @@ msgstr "Ersätt omslag?"
 #: cps/spa_strings.py
 msgid "Replace existing"
 msgstr "Ersätt befintligt"
+
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12521,6 +12578,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Konfigurera först Kobo-synkronisering — därefter blir den här inställningen "
@@ -13122,6 +13183,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14353,6 +14418,10 @@ msgstr "Lås upp omslaget för att ändra det"
 msgid "Unpin sidebar"
 msgstr "Lossa sidopanel"
 
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
 msgid "Unrated"
@@ -14787,6 +14856,10 @@ msgid "You finished {count} books. See them all."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "You now see the global library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "You're probably a long time user of calibre-web. Please let us know your "
 "feedback on this, why or why not this works with your flow."
@@ -14862,6 +14935,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Your library now shows your selection."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Your own cover is private to you and your e-reader deliveries. The library "
 "cover stays unchanged for everyone else."
@@ -14882,6 +14959,10 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
@@ -14975,6 +15056,10 @@ msgstr ""
 #, python-brace-format
 msgid "at least {count} characters"
 msgstr ""
+
+#: cps/spa_strings.py
+msgid "books"
+msgstr "böcker"
 
 #: cps/spa_strings.py
 msgid "books match"
@@ -15183,6 +15268,16 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} changes"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} column"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} columns"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -24090,10 +24185,6 @@ msgstr "Visa avsnittet Läst/oläst"
 #~ msgid "Database path"
 #~ msgstr "Databassökväg"
 
-#: cps/spa_strings.py
-msgid "books"
-msgstr "böcker"
-
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Installera eller uppdatera insticksmodulen NextGen Sync."
 
@@ -24267,10 +24358,6 @@ msgstr "böcker"
 #, python-brace-format
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Inga matchande {items} för \"{query}\"."
-
-#: cps/spa_strings.py
-msgid "Rating (stars)"
-msgstr "Betyg (stjärnor)"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

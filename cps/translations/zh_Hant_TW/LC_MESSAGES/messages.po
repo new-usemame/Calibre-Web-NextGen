@@ -5693,6 +5693,13 @@ msgid "3:4 (generic)"
 msgstr "3:4（通用）"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
 msgstr ""
 
@@ -5734,6 +5741,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6222,6 +6235,10 @@ msgstr ""
 msgid "At most"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
 msgid "Authentication"
 msgstr "驗證"
@@ -6335,6 +6352,10 @@ msgstr "測試版"
 msgid ""
 "Between {min} and {max} px. Locked to 2:3, the ratio every cover frame in "
 "the app uses."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bitter"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
@@ -8166,6 +8187,10 @@ msgid "E-readers"
 msgstr "電子閱讀器"
 
 #: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "EPUB files repaired"
 msgstr ""
 
@@ -8279,6 +8304,10 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
 msgstr ""
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
@@ -8851,6 +8880,12 @@ msgstr "前往此標記"
 #: cps/spa_strings.py
 msgid "Go to your library"
 msgstr "前往你的書庫"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10097,6 +10132,12 @@ msgid "New books and fetched metadata"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "New books are no longer added to your library."
 msgstr ""
 
@@ -10733,6 +10774,10 @@ msgid "Open without saving progress"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "OpenLDAP server"
 msgstr "OpenLDAP 伺服器"
 
@@ -11081,6 +11126,10 @@ msgid "Rating"
 msgstr "評分"
 
 #: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "評分 (星數)"
+
+#: cps/spa_strings.py
 msgid ""
 "Re-enter the credential when changing the connection to a different server."
 msgstr ""
@@ -11201,6 +11250,10 @@ msgstr "重新整理"
 
 #: cps/spa_strings.py
 msgid "Refresh catalogs"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11431,6 +11484,10 @@ msgstr "替換封面？"
 #: cps/spa_strings.py
 msgid "Replace existing"
 msgstr "替換現有"
+
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12211,6 +12268,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr "請先設定 Kobo 同步，此選項才會啟用。"
 
@@ -12795,6 +12856,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14011,6 +14076,10 @@ msgstr "解鎖封面以變更"
 msgid "Unpin sidebar"
 msgstr "取消釘選側邊欄"
 
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
+
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
 msgid "Unrated"
@@ -14429,6 +14498,10 @@ msgid "You finished {count} books. See them all."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "You now see the global library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "You're probably a long time user of calibre-web. Please let us know your "
 "feedback on this, why or why not this works with your flow."
@@ -14499,6 +14572,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Your library now shows your selection."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Your own cover is private to you and your e-reader deliveries. The library "
 "cover stays unchanged for everyone else."
@@ -14517,6 +14594,10 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
@@ -14608,6 +14689,10 @@ msgstr ""
 #, python-brace-format
 msgid "at least {count} characters"
 msgstr ""
+
+#: cps/spa_strings.py
+msgid "books"
+msgstr "書籍"
 
 #: cps/spa_strings.py
 msgid "books match"
@@ -14816,6 +14901,16 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} changes"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} column"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} columns"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -23321,10 +23416,6 @@ msgstr "顯示已讀/未讀選擇"
 #~ msgid "Database path"
 #~ msgstr "資料庫路徑"
 
-#: cps/spa_strings.py
-msgid "books"
-msgstr "書籍"
-
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "安裝或更新 NextGen Sync 外掛。"
 
@@ -23442,10 +23533,6 @@ msgstr "書籍"
 #, python-brace-format
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "找不到符合「{query}」的 {items}。"
-
-#: cps/spa_strings.py
-msgid "Rating (stars)"
-msgstr "評分 (星數)"
 
 #, fuzzy
 #~ msgid "Rating updated"

@@ -6141,6 +6141,13 @@ msgid "3:4 (generic)"
 msgstr "3:4 (genérico)"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
 msgstr "Já existia uma cópia na biblioteca; foi mantida."
 
@@ -6194,6 +6201,14 @@ msgid "A new password stops them, and signs out every other browser."
 msgstr ""
 "Uma nova palavra-passe bloqueia-as e termina a sessão em todos os outros "
 "navegadores."
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
+"Uma etiqueta nova só é mantida se uma regra a indicar ou se um livro da "
+"biblioteca já a tiver."
 
 #: cps/spa_strings.py
 msgid "A note about the book, not tied to a passage"
@@ -6709,6 +6724,10 @@ msgstr "Pelo menos"
 msgid "At most"
 msgstr "No máximo"
 
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
 msgid "Authentication"
 msgstr "Autenticação"
@@ -6827,6 +6846,10 @@ msgid ""
 msgstr ""
 "Entre {min} e {max} px. Bloqueado a 2:3, a proporção utilizada por todas as "
 "molduras de capa na aplicação."
+
+#: cps/spa_strings.py
+msgid "Bitter"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Black"
@@ -8735,6 +8758,10 @@ msgid "E-readers"
 msgstr "Leitores de e-books"
 
 #: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "EPUB files repaired"
 msgstr "Ficheiros EPUB reparados"
 
@@ -8857,6 +8884,10 @@ msgstr ""
 #, python-brace-format
 msgid "Eject {name}"
 msgstr "Ejetar {name}"
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr "A ejetar…"
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
@@ -9470,6 +9501,12 @@ msgstr "Ir para este destaque"
 #: cps/spa_strings.py
 msgid "Go to your library"
 msgstr "Ir para a sua biblioteca"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10782,6 +10819,14 @@ msgid "New books and fetched metadata"
 msgstr "Livros novos e metadados obtidos"
 
 #: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+"Os livros novos e os metadados obtidos mantêm as respetivas etiquetas. As "
+"regras só são executadas a partir desta página."
+
+#: cps/spa_strings.py
 msgid "New books are no longer added to your library."
 msgstr "Os livros novos deixaram de ser adicionados à tua biblioteca."
 
@@ -11464,6 +11509,10 @@ msgid "Open without saving progress"
 msgstr "Abrir sem salvar o progresso"
 
 #: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "OpenLDAP server"
 msgstr "Servidor OpenLDAP"
 
@@ -11826,6 +11875,10 @@ msgid "Rating"
 msgstr "Pontuação"
 
 #: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Re-enter the credential when changing the connection to a different server."
 msgstr ""
@@ -11956,6 +12009,10 @@ msgstr "Atualizar"
 #: cps/spa_strings.py
 msgid "Refresh catalogs"
 msgstr "Atualizar catálogos"
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr "A atualizar…"
 
 #: cps/spa_strings.py
 msgid "Registering…"
@@ -12190,6 +12247,10 @@ msgstr "Substituir a capa?"
 #: cps/spa_strings.py
 msgid "Replace existing"
 msgstr "Substituir existentes"
+
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Substituir imagem"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12999,6 +13060,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Definir ecrã de suspensão"
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Configura primeiro a sincronização com o Kobo — depois esta preferência fica "
@@ -13616,6 +13681,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Tags in your library"
 msgstr "Etiquetas na tua biblioteca"
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr "As etiquetas não abrangidas por nenhuma regra são mantidas."
 
 #: cps/spa_strings.py
 msgid "Tags — exclude"
@@ -14979,6 +15048,10 @@ msgstr "Desbloqueia a capa para a alterar"
 msgid "Unpin sidebar"
 msgstr "Desafixar barra lateral"
 
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Desligue o Kindle, volte a ligá-lo e tente novamente."
+
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
 msgid "Unrated"
@@ -15432,6 +15505,10 @@ msgid "You finished {count} books. See them all."
 msgstr "Concluíste {count} livros. Ver todos."
 
 #: cps/spa_strings.py
+msgid "You now see the global library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "You're probably a long time user of calibre-web. Please let us know your "
 "feedback on this, why or why not this works with your flow."
@@ -15521,6 +15598,10 @@ msgstr ""
 "tua posição será guardada na tua conta assim que for possível."
 
 #: cps/spa_strings.py
+msgid "Your library now shows your selection."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Your own cover is private to you and your e-reader deliveries. The library "
 "cover stays unchanged for everyone else."
@@ -15542,6 +15623,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
 msgstr "A sua pontuação"
+
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "A sua pontuação (estrelas)"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating saved."
@@ -15638,6 +15723,10 @@ msgstr "pelo menos 1 carácter"
 #, python-brace-format
 msgid "at least {count} characters"
 msgstr "pelo menos {count} caracteres"
+
+#: cps/spa_strings.py
+msgid "books"
+msgstr "livros"
 
 #: cps/spa_strings.py
 msgid "books match"
@@ -15854,6 +15943,16 @@ msgstr "{count} catálogos ainda não foram pesquisados."
 #, python-brace-format
 msgid "{count} changes"
 msgstr "{count} alterações"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} column"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} columns"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -25069,54 +25168,6 @@ msgstr "Mostrar secção Lidos/Por ler"
 
 #~ msgid "Database path"
 #~ msgstr "Caminho da base de dados"
-
-#: cps/spa_strings.py
-msgid "Tags no rule covers are kept."
-msgstr "As etiquetas não abrangidas por nenhuma regra são mantidas."
-
-#: cps/spa_strings.py
-msgid ""
-"A new tag is only kept if a rule names it or a book in the library "
-"already has it."
-msgstr ""
-"Uma etiqueta nova só é mantida se uma regra a indicar ou se um livro da "
-"biblioteca já a tiver."
-
-#: cps/spa_strings.py
-msgid ""
-"New books and fetched metadata keep their tags. The rules only run from "
-"this page."
-msgstr ""
-"Os livros novos e os metadados obtidos mantêm as respetivas etiquetas. As "
-"regras só são executadas a partir desta página."
-
-#: cps/spa_strings.py
-msgid "books"
-msgstr "livros"
-
-#: cps/spa_strings.py
-msgid "Your rating (stars)"
-msgstr "A sua pontuação (estrelas)"
-
-#: cps/spa_strings.py
-msgid "Set sleep screen"
-msgstr "Definir ecrã de suspensão"
-
-#: cps/spa_strings.py
-msgid "Replace image"
-msgstr "Substituir imagem"
-
-#: cps/spa_strings.py
-msgid "Unplug your Kindle, plug it back in, and try again."
-msgstr "Desligue o Kindle, volte a ligá-lo e tente novamente."
-
-#: cps/spa_strings.py
-msgid "Ejecting…"
-msgstr "A ejetar…"
-
-#: cps/spa_strings.py
-msgid "Refreshing…"
-msgstr "A atualizar…"
 
 #~ msgid ""
 #~ "EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "

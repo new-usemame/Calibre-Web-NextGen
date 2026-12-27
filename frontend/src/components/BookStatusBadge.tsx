@@ -16,11 +16,13 @@ export function BookStatusBadge({ book }: { book: Book }) {
       </span>
     );
   }
-  if (book.in_progress) {
+  // Begun in the browser counts too: that place is this account's own, shared or not.
+  if (book.in_progress || (!book.read && book.web_progress)) {
+    const label = book.web_progress ? `${t('Reading')} · ${Math.max(1, Math.round(book.web_progress))}%` : t('Reading');
     return (
-      <span className={styles.readingBadge} role="img" aria-label={t('Reading')} data-testid="reading-badge">
+      <span className={styles.readingBadge} role="img" aria-label={label} data-testid="reading-badge">
         <BookOpen size={13} strokeWidth={2.5} aria-hidden="true" focusable={false} />
-        <span className={styles.badgeLabel}>{t('Reading')}</span>
+        <span className={styles.badgeLabel}>{label}</span>
       </span>
     );
   }

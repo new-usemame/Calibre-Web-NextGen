@@ -596,6 +596,8 @@ export function BookDetail() {
     );
   }
 
+  const readLabel = !book.web_progress || book.read ? t('Read now')
+    : `${t('Continue reading')} · ${Math.max(1, Math.round(book.web_progress))}%`;
   // Every format the browser can open. With more than one, "Read now" becomes
   // a split button: the main part keeps opening the default target and the
   // chevron lists the others. With one, the plain button below stays as is.
@@ -874,7 +876,7 @@ export function BookDetail() {
             hasOtherReadTarget ? (
               <div className={styles.readSplit} data-testid="read-split">
                 <Link href={primaryReadTarget} className={`${styles.actionPrimary} ${styles.readSplitMain}`}>
-                  {t('Read now')}
+                  {readLabel}
                 </Link>
                 <Menu
                   label={t('Choose a format to read')}
@@ -889,7 +891,7 @@ export function BookDetail() {
               </div>
             ) : (
               <Link href={primaryReadTarget} className={styles.actionPrimary}>
-                {t('Read now')}
+                {readLabel}
               </Link>
             )
           ) : null}

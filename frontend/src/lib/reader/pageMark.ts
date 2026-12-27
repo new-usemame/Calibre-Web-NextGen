@@ -1,7 +1,7 @@
-export type PageMark = 'readAloud' | 'picked';
+export type PageMark = 'readAloud' | 'picked' | 'found';
 
-const COLOURS: Record<PageMark, string> = { readAloud: '#ffc400', picked: '#3b8cff' };
-const attribute = { readAloud: 'data-read-aloud', picked: 'data-picked' } as const;
+const COLOURS: Record<PageMark, string> = { readAloud: '#ffc400', picked: '#3b8cff', found: '#ff9500' };
+const attribute = { readAloud: 'data-read-aloud', picked: 'data-picked', found: 'data-found' } as const;
 
 /*
  * Laid over the page beside the chapter's frame. Safari on an iPhone leaves old CSS highlights

@@ -4790,6 +4790,14 @@ msgid "Reading"
 msgstr "Lecture"
 
 #: cps/spa_strings.py
+msgid "Continue reading"
+msgstr "Continuer la lecture"
+
+#: cps/spa_strings.py
+msgid "Back to where you were"
+msgstr "Revenir où vous en étiez"
+
+#: cps/spa_strings.py
 msgid "Reading progress"
 msgstr "Progression de lecture"
 

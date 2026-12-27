@@ -43,7 +43,7 @@ function BookListRowInner({
   const draggable = !!shelfDrag?.available && !shelfDrag.busy && !selectionDisabled;
   const shelves = book.shelves ?? [];
   const fields = customFieldLines(book, customColumnDefinitions, locale);
-  const hasStatus = !hideReadingTags && (book.read || book.in_progress
+  const hasStatus = !hideReadingTags && (book.read || book.in_progress || !!book.web_progress
     || book.read_status === 'did_not_finish' || book.read_status === 'on_hold');
   const shownShelves = hideShelfTags ? [] : shelves;
 

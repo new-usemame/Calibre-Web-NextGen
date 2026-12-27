@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useCallback, useId, useMemo } from 'react'
 import { createPortal } from 'react-dom';
 import { Link, useSearch } from 'wouter';
 import ePub from 'epubjs';
-import '../lib/reader/epubPlaces';
+import { chapterStyles } from '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
   SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
@@ -50,6 +50,7 @@ import { hasNativeAnchor, resolveNativeAnnotations } from '../lib/reader/nativeA
 import { readerFontFaceCss, readerFontFamily, BUILTIN_READER_FONTS, type ReaderFont } from '../lib/readerFonts';
 import { restoreBookAttributeNamespaces } from '../lib/reader/attributeNamespaces';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { unmarkPage } from '../lib/reader/pageMark';
 import type { PageSide, TapZone } from '../lib/reader/touchGestures';
 import { ReaderTouchLayer, type TouchSelection } from './ReaderTouchLayer';
 import styles from './Reader.module.css';
@@ -792,6 +793,9 @@ export function Reader({ id }: { id: string }) {
     }
     setPendingSel(null);
   }, []);
+  // What a finger picked stays marked while there is something to do with it.
+  const picked = !!pendingSel || composer?.mode === 'create';
+  useEffect(() => { if (!picked) unmarkPage(viewerRef.current, 'picked'); }, [picked]);
   useEffect(() => {
     setChromeVisible(true);
     if (!coarsePointer && touchSelectionRef.current) closePendingSel();
@@ -2143,26 +2147,27 @@ export function Reader({ id }: { id: string }) {
 
         rendition.hooks.content.register((contents: any) => {
           try {
-            contents.addStylesheetCss(LITERATA_FONT_FACE_CSS, 'literata-font-face');
             // An anchor written as <a id="x"/> stays open and holds the rest of the chapter,
             // which then took on the book's colour for a link under the mouse.
-            contents.addStylesheetCss(HYPHENS_CSS, 'cwng-hyphens');
-            // The browser splits words, and a screen reader speaks, by this. Books often say it
-            // only in xml:lang, which counts for nothing in the page epub.js makes.
-            const root = contents.document.documentElement;
-            if (!root.lang) {
-              root.lang = root.getAttribute('xml:lang') || contents.document.body?.getAttribute('xml:lang')
-                || (metadata?.language ?? '');
-            }
             contents.addStylesheetCss('a:not([href]):hover { color: inherit !important; }', 'cwng-anchors');
           } catch {
             // non-XHTML content may not support stylesheet injection
           }
         });
 
-        rendition.hooks.content.register((contents: any) => {
+        chapterStyles.set = (contents) => {
+          contents.addStylesheetCss(LITERATA_FONT_FACE_CSS, 'literata-font-face');
           contents.addStylesheetCss(appearanceRef.current.fontFaceCss, 'cwng-reader-fonts');
-        });
+          contents.addStylesheetCss(HYPHENS_CSS, 'cwng-hyphens');
+          // The browser splits words, and a screen reader speaks, by this. Books often say it
+          // only in xml:lang, which counts for nothing in the page epub.js makes.
+          const root = contents.document.documentElement;
+          if (!root.lang) {
+            root.lang = root.getAttribute('xml:lang') || contents.document.body?.getAttribute('xml:lang')
+              || (metadata?.language ?? '');
+          }
+          applyDocumentTypography(contents.document, appearanceRef.current);
+        };
 
         Object.entries(THEMES).forEach(([name, t]) => rendition.themes.register(name, t));
         const initialAppearance = appearanceRef.current;
@@ -2459,6 +2464,7 @@ export function Reader({ id }: { id: string }) {
       setAnnLoad('loading');
       stopSelectionObserver?.();
       touchSelectionRef.current = null;
+      chapterStyles.set = null;
       archiveRef.current = null;
       linkSyncTimers.current.forEach(clearTimeout); linkSyncTimers.current = [];
       linkAnchorsRef.current = new Map();

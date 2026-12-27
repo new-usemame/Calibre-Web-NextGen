@@ -1814,6 +1814,13 @@ export function Reader({ id }: { id: string }) {
     else goRight();
   }
 
+  // On a touch screen the arrows leave with the bar, so whoever turns pages with an arrow there keeps both.
+  function turnFromArrow(turn: () => void) {
+    if (coarsePointer) { if (!clearTouchPopover()) turn(); return; }
+    quiet();
+    turn();
+  }
+
   function onTouchTap(zone: TapZone, x: number, y: number) {
     if (clearTouchPopover()) return;
     // The marks pane proxies taps from inside the frame. The coarse-pointer
@@ -3305,13 +3312,13 @@ export function Reader({ id }: { id: string }) {
           if (scrollBox && !viewerRef.current?.contains(event.target as Node)) scrollBox.scrollBy({ top: event.deltaY });
         }}>
         <button className={`${styles.navZone} ${styles.navLeft}`}
-          onClick={() => { if (!coarsePointer || !clearTouchPopover()) { quiet(); goLeft(); } }} aria-label={leftLabel}>
+          onClick={() => turnFromArrow(goLeft)} aria-label={leftLabel}>
           <ChevronLeft size={28} aria-hidden="true" focusable={false} />
         </button>
         <div ref={viewerRef} className={styles.viewer}
           style={columnWidth ? { flexBasis: columnWidth } : undefined} />
         <button className={`${styles.navZone} ${styles.navRight}`}
-          onClick={() => { if (!coarsePointer || !clearTouchPopover()) { quiet(); goRight(); } }} aria-label={rightLabel}>
+          onClick={() => turnFromArrow(goRight)} aria-label={rightLabel}>
           <ChevronRight size={28} aria-hidden="true" focusable={false} />
         </button>
         {coarsePointer && rendered && !renderError && !scrolls && (

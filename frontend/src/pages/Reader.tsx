@@ -284,19 +284,33 @@ function applyDocumentTheme(doc: Document, theme: ReaderTheme) {
   }
 }
 
+/** A style sheet of ours in the book's page, replaced when the settings change. */
+function setSheet(doc: Document, id: string, css: string) {
+  const sheet = doc.getElementById(id) ?? doc.head?.appendChild(Object.assign(doc.createElement('style'), { id }));
+  if (sheet) sheet.textContent = css;
+}
+
+/*
+ * Long words may be split at the end of a line, as on an e-reader; without that, justified
+ * text on a phone is full of holes. :where() leaves the last word to the book's own style.
+ */
+const HYPHENS_CSS = `:where(body) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 6 3 3; }
+  :where(h1, h2, h3, h4, h5, h6, pre, code, a[href]) { -webkit-hyphens: manual; hyphens: manual; }`;
+
 function applyDocumentTypography(doc: Document, settings: {
   fontPct: number; fontCssFamily: string; margin: number; lineHeight: number; scrolls: boolean;
+  align: ReaderSettings['align'];
 }) {
   if (!doc.body) return;
+  // Left is where a line starts, which in Arabic is the right. Centred lines keep their place.
+  setSheet(doc, 'cwng-align', settings.align === 'book' ? ''
+    : `p, li, dd, blockquote { text-align: ${settings.align === 'left' ? 'start' : 'justify'} !important; }
+      center *, [align="center"], [align="center"] *, [class*="center" i], [class*="center" i] * { text-align: center !important; }`);
   if (settings.scrolls) {
     // In pages the gap between the columns is the margin. A sheet, because epub.js writes its own padding on the body.
-    const id = 'cwng-scroll';
-    const style = doc.getElementById(id) ?? doc.head?.appendChild(Object.assign(doc.createElement('style'), { id }));
-    if (style) {
-      style.textContent = `body { padding: 24px ${settings.margin}px !important; }
-        img, svg, video, table { max-width: 100% !important; }
-        img { height: auto; }`;
-    }
+    setSheet(doc, 'cwng-scroll', `body { padding: 24px ${settings.margin}px !important; }
+      img, svg, video, table { max-width: 100% !important; }
+      img { height: auto; }`);
   }
   doc.body.style.setProperty('font-size', `${settings.fontPct}%`);
   doc.body.style.setProperty('font-family',
@@ -616,7 +630,7 @@ export function Reader({ id }: { id: string }) {
   const fontsReady = isFontsFetched || BUILTIN_READER_FONTS.some(font => font.id === fontFamily);
   const fontCssFamily = readerFontFamily(fontChoices, fontFamily);
   const fontFaceCss = useMemo(() => readerFontFaceCss(fontChoices, window.location.origin), [fontChoices]);
-  const appearanceRef = useRef({ theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread, scrolls: false });
+  const appearanceRef = useRef({ theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread, scrolls: false, align: 'book' as ReaderSettings['align'] });
   useEffect(() => {
     if (fontCatalog && !fontCatalog.items.some(font => font.id === fontFamily)) setFontFamily('default');
   }, [fontCatalog, fontFamily]);
@@ -631,10 +645,11 @@ export function Reader({ id }: { id: string }) {
   const [fixedLayout, setFixedLayout] = useState(false);
   const [flow, setFlow] = useState<ReaderSettings['flow']>('pages');
   const scrolls = flow === 'scroll' && !fixedLayout;
+  const [align, setAlign] = useState<ReaderSettings['align']>('book');
   // epub.js's scrolling box, once it holds a book.
   const [scrollBox, setScrollBox] = useState<HTMLElement | null>(null);
   const [chapters, setChapters] = useState({ before: false, after: false });
-  appearanceRef.current = { theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread, scrolls };
+  appearanceRef.current = { theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread, scrolls, align };
   // 40em is 80 to 90 characters in most book fonts. It grows with the text, so
   // larger type keeps the same number of characters on a line.
   const columnWidth = lineWidth === 'full' || fixedLayout ? null
@@ -1422,6 +1437,7 @@ export function Reader({ id }: { id: string }) {
       if (settings.spread) setSpread(settings.spread);
       if (settings.lineWidth) setLineWidth(settings.lineWidth);
       if (settings.flow) setFlow(settings.flow);
+      if (settings.align) setAlign(settings.align);
     }
     // Start epub.js only on the next render, after this server snapshot has
     // become the state captured by the rendition callbacks.
@@ -1578,7 +1594,7 @@ export function Reader({ id }: { id: string }) {
     try {
       (rendition.getContents?.() || []).forEach((c: any) => {
         if (!c?.document?.body) return;
-        applyDocumentTypography(c.document, { fontPct, fontCssFamily, margin, lineHeight, scrolls });
+        applyDocumentTypography(c.document, { fontPct, fontCssFamily, margin, lineHeight, scrolls, align });
       });
     } catch { /* same-origin blob content; guard regardless */ }
     // Recalculate the paginator after all typography changes, then keep the
@@ -1590,7 +1606,7 @@ export function Reader({ id }: { id: string }) {
     if (drawn && currentCfi) {
       Promise.resolve(rendition.display(currentCfi)).catch(() => { /* disposed rendition */ });
     }
-  }, [fontPct, fontCssFamily, margin, lineHeight, spread, scrolls, columnWidth, captureReadingAnchor]);
+  }, [fontPct, fontCssFamily, margin, lineHeight, spread, scrolls, align, columnWidth, captureReadingAnchor]);
 
   // The chapter and what is left of it, for the line under the page.
   useEffect(() => {
@@ -2130,6 +2146,14 @@ export function Reader({ id }: { id: string }) {
             contents.addStylesheetCss(LITERATA_FONT_FACE_CSS, 'literata-font-face');
             // An anchor written as <a id="x"/> stays open and holds the rest of the chapter,
             // which then took on the book's colour for a link under the mouse.
+            contents.addStylesheetCss(HYPHENS_CSS, 'cwng-hyphens');
+            // The browser splits words, and a screen reader speaks, by this. Books often say it
+            // only in xml:lang, which counts for nothing in the page epub.js makes.
+            const root = contents.document.documentElement;
+            if (!root.lang) {
+              root.lang = root.getAttribute('xml:lang') || contents.document.body?.getAttribute('xml:lang')
+                || (metadata?.language ?? '');
+            }
             contents.addStylesheetCss('a:not([href]):hover { color: inherit !important; }', 'cwng-anchors');
           } catch {
             // non-XHTML content may not support stylesheet injection
@@ -3134,6 +3158,27 @@ export function Reader({ id }: { id: string }) {
                       onClick={() => {
                         setLineWidth(value);
                         persistSetting('lineWidth', value);
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {!fixedLayout && (
+              <fieldset className={styles.settingGroup}>
+                <legend>{t('Text alignment')}</legend>
+                <div className={styles.themeChoices}>
+                  {([
+                    ['book', t('As in the book')],
+                    ['left', t('Left')],
+                    ['justify', t('Justified')],
+                  ] as const).map(([value, label]) => (
+                    <button key={value} className={align === value ? styles.choiceActive : styles.choice}
+                      aria-pressed={align === value}
+                      onClick={() => {
+                        setAlign(value);
+                        persistSetting('align', value);
                       }}>
                       {label}
                     </button>

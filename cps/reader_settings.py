@@ -7,6 +7,7 @@ READER_FONTS = {"default", "Yahei", "SimSun", "KaiTi", "Arial", "Literata"}
 READER_SPREADS = {"spread", "nonespread"}
 READER_LINE_WIDTHS = {"comfortable", "full"}
 READER_FLOWS = {"pages", "scroll"}
+READER_ALIGNMENTS = {"book", "left", "justify"}
 
 READER_DEFAULTS = {
     "theme": "lightTheme",
@@ -17,6 +18,7 @@ READER_DEFAULTS = {
     "spread": "nonespread",
     "lineWidth": "comfortable",
     "flow": "pages",
+    "align": "book",
     "reflow": True,
 }
 
@@ -48,6 +50,8 @@ def sanitize_reader_settings(payload, custom_font_ids=None):
         out["lineWidth"] = payload["lineWidth"]
     if payload.get("flow") in READER_FLOWS:
         out["flow"] = payload["flow"]
+    if payload.get("align") in READER_ALIGNMENTS:
+        out["align"] = payload["align"]
     for key, lo, hi in (
         ("fontSize", 75, 200),
         ("margin", 0, 80),

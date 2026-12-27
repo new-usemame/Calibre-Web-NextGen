@@ -25514,6 +25514,15 @@ msgstr "Marquer les {n} livres sélectionnés comme lus ?"
 msgid "Mark {n} selected books as unread?"
 msgstr "Marquer les {n} livres sélectionnés comme non lus ?"
 
+msgid "Text alignment"
+msgstr "Alignement du texte"
+
+msgid "As in the book"
+msgstr "Comme dans le livre"
+
+msgid "Justified"
+msgstr "Justifié"
+
 msgid "Moving through the book"
 msgstr "Navigation dans le livre"
 

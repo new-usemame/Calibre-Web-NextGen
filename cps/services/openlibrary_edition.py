@@ -55,7 +55,10 @@ import requests
 
 from cps import constants
 
-_LOC = re.compile(r"^marc:([^/]+)/([^:]+):(\d+):(\d+)$")
+# Open Library's edition JSON uses ``<item>/<file>:<offset>:<length>``
+# (for example ``marc_overdrive/InternetArchiveCrMarc-....mrc:2799750:1952``).
+# Some older fixtures/documents also show a leading ``marc:``; accept both.
+_LOC = re.compile(r"^(?:marc:)?([^/]+)/([^:]+):(\d+):(\d+)$")
 
 SEARCH_URL = "https://openlibrary.org/search.json"
 # Foreground timeouts are short: a user is waiting in the search dialog.
@@ -299,7 +302,11 @@ def fetch_edition(isbn13, *, timeout=DEFAULT_EDITION_TIMEOUT):
 
 
 def parse_locator(text):
-    """Parse a ``marc:<item>/<file>:<offset>:<length>`` locator, or None."""
+    """Parse an ``<item>/<file>:<offset>:<length>`` locator, or None.
+
+    Open Library's real ``source_records`` omit the optional leading ``marc:``
+    (``marc_overdrive/...``); both spellings are accepted.
+    """
     match = _LOC.match(text or "")
     return match.groups() if match else None
 

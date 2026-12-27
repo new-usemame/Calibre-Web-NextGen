@@ -187,11 +187,19 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
 
         # Only a complete archive for the SAME ISBN is skippable. A partial
         # archive (or one recorded under a different ISBN) is never skipped.
-        if (manifest and manifest.get("isbn") == isbn
-                and manifest.get("status") in (STATUS_COMPLETE, STATUS_NO_MARC)):
-            self.log.debug("Book %s already has complete Open Library data for %s; skipping",
-                           book.id, isbn)
-            return OUTCOME_SKIPPED_COMPLETE
+        # A no_marc manifest may have been written before the locator parser
+        # accepted Open Library's real source_records (no "marc:" prefix), so
+        # check the saved edition before treating it as final.
+        if manifest and manifest.get("isbn") == isbn:
+            status = manifest.get("status")
+            if status == STATUS_NO_MARC:
+                saved_edition = self._load_edition(os.path.join(target, "edition.json"))
+                if saved_edition is not None and marc_locators(saved_edition):
+                    status = None
+            if status in (STATUS_COMPLETE, STATUS_NO_MARC):
+                self.log.debug("Book %s already has complete Open Library data for %s; skipping",
+                               book.id, isbn)
+                return OUTCOME_SKIPPED_COMPLETE
 
         # Trust only files that are still on disk and whose SHA-256 matches the
         # manifest. Failed locators from a previous partial run are kept so they

@@ -9,6 +9,7 @@ to ``tmp_path``, so the real library is never touched.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 
@@ -168,6 +169,39 @@ def test_complete_archive_is_skipped_without_network(task, tmp_path, monkeypatch
     assert outcome == "skipped_complete"
     assert "Open Library save for book 1 (9780521821490): skipped_complete" in caplog.text
     assert caplog.records[-1].levelno == logging.DEBUG
+
+
+def test_legacy_no_marc_manifest_with_real_locators_is_retried(task, tmp_path, monkeypatch):
+    target = _target(tmp_path)
+    target.mkdir(parents=True)
+    edition = {
+        "key": "/books/OL3M",
+        "title": "After Dark",
+        "source_records": [
+            "marc_overdrive/InternetArchiveCrMarc-2010-06-11o.mrc:2799750:1952",
+        ],
+    }
+    data = json.dumps(edition).encode("utf-8")
+    (target / "edition.json").write_bytes(data)
+    (target / "sources.json").write_text(json.dumps({
+        "isbn": ISBN,
+        "status": "no_marc",
+        "edition_key": edition["key"],
+        "sources": [{
+            "locator": f"isbn:{ISBN}",
+            "file": "edition.json",
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }],
+    }), encoding="utf-8")
+
+    def must_not_run(_isbn):
+        raise AssertionError("the saved edition should be reused")
+
+    monkeypatch.setattr(task, "_get_edition", must_not_run)
+    monkeypatch.setattr(task, "_get_marc", lambda *_args: b"REALMARC")
+    assert task._save_book(Book(), ISBN) == "saved"
+    assert _manifest(tmp_path)["status"] == "complete"
+    assert (_target(tmp_path) / "marc_1_marc_overdrive_2799750.mrc").read_bytes() == b"REALMARC"
 
 
 def test_legacy_failed_manifest_is_retried(task, tmp_path, monkeypatch):

@@ -89,6 +89,15 @@ def test_the_series_lookup_prefers_the_loc_updates_record(provider, monkeypatch)
     assert seen[0][0] == "marc_loc_updates"
 
 
+def test_real_open_library_source_records_without_a_prefix_are_parsed():
+    edition = {"source_records": [
+        "marc_overdrive/InternetArchiveCrMarc-2010-06-11o.mrc:2799750:1952",
+    ]}
+    assert marc_locators(edition) == [
+        ("marc_overdrive", "InternetArchiveCrMarc-2010-06-11o.mrc", "2799750", "1952"),
+    ]
+
+
 def test_the_task_order_keeps_the_original_positions():
     edition = {"source_records": [
         "marc:scriblio/other.utf8:1:2",

@@ -60,8 +60,19 @@ export const WHATS_NEW: WhatsNewRelease[] = [
     date: '2026-12-26',
     items: [
       {
+        title: 'Continue reading',
+        body: 'A book you have begun in the browser shows how far you are, on its cover and on its page.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Back to where you were',
+        body: 'Open a search result, a chapter or a link in the web reader, and one tap returns you to the page you left. The word you searched for is marked.',
+        category: 'Reading',
+      },
+      {
         title: 'Scroll through a book',
-        body: 'In the web reader, open Reading appearance and choose Scroll under "Moving through the book". Your place, highlights and reading aloud work as before.',
+        body: 'In the web reader, open Reading appearance and choose Scroll under "Moving through the book". The chapters follow each other, and your place, highlights and reading aloud work as before.',
         category: 'Reading',
         link: { to: '/', label: 'Open your library' },
       },

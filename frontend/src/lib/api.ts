@@ -181,6 +181,8 @@ export interface Book {
   read?: boolean;
   /** Caller-owned favorite state, resolved in bulk for every list page. */
   favorited?: boolean | null;
+  /** How far this account is in the browser's reader (0–100). Older servers omit it. */
+  web_progress?: number | null;
   read_status?: ReadingStatus;
   /** Sync-driven tri-state marker for library cards; absent on older servers. */
   in_progress?: boolean;
@@ -345,6 +347,8 @@ export interface BookDetail {
    *  Kobo reports the book as in progress (read_status IN_PROGRESS) and it isn't
    *  marked read. Distinct from `read`; matches the classic detail page marker. */
   in_progress: boolean;
+  /** How far this account is in the browser's reader (0–100). Older servers omit it. */
+  web_progress?: number | null;
   /** KOReader/Kobo synced reading progress as a percentage (0–100), or null when
    *  not synced. */
   kosync_progress: number | null;

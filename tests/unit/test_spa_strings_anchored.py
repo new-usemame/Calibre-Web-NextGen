@@ -111,7 +111,6 @@ def test_operator_chosen_kobo_repair_notices_omit_superseded_caveats():
         "Top Rated",
         "Load more",
         "Basic settings",
-        "Database path",
         "Scheduled tasks",
     ],
 )
@@ -297,3 +296,20 @@ def test_fuzzy_word_in_translator_comment_cannot_erase_reviewed_translation(tmp_
     assert checker.process(po, {"Loading"}, clear=False) == []
     assert checker.process(po, {"Loading"}, clear=True) == []
     assert po.read_text(encoding="utf-8") == original
+
+
+def test_regenerating_keeps_a_text_that_is_still_used(tmp_path):
+    """--write once dropped every text that reaches t() through a variable or a choice, and with it 28 languages' work."""
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "a.tsx").write_text(
+        "t(on ? 'Chosen one' : 'Chosen two', { n: x ? 'not a text' : '' }); patch({ busy: 'Through a variable' })",
+        encoding="utf-8",
+    )
+    strings = tmp_path / "spa_strings.py"
+    strings.write_text(
+        f"{extractor.AUTOGEN_BEGIN}\n_('Through a variable')\n_('Gone from the code')\n{extractor.AUTOGEN_END}\n",
+        encoding="utf-8",
+    )
+    extractor.write_autogen(str(src), str(strings))
+    assert extractor.parse_anchored(str(strings)) == {"Chosen one", "Chosen two", "Through a variable"}

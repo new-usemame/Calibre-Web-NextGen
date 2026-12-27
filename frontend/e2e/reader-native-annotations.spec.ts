@@ -369,7 +369,11 @@ test('appearance slider arrow keys change spacing without turning the book page'
 
 test('ordinary saved reading position survives rapid appearance and columns', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  // Safari can report this while a chapter opens and epub.js widens its frame from nothing to all its pages.
+  // epub.js owns the only observers on this page, and it measures again on the next frame.
+  page.on('pageerror', (error) => {
+    if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message);
+  });
 
   let settings = {
     theme: 'lightTheme', font: 'Arial', fontSize: 130, margin: 48,
@@ -465,7 +469,9 @@ test('ordinary saved reading position survives rapid appearance and columns', as
   await page.evaluate(() => new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   ));
-  await expect.poll(applied).toEqual({ font: 22.4, margin: 16, line: 42.56 });
+  // Two pages side by side get more room between them, half of it on each side.
+  const twoPages = await page.locator('.epub-container').evaluate((element) => element.clientWidth >= 800);
+  await expect.poll(applied).toEqual({ font: 22.4, margin: twoPages ? 40 : 16, line: 42.56 });
   await expect.poll(visible, {
     message: 'Column change must retain ordinary reading position',
   }).toBe(true);

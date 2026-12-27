@@ -40,9 +40,9 @@ def test_list_card_favorites_are_page_bounded_and_account_isolated(monkeypatch):
             monkeypatch.setattr(books, '_real_user_id', lambda: 11)
             first = books._rows_to_items(entries)
             assert [item['favorited'] for item in first] == [True, False]
-            # Personal and opt-in household scores are the other two bounded
-            # page projections. All three restrict their lookup to this page.
-            assert len(queries) == 3
+            # Personal and opt-in household scores and the browser's places are the
+            # other bounded page projections. All restrict their lookup to this page.
+            assert len(queries) == 4
             assert all('book_id IN' in query for query in queries)
             monkeypatch.setattr(books, '_real_user_id', lambda: 22)
             second = books._rows_to_items(entries)

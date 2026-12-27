@@ -141,6 +141,9 @@
                 <div class="rs-buttons">
                     <button type="button" data-font="default" onclick="selectFont(this.dataset.font)"><span>✓</span>{{_('Default')}}</button>
                     <button type="button" data-font="Literata" onclick="selectFont(this.dataset.font)"><span></span>{{_('Literata')}}</button>
+                    {% for name in ['Bitter', 'EB Garamond', 'Atkinson Hyperlegible Next', 'OpenDyslexic'] %}
+                    <button type="button" data-font="{{ name }}" onclick="selectFont(this.dataset.font)"><span></span>{{ name }}</button>
+                    {% endfor %}
                     <button type="button" data-font="Yahei" onclick="selectFont(this.dataset.font)"><span></span>{{_('Yahei')}}</button>
                     <button type="button" data-font="SimSun" onclick="selectFont(this.dataset.font)"><span></span>{{_('SimSun')}}</button>
                     <button type="button" data-font="KaiTi" onclick="selectFont(this.dataset.font)"><span></span>{{_('KaiTi')}}</button>
@@ -193,7 +196,12 @@
             customFontFaces: "@font-face{font-family:'Literata';font-weight:normal;font-style:normal;font-display:swap;src:url('{{ url_for('static', filename='fonts/literata/Literata-Regular.woff2') }}') format('woff2');}" +
                 "@font-face{font-family:'Literata';font-weight:normal;font-style:italic;font-display:swap;src:url('{{ url_for('static', filename='fonts/literata/Literata-Italic.woff2') }}') format('woff2');}" +
                 "@font-face{font-family:'Literata';font-weight:bold;font-style:normal;font-display:swap;src:url('{{ url_for('static', filename='fonts/literata/Literata-Bold.woff2') }}') format('woff2');}" +
-                "@font-face{font-family:'Literata';font-weight:bold;font-style:italic;font-display:swap;src:url('{{ url_for('static', filename='fonts/literata/Literata-BoldItalic.woff2') }}') format('woff2');}",
+                "@font-face{font-family:'Literata';font-weight:bold;font-style:italic;font-display:swap;src:url('{{ url_for('static', filename='fonts/literata/Literata-BoldItalic.woff2') }}') format('woff2');}" +
+                {% for family, folder, file in [('Bitter', 'bitter', 'Bitter'), ('EB Garamond', 'eb-garamond', 'EBGaramond'), ('Atkinson Hyperlegible Next', 'atkinson-hyperlegible-next', 'AtkinsonHyperlegibleNext')] %}{% for style, cut in [('normal', 'Regular'), ('italic', 'Italic')] %}
+                "@font-face{font-family:'{{ family }}';font-weight:400 700;font-style:{{ style }};font-display:swap;src:url('{{ url_for('static', filename='fonts/' ~ folder ~ '/' ~ file ~ '-' ~ cut ~ '.woff2') }}') format('woff2');}" +
+                {% endfor %}{% endfor %}{% for weight, style, cut in [('normal', 'normal', 'Regular'), ('normal', 'italic', 'Italic'), ('bold', 'normal', 'Bold'), ('bold', 'italic', 'BoldItalic')] %}
+                "@font-face{font-family:'OpenDyslexic';font-weight:{{ weight }};font-style:{{ style }};font-display:swap;src:url('{{ url_for('static', filename='fonts/opendyslexic/OpenDyslexic-' ~ cut ~ '.woff2') }}') format('woff2');}" +
+                {% endfor %} "",
             readerFonts: {{ reader_fonts | default([]) | tojson }},
             kosyncPercent: {{ kosync_progress | tojson if kosync_progress is not none else 'null' }},
             annotationsApiBase: "{{ url_for('annotations.annotations_view', book_id=bookid).rstrip('/') }}",

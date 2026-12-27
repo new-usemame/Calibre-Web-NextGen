@@ -368,7 +368,7 @@ for (const builtin of ['Arial', 'Literata']) {
   }
   await openAppearance(page, testInfo.project.name === 'mobile');
   await expect(page.getByLabel('Font family')).toHaveValue(builtin);
-  await expect(page.getByLabel('Font family').locator('option')).toHaveCount(6);
+  await expect(page.getByLabel('Font family').locator('option')).toHaveCount(10);
   await expect(page.getByLabel('Font family').locator('option[value="Literata"]')).toHaveText('Literata');
   // The book no longer waits for the catalog, so this notice appears only once
   // the query's retries give up (about 7s), after the book is already open.

@@ -3372,34 +3372,25 @@ def ldap_import_create_user(user, user_data):
         return 0, message
 
 
-@admi.route('/import_ldap_users', methods=["POST"])
-@user_login_required
-@admin_required
-def import_ldap_users():
-    showtext = {}
+def import_users_from_ldap():
+    """Create an account for every member of the configured LDAP group that has none yet.
+
+    Returns how many were created, and what went wrong or None."""
     try:
         new_users = services.ldap.get_group_members(config.config_ldap_group_name)
     except (services.ldap.LDAPException, TypeError, AttributeError, KeyError) as e:
         log.error_or_exception(e)
-        showtext['text'] = _(u'Error: %(ldaperror)s', ldaperror=e)
-        return json.dumps(showtext)
+        return 0, _(u'Error: %(ldaperror)s', ldaperror=e)
     if not new_users:
         log.debug('LDAP empty response')
-        showtext['text'] = _(u'Error: No user returned in response of LDAP server')
-        return json.dumps(showtext)
+        return 0, _(u'Error: No user returned in response of LDAP server')
 
-    imported = 0
+    imported, problem = 0, None
     for username in new_users:
-        if isinstance(username, bytes):
-            user = username.decode('utf-8')
-        else:
-            user = username
+        user = username.decode('utf-8') if isinstance(username, bytes) else username
         if '=' in user:
             # if member object field is empty take user object as filter
-            if config.config_ldap_member_user_object:
-                query_filter = config.config_ldap_member_user_object
-            else:
-                query_filter = config.config_ldap_user_object
+            query_filter = config.config_ldap_member_user_object or config.config_ldap_user_object
             try:
                 user_identifier = extract_user_identifier(user, query_filter)
             except Exception as ex:
@@ -3416,15 +3407,21 @@ def import_ldap_users():
         if user_data:
             user_count, message = ldap_import_create_user(user, user_data)
             if message:
-                showtext['text'] = message
+                problem = message
             else:
                 imported += user_count
         else:
             log.warning("LDAP User: %s Not Found", user)
-            showtext['text'] = _(u'At Least One LDAP User Not Found in Database')
-    if not showtext:
-        showtext['text'] = _(u'{} User Successfully Imported'.format(imported))
-    return json.dumps(showtext)
+            problem = _(u'At Least One LDAP User Not Found in Database')
+    return imported, problem
+
+
+@admi.route('/import_ldap_users', methods=["POST"])
+@user_login_required
+@admin_required
+def import_ldap_users():
+    imported, problem = import_users_from_ldap()
+    return json.dumps({'text': problem or _(u'{} User Successfully Imported'.format(imported))})
 
 
 @admi.route("/ajax/canceltask", methods=['POST'])
@@ -3466,7 +3463,6 @@ def _db_configuration_update_helper():
     db_change = False
     to_save = request.form.to_dict()
     gdrive_error = None
-    server_before = content_server.configuration_identity()
     if to_save.get("config_calibre_split") == "on" and content_server.setting("config_calibre_server_enabled"):
         return _db_configuration_result(_("Disable the Calibre content server before enabling split library mode."), gdrive_error)
 
@@ -3495,18 +3491,32 @@ def _db_configuration_update_helper():
             db_change = True
     except Exception as ex:
         return _db_configuration_result('{}'.format(ex), gdrive_error)
+    error = save_library_location(to_save, db_change, db_valid)
+    if error:
+        return _db_configuration_result(error, gdrive_error)
+    if not os.access(os.path.join(config.config_calibre_dir, "metadata.db"), os.W_OK):
+        flash(_("DB is not Writeable"), category="warning")
+    return _db_configuration_result(None, gdrive_error)
+
+
+def save_library_location(to_save, db_change, db_valid):
+    """Use the library at ``config_calibre_dir``, with its books beside it or in ``config_calibre_split_dir``.
+
+    ``db_change``: it is another library than the one in use, so everything people stored with
+    their books goes. Returns what is wrong, or None. After an error the caller reloads the config."""
+    server_before = content_server.configuration_identity()
     config.config_calibre_split = to_save.get('config_calibre_split', 0) == "on"
     if config.config_calibre_split:
         split_dir = to_save.get("config_calibre_split_dir") or ""
         if not split_dir or not os.path.exists(split_dir):
-            return _db_configuration_result(_("Books path not valid"), gdrive_error)
+            return _("Books path not valid")
         else:
             _config_string(to_save, "config_calibre_split_dir")
 
     if db_change or not db_valid or not config.db_configured \
       or config.config_calibre_dir != to_save["config_calibre_dir"]:
-        if not os.path.exists(metadata_db) or not to_save['config_calibre_dir']:
-            return _db_configuration_result(_('DB Location is not Valid, Please Enter Correct Path'), gdrive_error)
+        if not os.path.exists(os.path.join(to_save["config_calibre_dir"], "metadata.db")) or not to_save['config_calibre_dir']:
+            return _('DB Location is not Valid, Please Enter Correct Path')
         else:
             calibre_db.setup_db(to_save['config_calibre_dir'], ub.app_DB_path)
         config.store_calibre_uuid(calibre_db, db.Library_Id)
@@ -3531,13 +3541,11 @@ def _db_configuration_update_helper():
             config.config_page_count_column = 0
         _config_string(to_save, "config_calibre_dir")
         calibre_db.update_config(config)
-        if not os.access(os.path.join(config.config_calibre_dir, "metadata.db"), os.W_OK):
-            flash(_("DB is not Writeable"), category="warning")
     calibre_db.update_config(config)
     config.save()
     if content_server.configuration_identity() != server_before:
         content_server.start()
-    return _db_configuration_result(None, gdrive_error)
+    return None
 
 
 def _content_server_settings_error(to_save):

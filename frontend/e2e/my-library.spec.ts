@@ -273,7 +273,7 @@ test.describe('My Library', () => {
       // A non-member's visible row carries none of the member controls — every
       // action lives in the "More actions" gear menu.
       const actions = page.getByTestId('book-actions');
-      await expect(actions.getByRole('link', { name: 'Read now' })).toHaveCount(0);
+      await expect(actions.getByRole('link', { name: /^(Read now|Continue reading)/ })).toHaveCount(0);
       await expect(actions.getByRole('button', { name: /^(Add to favorites|Remove from favorites)$/ }))
         .toHaveCount(0);
       await expect(actions.getByRole('button', { name: 'Add to shelf' })).toHaveCount(0);

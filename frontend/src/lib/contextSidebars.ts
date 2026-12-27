@@ -161,7 +161,7 @@ const ADMIN_CONTEXT: ContextSidebarDefinition = {
       key: 'server-tools',
       label: 'Server tools',
       items: [
-        { key: 'database-config', href: '/admin/dbconfig', label: 'Database path', icon: Database, classic: true },
+        { key: 'library-location', href: '/admin/library-location', label: 'Library location', icon: Database, spa: true },
         { key: 'statistics', href: '/admin/statistics', label: 'Statistics', icon: BarChart3, spa: true },
         { key: 'logs', href: '/admin/logs', label: 'Logs', icon: FileText, spa: true },
         { key: 'tools', href: '/admin/tools', label: 'Tools', icon: Wrench, spa: true, under: '/admin/hardcover' },

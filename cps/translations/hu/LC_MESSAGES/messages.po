@@ -838,28 +838,28 @@ msgstr "Legalább egy LDAP-felhasználó nem található az adatbázisban"
 msgid "{} User Successfully Imported"
 msgstr "{} felhasználó sikeresen importálva"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Library maintenance is running; try again when it finishes."
 msgstr ""
 "A könyvtár karbantartása folyamatban van; próbáld újra, amikor befejeződik."
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Disable the Calibre content server before enabling split library mode."
 msgstr ""
 "Tiltsd le a Calibre tartalomszervert az osztott könyvtár mód engedélyezése "
 "előtt."
 
 #: cps/admin.py
+msgid "DB is not Writeable"
+msgstr "Az adatbázis nem írható"
+
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "Books path not valid"
 msgstr "A könyvek elérési útvonala érvénytelen"
 
-#: cps/admin.py
+#: cps/admin.py cps/api/admin_library_location.py
 msgid "DB Location is not Valid, Please Enter Correct Path"
 msgstr "Az adatbázis helye nem érvényes, kérlek, add meg a helyes elérési utat"
-
-#: cps/admin.py
-msgid "DB is not Writeable"
-msgstr "Az adatbázis nem írható"
 
 #: cps/admin.py
 msgid ""
@@ -2153,11 +2153,11 @@ msgstr "%(book)s küldése e-olvasóra"
 msgid "The requested file could not be read. Maybe wrong permissions?"
 msgstr "A kért fájl nem olvasható. Esetleg jogosultsági probléma lenne?"
 
-#: cps/helper.py cps/spa_strings.py
+#: cps/helper.py
 msgid "Invalid reading status"
 msgstr "Érvénytelen olvasási állapot"
 
-#: cps/helper.py cps/spa_strings.py
+#: cps/helper.py
 msgid "Read status could not be set"
 msgstr "Az olvasási állapot nem állítható be"
 
@@ -2588,11 +2588,11 @@ msgstr "Elolvasott könyvek"
 msgid "Books currently being read"
 msgstr "Jelenleg olvasott könyvek"
 
-#: cps/opds.py cps/spa_strings.py
+#: cps/opds.py
 msgid "Books you chose not to finish"
 msgstr "Könyvek, amiket nem akart befejezni"
 
-#: cps/opds.py cps/spa_strings.py
+#: cps/opds.py
 msgid "Books you have paused for later"
 msgstr "Könyvek, amiket későbbre félretett"
 
@@ -2799,15 +2799,15 @@ msgstr "Olvasva/olvasatlan mutatása"
 msgid "Show unread"
 msgstr "Olvasatlan könyvek megjelenítése"
 
-#: cps/render_template.py cps/spa_strings.py
+#: cps/render_template.py
 msgid "Show Currently Reading Books"
 msgstr "Jelenleg olvasott könyvek megjelenítése"
 
-#: cps/render_template.py cps/spa_strings.py
+#: cps/render_template.py
 msgid "Show Books You Did Not Finish"
 msgstr "Nem befejezett könyvek megjelenítése"
 
-#: cps/render_template.py cps/spa_strings.py
+#: cps/render_template.py
 msgid "Show Books On Hold"
 msgstr "Félretett könyvek megjelenítése"
 
@@ -5997,6 +5997,14 @@ msgstr "1 megjegyzés hozzárendelve ehhez a forráshoz"
 msgid "1 annotation from this source"
 msgstr "1 megjegyzés ebből a forrásból"
 
+#: cps/spa_strings.py
+msgid "1 book matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "1 change"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "1 level"
 msgstr "1 szint"
@@ -6019,8 +6027,24 @@ msgid "3:4 (generic)"
 msgstr "3:4 (általános)"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
 msgstr "Már volt másolat a könyvtárban; az megmaradt."
+
+#: cps/spa_strings.py cps/templates/cover_flag_repair.html
+msgid ""
+"A cover that was removed on purpose in the book editor also looks like this. "
+"Select only the books whose cover you want back."
+msgstr ""
+"Az a borító is ilyennek tűnik, amelyet a könyvszerkesztőben szándékosan "
+"távolítottál el. Csak azokat a könyveket jelöld ki, amelyeknek vissza "
+"szeretnéd kapni a borítóját."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6045,11 +6069,26 @@ msgid "A few random picks from your Discover source"
 msgstr "Néhány véletlenszerű ajánlat a Felfedezési forrásodból"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "A magic link let it into your account {when}."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "A new catalog is added switched off. Test it first, then make it available."
 msgstr ""
 "Az új katalógus kikapcsolva kerül hozzáadásra. Először teszteld, majd tedd "
 "elérhetővé."
+
+#: cps/spa_strings.py
+msgid "A new password stops them, and signs out every other browser."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library already "
+"has it."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "A note about the book, not tied to a passage"
@@ -6062,6 +6101,12 @@ msgid ""
 msgstr ""
 "Egyszeri teljes duplikátumvizsgálat szükséges. A fenti “Duplikátumok "
 "keresése” lehetőséggel futtasd le."
+
+#: cps/spa_strings.py
+msgid ""
+"A repair only corrects the library. It never moves, renames or deletes a "
+"file."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "A value cannot be pasted into itself"
@@ -6117,6 +6162,10 @@ msgid "Active"
 msgstr "Aktív"
 
 #: cps/spa_strings.py
+msgid "Active people"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Add a connection"
 msgstr "Új kapcsolat hozzáadása"
 
@@ -6129,12 +6178,20 @@ msgid "Add books"
 msgstr "Könyvek hozzáadása"
 
 #: cps/spa_strings.py
+msgid "Add books that match a rule"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Add books to shelf"
 msgstr "Könyvek hozzáadása polcra"
 
 #: cps/spa_strings.py
 msgid "Add connection"
 msgstr "Kapcsolat hozzáadása"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Add every new book automatically"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Add group"
@@ -6173,14 +6230,6 @@ msgstr "Kijelöltek hozzáadása"
 msgid "Add to existing"
 msgstr "Hozzáadás meglévőhöz"
 
-#: cps/spa_strings.py
-msgid "Tags in your library"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "New tags"
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Add to favorites"
 msgstr "Hozzáadás a kedvencekhez"
@@ -6195,12 +6244,29 @@ msgid "Add {title} to a shelf"
 msgstr "{title} hozzáadása polcra"
 
 #: cps/spa_strings.py
+msgid "Added to the library"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Added to your activity."
 msgstr "Hozzáadva a tevékenységedhez."
 
 #: cps/spa_strings.py
+msgid "Added, newest first"
+msgstr "Hozzáadva, legújabb elöl"
+
+#: cps/spa_strings.py
+msgid "Added, oldest first"
+msgstr "Hozzáadva, legrégebbi elöl"
+
+#: cps/spa_strings.py
 msgid "Additional local download origins"
 msgstr "További helyi letöltési eredetek"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Adds {format} to every book that does not have it yet."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Admin group"
@@ -6259,6 +6325,10 @@ msgid "All levels"
 msgstr "Összes szint"
 
 #: cps/spa_strings.py
+msgid "All other browsers are signed out."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "All shelves"
 msgstr "Összes polc"
 
@@ -6267,8 +6337,29 @@ msgid "All tags"
 msgstr "Minden címke"
 
 #: cps/spa_strings.py
+msgid "All time"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Allow again"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Allow again: {title}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Allow all of them"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Allow completed DRM-free MOBI 6 books"
 msgstr "A DRM-mentes, befejezett MOBI 6 könyvek engedélyezése"
+
+#: cps/spa_strings.py
+msgid "Allow none"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Allow remote (magic-link) login"
@@ -6299,13 +6390,30 @@ msgid "Already last at this level"
 msgstr "Már utolsó ezen a szinten"
 
 #: cps/spa_strings.py
+msgid "Already on device"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Also add the book to My Library"
 msgstr "A könyv hozzáadása a Saját könyvtárhoz is"
+
+#: cps/spa_strings.py
+msgid "Also manage accounts that can:"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Also manages accounts that can: {roles}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Also on {names}"
 msgstr "Szintén rajta: {names}"
+
+#: cps/spa_strings.py
+msgid "Also take books out when they stop matching"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "An administrator has not added a book source, or none is switched on."
@@ -6320,8 +6428,18 @@ msgstr ""
 "a lehetőség elérhetővé válik."
 
 #: cps/spa_strings.py
+msgid "An administrator needs to enable Kobo sync."
+msgstr "Egy rendszergazdának kell engedélyeznie a Kobo szinkronizálást."
+
+#: cps/spa_strings.py
 msgid "An unexpected error occurred"
 msgstr "Váratlan hiba történt"
+
+#: cps/spa_strings.py
+msgid ""
+"And clear it when a book is taken out by hand. Everyone on this server sees "
+"that column. Its other values stay."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Annotation pages"
@@ -6348,6 +6466,10 @@ msgid "Any tags"
 msgstr "Bármely címke"
 
 #: cps/spa_strings.py
+msgid "App password"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Applied on device"
 msgstr "Eszközre alkalmazva"
 
@@ -6362,6 +6484,16 @@ msgstr ""
 "konvertálási beállítások érvényesek; konvertálás nélkül a MOBI letölthető, "
 "de a webes olvasóban nem nyitható meg."
 
+#: cps/spa_strings.py
+msgid ""
+"Applies when you choose My Library. The user adds books from the global "
+"library themselves. Not available once an account already syncs books to a "
+"Kobo."
+msgstr ""
+"Akkor alkalmazandó, ha a Saját könyvtárat választod. A felhasználó maga adja "
+"hozzá a könyveket a globális könyvtárból. Nem érhető el, ha a fiók már "
+"szinkronizál könyveket egy Kobo-ra."
+
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_api_stats.html cps/templates/cwa_library_stats.html
 msgid "Apply"
@@ -6374,6 +6506,18 @@ msgstr "Metaadatok alkalmazása"
 #: cps/spa_strings.py
 msgid "Apply selected"
 msgstr "Kijelöltek alkalmazása"
+
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "Apply selection"
+msgstr "Kijelölés alkalmazása"
+
+#: cps/spa_strings.py
+msgid "Apply the rules"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown tags"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "Applying…"
@@ -6399,6 +6543,11 @@ msgstr ""
 msgid "Approximate"
 msgstr "Hozzávetőleges"
 
+#: cps/spa_strings.py
+msgid ""
+"Apps that use your account password, such as OPDS readers, are not listed."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/book_table.html
 #: cps/templates/duplicates.html cps/templates/kobo_reconcile.html
 msgid "Archive"
@@ -6415,6 +6564,10 @@ msgstr "Arial"
 #: cps/spa_strings.py
 msgid "Arrangement"
 msgstr "Elrendezés"
+
+#: cps/spa_strings.py
+msgid "As in the book"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Ask in Discord"
@@ -6437,6 +6590,18 @@ msgstr "Hozzárendelés eszközhöz"
 #, python-brace-format
 msgid "Assigned to {name}."
 msgstr "Hozzárendelve: {name}."
+
+#: cps/spa_strings.py
+msgid "At least"
+msgstr "Legalább"
+
+#: cps/spa_strings.py
+msgid "At most"
+msgstr "Legfeljebb"
+
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
 msgid "Authentication"
@@ -6493,6 +6658,10 @@ msgid "Back"
 msgstr "Vissza"
 
 #: cps/spa_strings.py
+msgid "Back in the picture."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Back to formatting"
 msgstr "Vissza a formázáshoz"
 
@@ -6503,6 +6672,18 @@ msgstr "Vissza a könyvtárba"
 #: cps/spa_strings.py
 msgid "Back to top"
 msgstr "Vissza a tetejére"
+
+#: cps/spa_strings.py
+msgid "Back to where you were"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Back to your books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Back up the details of every book"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Background"
@@ -6519,305 +6700,6 @@ msgstr "Base DN"
 #: cps/spa_strings.py
 msgid "Basic settings"
 msgstr "Alapbeállítások"
-
-#: cps/spa_strings.py
-msgid "1 change"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not load the settings."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not save the settings."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Find a setting"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Library and display"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Permissions and My Library are on the list of accounts."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "What visitors who are not signed in can see."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Visitors who are not signed in"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "More tools"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Back up the details of every book"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Changes to a book are not written into its files: the service for it is not "
-"running."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Check uncertain matches"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Choose another format"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Convert the library to {format}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not load the tools."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Download the support pack"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Find books on Hardcover"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "For covers that look blurred, or are not the ones you chose."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"It holds the log and the settings without passwords, names and addresses. "
-"Making it can take a minute."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Last run: {date}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Looks up the Hardcover ID of books that have none."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Make the cover thumbnails again"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Adds {format} to every book that does not have it yet."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Puts the cover, title, author and the rest, as you see them here, into the "
-"files of every book."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Reconnect the library"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Reconnect when the library was changed or replaced from outside and the "
-"change does not show here."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Repair EPUB files"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Nothing to repair in this EPUB."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Repair"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "The EPUB is repaired. Problems fixed: {n}."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/admin.html
-msgid "Restart"
-msgstr "Újraindítás"
-
-#: cps/spa_strings.py
-msgid "Restart the server? Everyone has to wait for about a minute."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Running…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Shut down"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Shut the server down? Nobody can use it until you start it again where it is "
-"installed."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Something is wrong and you want to report it?"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/cwa_convert_library.html
-#: cps/templates/cwa_cover_enforcer.html cps/templates/cwa_epub_fixer.html
-#: cps/templates/index.xml
-msgid "Start"
-msgstr "Kezdés"
-
-#: cps/spa_strings.py
-msgid "Stopping…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "That did not work. Check the log."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The import and the service that updates book files are running."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The import is not running: new files in the import folder stay there."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The server"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The server has not come back yet. Check its log."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The server is back."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The server is restarting…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"This goes through every book in the library and can take hours. Start it now?"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Tools"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "What it is doing"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Write covers and details into the files"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Writes a metadata.opf next to each book, as Calibre does."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{n} of {total} books"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"How lists and book pages look for everyone, and what new accounts start with."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Everything is back to its default."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Folder names as tags are under"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Import and automation"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Put every setting on this page back to its default? Your current settings "
-"are lost."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Sections"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "What happens to new books, and what the server does by itself."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Language, lists and tags for uploads are under"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "No setting matches."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Removed when you save"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Saved. The server is restarting…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Saved. Type a new one to replace it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Saving restarts the server."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Sign-in methods, HTTPS and proxies are under"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Your settings are saved, but the server has not come back yet. Check its log."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} changes"
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Becomes"
@@ -6840,9 +6722,17 @@ msgstr ""
 "{min} és {max} px között. 2:3 arányra rögzítve, amilyet az alkalmazás minden "
 "borítókerete használ."
 
+#: cps/spa_strings.py
+msgid "Bitter"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Black"
 msgstr "Fekete"
+
+#: cps/spa_strings.py
+msgid "Blocked"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Bold"
@@ -6910,10 +6800,19 @@ msgstr "Könyv {id}"
 msgid "Book {number}"
 msgstr "{number}. könyv"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Book {position} of {total}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_library_stats.html
 #: cps/templates/cwa_user_activity.html
 msgid "Books"
 msgstr "Könyvek"
+
+#: cps/spa_strings.py
+msgid "Books added"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books assigned a value in this column will appear here."
@@ -6924,9 +6823,21 @@ msgstr ""
 msgid "Books awaiting authority"
 msgstr "Jóváhagyásra váró könyvek"
 
-#: cps/api/admin_display.py cps/spa_strings.py
-msgid "Books per page"
-msgstr "Könyvek oldalanként"
+#: cps/spa_strings.py
+msgid "Books finished"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books on Hardcover"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books opened"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books opened, downloaded or sent"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Books placement"
@@ -6954,6 +6865,33 @@ msgstr ""
 "megmaradnak."
 
 #: cps/spa_strings.py
+msgid ""
+"Books that match join the library by themselves, now and whenever a book "
+"starts to match. A book taken out by hand stays out."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books whose files were found"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Books with a cover file but no cover"
+msgstr "Borítófájllal, de borító nélküli könyvek"
+
+#: cps/spa_strings.py
+msgid "Books with missing files"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Books without a Hardcover ID ({count})"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Bring in what you marked on a Kindle or a Kobo."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Browse by Column"
 msgstr "Böngészés oszlop szerint"
 
@@ -6974,8 +6912,17 @@ msgid "Browser"
 msgstr "Böngésző"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Browser on {system}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Browser reading source"
 msgstr "Böngésző olvasási forrás"
+
+#: cps/spa_strings.py
+msgid "Browsers only allow this when the library has an https address."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Built-in"
@@ -6994,16 +6941,27 @@ msgid "Bulleted list"
 msgstr "Pontozott lista"
 
 #: cps/spa_strings.py
+msgid "By account"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "By name"
 msgstr "Név szerint"
+
+#: cps/spa_strings.py
+msgid "By permission"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "CA certificate path"
 msgstr "CA tanúsítvány elérési útja"
 
 #: cps/spa_strings.py
-msgid "CWA settings"
-msgstr "CWA beállítások"
+msgid ""
+"CWNG cannot open the folder entered under “Same completed folder inside "
+"CWNG”. Mount the download client’s completed folder into the CWNG container "
+"and enter that path."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -7032,6 +6990,10 @@ msgstr ""
 msgid "Calibre"
 msgstr ""
 
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "Calibre's viewer on a computer"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Can browse and request"
 msgstr "Böngészhet és kérhet"
@@ -7039,6 +7001,11 @@ msgstr "Böngészhet és kérhet"
 #: cps/spa_strings.py
 msgid "Can upload books"
 msgstr "Feltölthet könyveket"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Can't be repaired here ({count})"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/book_edit.html
 #: cps/templates/book_review.html cps/templates/book_table.html
@@ -7117,6 +7084,23 @@ msgid "Change Discover source"
 msgstr "Felfedezési forrás módosítása"
 
 #: cps/spa_strings.py
+msgid "Change it"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change roles"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Change roles for {label}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Change the rule"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Change {n} books now?"
 msgstr "{n} könyv módosítása most?"
@@ -7127,12 +7111,22 @@ msgid "Changed {n} books."
 msgstr "{n} könyv módosítva."
 
 #: cps/spa_strings.py
+msgid ""
+"Changes to a book are not written into its files: the service for it is not "
+"running."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Check again"
 msgstr "Újra ellenőrzés"
 
 #: cps/spa_strings.py
 msgid "Check the address and the sign-in details."
 msgstr "Ellenőrizd a címet és a bejelentkezési adatokat."
+
+#: cps/spa_strings.py
+msgid "Check uncertain matches"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -7177,6 +7171,10 @@ msgid "Choose another book"
 msgstr "Másik könyv választása"
 
 #: cps/spa_strings.py
+msgid "Choose another format"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Choose another place"
 msgstr "Másik pozíció kiválasztása"
 
@@ -7191,6 +7189,27 @@ msgid ""
 msgstr ""
 "Válaszd ki azokat a betűkészleteket, amelyeket megoszthatsz a szerver "
 "olvasóival. A fájlok frissítések során is a konfigurációs köteten maradnak."
+
+#: cps/spa_strings.py
+msgid "Choose from stored values"
+msgstr "Választás a tárolt értékek közül"
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Choose from the existing hierarchy"
+msgstr "Választás a meglévő hierarchiából"
+
+#: cps/spa_strings.py cps/templates/book_edit.html
+msgid "Choose from the existing values"
+msgstr "Választás a meglévő értékek közül"
+
+#: cps/spa_strings.py
+msgid "Choose the book"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose the book for {title}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Choose visible columns"
@@ -7211,14 +7230,6 @@ msgstr "Formázás törlése"
 #: cps/spa_strings.py
 msgid "Clear selection"
 msgstr "Kijelölés törlése"
-
-#: cps/spa_strings.py
-msgid "Show names"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Hide names"
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Client ID"
@@ -7281,6 +7292,10 @@ msgid "Compact"
 msgstr "Kompakt"
 
 #: cps/spa_strings.py
+msgid "Compare shelf count"
+msgstr "Polcszám összehasonlítása"
+
+#: cps/spa_strings.py
 msgid "Completed folder as the download client sees it"
 msgstr "Kész letöltések mappája a letöltőkliensben"
 
@@ -7306,12 +7321,30 @@ msgid "Confirm new password"
 msgstr "Új jelszó megerősítése"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect another {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Connect the Kindle with its USB cable and choose the file My Clippings.txt "
+"from the folder documents on it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Connect the Kobo to a computer and open .kobo/Kobo/Kobo eReader.conf in a "
 "text editor."
 msgstr ""
 "Csatlakoztasd a Kobo-t egy számítógéphez, és nyisd meg a .kobo/Kobo/Kobo "
 "eReader.conf fájlt egy szövegszerkesztőben."
+
+#: cps/spa_strings.py
+msgid ""
+"Connect the Kobo with its USB cable and choose the file KoboReader.sqlite "
+"from the folder .kobo on it. That folder is hidden: on a Mac, press Command, "
+"Shift and the full stop to see it, on Windows turn on “Hidden items”."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -7326,6 +7359,19 @@ msgid "Connect this device and use Sync now in KOReader."
 msgstr ""
 "Csatlakoztasd ezt az eszközt, majd válaszd a Sync now lehetőséget a "
 "KOReaderben."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Connect {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connected device"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Connecting…"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Connection changed. Reload its settings before saving."
@@ -7355,6 +7401,15 @@ msgstr "Kapcsolódás a forráshoz"
 msgid "Continue"
 msgstr "Folytatás"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Continue as {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Continue reading"
+msgstr ""
+
 #: cps/spa_strings.py cps/tasks/convert.py
 msgid "Convert"
 msgstr "Konvertálás"
@@ -7368,6 +7423,11 @@ msgid "Convert from"
 msgstr "Átalakítás innen:"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Convert the library to {format}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Copied"
 msgstr "Másolva"
 
@@ -7379,21 +7439,9 @@ msgstr "Másolva a vágólapra"
 msgid "Copied to clipboard."
 msgstr "Másolva a vágólapra."
 
-#: cps/spa_strings.py
-msgid "Could not copy the selected text."
-msgstr "A kijelölt szöveget nem sikerült másolni."
-
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Copy UUID"
 msgstr "UUID másolása"
-
-#: cps/spa_strings.py cps/templates/detail.html
-msgid "UUID"
-msgstr "UUID"
-
-#: cps/spa_strings.py
-msgid "Could not copy. Select the UUID and copy it manually."
-msgstr "Nem sikerült másolni. Válaszd ki az UUID-t, és másold kézzel."
 
 #: cps/spa_strings.py
 msgid "Copy link"
@@ -7406,6 +7454,14 @@ msgstr "Szervercím másolása"
 #: cps/spa_strings.py
 msgid "Copy sync URL"
 msgstr "Szinkronizálási URL másolása"
+
+#: cps/spa_strings.py
+msgid "Copy this book to a device connected by USB"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Copy:"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Correct the minimum books value to see results."
@@ -7436,8 +7492,28 @@ msgid "Could not complete the action."
 msgstr "Nem sikerült végrehajtani a műveletet."
 
 #: cps/spa_strings.py
+msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not connect."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not copy the selected text."
+msgstr "A kijelölt szöveget nem sikerült másolni."
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the UUID and copy it manually."
+msgstr "Nem sikerült másolni. Válaszd ki az UUID-t, és másold kézzel."
+
+#: cps/spa_strings.py
 msgid "Could not copy. Select the address and copy it manually."
 msgstr "Nem sikerült másolni. Válaszd ki a címet, és másold kézzel."
+
+#: cps/spa_strings.py
+msgid "Could not copy. Select the token and copy it manually."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not create"
@@ -7450,6 +7526,10 @@ msgstr "Nem sikerült létrehozni a polcot."
 #: cps/spa_strings.py
 msgid "Could not create the shelf."
 msgstr "Nem sikerült létrehozni a polcot."
+
+#: cps/spa_strings.py
+msgid "Could not create the token."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not delete"
@@ -7474,6 +7554,10 @@ msgstr "Nem sikerült törölni a Kobo szinkronizálási URL-t."
 #: cps/spa_strings.py cps/templates/_book_list_export.html
 msgid "Could not export the book list. Please try again."
 msgstr "Nem sikerült exportálni a könyvlistát. Kérlek, próbáld újra."
+
+#: cps/spa_strings.py
+msgid "Could not import this book."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not load Discover sources."
@@ -7540,6 +7624,10 @@ msgid "Could not load removal details. Try again."
 msgstr "Nem sikerült betölteni az eltávolítási adatokat. Próbáld újra."
 
 #: cps/spa_strings.py
+msgid "Could not load service tokens."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not load stats."
 msgstr "Nem sikerült betölteni a statisztikákat."
 
@@ -7552,12 +7640,40 @@ msgid "Could not load tasks."
 msgstr "Nem sikerült betölteni a feladatokat."
 
 #: cps/spa_strings.py
+msgid "Could not load the accounts."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not load the device board."
 msgstr "Nem sikerült betölteni az eszköz áttekintését."
 
 #: cps/spa_strings.py
+msgid "Could not load the log."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not load the map."
 msgstr "Nem sikerült betölteni a térképet."
+
+#: cps/spa_strings.py
+msgid "Could not load the matches."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the settings."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the statistics."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the tools."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "Could not load the values for this column."
+msgstr "Az oszlop értékeit nem sikerült betölteni."
 
 #: cps/spa_strings.py
 msgid "Could not load this device library."
@@ -7570,6 +7686,10 @@ msgstr "Nem sikerült betölteni ezt a szövegfájlt."
 #: cps/spa_strings.py
 msgid "Could not load users."
 msgstr "Nem sikerült betölteni a felhasználókat."
+
+#: cps/spa_strings.py
+msgid "Could not load where you are signed in."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Could not load your rating."
@@ -7612,13 +7732,13 @@ msgid "Could not open the synced position."
 msgstr "Nem sikerült megnyitni a szinkronizált pozíciót."
 
 #: cps/spa_strings.py
+msgid "Could not preview the resolution."
+msgstr "Nem sikerült megtekinteni a felbontás előnézetét."
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Could not read that file: {error}"
 msgstr "Nem sikerült olvasni azt a fájlt: {error}"
-
-#: cps/spa_strings.py
-msgid "Could not preview the resolution."
-msgstr "Nem sikerült megtekinteni a felbontás előnézetét."
 
 #: cps/spa_strings.py
 msgid "Could not read this comic archive."
@@ -7637,6 +7757,10 @@ msgid "Could not remove this book from Currently Reading."
 msgstr "Nem sikerült eltávolítani ezt a könyvet a jelenleg olvasottak közül."
 
 #: cps/spa_strings.py
+msgid "Could not remove this book from the device."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not remove this source. Try again."
 msgstr "Nem sikerült eltávolítani ezt a forrást. Próbáld újra."
 
@@ -7651,6 +7775,10 @@ msgstr "Nem sikerült átnevezni a polcot."
 #: cps/spa_strings.py
 msgid "Could not rename this source. Try again."
 msgstr "Nem sikerült átnevezni ezt a forrást. Próbáld újra."
+
+#: cps/spa_strings.py
+msgid "Could not repair the books."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not request a full Kobo sync."
@@ -7669,8 +7797,16 @@ msgid "Could not resolve duplicates."
 msgstr "Nem sikerült feloldani a duplikátumokat."
 
 #: cps/spa_strings.py
+msgid "Could not restore covers."
+msgstr "A borítókat nem sikerült visszaállítani."
+
+#: cps/spa_strings.py
 msgid "Could not restore this source. Try again."
 msgstr "Nem sikerült visszaállítani ezt a forrást. Próbáld újra."
+
+#: cps/spa_strings.py
+msgid "Could not revoke the token."
+msgstr ""
 
 #: cps/spa_strings.py cps/web.py
 msgid "Could not save Discover source. Please try again."
@@ -7705,12 +7841,24 @@ msgid "Could not save that note."
 msgstr "Nem sikerült menteni azt a jegyzetet."
 
 #: cps/spa_strings.py
+msgid "Could not save the Hardcover key."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not save the default library filter."
 msgstr "Nem sikerült menteni az alapértelmezett könyvtárszűrőt."
 
 #: cps/spa_strings.py
+msgid "Could not save the new order. The shelves are back where they were."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not save the preset. Try again."
 msgstr "Nem sikerült menteni az előbeállítást. Próbáld újra."
+
+#: cps/spa_strings.py
+msgid "Could not save the settings."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not save the shelf."
@@ -7733,12 +7881,28 @@ msgid "Could not scan book files. Please try again."
 msgstr "Nem sikerült beolvasni a könyvfájlokat. Kérlek, próbáld újra."
 
 #: cps/spa_strings.py
+msgid "Could not scan the library."
+msgstr "A könyvtárat nem sikerült átvizsgálni."
+
+#: cps/spa_strings.py
 msgid "Could not search this book."
 msgstr "Nem sikerült keresni ebben a könyvben."
 
 #: cps/spa_strings.py
 msgid "Could not select all books. Try again."
 msgstr "Nem sikerült kijelölni az összes könyvet. Próbáld újra."
+
+#: cps/spa_strings.py
+msgid "Could not send the test email."
+msgstr "Nem sikerült elküldeni a teszt e-mailt."
+
+#: cps/spa_strings.py
+msgid "Could not send to the device."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not sign it out. Try again."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not start the duplicate scan."
@@ -7755,6 +7919,14 @@ msgstr "Nem sikerült frissíteni az olvasási állapotot. Kérlek, próbáld ú
 #: cps/api/magicshelves.py cps/spa_strings.py
 msgid "Could not update shelf."
 msgstr "Nem sikerült frissíteni a polcot."
+
+#: cps/spa_strings.py
+msgid "Could not update the library database. No books were changed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not update the token."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Could not update this book. Try again."
@@ -7799,13 +7971,21 @@ msgstr ""
 "választasz egyet, az csak a fent kiválasztott scope-ban kerül elmentésre."
 
 #: cps/spa_strings.py
+msgid "Cover updated from the selected result."
+msgstr "A borító a kiválasztott eredmény alapján frissítve."
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Cover: {size}"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Cover updated from the selected result."
-msgstr "A borító a kiválasztott eredmény alapján frissítve."
+msgid "Covered by a rule"
+msgstr "Szabály vonatkozik rá"
+
+#: cps/spa_strings.py
+msgid "Covers and details written into files"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Create a value just below this one"
@@ -7815,10 +7995,6 @@ msgstr "Érték létrehozása közvetlenül ez alá"
 #, python-brace-format
 msgid "Create a value just below {name}"
 msgstr "Érték létrehozása közvetlenül {name} alá"
-
-#: cps/spa_strings.py
-msgid "Covered by a rule"
-msgstr "Szabály vonatkozik rá"
 
 #: cps/spa_strings.py
 msgid "Create account"
@@ -7845,6 +8021,10 @@ msgid "Create shelf and add book"
 msgstr "Polc létrehozása és könyv hozzáadása"
 
 #: cps/spa_strings.py
+msgid "Create token"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Create user"
 msgstr "Felhasználó létrehozása"
 
@@ -7866,6 +8046,11 @@ msgstr "{name} létrehozva közvetlenül {anchor} alatt"
 #, python-brace-format
 msgid "Created {name}."
 msgstr "{name} létrehozva."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Created {when}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Creating…"
@@ -7896,12 +8081,6 @@ msgstr "Jelenlegi könyvtár"
 msgid "Current password"
 msgstr "Jelenlegi jelszó"
 
-#: cps/spa_strings.py
-msgid ""
-"Your account has no password yet. Set one to sign in from e-reader apps and "
-"OPDS clients."
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/detail.html cps/templates/image.html
 #: cps/templates/index.html cps/templates/search_form.html
 msgid "Currently reading"
@@ -7929,22 +8108,6 @@ msgstr "Egyéni színek"
 msgid "Custom columns"
 msgstr "Egyéni oszlopok"
 
-#: cps/spa_strings.py
-msgid "Hardcover sync"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Don't send highlights and notes from this book"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Don't send reading progress for this book"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "This applies to everyone who reads the book on this server."
-msgstr ""
-
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
 "Custom columns must already exist and use comma-separated text, like tags. "
@@ -7953,6 +8116,10 @@ msgstr ""
 "Az egyéni oszlopoknak már létezniük kell, és vesszővel tagolt szöveget kell "
 "használniuk, mint a címkéknek. Először hozd létre őket a Calibre asztali "
 "verziójában."
+
+#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
+msgid "Custom field, not available now"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Cut"
@@ -7971,13 +8138,17 @@ msgstr "{name} kivágása"
 msgid "Data hoarder? This will help users organize their accounts!"
 msgstr "Sokat gyűjtesz? Ez segít a felhasználóknak rendszerezni a fiókjukat!"
 
-#: cps/spa_strings.py
-msgid "Database path"
-msgstr "Adatbázis elérési útja"
-
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Date added"
 msgstr "Hozzáadás dátuma"
+
+#: cps/spa_strings.py
+msgid "Date read, newest first"
+msgstr "Olvasás dátuma, legújabb elöl"
+
+#: cps/spa_strings.py
+msgid "Date read, oldest first"
+msgstr "Olvasás dátuma, legrégebbi elöl"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -7989,10 +8160,6 @@ msgstr "Elutasítva. {name} nem lett csatlakoztatva."
 msgid "Default (System Sans-Serif)"
 msgstr "Alapértelmezett (rendszer, sans-serif)"
 
-#: cps/api/admin_display.py cps/spa_strings.py
-msgid "Default book language"
-msgstr "Alapértelmezett könyvnyelv"
-
 #: cps/spa_strings.py
 msgid "Default library filter cleared."
 msgstr "Az alapértelmezett könyvtárszűrő törölve."
@@ -8002,14 +8169,14 @@ msgid "Default library filter saved."
 msgstr "Az alapértelmezett könyvtárszűrő elmentve."
 
 #: cps/spa_strings.py
-msgid "Default roles for new OAuth users:"
-msgstr "Alapértelmezett szerepkörök az új OAuth felhasználóknak:"
-
-#: cps/spa_strings.py
 msgid "Default roles for new OAuth users (managed by environment variables)"
 msgstr ""
 "Alapértelmezett szerepek az új OAuth-felhasználóknak (környezeti változók "
 "kezelik)"
+
+#: cps/spa_strings.py
+msgid "Default roles for new OAuth users:"
+msgstr "Alapértelmezett szerepkörök az új OAuth felhasználóknak:"
 
 #: cps/spa_strings.py
 msgid "Defaults live in Admin → Configuration → Kobo sync."
@@ -8090,9 +8257,21 @@ msgstr ""
 msgid "Delete values"
 msgstr "Értékek törlése"
 
+#: cps/spa_strings.py
+msgid ""
+"Delete what all accounts stored with the books of the old library: reading "
+"places, highlights, ratings and the books on their shelves. This can’t be "
+"undone."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/book_review.html
 msgid "Delete your review?"
 msgstr "Törlöd a véleményedet?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete {count} duplicate books?"
+msgstr "Törlöd a(z) {count} duplikált könyvet?"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -8167,6 +8346,10 @@ msgid "Device name"
 msgstr "Eszköz neve"
 
 #: cps/spa_strings.py
+msgid "Device not connected"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Device positions are read-only here. Continue reading to save a new Browser "
 "position."
@@ -8204,791 +8387,6 @@ msgstr "Eszközök"
 #: cps/spa_strings.py
 msgid "Devices and browsers"
 msgstr "Eszközök és böngészők"
-
-#: cps/spa_strings.py
-msgid "Could not load the statistics."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last 7 days"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last 30 days"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last 12 months"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "All time"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Period"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Person"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Everyone"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "People"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Save as a spreadsheet"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Active people"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Books opened"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/admin.html
-#: cps/templates/cwa_stats_i18n.html cps/web.py
-msgid "Downloads"
-msgstr "Letöltések"
-
-#: cps/spa_strings.py
-msgid "Sent to e-readers"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
-#: cps/templates/cwa_user_activity.html
-msgid "Searches"
-msgstr "Keresések"
-
-#: cps/spa_strings.py
-msgid "Books added"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Books opened, downloaded or sent"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "No books were opened, downloaded or sent in this time."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Show as a table"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Most used books"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Opened"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Sent"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Last active: {date}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Kobo syncs"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Visits from OPDS apps"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "What the server did"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Files imported"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Files converted"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "EPUB files repaired"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Covers and details written into files"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "The latest {count}:"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Failed sign-ins"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "No failed sign-ins in this time."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "No name"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Last try: {date}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Tries"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "IP address"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid ""
-"{count} books have the date {date}. Did you mark them as read in one go?"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Leave them out"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} books no longer count for {year}."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Your {year} in books"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "My {year} in books"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Your year in books"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Only you can see this page."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Books finished"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Hours read on a Kobo"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Most read author, {count} books"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Make a picture to share"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The picture could not be made."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Share"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Save the picture"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Tap a cover to leave that book out of the picture."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Left out of the picture."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Back in the picture."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "When did you finish {title}?"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "I don't know when"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Year"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Your year could not be loaded."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid ""
-"No books finished in {year}. A book counts once you finish it on a connected "
-"e-reader or mark it as read."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Is a date wrong? Tap it to change it."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{title}, finished {date}. Change the date"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "You finished {count} books. See them all."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Bring in what you marked on a Kindle or a Kobo."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "From a Kindle"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "updated from a newer note"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "without their words: the publisher's limit on copying was reached"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Not found in this library"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "If one of these is here under another title, choose it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Connect the Kindle with its USB cable and choose the file My Clippings.txt "
-"from the folder documents on it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"On a Mac, a Kindle Scribe or a Kindle from 2024 or later shows its files "
-"only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The "
-"same file from KOReader or an Xteink reader works too."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "My Clippings.txt"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} imported into {title}."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Highlights: {count}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Choose the book for {title}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Choose the book"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Search for the book"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Kindle file"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Download the NextGen Sync plugin."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Books on Hardcover"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not load the matches."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Hardcover is switched off, or there is no key for it yet."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Is it the same book?"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "There is nothing to check right now."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"The search was not sure about these. Choose the right one, so that your "
-"progress and highlights reach it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "See it on Hardcover"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "This one: {title}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "This one"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "None of these"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{title} is linked to Hardcover."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{title} will not be looked up again."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} more after these."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Books without a Hardcover ID ({count})"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Progress, read status and highlights of these books do not reach Hardcover."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The search has started. Look under Tasks for how far it is."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Look them all up again"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Allow again: {title}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Allow again"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{title} takes part in the next search."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Look up by hand: {title}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Look up by hand"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Email your users"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not load the accounts."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Send this email to one person?"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Send this email to {count} people?"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Sent to you. Look at how it arrived before you send it to everyone."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The email is on its way."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "This server cannot send email yet."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Set up the mail server"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/broadcast_email.html
-msgid "Subject"
-msgstr "Tárgy"
-
-#: cps/spa_strings.py
-msgid "Text of the email"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/broadcast_email.html
-msgid "Recipients"
-msgstr "Címzettek"
-
-#: cps/spa_strings.py
-msgid ""
-"Write it as you would any email. HTML works too, for links and bold text."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/broadcast_email.html
-msgid "Use current announcement banner text"
-msgstr "A jelenlegi hirdetési szöveg használata"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Everyone with an email address ({count})"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Only some of them"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Send a test to me"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "See the tasks"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "They are added to your own account, in the books this library has."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "From a Kobo"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-#: cps/templates/kobo_reconcile.html
-msgid "KoboReader.sqlite"
-msgstr "KoboReader.sqlite"
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "From Calibre"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Connect the Kobo with its USB cable and choose the file KoboReader.sqlite "
-"from the folder .kobo on it. That folder is hidden: on a Mac, press Command, "
-"Shift and the full stop to see it, on Windows turn on “Hidden items”."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The server reads the file once and does not keep it."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Importing… {count} books left"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "updated from a newer copy on the Kobo"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "deleted on the Kobo (skipped)"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "unreadable in the file (skipped)"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{highlights} highlights in {books} books"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{name} in Calibre's content server"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "Calibre's viewer on a computer"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "Made by"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid ""
-"The import stopped before it was done. Start it again to continue; nothing "
-"is imported twice."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid ""
-"This library holds highlights made in Calibre's own e-book viewer. Import "
-"them to see them here and on your devices. They go into your account only, "
-"and nothing in the library changes."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "changed here since the import (kept as they are)"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "could not be saved. Importing again retries them"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "deleted here since the import (not brought back)"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "for books you can't open (skipped)"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "imported earlier (skipped)"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "new highlights imported"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid ""
-"of these not found in the book's EPUB, so listed without a place in the text"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "updated from a newer Calibre copy"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/annotations_import.html
-msgid "without any text (skipped)"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Highlights and bookmarks need a connection to your library."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Keep on this device"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Remove from this device"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Remove {title} from this device"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Removed from this device."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Please wait…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Read it in this browser without a connection."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "You can now read this book here without a connection."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The book could not be kept on this device."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "This book is on this device. You can read it here without a connection."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Your library can't be reached right now. You can read these, and your place "
-"is saved to your account once it can."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"You can read these in this browser without a connection. Signing out removes "
-"them."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Nothing here yet. Open a book and choose “Keep on this device” under Files."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Browsers only allow this when the library has an https address."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{size} in all"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Where you're signed in"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{browser} on {system}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Browser on {system}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Unknown browser"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "This browser"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Signed in with a password on {date}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Signed in with a magic link on {date}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Signed in with single sign-on on {date}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "App password"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Sign it out"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Sign out {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{name} is signed out."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Sign out all other browsers"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "All other browsers are signed out."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not sign it out. Try again."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not load where you are signed in."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Apps that use your account password, such as OPDS readers, are not listed."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "A new password stops them, and signs out every other browser."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "New device: {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "A magic link let it into your account {when}."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "It's mine"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "That did not work. Try again."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -9051,13 +8449,13 @@ msgstr "Bemutatás bezárása"
 msgid "Dismiss this group"
 msgstr "Csoport elutasítása"
 
-#: cps/spa_strings.py cps/templates/readcbr.html
-msgid "Display"
-msgstr "Megjelenés"
-
 #: cps/spa_strings.py
 msgid "Display name (optional)"
 msgstr "Megjelenített név (opcionális)"
+
+#: cps/spa_strings.py
+msgid "Do nothing"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Documentation"
@@ -9068,6 +8466,14 @@ msgid "Dog-ears"
 msgstr "Sarokhajtások"
 
 #: cps/spa_strings.py
+msgid "Don't send highlights and notes from this book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Don't send reading progress for this book"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Done reordering"
 msgstr "Átrendezés kész"
 
@@ -9075,6 +8481,14 @@ msgstr "Átrendezés kész"
 #: cps/templates/shelf.html cps/templates/user_table.html
 msgid "Download"
 msgstr "Letöltés"
+
+#: cps/spa_strings.py
+msgid "Download JSON"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download Markdown"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Download client"
@@ -9087,6 +8501,18 @@ msgstr "Elkészült plugin letöltése"
 #: cps/spa_strings.py
 msgid "Download release"
 msgstr "Kiadás letöltése"
+
+#: cps/spa_strings.py
+msgid "Download the NextGen Sync plugin."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download the support pack"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Download your highlights and notes from all your books in one file."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9114,6 +8540,19 @@ msgstr "Letöltve, importálásra vár"
 #: cps/spa_strings.py
 msgid "Downloading"
 msgstr "Letöltés"
+
+#: cps/spa_strings.py
+msgid "Downloading…"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/admin.html
+#: cps/templates/cwa_stats_i18n.html cps/web.py
+msgid "Downloads"
+msgstr "Letöltések"
+
+#: cps/spa_strings.py
+msgid "Drag shelves into the order you want. The sidebar uses the same order."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Drag to a shelf, or choose a shelf"
@@ -9172,12 +8611,32 @@ msgid "E-readers"
 msgstr "E-olvasók"
 
 #: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "EPUB files repaired"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Each account starts with every book it can currently see—not only books it "
 "has shelved, read, or downloaded."
 msgstr ""
 "Minden fiók azokkal a könyvekkel indul, amelyeket jelenleg lát—nem csak "
 "azokkal, amelyeket polcra tett, elolvasott vagy letöltött."
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins this library too. Books the "
+"user removes stay removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Each book added to the server from now on joins your library too. Books you "
+"remove stay removed."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Each type (isbn, amazon, google, doi…) may appear once."
@@ -9259,12 +8718,25 @@ msgid "Edit {name}"
 msgstr "{name} szerkesztése"
 
 #: cps/spa_strings.py
+msgid "Eject"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears "
 "in a moment."
 msgstr ""
 "Csatlakoztasd le az e-olvasót, és indítsd újra a KOReader-t Wi-Fi-vel. A "
 "könyvtárad egy pillanat alatt megjelenik."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Eject {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr ""
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
@@ -9297,54 +8769,8 @@ msgid "Email settings saved."
 msgstr "E-mail beállítások elmentve."
 
 #: cps/spa_strings.py
-msgid "Mail is configured and ready to send."
-msgstr "A levelezés be van állítva, és készen áll a küldésre."
-
-#: cps/spa_strings.py
-msgid "Mail is not configured yet. Enter an SMTP server and save."
+msgid "Email your users"
 msgstr ""
-"A levelezés még nincs beállítva. Adj meg egy SMTP szervert, és mentsd el."
-
-#: cps/spa_strings.py
-msgid ""
-"Gmail (OAuth) is selected but not authorised, so mail is switched off. Use "
-"standard SMTP below, or authorise Gmail in the classic settings."
-msgstr ""
-"A Gmail (OAuth) ki van választva, de nincs engedélyezve, ezért a levelezés "
-"ki van kapcsolva. Használd az alábbi normál SMTP-t, vagy engedélyezd a "
-"Gmailt a klasszikus beállításokban."
-
-#: cps/spa_strings.py
-msgid ""
-"Mail currently sends through Gmail (OAuth), which is set up in the classic "
-"settings. The SMTP settings below are not used."
-msgstr ""
-"A levelek jelenleg a Gmailen (OAuth) keresztül kerülnek küldésre, amely a "
-"klasszikus beállításokban van beállítva. Az alábbi SMTP-beállítások "
-"nincsenek használatban."
-
-#: cps/spa_strings.py
-msgid "Use standard SMTP instead"
-msgstr "Normál SMTP használata helyette"
-
-#: cps/spa_strings.py
-msgid "Standard SMTP will be used once you save."
-msgstr "A normál SMTP-t a mentés után használjuk."
-
-#: cps/spa_strings.py
-msgid "Save and send test email"
-msgstr "Mentés és teszt e-mail küldése"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Test email queued for {email}. Check Tasks for the result."
-msgstr ""
-"A teszt e-mail sorba állítva a következő címre: {email}. Az eredményt a "
-"Feladatok között ellenőrizheted."
-
-#: cps/spa_strings.py
-msgid "Could not send the test email."
-msgstr "Nem sikerült elküldeni a teszt e-mailt."
 
 #: cps/api/search.py cps/spa_strings.py cps/templates/search_form.html
 msgid "Empty"
@@ -9353,6 +8779,10 @@ msgstr "Üres"
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 msgid "Enable Kobo sync"
 msgstr "Kobo szinkronizáció engedélyezése"
+
+#: cps/spa_strings.py
+msgid "Enable Kobo sync in Basic settings"
+msgstr "Engedélyezd a Kobo szinkronizálást az Alapbeállításokban"
 
 #: cps/spa_strings.py
 msgid "Enable e-reader sync"
@@ -9374,6 +8804,10 @@ msgstr "Adj meg legalább 1 egész számot."
 msgid "Enter at least 2 characters"
 msgstr "Adj meg legalább 2 karaktert"
 
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "Enter one value without commas."
+msgstr "Adj meg egy értéket vesszők nélkül."
+
 #: cps/spa_strings.py
 msgid "Enter the 8 letters and digits the e-reader shows, like K7M4-QX2P."
 msgstr ""
@@ -9388,6 +8822,14 @@ msgid "Enter the code the e-reader shows, or scan its QR code with your phone."
 msgstr ""
 "Add meg az e-olvasón megjelenő kódot, vagy olvasd be a QR-kódját a "
 "telefonoddal."
+
+#: cps/spa_strings.py
+msgid "Enter the value to match."
+msgstr "Add meg az egyeztetendő értéket."
+
+#: cps/spa_strings.py
+msgid "Enter what it becomes, or choose Drop."
+msgstr "Add meg, mivé alakul, vagy válaszd az Elengedést."
 
 #: cps/spa_strings.py
 msgid ""
@@ -9408,12 +8850,8 @@ msgstr ""
 "két értéket, majd használd az Összevonást azon, amelyik megmaradjon."
 
 #: cps/spa_strings.py
-msgid "Enter the value to match."
-msgstr "Add meg az egyeztetendő értéket."
-
-#: cps/spa_strings.py
-msgid "Enter what it becomes, or choose Drop."
-msgstr "Add meg, mivé alakul, vagy válaszd az Elengedést."
+msgid "Every book has its files where the library expects them."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -9431,8 +8869,29 @@ msgid "Every value is covered by a rule."
 msgstr "Minden értéket lefed egy szabály."
 
 #: cps/spa_strings.py
+msgid "Everyone"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Everyone with an email address ({count})"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Everything"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Everything is back to its default."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Exact place"
 msgstr "Pontos hely"
+
+#: cps/spa_strings.py
+msgid "Exactly"
+msgstr "Pontosan"
 
 #: cps/spa_strings.py
 msgid "Excluded"
@@ -9482,6 +8941,10 @@ msgid "Failed"
 msgstr "Nem sikerült"
 
 #: cps/spa_strings.py
+msgid "Failed sign-ins"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Failed to load."
 msgstr "Betöltés sikertelen."
 
@@ -9494,12 +8957,25 @@ msgid "Feature"
 msgstr "Funkció"
 
 #: cps/spa_strings.py
+msgid "Fetch metadata"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Fetch metadata from web"
 msgstr "Metaadatok letöltése a webről"
 
 #: cps/spa_strings.py
+msgid "Fetch them from a script"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Field"
 msgstr "Mező"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "File name on disk: {name}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Files"
@@ -9511,6 +8987,19 @@ msgid ""
 msgstr ""
 "A fájlok a könyvtár importfolyamatába kerülnek, és az importálás után "
 "jelennek meg."
+
+#: cps/spa_strings.py
+msgid "Files converted"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Files imported"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Files that are uploaded or put in the ingest folder will be listed here."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
@@ -9553,12 +9042,42 @@ msgid "Find ISBN in book files"
 msgstr "ISBN keresése a könyvfájlokban"
 
 #: cps/spa_strings.py
+msgid "Find a setting"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Find an account"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Find books"
 msgstr "Könyvek keresése"
 
 #: cps/spa_strings.py
 msgid "Find books is unavailable"
 msgstr "A könyvkeresés nem érhető el"
+
+#: cps/spa_strings.py
+msgid "Find books on Hardcover"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/cover_flag_repair.html
+msgid ""
+"Find books that have a cover.jpg in their folder but are marked as having no "
+"cover, so the cover is never shown."
+msgstr ""
+"Keresd meg azokat a könyveket, amelyek mappájában van cover.jpg, de borító "
+"nélküliként vannak jelölve, így a borító soha nem jelenik meg."
+
+#: cps/spa_strings.py
+msgid ""
+"Find books that won't open because their folder or files have another name "
+"on disk than in the library, for example after a rename that was interrupted."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Find moved book files"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Finish or cancel outstanding requests before editing this connection."
@@ -9570,6 +9089,26 @@ msgstr ""
 #: cps/templates/search_form.html
 msgid "Finished"
 msgstr "Befejezett"
+
+#: cps/spa_strings.py
+msgid "First page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Folder names as tags are under"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Folder with metadata.db"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Folder with the books"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9609,6 +9148,10 @@ msgid "Fonts per line, wording, cover size"
 msgstr "Betűtípus soronként, szövegezés, borítóméret"
 
 #: cps/spa_strings.py
+msgid "For a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "For an e-reader you can plug into this computer. The plugin already knows "
 "your server and account: nothing to type on the e-reader."
@@ -9616,6 +9159,20 @@ msgstr ""
 "Olyan e-olvasóhoz, amelyet csatlakoztathat ehhez a számítógéphez. A "
 "bővítmény már ismeri a szervert és a fiókot: az e-olvasón nem kell semmit "
 "beírni."
+
+#: cps/spa_strings.py
+msgid "For covers that look blurred, or are not the ones you chose."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "For example every book with “Kids” in one of your Calibre columns."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"For example to Shelfmark. Everyone who is signed in sees these links in the "
+"sidebar. They open in a new tab."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -9660,8 +9217,25 @@ msgstr "A formázás megmarad, ahol a könyv oldala támogatja."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Found in {folder}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Found {count} available books."
 msgstr "{count} elérhető könyv található."
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "From Calibre"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "From a Kindle"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "From a Kobo"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "From address"
@@ -9677,14 +9251,14 @@ msgid "Full screen"
 msgstr "Teljes képernyő"
 
 #: cps/spa_strings.py
-msgid "Full width"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Full sync requested. Sync your Kobo to receive your library again."
 msgstr ""
 "Teljes szinkronizálás kérve. Szinkronizáld a Kobo eszközöd a könyvtárad "
 "újbóli átvételéhez."
+
+#: cps/spa_strings.py
+msgid "Full width"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Generate a new link"
@@ -9710,6 +9284,18 @@ msgid "Get Support Pack"
 msgstr "Támogatási csomag letöltése"
 
 #: cps/spa_strings.py
+msgid "Get a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Get your key"
+msgstr ""
+
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
+msgid "Give each Kobo its own highlights back"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Give your smart shelf a name."
 msgstr "Adjon nevet az intelligens polcnak."
 
@@ -9723,8 +9309,30 @@ msgstr ""
 "másolata lesz, amit most lát — számukra még semmi sem változik."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Give {name} an empty My Library? They start with no books and add what they "
+"want from the global library."
+msgstr ""
+"Üres Saját könyvtárat adsz {name}-nek? Könyvek nélkül kezd, és a globális "
+"könyvtárból választja ki, amit szeretne."
+
+#: cps/spa_strings.py
+msgid ""
+"Gmail (OAuth) is selected but not authorised, so mail is switched off. Use "
+"standard SMTP below, or authorise Gmail in the classic settings."
+msgstr ""
+"A Gmail (OAuth) ki van választva, de nincs engedélyezve, ezért a levelezés "
+"ki van kapcsolva. Használd az alábbi normál SMTP-t, vagy engedélyezd a "
+"Gmailt a klasszikus beállításokban."
+
+#: cps/spa_strings.py
 msgid "Go to note"
 msgstr "Ugrás a megjegyzéshez"
+
+#: cps/spa_strings.py
+msgid "Go to page"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Go to this highlight"
@@ -9733,6 +9341,18 @@ msgstr "Ugrás ehhez a kiemeléshez"
 #: cps/spa_strings.py
 msgid "Go to your library"
 msgstr "Ugrás a könyvtáradhoz"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Google Drive, and rebuilding a damaged library from its book folders, are in "
+"the old interface:"
+msgstr ""
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -9766,6 +9386,28 @@ msgstr "Csoportobjektum-szűrő"
 #: cps/spa_strings.py
 msgid "Handing over to the library"
 msgstr "Átadás a könyvtárnak"
+
+#: cps/spa_strings.py
+msgid "Hardcover API key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Hardcover did not accept this key. It may have expired. Copy a new one from "
+"your Hardcover account."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover is switched off, or there is no key for it yet."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover key removed."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Hardcover sync"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Has pen or drawing notes"
@@ -9827,6 +9469,10 @@ msgstr "Eszközkönyvtár elrejtése"
 msgid "Hide fields"
 msgstr "Mezők elrejtése"
 
+#: cps/spa_strings.py
+msgid "Hide names"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Hide password"
 msgstr "Jelszó elrejtése"
@@ -9841,9 +9487,19 @@ msgstr "{name} elrejtése"
 msgid "Hide {name}?"
 msgstr "{name} elrejtése?"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid ""
+"Hiding these sections keeps your saved ratings, reviews and sharing settings "
+"intact."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Highlight"
 msgstr "Kiemelés"
+
+#: cps/spa_strings.py
+msgid "Highlight restore setting saved."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Highlight saved"
@@ -9854,23 +9510,16 @@ msgid "Highlights"
 msgstr "Kiemelések"
 
 #: cps/spa_strings.py
+msgid "Highlights and bookmarks need a connection to your library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Highlights and notes"
 msgstr "Kiemelések és megjegyzések"
 
 #: cps/spa_strings.py
-msgid "Download your highlights and notes from all your books in one file."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Download Markdown"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Download JSON"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Fetch them from a script"
+#, python-brace-format
+msgid "Highlights: {count}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9885,9 +9534,18 @@ msgstr "Népszerű"
 msgid "Hot — Most Downloaded"
 msgstr "Népszerű — Legtöbbször letöltött"
 
+#: cps/spa_strings.py
+msgid "Hours read on a Kobo"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Household average"
 msgstr "Háztartási átlag"
+
+#: cps/spa_strings.py
+msgid ""
+"How lists and book pages look for everyone, and what new accounts start with."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "How many levels of values to show"
@@ -9897,19 +9555,23 @@ msgstr "Mennyi értékszintet jelenítsen meg"
 msgid "How should multi-value fields be applied?"
 msgstr "Hogyan alkalmazandók a többértékű mezők?"
 
+#: cps/spa_strings.py
+msgid "How switching between the global library and My Library works"
+msgstr "A Globális könyvtár és a Saját könyvtár közötti váltás működése"
+
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid ""
 "How the shelf opens, here and in OPDS apps. Everyone can still sort it "
 "another way for themselves."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/magic_shelf_edit.html
-msgid "Custom field, not available now"
+#: cps/spa_strings.py
+msgid "I don't know when"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "How switching between the global library and My Library works"
-msgstr "A Globális könyvtár és a Saját könyvtár közötti váltás működése"
+msgid "IP address"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "ISBN added to the form. Save changes to keep it."
@@ -9960,6 +9622,10 @@ msgstr ""
 "eredeti eredetükre korlátozódnak."
 
 #: cps/spa_strings.py
+msgid "If one of these is here under another title, choose it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Image fit"
 msgstr "Kép illesztése"
 
@@ -9973,8 +9639,16 @@ msgid "Import"
 msgstr "Importálás"
 
 #: cps/spa_strings.py
+msgid "Import and automation"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Import and export"
 msgstr "Importálás és exportálás"
+
+#: cps/spa_strings.py
+msgid "Import from LDAP"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Import this book"
@@ -9996,6 +9670,15 @@ msgstr "Importálva a könyvtárba"
 #: cps/spa_strings.py
 msgid "Importing"
 msgstr "Importálás folyamatban"
+
+#: cps/spa_strings.py
+msgid "Importing…"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Importing… {count} books left"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "In your book"
@@ -10050,8 +9733,26 @@ msgid "Inventory not reported"
 msgstr "Nincs jelentett leltár"
 
 #: cps/spa_strings.py
+msgid "Is a date wrong? Tap it to change it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Is it the same book?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Issuer / base URL"
 msgstr "Kibocsátó / alap URL"
+
+#: cps/spa_strings.py
+msgid ""
+"It holds the log and the settings without passwords, names and addresses. "
+"Making it can take a minute."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It is safe to unplug. Connect again to see its books."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "It may have moved, or it might still live in the classic interface."
@@ -10059,8 +9760,16 @@ msgstr ""
 "Lehet, hogy átkerült máshová, vagy még a klasszikus felületen található."
 
 #: cps/spa_strings.py
+msgid "It's mine"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Italic"
 msgstr "Dőlt"
+
+#: cps/spa_strings.py
+msgid "Justified"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "KOReader"
@@ -10079,16 +9788,16 @@ msgid "KaiTi"
 msgstr "KaiTi"
 
 #: cps/spa_strings.py
+msgid "Keep"
+msgstr "Megtartás"
+
+#: cps/spa_strings.py
 msgid "Keep connection"
 msgstr "Kapcsolat megtartása"
 
 #: cps/spa_strings.py
-msgid "Keep this copy"
-msgstr "Ez a példány megtartása"
-
-#: cps/spa_strings.py
-msgid "Keep your thoughts about this book here."
-msgstr "Itt őrizheti meg a könyvről alkotott gondolatait."
+msgid "Keep on this device"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Keep the best format"
@@ -10111,6 +9820,22 @@ msgid "Keep the oldest copy"
 msgstr "A legrégebbi példány megtartása"
 
 #: cps/spa_strings.py
+msgid "Keep this copy"
+msgstr "Ez a példány megtartása"
+
+#: cps/spa_strings.py
+msgid "Keep your thoughts about this book here."
+msgstr "Itt őrizheti meg a könyvről alkotott gondolatait."
+
+#: cps/spa_strings.py
+msgid ""
+"Keeps one book in every group and deletes the other copies, using the "
+"strategy you choose."
+msgstr ""
+"Minden csoportban megtart egy könyvet, és az általad választott stratégiával "
+"törli a többi példányt."
+
+#: cps/spa_strings.py
 msgid "Key file path"
 msgstr "Kulcsfájl elérési útja"
 
@@ -10119,8 +9844,16 @@ msgid "Key path"
 msgstr "Kulcs elérési útja"
 
 #: cps/spa_strings.py
+msgid "Key saved. Search again to use it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Kind"
 msgstr "Típus"
+
+#: cps/spa_strings.py
+msgid "Kindle file"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Kobo"
@@ -10135,6 +9868,15 @@ msgid "Kobo Libra Color / Libra 2 (1264×1680)"
 msgstr "Kobo Libra Color / Libra 2 (1264×1680)"
 
 #: cps/spa_strings.py
+msgid "Kobo highlight restore"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Kobo highlight restore: {state}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Kobo sync URL deleted."
 msgstr "A Kobo szinkronizálási URL törölve."
 
@@ -10147,30 +9889,26 @@ msgid "Kobo sync is not enabled on this server."
 msgstr "A Kobo-szinkronizálás nincs engedélyezve ezen a kiszolgálón."
 
 #: cps/spa_strings.py
-msgid "Enable Kobo sync in Basic settings"
-msgstr "Engedélyezd a Kobo szinkronizálást az Alapbeállításokban"
-
-#: cps/spa_strings.py
-msgid "An administrator needs to enable Kobo sync."
-msgstr "Egy rendszergazdának kell engedélyeznie a Kobo szinkronizálást."
-
-#: cps/spa_strings.py
 msgid "Kobo sync on"
 msgstr "Kobo-szinkronizálás bekapcsolva"
 
 #: cps/spa_strings.py
-msgid "Kobo highlight restore"
+msgid "Kobo syncs"
 msgstr ""
 
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Kobo highlight restore: {state}"
-msgstr ""
+#: cps/spa_strings.py cps/templates/annotations_import.html
+#: cps/templates/kobo_reconcile.html
+msgid "KoboReader.sqlite"
+msgstr "KoboReader.sqlite"
 
 #: cps/api/admin_automation.py cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/cwa_settings.html cps/templates/listenmp3.html
 msgid "Language"
 msgstr "Nyelv"
+
+#: cps/spa_strings.py
+msgid "Language, lists and tags for uploads are under"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Languages — exclude"
@@ -10180,9 +9918,30 @@ msgstr ""
 msgid "Languages — include"
 msgstr "Nyelvek — belefoglalás"
 
+#: cps/spa_strings.py
+msgid "Last 12 months"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Last 30 days"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Last 7 days"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last active: {date}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Last modified"
 msgstr "Utoljára módosítva"
+
+#: cps/spa_strings.py
+msgid "Last page"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Last page of chapter"
@@ -10199,6 +9958,11 @@ msgstr "Utoljára jelentve: {time}"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Last run: {date}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Last seen {when}"
 msgstr "Utoljára látható {when}"
 
@@ -10210,6 +9974,16 @@ msgstr "Utoljára látható: {when}"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Last synced"
 msgstr "Utoljára szinkronizálva"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last try: {date}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last used {when}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Leave a field empty to use its default."
@@ -10242,8 +10016,16 @@ msgstr ""
 "előtt tesztelje."
 
 #: cps/spa_strings.py
+msgid "Leave them out"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Left"
 msgstr "Bal"
+
+#: cps/spa_strings.py
+msgid "Left out of the picture."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -10269,6 +10051,16 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"Let an invitation service such as Wizarr create and manage reader accounts "
+"for you. A token can only list, create, update, delete and reset passwords "
+"of reader accounts. It can’t see or change the Guest account or anyone who "
+"can administer the server, and can’t use any other part of the app. Accounts "
+"that can upload, edit or delete books are off limits too, unless you allow "
+"them for that token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "Let people request books from an OPDS catalog or an indexer connected to a "
 "download client. A requested book is imported into this library through the "
 "normal ingest path, credited to the account that asked for it."
@@ -10280,6 +10072,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Lettering"
 msgstr "Betűzés"
+
+#: cps/spa_strings.py
+msgid "Library and display"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Library location"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/detail.html
 #: cps/templates/library_rating.html
@@ -10315,6 +10115,10 @@ msgstr "Literata"
 #: cps/spa_strings.py
 msgid "Load more"
 msgstr "Továbbiak betöltése"
+
+#: cps/spa_strings.py
+msgid "Load more as you scroll"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/config_db.html
 #: cps/templates/config_edit.html cps/templates/cwa_settings.html
@@ -10354,6 +10158,10 @@ msgstr "Olvasási helyek betöltése…"
 msgid "Loading reading positions…"
 msgstr "Olvasási pozíciók betöltése…"
 
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "Loading values..."
+msgstr "Értékek betöltése..."
+
 #: cps/spa_strings.py cps/templates/book_review.html
 #: cps/templates/cover_picker.html cps/templates/personal_rating.html
 msgid "Loading…"
@@ -10372,6 +10180,15 @@ msgid "Lock the 2:3 proportions"
 msgstr "2:3 arány rögzítése"
 
 #: cps/spa_strings.py
+msgid "Log file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Log level: {level}."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Login button text"
 msgstr "Bejelentkezési gomb szövege"
 
@@ -10388,75 +10205,24 @@ msgid "Logs"
 msgstr "Naplók"
 
 #: cps/spa_strings.py
-msgid "Everything"
+msgid "Long lists"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Warnings and errors"
+msgid "Look them all up again"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Search the log"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Log file"
+msgid "Look up by hand"
 msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "Log level: {level}."
+msgid "Look up by hand: {title}"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Change it"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The newest entries come first."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "For a bug report"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Text for a bug report"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"These are the entries below without the names of your accounts, email and "
-"network addresses, and sign-in tokens. Book titles stay. Have a look before "
-"you post it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Your browser did not allow copying. The text is selected, so you can copy it "
-"yourself."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not load the log."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Nothing in the log matches."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The log is empty."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Older entries are in the file you can download."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"The server writes its log to the console instead of a file. Read it there, "
-"for example with “docker logs”, or change it under Basic settings."
+msgid "Look what is there"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10468,8 +10234,16 @@ msgid "Looks good"
 msgstr "Jól néz ki"
 
 #: cps/spa_strings.py
+msgid "Looks up the Hardcover ID of books that have none."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Low-res"
 msgstr "Alacsony felbontású"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "Made by"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Magic link"
@@ -10478,6 +10252,28 @@ msgstr "Varázslink"
 #: cps/spa_strings.py
 msgid "Magic link QR code"
 msgstr "Varázslink QR-kód"
+
+#: cps/spa_strings.py
+msgid ""
+"Mail currently sends through Gmail (OAuth), which is set up in the classic "
+"settings. The SMTP settings below are not used."
+msgstr ""
+"A levelek jelenleg a Gmailen (OAuth) keresztül kerülnek küldésre, amely a "
+"klasszikus beállításokban van beállítva. Az alábbi SMTP-beállítások "
+"nincsenek használatban."
+
+#: cps/spa_strings.py
+msgid "Mail is configured and ready to send."
+msgstr "A levelezés be van állítva, és készen áll a küldésre."
+
+#: cps/spa_strings.py
+msgid "Mail is not configured yet. Enter an SMTP server and save."
+msgstr ""
+"A levelezés még nincs beállítva. Adj meg egy SMTP szervert, és mentsd el."
+
+#: cps/spa_strings.py
+msgid "Make a picture to share"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Make one from the book's title and author"
@@ -10490,6 +10286,10 @@ msgstr "Priváttá tétel"
 #: cps/spa_strings.py
 msgid "Make public"
 msgstr "Nyilvánossá tétel"
+
+#: cps/spa_strings.py
+msgid "Make the cover thumbnails again"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Make this my default library view"
@@ -10530,8 +10330,22 @@ msgid "Mark as unread"
 msgstr "Legyen olvasatlan"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Mark {n} selected books as read?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Mark {n} selected books as unread?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Match"
 msgstr "Egyezés"
+
+#: cps/spa_strings.py
+msgid "Matched by its number only. Check that the folder is this book."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Max"
@@ -10550,12 +10364,12 @@ msgid "Merge and rename"
 msgstr "Összevonás és átnevezés"
 
 #: cps/spa_strings.py
-msgid "Merge into the kept copy"
-msgstr "Összevonás a megtartott példányba"
-
-#: cps/spa_strings.py
 msgid "Merge formats into the newest copy"
 msgstr "Formátumok összevonása a legújabb példányba"
+
+#: cps/spa_strings.py
+msgid "Merge into the kept copy"
+msgstr "Összevonás a megtartott példányba"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -10614,50 +10428,18 @@ msgid "Metadata URL (OIDC auto-discovery)"
 msgstr "Metaadat-URL (OIDC automatikus felfedezés)"
 
 #: cps/spa_strings.py
-msgid "Microsoft YaHei"
-msgstr "Microsoft YaHei"
-
-#: cps/spa_strings.py
 msgid "Metadata clean-up"
 msgstr "Metaadat-tisztítás"
-
-#: cps/spa_strings.py
-msgid "New books and fetched metadata"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Apply the rules"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Tags no rule covers are kept."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Apply the rules and leave out unknown tags"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"A new tag is only kept if a rule names it or a book in the library already "
-"has it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Do nothing"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"New books and fetched metadata keep their tags. The rules only run from this "
-"page."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Metadata enforcement is off, so the book files keep their old metadata."
 msgstr ""
 "A metaadat-érvényesítés ki van kapcsolva, így a könyvfájlok megőrzik a régi "
 "metaadataikat."
+
+#: cps/spa_strings.py
+msgid "Microsoft YaHei"
+msgstr "Microsoft YaHei"
 
 #: cps/spa_strings.py
 msgid "Min"
@@ -10674,30 +10456,6 @@ msgstr "Minimális könyvszám"
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Minimális értékelés"
-
-#: cps/spa_strings.py
-msgid "Regular shelf count"
-msgstr "Normál polcok száma"
-
-#: cps/spa_strings.py
-msgid "Compare shelf count"
-msgstr "Polcszám összehasonlítása"
-
-#: cps/spa_strings.py
-msgid "Number of shelves"
-msgstr "Polcok száma"
-
-#: cps/spa_strings.py
-msgid "Exactly"
-msgstr "Pontosan"
-
-#: cps/spa_strings.py
-msgid "At least"
-msgstr "Legalább"
-
-#: cps/spa_strings.py
-msgid "At most"
-msgstr "Legfeljebb"
 
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."
@@ -10721,8 +10479,25 @@ msgid "More settings"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "More than one folder or file could be this book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More tools"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Most books first"
 msgstr "Először a legtöbb könyv"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Most read author, {count} books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Most used books"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Move down"
@@ -10763,6 +10538,14 @@ msgid "Moved {name} under {parent}"
 msgstr "{name} áthelyezve ide: {parent}"
 
 #: cps/spa_strings.py
+msgid "Moving through the book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "My Clippings.txt"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "My Library is now on for {accounts} accounts."
 msgstr "A Saját könyvtár most be van kapcsolva {accounts} fióknál."
@@ -10789,6 +10572,11 @@ msgid "My private cover"
 msgstr "Saját privát borító"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "My {year} in books"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "NZBGet download client"
 msgstr "NZBGet letöltőkliens"
 
@@ -10800,9 +10588,24 @@ msgstr "Név"
 msgid "Need to report an issue? Try the new"
 msgstr "Hibát jelentenél? Próbáld ki az új"
 
+#: cps/spa_strings.py
+msgid "Needs a key"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Needs the global-browse role: without it the user could not add any books."
+msgstr ""
+"A global-browse szerepkör szükséges: enélkül a felhasználó nem tudna "
+"könyveket hozzáadni."
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Never"
 msgstr "Soha"
+
+#: cps/spa_strings.py
+msgid "Never used"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "New"
@@ -10824,12 +10627,62 @@ msgstr ""
 "jelölést."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "New accounts: {count}."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "New authors, tags, publishers, and languages will be added after each book's "
 "existing values. Filled single-value fields will be replaced."
 msgstr ""
 "Az új szerzők, címkék, kiadók és nyelvek az egyes könyvek meglévő értékei "
 "után kerülnek hozzáadásra. A kitöltött egyértékű mezők lecserélődnek."
+
+#: cps/spa_strings.py
+msgid "New books and fetched metadata"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from this "
+"page."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books are no longer added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books are no longer added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books in My Library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books stay in the global library until someone adds them here."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New books will be added to your library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New books will be added to {name}'s library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "New cover"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New device: {name}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "New name"
@@ -10852,6 +10705,15 @@ msgid "New smart shelf"
 msgstr "Új intelligens polc"
 
 #: cps/spa_strings.py
+msgid "New tags"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "New token for “{label}”. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "New user"
 msgstr "Új felhasználó"
 
@@ -10862,26 +10724,6 @@ msgstr "Új érték"
 #: cps/spa_strings.py cps/templates/index.html
 msgid "New: My Library"
 msgstr "Új: Saját könyvtár"
-
-#: cps/spa_strings.py
-msgid "Added, newest first"
-msgstr "Hozzáadva, legújabb elöl"
-
-#: cps/spa_strings.py
-msgid "Added, oldest first"
-msgstr "Hozzáadva, legrégebbi elöl"
-
-#: cps/spa_strings.py
-msgid "Date read, newest first"
-msgstr "Olvasás dátuma, legújabb elöl"
-
-#: cps/spa_strings.py
-msgid "Date read, oldest first"
-msgstr "Olvasás dátuma, legrégebbi elöl"
-
-#: cps/spa_strings.py
-msgid "First page"
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Newznab / Torznab indexer"
@@ -10908,20 +10750,31 @@ msgstr ""
 "használatát."
 
 #: cps/spa_strings.py
-msgid "No approval needed"
-msgstr "Nincs szükség jóváhagyásra"
+msgid "No account has this name or address."
+msgstr ""
 
 #: cps/spa_strings.py
-msgid "No books are available in this download."
-msgstr "Ebben a letöltésben nincs elérhető könyv."
+msgid "No approval needed"
+msgstr "Nincs szükség jóváhagyásra"
 
 #: cps/spa_strings.py
 msgid "No book would change with the saved rules."
 msgstr "A mentett szabályok szerint egyik könyv sem változna."
 
 #: cps/spa_strings.py
+msgid "No books are available in this download."
+msgstr "Ebben a letöltésben nincs elérhető könyv."
+
+#: cps/spa_strings.py
 msgid "No books are ready yet — they appear here as they become ready."
 msgstr "Még nincsenek kész könyvek — itt jelennek meg, ahogy elkészülnek."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"No books finished in {year}. A book counts once you finish it on a connected "
+"e-reader or mark it as read."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "No books here yet"
@@ -10936,12 +10789,25 @@ msgid "No books match those criteria."
 msgstr "Egyik könyv sem felel meg a feltételeknek."
 
 #: cps/spa_strings.py
+msgid "No books need their cover restored."
+msgstr "Egyik könyv borítóját sem kell visszaállítani."
+
+#: cps/spa_strings.py
 msgid "No books on this catalog matched that search."
 msgstr "Ezen a katalóguson egyik könyv sem található a keresésre."
 
 #: cps/spa_strings.py
+msgid "No books were opened, downloaded or sent in this time."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "No books were reported in the latest device inventory."
 msgstr "A legutóbbi eszközleltárban nem jelentettek könyveket."
+
+#: cps/spa_strings.py cps/templates/remote_login.html
+#, python-brace-format
+msgid "No camera? Open {url} there and type the code."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "No candidates found yet. Try a different search or refresh."
@@ -10984,18 +10850,39 @@ msgid "No excluded tags"
 msgstr "Nincsenek kizárt címkék"
 
 #: cps/spa_strings.py
+msgid "No failed sign-ins in this time."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "No highlights yet. Select text in the book to make one."
 msgstr ""
 "Még nincsenek kiemelések. A létrehozásukhoz jelöljön ki szöveget a könyvben."
+
+#: cps/spa_strings.py
+msgid "No match"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "No matches found in this book."
 msgstr "Ebben a könyvben nem található találat."
 
 #: cps/spa_strings.py
+msgid "No matches found."
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "No matching {items} for the selected filters."
 msgstr "Nincs megfelelő {items} a kiválasztott szűrőkhöz."
+
+#: cps/spa_strings.py
+msgid "No name"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No new books have appeared for a while; {count} not imported yet."
+msgstr "Egy ideje nem jelentek meg új könyvek; {count} még nincs importálva."
 
 #: cps/spa_strings.py
 msgid "No new device check-in yet."
@@ -11026,6 +10913,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "No saved reading places yet."
 msgstr "Még nincsenek mentett olvasási helyek."
+
+#: cps/spa_strings.py
+msgid "No service tokens yet."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No setting matches."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "No shelves yet — create one below."
@@ -11069,14 +10964,32 @@ msgstr "Nem található érvényes ISBN a beolvasott szövegben."
 msgid "No values in this column yet"
 msgstr "Még nincsenek értékek ebben az oszlopban"
 
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "No values match the filter."
+msgstr "Egyik érték sem felel meg a szűrőnek."
+
 #: cps/spa_strings.py
 msgid "No values match."
 msgstr "Nincs egyező érték."
+
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "No values stored for this column yet. Add one below."
+msgstr ""
+"Még nincsenek értékek tárolva ehhez az oszlophoz. Adj hozzá egyet lent."
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "No {items} yet."
 msgstr "Még nincs elem itt: {items}."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "No {name} connected"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "None of these"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Not assigned"
@@ -11087,12 +11000,29 @@ msgid "Not configured"
 msgstr "Nincs beállítva"
 
 #: cps/spa_strings.py
+msgid "Not found in this library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Not found: {formats}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not in this library"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Not matched to this library"
 msgstr "Nincs párosítva ezzel a könyvtárral"
 
 #: cps/spa_strings.py
 msgid "Not picked"
 msgstr "Nincs kiválasztva"
+
+#: cps/spa_strings.py
+msgid "Not possible while the Calibre content server is on."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Not seen lately"
@@ -11132,6 +11062,12 @@ msgid "Notes"
 msgstr "Megjegyzések"
 
 #: cps/spa_strings.py
+msgid ""
+"Nothing answered at that address. Check the address and the port, and that "
+"the other server is running."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Nothing applied yet."
 msgstr "Még nincs alkalmazva semmi."
 
@@ -11142,6 +11078,15 @@ msgid ""
 msgstr ""
 "Még nincs itt semmi. Olvasás közben kiemelés vagy megjegyzés írható, illetve "
 "importálható egy Kobo eszközről."
+
+#: cps/spa_strings.py
+msgid ""
+"Nothing here yet. Open a book and choose “Keep on this device” under Files."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing in the log matches."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Nothing in this category yet."
@@ -11178,6 +11123,14 @@ msgid "Nothing to preview yet."
 msgstr "Még nincs mit megtekinteni előnézetben."
 
 #: cps/spa_strings.py
+msgid "Nothing to repair in this EPUB."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Number of shelves"
+msgstr "Polcok száma"
+
+#: cps/spa_strings.py
 msgid "Numbered list"
 msgstr "Számozott lista"
 
@@ -11211,13 +11164,15 @@ msgid ""
 "devices together on the book’s highlights page and in the web reader."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/remote_login.html
-msgid "Only go on there if it shows this code:"
+#: cps/spa_strings.py
+msgid "Older entries are in the file you can download."
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/remote_login.html
-#, python-brace-format
-msgid "No camera? Open {url} there and type the code."
+#: cps/spa_strings.py
+msgid ""
+"On a Mac, a Kindle Scribe or a Kindle from 2024 or later shows its files "
+"only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The "
+"same file from KOReader or an Xteink reader works too."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11261,11 +11216,30 @@ msgstr "Ezen az eszközön"
 msgid "One column"
 msgstr "Egy oszlop"
 
+#: cps/spa_strings.py
+msgid ""
+"One map per field. A rule turns a value into another (rename), several "
+"(split) or none (drop), matching regardless of case and accents. Books "
+"already in the library only change when you apply the preview."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/index.html
 msgid "Only Discover picks change; books remain in your library."
 msgstr ""
 "Csak a Felfedezésben kiválasztott könyvek változnak; a könyvek a "
 "könyvtáradban maradnak."
+
+#: cps/spa_strings.py
+msgid "Only books added by hand"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/remote_login.html
+msgid "Only go on there if it shows this code:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Only some of them"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11275,6 +11249,10 @@ msgstr ""
 "Csak az alább kiválasztott könyvek szinkronizálódnak. Ha itt váltasz, "
 "először egyik könyv sincs kiválasztva — minden könyvet magad választasz ki."
 
+#: cps/spa_strings.py
+msgid "Only values without a rule"
+msgstr "Csak a szabály nélküli értékek"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Only values without sub-values can be deleted. Move or rename it first."
 msgstr ""
@@ -11282,15 +11260,8 @@ msgstr ""
 "átnevezni."
 
 #: cps/spa_strings.py
-msgid ""
-"One map per field. A rule turns a value into another (rename), several "
-"(split) or none (drop), matching regardless of case and accents. Books "
-"already in the library only change when you apply the preview."
+msgid "Only you can see this page."
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Only values without a rule"
-msgstr "Csak a szabály nélküli értékek"
 
 #: cps/spa_strings.py
 msgid "Open Account"
@@ -11340,13 +11311,25 @@ msgstr ""
 msgid "Open the link below on your signed-in device."
 msgstr "Nyisd meg az alábbi hivatkozást a már bejelentkezett eszközödön."
 
+#: cps/spa_strings.py
+msgid "Open the old page"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Open without saving progress"
 msgstr "Megnyitás az olvasási helyzet mentése nélkül"
 
 #: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "OpenLDAP server"
 msgstr "OpenLDAP szerver"
+
+#: cps/spa_strings.py
+msgid "Opened"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11368,33 +11351,6 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Opens in classic view"
 msgstr "Klasszikus nézetben nyílik meg"
-
-#: cps/spa_strings.py
-msgid ""
-"Some of your settings are still on the classic profile page, such as sending "
-"new books to your e-reader automatically, linked sign-ins and the order of "
-"the OPDS menu."
-msgstr ""
-
-#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
-msgid "Give each Kobo its own highlights back"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Go to page"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last page"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Load more as you scroll"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Long lists"
-msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11453,12 +11409,12 @@ msgid "Page {page} of {pages}"
 msgstr "Oldal {page} / {pages}"
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "Pages of {count} books"
+msgid "Pages"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Pages"
+#, python-brace-format
+msgid "Pages of {count} books"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
@@ -11490,6 +11446,10 @@ msgstr "Jelszó"
 msgid "Password (leave blank to keep)"
 msgstr "Jelszó (üresen hagyva változatlan marad)"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Password requirements:"
+msgstr "Jelszókövetelmények:"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr "Beillesztés"
@@ -11512,8 +11472,33 @@ msgid "Paused after a problem"
 msgstr "Szüneteltetve egy hiba miatt"
 
 #: cps/spa_strings.py
+msgid "People"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "People & devices"
 msgstr "Felhasználók és eszközök"
+
+#: cps/spa_strings.py
+msgid "Period"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Permanently delete \"{file}\" from {name}?"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permission"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Permissions and My Library are on the list of accounts."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Person"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Picked"
@@ -11543,6 +11528,19 @@ msgstr "Helyettesítők:"
 #: cps/spa_strings.py
 msgid "Please give this a try, you can easily undo later."
 msgstr "Kérlek, próbáld ki, később könnyen visszavonható."
+
+#: cps/spa_strings.py
+msgid "Please wait…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Plug in your device with a USB cable, unlock it, and connect it here."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "Port"
@@ -11620,6 +11618,10 @@ msgid "Previous"
 msgstr "Előző"
 
 #: cps/spa_strings.py
+msgid "Previous chapter"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Previous page"
 msgstr "Előző oldal"
 
@@ -11636,12 +11638,29 @@ msgid "Progress"
 msgstr "Állapot"
 
 #: cps/spa_strings.py
+msgid ""
+"Progress, read status and highlights of these books do not reach Hardcover."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Published after"
 msgstr "Megjelenés után"
 
 #: cps/spa_strings.py
 msgid "Published before"
 msgstr "Megjelenés előtt"
+
+#: cps/spa_strings.py
+msgid ""
+"Put every setting on this page back to its default? Your current settings "
+"are lost."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Puts the cover, title, author and the rest, as you see them here, into the "
+"files of every book."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Quarantined books"
@@ -11661,6 +11680,10 @@ msgid "Rating"
 msgstr "Értékelés"
 
 #: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Re-enter the credential when changing the connection to a different server."
 msgstr ""
@@ -11670,6 +11693,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Read from here"
 msgstr "Olvasás innen"
+
+#: cps/spa_strings.py
+msgid "Read it in this browser without a connection."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Read status"
@@ -11739,16 +11766,39 @@ msgid "Ready-made plugin (USB)"
 msgstr "Elkészült bővítmény (USB)"
 
 #: cps/spa_strings.py
+msgid ""
+"Rebuilding a damaged library from its book folders is in the old interface:"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Recent"
 msgstr "Legutóbbiak"
+
+#: cps/spa_strings.py cps/templates/tasks.html
+msgid "Recent imports"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Recipient(s)"
 msgstr "Címzett(ek)"
 
+#: cps/spa_strings.py cps/templates/broadcast_email.html
+msgid "Recipients"
+msgstr "Címzettek"
+
 #: cps/spa_strings.py
-msgid "Saved e-reader addresses:"
-msgstr "Mentett e-olvasó címek:"
+msgid "Reconnect"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Reconnect the library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Reconnect when the library was changed or replaced from outside and the "
+"change does not show here."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Redirect host (full URL)"
@@ -11763,8 +11813,16 @@ msgid "Refresh catalogs"
 msgstr "Katalógusok frissítése"
 
 #: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Registering…"
 msgstr "Regisztráció…"
+
+#: cps/spa_strings.py
+msgid "Regular shelf count"
+msgstr "Normál polcok száma"
 
 #: cps/spa_strings.py
 msgid "Reject"
@@ -11818,6 +11876,10 @@ msgstr "Betűkészlet eltávolítása"
 msgid "Remove from Currently Reading"
 msgstr "Eltávolítás a Jelenleg olvasott könyvek közül"
 
+#: cps/spa_strings.py
+msgid "Remove from device"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from favorites"
 msgstr "Eltávolítás a kedvencekből"
@@ -11827,13 +11889,12 @@ msgid "Remove from shelf"
 msgstr "Levétel polcról"
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "{n} book(s) removed from the shelf."
+msgid "Remove from this device"
 msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "{succeeded} removed from the shelf; {failed} failed."
+msgid "Remove from {name}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11847,6 +11908,10 @@ msgstr "Kiemelés eltávolítása"
 #: cps/spa_strings.py
 msgid "Remove identifier"
 msgstr "Azonosító eltávolítása"
+
+#: cps/spa_strings.py
+msgid "Remove key"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Remove link"
@@ -11887,9 +11952,18 @@ msgstr ""
 "következő szinkronizálás után visszatérnek."
 
 #: cps/spa_strings.py
+msgid "Remove your Hardcover key?"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Remove {name}?"
 msgstr "{name} eltávolítása?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Remove {title} from this device"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Removed devices"
@@ -11898,6 +11972,19 @@ msgstr "Eltávolított eszközök"
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Removed from Currently Reading."
 msgstr "Eltávolítva a Jelenleg olvasott könyvek közül."
+
+#: cps/spa_strings.py
+msgid "Removed from this device."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Removed from {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Removed when you save"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11936,6 +12023,22 @@ msgid "Reorder"
 msgstr "Átrendezés"
 
 #: cps/spa_strings.py
+msgid "Repair"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Repair EPUB files"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Repair selected books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Repairing…"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Replace cover with this one?"
 msgstr "Lecseréli a borítót erre a képre?"
 
@@ -11948,6 +12051,10 @@ msgid "Replace existing"
 msgstr "Meglévő cseréje"
 
 #: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Kép cseréje"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "Replace metadata for {n} selected book(s)? Those books will lose their "
@@ -11955,6 +12062,10 @@ msgid ""
 msgstr ""
 "Lecseréli a metaadatokat {n} kiválasztott könyvnél? Ezek a könyvek "
 "elveszítik a meglévő értékeiket minden kitöltött mezőben."
+
+#: cps/spa_strings.py
+msgid "Replace the saved key"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Report Issue on Discord"
@@ -12063,9 +12174,26 @@ msgstr "Automatikus megoldás"
 msgid "Resolved {groups} groups and deleted {deleted} books."
 msgstr "{groups} csoport feloldva, {deleted} könyv törölve."
 
+#: cps/spa_strings.py cps/templates/admin.html
+msgid "Restart"
+msgstr "Újraindítás"
+
+#: cps/spa_strings.py
+msgid "Restart the server? Everyone has to wait for about a minute."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cover_flag_repair.html
 msgid "Restore"
 msgstr "Visszaállítás"
+
+#: cps/spa_strings.py cps/templates/cover_flag_repair.html
+msgid "Restore selected covers"
+msgstr "Kijelölt borítók visszaállítása"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Restore the cover of {title}"
+msgstr "A(z) {title} borítójának visszaállítása"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12132,6 +12260,10 @@ msgstr "Vélemény vagy megjegyzés"
 msgid "Review saved."
 msgstr "Vélemény mentve."
 
+#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
+msgid "Revoke"
+msgstr "Visszavonás"
+
 #: cps/spa_strings.py
 #, python-brace-format
 msgid ""
@@ -12142,12 +12274,28 @@ msgstr ""
 "használja, azonnal elveszíti a hozzáférést, és a jelszó nem állítható vissza."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Revoke the token “{label}”? The service using it loses access immediately, "
+"and the token can’t be recovered."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Right"
 msgstr "Jobb"
 
 #: cps/spa_strings.py
 msgid "Rows per load"
 msgstr "Sorok betöltésenként"
+
+#: cps/spa_strings.py
+msgid "Rule for My Library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rule for {name}'s library"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Rule group"
@@ -12166,8 +12314,18 @@ msgid "Run time"
 msgstr "Futási idő"
 
 #: cps/spa_strings.py
+msgid "Running…"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "SABnzbd download client"
 msgstr "SABnzbd-letöltőkliens"
+
+#: cps/spa_strings.py
+msgid ""
+"SABnzbd refused the request. Check the API key. If it is right, add the host "
+"name from the address to host_whitelist, in SABnzbd under Config → Special."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "SMTP server"
@@ -12199,6 +12357,18 @@ msgid "Save Discover source"
 msgstr "Felfedezési forrás mentése"
 
 #: cps/spa_strings.py
+msgid "Save and continue"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Save and send test email"
+msgstr "Mentés és teszt e-mail küldése"
+
+#: cps/spa_strings.py
+msgid "Save as a spreadsheet"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Save as preset"
 msgstr "Mentés előbeállításként"
 
@@ -12217,6 +12387,10 @@ msgstr "Mentés az egész könyvtárra"
 #: cps/spa_strings.py
 msgid "Save ingest folder settings"
 msgstr "Importálási mappa beállításainak mentése"
+
+#: cps/spa_strings.py
+msgid "Save key"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Save name"
@@ -12239,6 +12413,10 @@ msgid "Save review"
 msgstr "Vélemény mentése"
 
 #: cps/spa_strings.py
+msgid "Save rule"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Save rules"
 msgstr "Szabályok mentése"
 
@@ -12256,8 +12434,16 @@ msgstr ""
 "Mentsd a fájlt, biztonságosan csatlakoztasd le a Kobót, majd indítsd újra."
 
 #: cps/spa_strings.py
+msgid "Save the picture"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Save the rules to update the preview."
 msgstr "Mentsd a szabályokat az előnézet frissítéséhez."
+
+#: cps/spa_strings.py
+msgid "Saved e-reader addresses:"
+msgstr "Mentett e-olvasó címek:"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12265,10 +12451,48 @@ msgid "Saved {time}"
 msgstr "Mentve: {time}"
 
 #: cps/spa_strings.py
+msgid "Saved, but Hardcover could not be reached to check the key."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Saved, but the cover could not be changed: {reason}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. Hardcover accepted the key."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Saved. Restart the server for the login changes to take effect."
 msgstr ""
 "Mentve. Indítsd újra a szervert, hogy a bejelentkezési változások érvénybe "
 "lépjenek."
+
+#: cps/spa_strings.py
+msgid "Saved. The library now follows this rule."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. The server is restarting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saved. Type a new one to replace it."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Saving adds {adds} and takes out {out}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saving changes nothing in the library now."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saving restarts the server."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
@@ -12282,6 +12506,10 @@ msgstr ""
 msgid "Scan for duplicates"
 msgstr "Duplikátumok keresése"
 
+#: cps/spa_strings.py cps/templates/cover_flag_repair.html
+msgid "Scan library"
+msgstr "Könyvtár átvizsgálása"
+
 #: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "Scanned formats: {formats}"
@@ -12290,6 +12518,10 @@ msgstr "Beolvasott formátumok: {formats}"
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Scanning book files…"
 msgstr "Könyvfájlok átvizsgálása…"
+
+#: cps/spa_strings.py
+msgid "Scanning…"
+msgstr "Átvizsgálás…"
 
 #: cps/api/admin_automation.py cps/spa_strings.py
 msgid "Scheduled tasks"
@@ -12300,8 +12532,20 @@ msgid "Scopes"
 msgstr "Scope-ok"
 
 #: cps/spa_strings.py
+msgid "Scroll"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search all catalogs"
 msgstr "Keresés minden katalógusban"
+
+#: cps/spa_strings.py
+msgid "Search for a title or author. This source has no list to browse."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search for the book"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Search in"
@@ -12315,6 +12559,14 @@ msgstr "Keresés a könyvben"
 msgid "Search library"
 msgstr "Keresés a könyvtárban"
 
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "Search or filter values"
+msgstr "Értékek keresése vagy szűrése"
+
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "Search or filter values..."
+msgstr "Értékek keresése vagy szűrése..."
+
 #: cps/spa_strings.py
 msgid "Search remaining catalogs"
 msgstr "Keresés a többi katalógusban"
@@ -12326,6 +12578,10 @@ msgstr "Források keresése más szavakkal"
 #: cps/spa_strings.py
 msgid "Search term"
 msgstr "Keresési kifejezés"
+
+#: cps/spa_strings.py
+msgid "Search the log"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Search this book"
@@ -12348,6 +12604,11 @@ msgstr "Keresés: cím, szerző…"
 msgid "Search: {query}"
 msgstr "Keresés: {query}"
 
+#: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
+#: cps/templates/cwa_user_activity.html
+msgid "Searches"
+msgstr "Keresések"
+
 #: cps/spa_strings.py
 msgid "Searching catalogs…"
 msgstr "Katalógusok keresése…"
@@ -12368,6 +12629,10 @@ msgstr "Keresés ebben a katalógusban…"
 msgid "Searching…"
 msgstr "Keresés…"
 
+#: cps/spa_strings.py
+msgid "Sections"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 msgid "Security"
 msgstr "Biztonság"
@@ -12379,6 +12644,18 @@ msgstr "Biztonsági beállítások mentve."
 #: cps/spa_strings.py
 msgid "See how each cover looks padded for your device"
 msgstr "Lásd, hogyan néznek ki a borítók az eszközödhöz igazított szegéllyel"
+
+#: cps/spa_strings.py
+msgid "See it on Hardcover"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "See the tasks"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "See what happened to each file"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Seeded books"
@@ -12399,6 +12676,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/cc_list.html
 msgid "Select a value to see the books assigned to it."
 msgstr "Válasszon értéket a hozzá rendelt könyvek megtekintéséhez."
+
+#: cps/spa_strings.py
+msgid "Select all books"
+msgstr "Összes könyv kijelölése"
 
 #: cps/spa_strings.py
 msgid "Select all in group"
@@ -12458,6 +12739,10 @@ msgid "Send"
 msgstr "Küldés"
 
 #: cps/spa_strings.py
+msgid "Send a test to me"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Send every book to your Kobo again on its next sync? Books already on it are "
 "sent again too."
@@ -12470,8 +12755,22 @@ msgid "Send failed."
 msgstr "A küldés sikertelen."
 
 #: cps/spa_strings.py
+msgid "Send this email to one person?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send this email to {count} people?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Send to e-reader"
 msgstr "Küldés e-olvasóra"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {name}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Send-to-eReader email"
@@ -12482,16 +12781,26 @@ msgid "Sending…"
 msgstr "Küldés…"
 
 #: cps/spa_strings.py
+msgid "Sent"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sent to e-readers"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sent to you. Look at how it arrived before you send it to everyone."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Series index"
 msgstr "Sorozatindex"
-
-#: cps/spa_strings.py
-msgid "Show books as"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Used on every page where you have not picked one yourself."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Series — exclude"
@@ -12508,30 +12817,6 @@ msgstr "Kiszolgálás HTTPS-en át"
 #: cps/spa_strings.py
 msgid "Server SSL / HTTPS"
 msgstr "Szerver SSL / HTTPS"
-
-#: cps/api/admin_display.py cps/spa_strings.py
-#: cps/templates/config_view_edit.html
-msgid "Sidebar links"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Web address"
-msgstr ""
-
-#: cps/api/admin_display.py cps/spa_strings.py
-msgid "Each link needs an address that starts with http://, https:// or /."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"For example to Shelfmark. Everyone who is signed in sees these links in the "
-"sidebar. They open in a new tab."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{name} (opens in a new tab)"
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Server host"
@@ -12554,6 +12839,10 @@ msgid "Service password (leave blank to keep)"
 msgstr "Szolgáltatási jelszó (üresen hagyva megmarad)"
 
 #: cps/spa_strings.py
+msgid "Service tokens"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Set a metadata URL to auto-fill the endpoints below, or enter them manually."
 msgstr ""
@@ -12569,6 +12858,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Alvóképernyő beállítása"
+
+#: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Először állítsd be a Kobo szinkronizálást — ezután válik elérhetővé ez a "
@@ -12577,6 +12870,15 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Set up by hand"
 msgstr "Beállítás kézzel"
+
+#: cps/spa_strings.py
+msgid "Set up the mail server"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Set “{value}” in {column} when a book is added by hand"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Setting up…"
@@ -12595,6 +12897,10 @@ msgstr "Beállítások: {name}"
 #: cps/spa_strings.py
 msgid "Settings saved."
 msgstr "Beállítások mentve."
+
+#: cps/spa_strings.py
+msgid "Share"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Share my ratings in the household average"
@@ -12637,6 +12943,10 @@ msgstr "A polc láthatósága mentve."
 msgid "Shelf: {name}"
 msgstr "Polc: {name}"
 
+#: cps/spa_strings.py
+msgid "Shelves sorted A–Z."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #: cps/templates/readcbr.html
 msgid "Show"
@@ -12671,6 +12981,14 @@ msgstr "Összes megjelenítése itt: {items}"
 #: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
 msgstr "Az eszközhöz rendelt megjegyzések megjelenítése"
+
+#: cps/spa_strings.py
+msgid "Show as a table"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show books as"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show books in language"
@@ -12712,6 +13030,14 @@ msgstr "A könyvtár értékelésének megjelenítése"
 msgid "Show more"
 msgstr "Több megjelenítése"
 
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Show my rating and review on book pages"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show names"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "Show only {name} and its sub-values"
@@ -12720,6 +13046,10 @@ msgstr "Csak {name} és az alértékei megjelenítése"
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Show password"
 msgstr "Jelszó megjelenítése"
+
+#: cps/spa_strings.py
+msgid "Show permissions"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show shelf drag handles"
@@ -12739,6 +13069,10 @@ msgstr ""
 "maradnak, ahogy hagytad őket — bármikor visszaválthatsz, és még mindig ott "
 "lesznek. A következő frissítéskor az e-olvasód a globális könyvtárat "
 "szinkronizálja."
+
+#: cps/spa_strings.py
+msgid "Show the score stored in Calibre."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show the whole image"
@@ -12789,6 +13123,21 @@ msgid "Shuffle picks"
 msgstr "Válogatás keverése"
 
 #: cps/spa_strings.py
+msgid "Shut down"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Shut the server down? Nobody can use it until you start it again where it is "
+"installed."
+msgstr ""
+
+#: cps/api/admin_display.py cps/spa_strings.py
+#: cps/templates/config_view_edit.html
+msgid "Sidebar links"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Sidebar pinned."
 msgstr "Oldalsáv rögzítve."
 
@@ -12805,15 +13154,7 @@ msgid "Sign in with a password"
 msgstr ""
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "Continue as {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid ""
-"Your proxy signs you in as “{name}”, who is not an admin, so this browser "
-"keeps its current sign-in. Sign out to switch."
+msgid "Sign it out"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12821,8 +13162,36 @@ msgid "Sign out"
 msgstr "Kijelentkezés"
 
 #: cps/spa_strings.py
+msgid "Sign out all other browsers"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Sign out {name}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Sign-in"
 msgstr "Bejelentkezés"
+
+#: cps/spa_strings.py
+msgid "Sign-in methods, HTTPS and proxies are under"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Signed in with a magic link on {date}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Signed in with a password on {date}"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Signed in with single sign-on on {date}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Signing in…"
@@ -12835,6 +13204,10 @@ msgstr "SimSun"
 #: cps/spa_strings.py
 msgid "Size (pt)"
 msgstr "Méret (pt)"
+
+#: cps/spa_strings.py
+msgid "Skip"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Sleep screen"
@@ -12884,6 +13257,17 @@ msgid "Solid: most-common colour in the cover"
 msgstr "Egyszínű: a borító leggyakoribb színe"
 
 #: cps/spa_strings.py
+msgid ""
+"Some of your settings are still on the classic profile page, such as sending "
+"new books to your e-reader automatically, linked sign-ins and the order of "
+"the OPDS menu."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Some sources need a key"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Some sources need a key for better covers"
 msgstr "Egyes források kulcsot igényelnek a jobb borítókért"
 
@@ -12892,12 +13276,20 @@ msgid "Something is already there. Move it first."
 msgstr "Már van valami a helyen. Először mozgasd el."
 
 #: cps/spa_strings.py
+msgid "Something is wrong and you want to report it?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Something went wrong"
 msgstr "Valami hiba történt"
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "Something went wrong. Try again."
 msgstr "Valami hiba történt. Próbáld újra."
+
+#: cps/spa_strings.py
+msgid "Sort A–Z"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Sort order"
@@ -12914,6 +13306,20 @@ msgstr "Forrás részletei"
 #: cps/spa_strings.py
 msgid "Source not recorded"
 msgstr "Forrás nincs rögzítve"
+
+#: cps/spa_strings.py
+msgid "Standard SMTP will be used once you save."
+msgstr "A normál SMTP-t a mentés után használjuk."
+
+#: cps/spa_strings.py cps/templates/cwa_convert_library.html
+#: cps/templates/cwa_cover_enforcer.html cps/templates/cwa_epub_fixer.html
+#: cps/templates/index.xml
+msgid "Start"
+msgstr "Kezdés"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "Start My Library empty"
+msgstr "Saját könyvtár üresen indítása"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12955,6 +13361,14 @@ msgid "Stock Kobo sync URL"
 msgstr "Gyári Kobo szinkronizálási URL"
 
 #: cps/spa_strings.py
+msgid "Stop"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Stopping…"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
 msgstr "A Storyteller be van állítva, de nem érhető el."
 
@@ -12970,6 +13384,10 @@ msgstr "Nyújtás kitöltésig — nincs szegély, enyhe torzítás"
 #: cps/spa_strings.py
 msgid "Subheading"
 msgstr "Részalcím"
+
+#: cps/spa_strings.py cps/templates/broadcast_email.html
+msgid "Subject"
+msgstr "Tárgy"
 
 #: cps/spa_strings.py
 msgid "Subtitle"
@@ -13055,6 +13473,14 @@ msgstr ""
 "meg."
 
 #: cps/spa_strings.py
+msgid "Tags in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Tags — exclude"
 msgstr "Címkék — kizárás"
 
@@ -13067,6 +13493,10 @@ msgid "Tap Sync on the Kobo. Your NextGen books should appear."
 msgstr ""
 "Koppints a Szinkronizálásra a Kobo eszközön. A NextGen könyveidnek meg kell "
 "jelenniük."
+
+#: cps/spa_strings.py
+msgid "Tap a cover to leave that book out of the picture."
+msgstr ""
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -13091,6 +13521,25 @@ msgid "Test connection"
 msgstr "Kapcsolat tesztelése"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Test email queued for {email}. Check Tasks for the result."
+msgstr ""
+"A teszt e-mail sorba állítva a következő címre: {email}. Az eredményt a "
+"Feladatok között ellenőrizheted."
+
+#: cps/spa_strings.py
+msgid "Text alignment"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Text for a bug report"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Text of the email"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Text templates"
 msgstr "Szövegsablonok"
 
@@ -13101,6 +13550,19 @@ msgstr "Ez az URL nem használható képként."
 #: cps/spa_strings.py
 msgid "That account is no longer allowed to request books."
 msgstr "A fiók többé nem kérhet könyveket."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"That address answered, but not the way this connection type should. The "
+"address usually looks like {example}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"That address answered, but not with an OPDS catalog. Many servers keep "
+"theirs at an address ending in /opds."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13129,6 +13591,14 @@ msgstr "Az a katalógus többé nem létezik."
 #: cps/spa_strings.py
 msgid "That choice expired. Refresh the page and pick the file again."
 msgstr "A választás lejárt. Frissítsd az oldalt, és válaszd ki újra a fájlt."
+
+#: cps/spa_strings.py
+msgid "That did not work. Check the log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "That did not work. Try again."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "That name cannot be used"
@@ -13172,8 +13642,21 @@ msgid "That value is already at the top of its level."
 msgstr "Ez az érték már a szintjének tetején van."
 
 #: cps/spa_strings.py
+msgid "That was the last book"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "The Calibre library folder could not be found."
 msgstr "A Calibre-könyvtár mappája nem található."
+
+#: cps/spa_strings.py
+msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "The EPUB is repaired. Problems fixed: {n}."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "The KOReader plugin is not part of this installation."
@@ -13224,6 +13707,10 @@ msgid "The background scheduler is not running."
 msgstr "A háttérben futó ütemező nem fut."
 
 #: cps/spa_strings.py
+msgid "The book could not be kept on this device."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "The book files are being updated too."
 msgstr "A könyvfájlok is frissülnek."
 
@@ -13247,6 +13734,20 @@ msgid ""
 msgstr ""
 "A könyv adatai, a metaadatok, a polcok és az olvasási állapot elérhetők "
 "maradnak. Ha ez az utolsó formátum, később hozzáadhat egy helyettesítőt."
+
+#: cps/spa_strings.py
+msgid "The books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The books are in another folder than metadata.db"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The books folder can't be read right now. Check that its drive is connected, "
+"then scan again."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "The catalog could not be changed."
@@ -13334,6 +13835,13 @@ msgstr "A kapcsolatteszt nem sikerült."
 
 #: cps/spa_strings.py
 msgid ""
+"The container finds your library in /calibre-library by itself when it "
+"starts. To use another one, change which folder of your computer is mounted "
+"there in docker-compose.yml, on the left of the colon."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "The download client did not finish this download before the waiting limit. "
 "Check its queue before retrying."
 msgstr ""
@@ -13357,6 +13865,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"The download client has no category with that name. Create it there, or edit "
+"the connection and enter one that exists."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "The download client is unavailable or its settings changed. Make a new "
 "selection after an administrator checks it."
 msgstr ""
@@ -13367,9 +13881,37 @@ msgstr ""
 msgid "The download client reported that this download failed."
 msgstr "A letöltőkliens a letöltés sikertelenségét jelentette."
 
+#: cps/spa_strings.py
+msgid ""
+"The download client saves this category to a different folder. Edit the "
+"connection and check “Completed folder as the download client sees it”."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The email is on its way."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The fields below are filled in. Save to keep them."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "The global library"
 msgstr "A globális könyvtár"
+
+#: cps/spa_strings.py
+msgid "The import and the service that updates book files are running."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The import is not running: new files in the import folder stay there."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid ""
+"The import stopped before it was done. Start it again to continue; nothing "
+"is imported twice."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "The indexer did not return a valid NZB descriptor."
@@ -13384,6 +13926,12 @@ msgid "The indexer does not advertise this book category."
 msgstr "Az indexelő nem hirdeti ezt a könyvkategóriát."
 
 #: cps/spa_strings.py
+msgid ""
+"The indexer works, but its download client did not pass its test. Test the "
+"download client to see why."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "The ingest folder could not be found."
 msgstr "A betöltési mappa nem található."
 
@@ -13396,6 +13944,19 @@ msgid "The ingest service is not running."
 msgstr "A betöltési szolgáltatás nem fut."
 
 #: cps/spa_strings.py
+msgid "The key could not be saved."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "The latest {count}:"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The library"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "The library cover is back for you."
 msgstr "A könyvtár borítója újra megjelenik neked."
 
@@ -13404,8 +13965,32 @@ msgid "The list of people could not be loaded."
 msgstr "A személyek listája nem tölthető be."
 
 #: cps/spa_strings.py
+msgid "The log is empty."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "The native Kindle lock screen is unchanged."
 msgstr "A natív Kindle zárolási képernyő változatlan marad."
+
+#: cps/spa_strings.py
+msgid "The newest entries come first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The other server asks for a sign-in, or did not accept this one. Edit the "
+"connection and check the username and password or the token."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The other server did not accept the API key or password. Edit the connection "
+"and enter it again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The picture could not be made."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "The preset change failed. Try again."
@@ -13431,9 +14016,23 @@ msgstr "A kérelmet nem lehet újra megpróbálni."
 msgid "The request could not be stopped."
 msgstr "A kérelmet nem lehet leállítani."
 
+#: cps/spa_strings.py
+msgid "The rule is off. The books it added stay in the library."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "The scan reached its limit. More ISBNs may be present in the file."
 msgstr "A pásztázás elérte a korlátot. Lehet, hogy több ISBN is van a fájlban."
+
+#: cps/spa_strings.py
+msgid "The search has started. Look under Tasks for how far it is."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The search was not sure about these. Choose the right one, so that your "
+"progress and highlights reach it."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13453,14 +14052,42 @@ msgstr ""
 "megmaradnak — csak az értéket veszítik el. Visszavonás nincs."
 
 #: cps/spa_strings.py
+msgid "The server"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "The server draws this cover; nothing is saved until you apply it."
 msgstr ""
 "A szerver rajzolja ezt a borítót; semmi sem kerül mentésre, amíg alkalmazza."
 
 #: cps/spa_strings.py
+msgid "The server has not come back yet. Check its log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The server is back."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The server is restarting…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The server isn't allowed to read this book's folder."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The server reads the file once and does not keep it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
-"This is still off for the whole server. An administrator can allow it in the "
-"classic server settings."
+"The server writes its log to the console instead of a file. Read it there, "
+"for example with “docker logs”, or change it under Basic settings."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The service sends it as: Authorization: Bearer <token>"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13529,12 +14156,37 @@ msgid "The transfer did not complete."
 msgstr "Az átvitel nem fejeződött be."
 
 #: cps/spa_strings.py
+msgid "There are no books on this device yet. Send one from any book page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "There are no other accounts on this server yet."
 msgstr "Még nincsenek más fiókok ezen a szerveren."
 
 #: cps/spa_strings.py
+msgid ""
+"There is a metadata.db here, but it can’t be opened. It may be damaged, or "
+"this server may not read it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "There is already a rule for this value."
 msgstr "Ehhez az értékhez már tartozik egy szabály."
+
+#: cps/spa_strings.py
+msgid "There is no Calibre library here: metadata.db is missing."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There is nothing to check right now."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"These are the entries below without the names of your accounts, email and "
+"network addresses, and sign-in tokens. Book titles stay. Have a look before "
+"you post it."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "These results could not be refreshed and may be out of date."
@@ -13564,6 +14216,17 @@ msgstr ""
 "Ezek az értékek összevonásra kerülnek {name}-be. A könyveik megőrzik egyik "
 "értéket, de maguk az értékek eltűnnek. Visszavonás nincs."
 
+#: cps/spa_strings.py
+msgid ""
+"They also leave the account's own shelves, and its Kobo at the next sync. "
+"Highlights, notes and reading progress are kept. Books that never matched "
+"stay."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "They are added to your own account, in the books this library has."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/index.html cps/web.py
 msgid "This Discover source is unavailable. Choose another source."
 msgstr "Ez a Felfedezés-forrás nem érhető el. Válasszon másik forrást."
@@ -13589,8 +14252,31 @@ msgid "This account is no longer an administrator."
 msgstr "Ez a fiók többé nem rendszergazda."
 
 #: cps/spa_strings.py
+msgid "This applies to everyone who reads the book on this server."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This book is already on {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This book is on this device. You can read it here without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "This book was already imported."
 msgstr "Ez a könyv már importálva van."
+
+#: cps/spa_strings.py
+msgid "This browser"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
+"or localhost address, signed in with download permission."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13599,12 +14285,6 @@ msgid ""
 msgstr ""
 "Ebben a katalógusban nem sikerült keresni. A többi katalógus találatai "
 "továbbra is elérhetők."
-
-#: cps/spa_strings.py
-msgid ""
-"This source was still searching after 50 seconds. Try again: it may have the "
-"results ready by then."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "This catalog does not offer search."
@@ -13636,8 +14316,19 @@ msgstr ""
 "könyvhöz."
 
 #: cps/spa_strings.py
+msgid ""
+"This connection is not allowed to reach that address. If it is on your own "
+"network, edit the connection and turn on “This connection is on my home or "
+"local network”."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "This connection is on my home or local network"
 msgstr "Ez a kapcsolat az otthoni vagy helyi hálózatomon van"
+
+#: cps/spa_strings.py
+msgid "This cover is set when you save."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13680,6 +14371,11 @@ msgid "This format opens in the full-screen reader."
 msgstr "Ez a formátum a teljes képernyős olvasóban nyílik meg."
 
 #: cps/spa_strings.py
+msgid ""
+"This goes through every book in the library and can take hours. Start it now?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "This highlight has no saved position"
 msgstr "Ennek a kiemelésnek nincs mentett pozíciója"
 
@@ -13690,6 +14386,24 @@ msgid ""
 msgstr ""
 "Ez torrentkiadás. Válaszd a qBittorrentet vagy a Transmissiont ehhez az "
 "indexelőhöz. A Usenet-kliensek NZB-kiadásokat fogadnak."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This is another library, with {books}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"This is still off for the whole server. An administrator can allow it in the "
+"classic server settings."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"This is the library you use now, in a new place: {books}. Everything your "
+"readers stored stays."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13709,6 +14423,13 @@ msgstr ""
 "Ez a feladat már nincs a letöltőkliens várólistáján vagy előzményeiben. Nem "
 "kerül automatikusan újra beküldésre."
 
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid ""
+"This library holds highlights made in Calibre's own e-book viewer. Import "
+"them to see them here and on your devices. They go into your account only, "
+"and nothing in the library changes."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "This magic link can’t be checked. Generate a new one to try again."
 msgstr ""
@@ -13722,6 +14443,15 @@ msgstr "Ez a varázslink lejárt. Hozz létre egy újat az újrapróbáláshoz."
 msgid "This node has fewer pages than the one you were reading."
 msgstr ""
 "Ennek a csomópontnak kevesebb oldala van, mint annak, amelyiket olvasott."
+
+#: cps/spa_strings.py
+msgid "This one"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "This one: {title}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "This page could not be refreshed, so what is shown may be out of date."
@@ -13774,12 +14504,28 @@ msgid "This request needs an administrator to approve it again."
 msgstr "Ezt a kérelmet újra egy rendszergazdának kell jóváhagynia."
 
 #: cps/spa_strings.py
+msgid ""
+"This rule can't be used any more. Its column may have been deleted. The "
+"library stays as it is until you change the rule."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "This rule cannot be edited here. It will be kept unless you remove it."
 msgstr "Ez a szabály itt nem szerkeszthető. Megmarad, hacsak el nem távolítja."
 
 #: cps/spa_strings.py
+msgid "This server cannot send email yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "This shelf is empty. Add books from any book's page."
 msgstr "Ez a polc üres. Könyveket bármely könyv oldaláról hozzáadhatsz."
+
+#: cps/spa_strings.py
+msgid ""
+"This source was still searching after 50 seconds. Try again: it may have the "
+"results ready by then."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13868,6 +14614,22 @@ msgstr "Token"
 msgid "Token URL"
 msgstr "Token URL"
 
+#: cps/spa_strings.py
+msgid "Token created. Copy it now: it won’t be shown again."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token label"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token revoked."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Token updated."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/_book_list_export.html
 msgid "Too many books to export. Narrow the filters and try again."
 msgstr "Túl sok könyv az exportáláshoz. Szűkítsd a szűrőket, és próbáld újra."
@@ -13883,6 +14645,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Too many open selections. Wait a little, then try again."
 msgstr "Túl sok nyitott kiválasztás. Várj egy kicsit, majd próbáld újra."
+
+#: cps/spa_strings.py
+msgid "Too many requests"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Tools"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Top Rated"
@@ -13901,6 +14671,10 @@ msgid "Tree"
 msgstr "Fa"
 
 #: cps/spa_strings.py
+msgid "Tries"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Trust authentication header"
 msgstr "Hitelesítési fejléc megbízhatónak tekintése"
 
@@ -13912,6 +14686,18 @@ msgstr "Próbáld ki a Saját könyvtárat"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "Próbáld újra"
+
+#: cps/spa_strings.py
+msgid "Turn off the rule"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Turn off the rule? The books it added stay in the library."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Turn pages"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn the feature on to grant access."
@@ -13942,16 +14728,16 @@ msgstr ""
 "e-olvasónak, amelyet visszavonhatod a fiókod oldalán."
 
 #: cps/spa_strings.py
-msgid "Highlight restore setting saved."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid ""
 "Type the address above, then this account's username and its password or one "
 "of its app passwords."
 msgstr ""
 "Írd be a fenti címet, majd a fiók felhasználónevét és jelszavát vagy az "
 "egyik alkalmazásjelszavát."
+
+#: cps/spa_strings.py cps/templates/detail.html
+msgid "UUID"
+msgstr "UUID"
 
 #: cps/spa_strings.py cps/templates/book_table.html
 msgid "Unarchive"
@@ -13988,6 +14774,10 @@ msgid "Unhide"
 msgstr "Megjelenítés"
 
 #: cps/spa_strings.py
+msgid "Unknown browser"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Unknown color"
 msgstr "Ismeretlen szín"
 
@@ -14014,6 +14804,10 @@ msgstr "A borító feloldása a módosításhoz"
 #: cps/spa_strings.py
 msgid "Unpin sidebar"
 msgstr "Oldalsáv rögzítésének feloldása"
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr ""
 
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
@@ -14089,6 +14883,16 @@ msgstr ""
 "használ. A meglévő betűválasztások elérhetők maradnak."
 
 #: cps/spa_strings.py
+msgid "Upload your first books to get started."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Upload your first books, or copy them into the ingest folder and they are "
+"added for you."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Uploaded reader fonts"
 msgstr "Feltöltött olvasói betűkészletek"
 
@@ -14105,6 +14909,10 @@ msgstr "Az ISBN {isbn} használata"
 msgid "Use a JPEG or PNG image up to 10 MiB."
 msgstr "Használj legfeljebb 10 MiB méretű JPEG vagy PNG képet."
 
+#: cps/spa_strings.py cps/templates/broadcast_email.html
+msgid "Use current announcement banner text"
+msgstr "A jelenlegi hirdetési szöveg használata"
+
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Use original device: {name}"
@@ -14113,6 +14921,10 @@ msgstr "Eredeti eszköz használata: {name}"
 #: cps/spa_strings.py
 msgid "Use original devices"
 msgstr "Eredeti eszközök használata"
+
+#: cps/spa_strings.py
+msgid "Use standard SMTP instead"
+msgstr "Normál SMTP használata helyette"
 
 #: cps/spa_strings.py
 msgid "Use the library cover"
@@ -14141,6 +14953,10 @@ msgid ""
 msgstr ""
 "A {series:|(|) }{title} használatával elhagyható a sorozat előtag, ha nincs "
 "megadva sorozat."
+
+#: cps/spa_strings.py
+msgid "Used on every page where you have not picked one yourself."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "User"
@@ -14226,6 +15042,14 @@ msgid "Viewer"
 msgstr "Megjelenítő"
 
 #: cps/spa_strings.py
+msgid "Visitors who are not signed in"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Visits from OPDS apps"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Waiting for a Kobo or KOReader to sync with this account."
 msgstr ""
 "Várakozás arra, hogy egy Kobo vagy KOReader szinkronizáljon ezzel a fiókkal."
@@ -14257,6 +15081,10 @@ msgid ""
 msgstr ""
 "Figyelem: a mentett kiemelés nem található a jelenlegi könyvben. A szövege "
 "megmaradt."
+
+#: cps/spa_strings.py
+msgid "Warnings and errors"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -14292,8 +15120,33 @@ msgstr ""
 "el őket a Koboról, majd hagyd őket újra letölteni."
 
 #: cps/spa_strings.py
+msgid "Web address"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Web reader"
 msgstr "Webolvasó"
+
+#: cps/spa_strings.py
+msgid "What happens to new books, and what the server does by itself."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What it is doing"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What the server did"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "What visitors who are not signed in can see."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "When did you finish {title}?"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "When it asks for your CWNG address, type the address above."
@@ -14308,12 +15161,22 @@ msgid "When reading progress was first synced"
 msgstr "Amikor az olvasási haladást először szinkronizálták"
 
 #: cps/spa_strings.py
+msgid "Where you're signed in"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Which books sync?"
 msgstr "Mely könyvek szinkronizálódnak?"
 
 #: cps/spa_strings.py
 msgid "Who can use it"
 msgstr "Ki használhatja"
+
+#: cps/spa_strings.py
+msgid ""
+"Whoever holds this token can sign in as any account it manages. With “Delete "
+"books” ticked, a leaked token can delete books."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Width (px)"
@@ -14331,6 +15194,18 @@ msgstr ""
 "hagyományos jelszavas bejelentkezés engedélyezve marad."
 
 #: cps/spa_strings.py
+msgid ""
+"With your own API key, you can look up books on Hardcover. Sending reading "
+"progress is turned off on this server."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"With your own API key, your reading progress goes to your Hardcover account, "
+"and you can look up books there."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Write a note"
 msgstr "Jegyzet írása"
 
@@ -14338,13 +15213,49 @@ msgstr "Jegyzet írása"
 msgid "Write a note…"
 msgstr "Jegyzet írása…"
 
+#: cps/spa_strings.py
+msgid "Write covers and details into the files"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Write it as you would any email. HTML works too, for links and bold text."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Write subfolder names to"
 msgstr "Almappa-nevek írása ide:"
 
 #: cps/spa_strings.py
+msgid "Writes a metadata.opf next to each book, as Calibre does."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Year"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "You are not allowed to edit this shelf"
 msgstr "Nincs jogod szerkeszteni ezt a polcot"
+
+#: cps/spa_strings.py
+msgid "You can now read this book here without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"You can read these in this browser without a connection. Signing out removes "
+"them."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "You finished {count} books. See them all."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "You now see the global library."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -14387,12 +15298,24 @@ msgstr ""
 "használatához válts polconkénti szinkronizálásra a fiókbeállításokban."
 
 #: cps/spa_strings.py
+msgid ""
+"Your account has no password yet. Set one to sign in from e-reader apps and "
+"OPDS clients."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Your administrator has disabled sharing your own shelves."
 msgstr "A rendszergazdád letiltotta a saját polcaid megosztását."
 
 #: cps/spa_strings.py
 msgid "Your browser cannot play this audio format."
 msgstr "A böngésződ nem tudja lejátszani ezt a hangformátumot."
+
+#: cps/spa_strings.py
+msgid ""
+"Your browser did not allow copying. The text is selected, so you can copy it "
+"yourself."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your cover was updated."
@@ -14414,6 +15337,16 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"Your library can't be reached right now. You can read these, and your place "
+"is saved to your account once it can."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your library now shows your selection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "Your own cover is private to you and your e-reader deliveries. The library "
 "cover stays unchanged for everyone else."
 msgstr ""
@@ -14424,9 +15357,20 @@ msgstr ""
 msgid "Your personal digital library"
 msgstr "A személyes digitális könyvtárad"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Your proxy signs you in as “{name}”, who is not an admin, so this browser "
+"keeps its current sign-in. Sign out to switch."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
 msgstr "Az értékelésed"
+
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Az értékelésed (csillagok)"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating saved."
@@ -14458,12 +15402,50 @@ msgstr ""
 "alapértelmezés szerint ki van kapcsolva, hacsak nem kapcsolod be a fiókodban."
 
 #: cps/spa_strings.py
+msgid ""
+"Your settings are saved, but the server has not come back yet. Check its log."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your year could not be loaded."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your year in books"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Your {year} in books"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "a letter"
+msgstr "egy betű"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "a lowercase letter"
+msgstr "egy kisbetű"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "a number"
+msgstr "egy szám"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "a special character"
+msgstr "egy speciális karakter"
+
+#: cps/spa_strings.py
 msgid "all rules"
 msgstr "minden szabály"
 
 #: cps/spa_strings.py
 msgid "an unknown address"
 msgstr "egy ismeretlen cím"
+
+#: cps/spa_strings.py cps/templates/user_edit.html
+msgid "an uppercase letter"
+msgstr "egy nagybetű"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14475,6 +15457,15 @@ msgid "any rule"
 msgstr "bármely szabály"
 
 #: cps/spa_strings.py
+msgid "at least 1 character"
+msgstr "legalább 1 karakter"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "at least {count} characters"
+msgstr "legalább {count} karakter"
+
+#: cps/spa_strings.py
 msgid "books"
 msgstr "könyvek"
 
@@ -14482,17 +15473,41 @@ msgstr "könyvek"
 msgid "books match"
 msgstr "könyv egyezik"
 
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "changed here since the import (kept as they are)"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "copies"
 msgstr "példányok"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "could not be saved. Importing again retries them"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "deleted here since the import (not brought back)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "deleted on the Kobo (skipped)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "e-reader"
 msgstr "e-olvasó"
 
+#: cps/spa_strings.py cps/templates/custom_column_modal.html
+msgid "e.g. Category.SubCategory.Item"
+msgstr "pl. Kategória.Alkategória.Elem"
+
 #: cps/spa_strings.py
 msgid "e.g. Unread sci-fi"
 msgstr "pl. olvasatlan sci-fi"
+
+#: cps/spa_strings.py
+msgid "e.g. Wizarr"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/email_edit.html
 msgid "eReader attachment filename template"
@@ -14502,13 +15517,35 @@ msgstr "e-olvasó mellékletfájlnév-sablon"
 msgid "eReader email subject"
 msgstr "e-olvasó e-mail tárgya"
 
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "for books you can't open (skipped)"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "has sub-values"
 msgstr "alértékei vannak"
 
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "imported earlier (skipped)"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "including {rules}"
+msgstr "beleértve {rules}"
+
 #: cps/spa_strings.py
 msgid "just now"
 msgstr "épp most"
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "new highlights imported"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid ""
+"of these not found in the book's EPUB, so listed without a place in the text"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "qBittorrent download client"
@@ -14531,13 +15568,49 @@ msgstr "típus (isbn, amazon, doi…)"
 msgid "unknown"
 msgstr "ismeretlen"
 
+#: cps/spa_strings.py
+msgid "unreadable in the file (skipped)"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "updated from a newer Calibre copy"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "updated from a newer copy on the Kobo"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "updated from a newer note"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "value"
 msgstr "érték"
 
+#: cps/spa_strings.py cps/templates/annotations_import.html
+msgid "without any text (skipped)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "without their words: the publisher's limit on copying was reached"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "you"
 msgstr "te"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"{books}, but this server may not change the library. Check the owner and the "
+"permissions of the folder."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{browser} on {system}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14546,13 +15619,80 @@ msgstr "{count} könyv"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{count} book(s) can be opened again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) checked so far."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) have a cover file but are marked as having no cover."
+msgstr ""
+"{count} könyv(ek)hez tartozik borítófájl, de borító nélkül vannak jelölve."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) have files that are not where the library expects them."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} book(s) were skipped because they changed since the scan."
+msgstr "{count} könyv kimaradt, mert az átvizsgálás óta megváltozott."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} books"
 msgstr "{count} könyv"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid ""
+"{count} books have the date {date}. Did you mark them as read in one go?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books match."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books no longer count for {year}."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} books on the device"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{count} catalogs have not been searched yet."
 msgstr "{count} katalógusban még nem történt keresés."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} changes"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} column"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} columns"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} cover(s) restored."
+msgstr "{count} borító visszaállítva."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14583,6 +15723,11 @@ msgstr "{count} fájl importálásra vár"
 msgid "{count} files rejected"
 msgstr "{count} fájl elutasítva"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} imported into {title}."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
 msgid "{count} levels"
@@ -14592,6 +15737,16 @@ msgstr "{count} szint"
 #, python-brace-format
 msgid "{count} matches"
 msgstr "{count} találat"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} more after these."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{count} of {total} accounts have it."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14630,6 +15785,11 @@ msgstr "{done} / {total}"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{done} of {total} imported"
+msgstr "{done}/{total} importálva"
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{failed} of {total} books could not be added. They remain selected."
 msgstr "A(z) {total} könyvből {failed} nem adható hozzá. Kijelölve maradnak."
 
@@ -14645,13 +15805,48 @@ msgstr "{free} szabad a(z) {total}-ból"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{highlights} highlights in {books} books"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} (opens in a new tab)"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} ejected. It is safe to unplug."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{name} hex value"
 msgstr "{name} hex érték"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{name} in Calibre's content server"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is being added to the library."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{name} is ready to paste. Choose where it should go."
 msgstr "{name} készen áll a beillesztésre. Válaszd ki, hova kerüljön."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} is signed out."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14662,6 +15857,11 @@ msgstr "{name} egy hellyel lejjebb került."
 #, python-brace-format
 msgid "{name} moved up one place."
 msgstr "{name} egy hellyel feljebb került."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{name} not connected"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14720,6 +15920,11 @@ msgstr "{n} könyv(ek) hozzáadva a(z) {shelf} polchoz."
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} book(s) removed from the shelf."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} books"
 msgstr "{n} könyv"
 
@@ -14760,6 +15965,11 @@ msgstr "{n} / {max} karakter"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} of {total} books"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} skipped because they changed since the preview or were left out."
 msgstr "{n} kihagyva, mert az előnézet óta megváltozott, vagy kimaradt."
 
@@ -14785,13 +15995,28 @@ msgstr "{rating} az 5-ből"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{saved} saved, {skipped} left as they were."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{seeded} of {total} books seeded"
 msgstr "{seeded} / {total} könyv betöltve"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{selected} of {count} selected"
+msgstr "{selected} / {count} kijelölve"
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{size} bytes"
 msgstr "{size} bájt"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{size} in all"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14804,8 +16029,33 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{succeeded} removed from the shelf; {failed} failed."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title} is linked to Hardcover."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title} takes part in the next search."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title} will not be looked up again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{title} — {protocol}{search}"
 msgstr "{title} — {protocol}{search}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{title}, finished {date}. Change the date"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "“Books per page” in the server settings decides how many."
@@ -14835,1065 +16085,6 @@ msgstr "← Vissza a bejelentkezéshez"
 #: cps/spa_strings.py
 msgid "← Library"
 msgstr "← Könyvtár"
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Password requirements:"
-msgstr "Jelszókövetelmények:"
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "a letter"
-msgstr "egy betű"
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "a lowercase letter"
-msgstr "egy kisbetű"
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "a number"
-msgstr "egy szám"
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "a special character"
-msgstr "egy speciális karakter"
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "an uppercase letter"
-msgstr "egy nagybetű"
-
-#: cps/spa_strings.py
-msgid "at least 1 character"
-msgstr "legalább 1 karakter"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "at least {count} characters"
-msgstr "legalább {count} karakter"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "including {rules}"
-msgstr "beleértve {rules}"
-
-#: cps/spa_strings.py
-msgid "Keep"
-msgstr "Megtartás"
-
-#: cps/spa_strings.py
-msgid ""
-"Keeps one book in every group and deletes the other copies, using the "
-"strategy you choose."
-msgstr ""
-"Minden csoportban megtart egy könyvet, és az általad választott stratégiával "
-"törli a többi példányt."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Delete {count} duplicate books?"
-msgstr "Törlöd a(z) {count} duplikált könyvet?"
-
-#: cps/spa_strings.py cps/templates/book_review.html
-msgid "Review text exceeds 10000 characters"
-msgstr "A vélemény szövege meghaladja a 10000 karaktert"
-
-#: cps/spa_strings.py cps/templates/detail.html
-msgid "Update status"
-msgstr "Állapot frissítése"
-
-#: cps/spa_strings.py cps/templates/detail.html
-msgid "Could not update reading status."
-msgstr "Az olvasási állapot nem frissíthető."
-
-#: cps/spa_strings.py
-msgid "Show the score stored in Calibre."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Show my rating and review on book pages"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid ""
-"Hiding these sections keeps your saved ratings, reviews and sharing settings "
-"intact."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Your rating (stars)"
-msgstr "Az értékelésed (csillagok)"
-
-#: cps/spa_strings.py
-msgid "Set sleep screen"
-msgstr "Alvóképernyő beállítása"
-
-#: cps/spa_strings.py
-msgid "Replace image"
-msgstr "Kép cseréje"
-
-#: cps/spa_strings.py cps/templates/cover_flag_repair.html
-msgid ""
-"Find books that have a cover.jpg in their folder but are marked as having no "
-"cover, so the cover is never shown."
-msgstr ""
-"Keresd meg azokat a könyveket, amelyek mappájában van cover.jpg, de borító "
-"nélküliként vannak jelölve, így a borító soha nem jelenik meg."
-
-#: cps/spa_strings.py cps/templates/cover_flag_repair.html
-msgid ""
-"A cover that was removed on purpose in the book editor also looks like this. "
-"Select only the books whose cover you want back."
-msgstr ""
-"Az a borító is ilyennek tűnik, amelyet a könyvszerkesztőben szándékosan "
-"távolítottál el. Csak azokat a könyveket jelöld ki, amelyeknek vissza "
-"szeretnéd kapni a borítóját."
-
-#: cps/spa_strings.py cps/templates/cover_flag_repair.html
-msgid "Scan library"
-msgstr "Könyvtár átvizsgálása"
-
-#: cps/spa_strings.py
-msgid "Scanning…"
-msgstr "Átvizsgálás…"
-
-#: cps/spa_strings.py
-msgid "Could not scan the library."
-msgstr "A könyvtárat nem sikerült átvizsgálni."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} book(s) have a cover file but are marked as having no cover."
-msgstr ""
-"{count} könyv(ek)hez tartozik borítófájl, de borító nélkül vannak jelölve."
-
-#: cps/spa_strings.py
-msgid "No books need their cover restored."
-msgstr "Egyik könyv borítóját sem kell visszaállítani."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} cover(s) restored."
-msgstr "{count} borító visszaállítva."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} book(s) were skipped because they changed since the scan."
-msgstr "{count} könyv kimaradt, mert az átvizsgálás óta megváltozott."
-
-#: cps/spa_strings.py
-msgid "Could not restore covers."
-msgstr "A borítókat nem sikerült visszaállítani."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{selected} of {count} selected"
-msgstr "{selected} / {count} kijelölve"
-
-#: cps/spa_strings.py
-msgid "Books with a cover file but no cover"
-msgstr "Borítófájllal, de borító nélküli könyvek"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Restore the cover of {title}"
-msgstr "A(z) {title} borítójának visszaállítása"
-
-#: cps/spa_strings.py cps/templates/cover_flag_repair.html
-msgid "Restore selected covers"
-msgstr "Kijelölt borítók visszaállítása"
-
-#: cps/spa_strings.py
-msgid "Select all books"
-msgstr "Összes könyv kijelölése"
-
-#: cps/spa_strings.py
-msgid ""
-"The other server asks for a sign-in, or did not accept this one. Edit the "
-"connection and check the username and password or the token."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"This connection is not allowed to reach that address. If it is on your own "
-"network, edit the connection and turn on “This connection is on my home or "
-"local network”."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Nothing answered at that address. Check the address and the port, and that "
-"the other server is running."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"That address answered, but not with an OPDS catalog. Many servers keep "
-"theirs at an address ending in /opds."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"The other server did not accept the API key or password. Edit the connection "
-"and enter it again."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"SABnzbd refused the request. Check the API key. If it is right, add the host "
-"name from the address to host_whitelist, in SABnzbd under Config → Special."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid ""
-"That address answered, but not the way this connection type should. The "
-"address usually looks like {example}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"The indexer works, but its download client did not pass its test. Test the "
-"download client to see why."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Search for a title or author. This source has no list to browse."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"The download client has no category with that name. Create it there, or edit "
-"the connection and enter one that exists."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"The download client saves this category to a different folder. Edit the "
-"connection and check “Completed folder as the download client sees it”."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"CWNG cannot open the folder entered under “Same completed folder inside "
-"CWNG”. Mount the download client’s completed folder into the CWNG container "
-"and enter that path."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Upload your first books, or copy them into the ingest folder and they are "
-"added for you."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Upload your first books to get started."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Drag shelves into the order you want. The sidebar uses the same order."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not save the new order. The shelves are back where they were."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Sort A–Z"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Shelves sorted A–Z."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Find moved book files"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Find books that won't open because their folder or files have another name "
-"on disk than in the library, for example after a rename that was interrupted."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"A repair only corrects the library. It never moves, renames or deletes a "
-"file."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} book(s) checked so far."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} book(s) have files that are not where the library expects them."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Every book has its files where the library expects them."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"The books folder can't be read right now. Check that its drive is connected, "
-"then scan again."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not update the library database. No books were changed."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not repair the books."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} book(s) can be opened again."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Books whose files were found"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Found in {folder}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "File name on disk: {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Not found: {formats}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Matched by its number only. Check that the folder is this book."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Repair selected books"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Repairing…"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Can't be repaired here ({count})"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Books with missing files"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "More than one folder or file could be this book."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The server isn't allowed to read this book's folder."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Applies when you choose My Library. The user adds books from the global "
-"library themselves. Not available once an account already syncs books to a "
-"Kobo."
-msgstr ""
-"Akkor alkalmazandó, ha a Saját könyvtárat választod. A felhasználó maga adja "
-"hozzá a könyveket a globális könyvtárból. Nem érhető el, ha a fiók már "
-"szinkronizál könyveket egy Kobo-ra."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid ""
-"Give {name} an empty My Library? They start with no books and add what they "
-"want from the global library."
-msgstr ""
-"Üres Saját könyvtárat adsz {name}-nek? Könyvek nélkül kezd, és a globális "
-"könyvtárból választja ki, amit szeretne."
-
-#: cps/spa_strings.py
-msgid ""
-"Needs the global-browse role: without it the user could not add any books."
-msgstr ""
-"A global-browse szerepkör szükséges: enélkül a felhasználó nem tudna "
-"könyveket hozzáadni."
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Start My Library empty"
-msgstr "Saját könyvtár üresen indítása"
-
-#: cps/spa_strings.py cps/templates/user_edit.html
-msgid "Add every new book automatically"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "New books in My Library"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Only books added by hand"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "New books stay in the global library until someone adds them here."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Add books that match a rule"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "For example every book with “Kids” in one of your Calibre columns."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Change the rule"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Turn off the rule"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Turn off the rule? The books it added stay in the library."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Rule for My Library"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Rule for {name}'s library"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Books that match join the library by themselves, now and whenever a book "
-"starts to match. A book taken out by hand stays out."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Also take books out when they stop matching"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"They also leave the account's own shelves, and its Kobo at the next sync. "
-"Highlights, notes and reading progress are kept. Books that never matched "
-"stay."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "1 book matches."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} books match."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Saving adds {adds} and takes out {out}."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Saving changes nothing in the library now."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Save rule"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Set “{value}” in {column} when a book is added by hand"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"And clear it when a book is taken out by hand. Everyone on this server sees "
-"that column. Its other values stay."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Saved. The library now follows this rule."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The rule is off. The books it added stay in the library."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"This rule can't be used any more. Its column may have been deleted. The "
-"library stays as it is until you change the rule."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Each book added to the server from now on joins your library too. Books you "
-"remove stay removed."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Each book added to the server from now on joins this library too. Books the "
-"user removes stay removed."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "New books will be added to your library."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "New books are no longer added to your library."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "New books will be added to {name}'s library."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "New books are no longer added to {name}'s library."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "Apply selection"
-msgstr "Kijelölés alkalmazása"
-
-#: cps/spa_strings.py
-msgid "Choose from stored values"
-msgstr "Választás a tárolt értékek közül"
-
-#: cps/spa_strings.py cps/templates/book_edit.html
-msgid "Choose from the existing hierarchy"
-msgstr "Választás a meglévő hierarchiából"
-
-#: cps/spa_strings.py cps/templates/book_edit.html
-msgid "Choose from the existing values"
-msgstr "Választás a meglévő értékek közül"
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "Could not load the values for this column."
-msgstr "Az oszlop értékeit nem sikerült betölteni."
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "Enter one value without commas."
-msgstr "Adj meg egy értéket vesszők nélkül."
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "Loading values..."
-msgstr "Értékek betöltése..."
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "No values match the filter."
-msgstr "Egyik érték sem felel meg a szűrőnek."
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "No values stored for this column yet. Add one below."
-msgstr ""
-"Még nincsenek értékek tárolva ehhez az oszlophoz. Adj hozzá egyet lent."
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "Search or filter values"
-msgstr "Értékek keresése vagy szűrése"
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "Search or filter values..."
-msgstr "Értékek keresése vagy szűrése..."
-
-#: cps/spa_strings.py cps/templates/custom_column_modal.html
-msgid "e.g. Category.SubCategory.Item"
-msgstr "pl. Kategória.Alkategória.Elem"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{done} of {total} imported"
-msgstr "{done}/{total} importálva"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "No new books have appeared for a while; {count} not imported yet."
-msgstr "Egy ideje nem jelentek meg új könyvek; {count} még nincs importálva."
-
-#: cps/spa_strings.py
-msgid "See what happened to each file"
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/tasks.html
-msgid "Recent imports"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Files that are uploaded or put in the ingest folder will be listed here."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/tasks.html
-msgid "Copy:"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Already on device"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Connect {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Connected device"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Connecting…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Copy this book to a device connected by USB"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not send to the device."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Downloading…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Eject"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Eject {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "It is safe to unplug. Connect again to see its books."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "No {name} connected"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Not in this library"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Reconnect"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Send to {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid ""
-"Sent to {name} as {format}. Eject it here, then unplug it to see the book."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "There are no books on this device yet. Send one from any book page."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "This book is already on {name}."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
-"or localhost address, signed in with download permission."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{count} books on the device"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{name} ejected"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{name} ejected. It is safe to unplug."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{name} not connected"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{name} is being added to the library."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Added to the library"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not import this book."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Importing…"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Remove from {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Remove from device"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Removed from {name}."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not remove this book from the device."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Device not connected"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Plug in your device with a USB cable, unlock it, and connect it here."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Connect another {name}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not connect."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Unplug your Kindle, plug it back in, and try again."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Permanently delete \"{file}\" from {name}?"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Ejecting…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Refreshing…"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Back to your books"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Book {position} of {total}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Fetch metadata"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "New cover"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Save and continue"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Saved, but the cover could not be changed: {reason}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Skip"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Stop"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "That was the last book"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "This cover is set when you save."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{saved} saved, {skipped} left as they were."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The fields below are filled in. Save to keep them."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Blocked"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Goodreads asked for a browser check instead of answering. Try again later or "
-"use another source."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Needs a key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Get a key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Key saved. Search again to use it."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "No match"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "No matches found."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Some sources need a key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The key could not be saved."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Too many requests"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not save the Hardcover key."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Get your key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Hardcover API key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Hardcover did not accept this key. It may have expired. Copy a new one from "
-"your Hardcover account."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Hardcover key removed."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Remove key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Remove your Hardcover key?"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Replace the saved key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Save key"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Saved, but Hardcover could not be reached to check the key."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Saved. Hardcover accepted the key."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"With your own API key, you can look up books on Hardcover. Sending reading "
-"progress is turned off on this server."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"With your own API key, your reading progress goes to your Hardcover account, "
-"and you can look up books there."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Service tokens"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Let an invitation service such as Wizarr create and manage reader accounts "
-"for you. A token can only list, create, update, delete and reset passwords "
-"of reader accounts. It can’t see or change the Guest account or anyone who "
-"can administer the server, and can’t use any other part of the app. Accounts "
-"that can upload, edit or delete books are off limits too, unless you allow "
-"them for that token."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "New token for “{label}”. Copy it now: it won’t be shown again."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Token created. Copy it now: it won’t be shown again."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "The service sends it as: Authorization: Bearer <token>"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Token label"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "e.g. Wizarr"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Create token"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Created {when}"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Last used {when}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Never used"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "No service tokens yet."
-msgstr ""
-
-#: cps/spa_strings.py cps/templates/config_db.html cps/templates/user_edit.html
-msgid "Revoke"
-msgstr "Visszavonás"
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid ""
-"Revoke the token “{label}”? The service using it loses access immediately, "
-"and the token can’t be recovered."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Token revoked."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not copy. Select the token and copy it manually."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not create the token."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not load service tokens."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not revoke the token."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Also manage accounts that can:"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"Whoever holds this token can sign in as any account it manages. With “Delete "
-"books” ticked, a leaked token can delete books."
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Also manages accounts that can: {roles}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Change roles"
-msgstr ""
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "Change roles for {label}"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Token updated."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Could not update the token."
-msgstr ""
 
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
@@ -17384,6 +17575,10 @@ msgstr ""
 msgid "Default interface language"
 msgstr "Alapértelmezett felületi nyelv"
 
+#: cps/api/admin_display.py
+msgid "Default book language"
+msgstr "Alapértelmezett könyvnyelv"
+
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Default book language filter for new users."
 msgstr "Alapértelmezett könyv nyelv szűrő új felhasználóknak."
@@ -17492,6 +17687,10 @@ msgstr ""
 #: cps/api/admin_display.py
 msgid "Lists and book pages"
 msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Books per page"
+msgstr "Könyvek oldalanként"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Number of books to display per page in list views (1-200)."
@@ -17657,9 +17856,10 @@ msgstr ""
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
-"EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "
-"catalog get grayscale pictures sized for its screen. The text and the files "
-"in your library stay as they are."
+"EPUBs that an Xteink or similar reader running CrossPoint, or a fork of it "
+"such as CrossInk, downloads from the OPDS catalog get grayscale pictures "
+"sized for its screen. The text and the files in your library stay as they "
+"are."
 msgstr ""
 
 #: cps/api/admin_display.py
@@ -17670,6 +17870,10 @@ msgstr ""
 msgid ""
 "Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
 "with download permission manage files on a connected Kindle."
+msgstr ""
+
+#: cps/api/admin_display.py
+msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr ""
 
 #: cps/api/admin_hardcover.py
@@ -19502,6 +19706,10 @@ msgstr "Keresési hiba!"
 #: cps/templates/book_edit.html
 msgid "No Result(s) found! Please try another keyword."
 msgstr "Nincs találat! Próbálj másik kulcsszót."
+
+#: cps/templates/book_review.html
+msgid "Review text exceeds 10000 characters"
+msgstr "A vélemény szövege meghaladja a 10000 karaktert"
 
 #: cps/templates/book_table.html cps/templates/user_table.html
 msgid "This Field is Required"
@@ -22234,6 +22442,10 @@ msgstr "Eltávolítod a \"%(title)s\" könyvet a könyvtáradból?"
 msgid "It also leaves these shelves: %(shelves)s."
 msgstr "Ezekről a polcokról is eltávolításra kerül: %(shelves)s."
 
+#: cps/templates/detail.html
+msgid "Update status"
+msgstr "Állapot frissítése"
+
 #: cps/templates/detail.html cps/templates/listenmp3.html
 #, python-format
 msgid "Book %(index)s of %(range)s"
@@ -22290,6 +22502,10 @@ msgstr "Adjon meg egy vagy több e-mail címet vesszővel elválasztva"
 #: cps/templates/detail.html
 msgid "Select format:"
 msgstr "Formátum kiválasztása:"
+
+#: cps/templates/detail.html
+msgid "Could not update reading status."
+msgstr "Az olvasási állapot nem frissíthető."
 
 #: cps/templates/detail.html
 msgid "Failed to update tags"
@@ -23549,6 +23765,10 @@ msgid "Flip Image"
 msgstr "Kép tükrözése"
 
 #: cps/templates/readcbr.html
+msgid "Display"
+msgstr "Megjelenés"
+
+#: cps/templates/readcbr.html
 msgid "Single Page"
 msgstr "Egy oldal"
 
@@ -24574,6 +24794,12 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid "CWA settings"
+#~ msgstr "CWA beállítások"
+
+#~ msgid "Database path"
+#~ msgstr "Adatbázis elérési útja"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Telepítsd vagy frissítsd a NextGen Sync bővítményt."

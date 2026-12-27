@@ -60,6 +60,8 @@ import math
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+from sqlalchemy.exc import SQLAlchemyError
+
 from .. import logger, ub
 from .device_reading_position import stage_position
 
@@ -364,6 +366,28 @@ def _warn_unregistered_browser(user_id, book_id):
         "Browser registration unavailable; keeping reading private user_id=%s book_id=%s",
         user_id, book_id,
     )
+
+
+def web_reader_percents(user_id, book_ids):
+    """``{book_id: percent}`` for the books this account is in the middle of in a browser.
+
+    For its own library pages only. A browser that doesn't share its place still
+    leaves the account's status and every other device alone (#2586).
+    """
+    if user_id is None or not book_ids:
+        return {}
+    place = ub.DeviceReadingPosition
+    try:
+        rows = (ub.session.query(place.book_id, place.progress_percent)
+                .join(ub.Device, ub.Device.id == place.device_id)
+                .filter(ub.Device.user_id == int(user_id), ub.Device.kind == "webreader",
+                        place.book_id.in_(book_ids), place.progress_percent > MIN_PERCENT)
+                .order_by(place.server_modified_at).all())
+    except SQLAlchemyError:
+        ub.session.rollback()
+        log.warning("Could not load browser reading places", exc_info=True)
+        return {}
+    return {int(book_id): float(percent) for book_id, percent in rows}
 
 
 def record_gated_reader_open(user, book_id):

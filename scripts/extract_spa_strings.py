@@ -73,6 +73,10 @@ _LABEL_PROPERTY = re.compile(
     r"""|`([^`$\\]*)`)"""
 )
 
+# t(cond ? 'A' : 'B'): both branches are msgids. _T_CALL sees neither.
+_T_OPEN = re.compile(r"(?<![A-Za-z0-9_$.])t\(")
+_JS_STRING = re.compile(r"""'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`([^`$\\]*)`""")
+
 # JS string escapes we care about in UI copy: \' \" \\ \n \t \r and \` — map to the
 # runtime value the SPA passes to t(), which is what the msgid must equal.
 _JS_UNESCAPE = re.compile(r"\\(.)")
@@ -81,6 +85,60 @@ _JS_ESCAPE_MAP = {"n": "\n", "t": "\t", "r": "\r"}
 
 def _decode_js(literal: str) -> str:
     return _JS_UNESCAPE.sub(lambda m: _JS_ESCAPE_MAP.get(m.group(1), m.group(1)), literal)
+
+
+def _choice_keys(src: str) -> set[str]:
+    """Texts chosen inside a translate call: the literals after ``?`` and ``:`` in its first argument."""
+    found: set[str] = set()
+    for call in _T_OPEN.finditer(src):
+        pos, depth, before = call.end(), 0, ""
+        while pos < len(src):
+            literal = _JS_STRING.match(src, pos)
+            if literal:
+                text = literal.group(1) or literal.group(2) or literal.group(3)
+                if text and depth == 0 and before in ("?", ":"):
+                    found.add(_decode_js(text))
+                pos, before = literal.end(), "'"
+                continue
+            char = src[pos]
+            if char in "([{":
+                depth += 1
+            elif char in ")]}":
+                depth -= 1
+                if depth < 0:
+                    break
+            elif char == "," and depth == 0:
+                break
+            if not char.isspace():
+                before = char
+            pos += 1
+    return found
+
+
+def _texts_in_use(frontend_src: str) -> set[str]:
+    """Every string literal in the SPA and in the server's own Python, whatever it is used for."""
+    texts: set[str] = set()
+    for dirpath, _dirs, files in os.walk(frontend_src):
+        for fname in files:
+            if fname.endswith((".ts", ".tsx")):
+                with open(os.path.join(dirpath, fname), encoding="utf-8") as fh:
+                    src = fh.read()
+                # From every quote on: an apostrophe in JSX text would throw off one pass over the file.
+                for at in re.finditer(r"""['"`]""", src):
+                    literal = _JS_STRING.match(src, at.start())
+                    if literal:
+                        texts.add(_decode_js(literal.group(1) or literal.group(2) or literal.group(3) or ""))
+    for dirpath, _dirs, files in os.walk(os.path.join(_REPO, "cps")):
+        for fname in files:
+            path = os.path.join(dirpath, fname)
+            if fname.endswith(".py") and os.path.abspath(path) != os.path.abspath(SPA_STRINGS):
+                with open(path, encoding="utf-8") as fh:
+                    try:
+                        tree = ast.parse(fh.read())
+                    except SyntaxError:
+                        continue
+                texts.update(n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+    return texts
 
 
 def extract_frontend_keys(frontend_src: str = FRONTEND_SRC) -> dict[str, set[str]]:
@@ -102,6 +160,8 @@ def extract_frontend_keys(frontend_src: str = FRONTEND_SRC) -> dict[str, set[str
                 if raw is None or raw == "":
                     continue
                 keys.setdefault(_decode_js(raw), set()).add(rel)
+            for key in _choice_keys(src):
+                keys.setdefault(key, set()).add(rel)
             for match in _LABEL_PROPERTY.finditer(src):
                 raw = match.group(1) or match.group(2) or match.group(3)
                 if raw is None or raw == "":
@@ -160,11 +220,16 @@ def write_autogen(
     # Everything the frontend uses that isn't in the CURATED (non-autogen) part.
     with open(spa_strings_path, encoding="utf-8") as fh:
         content = fh.read()
+    earlier: set[str] = set()
     if AUTOGEN_BEGIN in content:
+        earlier = parse_anchored_from_text(content[content.index(AUTOGEN_BEGIN):])
         content = content[: content.index(AUTOGEN_BEGIN)].rstrip("\n") + "\n"
     curated = parse_anchored_from_text(content)
     keys = extract_frontend_keys(frontend_src)
-    block_keys = sorted(k for k in keys if k not in curated)
+    # A text that reaches t() through a variable was anchored by hand; it stays as long as the code has it.
+    # Dropping it would make the next catalog update throw its translations away, in every language.
+    kept = (earlier & _texts_in_use(frontend_src)) if earlier - set(keys) else set()
+    block_keys = sorted(k for k in set(keys) | kept if k not in curated)
     new_content = content.rstrip("\n") + "\n\n\n" + _render_autogen(block_keys)
     with open(spa_strings_path, "w", encoding="utf-8") as fh:
         fh.write(new_content)

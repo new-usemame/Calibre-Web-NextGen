@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { passagesOf, type Passage } from './passages';
+import { markPage, unmarkPage } from './pageMark';
 
 /*
  * Reads the book aloud with the voices of the reader's own device, a sentence
@@ -10,7 +11,6 @@ import { passagesOf, type Passage } from './passages';
  */
 
 const STORED = 'cwng.readAloud';
-const MARK = 'cwng-read-aloud';
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 interface Choices { rate: number; voices: Record<string, string> }
@@ -51,24 +51,6 @@ function voiceFor(voices: SpeechSynthesisVoice[], tag: string, choices: Choices)
   return fitting.find((voice) => voice.voiceURI === choices.voices[baseLanguage(tag)])
     ?? local.find((voice) => near(voice) && /premium|enhanced|natural/i.test(voice.name))
     ?? local.find((voice) => voice.default) ?? local.find(near) ?? local[0];
-}
-
-function mark(range: Range | null) {
-  const doc = range?.startContainer.ownerDocument;
-  // The book's page is a document of its own, with its own highlights.
-  const view = doc?.defaultView as (Window & typeof globalThis) | null | undefined;
-  if (!doc || !range || !view?.CSS?.highlights || !view.Highlight) return;
-  if (!doc.getElementById(MARK)) {
-    const style = doc.createElement('style');
-    style.id = MARK;
-    style.textContent = `::highlight(${MARK}) { background-color: rgba(255, 196, 0, 0.32); }`;
-    doc.head?.append(style);
-  }
-  view.CSS.highlights.set(MARK, new view.Highlight(range));
-}
-
-function unmark(rendition: any) {
-  for (const contents of rendition?.getContents?.() ?? []) contents.window?.CSS?.highlights?.delete(MARK);
 }
 
 export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
@@ -150,11 +132,11 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
 
   const stop = useCallback(() => {
     hush();
-    unmark(rendition.current);
+    unmarkPage(viewer.current, 'readAloud');
     setStopAfter(0);
     live.stopAt = 0;
     become('off');
-  }, [become, hush, live, rendition]);
+  }, [become, hush, live, viewer]);
 
   const pause = useCallback(() => { hush(); become('paused'); }, [become, hush]);
 
@@ -175,7 +157,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
       await turnTo((book) => book.display(contents.cfiFromRange(passage.range())));
       if (turn !== live.turn) return;
     }
-    mark(passage.range());
+    markPage(passage.range(), 'readAloud');
     setLanguage(passage.lang);
 
     const utterance = new SpeechSynthesisUtterance(passage.text);
@@ -204,7 +186,12 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
       if (turn !== live.turn || live.turning || !event.charIndex) return;
       if (onScreen(passage.range(event.charIndex))) return;
       // Unless the reader has just turned the page: then theirs is the one to read.
-      if (pageNow() === live.page) void turnTo((book) => book.next());
+      if (pageNow() !== live.page) return;
+      void turnTo((book) => {
+        if (book.settings.flow !== 'scrolled-doc') return book.next();
+        const contents = book.getContents().find((c: any) => c.sectionIndex === live.file);
+        return contents && book.display(contents.cfiFromRange(passage.range(event.charIndex)));
+      });
     };
     // Kept, because a browser may drop one nobody holds and never say it ended.
     live.utterance = utterance;
@@ -225,7 +212,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
   const skip = useCallback((by: 1 | -1) => {
     live.at = Math.max(0, live.at + by);
     if (live.state === 'playing') void speak();
-    else if (live.passages[live.at]) mark(live.passages[live.at].range());
+    else if (live.passages[live.at]) markPage(live.passages[live.at].range(), 'readAloud');
   }, [live, speak]);
 
   const choose = useCallback((change: { rate?: number; voice?: string }) => {
@@ -251,9 +238,11 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
     if (state === 'off' || !book) return;
     const moved = (location: any) => {
       const page = location?.start?.cfi ?? '';
+      const passage = live.passages[live.at];
+      // Other letters or another width: the sentence is somewhere else now.
+      if (passage?.range().startContainer.isConnected) markPage(passage.range(), 'readAloud');
       if (live.turning || page === live.page) return;
       live.page = page;
-      const passage = live.passages[live.at];
       if (passage && onScreen(passage.range())) return;
       if (!fromThisPage()) return;
       if (live.state === 'playing') void speak();

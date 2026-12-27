@@ -280,7 +280,7 @@ test(`reader/${theme}: TOC traps focus + Escape, named progressbar, no critical/
     item.formats.some(format => format.toLowerCase() === 'epub'));
   expect(book, 'the seeded a11y rig must contain an EPUB').toBeTruthy();
   await page.goto(`/app/book/${book.id}`);
-  const readLink = page.getByRole('link', { name: 'Read now', exact: true });
+  const readLink = page.getByRole('link', { name: /^(Read now|Continue reading)/ });
   await expect(readLink).toBeVisible();
   await readLink.click();
   await page.getByRole('button', { name: /table of contents/i }).waitFor({ state: 'visible', timeout: 30_000 });

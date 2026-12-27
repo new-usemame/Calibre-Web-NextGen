@@ -16,6 +16,132 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.103] - 2026-12-27
+
+### Changed
+
+- **The web reader's panels match the page you read.** Contents, search, highlights and Reading appearance opened dark blue over a light page. They now follow the page theme, and on a computer the page stays in full light while you change its look.
+
+- **Contents show where you are.** The chapter you're reading is marked, and the list opens at it.
+
+- **A book that names no font is set in Literata** instead of the browser's plain default. If you chose a font, that stays.
+
+- **More room between two pages side by side.**
+
+### Fixed
+
+- **"Book default" keeps the book's own font.** The new reader replaced the font a book sets for its whole text with the browser's.
+
+- **Nothing from one page runs over the next.** A row of stars or a very long word that didn't fit on a phone's screen was drawn on top of the following page's text.
+
+- **Text a book colours for white paper can be read on the dark and black pages**, where dark blue or black letters used to disappear.
+
+- **Looking something up no longer moves your place when you read by scrolling.** Opening a search result or a highlight was saved as where you are reading. (Since v4.1.101.)
+
+- **Search results in a book start and end with whole words** and name the chapter the match is in, also when one file of the book holds several chapters.
+
+- **On a computer, the button that closes Reading appearance can be seen** on a light page.
+
+## [v4.1.102] - 2026-12-27
+
+### Added
+
+- **Put the book you're looking at in someone's library.** On a book's page, an administrator finds "Add to a user's library" in the menu with more actions, with the accounts that have their own library. It used to take selecting the book in the library first. Thanks @iroQuai. (#3393)
+
+- **The KOReader plugin's own releases say what changed.** Each one lists the entries about KOReader since the plugin's release before it, so you can read them in a plugin store before you update. Thanks @iroQuai. (cwngsync.koplugin#8)
+
+- **Four more fonts in the web reader.** Bitter and EB Garamond for books, Atkinson Hyperlegible Next for letters that are easy to tell apart, and OpenDyslexic. They come with the server, so they work without installing or uploading anything, in the classic reader too.
+
+### Changed
+
+- **On a computer, the reader's bar leaves when you turn a page**, as it already did on a phone. Move the mouse to the top of the window and it's back.
+
+- **A wide window shows two pages side by side**, unless you chose one column under Reading appearance.
+
+- **On a phone, the highlights square sits in the top row of a book's page**, right after the pencil, instead of dropping to the last row. Thanks @iroQuai. (#882)
+
+### Fixed
+
+- **Long words in a book's title stay whole on a phone.** The title beside the cover is a little smaller there.
+
+- **A My Library rule says why it can't set a value.** With a condition such as "contains", the choice to set the value when a book is added by hand was missing without a word. The page now says which condition it needs. Thanks @iroQuai. (#3394)
+
+- **Some texts were back in English in every other language.** Among them "Ejecting…" for a Kindle on the cable, "Set sleep screen" on a device's page and "Your rating (stars)" in the advanced search. Their translations are back.
+
+## [v4.1.101] - 2026-12-26
+
+### Added
+
+- **Continue reading.** A book you've begun in the browser says how far you are, on its cover and on its page. Other devices still only hear about it if you share your place.
+
+- **Back to where you were.** After opening a search result, a chapter, a link, a highlight or a bookmark in the web reader, one tap returns you to the page you left. The word you searched for is marked on the page.
+
+- **See the series and volume when you pick a book in KOReader.** In the plugin's library, covers carry a small label such as "Dune #2"; inside a series it is only the number. The plain list and a book's menu show it too. Asked for by @uschi1. (#3261)
+
+- **Scroll through a book in the web reader.** Under Reading appearance, "Moving through the book" lets you choose between turning pages and scrolling. The chapters follow each other. Highlights, links, search, reading aloud and your reading place work the same in both.
+
+- **Choose how the text lines up in the web reader:** as in the book, left, or justified.
+
+### Changed
+
+- **On a phone, Reading appearance leaves the page in sight**, with the text size at the top, so you see what a change does.
+
+- **On a phone or tablet, the bar and the arrows leave when you turn a page.** Tap the middle of the page to bring them back.
+
+- **With a mouse, the highlight colours appear next to the words you selected.**
+
+- **Marking several books as read or unread asks first**, because the opposite button can't bring back which ones were read before. Asked for by @iroQuai. (#3376)
+
+- **Long words are split at the end of a line in the web reader**, as on an e-reader, so justified text on a phone no longer has wide gaps. It works in the languages your browser knows.
+
+### Fixed
+
+- **Links in a book can be read on a dark page.**
+
+- **A double-click that missed the text no longer saves an empty highlight.**
+
+- **You can see which words you picked on an iPhone.** Holding a word in the web reader brought up the colours but marked nothing in the text.
+
+- **Highlights stay on their words in the web reader.** When the font arrived after the page was laid out, a highlight could sit on the words beside it, and the number of pages left was off.
+
+- **A book file that can't be read says so** in the web reader. It used to keep loading forever.
+
+- **Chapters no longer turn red under the mouse in some books**, among them many from Project Gutenberg.
+
+## [v4.1.100] - 2026-12-26
+
+### Fixed
+
+- **The page stays its size when you type on an iPhone.** Tapping a field, already at sign-in, made Safari zoom in and stay there, with the edges of every page cut off.
+
+- **Reading aloud marks the sentence it is on, on iPhones and iPads too.** Safari left earlier sentences marked and marked only part of the current one.
+
+## [v4.1.99] - 2026-12-26
+
+### Added
+
+- **Change one permission for many accounts.** On Admin ▸ Users, "By permission" shows who has a permission and gives it to everyone, or takes it away, at once. With many accounts there is a search. (#584)
+
+### Changed
+
+- **The library's location is part of the new interface.** Admin ▸ Library location shows which library is in use and how many books it has. If you enter another folder, the page first says what is there. Another library deletes what your readers stored with the old books, so you have to agree to that; before, it happened without a word. (#584)
+
+- **Accounts can be imported from LDAP in the new interface.** When people sign in with LDAP, the button is on Admin ▸ Users. (#584)
+
+- **A book's highlights are one tap away.** When a book has highlights, its page shows a square with their number beside the other buttons, and it opens them. Before, they were only in the menu. Asked for by @iroQuai. (#882)
+
+- **CrossInk and other CrossPoint forks get the smaller pictures too.** Since
+  #3170, an EPUB that a CrossPoint reader downloads from the OPDS catalog gets
+  grayscale pictures sized for its screen. Forks that send their own name, such
+  as CrossInk (and CrumBLE and YACP, which send CrossInk's), InkPoint X,
+  CrossMux, CrossPlay and Witch(hunt) Reader, got the original book.
+  They now get the same copy. Forks that still send CrossPoint's name, such as
+  CPR-vCodex, CrossPet, Matcha Reader and Inx, already got it.
+
+### Fixed
+
+- **"Email Your Users" lines up with the button next to it** in the classic admin page. (#3386)
+
 ## [v4.1.98] - 2026-12-26
 
 ### Added

@@ -42,6 +42,8 @@ def test_actual_admin_save_keeps_valid_sort_configuration_when_columns_are_hidde
     monkeypatch.setattr(custom_column_sort, "calibre_db", SimpleNamespace(session=session))
     # Without this the ignore rule is checked against whatever library an earlier test left.
     monkeypatch.setattr(custom_column_visibility, "load_browsable_columns", lambda: [])
+    # admin has its own name for it, and the real one opens a library and drops the sort columns.
+    monkeypatch.setattr(admin, "load_browsable_columns", lambda: [])
     monkeypatch.setattr(admin, "before_request", lambda: None)
     monkeypatch.setattr(admin, "view_configuration", lambda: "saved configuration")
     monkeypatch.setattr(admin, "flash", lambda *_a, **_k: None)

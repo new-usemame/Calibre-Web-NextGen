@@ -10,3 +10,4 @@
 .error { margin: 0 0 var(--sp-4); color: var(--danger-text); font-size: var(--fs-sm); }
 .saved { margin: 0 0 var(--sp-4); font-size: var(--fs-sm); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.note { margin: 0 0 var(--sp-4); color: var(--text-muted); font-size: var(--fs-sm); }

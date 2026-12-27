@@ -56,6 +56,152 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.103',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'The reader wears one set of colours',
+        body: 'Contents, search and Reading appearance now match the page you read, light or dark. On a computer the page stays in full light while you change its look.',
+        category: 'Reading',
+      },
+      {
+        title: 'See where you are in the contents',
+        body: 'Open the contents of a book and the chapter you are reading is marked, with the list already at the right spot.',
+        category: 'Reading',
+      },
+      {
+        title: 'Books in a better letter',
+        body: 'A book that sets its own font now keeps it, and one that names none is set in Literata. If you chose a font under Reading appearance, nothing changes.',
+        category: 'Reading',
+      },
+      {
+        title: 'Coloured text on dark pages',
+        body: 'Titles and notes a book prints in dark blue or black no longer disappear on the dark and black pages.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.102',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'Four more fonts to read in',
+        body: 'Bitter and EB Garamond look like a printed book, Atkinson Hyperlegible Next has letters that are easy to tell apart, and OpenDyslexic is there for readers who prefer it. Choose one under Reading appearance while a book is open.',
+        category: 'Reading',
+      },
+      {
+        title: 'Two pages on a wide screen',
+        body: 'On a computer, a book now opens like a book: two pages next to each other. Prefer one? Choose One column under Reading appearance. If you had already chosen, nothing changes.',
+        category: 'Reading',
+      },
+      {
+        title: 'Nothing but the page',
+        body: 'On a computer, the bar above the book leaves when you turn a page, as it already did on a phone. Move the mouse to the top of the window and it is back.',
+        category: 'Reading',
+      },
+      {
+        title: "Put a book in someone's library from its page",
+        body: 'When you look at a book and know who would like it, open the menu with more actions and choose "Add to a user\'s library". For administrators, on servers where people have their own library.',
+        category: 'Admin',
+      },
+      {
+        title: 'Texts that had turned English again',
+        body: 'In the last version, some texts were in English whatever language you use, such as those for a Kindle on the cable. They are translated again.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.101',
+    date: '2026-12-26',
+    items: [
+      {
+        title: 'Continue reading',
+        body: 'A book you have begun in the browser shows how far you are, on its cover and on its page.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Back to where you were',
+        body: 'Open a search result, a chapter or a link in the web reader, and one tap returns you to the page you left. The word you searched for is marked.',
+        category: 'Reading',
+      },
+      {
+        title: 'Scroll through a book',
+        body: 'In the web reader, open Reading appearance and choose Scroll under "Moving through the book". The chapters follow each other, and your place, highlights and reading aloud work as before.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Tidier text on a small screen',
+        body: 'Long words are split at the end of a line, and you choose how the text lines up: as in the book, left, or justified.',
+        category: 'Reading',
+      },
+      {
+        title: 'Highlighting on an iPhone shows what you picked',
+        body: 'Hold a word and it is marked right away. Highlights also stay on their words when the font takes a moment to load.',
+        category: 'Reading',
+      },
+      {
+        title: 'Series and volume in KOReader',
+        body: 'With the CWNGsync plugin, covers in the library say which book of a series they are, such as "Dune #2".',
+        category: 'Sync',
+      },
+      {
+        title: 'Marking several books asks first',
+        body: 'Mark read and Mark unread on more than one selected book now ask, since the opposite button cannot bring back which ones were read.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.100',
+    date: '2026-12-26',
+    items: [
+      {
+        title: 'On an iPhone, the page keeps its size',
+        body: 'Tapping a field, already when signing in, made Safari zoom in and stay there, with the edges of every page cut off. That is gone.',
+        category: 'Under the hood',
+      },
+      {
+        title: 'Reading aloud shows where it is, on iPhone and iPad too',
+        body: 'Safari left earlier sentences marked and marked only part of the current one. Now it is always the one sentence being read.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+    ],
+  },
+  {
+    version: 'v4.1.99',
+    date: '2026-12-26',
+    items: [
+      {
+        title: 'Your highlights, one tap away',
+        body: 'When a book has highlights, its page shows a square with their number beside the other buttons. It opens all of them, with your notes. Before, they were only in the menu.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Change one permission for everyone',
+        body: 'On the page with your accounts, “By permission” shows who may download, upload or edit, and gives it to everyone or takes it away at once. With many accounts there is a search too.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Move your library without surprises',
+        body: 'Admin ▸ Library location says what is in a folder before you switch to it: your own library in a new place, or another one. Another library would delete the places, highlights and ratings your readers stored, so it now asks first.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+      {
+        title: 'Smaller pictures for more small e-readers',
+        body: 'Readers running CrossInk, InkPoint X, CrossMux, CrossPlay or Witch(hunt) Reader now get picture books sized for their screen from the OPDS catalog, as CrossPoint readers already did. They download faster, and pictures that were missing appear.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.98',
     date: '2026-12-26',
     items: [

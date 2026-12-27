@@ -116,12 +116,13 @@ test.describe('phone EPUB gestures', () => {
     await page.touchscreen.tap(315, center.y);
     await expect.poll(() => frameLeft(page)).toBeLessThan(first - 300);
     const second = await frameLeft(page);
-    await page.touchscreen.tap(center.x, center.y);
+    // Turning a page puts the bar away; the middle brings it back.
     await expect(toolbar(page)).toHaveCSS('opacity', '0');
-    expect(await frameLeft(page)).toBe(second);
     expect((await layer(page).boundingBox())!.height).toBe(height);
     await page.touchscreen.tap(center.x, center.y);
     await expect(toolbar(page)).toHaveCSS('opacity', '1');
+    await page.touchscreen.tap(center.x, center.y);
+    await expect(toolbar(page)).toHaveCSS('opacity', '0');
     expect(await frameLeft(page)).toBe(second);
 
     await swipe(page, center, { x: center.x + 15, y: center.y - 120 });
@@ -133,7 +134,6 @@ test.describe('phone EPUB gestures', () => {
     await swipe(page, { x: 75, y: center.y }, { x: 315, y: center.y });
     await expect.poll(() => frameLeft(page)).toBe(first);
 
-    await page.touchscreen.tap(center.x, center.y);
     await expect(toolbar(page)).toHaveCSS('opacity', '0');
     const contents = page.getByRole('button', { name: 'Table of contents', exact: true });
     await contents.focus();

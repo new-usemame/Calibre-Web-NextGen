@@ -1,6 +1,12 @@
 import { Contents, EpubCFI } from 'epubjs';
 // @ts-expect-error epub.js ships no types for its internals
 import Mapping from 'epubjs/src/mapping';
+// @ts-expect-error nor for these
+import Layout from 'epubjs/src/layout';
+// @ts-expect-error nor for these
+import Manager from 'epubjs/src/managers/default';
+// @ts-expect-error nor for these
+import View from 'epubjs/src/managers/views/iframe';
 
 /*
  * epub.js finds a page's first word by cutting the text at spaces, and shows a
@@ -18,6 +24,14 @@ import Mapping from 'epubjs/src/mapping';
 export function words(text: string): [number, number][] {
   return [...text.matchAll(/\S+/g)].map((word) => [word.index, word.index + word[0].length]);
 }
+
+/** Extra room between two pages side by side. The margin alone left them reading as one. */
+export const BETWEEN_PAGES = 48;
+const calculate = Layout.prototype.calculate;
+Layout.prototype.calculate = function columns(width: number, height: number, gap?: number) {
+  const two = this._spread && this._flow === 'paginated' && width >= this._minSpreadWidth;
+  return calculate.call(this, width, height, two && gap !== undefined ? gap + BETWEEN_PAGES : gap);
+};
 
 const splitText = Mapping.prototype.splitTextNodeIntoRanges;
 Mapping.prototype.splitTextNodeIntoRanges = function split(node: Node, splitter?: string): Range[] {
@@ -84,3 +98,46 @@ function firstCharacter(doc: Document | undefined, target: string, ignoreClass?:
     return null; // epub.js has its own answer for a place it can't find
   }
 }
+
+/*
+ * When the book scrolls, a place shown exactly at the edge counts as scrolled
+ * past, by a fraction of a pixel. A few pixels lower it is the first on screen.
+ */
+const moveTo = Manager.prototype.moveTo;
+Manager.prototype.moveTo = function show(offset: Place, width: number) {
+  moveTo.call(this, this.isPaginated ? offset : { ...offset, top: Math.max(0, offset.top - 4) }, width);
+};
+
+/*
+ * With several chapters under each other a place is that much further down, which epub.js forgets.
+ */
+const placeIn = View.prototype.locationOf;
+View.prototype.locationOf = function locate(target: string): Place {
+  const place: Place = placeIn.call(this, target);
+  return this.layout._flow === 'scrolled' ? { ...place, top: place.top + this.element.offsetTop } : place;
+};
+
+/*
+ * epub.js measures a chapter as soon as it is there. A font or a split word that came later
+ * moved the text, while highlights and the number of pages stayed as measured. So the
+ * reader's own styles go in first, and the fonts they ask for get a moment to arrive.
+ */
+const FONTS_MS = 1500;
+export const chapterStyles: { set: ((contents: any) => void) | null } = { set: null };
+const load = View.prototype.load;
+View.prototype.load = async function loadStyled(markup: string) {
+  const contents = await load.call(this, markup);
+  const page: Document = contents.document;
+  if (!chapterStyles.set || !page.body || !page.fonts) return contents;
+  chapterStyles.set(contents);
+  void page.body.offsetHeight; // a browser asks for a font once text is laid out in it
+  let late = false;
+  const ready = page.fonts.ready.then(() => {
+    if (!late || !this.displayed || this.contents !== contents) return;
+    this.expand();
+    this.pane?.render();
+  });
+  await Promise.race([ready, new Promise((resolve) => { setTimeout(resolve, FONTS_MS); })]);
+  late = true;
+  return contents;
+};

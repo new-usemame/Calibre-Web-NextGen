@@ -2299,7 +2299,14 @@ def edit_book_languages(languages, book, upload_mode=False, invalid=None):
         input_languages = languages.split(',')
         unknown_languages = []
         if not upload_mode:
-            input_l = isoLanguages.get_language_code_from_name(get_locale(), input_languages, unknown_languages)
+            # The editors send back the names they were given. One that stands for a code nobody
+            # knows ("Unknown") keeps that code, so saving something else can't remove it (#3403).
+            sent = {strip_whitespaces(name).lower() for name in input_languages}
+            kept = [language.lang_code for language in book.languages
+                    if isoLanguages.get_language_name(get_locale(), language.lang_code).lower() in sent]
+            names = {isoLanguages.get_language_name(get_locale(), code).lower() for code in kept}
+            input_languages = [name for name in input_languages if strip_whitespaces(name).lower() not in names]
+            input_l = kept + isoLanguages.get_language_code_from_name(get_locale(), input_languages, unknown_languages)
         else:
             input_l = isoLanguages.get_valid_language_codes_from_code(get_locale(), input_languages, unknown_languages)
         for lang in unknown_languages:

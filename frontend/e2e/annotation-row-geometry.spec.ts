@@ -131,3 +131,38 @@ test('remeasurement anchors the visible passage and keeps a large list windowed'
   expect(geometry.revisited).toBe(geometry.canvas);
   console.log(`${testInfo.project.name}: measured all 60 rows, summed height=${geometry.sum}, canvas=${geometry.canvas}`);
 });
+
+test('a long highlight and its note are shown in full (#3408)', async ({ page }) => {
+  const passage = `${'A long passage that wraps across lines even on a desktop. '.repeat(12)}The end of the passage.`;
+  const note = `${'A long note about the passage, longer than one line. '.repeat(8)}\nIts second line: https://example.org/${'a'.repeat(200)}`;
+  await page.route('**/annotations/2/data.json', route => route.fulfill({ json: {
+    annotation_count: 1, devices: {},
+    annotations: [{
+      annotation_id: 'long', highlighted_text: passage, position_type: null, note_text: note,
+      highlight_color: 'yellow', chapter_progress: null, source: 'clippings',
+      origin_device_id: null, assigned_device_id: null, anchor_status: 'ok',
+    }],
+  } }));
+  await page.route('**/api/annotations/devices?*', route => route.fulfill({ json: { devices: [] } }));
+  await page.goto('/app/book/2/annotations');
+
+  const row = page.locator('[data-virtual-row]');
+  for (const text of [row.locator('blockquote'), row.locator('blockquote + p')]) {
+    await expect(text).toBeVisible();
+    // The text needs several lines, and none of it is cut off below or at the side.
+    expect(await text.evaluate(element => {
+      const lines = document.createRange();
+      lines.selectNodeContents(element);
+      const box = element.getBoundingClientRect();
+      const all = lines.getBoundingClientRect();
+      return {
+        lines: Math.round(all.height / parseFloat(getComputedStyle(element).lineHeight)) > 2,
+        below: element.scrollHeight - element.clientHeight,
+        side: element.scrollWidth - element.clientWidth,
+        inside: all.bottom <= box.bottom + 1 && all.right <= box.right + 1,
+      };
+    })).toEqual({ lines: true, below: 0, side: 0, inside: true });
+  }
+  await expect(row.locator('blockquote')).toContainText('The end of the passage.');
+  await reachable(row.locator('select'));
+});

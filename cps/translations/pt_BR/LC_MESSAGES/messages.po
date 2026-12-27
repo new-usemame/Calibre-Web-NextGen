@@ -23586,8 +23586,9 @@ msgstr "Sincronizar Estantes Selecionadas com Kobo"
 msgid "Show Read/Unread Section"
 msgstr "Mostrar seção de lidos/não lidos"
 
-#~ msgid "books"
-#~ msgstr "livros"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "livros"
 
 #~ msgid "Library settings"
 #~ msgstr "Configurações da biblioteca"
@@ -23654,8 +23655,9 @@ msgstr "Mostrar seção de lidos/não lidos"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Nenhum {items} corresponde a \"{query}\"."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Avaliação (estrelas)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Avaliação (estrelas)"
 
 #, fuzzy
 #~ msgid "Rating updated"

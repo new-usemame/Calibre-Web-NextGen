@@ -23698,17 +23698,21 @@ msgstr "显示已读、未读栏目"
 #~ msgid "Database path"
 #~ msgstr "数据库路径"
 
-#~ msgid "books"
-#~ msgstr "书籍"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "书籍"
 
-#~ msgid "Your rating (stars)"
-#~ msgstr "您的评分（星）"
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "您的评分（星）"
 
-#~ msgid "Set sleep screen"
-#~ msgstr "设置休眠画面"
+#: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "设置休眠画面"
 
-#~ msgid "Replace image"
-#~ msgstr "替换图片"
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "替换图片"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "安装或更新 NextGen Sync 插件。"
@@ -23887,16 +23891,17 @@ msgstr "显示已读、未读栏目"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "找不到符合「{query}」的 {items}。"
 
-#~ msgid "Rating (stars)"
-#~ msgstr "评分 (星数)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "评分 (星数)"
 
 #, python-brace-format
-#~ msgid "{count} column"
-#~ msgstr "{count} 列"
+msgid "{count} column"
+msgstr "{count} 列"
 
 #, python-brace-format
-#~ msgid "{count} columns"
-#~ msgstr "{count} 列"
+msgid "{count} columns"
+msgstr "{count} 列"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

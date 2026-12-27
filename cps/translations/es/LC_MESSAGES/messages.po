@@ -24276,8 +24276,9 @@ msgstr "Mostrar Selección Leidos/No Leidos"
 #~ msgid "Database path"
 #~ msgstr "Ruta de la base de datos"
 
-#~ msgid "books"
-#~ msgstr "libros"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "libros"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Instala o actualiza el complemento NextGen Sync."
@@ -24451,8 +24452,9 @@ msgstr "Mostrar Selección Leidos/No Leidos"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "No hay {items} que coincidan con «{query}»."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Valoración (estrellas)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Valoración (estrellas)"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

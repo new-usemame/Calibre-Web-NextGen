@@ -25070,43 +25070,53 @@ msgstr "Mostrar secção Lidos/Por ler"
 #~ msgid "Database path"
 #~ msgstr "Caminho da base de dados"
 
-#~ msgid "Tags no rule covers are kept."
-#~ msgstr "As etiquetas não abrangidas por nenhuma regra são mantidas."
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr "As etiquetas não abrangidas por nenhuma regra são mantidas."
 
-#~ msgid ""
-#~ "A new tag is only kept if a rule names it or a book in the library "
-#~ "already has it."
-#~ msgstr ""
-#~ "Uma etiqueta nova só é mantida se uma regra a indicar ou se um livro da "
-#~ "biblioteca já a tiver."
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library "
+"already has it."
+msgstr ""
+"Uma etiqueta nova só é mantida se uma regra a indicar ou se um livro da "
+"biblioteca já a tiver."
 
-#~ msgid ""
-#~ "New books and fetched metadata keep their tags. The rules only run from "
-#~ "this page."
-#~ msgstr ""
-#~ "Os livros novos e os metadados obtidos mantêm as respetivas etiquetas. As "
-#~ "regras só são executadas a partir desta página."
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from "
+"this page."
+msgstr ""
+"Os livros novos e os metadados obtidos mantêm as respetivas etiquetas. As "
+"regras só são executadas a partir desta página."
 
-#~ msgid "books"
-#~ msgstr "livros"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "livros"
 
-#~ msgid "Your rating (stars)"
-#~ msgstr "A sua pontuação (estrelas)"
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "A sua pontuação (estrelas)"
 
-#~ msgid "Set sleep screen"
-#~ msgstr "Definir ecrã de suspensão"
+#: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Definir ecrã de suspensão"
 
-#~ msgid "Replace image"
-#~ msgstr "Substituir imagem"
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Substituir imagem"
 
-#~ msgid "Unplug your Kindle, plug it back in, and try again."
-#~ msgstr "Desligue o Kindle, volte a ligá-lo e tente novamente."
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Desligue o Kindle, volte a ligá-lo e tente novamente."
 
-#~ msgid "Ejecting…"
-#~ msgstr "A ejetar…"
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr "A ejetar…"
 
-#~ msgid "Refreshing…"
-#~ msgstr "A atualizar…"
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr "A atualizar…"
 
 #~ msgid ""
 #~ "EPUBs that an Xteink or other CrossPoint reader downloads from the OPDS "

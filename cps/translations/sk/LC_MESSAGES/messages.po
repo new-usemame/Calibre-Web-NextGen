@@ -24530,17 +24530,21 @@ msgstr "Zobraziť sekciu Prečítané/Neprečítané"
 #~ msgid "Database path"
 #~ msgstr "Cesta k databáze"
 
-#~ msgid "books"
-#~ msgstr "kníh"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "kníh"
 
-#~ msgid "Your rating (stars)"
-#~ msgstr "Vaše hodnotenie (hviezdičky)"
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Vaše hodnotenie (hviezdičky)"
 
-#~ msgid "Set sleep screen"
-#~ msgstr "Nastaviť obrazovku spánku"
+#: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Nastaviť obrazovku spánku"
 
-#~ msgid "Replace image"
-#~ msgstr "Nahradiť obrázok"
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Nahradiť obrázok"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Nainštalujte alebo aktualizujte plugin NextGen Sync."
@@ -24729,16 +24733,17 @@ msgstr "Zobraziť sekciu Prečítané/Neprečítané"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Žiadne zodpovedajúce {items} pre „{query}“."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Hodnotenie (hviezdičky)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Hodnotenie (hviezdičky)"
 
 #, python-brace-format
-#~ msgid "{count} column"
-#~ msgstr "{count} stĺpec"
+msgid "{count} column"
+msgstr "{count} stĺpec"
 
 #, python-brace-format
-#~ msgid "{count} columns"
-#~ msgstr "Počet stĺpcov: {count}"
+msgid "{count} columns"
+msgstr "Počet stĺpcov: {count}"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

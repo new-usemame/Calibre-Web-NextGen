@@ -23906,8 +23906,9 @@ msgstr "Udostępniaj wybrane półki przez OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Pokaż sekcję przeczytane/nieprzeczytane"
 
-#~ msgid "books"
-#~ msgstr "książki"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "książki"
 
 #~ msgid "Library settings"
 #~ msgstr "Ustawienia biblioteki"
@@ -24005,8 +24006,9 @@ msgstr "Pokaż sekcję przeczytane/nieprzeczytane"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Brak wyników \"{items}\" dla \"{query}\"."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Ocena (gwiazdki)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Ocena (gwiazdki)"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

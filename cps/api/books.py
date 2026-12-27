@@ -29,6 +29,7 @@ from ..catalog_files import search_worker_enabled
 from ..cw_login import current_user
 from ..services import catalog_search_worker, user_cover, discover_source
 from ..services.activity import record_search
+from ..services.reading_position import web_reader_percents
 from ..shelf import sort_shelves_for_user
 from ..helper import edit_book_read_status, canonical_read_status, \
     book_ids_with_read_status, read_statuses_for_books, set_explicit_book_read_status, \
@@ -413,6 +414,7 @@ def _rows_to_items(entries, hidden_ids=None, custom_values=None, *,
             # page into a 500; mutations still surface their own write errors.
             favorite_ids = None
             log.warning("Could not load favorite badges for catalog page")
+    web_places = web_reader_percents(user_id, page_ids)
     items = []
     for entry, book in zip(entries, books):
         item = _row_to_item(
@@ -422,6 +424,7 @@ def _rows_to_items(entries, hidden_ids=None, custom_values=None, *,
             custom_columns=(custom_values or {}).get(int(book.id)),
         )
         item["shelves"] = shelves_by_book.get(int(book.id), [])
+        item["web_progress"] = web_places.get(int(book.id))
         item["favorited"] = None if favorite_ids is None else int(book.id) in favorite_ids
         if personal_ratings is not None:
             page_ratings[int(book.id)]["personal_rating"] = personal_ratings.get(int(book.id))
@@ -1872,6 +1875,8 @@ def book_detail(book_id):
         "sources": source_formats,
         "targets": target_formats,
     }
+    body["web_progress"] = web_reader_percents(
+        _real_user_id() if show_personal_state else None, [book_id]).get(book_id)
     body["kosync_progress"] = kosync_progress
     body["kosync_progress_timestamp"] = kosync_progress_timestamp
     body["kosync_progress_created_at"] = kosync_progress_created_at

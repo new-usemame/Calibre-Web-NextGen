@@ -152,7 +152,7 @@ test('touch cover disclosure and action panel provide reachable targets', async 
   await page.goto(`/app/book/${bookId}`);
   await expectSc258Target(
     'Book page Read now',
-    page.getByRole('link', { name: 'Read now' }),
+    page.getByRole('link', { name: /^(Read now|Continue reading)/ }),
   );
   await page.getByTestId('book-actions-menu').click();
   await expectSc258Target(

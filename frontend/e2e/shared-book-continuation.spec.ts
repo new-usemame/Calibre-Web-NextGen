@@ -38,7 +38,7 @@ test('a public shelf offers reading and downloads without adding personal member
     expect((await admin.request.post(`/api/v1/shelves/${shelf.id}/books/${selected.id}`, { headers })).ok()).toBeTruthy();
     await page.goto(`/app/shelf/${shelf.id}`);
     await page.getByRole('link', { name: `Open details for ${selected.title}`, exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Read now', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^(Read now|Continue reading)/ })).toBeVisible();
     // Downloads live in the book page's Files section, one row per format.
     const download = page.getByTestId('book-files').getByRole('listitem')
       .filter({ hasText: 'EPUB' }).locator('a[download]');
@@ -58,7 +58,7 @@ test('a public shelf offers reading and downloads without adding personal member
     await expect(menu.getByRole('menuitem', { name: 'Edit cover…', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
-    await page.getByRole('link', { name: 'Read now', exact: true }).click();
+    await page.getByRole('link', { name: /^(Read now|Continue reading)/ }).click();
     await expect(page).toHaveURL(/\/read\//);
     await expect(page.locator('iframe').first()).toBeVisible();
     // Cover pages can be image-only (including SVG wrappers). Exercise an
@@ -121,7 +121,7 @@ test('a public shelf offers reading and downloads without adding personal member
     })).ok()).toBeTruthy();
     await page.goto(`/app/book/${selected.id}`);
     await expect(page.getByRole('heading', { name: selected.title, exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Read now', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^(Read now|Continue reading)/ })).toHaveCount(0);
     await expect(page.locator('a[download]')).toHaveCount(0);
   } finally {
     expect((await admin.request.post(`/api/v1/shelves/${shelf.id}/delete`, { headers })).ok()).toBeTruthy();

@@ -99,6 +99,15 @@ Manager.prototype.moveTo = function show(offset: Place, width: number) {
 };
 
 /*
+ * With several chapters under each other a place is that much further down, which epub.js forgets.
+ */
+const placeIn = View.prototype.locationOf;
+View.prototype.locationOf = function locate(target: string): Place {
+  const place: Place = placeIn.call(this, target);
+  return this.layout._flow === 'scrolled' ? { ...place, top: place.top + this.element.offsetTop } : place;
+};
+
+/*
  * epub.js measures a chapter as soon as it is there. A font or a split word that came later
  * moved the text, while highlights and the number of pages stayed as measured. So the
  * reader's own styles go in first, and the fonts they ask for get a moment to arrive.

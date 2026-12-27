@@ -3,14 +3,14 @@ import {
   archiveMatchesFingerprint, chapterProgressCfi, resumeCfi, resumeForArchive,
   withResumeTimeout,
 } from "../lib/readerResume";
-import { useEffect, useRef, useState, useCallback, useId, useMemo } from 'react';
+import { type CSSProperties, useEffect, useRef, useState, useCallback, useId, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearch } from 'wouter';
 import ePub from 'epubjs';
 import { chapterStyles } from '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
-  SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
+  SlidersHorizontal, StickyNote, Undo2, Highlighter, MoonStar, Maximize, Minimize,
   Search, MapPin, Copy, Bookmark, BookmarkCheck, BookA, Headphones,
 } from 'lucide-react';
 import {
@@ -50,7 +50,7 @@ import { hasNativeAnchor, resolveNativeAnnotations } from '../lib/reader/nativeA
 import { readerFontFaceCss, readerFontFamily, BUILTIN_READER_FONTS, type ReaderFont } from '../lib/readerFonts';
 import { restoreBookAttributeNamespaces } from '../lib/reader/attributeNamespaces';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { unmarkPage } from '../lib/reader/pageMark';
+import { markPage, unmarkPage } from '../lib/reader/pageMark';
 import type { PageSide, TapZone } from '../lib/reader/touchGestures';
 import { ReaderTouchLayer, type TouchSelection } from './ReaderTouchLayer';
 import styles from './Reader.module.css';
@@ -283,6 +283,9 @@ function applyDocumentTheme(doc: Document, theme: ReaderTheme) {
     doc.body.style.setProperty('background', bg, 'important');
     doc.body.style.setProperty('color', fg, 'important');
   }
+  // A browser's own link blue, and most books', can't be read on a dark page.
+  setSheet(doc, 'cwng-links', theme === 'dark' || theme === 'black'
+    ? 'a[href], a[href] * { color: #8fbcff !important; }' : '');
 }
 
 /** A style sheet of ours in the book's page, replaced when the settings change. */
@@ -361,6 +364,21 @@ function clearReaderSelection(rendition: any) {
   try {
     (rendition?.getContents?.() || []).forEach((contents: any) => contents.window?.getSelection?.()?.removeAllRanges());
   } catch { /* a disposed frame has no selection */ }
+}
+
+/** Where the choices for a selection go: under the words, or over them near the end of the screen. */
+function besideWords(contents: any): CSSProperties | undefined {
+  try {
+    const box = contents.window.getSelection().getRangeAt(0).getBoundingClientRect();
+    const frame = contents.window.frameElement.getBoundingClientRect();
+    const middle = frame.left + box.left + box.width / 2;
+    const under = frame.top + box.bottom + 10;
+    const half = Math.min(250, window.innerWidth / 2 - 8);
+    return {
+      left: Math.min(Math.max(middle, half + 8), window.innerWidth - half - 8), bottom: 'auto',
+      top: under + 60 < window.innerHeight ? under : Math.max(8, frame.top + box.top - 62),
+    };
+  } catch { return undefined; }
 }
 
 /** Nearly a screen, so that the last lines are still there to go on from. */
@@ -544,6 +562,16 @@ export function Reader({ id }: { id: string }) {
     return rendition?.manager?.isRendered() ? rendition.currentLocation()?.start?.cfi : undefined;
   }, []);
 
+  // The page a jump left behind, offered until the reader has turned a few pages from the new one.
+  const [backTo, setBackTo] = useState<string | null>(null);
+  const turnsRef = useRef(0);
+  const leaveFrom = useCallback(() => {
+    const here = captureReadingAnchor();
+    turnsRef.current = 0;
+    if (here) setBackTo((kept) => kept ?? here);
+  }, [captureReadingAnchor]);
+  useEffect(() => { if (!backTo) unmarkPage(viewerRef.current, 'found'); }, [backTo]);
+
   const [rendered, setRendered] = useState(false);
 
   // A device-manager deep link can request the drawer before the loading view
@@ -649,14 +677,14 @@ export function Reader({ id }: { id: string }) {
   const [align, setAlign] = useState<ReaderSettings['align']>('book');
   // epub.js's scrolling box, once it holds a book.
   const [scrollBox, setScrollBox] = useState<HTMLElement | null>(null);
-  const [chapters, setChapters] = useState({ before: false, after: false });
+  const [chapterBefore, setChapterBefore] = useState(false);
   appearanceRef.current = { theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread, scrolls, align };
   // 40em is 80 to 90 characters in most book fonts. It grows with the text, so
   // larger type keeps the same number of characters on a line.
   const columnWidth = lineWidth === 'full' || fixedLayout ? null
     : (spread === 'nonespread' || scrolls ? 1 : 2) * (Math.round(40 * 16 * fontPct / 100) + margin * 2);
   // Pending text selection awaiting a highlight-color choice.
-  const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string } | null>(null);
+  const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string; at?: CSSProperties } | null>(null);
   const [lookup, setLookup] = useState<{ word: string; language: string } | null>(null);
   // Existing highlight the user tapped — drives the edit/remove popover (#782).
   // `note` is the row's current note_text ('' when it has none).
@@ -1231,6 +1259,7 @@ export function Reader({ id }: { id: string }) {
     preferredAnnotation.current.set(row.cfi_range, row.annotation_id);
     paintHighlight(row.cfi_range, row.highlight_color ?? '', row.annotation_id, !!row.note_text?.trim());
     setAnnOpen(false);
+    leaveFrom();
     setPreviewSource(null);
     // Set BEFORE display(): epub.js can report the relocation synchronously, so
     // arming the flag afterwards would arm it too late to suppress anything.
@@ -1252,6 +1281,7 @@ export function Reader({ id }: { id: string }) {
 
   const goToSearchResult = useCallback((cfi: string) => {
     closeSearch();
+    leaveFrom();
     setPreviewSource(null);
     /*
      * A search hit is a preview, exactly like a highlight jump, and arms the
@@ -1268,7 +1298,9 @@ export function Reader({ id }: { id: string }) {
     previewingRef.current = true;
     previewTargetRef.current = cfi;
     try {
-      Promise.resolve(renditionRef.current?.display(cfi)).catch(() => {
+      Promise.resolve(renditionRef.current?.display(cfi)).then(() => {
+        markPage(renditionRef.current?.getRange(cfi) ?? null, 'found');
+      }).catch(() => {
         previewingRef.current = false;
         announce(t('Could not open that search result.'));
       });
@@ -1276,7 +1308,7 @@ export function Reader({ id }: { id: string }) {
       previewingRef.current = false;
       announce(t('Could not open that search result.'));
     }
-  }, [announce, closeSearch, t]);
+  }, [announce, closeSearch, leaveFrom, t]);
 
   // A guest has no account to keep bookmarks in.
   const me = useMe().data;
@@ -1320,6 +1352,7 @@ export function Reader({ id }: { id: string }) {
   // page turn, not on the jump. See previewingRef.
   const goToBookmark = (row: PageBookmark) => {
     setTocOpen(false);
+    leaveFrom();
     setPreviewSource(null);
     previewingRef.current = true;
     previewTargetRef.current = row.cfi;
@@ -1654,8 +1687,10 @@ export function Reader({ id }: { id: string }) {
     if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
     if (!autoResumePendingRef.current) previewingRef.current = false;
   }, []);
+  const countTurn = () => { turnsRef.current += 1; if (turnsRef.current > 3) setBackTo(null); };
   const goPrev = useCallback(() => {
     readOnFromHere();
+    countTurn();
     const box = scrolls && renditionRef.current?.manager?.container;
     if (box && box.scrollTop > 1) { scrollAPage(box, -1); return undefined; }
     const turned = renditionRef.current?.prev();
@@ -1664,15 +1699,15 @@ export function Reader({ id }: { id: string }) {
   }, [readOnFromHere, scrolls]);
   const goNext = useCallback(() => {
     readOnFromHere();
+    countTurn();
     const box = scrolls && renditionRef.current?.manager?.container;
     if (box && box.scrollTop + box.clientHeight < box.scrollHeight - 2) { scrollAPage(box, 1); return undefined; }
     return renditionRef.current?.next();
   }, [readOnFromHere, scrolls]);
   // Shown at its start, also the one before: epub.js's own prev() ends up at the bottom.
-  const openChapter = (way: 'prev' | 'next') => {
+  const openChapterBefore = () => {
     const rendition = renditionRef.current;
-    const section = bookRef.current?.spine?.get(rendition?.location?.start?.index) as any;
-    const target = section?.[way]?.();
+    const target = rendition?.manager?.views.first()?.section.prev();
     if (!target) return;
     readOnFromHere();
     void rendition.display(target.href);
@@ -1692,20 +1727,41 @@ export function Reader({ id }: { id: string }) {
     const box: HTMLElement | undefined = rendition?.manager?.container;
     if (!scrolls || !rendered || !rendition || !box || !stage) return;
     setScrollBox(box);
+    const manager = rendition.manager;
+    /* The next chapter goes under this one before its end is in sight. The one before isn't put
+     * on top by itself: that moves the page under a finger that is still scrolling it. */
+    let adding: unknown = null;
+    const extend = () => {
+      const last = manager.views.last();
+      if (adding || !last?.displayed || box.scrollHeight - box.scrollTop > box.clientHeight * 2.5) return;
+      const next = last.section.next();
+      if (!next) return;
+      adding = last;
+      const added = () => {
+        if (adding !== last) return;
+        adding = null;
+        manager.views.show();
+        extend();
+      };
+      manager.append(next).then(added, added);
+    };
     const byHand = () => { handRef.current = Date.now(); };
+    const byFinger = () => { byHand(); setChromeVisible(false); };
     const byItself = () => {
       movedRef.current = Date.now();
-      const section = bookRef.current?.spine?.get(rendition.location?.start?.index) as any;
-      setChapters({ before: !!section?.prev?.(), after: !!section?.next?.() });
+      if (adding && !manager.views.all().includes(adding)) adding = null;
+      setChapterBefore(!!manager.views.first()?.section.prev());
+      extend();
     };
     const scrolled = () => {
+      extend();
       if (Date.now() - handRef.current > 3000 && Date.now() - movedRef.current < 700) return;
       readOnFromHere();
     };
     byItself();
     box.addEventListener('scroll', scrolled, { passive: true });
     stage.addEventListener('wheel', byHand, { passive: true });
-    stage.addEventListener('touchmove', byHand, { passive: true });
+    stage.addEventListener('touchmove', byFinger, { passive: true });
     rendition.on('rendered', byItself);
     rendition.on('displayed', byItself);
     rendition.on('resized', byItself);
@@ -1714,7 +1770,7 @@ export function Reader({ id }: { id: string }) {
       setScrollBox(null);
       box.removeEventListener('scroll', scrolled);
       stage.removeEventListener('wheel', byHand);
-      stage.removeEventListener('touchmove', byHand);
+      stage.removeEventListener('touchmove', byFinger);
       rendition.off('rendered', byItself);
       rendition.off('displayed', byItself);
       rendition.off('resized', byItself);
@@ -1753,8 +1809,16 @@ export function Reader({ id }: { id: string }) {
     return true;
   }
 
+  // The first page turned says the reader is reading: the bar and the arrows go, a tap in the middle brings them back.
+  function quiet() {
+    const focused = document.activeElement as HTMLElement | null;
+    if (toolbarRef.current?.contains(focused)) focused?.blur();
+    setChromeVisible(false);
+  }
+
   function turnFromTouch(side: PageSide) {
     if (pendingSel || activeHl || lookup || liveSelection(renditionRef.current)) return;
+    quiet();
     if (side === 'left') goLeft();
     else goRight();
   }
@@ -1943,6 +2007,7 @@ export function Reader({ id }: { id: string }) {
   const displayInBook = useCallback((target: string, documentOnly: string) => {
     const rendition = renditionRef.current;
     if (!rendition) return;
+    leaveFrom();
     // Following a link is the reader moving themselves, exactly like a page
     // turn, so it ends any preview and the position saves again.
     setRemoteResume(null);
@@ -2447,10 +2512,10 @@ export function Reader({ id }: { id: string }) {
             }
             text = selection?.toString().trim() || '';
           } catch { /* disposed frame */ }
-          if (cfiRange) {
+          if (cfiRange && text) {
             if (autoResumePendingRef.current) actedOnPlaceholderRef.current = true;
             setActiveHl(null);
-            setPendingSel({ cfiRange, text });
+            setPendingSel({ cfiRange, text, at: besideWords(contents) });
           }
         });
       } catch (e) {
@@ -2890,6 +2955,20 @@ export function Reader({ id }: { id: string }) {
         </div>
       )}
 
+      {backTo && !pendingSel && !activeHl && !remoteResume && !previewSource && (
+        <div className={`${styles.resumeNotice} ${styles.backNotice}`}>
+          <button onClick={() => {
+            // Where they were reading, so from here the place counts again.
+            previewingRef.current = false;
+            void renditionRef.current?.display(backTo);
+            setBackTo(null);
+          }}><Undo2 size={17} aria-hidden="true" focusable={false} /> {t('Back to where you were')}</button>
+          <button onClick={() => setBackTo(null)} aria-label={t('Dismiss')}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {aloudProblem && (
         <div className={styles.resumeNotice} role="alert">
           <span>{aloudProblem === 'no-voice'
@@ -3078,7 +3157,7 @@ export function Reader({ id }: { id: string }) {
 
       {settingsOpen && (
         <>
-          <div className={styles.tocScrim} onClick={() => setSettingsOpen(false)} aria-hidden="true" />
+          <div className={`${styles.tocScrim} ${styles.settingsScrim}`} onClick={() => setSettingsOpen(false)} aria-hidden="true" />
           <div ref={settingsRef} className={styles.settingsPanel} role="dialog" aria-modal="true"
             aria-labelledby="reader-appearance-title" tabIndex={-1}>
             <div className={styles.panelHeading}>
@@ -3097,7 +3176,7 @@ export function Reader({ id }: { id: string }) {
             )}
             <fieldset className={styles.settingGroup}>
               <legend>{t('Page theme')}</legend>
-              <div className={styles.themeChoices}>
+              <div className={`${styles.themeChoices} ${styles.pageThemes}`}>
                 {([
                   ['light', Sun, t('Light')], ['sepia', Coffee, t('Sepia')],
                   ['dark', Moon, t('Dark')], ['black', MoonStar, t('Black')],
@@ -3111,6 +3190,34 @@ export function Reader({ id }: { id: string }) {
                 ))}
               </div>
             </fieldset>
+            {([
+              ['font-size', t('Font size'), fontPct, FONT_MIN, FONT_MAX, '%', setFontPct, 'fontSize'],
+              ['page-margin', t('Page margins'), margin, 0, 80, 'px', setMargin, 'margin'],
+              ['line-height', t('Line height'), lineHeight, 100, 220, '%', setLineHeight, 'lineHeight'],
+            ] as const).map(([key, label, value, min, max, unit, setter, settingKey]) => (
+              <label key={key} className={styles.settingField} htmlFor={`reader-${key}`}>
+                <span>{label} <output>{value}{unit}</output></span>
+                <input id={`reader-${key}`} type="range" min={min} max={max}
+                  step={key === 'page-margin' ? 4 : key === 'font-size' ? 5 : 10}
+                  value={value} onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setter(next);
+                    persistSetting(settingKey, next as never);
+                  }} />
+              </label>
+            ))}
+            <label className={styles.settingField}>
+              <span>{t('Font family')}</span>
+              {fontsError && <span role="status">{t('Could not load reader fonts.')}</span>}
+              <select value={fontFamily} onChange={(e) => {
+                const value = e.target.value as ReaderSettings['font'];
+                setFontFamily(value); persistSetting('font', value);
+              }}>
+                {fontChoices.map(font => <option key={font.id} value={font.id}>
+                  {font.builtin ? t(font.label) : font.label}
+                </option>)}
+              </select>
+            </label>
             {!fixedLayout && (
               <fieldset className={styles.settingGroup}>
                 <legend>{t('Moving through the book')}</legend>
@@ -3192,41 +3299,13 @@ export function Reader({ id }: { id: string }) {
                 </div>
               </fieldset>
             )}
-            <label className={styles.settingField}>
-              <span>{t('Font family')}</span>
-              {fontsError && <span role="status">{t('Could not load reader fonts.')}</span>}
-              <select value={fontFamily} onChange={(e) => {
-                const value = e.target.value as ReaderSettings['font'];
-                setFontFamily(value); persistSetting('font', value);
-              }}>
-                {fontChoices.map(font => <option key={font.id} value={font.id}>
-                  {font.builtin ? t(font.label) : font.label}
-                </option>)}
-              </select>
-            </label>
-            {([
-              ['font-size', t('Font size'), fontPct, FONT_MIN, FONT_MAX, '%', setFontPct, 'fontSize'],
-              ['page-margin', t('Page margins'), margin, 0, 80, 'px', setMargin, 'margin'],
-              ['line-height', t('Line height'), lineHeight, 100, 220, '%', setLineHeight, 'lineHeight'],
-            ] as const).map(([key, label, value, min, max, unit, setter, settingKey]) => (
-              <label key={key} className={styles.settingField} htmlFor={`reader-${key}`}>
-                <span>{label} <output>{value}{unit}</output></span>
-                <input id={`reader-${key}`} type="range" min={min} max={max}
-                  step={key === 'page-margin' ? 4 : key === 'font-size' ? 5 : 10}
-                  value={value} onChange={(e) => {
-                    const next = Number(e.target.value);
-                    setter(next);
-                    persistSetting(settingKey, next as never);
-                  }} />
-              </label>
-            ))}
           </div>
         </>
       )}
 
       {/* Viewer + page-turn zones */}
       <div className={[styles.stage, columnWidth && styles.stageNarrow, scrolls && styles.stageScrolls,
-        scrolls && coarsePointer && !chromeVisible && styles.stageQuiet].filter(Boolean).join(' ')}
+        coarsePointer && !chromeVisible && styles.stageQuiet].filter(Boolean).join(' ')}
         onWheel={(event) => {
           // Beside a narrow page the wheel would otherwise do nothing.
           if (scrollBox && !viewerRef.current?.contains(event.target as Node)) scrollBox.scrollBy({ top: event.deltaY });
@@ -3255,18 +3334,11 @@ export function Reader({ id }: { id: string }) {
               </div>
             )}
             {linkTargets}
-            {(chapters.before || chapters.after) && (
-              <div className={styles.chapterEnds}>
-                {chapters.before && (
-                  <button className={styles.choice} onClick={() => openChapter('prev')}>
-                    <ChevronLeft size={17} aria-hidden="true" focusable={false} /> {t('Previous chapter')}
-                  </button>
-                )}
-                {chapters.after && (
-                  <button className={styles.choice} onClick={() => openChapter('next')}>
-                    {t('Next chapter')} <ChevronRight size={17} aria-hidden="true" focusable={false} />
-                  </button>
-                )}
+            {chapterBefore && (
+              <div className={styles.chapterBefore}>
+                <button className={styles.choice} onClick={openChapterBefore}>
+                  <ChevronLeft size={17} aria-hidden="true" focusable={false} /> {t('Previous chapter')}
+                </button>
               </div>
             )}
           </>, scrollBox)}
@@ -3321,6 +3393,7 @@ export function Reader({ id }: { id: string }) {
       {/* Highlight color popover for the current selection */}
       {pendingSel && (
         <div ref={popRef} className={coarsePointer ? `${styles.hilitePop} ${styles.hilitePopTouch}` : styles.hilitePop}
+          style={coarsePointer ? undefined : pendingSel.at}
           role="dialog" aria-modal="true"
           aria-label={t('Highlight color')} tabIndex={-1}>
           <span className={styles.hiliteLabel}>{t('Highlight')}</span>

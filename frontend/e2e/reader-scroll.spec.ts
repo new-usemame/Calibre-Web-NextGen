@@ -36,11 +36,8 @@ test('a book that scrolls saves the place only once the reader moves', async ({ 
   await expect(page.getByText(/\d%$/)).toBeVisible({ timeout: 30_000 });
 
   const box = page.locator('.epub-container');
-  const chapter = page.getByRole('button', { name: 'Next chapter' });
-  for (let i = 0; i < 4 && await box.evaluate((el) => el.scrollHeight < el.clientHeight * 2); i += 1) {
-    await chapter.click();
-    await page.waitForTimeout(800);
-  }
+  // The chapters under the first one come by themselves.
+  await expect.poll(() => box.evaluate((el) => el.scrollHeight / el.clientHeight)).toBeGreaterThan(2);
   await page.waitForTimeout(1500);
   saved.length = 0;
   await page.reload();
@@ -48,10 +45,7 @@ test('a book that scrolls saves the place only once the reader moves', async ({ 
   await page.waitForTimeout(1500);
   expect(saved).toEqual([]);
 
-  for (let i = 0; i < 4 && await box.evaluate((el) => el.scrollHeight < el.clientHeight * 2); i += 1) {
-    await chapter.click();
-    await page.waitForTimeout(800);
-  }
+  await expect.poll(() => box.evaluate((el) => el.scrollHeight / el.clientHeight)).toBeGreaterThan(2);
   const before = saved.length;
   await page.keyboard.press('PageDown');
   await expect.poll(() => box.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);

@@ -42,7 +42,7 @@ function lines(ctx: CanvasRenderingContext2D, text: string, width: number, most:
 }
 
 /** One picture of a year's covers in the colours of the reader's theme, to send to friends. */
-export async function drawYear(books: YearBook[], heading: string, line: string): Promise<Blob> {
+export async function drawYear(books: YearBook[], heading: string, line: string, from: string): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -68,7 +68,7 @@ export async function drawYear(books: YearBook[], heading: string, line: string)
   ctx.textAlign = 'center';
   write(heading, 124, 72, 700, '--text');
   write(line, 188, 38, 500, '--accent-text');
-  write('Calibre-Web NextGen', HEIGHT - 38, 24, 400, '--text-muted');
+  write(from, HEIGHT - 38, 24, 400, '--text-muted');
 
   const width = WIDTH - 2 * MARGIN;
   const height = HEIGHT - TOP - BOTTOM;

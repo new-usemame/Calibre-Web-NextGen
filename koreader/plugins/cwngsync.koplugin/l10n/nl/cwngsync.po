@@ -1,0 +1,1058 @@
+# Dutch translation of the cwngsync.koplugin KOReader plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: cwngsync.koplugin\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Language: nl\n"
+
+#: CWNGSyncClient.lua:70 cwng_library_runtime.lua:1267
+msgid "no response from server"
+msgstr "geen reactie van de server"
+
+#: CWNGSyncClient.lua:73
+msgid "the server took too long to answer"
+msgstr "de server deed er te lang over om te reageren"
+
+#: CWNGSyncClient.lua:75
+msgid "that address does not answer over https"
+msgstr "dat adres reageert niet via https"
+
+#: CWNGSyncClient.lua:77
+msgid "nothing answered at that address"
+msgstr "er reageert niets op dat adres"
+
+#: CWNGSyncClient.lua:79
+msgid "that address could not be found"
+msgstr "dat adres is niet gevonden"
+
+#: CWNGSyncClient.lua:81
+msgid "this device could not reach that address"
+msgstr "dit apparaat kan dat adres niet bereiken"
+
+#: CWNGSyncClient.lua:85
+msgid "the server did not accept this device's sign-in"
+msgstr "de server accepteerde de aanmelding van dit apparaat niet"
+
+#: CWNGSyncClient.lua:87
+msgid "the server answered with error %1"
+msgstr "de server gaf fout %1 terug"
+
+#: _meta.lua:6
+msgid "NextGen Progress Sync"
+msgstr "NextGen Progress Sync"
+
+#: _meta.lua:7
+msgid ""
+"Synchronizes your reading progress to Calibre-Web NextGen and across your "
+"KOReader devices."
+msgstr "Synchroniseert je leesvoortgang met Calibre-Web NextGen en tussen je KOReader-apparaten."
+
+#: cwng_auto_sync.lua:868
+msgid "Could not send your reading to CWNG: %1"
+msgstr "Je leesvoortgang kon niet naar CWNG worden gestuurd: %1"
+
+#: cwng_auto_sync.lua:884
+msgid "Synced with CWNG."
+msgstr "Gesynchroniseerd met CWNG."
+
+#: cwng_home.lua:46
+msgid "Reading"
+msgstr "Aan het lezen"
+
+#: cwng_home.lua:47
+msgid "Recent"
+msgstr "Recent"
+
+#: cwng_home.lua:48
+msgid "Shelves"
+msgstr "Boekenplanken"
+
+#: cwng_home.lua:49
+msgid "Authors"
+msgstr "Auteurs"
+
+#: cwng_home.lua:50
+msgid "Series"
+msgstr "Boekenreeksen"
+
+#: cwng_home.lua:141 cwng_home.lua:433 cwng_home.lua:435 cwng_home.lua:437
+msgid "Library"
+msgstr "Bibliotheek"
+
+#: cwng_home.lua:398
+msgid "1 downloaded book"
+msgid_plural "%1 downloaded books"
+msgstr[0] "1 gedownload boek"
+msgstr[1] "%1 gedownloade boeken"
+
+#: cwng_home.lua:400
+msgid "1 book"
+msgid_plural "%1 books"
+msgstr[0] "1 boek"
+msgstr[1] "%1 boeken"
+
+#: cwng_home.lua:404
+msgid "1 shelf"
+msgid_plural "%1 shelves"
+msgstr[0] "1 boekenplank"
+msgstr[1] "%1 boekenplanken"
+
+#: cwng_home.lua:405
+msgid "1 author"
+msgid_plural "%1 authors"
+msgstr[0] "1 auteur"
+msgstr[1] "%1 auteurs"
+
+#: cwng_home.lua:406
+msgid "1 series"
+msgid_plural "%1 series"
+msgstr[0] "1 boekenreeks"
+msgstr[1] "%1 boekenreeksen"
+
+#: cwng_home.lua:411
+msgid "No books match “%1”."
+msgstr "Geen boeken gevonden voor “%1”."
+
+#: cwng_home.lua:413
+msgid "No downloaded books here. Choose Show all books in the menu."
+msgstr "Hier staan geen gedownloade boeken. Kies Alle boeken tonen in het menu."
+
+#: cwng_home.lua:415
+msgid "Your books appear here after the first sync."
+msgstr "Je boeken verschijnen hier na de eerste synchronisatie."
+
+#: cwng_home.lua:417
+msgid "Books you start reading appear here."
+msgstr "Boeken die je begint te lezen, verschijnen hier."
+
+#: cwng_home.lua:419
+msgid "Shelves you make in CWNG appear here."
+msgstr "Boekenplanken die je in CWNG maakt, verschijnen hier."
+
+#: cwng_home.lua:421
+msgid "No books in a series."
+msgstr "Geen boeken in een boekenreeks."
+
+#: cwng_home.lua:423
+msgid "Nothing here yet."
+msgstr "Hier staat nog niets."
+
+#: cwng_home.lua:429
+msgid "“%1”"
+msgstr "“%1”"
+
+#: cwng_home.lua:560
+msgid "This book cannot be opened: %1."
+msgstr "Dit boek kan niet worden geopend: %1."
+
+#: cwng_home.lua:566
+msgid "This book is still being added to this device. Try again in a moment."
+msgstr "Dit boek wordt nog aan dit apparaat toegevoegd. Probeer het zo meteen opnieuw."
+
+#: cwng_home.lua:667
+msgid "Open"
+msgstr "Openen"
+
+#: cwng_home.lua:667
+msgid "Download and open"
+msgstr "Downloaden en openen"
+
+#: cwng_home.lua:683
+msgid "Search your library"
+msgstr "Zoeken in je bibliotheek"
+
+#: cwng_home.lua:685
+msgid "Title, author or series"
+msgstr "Titel, auteur of boekenreeks"
+
+#: cwng_home.lua:689 cwng_pairing_screen.lua:71 cwng_setup_flow.lua:299
+#: main.lua:872
+msgid "Cancel"
+msgstr "Annuleren"
+
+#: cwng_home.lua:694
+msgid "Search"
+msgstr "Zoeken"
+
+#: cwng_home.lua:737 main.lua:323 main.lua:439
+msgid "Sync now"
+msgstr "Nu synchroniseren"
+
+#: cwng_home.lua:741
+msgid "Show all books"
+msgstr "Alle boeken tonen"
+
+#: cwng_home.lua:741
+msgid "Show only downloaded books"
+msgstr "Alleen gedownloade boeken tonen"
+
+#: cwng_home.lua:746
+msgid "Browse files"
+msgstr "Bestanden bekijken"
+
+#: cwng_home.lua:750
+msgid "KOReader menu"
+msgstr "KOReader-menu"
+
+#: cwng_home.lua:758
+msgid "Download 1 book from this list"
+msgid_plural "Download %1 books from this list"
+msgstr[0] "1 boek uit deze lijst downloaden"
+msgstr[1] "%1 boeken uit deze lijst downloaden"
+
+#: cwng_home.lua:766
+msgid "CWNG library of %1"
+msgstr "CWNG-bibliotheek van %1"
+
+#: cwng_home.lua:826
+msgid "New on this device: %1"
+msgstr "Nieuw op dit apparaat: %1"
+
+#: cwng_library_runtime.lua:335
+msgid ""
+"the folder for downloaded books, %1, is not there. Put its memory card back, "
+"or choose another folder under CWNG library ▸ Folder for downloaded books"
+msgstr "de map voor gedownloade boeken (%1) is er niet. Plaats de geheugenkaart terug of kies een andere map via CWNG-bibliotheek ▸ Map voor gedownloade boeken"
+
+#: cwng_library_runtime.lua:340
+msgid ""
+"Books from the account this device used before are now in the folder “%1”. "
+"Menu ▸ Browse files shows them."
+msgstr "Boeken van het vorige account op dit apparaat staan nu in de map “%1”. Via Menu ▸ Bestanden bekijken kun je ze vinden."
+
+#: cwng_library_runtime.lua:1018
+msgid "the library is being updated. Try again in a moment"
+msgstr "de bibliotheek wordt bijgewerkt. Probeer het zo meteen opnieuw"
+
+#: cwng_library_runtime.lua:1024
+msgid "KOReader cannot write to that folder"
+msgstr "KOReader kan niet naar die map schrijven"
+
+#: cwng_library_runtime.lua:1076
+msgid "Adding %1 books to your library…"
+msgstr "%1 boeken toevoegen aan je bibliotheek…"
+
+#: cwng_library_runtime.lua:1109
+msgid "the network went away; the rest comes on the next sync"
+msgstr "de verbinding viel weg; de rest komt bij de volgende synchronisatie"
+
+#: cwng_library_runtime.lua:1132
+msgid "the server stopped answering; the rest comes on the next sync"
+msgstr "de server reageerde niet meer; de rest komt bij de volgende synchronisatie"
+
+#: cwng_library_runtime.lua:1149
+msgid "Adding books to your library: %1 of %2"
+msgstr "Boeken toevoegen aan je bibliotheek: %1 van %2"
+
+#: cwng_library_runtime.lua:1152
+msgid "Moving your books: %1 of %2"
+msgstr "Je boeken verplaatsen: %1 van %2"
+
+#: cwng_library_runtime.lua:1168 cwng_library_runtime.lua:1283
+#: cwng_library_runtime.lua:1352
+msgid "something went wrong while updating the library"
+msgstr "er ging iets mis bij het bijwerken van de bibliotheek"
+
+#: cwng_library_runtime.lua:1234
+msgid ""
+"The books this account had on the device before are back in the library."
+msgstr "De boeken die dit account eerder op dit apparaat had, staan weer in de bibliotheek."
+
+#: cwng_library_runtime.lua:1259
+msgid ""
+"Your library is updated, except %1 books. They are tried again on the next "
+"sync."
+msgstr "Je bibliotheek is bijgewerkt, op %1 boeken na. Die worden bij de volgende synchronisatie opnieuw geprobeerd."
+
+#: cwng_library_runtime.lua:1264
+msgid "Your library is up to date."
+msgstr "Je bibliotheek is bijgewerkt."
+
+#: cwng_library_runtime.lua:1267
+msgid "Could not update your library: %1"
+msgstr "Je bibliotheek kon niet worden bijgewerkt: %1"
+
+#: cwng_library_runtime.lua:1306
+msgid "the server's list of books did not arrive"
+msgstr "de boekenlijst van de server kwam niet aan"
+
+#: cwng_library_runtime.lua:1323
+msgid "the server's list of books did not finish"
+msgstr "de boekenlijst van de server was niet volledig"
+
+#: cwng_library_runtime.lua:1329
+msgid "Getting your library list: %1 of %2 books"
+msgstr "Boekenlijst ophalen: %1 van %2 boeken"
+
+#: cwng_library_runtime.lua:1402
+msgid "the download was incomplete"
+msgstr "de download was onvolledig"
+
+#: cwng_library_runtime.lua:1407
+msgid "the downloaded file was damaged"
+msgstr "het gedownloade bestand was beschadigd"
+
+#: cwng_library_runtime.lua:1496
+msgid "Downloaded 1 book."
+msgid_plural "Downloaded %1 books."
+msgstr[0] "1 boek gedownload."
+msgstr[1] "%1 boeken gedownload."
+
+#: cwng_library_runtime.lua:1501
+msgid "and %1 more"
+msgstr "en nog %1 andere"
+
+#: cwng_library_runtime.lua:1506
+msgid ""
+"Downloaded %1 of %2 books.\n"
+"\n"
+"Could not download:\n"
+"%3\n"
+"\n"
+"%4"
+msgstr ""
+"%1 van %2 boeken gedownload.\n"
+"\n"
+"Niet gedownload:\n"
+"%3\n"
+"\n"
+"%4"
+
+#: cwng_library_runtime.lua:1510
+msgid "Stopped with 1 book left. Check that Wi-Fi is on and try again."
+msgid_plural ""
+"Stopped with %1 books left. Check that Wi-Fi is on and try again."
+msgstr[0] "Gestopt met nog 1 boek te gaan. Controleer of Wi-Fi aan staat en probeer het opnieuw."
+msgstr[1] "Gestopt met nog %1 boeken te gaan. Controleer of Wi-Fi aan staat en probeer het opnieuw."
+
+#: cwng_library_runtime.lua:1527
+msgid "Downloading %1 of %2: %3"
+msgstr "%1 van %2 downloaden: %3"
+
+#: cwng_library_runtime.lua:1557
+msgid "Download 1 book"
+msgid_plural "Download %1 books"
+msgstr[0] "1 boek downloaden"
+msgstr[1] "%1 boeken downloaden"
+
+#: cwng_library_runtime.lua:1608 cwng_library_runtime.lua:1687
+msgid "Downloading %1…"
+msgstr "%1 downloaden…"
+
+#: cwng_library_runtime.lua:1621
+msgid ""
+"Could not download %1.\n"
+"\n"
+"%2\n"
+"\n"
+"Check that Wi-Fi is on and try again."
+msgstr ""
+"Kan %1 niet downloaden.\n"
+"\n"
+"%2\n"
+"\n"
+"Controleer of Wi-Fi aan staat en probeer het opnieuw."
+
+#: cwng_library_runtime.lua:1698
+msgid ""
+"Could not download %1.\n"
+"\n"
+"%2"
+msgstr ""
+"Kan %1 niet downloaden.\n"
+"\n"
+"%2"
+
+#: cwng_pairing_screen.lua:42
+msgid "Connect to your library"
+msgstr "Verbinden met je bibliotheek"
+
+#: cwng_pairing_screen.lua:50
+msgid ""
+"Scan this with your phone's camera and tap Approve.\n"
+"\n"
+"Or open %1 and enter:"
+msgstr ""
+"Scan dit met de camera van je telefoon en tik op Goedkeuren.\n"
+"\n"
+"Of open %1 en voer in:"
+
+#: cwng_pairing_screen.lua:64
+msgid "This screen continues by itself once you approve."
+msgstr "Dit scherm gaat vanzelf verder zodra je goedkeurt."
+
+#: cwng_setup_flow.lua:142
+msgid ""
+"Connected to %1.\n"
+"\n"
+"Your library is being added now. Covers appear as they arrive; tap any book "
+"to read it."
+msgstr ""
+"Verbonden met %1.\n"
+"\n"
+"Je bibliotheek wordt nu toegevoegd. Omslagen verschijnen zodra ze binnenkomen; tik op een boek om het te lezen."
+
+#: cwng_setup_flow.lua:175
+msgid ""
+"The setup file inside the CWNG plugin could not be used. Connect with a code "
+"instead: Tools ▸ CWNG library ▸ Connect this device."
+msgstr "Het instellingenbestand in de CWNG-plug-in kon niet worden gebruikt. Verbind in plaats daarvan met een code: Gereedschap ▸ CWNG-bibliotheek ▸ Dit apparaat verbinden."
+
+#: cwng_setup_flow.lua:196
+msgid ""
+"This ready-made plugin's sign-in was switched off on the website. Download a "
+"new one, or connect with a code: Tools ▸ CWNG library ▸ Connect this device."
+msgstr "De aanmelding van deze vooraf ingestelde plug-in is op de website uitgeschakeld. Download een nieuwe of verbind met een code: Gereedschap ▸ CWNG-bibliotheek ▸ Dit apparaat verbinden."
+
+#: cwng_setup_flow.lua:232
+msgid ""
+"%1 did not accept this device's sign-in, so nothing is syncing.\n"
+"\n"
+"Connect again:"
+msgstr ""
+"%1 accepteerde de aanmelding van dit apparaat niet, dus er wordt niets gesynchroniseerd.\n"
+"\n"
+"Opnieuw verbinden:"
+
+#: cwng_setup_flow.lua:244
+msgid ""
+"Read your CWNG library on this device.\n"
+"\n"
+"Choose how to connect:"
+msgstr ""
+"Lees je CWNG-bibliotheek op dit apparaat.\n"
+"\n"
+"Kies hoe je wilt verbinden:"
+
+#: cwng_setup_flow.lua:248
+msgid "Connect with a code (easiest)"
+msgstr "Verbinden met een code (het makkelijkst)"
+
+#: cwng_setup_flow.lua:255
+msgid "Sign in with username and password"
+msgstr "Inloggen met gebruikersnaam en wachtwoord"
+
+#: cwng_setup_flow.lua:265
+msgid ""
+"That username or password was not accepted. Try again from Tools ▸ CWNG "
+"library ▸ Connect this device."
+msgstr "Die gebruikersnaam of dat wachtwoord is niet geaccepteerd. Probeer het opnieuw via Gereedschap ▸ CWNG-bibliotheek ▸ Dit apparaat verbinden."
+
+#: cwng_setup_flow.lua:266
+msgid "Could not reach %1. Check the address and that this device is on Wi-Fi."
+msgstr "Kan %1 niet bereiken. Controleer het adres en kijk of dit apparaat verbinding heeft met Wi-Fi."
+
+#: cwng_setup_flow.lua:274
+msgid "Not now"
+msgstr "Niet nu"
+
+#: cwng_setup_flow.lua:278
+msgid "Don't ask again"
+msgstr "Niet meer vragen"
+
+#: cwng_setup_flow.lua:293
+msgid "Your CWNG address"
+msgstr "Je CWNG-adres"
+
+#: cwng_setup_flow.lua:294
+msgid ""
+"The address you open CWNG at in a browser, for example books.example.com or "
+"explicitly http://192.168.1.20:8083 for plain HTTP."
+msgstr "Het adres waarmee je CWNG in een browser opent, bijvoorbeeld books.example.com of http://192.168.1.20:8083 voor gewone HTTP."
+
+#: cwng_setup_flow.lua:304
+msgid "Continue"
+msgstr "Doorgaan"
+
+#: cwng_setup_flow.lua:311
+msgid ""
+"That doesn't look like a web address. Type it the way you would in a browser."
+msgstr "Dat lijkt niet op een webadres. Typ het zoals je het in een browser invoert."
+
+#: cwng_setup_flow.lua:355
+msgid ""
+"%1 cannot approve devices by code yet. Choose Sign in with username and "
+"password instead."
+msgstr "%1 kan apparaten nog niet goedkeuren met een code. Kies in plaats daarvan Inloggen met gebruikersnaam en wachtwoord."
+
+#: cwng_setup_flow.lua:358
+msgid ""
+"%1 did not accept a pairing request. If that is your CWNG address, it may be "
+"too old to pair by code: choose Sign in with username and password instead."
+msgstr "%1 accepteerde het koppelingsverzoek niet. Als dit je CWNG-adres is, is de server mogelijk te oud om met een code te koppelen: kies dan Inloggen met gebruikersnaam en wachtwoord."
+
+#: cwng_setup_flow.lua:361
+msgid ""
+"Could not start pairing with %1: %2\n"
+"\n"
+"Check the address, and that KOReader sync is switched on in CWNG's settings."
+msgstr ""
+"Koppelen met %1 kon niet worden gestart: %2\n"
+"\n"
+"Controleer het adres en kijk of KOReader-synchronisatie is ingeschakeld in de instellingen van CWNG."
+
+#: cwng_setup_flow.lua:392
+msgid ""
+"Lost contact with %1 while waiting for approval. Choose Connect this device "
+"to try again."
+msgstr "Verbinding met %1 verbroken tijdens het wachten op goedkeuring. Kies Dit apparaat verbinden om het opnieuw te proberen."
+
+#: cwng_setup_flow.lua:394 cwng_setup_flow.lua:414
+msgid "The code expired. Choose Connect this device to get a new one."
+msgstr "De code is verlopen. Kies Dit apparaat verbinden voor een nieuwe code."
+
+#: cwng_setup_flow.lua:405
+msgid "Approved, but signing in failed. Try Connect this device again."
+msgstr "Goedgekeurd, maar het inloggen is mislukt. Probeer Dit apparaat verbinden opnieuw."
+
+#: cwng_setup_flow.lua:411
+msgid "The request was declined on the website."
+msgstr "Het verzoek is op de website geweigerd."
+
+#: cwng_setup_flow.lua:432
+msgid "Could not restore your previous sleep screen. Try again."
+msgstr "Je vorige slaapscherm kon niet worden hersteld. Probeer het opnieuw."
+
+#: cwng_setup_flow.lua:442
+msgid ""
+"This device is disconnected from CWNG. Your downloaded books stay on it."
+msgstr "Dit apparaat is losgekoppeld van CWNG. Je gedownloade boeken blijven erop staan."
+
+#: cwng_too_old.lua:16 main.lua:413
+msgid "CWNG library"
+msgstr "CWNG-bibliotheek"
+
+#: cwng_too_old.lua:20
+msgid ""
+"The CWNG library needs KOReader 2025.04 or newer. Please update KOReader."
+msgstr "De CWNG-bibliotheek vereist KOReader 2025.04 of nieuwer. Werk KOReader bij."
+
+#: main.lua:52
+msgid "Login to NextGen Server"
+msgstr "Inloggen op NextGen-server"
+
+#: main.lua:150
+msgid ""
+"KOReader's settings on this e-reader were copied from another device, "
+"including its sync ID. This e-reader now has its own ID, so the server lists "
+"it as a separate device."
+msgstr "De KOReader-instellingen op deze e-reader zijn gekopieerd van een ander apparaat, inclusief de synchronisatie-ID. Deze e-reader heeft nu een eigen ID, zodat de server hem als een apart apparaat ziet."
+
+#: main.lua:217
+msgid "Not available"
+msgstr "Niet beschikbaar"
+
+#: main.lua:224 main.lua:683 main.lua:717
+msgid "Never"
+msgstr "Nooit"
+
+#: main.lua:230 main.lua:674 main.lua:708
+msgid "Prompt"
+msgstr "Vragen"
+
+#: main.lua:232
+msgid "Auto"
+msgstr "Automatisch"
+
+#: main.lua:234
+msgid "Disable"
+msgstr "Uitschakelen"
+
+#: main.lua:240
+msgid "Progress has been synchronized."
+msgstr "De voortgang is gesynchroniseerd."
+
+#: main.lua:247
+msgid "Please login before using the progress synchronization feature."
+msgstr "Log eerst in om voortgangssynchronisatie te gebruiken."
+
+#: main.lua:254
+msgid ""
+"Something went wrong when syncing progress, please check your network "
+"connection and try again later."
+msgstr "Er ging iets mis bij het synchroniseren van je voortgang. Controleer je netwerkverbinding en probeer het later opnieuw."
+
+#: main.lua:271
+msgid "No book is currently open to push progress for."
+msgstr "Er is geen boek open om voortgang voor te versturen."
+
+#: main.lua:281
+msgid "Please set the NextGen Server address first."
+msgstr "Stel eerst het adres van de NextGen-server in."
+
+#: main.lua:300
+msgid "invalid username and password"
+msgstr "ongeldige gebruikersnaam en ongeldig wachtwoord"
+
+#: main.lua:302
+msgid "invalid username"
+msgstr "ongeldige gebruikersnaam"
+
+#: main.lua:304
+msgid "invalid password"
+msgstr "ongeldig wachtwoord"
+
+#: main.lua:322 main.lua:444
+msgid "Show my library"
+msgstr "Mijn bibliotheek tonen"
+
+#: main.lua:324
+msgid "Push progress from this device"
+msgstr "Voortgang van dit apparaat versturen"
+
+#: main.lua:325
+msgid "Pull progress from other devices"
+msgstr "Voortgang van andere apparaten ophalen"
+
+#: main.lua:359
+msgid ""
+"Your CWNG library is not shown on this device. Connect it, or turn the "
+"library on, in the CWNG menu."
+msgstr "Je CWNG-bibliotheek wordt niet op dit apparaat getoond. Verbind dit apparaat of zet de bibliotheek aan in het CWNG-menu."
+
+#: main.lua:384
+msgid ""
+"Books you download are now kept in this folder:\n"
+"\n"
+"%1"
+msgstr ""
+"Boeken die je downloadt, worden voortaan in deze map bewaard:\n"
+"\n"
+"%1"
+
+#: main.lua:386
+msgid "Books moved there: %1"
+msgstr "Verplaatste boeken: %1"
+
+#: main.lua:389
+msgid ""
+"Books that could not be moved: %1. They stay where they were and can still "
+"be read."
+msgstr "Boeken die niet verplaatst konden worden: %1. Ze blijven op hun plek staan en je kunt ze gewoon blijven lezen."
+
+#: main.lua:394
+msgid "The folder was not changed: %1."
+msgstr "De map is niet gewijzigd: %1."
+
+#: main.lua:397
+msgid "Folder for downloaded books:"
+msgstr "Map voor gedownloade boeken:"
+
+#: main.lua:400
+msgid ""
+"Keep downloaded books in this folder?\n"
+"\n"
+"%1\n"
+"\n"
+"Books already on this device move there, together with your highlights and "
+"your place in them."
+msgstr ""
+"Gedownloade boeken in deze map bewaren?\n"
+"\n"
+"%1\n"
+"\n"
+"Boeken die al op dit apparaat staan, worden daarheen verplaatst, samen met je markeringen en leespositie."
+
+#: main.lua:401
+msgid "Move"
+msgstr "Verplaatsen"
+
+#: main.lua:419
+msgid "Connected: %1 at %2"
+msgstr "Verbonden: %1 op %2"
+
+#: main.lua:421
+msgid "Connect this device"
+msgstr "Dit apparaat verbinden"
+
+#: main.lua:427
+msgid ""
+"This device reads the CWNG library of %1 at %2.\n"
+"\n"
+"To use another account, choose Disconnect this device first."
+msgstr ""
+"Dit apparaat leest de CWNG-bibliotheek van %1 op %2.\n"
+"\n"
+"Wil je een ander account gebruiken, kies dan eerst Dit apparaat loskoppelen."
+
+#: main.lua:452
+msgid "Show my CWNG library on this device"
+msgstr "Mijn CWNG-bibliotheek op dit apparaat tonen"
+
+#: main.lua:453
+msgid ""
+"Every book in your CWNG library appears here with its cover, or only the "
+"books on the shelves you chose for e-readers on the website (the same choice "
+"your Kobo uses). Tap a book to download and open it."
+msgstr "Elk boek uit je CWNG-bibliotheek verschijnt hier met omslag, of alleen de boeken van de boekenplanken die je op de website voor e-readers koos (dezelfde keuze als je Kobo gebruikt). Tik op een boek om het te downloaden en te openen."
+
+#: main.lua:474
+msgid "Folder for downloaded books: %1"
+msgstr "Map voor gedownloade boeken: %1"
+
+#: main.lua:476
+msgid "Folder for downloaded books"
+msgstr "Map voor gedownloade boeken"
+
+#: main.lua:478
+msgid ""
+"Where the books you download, and those sent from the website, are kept. "
+"Normally they share a folder with the covers of books you have not "
+"downloaded. With a folder of your own choice, only real books are in it, "
+"each with the folder KOReader keeps your highlights in, so a sync tool or "
+"another app can use them. On a Kobo, books in an ordinary folder also appear "
+"on the Kobo's own home screen."
+msgstr "Hier worden boeken bewaard die je downloadt of vanaf de website verstuurt. Standaard delen ze een map met de omslagen van niet-gedownloade boeken. Kies je een eigen map, dan staan daar alleen echte boeken in, elk met de KOReader-map voor je markeringen, zodat een synchronisatietool of andere app ze kan gebruiken. Op een Kobo verschijnen boeken in een gewone map ook op het eigen startscherm van de Kobo."
+
+#: main.lua:484
+msgid "Sync reading automatically"
+msgstr "Lezen automatisch synchroniseren"
+
+#: main.lua:485
+msgid ""
+"Your position, read status and highlights are sent when you close a book or "
+"the device sleeps, and brought in whenever the device is online. Wi-Fi is "
+"not turned on for this unless you allow it below; anything waiting goes the "
+"next time it is on."
+msgstr "Je leespositie, leesstatus en markeringen worden verstuurd als je een boek sluit of het apparaat in slaapstand gaat, en opgehaald zodra het apparaat online is. Wi-Fi wordt hiervoor niet aangezet tenzij je dat hieronder toestaat; alles wat wacht gaat mee zodra Wi-Fi weer aan staat."
+
+#: main.lua:505
+msgid "Turn on Wi-Fi to send my place"
+msgstr "Wi-Fi aanzetten om mijn leespositie te versturen"
+
+#: main.lua:506
+msgid ""
+"For devices that switch Wi-Fi off while you read, such as PocketBook. Wi-Fi "
+"is turned on when you close a book or turn the device off with a book open, "
+"and after the number of pages set under Advanced, so your place is there "
+"when you pick up another device. It uses more battery. Away from your "
+"network, closing a book can wait up to 30 seconds (tap to skip); after that "
+"Wi-Fi is left alone for ten minutes."
+msgstr "Voor apparaten die Wi-Fi tijdens het lezen uitzetten, zoals PocketBook. Wi-Fi gaat aan als je een boek sluit, het apparaat uitzet met een open boek, en na het aantal pagina's dat onder Geavanceerd staat, zodat je op een ander apparaat direct verder kunt lezen. Dit kost meer batterij. Buiten bereik van je netwerk kan het sluiten van een boek tot 30 seconden wachten (tik om over te slaan); daarna blijft Wi-Fi tien minuten met rust."
+
+#: main.lua:512
+msgid "Include highlights and notes"
+msgstr "Markeringen en notities meenemen"
+
+#: main.lua:520
+msgid "Advanced"
+msgstr "Geavanceerd"
+
+#: main.lua:524
+msgid "Disconnect this device"
+msgstr "Dit apparaat loskoppelen"
+
+#: main.lua:529
+msgid ""
+"Disconnect this device from CWNG? Downloaded books stay on it; covers of "
+"books you have not downloaded stay until you connect again."
+msgstr "Dit apparaat loskoppelen van CWNG? Gedownloade boeken blijven erop staan; omslagen van niet-gedownloade boeken blijven staan totdat je opnieuw verbindt."
+
+#: main.lua:530
+msgid "Disconnect"
+msgstr "Loskoppelen"
+
+#: main.lua:539
+msgid "Plugin version: %1"
+msgstr "Plug-inversie: %1"
+
+#: main.lua:543
+msgid ""
+"CWNG library plugin\n"
+"Version: %1\n"
+"\n"
+"Keeps this device's library, reading position, read status and highlights in "
+"step with Calibre-Web NextGen."
+msgstr ""
+"CWNG-bibliotheekplug-in\n"
+"Versie: %1\n"
+"\n"
+"Houdt de bibliotheek, leespositie, leesstatus en markeringen op dit apparaat gelijk met Calibre-Web NextGen."
+
+#: main.lua:555
+msgid "Start on the library home"
+msgstr "Starten op het bibliotheekscherm"
+
+#: main.lua:556
+msgid ""
+"Show your books by Reading, Recent, Shelves, Authors and Series instead of "
+"KOReader's file browser. The file browser is always one tap away (menu, "
+"Browse files)."
+msgstr "Toon je boeken via Aan het lezen, Recent, Boekenplanken, Auteurs en Serie in plaats van de bestandsverkenner van KOReader. De bestandsverkenner is altijd één tik weg (menu, Bestanden bekijken)."
+
+#: main.lua:569
+msgid "Show progress of automatic library syncs"
+msgstr "Voortgang van automatische bibliotheeksynchronisaties tonen"
+
+#: main.lua:570
+msgid ""
+"A short notice while new books are added in the background, such as \"Adding "
+"books to your library: 18 of 60\". Sync now always shows it."
+msgstr "Een korte melding terwijl nieuwe boeken op de achtergrond worden toegevoegd, zoals \"Boeken toevoegen aan je bibliotheek: 18 van 60\". Nu synchroniseren toont dit altijd."
+
+#: main.lua:576
+msgid "Set NextGen Server"
+msgstr "NextGen-server instellen"
+
+#: main.lua:581
+msgid "NextGen Server Address"
+msgstr "Adres van NextGen-server"
+
+#: main.lua:592
+msgid "Logout"
+msgstr "Uitloggen"
+
+#: main.lua:593 main.lua:879
+msgid "Login"
+msgstr "Inloggen"
+
+#: main.lua:610
+msgid "Document matching method"
+msgstr "Methode voor boekherkenning"
+
+#: main.lua:611
+msgid ""
+"Binary matches file contents. Filename matches the exact name, including its "
+"extension, without reading file contents. Use Filename for sideloaded copies "
+"whose bytes changed during conversion or metadata editing, keeping the same "
+"library or download name. Renamed files will not match; different books with "
+"identical names can match each other. Already queued updates keep the "
+"identity they were captured with."
+msgstr "Binair vergelijkt de bestandsinhoud. Bestandsnaam vergelijkt de exacte naam inclusief extensie, zonder het bestand uit te lezen. Gebruik Bestandsnaam voor zelf overgezette boeken waarvan de inhoud veranderde door conversie of metadata-aanpassingen, zolang de bibliotheek- of downloadnaam gelijk bleef. Hernoemde bestanden worden niet herkend; verschillende boeken met dezelfde naam kunnen met elkaar overeenkomen. Updates die al in de wachtrij staan, behouden hun oorspronkelijke herkenning."
+
+#: main.lua:614
+msgid "Binary: match file contents"
+msgstr "Binair: bestandsinhoud vergelijken"
+
+#: main.lua:620
+msgid "Filename: match exact names"
+msgstr "Bestandsnaam: exacte namen vergelijken"
+
+#: main.lua:629
+msgid "Periodically sync every # pages (%1)"
+msgstr "Elke # pagina's synchroniseren (%1)"
+
+#: main.lua:636
+msgid ""
+"This value determines how many page turns it takes to update book progress.\n"
+"If set to 0, updating progress based on page turns will be disabled."
+msgstr ""
+"Dit getal bepaalt na hoeveel omgeslagen pagina's je leesvoortgang wordt bijgewerkt.\n"
+"Bij 0 wordt bijwerken op basis van pagina's uitgeschakeld."
+
+#: main.lua:643
+msgid "Set"
+msgstr "Instellen"
+
+#: main.lua:644
+msgid "Number of pages before update"
+msgstr "Aantal pagina's tot bijwerken"
+
+#: main.lua:656
+msgid "Sync behavior"
+msgstr "Synchronisatiegedrag"
+
+#: main.lua:661
+msgid "Sync to a newer state (%1)"
+msgstr "Synchroniseren naar nieuwere positie (%1)"
+
+#: main.lua:665 main.lua:699
+msgid "Silently"
+msgstr "Zonder vragen"
+
+#: main.lua:695
+msgid "Sync to an older state (%1)"
+msgstr "Synchroniseren naar oudere positie (%1)"
+
+#: main.lua:731
+msgid "Push progress from this device now"
+msgstr "Voortgang van dit apparaat nu versturen"
+
+#: main.lua:740
+msgid "Pull progress from other devices now"
+msgstr "Voortgang van andere apparaten nu ophalen"
+
+#: main.lua:750
+msgid "Report books on this device now"
+msgstr "Boeken op dit apparaat nu melden"
+
+#: main.lua:760
+msgid "Collect books queued for this device now"
+msgstr "Klaargezette boeken voor dit apparaat nu ophalen"
+
+#: main.lua:771
+msgid "Sync highlights now"
+msgstr "Markeringen nu synchroniseren"
+
+#: main.lua:787
+msgid " (Password Not Set)"
+msgstr " (geen wachtwoord ingesteld)"
+
+#: main.lua:788
+msgid " (No Active Document)"
+msgstr " (geen boek open)"
+
+#: main.lua:801
+msgid ""
+"%1 is not a server address. Type it like books.example.com or http://"
+"192.168.1.20:8083."
+msgstr "%1 is geen serveradres. Typ het bijvoorbeeld als books.example.com of http://192.168.1.20:8083."
+
+#: main.lua:832
+msgid ""
+"Automatic Progress sync was turned off for this server. CWNG sync handles "
+"your place and respects Share my place; Progress sync cannot identify this "
+"device when pulling. Manual Progress sync still pulls the shared place."
+msgstr "Automatische Progress sync is voor deze server uitgezet. CWNG-synchronisatie houdt je leespositie bij en houdt rekening met Share my place; Progress sync kan dit apparaat niet herkennen bij het ophalen. Handmatige Progress sync haalt de gedeelde leespositie nog wel op."
+
+#: main.lua:886
+msgid "Cannot login: %1"
+msgstr "Inloggen mislukt: %1"
+
+#: main.lua:899
+msgid "Logging in. Please wait…"
+msgstr "Bezig met inloggen. Even geduld…"
+
+#: main.lua:932
+msgid "An error occurred while logging in:"
+msgstr "Er is een fout opgetreden tijdens het inloggen:"
+
+#: main.lua:937
+msgid "An unknown error occurred while logging in."
+msgstr "Er is een onbekende fout opgetreden tijdens het inloggen."
+
+#: main.lua:963
+msgid "Logged in to NextGen server."
+msgstr "Ingelogd op de NextGen-server."
+
+#: main.lua:967
+msgid "Unknown server error"
+msgstr "Onbekende serverfout"
+
+#: main.lua:1345
+msgid "Please login before reporting this device's library."
+msgstr "Log eerst in voordat je de bibliotheek van dit apparaat meldt."
+
+#: main.lua:1384
+msgid "Device library reported: %1 books, %2 matched."
+msgstr "Bibliotheek van dit apparaat gemeld: %1 boeken, %2 herkend."
+
+#: main.lua:1394
+msgid "Device library report failed: %1"
+msgstr "Melden van de bibliotheek mislukt: %1"
+
+#: main.lua:1394 main.lua:1677 main.lua:1744 main.lua:1802
+msgid "unknown error"
+msgstr "onbekende fout"
+
+#: main.lua:1646
+msgid "Choose a device library folder before collecting queued books."
+msgstr "Kies eerst een bibliotheekmap op dit apparaat voordat je klaargezette boeken ophaalt."
+
+#: main.lua:1677
+msgid "Queued-book check failed: %1"
+msgstr "Controleren op klaargezette boeken mislukt: %1"
+
+#: main.lua:1704 main.lua:1823
+msgid "Collected %1 queued books."
+msgstr "%1 klaargezette boeken opgehaald."
+
+#: main.lua:1705
+msgid "No books are queued for this device."
+msgstr "Er staan geen boeken klaar voor dit apparaat."
+
+#: main.lua:1743
+msgid "Queued book could not be installed: %1"
+msgstr "Klaargezet boek kon niet worden toegevoegd: %1"
+
+#: main.lua:1801
+msgid "Book installed, but confirmation failed: %1"
+msgstr "Boek toegevoegd, maar bevestigen is mislukt: %1"
+
+#: main.lua:1815
+msgid "Collected %1 queued books so far."
+msgstr "Tot nu toe %1 klaargezette boeken opgehaald."
+
+#: main.lua:1993
+msgid "No supported books were found under %1."
+msgstr "Geen ondersteunde boeken gevonden in %1."
+
+#: main.lua:1994
+msgid "No books were found in the current library view."
+msgstr "Geen boeken gevonden in de huidige bibliotheekweergave."
+
+#: main.lua:2025
+msgid ""
+"Library sync finished. Remote progress: %1, changed: %2, no remote progress: "
+"%3, failed: %4."
+msgstr "Bibliotheeksynchronisatie voltooid. Voortgang op server: %1, gewijzigd: %2, geen voortgang op server: %3, mislukt: %4."
+
+#: main.lua:2193 main.lua:2313
+msgid "Unable to compute document checksum for this book."
+msgstr "Kan de controlesom van dit boek niet berekenen."
+
+#: main.lua:2224 main.lua:2587
+msgid "Progress has been pushed."
+msgstr "Voortgang is verstuurd."
+
+#: main.lua:2277
+msgid "No book is currently open. Pull progress for all books under %1?"
+msgstr "Er is geen boek open. Voortgang ophalen voor alle boeken in %1?"
+
+#: main.lua:2278
+msgid ""
+"No book is currently open. Pull progress for all books in the current "
+"library view?"
+msgstr "Er is geen boek open. Voortgang ophalen voor alle boeken in de huidige bibliotheekweergave?"
+
+#: main.lua:2375
+msgid "No progress found for this document."
+msgstr "Geen voortgang gevonden voor dit boek."
+
+#: main.lua:2407
+msgid "The progress has already been synchronized."
+msgstr "De voortgang is al gesynchroniseerd."
+
+#: main.lua:2422
+msgid ""
+"The latest position on the server, %1%, was saved from this device. Go to it?"
+msgstr "De nieuwste positie op de server (%1%) is door dit apparaat opgeslagen. Daarheen gaan?"
+
+#: main.lua:2464
+msgid "Sync to latest location %1% from device '%2'?"
+msgstr "Synchroniseren naar nieuwste positie %1% van apparaat '%2'?"
+
+#: main.lua:2480
+msgid "Sync to previous location %1% from device '%2'?"
+msgstr "Synchroniseren naar eerdere positie %1% van apparaat '%2'?"
+
+#: main.lua:2586
+msgid "Your place was not pushed: another device has just sent a newer one."
+msgstr "Je leespositie is niet verstuurd: een ander apparaat heeft net een nieuwere gestuurd."
+
+#: main.lua:2696
+msgid "Highlight sync is off."
+msgstr "Synchronisatie van markeringen staat uit."
+
+#: main.lua:2718
+msgid "Highlight sync is unavailable for this document."
+msgstr "Synchronisatie van markeringen is niet beschikbaar voor dit boek."
+
+#: main.lua:2828
+msgid "Highlights synced: %1 to device, %2 to server."
+msgstr "Markeringen gesynchroniseerd: %1 naar apparaat, %2 naar server."
+
+#: main.lua:2840
+msgid "Highlights synced: %1 to device. Server push failed: %2"
+msgstr "Markeringen gesynchroniseerd: %1 naar apparaat. Versturen naar server mislukt: %2"
+
+#: main.lua:2841
+msgid "Highlights synced: %1 to device. Server push failed."
+msgstr "Markeringen gesynchroniseerd: %1 naar apparaat. Versturen naar server mislukt."
+
+#: main.lua:2849
+msgid "Highlights synced: %1 to device."
+msgstr "Markeringen gesynchroniseerd: %1 naar apparaat."

@@ -730,6 +730,8 @@
   display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3;
   -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
+/* A tap opens the passage. Without one, this is the only place to read it. */
+.annJump:disabled .annQuote { -webkit-line-clamp: none; line-clamp: none; }
 .annNote {
   display: flex; align-items: flex-start; gap: 4px;
   color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4;

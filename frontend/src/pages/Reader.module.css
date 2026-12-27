@@ -82,9 +82,14 @@
 
 /* Retain the bar's layout box and its keyboard/accessibility controls when
  * the toolbar is hidden. A toolbar focus reveals it again. */
+.bar { transition: opacity var(--dur-fast) var(--ease); }
 .barHidden {
   opacity: 0;
   pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .barHidden { pointer-events: auto; }
+  .barHidden:hover, .barHidden:focus-within { opacity: 1; }
 }
 
 .bookTitle {

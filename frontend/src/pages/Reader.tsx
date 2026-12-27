@@ -47,7 +47,7 @@ import {
   sanitizeNoteElement,
 } from '../lib/readerLinks';
 import { hasNativeAnchor, resolveNativeAnnotations } from '../lib/reader/nativeAnnotations';
-import { readerFontFaceCss, readerFontFamily, BUILTIN_READER_FONTS, type ReaderFont } from '../lib/readerFonts';
+import { bundledFontFaceCss, readerFontFaceCss, readerFontFamily, BUILTIN_READER_FONTS, type ReaderFont } from '../lib/readerFonts';
 import { restoreBookAttributeNamespaces } from '../lib/reader/attributeNamespaces';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { markPage, unmarkPage } from '../lib/reader/pageMark';
@@ -238,20 +238,7 @@ const READER_TO_THEME: Record<ReaderTheme, ReaderSettings['theme']> = {
   light: 'lightTheme', sepia: 'sepiaTheme', dark: 'darkTheme', black: 'blackTheme',
 };
 
-// Bundled reading-optimised serif. Content only gets font-family applied via
-// CSS (fontCssFamily / rendition.themes.font) — without an actual @font-face
-// declared inside each chapter iframe's own document, 'Literata' silently
-// falls back to a system font. resourceUrl() keeps this correct behind a
-// reverse-proxy mount prefix, same as every other server asset here.
-const LITERATA_FONT_FACE_CSS = ([
-  ['normal', 'normal', 'Literata-Regular'],
-  ['normal', 'italic', 'Literata-Italic'],
-  ['bold', 'normal', 'Literata-Bold'],
-  ['bold', 'italic', 'Literata-BoldItalic'],
-] as const).map(([weight, style, file]) =>
-  `@font-face{font-family:'Literata';font-weight:${weight};font-style:${style};` +
-  `font-display:swap;src:url('${resourceUrl(`/static/fonts/literata/${file}.woff2`)}') format('woff2');}`
-).join('');
+const BUNDLED_FONT_FACE_CSS = bundledFontFaceCss(resourceUrl);
 
 /** The table of contents as nested lists, so every level is reachable and a
  *  screen reader announces where each entry sits in the book's outline. */
@@ -446,6 +433,8 @@ export function Reader({ id }: { id: string }) {
   const toolbarRef = useRef<HTMLElement>(null);
   const coarsePointer = useMediaQuery('(pointer: coarse)');
   const [chromeVisible, setChromeVisible] = useState(true);
+  // Whether the bar was reached with Tab. :focus-visible can't tell: any key turns it on, a page turn too.
+  const tabbedRef = useRef(false);
   const touchSelectionRef = useRef<TouchSelection | null>(null);
   const placesTriggerRef = useRef<HTMLButtonElement>(null);
   const tocRef = useRef<HTMLElement>(null);
@@ -1746,7 +1735,7 @@ export function Reader({ id }: { id: string }) {
       manager.append(next).then(added, added);
     };
     const byHand = () => { handRef.current = Date.now(); };
-    const byFinger = () => { byHand(); setChromeVisible(false); };
+    const byReading = () => { byHand(); setChromeVisible(false); };
     const byItself = () => {
       movedRef.current = Date.now();
       if (adding && !manager.views.all().includes(adding)) adding = null;
@@ -1760,8 +1749,8 @@ export function Reader({ id }: { id: string }) {
     };
     byItself();
     box.addEventListener('scroll', scrolled, { passive: true });
-    stage.addEventListener('wheel', byHand, { passive: true });
-    stage.addEventListener('touchmove', byFinger, { passive: true });
+    stage.addEventListener('wheel', byReading, { passive: true });
+    stage.addEventListener('touchmove', byReading, { passive: true });
     rendition.on('rendered', byItself);
     rendition.on('displayed', byItself);
     rendition.on('resized', byItself);
@@ -1769,8 +1758,8 @@ export function Reader({ id }: { id: string }) {
     return () => {
       setScrollBox(null);
       box.removeEventListener('scroll', scrolled);
-      stage.removeEventListener('wheel', byHand);
-      stage.removeEventListener('touchmove', byFinger);
+      stage.removeEventListener('wheel', byReading);
+      stage.removeEventListener('touchmove', byReading);
       rendition.off('rendered', byItself);
       rendition.off('displayed', byItself);
       rendition.off('resized', byItself);
@@ -1809,9 +1798,11 @@ export function Reader({ id }: { id: string }) {
     return true;
   }
 
-  // The first page turned says the reader is reading: the bar and the arrows go, a tap in the middle brings them back.
+  // The first page turned says the reader is reading: the bar goes. A tap in the middle brings it back, or a
+  // mouse at the top of the window. Someone who works the bar from the keyboard keeps it, and their place in it.
   function quiet() {
     const focused = document.activeElement as HTMLElement | null;
+    if (tabbedRef.current && toolbarRef.current?.contains(focused)) return;
     if (toolbarRef.current?.contains(focused)) focused?.blur();
     setChromeVisible(false);
   }
@@ -2221,7 +2212,7 @@ export function Reader({ id }: { id: string }) {
         });
 
         chapterStyles.set = (contents) => {
-          contents.addStylesheetCss(LITERATA_FONT_FACE_CSS, 'literata-font-face');
+          contents.addStylesheetCss(BUNDLED_FONT_FACE_CSS, 'bundled-font-faces');
           contents.addStylesheetCss(appearanceRef.current.fontFaceCss, 'cwng-reader-fonts');
           contents.addStylesheetCss(HYPHENS_CSS, 'cwng-hyphens');
           // The browser splits words, and a screen reader speaks, by this. Books often say it
@@ -2597,8 +2588,8 @@ export function Reader({ id }: { id: string }) {
       )) return;
       // Arrow keys follow the same physical convention as the zones: left is
       // forward in an RTL book.
-      if (e.key === 'ArrowLeft') goLeft();
-      if (e.key === 'ArrowRight') goRight();
+      if (e.key === 'ArrowLeft') { quiet(); goLeft(); }
+      if (e.key === 'ArrowRight') { quiet(); goRight(); }
     };
     // Up, down and space scroll whatever has the focus, which here is seldom the book.
     const onScrollKey = (e: KeyboardEvent) => {
@@ -2610,6 +2601,7 @@ export function Reader({ id }: { id: string }) {
       const way = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key] as 1 | -1 | undefined;
       if (!way) return;
       e.preventDefault();
+      quiet();
       handRef.current = Date.now();
       if (e.key.startsWith('Arrow')) box.scrollBy({ top: way * 60 });
       else scrollAPage(box, way);
@@ -2716,9 +2708,11 @@ export function Reader({ id }: { id: string }) {
     <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`}>
       {/* Top bar */}
       <header ref={toolbarRef}
-        className={[styles.bar, coarsePointer && !chromeVisible && aloud.state === 'off' && styles.barHidden,
+        className={[styles.bar, !chromeVisible && aloud.state === 'off' && styles.barHidden,
           aloud.state !== 'off' && styles.barAloud].filter(Boolean).join(' ')}
-        onFocus={coarsePointer ? () => setChromeVisible(true) : undefined}>
+        onKeyUp={(event) => { if (event.key === 'Tab') tabbedRef.current = true; }}
+        onPointerDown={() => { tabbedRef.current = false; }}
+        onFocus={() => setChromeVisible(true)}>
         {/* Page heading for the reader view (SC 1.3.1), visually the bar title. */}
         <VisuallyHidden as="h1">{book.title}</VisuallyHidden>
         <Link href={`/book/${id}`} className={styles.iconBtn} title={t('Close reader')} aria-label={t('Close reader')}>
@@ -3311,13 +3305,13 @@ export function Reader({ id }: { id: string }) {
           if (scrollBox && !viewerRef.current?.contains(event.target as Node)) scrollBox.scrollBy({ top: event.deltaY });
         }}>
         <button className={`${styles.navZone} ${styles.navLeft}`}
-          onClick={() => { if (!coarsePointer || !clearTouchPopover()) goLeft(); }} aria-label={leftLabel}>
+          onClick={() => { if (!coarsePointer || !clearTouchPopover()) { quiet(); goLeft(); } }} aria-label={leftLabel}>
           <ChevronLeft size={28} aria-hidden="true" focusable={false} />
         </button>
         <div ref={viewerRef} className={styles.viewer}
           style={columnWidth ? { flexBasis: columnWidth } : undefined} />
         <button className={`${styles.navZone} ${styles.navRight}`}
-          onClick={() => { if (!coarsePointer || !clearTouchPopover()) goRight(); }} aria-label={rightLabel}>
+          onClick={() => { if (!coarsePointer || !clearTouchPopover()) { quiet(); goRight(); } }} aria-label={rightLabel}>
           <ChevronRight size={28} aria-hidden="true" focusable={false} />
         </button>
         {coarsePointer && rendered && !renderError && !scrolls && (

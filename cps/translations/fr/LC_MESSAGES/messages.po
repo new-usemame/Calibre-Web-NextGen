@@ -10386,6 +10386,22 @@ msgstr ""
 "séparées par des virgules. Les torrents utilisant d’autres trackers sont "
 "bloqués. Les identifiants de la source ne sont jamais envoyés aux trackers."
 
+#: cps/spa_strings.py
+msgid "Bitter"
+msgstr "Bitter"
+
+#: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr "EB Garamond"
+
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr "Atkinson Hyperlegible Next"
+
+#: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr "OpenDyslexic"
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Literata"
 msgstr "Literata"

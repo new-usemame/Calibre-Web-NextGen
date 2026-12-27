@@ -10233,6 +10233,22 @@ msgstr ""
 "gescheiden door komma’s. Torrents met andere trackers worden geblokkeerd. "
 "Inloggegevens van de bron worden nooit naar trackers gestuurd."
 
+#: cps/spa_strings.py
+msgid "Bitter"
+msgstr "Bitter"
+
+#: cps/spa_strings.py
+msgid "EB Garamond"
+msgstr "EB Garamond"
+
+#: cps/spa_strings.py
+msgid "Atkinson Hyperlegible Next"
+msgstr "Atkinson Hyperlegible Next"
+
+#: cps/spa_strings.py
+msgid "OpenDyslexic"
+msgstr "OpenDyslexic"
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Literata"
 msgstr "Literata"

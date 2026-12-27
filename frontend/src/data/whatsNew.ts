@@ -56,6 +56,17 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.105',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'Drag your way through a book',
+        body: 'The line under the page now has a handle. Drag it to leaf through the whole book: you see the chapter you would land in, and one tap brings you back to where you were.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
     version: 'v4.1.104',
     date: '2026-12-27',
     items: [

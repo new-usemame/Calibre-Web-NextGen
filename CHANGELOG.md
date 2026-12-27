@@ -16,6 +16,28 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.102] - 2026-12-27
+
+### Added
+
+- **Put the book you're looking at in someone's library.** On a book's page, an administrator finds "Add to a user's library" in the menu with more actions, with the accounts that have their own library. It used to take selecting the book in the library first. Thanks @iroQuai. (#3393)
+
+- **The KOReader plugin's own releases say what changed.** Each one lists the entries about KOReader since the plugin's release before it, so you can read them in a plugin store before you update. Thanks @iroQuai. (cwngsync.koplugin#8)
+
+- **Four more fonts in the web reader.** Bitter and EB Garamond for books, Atkinson Hyperlegible Next for letters that are easy to tell apart, and OpenDyslexic. They come with the server, so they work without installing or uploading anything, in the classic reader too.
+
+### Changed
+
+- **On a computer, the reader's bar leaves when you turn a page**, as it already did on a phone. Move the mouse to the top of the window and it's back.
+
+- **A wide window shows two pages side by side**, unless you chose one column under Reading appearance.
+
+### Fixed
+
+- **A My Library rule says why it can't set a value.** With a condition such as "contains", the choice to set the value when a book is added by hand was missing without a word. The page now says which condition it needs. Thanks @iroQuai. (#3394)
+
+- **Some texts were back in English in every other language.** Among them "Ejecting…" for a Kindle on the cable, "Set sleep screen" on a device's page and "Your rating (stars)" in the advanced search. Their translations are back.
+
 ## [v4.1.101] - 2026-12-26
 
 ### Added

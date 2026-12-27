@@ -56,6 +56,37 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.102',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'Four more fonts to read in',
+        body: 'Bitter and EB Garamond look like a printed book, Atkinson Hyperlegible Next has letters that are easy to tell apart, and OpenDyslexic is there for readers who prefer it. Choose one under Reading appearance while a book is open.',
+        category: 'Reading',
+      },
+      {
+        title: 'Two pages on a wide screen',
+        body: 'On a computer, a book now opens like a book: two pages next to each other. Prefer one? Choose One column under Reading appearance. If you had already chosen, nothing changes.',
+        category: 'Reading',
+      },
+      {
+        title: 'Nothing but the page',
+        body: 'On a computer, the bar above the book leaves when you turn a page, as it already did on a phone. Move the mouse to the top of the window and it is back.',
+        category: 'Reading',
+      },
+      {
+        title: "Put a book in someone's library from its page",
+        body: 'When you look at a book and know who would like it, open the menu with more actions and choose "Add to a user\'s library". For administrators, on servers where people have their own library.',
+        category: 'Admin',
+      },
+      {
+        title: 'Texts that had turned English again',
+        body: 'In the last version, some texts were in English whatever language you use, such as those for a Kindle on the cable. They are translated again.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.101',
     date: '2026-12-26',
     items: [

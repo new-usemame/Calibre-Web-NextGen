@@ -84,6 +84,10 @@ export function LibraryRule({ userId }: { userId?: number }) {
   const value = column && only ? String(only.value ?? '').trim() : '';
   const canWrite = !!value && !/[,|]/.test(value) && (!!userId || !!me?.role?.edit);
 
+  // The nearest rule that could: any condition here on a column that holds several values.
+  const several = (!!userId || !!me?.role?.edit) && schema.data.fields.find(({ id, multiple }) =>
+    multiple && tree.rules.some((rule) => rule.kind === 'rule' && rule.id === id && String(rule.value ?? '').trim()));
+
   const examples = preview && (preview.adds.count ? preview.adds : preview.takes_out);
   return (
     <PageLayout {...layout}
@@ -104,6 +108,9 @@ export function LibraryRule({ userId }: { userId?: number }) {
         <span><strong>{t('Set “{value}” in {column} when a book is added by hand', { value, column: t(column.label) })}</strong>
           <small>{t('And clear it when a book is taken out by hand. Everyone on this server sees that column. Its other values stay.')}</small></span>
       </label>}
+      {!canWrite && several && <p className={styles.note}>
+        {t('A book added by hand can get the value by itself, too. For that, the rule has to be one condition only: “{column}”, “{is}” and the whole value.', { column: t(several.label), is: t('is') })}
+      </p>}
       <div role="status">
         {preview && <p className={styles.preview}>
           <strong>{preview.matches.count === 1 ? t('1 book matches.') : t('{count} books match.', { count: preview.matches.count })}</strong>{' '}

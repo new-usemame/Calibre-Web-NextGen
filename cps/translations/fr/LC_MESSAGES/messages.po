@@ -16518,6 +16518,47 @@ msgstr "← Retour à la connexion"
 msgid "← Library"
 msgstr "← Bibliothèque"
 
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Votre note (étoiles)"
+
+#: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Définir l’écran de veille"
+
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Remplacer l’image"
+
+#: cps/spa_strings.py
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+"Un livre ajouté à la main peut aussi recevoir la valeur automatiquement. "
+"Pour cela, la règle doit se limiter à une seule condition : « {column} », "
+"« {is} » et la valeur entière."
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Débranchez votre Kindle, rebranchez-le, puis réessayez."
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr "Éjection en cours…"
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr "Actualisation en cours…"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
+"Goodreads a demandé une vérification du navigateur au lieu de répondre. "
+"Réessayez plus tard ou utilisez une autre source."
+
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
 msgstr "Étiquette sans nom"
@@ -18392,7 +18433,7 @@ msgstr ""
 
 #: cps/api/admin_hardcover.py
 msgid "Hardcover match not found"
-msgstr ""
+msgstr "Correspondance Hardcover introuvable"
 
 #: cps/api/admin_logs.py
 #, python-format

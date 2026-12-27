@@ -5,7 +5,7 @@ import { Link, useParams, useLocation } from 'wouter';
 import {
   Copy, Download, Pencil, Star, Archive, EyeOff, Eye, Send, Highlighter, Image as ImageIcon,
   Plus, X, BookOpen, BookCheck, BookPlus, BookX, RotateCcw, Glasses, Trash2, RefreshCw,
-  TabletSmartphone, Usb, Check, Settings, Upload as UploadIcon, ChevronDown, Wrench,
+  TabletSmartphone, Usb, Check, Settings, Upload as UploadIcon, ChevronDown, Wrench, UserPlus,
 } from 'lucide-react';
 import {
   useBook, useToggleRead, useStopReading, useClearReadingPosition, useSetReadingStatus, useToggleFavorite, useToggleArchived, useToggleHidden,
@@ -13,7 +13,7 @@ import {
   useBookShelves, useShelves, useKoboTwoWayAnnotations, selectKoboTwoWayBook,
   useAddToMyLibrary, useMyLibraryRemovalImpact, useRemoveFromMyLibrary,
   useActiveDeliveryDevices, useQueueDeviceDelivery, useOtherEreaders,
-  useDeleteFormat, useConvertFormat, useAddFormat, useConversionTask,
+  useDeleteFormat, useConvertFormat, useAddFormat, useConversionTask, useAdminUsers, useChangeManagedLibrary,
 } from '../lib/queries';
 import { useDevices, useDeviceSources } from '../lib/device';
 import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
@@ -46,6 +46,7 @@ import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
 import { BookUserNotices } from '../components/UserNotices';
 import { backTarget } from '../lib/backLink';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { managedLibraryFailureReason, managedLibrarySummary } from '../lib/bulkRemoval';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { copyText } from '../lib/clipboard';
 
@@ -469,6 +470,10 @@ export function BookDetail() {
 
   const { data: book, isLoading, error } = useBook(id);
   const me = useMe().data;
+  const isAdmin = !!me?.role?.admin;
+  const managedUsers = (useAdminUsers(isAdmin).data?.items ?? [])
+    .filter((user) => isAdmin && user.library_mode === 'personal_library' && user.id !== me?.id);
+  const changeManaged = useChangeManagedLibrary();
   const selectionMode = me?.library_mode === 'personal_library';
   const inLibrary = !!book && (!selectionMode || book.in_my_library !== false);
   // A book on a public shelf can be read and downloaded, and carries the
@@ -843,6 +848,24 @@ export function BookDetail() {
     });
   }
   const menuSections: MenuSectionDef[] = [{ id: 'actions', items: menuItems }];
+  if (managedUsers.length > 0) {
+    menuSections.push({
+      id: 'user-library',
+      label: t("Add to a user's library"),
+      items: managedUsers.map((user) => ({
+        id: `add-to-user-${user.id}`,
+        label: user.name,
+        icon: <UserPlus size={15} />,
+        disabled: changeManaged.isPending,
+        onSelect: () => changeManaged.mutate({ userId: user.id, operation: 'add', ids: [book.id] }, {
+          onSuccess: ({ succeededIds, failureDetails }) => announce(failureDetails.length
+            ? managedLibraryFailureReason(failureDetails[0], t)
+            : managedLibrarySummary(t, 'add', user.name, succeededIds.length, 0), { assertive: failureDetails.length > 0, show: true }),
+          onError: () => announce(t('Could not add the book. Please try again.'), { assertive: true, show: true }),
+        }),
+      })),
+    });
+  }
   // Whole-book deletion is admin-only in the SPA (operator instruction): the
   // server keeps its own delete+edit check, so this gate is the
   // discoverability layer, not the enforcement.

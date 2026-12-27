@@ -1814,7 +1814,7 @@ export function Reader({ id }: { id: string }) {
     else goRight();
   }
 
-  // On a touch screen the arrows leave with the bar, so whoever turns pages with an arrow there keeps both.
+  // On a touch screen the arrows leave with the bar, so whoever turns pages with one there keeps both.
   function turnFromArrow(turn: () => void) {
     if (coarsePointer) { if (!clearTouchPopover()) turn(); return; }
     quiet();
@@ -2595,8 +2595,9 @@ export function Reader({ id }: { id: string }) {
       )) return;
       // Arrow keys follow the same physical convention as the zones: left is
       // forward in an RTL book.
-      if (e.key === 'ArrowLeft') { quiet(); goLeft(); }
-      if (e.key === 'ArrowRight') { quiet(); goRight(); }
+      if (!coarsePointer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) quiet();
+      if (e.key === 'ArrowLeft') goLeft();
+      if (e.key === 'ArrowRight') goRight();
     };
     // Up, down and space scroll whatever has the focus, which here is seldom the book.
     const onScrollKey = (e: KeyboardEvent) => {
@@ -2608,7 +2609,7 @@ export function Reader({ id }: { id: string }) {
       const way = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key] as 1 | -1 | undefined;
       if (!way) return;
       e.preventDefault();
-      quiet();
+      if (!coarsePointer) quiet();
       handRef.current = Date.now();
       if (e.key.startsWith('Arrow')) box.scrollBy({ top: way * 60 });
       else scrollAPage(box, way);
@@ -2629,7 +2630,7 @@ export function Reader({ id }: { id: string }) {
       // once or twice; balancing it keeps that true as the deps change.
       rendition?.off('keyup', onKey);
     };
-  }, [goLeft, goRight, rendered, scrolls]);
+  }, [goLeft, goRight, rendered, scrolls, coarsePointer]);
 
   const linkTargets = linkHits.length > 0 && (
     <div className={scrollBox ? `${styles.linkLayer} ${styles.linkLayerScrolls}` : styles.linkLayer}>

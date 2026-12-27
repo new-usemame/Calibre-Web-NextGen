@@ -337,6 +337,11 @@ function Catalog.members(entries, kind, key, fold)
     return list
 end
 
+-- A book's place in its series as Calibre has it: "2", "1.5"; nil without one.
+function Catalog.volume(entry)
+    return entry.series and entry.series_index and "#" .. string.format("%g", entry.series_index) or nil
+end
+
 -- Every word typed must appear in the title, an author or the series.
 -- Title matches rank first (a title starting with the query first of all),
 -- then author, then series matches.

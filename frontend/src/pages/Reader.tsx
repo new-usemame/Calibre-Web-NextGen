@@ -3,13 +3,14 @@ import {
   archiveMatchesFingerprint, chapterProgressCfi, resumeCfi, resumeForArchive,
   withResumeTimeout,
 } from "../lib/readerResume";
-import { useEffect, useRef, useState, useCallback, useId, useMemo } from 'react';
+import { type CSSProperties, useEffect, useRef, useState, useCallback, useId, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useSearch } from 'wouter';
 import ePub from 'epubjs';
-import '../lib/reader/epubPlaces';
+import { chapterStyles } from '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
-  SlidersHorizontal, StickyNote, Highlighter, MoonStar, Maximize, Minimize,
+  SlidersHorizontal, StickyNote, Undo2, Highlighter, MoonStar, Maximize, Minimize,
   Search, MapPin, Copy, Bookmark, BookmarkCheck, BookA, Headphones,
 } from 'lucide-react';
 import {
@@ -49,6 +50,7 @@ import { hasNativeAnchor, resolveNativeAnnotations } from '../lib/reader/nativeA
 import { readerFontFaceCss, readerFontFamily, BUILTIN_READER_FONTS, type ReaderFont } from '../lib/readerFonts';
 import { restoreBookAttributeNamespaces } from '../lib/reader/attributeNamespaces';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { markPage, unmarkPage } from '../lib/reader/pageMark';
 import type { PageSide, TapZone } from '../lib/reader/touchGestures';
 import { ReaderTouchLayer, type TouchSelection } from './ReaderTouchLayer';
 import styles from './Reader.module.css';
@@ -281,12 +283,39 @@ function applyDocumentTheme(doc: Document, theme: ReaderTheme) {
     doc.body.style.setProperty('background', bg, 'important');
     doc.body.style.setProperty('color', fg, 'important');
   }
+  // A browser's own link blue, and most books', can't be read on a dark page.
+  setSheet(doc, 'cwng-links', theme === 'dark' || theme === 'black'
+    ? 'a[href], a[href] * { color: #8fbcff !important; }' : '');
 }
 
+/** A style sheet of ours in the book's page, replaced when the settings change. */
+function setSheet(doc: Document, id: string, css: string) {
+  const sheet = doc.getElementById(id) ?? doc.head?.appendChild(Object.assign(doc.createElement('style'), { id }));
+  if (sheet) sheet.textContent = css;
+}
+
+/*
+ * Long words may be split at the end of a line, as on an e-reader; without that, justified
+ * text on a phone is full of holes. :where() leaves the last word to the book's own style.
+ */
+const HYPHENS_CSS = `:where(body) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 6 3 3; }
+  :where(h1, h2, h3, h4, h5, h6, pre, code, a[href]) { -webkit-hyphens: manual; hyphens: manual; }`;
+
 function applyDocumentTypography(doc: Document, settings: {
-  fontPct: number; fontCssFamily: string; margin: number; lineHeight: number;
+  fontPct: number; fontCssFamily: string; margin: number; lineHeight: number; scrolls: boolean;
+  align: ReaderSettings['align'];
 }) {
   if (!doc.body) return;
+  // Left is where a line starts, which in Arabic is the right. Centred lines keep their place.
+  setSheet(doc, 'cwng-align', settings.align === 'book' ? ''
+    : `p, li, dd, blockquote { text-align: ${settings.align === 'left' ? 'start' : 'justify'} !important; }
+      center *, [align="center"], [align="center"] *, [class*="center" i], [class*="center" i] * { text-align: center !important; }`);
+  if (settings.scrolls) {
+    // In pages the gap between the columns is the margin. A sheet, because epub.js writes its own padding on the body.
+    setSheet(doc, 'cwng-scroll', `body { padding: 24px ${settings.margin}px !important; }
+      img, svg, video, table { max-width: 100% !important; }
+      img { height: auto; }`);
+  }
   doc.body.style.setProperty('font-size', `${settings.fontPct}%`);
   doc.body.style.setProperty('font-family',
     settings.fontCssFamily, 'important');
@@ -335,6 +364,27 @@ function clearReaderSelection(rendition: any) {
   try {
     (rendition?.getContents?.() || []).forEach((contents: any) => contents.window?.getSelection?.()?.removeAllRanges());
   } catch { /* a disposed frame has no selection */ }
+}
+
+/** Where the choices for a selection go: under the words, or over them near the end of the screen. */
+function besideWords(contents: any): CSSProperties | undefined {
+  try {
+    const box = contents.window.getSelection().getRangeAt(0).getBoundingClientRect();
+    const frame = contents.window.frameElement.getBoundingClientRect();
+    const middle = frame.left + box.left + box.width / 2;
+    const under = frame.top + box.bottom + 10;
+    const half = Math.min(250, window.innerWidth / 2 - 8);
+    return {
+      left: Math.min(Math.max(middle, half + 8), window.innerWidth - half - 8), bottom: 'auto',
+      top: under + 60 < window.innerHeight ? under : Math.max(8, frame.top + box.top - 62),
+    };
+  } catch { return undefined; }
+}
+
+/** Nearly a screen, so that the last lines are still there to go on from. */
+function scrollAPage(box: HTMLElement, way: 1 | -1) {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.scrollBy({ top: way * (box.clientHeight - 64), behavior: still ? 'auto' : 'smooth' });
 }
 
 /** A word or a short phrase, rather than a passage. */
@@ -512,6 +562,16 @@ export function Reader({ id }: { id: string }) {
     return rendition?.manager?.isRendered() ? rendition.currentLocation()?.start?.cfi : undefined;
   }, []);
 
+  // The page a jump left behind, offered until the reader has turned a few pages from the new one.
+  const [backTo, setBackTo] = useState<string | null>(null);
+  const turnsRef = useRef(0);
+  const leaveFrom = useCallback(() => {
+    const here = captureReadingAnchor();
+    turnsRef.current = 0;
+    if (here) setBackTo((kept) => kept ?? here);
+  }, [captureReadingAnchor]);
+  useEffect(() => { if (!backTo) unmarkPage(viewerRef.current, 'found'); }, [backTo]);
+
   const [rendered, setRendered] = useState(false);
 
   // A device-manager deep link can request the drawer before the loading view
@@ -599,8 +659,7 @@ export function Reader({ id }: { id: string }) {
   const fontsReady = isFontsFetched || BUILTIN_READER_FONTS.some(font => font.id === fontFamily);
   const fontCssFamily = readerFontFamily(fontChoices, fontFamily);
   const fontFaceCss = useMemo(() => readerFontFaceCss(fontChoices, window.location.origin), [fontChoices]);
-  const appearanceRef = useRef({ theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread });
-  appearanceRef.current = { theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread };
+  const appearanceRef = useRef({ theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread, scrolls: false, align: 'book' as ReaderSettings['align'] });
   useEffect(() => {
     if (fontCatalog && !fontCatalog.items.some(font => font.id === fontFamily)) setFontFamily('default');
   }, [fontCatalog, fontFamily]);
@@ -613,12 +672,19 @@ export function Reader({ id }: { id: string }) {
   const [pageRange, setPageRange] = useState<PageRange | null>(null);
   const [lineWidth, setLineWidth] = useState<ReaderSettings['lineWidth']>('comfortable');
   const [fixedLayout, setFixedLayout] = useState(false);
+  const [flow, setFlow] = useState<ReaderSettings['flow']>('pages');
+  const scrolls = flow === 'scroll' && !fixedLayout;
+  const [align, setAlign] = useState<ReaderSettings['align']>('book');
+  // epub.js's scrolling box, once it holds a book.
+  const [scrollBox, setScrollBox] = useState<HTMLElement | null>(null);
+  const [chapterBefore, setChapterBefore] = useState(false);
+  appearanceRef.current = { theme, fontPct, fontFamily, fontCssFamily, fontFaceCss, margin, lineHeight, spread, scrolls, align };
   // 40em is 80 to 90 characters in most book fonts. It grows with the text, so
   // larger type keeps the same number of characters on a line.
   const columnWidth = lineWidth === 'full' || fixedLayout ? null
-    : (spread === 'nonespread' ? 1 : 2) * (Math.round(40 * 16 * fontPct / 100) + margin * 2);
+    : (spread === 'nonespread' || scrolls ? 1 : 2) * (Math.round(40 * 16 * fontPct / 100) + margin * 2);
   // Pending text selection awaiting a highlight-color choice.
-  const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string } | null>(null);
+  const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string; at?: CSSProperties } | null>(null);
   const [lookup, setLookup] = useState<{ word: string; language: string } | null>(null);
   // Existing highlight the user tapped — drives the edit/remove popover (#782).
   // `note` is the row's current note_text ('' when it has none).
@@ -755,6 +821,9 @@ export function Reader({ id }: { id: string }) {
     }
     setPendingSel(null);
   }, []);
+  // What a finger picked stays marked while there is something to do with it.
+  const picked = !!pendingSel || composer?.mode === 'create';
+  useEffect(() => { if (!picked) unmarkPage(viewerRef.current, 'picked'); }, [picked]);
   useEffect(() => {
     setChromeVisible(true);
     if (!coarsePointer && touchSelectionRef.current) closePendingSel();
@@ -1190,6 +1259,7 @@ export function Reader({ id }: { id: string }) {
     preferredAnnotation.current.set(row.cfi_range, row.annotation_id);
     paintHighlight(row.cfi_range, row.highlight_color ?? '', row.annotation_id, !!row.note_text?.trim());
     setAnnOpen(false);
+    leaveFrom();
     setPreviewSource(null);
     // Set BEFORE display(): epub.js can report the relocation synchronously, so
     // arming the flag afterwards would arm it too late to suppress anything.
@@ -1211,6 +1281,7 @@ export function Reader({ id }: { id: string }) {
 
   const goToSearchResult = useCallback((cfi: string) => {
     closeSearch();
+    leaveFrom();
     setPreviewSource(null);
     /*
      * A search hit is a preview, exactly like a highlight jump, and arms the
@@ -1227,7 +1298,9 @@ export function Reader({ id }: { id: string }) {
     previewingRef.current = true;
     previewTargetRef.current = cfi;
     try {
-      Promise.resolve(renditionRef.current?.display(cfi)).catch(() => {
+      Promise.resolve(renditionRef.current?.display(cfi)).then(() => {
+        markPage(renditionRef.current?.getRange(cfi) ?? null, 'found');
+      }).catch(() => {
         previewingRef.current = false;
         announce(t('Could not open that search result.'));
       });
@@ -1235,7 +1308,7 @@ export function Reader({ id }: { id: string }) {
       previewingRef.current = false;
       announce(t('Could not open that search result.'));
     }
-  }, [announce, closeSearch, t]);
+  }, [announce, closeSearch, leaveFrom, t]);
 
   // A guest has no account to keep bookmarks in.
   const me = useMe().data;
@@ -1279,6 +1352,7 @@ export function Reader({ id }: { id: string }) {
   // page turn, not on the jump. See previewingRef.
   const goToBookmark = (row: PageBookmark) => {
     setTocOpen(false);
+    leaveFrom();
     setPreviewSource(null);
     previewingRef.current = true;
     previewTargetRef.current = row.cfi;
@@ -1399,6 +1473,8 @@ export function Reader({ id }: { id: string }) {
       setLineHeight(settings.lineHeight);
       if (settings.spread) setSpread(settings.spread);
       if (settings.lineWidth) setLineWidth(settings.lineWidth);
+      if (settings.flow) setFlow(settings.flow);
+      if (settings.align) setAlign(settings.align);
     }
     // Start epub.js only on the next render, after this server snapshot has
     // become the state captured by the rendition callbacks.
@@ -1544,12 +1620,18 @@ export function Reader({ id }: { id: string }) {
     if (drawn && currentCfi) rendition.clear();
     // The page may have become wider or narrower with these settings.
     if (drawn) rendition.manager.resize();
+    const wanted = scrolls ? 'scrolled-doc' : 'paginated';
+    if (drawn && rendition.settings.flow !== wanted) {
+      // Without a place epub.js only changes the flow. The place is shown below, once.
+      rendition.location = undefined;
+      rendition.flow(wanted);
+    }
     rendition.themes.fontSize(`${fontPct}%`);
     rendition.themes.font(fontCssFamily);
     try {
       (rendition.getContents?.() || []).forEach((c: any) => {
         if (!c?.document?.body) return;
-        applyDocumentTypography(c.document, { fontPct, fontCssFamily, margin, lineHeight });
+        applyDocumentTypography(c.document, { fontPct, fontCssFamily, margin, lineHeight, scrolls, align });
       });
     } catch { /* same-origin blob content; guard regardless */ }
     // Recalculate the paginator after all typography changes, then keep the
@@ -1561,16 +1643,16 @@ export function Reader({ id }: { id: string }) {
     if (drawn && currentCfi) {
       Promise.resolve(rendition.display(currentCfi)).catch(() => { /* disposed rendition */ });
     }
-  }, [fontPct, fontCssFamily, margin, lineHeight, spread, columnWidth, captureReadingAnchor]);
+  }, [fontPct, fontCssFamily, margin, lineHeight, spread, scrolls, align, columnWidth, captureReadingAnchor]);
 
   // The chapter and what is left of it, for the line under the page.
   useEffect(() => {
     const epubBook = bookRef.current;
     const rendition = renditionRef.current;
-    const at = rendition?.currentLocation?.();
+    const at = rendition?.manager && rendition.currentLocation();
     if (!epubBook || !at?.start?.displayed || !at.end) return;
     let stale = false;
-    const pageWidth = rendition.manager?.layout?.pageWidth;
+    const { pageWidth, height: pageHeight } = rendition.manager?.layout ?? {};
     const contents = (rendition.getContents?.() || []).find((c: any) => c.sectionIndex === at.start.index);
     // On a spread that runs into the next file, this file's own last page is showing.
     const end = at.end.index === at.start.index ? at.end.displayed.page : at.start.displayed.total;
@@ -1584,6 +1666,7 @@ export function Reader({ id }: { id: string }) {
       pageOf: (fragment) => {
         const element = contents?.document?.getElementById(fragment);
         // Right-to-left files are laid out from the other end; don't guess there.
+        if (element && scrolls && pageHeight) return Math.floor(element.getBoundingClientRect().top / pageHeight) + 1;
         if (!element || !pageWidth || rtl) return null;
         return Math.floor(element.getBoundingClientRect().left / pageWidth) + 1;
       },
@@ -1593,7 +1676,7 @@ export function Reader({ id }: { id: string }) {
       },
     }).then((found) => { if (!stale) setPlace(found); }, () => { if (!stale) setPlace(null); });
     return () => { stale = true; };
-  }, [relocations, tocEntries, rtl]);
+  }, [relocations, tocEntries, rtl, scrolls]);
 
   // A page turn is the reader moving themselves, so it ends any preview: from
   // here on the relocations are theirs and the position saves again -- except
@@ -1604,14 +1687,96 @@ export function Reader({ id }: { id: string }) {
     if (sourceModeRef.current === 'preview') sourceModeRef.current = 'browser';
     if (!autoResumePendingRef.current) previewingRef.current = false;
   }, []);
+  const countTurn = () => { turnsRef.current += 1; if (turnsRef.current > 3) setBackTo(null); };
   const goPrev = useCallback(() => {
     readOnFromHere();
-    return renditionRef.current?.prev();
-  }, [readOnFromHere]);
+    countTurn();
+    const box = scrolls && renditionRef.current?.manager?.container;
+    if (box && box.scrollTop > 1) { scrollAPage(box, -1); return undefined; }
+    const turned = renditionRef.current?.prev();
+    // Going back a chapter goes on from its end.
+    return box ? turned?.then(() => { box.scrollTop = box.scrollHeight; }) : turned;
+  }, [readOnFromHere, scrolls]);
   const goNext = useCallback(() => {
     readOnFromHere();
+    countTurn();
+    const box = scrolls && renditionRef.current?.manager?.container;
+    if (box && box.scrollTop + box.clientHeight < box.scrollHeight - 2) { scrollAPage(box, 1); return undefined; }
     return renditionRef.current?.next();
-  }, [readOnFromHere]);
+  }, [readOnFromHere, scrolls]);
+  // Shown at its start, also the one before: epub.js's own prev() ends up at the bottom.
+  const openChapterBefore = () => {
+    const rendition = renditionRef.current;
+    const target = rendition?.manager?.views.first()?.section.prev();
+    if (!target) return;
+    readOnFromHere();
+    void rendition.display(target.href);
+  };
+
+  /*
+   * Scrolling is reading on, like a page turn. epub.js scrolls by itself too, when it opens a
+   * place, and that must not count: so only what follows a finger, a wheel or a key does, or
+   * what comes well after the book last moved itself. (Safari keeps a wheel over the book's
+   * frame to itself, so that one can't be seen.)
+   */
+  const handRef = useRef(0);
+  const movedRef = useRef(0);
+  useEffect(() => {
+    const rendition = renditionRef.current;
+    const stage = viewerRef.current;
+    const box: HTMLElement | undefined = rendition?.manager?.container;
+    if (!scrolls || !rendered || !rendition || !box || !stage) return;
+    setScrollBox(box);
+    const manager = rendition.manager;
+    /* The next chapter goes under this one before its end is in sight. The one before isn't put
+     * on top by itself: that moves the page under a finger that is still scrolling it. */
+    let adding: unknown = null;
+    const extend = () => {
+      const last = manager.views.last();
+      if (adding || !last?.displayed || box.scrollHeight - box.scrollTop > box.clientHeight * 2.5) return;
+      const next = last.section.next();
+      if (!next) return;
+      adding = last;
+      const added = () => {
+        if (adding !== last) return;
+        adding = null;
+        manager.views.show();
+        extend();
+      };
+      manager.append(next).then(added, added);
+    };
+    const byHand = () => { handRef.current = Date.now(); };
+    const byFinger = () => { byHand(); setChromeVisible(false); };
+    const byItself = () => {
+      movedRef.current = Date.now();
+      if (adding && !manager.views.all().includes(adding)) adding = null;
+      setChapterBefore(!!manager.views.first()?.section.prev());
+      extend();
+    };
+    const scrolled = () => {
+      extend();
+      if (Date.now() - handRef.current > 3000 && Date.now() - movedRef.current < 700) return;
+      readOnFromHere();
+    };
+    byItself();
+    box.addEventListener('scroll', scrolled, { passive: true });
+    stage.addEventListener('wheel', byHand, { passive: true });
+    stage.addEventListener('touchmove', byFinger, { passive: true });
+    rendition.on('rendered', byItself);
+    rendition.on('displayed', byItself);
+    rendition.on('resized', byItself);
+    rendition.on('relocated', byItself);
+    return () => {
+      setScrollBox(null);
+      box.removeEventListener('scroll', scrolled);
+      stage.removeEventListener('wheel', byHand);
+      stage.removeEventListener('touchmove', byFinger);
+      rendition.off('rendered', byItself);
+      rendition.off('displayed', byItself);
+      rendition.off('resized', byItself);
+      rendition.off('relocated', byItself);
+    };
+  }, [scrolls, rendered, readOnFromHere]);
 
   const [aloudProblem, setAloudProblem] = useState<ReadAloudProblem | null>(null);
   const aloud = useReadAloud({
@@ -1644,8 +1809,16 @@ export function Reader({ id }: { id: string }) {
     return true;
   }
 
+  // The first page turned says the reader is reading: the bar and the arrows go, a tap in the middle brings them back.
+  function quiet() {
+    const focused = document.activeElement as HTMLElement | null;
+    if (toolbarRef.current?.contains(focused)) focused?.blur();
+    setChromeVisible(false);
+  }
+
   function turnFromTouch(side: PageSide) {
     if (pendingSel || activeHl || lookup || liveSelection(renditionRef.current)) return;
+    quiet();
     if (side === 'left') goLeft();
     else goRight();
   }
@@ -1724,10 +1897,15 @@ export function Reader({ id }: { id: string }) {
     if (!viewer) { setLinkHits([]); return; }
     // EPUB columns expand the iframe beyond the reader's visible page. Parent
     // targets must use the clipped viewer/viewport, not that expanded width.
+    // When the book scrolls, the targets scroll with it: a screen more each way
+    // is ready before the next measurement.
+    const box = scrollBox && scrollBox.getBoundingClientRect();
+    const ahead = box ? box.height : 0;
+    const shift = box ? { x: -box.left, y: scrollBox!.scrollTop - box.top } : { x: 0, y: 0 };
     const visible = {
-      left: Math.max(0, viewer.left), top: Math.max(0, viewer.top),
+      left: Math.max(0, viewer.left), top: Math.max(0, viewer.top) - ahead,
       right: Math.min(window.innerWidth, viewer.right),
-      bottom: Math.min(window.innerHeight, viewer.bottom),
+      bottom: Math.min(window.innerHeight, viewer.bottom) + ahead,
     };
     const anchors = new Map<string, { anchor: HTMLAnchorElement; contents: any }>();
     const hits: LinkHit[] = [];
@@ -1777,8 +1955,8 @@ export function Reader({ id }: { id: string }) {
           hits.push({
             key,
             href: anchor.getAttribute('href') || '',
-            left,
-            top,
+            left: left + shift.x,
+            top: top + shift.y,
             width,
             height,
             label: (anchor.textContent || '').replace(/\s+/g, ' ').trim() || t('Untitled link'),
@@ -1803,7 +1981,7 @@ export function Reader({ id }: { id: string }) {
         250 * linkSyncRetries.current,
       ));
     }
-  }, [t]);
+  }, [t, scrollBox]);
   syncLinkHitsRef.current = syncLinkHits;
 
   /*
@@ -1829,6 +2007,7 @@ export function Reader({ id }: { id: string }) {
   const displayInBook = useCallback((target: string, documentOnly: string) => {
     const rendition = renditionRef.current;
     if (!rendition) return;
+    leaveFrom();
     // Following a link is the reader moving themselves, exactly like a page
     // turn, so it ends any preview and the position saves again.
     setRemoteResume(null);
@@ -1978,17 +2157,23 @@ export function Reader({ id }: { id: string }) {
 
         const epubBook = ePub(buf as any);
         bookRef.current = epubBook;
+        // Pages drawn to a fixed size are turned, whatever the reader likes for text.
+        const metadata = await Promise.race([
+          epubBook.loaded.metadata,
+          // epub.js only says so here; whoever waits for the book waits for ever.
+          new Promise((_, reject) => { epubBook.on('openFailed', reject); }),
+        ]) as any;
+        if (cancelled) return;
+        const drawnPages = metadata?.layout === 'pre-paginated';
+        if (drawnPages) setFixedLayout(true);
         // epub.js forwards gap to its manager, but omits it from RenditionOptions.
         const renditionOptions = {
           width: '100%',
           height: '100%',
-          flow: 'paginated',
+          flow: appearanceRef.current.scrolls && !drawnPages ? 'scrolled-doc' : 'paginated',
           gap: appearanceRef.current.margin * 2,
           spread: appearanceRef.current.spread === 'nonespread' ? 'none' : 'auto',
         };
-        epubBook.loaded.metadata.then((metadata: any) => {
-          if (!cancelled && metadata?.layout === 'pre-paginated') setFixedLayout(true);
-        }).catch(() => { /* the book failed to open; reported below */ });
         const rendition = epubBook.renderTo(viewerRef.current!, renditionOptions);
         renditionRef.current = rendition;
 
@@ -2027,15 +2212,27 @@ export function Reader({ id }: { id: string }) {
 
         rendition.hooks.content.register((contents: any) => {
           try {
-            contents.addStylesheetCss(LITERATA_FONT_FACE_CSS, 'literata-font-face');
+            // An anchor written as <a id="x"/> stays open and holds the rest of the chapter,
+            // which then took on the book's colour for a link under the mouse.
+            contents.addStylesheetCss('a:not([href]):hover { color: inherit !important; }', 'cwng-anchors');
           } catch {
             // non-XHTML content may not support stylesheet injection
           }
         });
 
-        rendition.hooks.content.register((contents: any) => {
+        chapterStyles.set = (contents) => {
+          contents.addStylesheetCss(LITERATA_FONT_FACE_CSS, 'literata-font-face');
           contents.addStylesheetCss(appearanceRef.current.fontFaceCss, 'cwng-reader-fonts');
-        });
+          contents.addStylesheetCss(HYPHENS_CSS, 'cwng-hyphens');
+          // The browser splits words, and a screen reader speaks, by this. Books often say it
+          // only in xml:lang, which counts for nothing in the page epub.js makes.
+          const root = contents.document.documentElement;
+          if (!root.lang) {
+            root.lang = root.getAttribute('xml:lang') || contents.document.body?.getAttribute('xml:lang')
+              || (metadata?.language ?? '');
+          }
+          applyDocumentTypography(contents.document, appearanceRef.current);
+        };
 
         Object.entries(THEMES).forEach(([name, t]) => rendition.themes.register(name, t));
         const initialAppearance = appearanceRef.current;
@@ -2315,10 +2512,10 @@ export function Reader({ id }: { id: string }) {
             }
             text = selection?.toString().trim() || '';
           } catch { /* disposed frame */ }
-          if (cfiRange) {
+          if (cfiRange && text) {
             if (autoResumePendingRef.current) actedOnPlaceholderRef.current = true;
             setActiveHl(null);
-            setPendingSel({ cfiRange, text });
+            setPendingSel({ cfiRange, text, at: besideWords(contents) });
           }
         });
       } catch (e) {
@@ -2332,6 +2529,7 @@ export function Reader({ id }: { id: string }) {
       setAnnLoad('loading');
       stopSelectionObserver?.();
       touchSelectionRef.current = null;
+      chapterStyles.set = null;
       archiveRef.current = null;
       linkSyncTimers.current.forEach(clearTimeout); linkSyncTimers.current = [];
       linkAnchorsRef.current = new Map();
@@ -2386,7 +2584,7 @@ export function Reader({ id }: { id: string }) {
       window.removeEventListener('resize', scheduleLinkSync);
       window.removeEventListener('orientationchange', scheduleLinkSync);
     };
-  }, [rendered, theme, fontPct, fontFamily, margin, lineHeight, spread, columnWidth, scheduleLinkSync]);
+  }, [rendered, theme, fontPct, fontFamily, margin, lineHeight, spread, scrollBox, columnWidth, scheduleLinkSync]);
 
   // Arrow-key navigation (the iframe also forwards keys via rendition).
   useEffect(() => {
@@ -2402,17 +2600,54 @@ export function Reader({ id }: { id: string }) {
       if (e.key === 'ArrowLeft') goLeft();
       if (e.key === 'ArrowRight') goRight();
     };
+    // Up, down and space scroll whatever has the focus, which here is seldom the book.
+    const onScrollKey = (e: KeyboardEvent) => {
+      const target = e.target as Element | null;
+      const box = renditionRef.current?.manager?.container as HTMLElement | undefined;
+      if (!box || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || target?.closest?.(
+        'input, select, textarea, button, a, nav, [contenteditable]:not([contenteditable="false"]), [role="dialog"]',
+      )) return;
+      const way = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key] as 1 | -1 | undefined;
+      if (!way) return;
+      e.preventDefault();
+      handRef.current = Date.now();
+      if (e.key.startsWith('Arrow')) box.scrollBy({ top: way * 60 });
+      else scrollAPage(box, way);
+    };
     const rendition = renditionRef.current;
+    if (scrolls) {
+      document.addEventListener('keydown', onScrollKey);
+      rendition?.on('keydown', onScrollKey);
+    }
     document.addEventListener('keyup', onKey);
     rendition?.on('keyup', onKey);
     return () => {
+      document.removeEventListener('keydown', onScrollKey);
+      rendition?.off('keydown', onScrollKey);
       document.removeEventListener('keyup', onKey);
       // The rendition registration was previously never undone, so each re-run
       // left another handler attached to it. Harmless while this effect ran
       // once or twice; balancing it keeps that true as the deps change.
       rendition?.off('keyup', onKey);
     };
-  }, [goLeft, goRight, rendered]);
+  }, [goLeft, goRight, rendered, scrolls]);
+
+  const linkTargets = linkHits.length > 0 && (
+    <div className={scrollBox ? `${styles.linkLayer} ${styles.linkLayerScrolls}` : styles.linkLayer}>
+      {linkHits.map((hit) => (
+        <button
+          key={hit.key}
+          type="button"
+          className={styles.linkHit}
+          style={{ left: hit.left, top: hit.top, width: hit.width, height: hit.height }}
+          data-testid="reader-link-hit"
+          data-href={hit.href}
+          aria-label={t('Follow link: {label}', { label: hit.label })}
+          onClick={() => { if (!coarsePointer || !clearTouchPopover()) activateLinkByKey(hit.key); }}
+        />
+      ))}
+    </div>
+  );
 
   const goToc = (href: string) => {
     // Choosing a chapter is an explicit reading move, like a page turn.
@@ -2720,6 +2955,20 @@ export function Reader({ id }: { id: string }) {
         </div>
       )}
 
+      {backTo && !pendingSel && !activeHl && !remoteResume && !previewSource && (
+        <div className={`${styles.resumeNotice} ${styles.backNotice}`}>
+          <button onClick={() => {
+            // Where they were reading, so from here the place counts again.
+            previewingRef.current = false;
+            void renditionRef.current?.display(backTo);
+            setBackTo(null);
+          }}><Undo2 size={17} aria-hidden="true" focusable={false} /> {t('Back to where you were')}</button>
+          <button onClick={() => setBackTo(null)} aria-label={t('Dismiss')}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {aloudProblem && (
         <div className={styles.resumeNotice} role="alert">
           <span>{aloudProblem === 'no-voice'
@@ -2908,7 +3157,7 @@ export function Reader({ id }: { id: string }) {
 
       {settingsOpen && (
         <>
-          <div className={styles.tocScrim} onClick={() => setSettingsOpen(false)} aria-hidden="true" />
+          <div className={`${styles.tocScrim} ${styles.settingsScrim}`} onClick={() => setSettingsOpen(false)} aria-hidden="true" />
           <div ref={settingsRef} className={styles.settingsPanel} role="dialog" aria-modal="true"
             aria-labelledby="reader-appearance-title" tabIndex={-1}>
             <div className={styles.panelHeading}>
@@ -2927,7 +3176,7 @@ export function Reader({ id }: { id: string }) {
             )}
             <fieldset className={styles.settingGroup}>
               <legend>{t('Page theme')}</legend>
-              <div className={styles.themeChoices}>
+              <div className={`${styles.themeChoices} ${styles.pageThemes}`}>
                 {([
                   ['light', Sun, t('Light')], ['sepia', Coffee, t('Sepia')],
                   ['dark', Moon, t('Dark')], ['black', MoonStar, t('Black')],
@@ -2941,7 +3190,55 @@ export function Reader({ id }: { id: string }) {
                 ))}
               </div>
             </fieldset>
-            <fieldset className={styles.settingGroup}>
+            {([
+              ['font-size', t('Font size'), fontPct, FONT_MIN, FONT_MAX, '%', setFontPct, 'fontSize'],
+              ['page-margin', t('Page margins'), margin, 0, 80, 'px', setMargin, 'margin'],
+              ['line-height', t('Line height'), lineHeight, 100, 220, '%', setLineHeight, 'lineHeight'],
+            ] as const).map(([key, label, value, min, max, unit, setter, settingKey]) => (
+              <label key={key} className={styles.settingField} htmlFor={`reader-${key}`}>
+                <span>{label} <output>{value}{unit}</output></span>
+                <input id={`reader-${key}`} type="range" min={min} max={max}
+                  step={key === 'page-margin' ? 4 : key === 'font-size' ? 5 : 10}
+                  value={value} onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setter(next);
+                    persistSetting(settingKey, next as never);
+                  }} />
+              </label>
+            ))}
+            <label className={styles.settingField}>
+              <span>{t('Font family')}</span>
+              {fontsError && <span role="status">{t('Could not load reader fonts.')}</span>}
+              <select value={fontFamily} onChange={(e) => {
+                const value = e.target.value as ReaderSettings['font'];
+                setFontFamily(value); persistSetting('font', value);
+              }}>
+                {fontChoices.map(font => <option key={font.id} value={font.id}>
+                  {font.builtin ? t(font.label) : font.label}
+                </option>)}
+              </select>
+            </label>
+            {!fixedLayout && (
+              <fieldset className={styles.settingGroup}>
+                <legend>{t('Moving through the book')}</legend>
+                <div className={styles.themeChoices}>
+                  {([
+                    ['pages', t('Turn pages')],
+                    ['scroll', t('Scroll')],
+                  ] as const).map(([value, label]) => (
+                    <button key={value} className={flow === value ? styles.choiceActive : styles.choice}
+                      aria-pressed={flow === value}
+                      onClick={() => {
+                        setFlow(value);
+                        persistSetting('flow', value);
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {!scrolls && <fieldset className={styles.settingGroup}>
               <legend>{t('Columns')}</legend>
               <div className={styles.themeChoices}>
                 {([
@@ -2959,7 +3256,7 @@ export function Reader({ id }: { id: string }) {
                   </button>
                 ))}
               </div>
-            </fieldset>
+            </fieldset>}
             {!fixedLayout && (
               <fieldset className={`${styles.settingGroup} ${styles.lineWidthChoice}`}>
                 <legend>{t('Line width')}</legend>
@@ -2981,40 +3278,38 @@ export function Reader({ id }: { id: string }) {
                 </div>
               </fieldset>
             )}
-            <label className={styles.settingField}>
-              <span>{t('Font family')}</span>
-              {fontsError && <span role="status">{t('Could not load reader fonts.')}</span>}
-              <select value={fontFamily} onChange={(e) => {
-                const value = e.target.value as ReaderSettings['font'];
-                setFontFamily(value); persistSetting('font', value);
-              }}>
-                {fontChoices.map(font => <option key={font.id} value={font.id}>
-                  {font.builtin ? t(font.label) : font.label}
-                </option>)}
-              </select>
-            </label>
-            {([
-              ['font-size', t('Font size'), fontPct, FONT_MIN, FONT_MAX, '%', setFontPct, 'fontSize'],
-              ['page-margin', t('Page margins'), margin, 0, 80, 'px', setMargin, 'margin'],
-              ['line-height', t('Line height'), lineHeight, 100, 220, '%', setLineHeight, 'lineHeight'],
-            ] as const).map(([key, label, value, min, max, unit, setter, settingKey]) => (
-              <label key={key} className={styles.settingField} htmlFor={`reader-${key}`}>
-                <span>{label} <output>{value}{unit}</output></span>
-                <input id={`reader-${key}`} type="range" min={min} max={max}
-                  step={key === 'page-margin' ? 4 : key === 'font-size' ? 5 : 10}
-                  value={value} onChange={(e) => {
-                    const next = Number(e.target.value);
-                    setter(next);
-                    persistSetting(settingKey, next as never);
-                  }} />
-              </label>
-            ))}
+            {!fixedLayout && (
+              <fieldset className={styles.settingGroup}>
+                <legend>{t('Text alignment')}</legend>
+                <div className={styles.themeChoices}>
+                  {([
+                    ['book', t('As in the book')],
+                    ['left', t('Left')],
+                    ['justify', t('Justified')],
+                  ] as const).map(([value, label]) => (
+                    <button key={value} className={align === value ? styles.choiceActive : styles.choice}
+                      aria-pressed={align === value}
+                      onClick={() => {
+                        setAlign(value);
+                        persistSetting('align', value);
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
           </div>
         </>
       )}
 
       {/* Viewer + page-turn zones */}
-      <div className={columnWidth ? `${styles.stage} ${styles.stageNarrow}` : styles.stage}>
+      <div className={[styles.stage, columnWidth && styles.stageNarrow, scrolls && styles.stageScrolls,
+        coarsePointer && !chromeVisible && styles.stageQuiet].filter(Boolean).join(' ')}
+        onWheel={(event) => {
+          // Beside a narrow page the wheel would otherwise do nothing.
+          if (scrollBox && !viewerRef.current?.contains(event.target as Node)) scrollBox.scrollBy({ top: event.deltaY });
+        }}>
         <button className={`${styles.navZone} ${styles.navLeft}`}
           onClick={() => { if (!coarsePointer || !clearTouchPopover()) goLeft(); }} aria-label={leftLabel}>
           <ChevronLeft size={28} aria-hidden="true" focusable={false} />
@@ -3025,10 +3320,28 @@ export function Reader({ id }: { id: string }) {
           onClick={() => { if (!coarsePointer || !clearTouchPopover()) goRight(); }} aria-label={rightLabel}>
           <ChevronRight size={28} aria-hidden="true" focusable={false} />
         </button>
-        {coarsePointer && rendered && !renderError && (
+        {coarsePointer && rendered && !renderError && !scrolls && (
           <ReaderTouchLayer renditionRef={renditionRef} selectionRef={touchSelectionRef}
             onTap={onTouchTap} onTurn={turnFromTouch} />
         )}
+        {/* Inside the box that scrolls, so that a finger on any of it moves the page. */}
+        {scrollBox && !renderError && createPortal(
+          <>
+            {coarsePointer && (
+              <div className={styles.touchRide}>
+                <ReaderTouchLayer renditionRef={renditionRef} selectionRef={touchSelectionRef} scrolls
+                  onTap={onTouchTap} onTurn={turnFromTouch} />
+              </div>
+            )}
+            {linkTargets}
+            {chapterBefore && (
+              <div className={styles.chapterBefore}>
+                <button className={styles.choice} onClick={openChapterBefore}>
+                  <ChevronLeft size={17} aria-hidden="true" focusable={false} /> {t('Previous chapter')}
+                </button>
+              </div>
+            )}
+          </>, scrollBox)}
 
         {!rendered && !renderError && (
           <div className={styles.viewerOverlay}>
@@ -3048,22 +3361,7 @@ export function Reader({ id }: { id: string }) {
         * activation in WebKit (see the measurement table above). Sitting on top
         * of the frame, they also mean the activation never reaches it at all.
         */}
-      {linkHits.length > 0 && (
-        <div className={styles.linkLayer}>
-          {linkHits.map((hit) => (
-            <button
-              key={hit.key}
-              type="button"
-              className={styles.linkHit}
-              style={{ left: hit.left, top: hit.top, width: hit.width, height: hit.height }}
-              data-testid="reader-link-hit"
-              data-href={hit.href}
-              aria-label={t('Follow link: {label}', { label: hit.label })}
-              onClick={() => { if (!coarsePointer || !clearTouchPopover()) activateLinkByKey(hit.key); }}
-            />
-          ))}
-        </div>
-      )}
+      {!scrollBox && linkTargets}
 
       {/* Footnote / endnote sheet. Bottom-anchored so a thumb can reach it. */}
       {note && (
@@ -3095,6 +3393,7 @@ export function Reader({ id }: { id: string }) {
       {/* Highlight color popover for the current selection */}
       {pendingSel && (
         <div ref={popRef} className={coarsePointer ? `${styles.hilitePop} ${styles.hilitePopTouch}` : styles.hilitePop}
+          style={coarsePointer ? undefined : pendingSel.at}
           role="dialog" aria-modal="true"
           aria-label={t('Highlight color')} tabIndex={-1}>
           <span className={styles.hiliteLabel}>{t('Highlight')}</span>

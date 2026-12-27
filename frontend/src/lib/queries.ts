@@ -1798,6 +1798,8 @@ export interface ReaderSettings {
   lineHeight: number;
   spread: 'spread' | 'nonespread';
   lineWidth: 'comfortable' | 'full';
+  flow: 'pages' | 'scroll';
+  align: 'book' | 'left' | 'justify';
   reflow: boolean;
 }
 

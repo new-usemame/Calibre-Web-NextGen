@@ -337,7 +337,7 @@ test('lookup survives navigation without replacing the saved place or Reading ma
   expect([after.read, after.in_progress, after.kosync_progress]).toEqual([state.read, state.in_progress, state.kosync_progress]);
 
   // Choosing ordinary Read again returns to the normal saving behavior.
-  await page.getByRole('link', { name: 'Read now', exact: true }).click();
+  await page.getByRole('link', { name: /^(Read now|Continue reading)/ }).click();
   await readerReady(page);
   await expect(page.getByText('Progress is not being saved.', { exact: true })).toHaveCount(0);
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
@@ -361,7 +361,7 @@ test('lookup survives navigation without replacing the saved place or Reading ma
   await page.goto(`/app/book/${id}`);
   await page.context().addCookies([{ name: 'cwng_prefer_spa', value: '0', url: new URL(page.url()).origin }]);
   await page.goto(`/book/${id}`);
-  const normalClassicRead = page.getByRole('link', { name: 'Read now', exact: true });
+  const normalClassicRead = page.getByRole('link', { name: /^(Read now|Continue reading)/ });
   await expect(normalClassicRead).toBeVisible();
   const normalClassicUrl = await normalClassicRead.getAttribute('href');
   expect(normalClassicUrl).toBeTruthy();

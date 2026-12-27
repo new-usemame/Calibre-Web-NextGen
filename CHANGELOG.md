@@ -16,6 +16,46 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.101] - 2026-12-26
+
+### Added
+
+- **Continue reading.** A book you've begun in the browser says how far you are, on its cover and on its page. Other devices still only hear about it if you share your place.
+
+- **Back to where you were.** After opening a search result, a chapter, a link, a highlight or a bookmark in the web reader, one tap returns you to the page you left. The word you searched for is marked on the page.
+
+- **See the series and volume when you pick a book in KOReader.** In the plugin's library, covers carry a small label such as "Dune #2"; inside a series it is only the number. The plain list and a book's menu show it too. Asked for by @uschi1. (#3261)
+
+- **Scroll through a book in the web reader.** Under Reading appearance, "Moving through the book" lets you choose between turning pages and scrolling. The chapters follow each other. Highlights, links, search, reading aloud and your reading place work the same in both.
+
+- **Choose how the text lines up in the web reader:** as in the book, left, or justified.
+
+### Changed
+
+- **On a phone, Reading appearance leaves the page in sight**, with the text size at the top, so you see what a change does.
+
+- **On a phone or tablet, the bar and the arrows leave when you turn a page.** Tap the middle of the page to bring them back.
+
+- **With a mouse, the highlight colours appear next to the words you selected.**
+
+- **Marking several books as read or unread asks first**, because the opposite button can't bring back which ones were read before. Asked for by @iroQuai. (#3376)
+
+- **Long words are split at the end of a line in the web reader**, as on an e-reader, so justified text on a phone no longer has wide gaps. It works in the languages your browser knows.
+
+### Fixed
+
+- **Links in a book can be read on a dark page.**
+
+- **A double-click that missed the text no longer saves an empty highlight.**
+
+- **You can see which words you picked on an iPhone.** Holding a word in the web reader brought up the colours but marked nothing in the text.
+
+- **Highlights stay on their words in the web reader.** When the font arrived after the page was laid out, a highlight could sit on the words beside it, and the number of pages left was off.
+
+- **A book file that can't be read says so** in the web reader. It used to keep loading forever.
+
+- **Chapters no longer turn red under the mouse in some books**, among them many from Project Gutenberg.
+
 ## [v4.1.100] - 2026-12-26
 
 ### Fixed

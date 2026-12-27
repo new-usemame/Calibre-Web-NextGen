@@ -97,7 +97,7 @@ def test_unreadable_app_db_costs_the_tags_not_the_page(env, monkeypatch):
     monkeypatch.setattr(ub, "session", broken)
     shelves = env(READER)
     assert shelves == {10: [], 11: [], 12: []}
-    # Shelf and supplemental-rating queries each recover their failed read.
-    assert broken.rollback.call_count == 2
+    # Shelf, supplemental-rating and browser-place queries each recover their failed read.
+    assert broken.rollback.call_count == 3
     assert all(call.args == () and call.kwargs == {}
                for call in broken.rollback.call_args_list)

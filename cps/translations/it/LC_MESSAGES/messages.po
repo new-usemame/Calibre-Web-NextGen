@@ -24313,8 +24313,9 @@ msgstr "Mostra sezione Libri letti e Libri da leggere"
 #~ msgid "Database path"
 #~ msgstr "Percorso del database"
 
-#~ msgid "books"
-#~ msgstr "libri"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "libri"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Installa o aggiorna il plugin NextGen Sync."
@@ -24487,8 +24488,9 @@ msgstr "Mostra sezione Libri letti e Libri da leggere"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Nessun {items} corrispondente per \"{query}\"."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Valutazione (stelle)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Valutazione (stelle)"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

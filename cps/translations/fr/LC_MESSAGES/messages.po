@@ -25537,50 +25537,29 @@ msgstr "Afficher la section Lu / Non lu"
 #~ msgid "Database path"
 #~ msgstr "Chemin de la base de données"
 
-#~ msgid "Tags no rule covers are kept."
-#~ msgstr "Les étiquettes qu’aucune règle ne couvre sont conservées."
+#: cps/spa_strings.py
+msgid "Tags no rule covers are kept."
+msgstr "Les étiquettes qu’aucune règle ne couvre sont conservées."
 
-#~ msgid ""
-#~ "A new tag is only kept if a rule names it or a book in the library "
-#~ "already has it."
-#~ msgstr ""
-#~ "Une nouvelle étiquette n’est conservée que si une règle la mentionne ou "
-#~ "si un livre de la bibliothèque la porte déjà."
+#: cps/spa_strings.py
+msgid ""
+"A new tag is only kept if a rule names it or a book in the library "
+"already has it."
+msgstr ""
+"Une nouvelle étiquette n’est conservée que si une règle la mentionne ou "
+"si un livre de la bibliothèque la porte déjà."
 
-#~ msgid ""
-#~ "New books and fetched metadata keep their tags. The rules only run from "
-#~ "this page."
-#~ msgstr ""
-#~ "Les nouveaux livres et les métadonnées récupérées gardent leurs "
-#~ "étiquettes. Les règles ne s’appliquent que depuis cette page."
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their tags. The rules only run from "
+"this page."
+msgstr ""
+"Les nouveaux livres et les métadonnées récupérées gardent leurs "
+"étiquettes. Les règles ne s’appliquent que depuis cette page."
 
-#~ msgid "books"
-#~ msgstr "livres"
-
-#~ msgid "Your rating (stars)"
-#~ msgstr "Votre note (étoiles)"
-
-#~ msgid "Set sleep screen"
-#~ msgstr "Définir l’écran de veille"
-
-#~ msgid "Replace image"
-#~ msgstr "Remplacer l’image"
-
-#~ msgid "Unplug your Kindle, plug it back in, and try again."
-#~ msgstr "Débranchez votre Kindle, rebranchez-le, puis réessayez."
-
-#~ msgid "Ejecting…"
-#~ msgstr "Éjection en cours…"
-
-#~ msgid "Refreshing…"
-#~ msgstr "Actualisation en cours…"
-
-#~ msgid ""
-#~ "Goodreads asked for a browser check instead of answering. Try again later "
-#~ "or use another source."
-#~ msgstr ""
-#~ "Goodreads a demandé une vérification du navigateur au lieu de répondre. "
-#~ "Réessayez plus tard ou utilisez une autre source."
+#: cps/spa_strings.py
+msgid "books"
+msgstr "livres"
 
 #~ msgid "Next chapter"
 #~ msgstr "Chapitre suivant"
@@ -25755,16 +25734,17 @@ msgstr "Afficher la section Lu / Non lu"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Aucun résultat dans {items} pour « {query} »."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Note (étoiles)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Note (étoiles)"
 
 #, python-brace-format
-#~ msgid "{count} column"
-#~ msgstr "{count} colonne"
+msgid "{count} column"
+msgstr "{count} colonne"
 
 #, python-brace-format
-#~ msgid "{count} columns"
-#~ msgstr "{count} colonnes"
+msgid "{count} columns"
+msgstr "{count} colonnes"
 
 #~ msgid "…and {count} more groups"
 #~ msgstr "… et {count} autres groupes"
@@ -26209,8 +26189,13 @@ msgstr "Afficher la section Lu / Non lu"
 #~ msgstr ""
 #~ "Seuls les fichiers jpg/jpeg sont supportés comme fichier de couverture"
 
-#~ msgid "You now see the global library."
-#~ msgstr "Vous voyez maintenant la bibliothèque globale."
+#: cps/spa_strings.py
+msgid "You now see the global library."
+msgstr "Vous voyez maintenant la bibliothèque globale."
+
+#: cps/spa_strings.py
+msgid "Your library now shows your selection."
+msgstr "Votre bibliothèque affiche maintenant votre sélection."
 
 #~ msgid "Basic configuration"
 #~ msgstr "Configuration de base"

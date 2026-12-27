@@ -24090,8 +24090,9 @@ msgstr "Visa avsnittet Läst/oläst"
 #~ msgid "Database path"
 #~ msgstr "Databassökväg"
 
-#~ msgid "books"
-#~ msgstr "böcker"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "böcker"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Installera eller uppdatera insticksmodulen NextGen Sync."
@@ -24267,8 +24268,9 @@ msgstr "Visa avsnittet Läst/oläst"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Inga matchande {items} för \"{query}\"."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Betyg (stjärnor)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Betyg (stjärnor)"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

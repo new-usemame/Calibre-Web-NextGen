@@ -24536,11 +24536,13 @@ msgstr "Показать раздел прочитанного/непрочит�
 #~ msgid "Database path"
 #~ msgstr "Путь к базе данных"
 
-#~ msgid "books"
-#~ msgstr "книги"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "книги"
 
-#~ msgid "Your rating (stars)"
-#~ msgstr "Ваша оценка (звёзды)"
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Ваша оценка (звёзды)"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Установите или обновите плагин NextGen Sync."
@@ -24718,16 +24720,17 @@ msgstr "Показать раздел прочитанного/непрочит�
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "В разделе «{items}» нет совпадений по запросу «{query}»."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Рейтинг (звёзды)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Рейтинг (звёзды)"
 
 #, python-brace-format
-#~ msgid "{count} column"
-#~ msgstr "Колонок: {count}"
+msgid "{count} column"
+msgstr "Колонок: {count}"
 
 #, python-brace-format
-#~ msgid "{count} columns"
-#~ msgstr "Колонок: {count}"
+msgid "{count} columns"
+msgstr "Колонок: {count}"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

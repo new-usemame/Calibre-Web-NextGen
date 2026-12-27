@@ -23321,8 +23321,9 @@ msgstr "顯示已讀/未讀選擇"
 #~ msgid "Database path"
 #~ msgstr "資料庫路徑"
 
-#~ msgid "books"
-#~ msgstr "書籍"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "書籍"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "安裝或更新 NextGen Sync 外掛。"
@@ -23442,8 +23443,9 @@ msgstr "顯示已讀/未讀選擇"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "找不到符合「{query}」的 {items}。"
 
-#~ msgid "Rating (stars)"
-#~ msgstr "評分 (星數)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "評分 (星數)"
 
 #, fuzzy
 #~ msgid "Rating updated"

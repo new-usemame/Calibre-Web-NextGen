@@ -24701,11 +24701,13 @@ msgstr "Mostra la secció de llibres llegits i no llegits"
 #~ msgid "Database path"
 #~ msgstr "Camí de la base de dades"
 
-#~ msgid "books"
-#~ msgstr "llibres"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "llibres"
 
-#~ msgid "Your rating (stars)"
-#~ msgstr "La vostra valoració (estrelles)"
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "La vostra valoració (estrelles)"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Instal·leu o actualitzeu el connector NextGen Sync."
@@ -24883,16 +24885,17 @@ msgstr "Mostra la secció de llibres llegits i no llegits"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "No hi ha cap {items} que coincideixi amb \"{query}\"."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Valoració (estrelles)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Valoració (estrelles)"
 
 #, python-brace-format
-#~ msgid "{count} column"
-#~ msgstr "{count} columna"
+msgid "{count} column"
+msgstr "{count} columna"
 
 #, python-brace-format
-#~ msgid "{count} columns"
-#~ msgstr "{count} columnes"
+msgid "{count} columns"
+msgstr "{count} columnes"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

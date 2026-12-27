@@ -24706,17 +24706,21 @@ msgstr "Olvasott/olvasatlan mutatása"
 #~ msgid "Database path"
 #~ msgstr "Adatbázis elérési útja"
 
-#~ msgid "books"
-#~ msgstr "könyvek"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "könyvek"
 
-#~ msgid "Your rating (stars)"
-#~ msgstr "Az értékelésed (csillagok)"
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Az értékelésed (csillagok)"
 
-#~ msgid "Set sleep screen"
-#~ msgstr "Alvóképernyő beállítása"
+#: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Alvóképernyő beállítása"
 
-#~ msgid "Replace image"
-#~ msgstr "Kép cseréje"
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Kép cseréje"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Telepítsd vagy frissítsd a NextGen Sync bővítményt."

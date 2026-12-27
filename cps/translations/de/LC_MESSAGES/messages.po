@@ -25058,17 +25058,21 @@ msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
 #~ msgid "Database path"
 #~ msgstr "Datenbankpfad"
 
-#~ msgid "books"
-#~ msgstr "Bücher"
+#: cps/spa_strings.py
+msgid "books"
+msgstr "Bücher"
 
-#~ msgid "Your rating (stars)"
-#~ msgstr "Ihre Bewertung (Sterne)"
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Ihre Bewertung (Sterne)"
 
-#~ msgid "Set sleep screen"
-#~ msgstr "Ruhebildschirm einrichten"
+#: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Ruhebildschirm einrichten"
 
-#~ msgid "Replace image"
-#~ msgstr "Bild ersetzen"
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Bild ersetzen"
 
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Installieren oder aktualisieren Sie das NextGen Sync-Plugin."
@@ -25264,16 +25268,17 @@ msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
 #~ msgid "No matching {items} for \"{query}\"."
 #~ msgstr "Keine Treffer in {items} für „{query}“."
 
-#~ msgid "Rating (stars)"
-#~ msgstr "Bewertung (Sterne)"
+#: cps/spa_strings.py
+msgid "Rating (stars)"
+msgstr "Bewertung (Sterne)"
 
 #, python-brace-format
-#~ msgid "{count} column"
-#~ msgstr "{count} Spalte"
+msgid "{count} column"
+msgstr "{count} Spalte"
 
 #, python-brace-format
-#~ msgid "{count} columns"
-#~ msgstr "{count} Spalten"
+msgid "{count} columns"
+msgstr "{count} Spalten"
 
 #~ msgid ""
 #~ "When enabled, fetched metadata will only replace existing data if it "

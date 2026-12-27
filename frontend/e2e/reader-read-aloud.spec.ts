@@ -64,7 +64,7 @@ test('the page turns with the voice, and the voice follows a page turned by hand
   const start = page.getByRole('button', { name: 'Read aloud' });
   if (!(await start.isVisible())) await page.getByRole('button', { name: 'Reading appearance' }).click();
   await start.click();
-  const place = () => page.locator('[role="progressbar"]').locator('xpath=preceding-sibling::*[1]').innerText();
+  const place = () => page.locator('[role="progressbar"]').locator('xpath=preceding-sibling::*[1]').textContent();
   const before = await place();
   await expect.poll(place, { timeout: 20_000 }).not.toBe(before);
   await expect.poll(() => withTheVoice(page)).toBe(true);

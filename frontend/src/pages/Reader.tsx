@@ -20,6 +20,9 @@ import {
 } from '../lib/queries';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
 import { savePlace } from '../lib/keptBooks';
+import { chapterStarts } from '../lib/reader/chapterStarts';
+import type { ChapterStart } from '../lib/reader/chapterStarts';
+import { ReaderSlider } from '../components/ReaderSlider';
 import { setPageColor } from '../lib/themeColor';
 import { useOffline } from '../lib/connection';
 import { Button } from '../components/Button';
@@ -1386,6 +1389,19 @@ export function Reader({ id }: { id: string }) {
       failed();
     }
   };
+
+  // Letting go of the slider is a look too, with the way back on the page.
+  const goToPart = (at: number) => {
+    const cfi = bookRef.current?.locations?.cfiFromPercentage(at);
+    if (!cfi) return;
+    leaveFrom();
+    setPreviewSource(null);
+    previewingRef.current = true;
+    previewTargetRef.current = cfi;
+    Promise.resolve(renditionRef.current?.display(cfi)).catch(() => { previewingRef.current = false; });
+  };
+  const startsRef = useRef<Promise<ChapterStart[]> | null>(null);
+  const chapters = () => (startsRef.current ??= chapterStarts(bookRef.current, tocEntries));
 
   const toggleFullscreen = useCallback(() => {
     const d = document as FsDoc;
@@ -2766,7 +2782,7 @@ export function Reader({ id }: { id: string }) {
   }
 
   return (
-    <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`} data-palette={panelPalette(theme)}>
+    <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`} data-palette={panelPalette(theme)} style={{ '--page': pageColor(theme) } as CSSProperties}>
       {/* Safari on an iPhone looks for the colour of its bars again only when something new sits fixed at the edge. */}
       {settingsHydrated && (['top', 'bottom'] as const).map((side) => (
         <div key={`${side} ${theme}`} className={styles.edge} style={{ [side]: 0, background: pageColor(theme) }} aria-hidden="true" />
@@ -3558,15 +3574,19 @@ export function Reader({ id }: { id: string }) {
       )}
 
       {/* The line keeps its height while empty, so the page never re-flows when it fills. */}
-      <div className={styles.placeLine}>
+      <div className={`${styles.placeLine} ${chromeVisible && progressKnown ? styles.placeLineSlides : ''}`}>
         <span className={styles.placeTitle}>{place?.title}</span>
+        {progressKnown && (
+          <ReaderSlider progress={progress} shown={chromeVisible} chapters={chapters} onJump={goToPart} />
+        )}
         <span className={styles.placeCount}>
-          {[
-            place?.left == null ? '' : place.left === 0 ? t('Last page of chapter')
+          <span className={styles.placeLeft}>
+            {place?.left == null ? '' : place.left === 0 ? t('Last page of chapter')
               : place.left === 1 ? t('1 page left in chapter')
-                : t('{count} pages left in chapter', { count: place.left }),
-            progressKnown ? `${progress}%` : '',
-          ].filter(Boolean).join(' · ')}
+                : t('{count} pages left in chapter', { count: place.left })}
+            {place?.left != null && progressKnown && ' · '}
+          </span>
+          {progressKnown && `${progress}%`}
         </span>
       </div>
 

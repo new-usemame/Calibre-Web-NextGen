@@ -46,6 +46,8 @@
   --reader-scrim: rgba(0, 0, 0, 0.50);
 }
 
+.edge { position: fixed; left: 0; right: 0; height: 10px; }
+
 .fullCenter {
   position: fixed;
   inset: 0;

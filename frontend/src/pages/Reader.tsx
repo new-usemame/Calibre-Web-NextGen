@@ -328,6 +328,8 @@ function applyDocumentTypography(doc: Document, settings: {
   doc.body.style.setProperty('line-height', String(settings.lineHeight / 100), 'important');
 }
 
+const pageColor = (theme: ReaderTheme) => THEMES[theme].body.background.split(' ')[0];
+
 /** The panels wear the colours of the page. On a dark page a dark app theme (high contrast) stays. */
 function panelPalette(theme: ReaderTheme): string | undefined {
   if (theme === 'light' || theme === 'sepia') return theme;
@@ -1502,7 +1504,7 @@ export function Reader({ id }: { id: string }) {
   // The phone's own bars above and below the book.
   const showsBook = settingsHydrated && !!epubFormat;
   useEffect(() => {
-    if (showsBook) setPageColor(THEMES[theme].body.background.split(' ')[0]);
+    if (showsBook) setPageColor(pageColor(theme));
   }, [showsBook, theme]);
   useEffect(() => () => setPageColor(null), []);
 
@@ -2765,6 +2767,10 @@ export function Reader({ id }: { id: string }) {
 
   return (
     <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`} data-palette={panelPalette(theme)}>
+      {/* Safari on an iPhone looks for the colour of its bars again only when something new sits fixed at the edge. */}
+      {settingsHydrated && (['top', 'bottom'] as const).map((side) => (
+        <div key={`${side} ${theme}`} className={styles.edge} style={{ [side]: 0, background: pageColor(theme) }} aria-hidden="true" />
+      ))}
       {/* Top bar */}
       <header ref={toolbarRef}
         className={[styles.bar, !chromeVisible && aloud.state === 'off' && styles.barHidden,

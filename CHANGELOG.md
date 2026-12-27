@@ -16,6 +16,24 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.104] - 2026-12-27
+
+### Changed
+
+- **On an iPhone, Safari's bars take the colour of the book's page.** The areas around the clock and the address stayed dark blue around a light, sepia or black page.
+
+- **Highlighting on a phone takes less of the page.** The colours, Add note, Look up and Copy sit in one row, and the text no longer shines through behind them.
+
+- **Reading appearance on a phone leaves out Columns**, which did nothing there: two pages need a wider screen.
+
+- **The shareable support pack shows only a short list of settings by value.** `settings.txt` now keeps the value of switches, numbers and settings picked from a fixed list, and shows every other setting only as "set" or "unset". A setting added later stays hidden until it is listed. The private debug download is unchanged. Thanks @sgreadly. (#2728)
+
+### Fixed
+
+- **Signing in from a link opens the page behind the link.** If you followed a link to a book and had to sign in first, you ended up in the library.
+
+- **Reloading metadata from disk keeps the book description when the file has none.** An embedded description still updates the library. Thanks @jusbenny0. (#3400)
+
 ## [v4.1.103] - 2026-12-27
 
 ### Changed

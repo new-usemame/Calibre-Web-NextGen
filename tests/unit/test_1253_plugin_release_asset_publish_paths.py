@@ -146,6 +146,8 @@ def sandbox(tmp_path):
     root = tmp_path / "checkout"
     (root / "scripts").mkdir(parents=True)
     shutil.copy(PUBLISH_SCRIPT, root / "scripts" / PUBLISH_SCRIPT.name)
+    shutil.copy(PUBLISH_SCRIPT.with_name("plugin_release_notes.py"), root / "scripts")
+    (root / "CHANGELOG.md").write_text("## [v9.9.9]\n\n- A change for KOReader.\n", encoding="utf-8")
     source = root / "koreader" / "plugins" / "cwngsync.koplugin"
     source.mkdir(parents=True)
     for name, body in _plugin_files(PLUGIN_VERSION).items():

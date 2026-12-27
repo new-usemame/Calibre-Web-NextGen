@@ -83,13 +83,16 @@ function wordAtCaret(caret: Range, doc: Document): Range | null {
 }
 
 export function ReaderTouchLayer({
-  renditionRef, selectionRef, onTap, onTurn,
+  renditionRef, selectionRef, scrolls = false, onTap, onTurn,
 }: {
   renditionRef: MutableRefObject<TouchRendition | null>;
   selectionRef: MutableRefObject<TouchSelection | null>;
+  /** The layer rides in the scrolling box, and a finger that moves scrolls the page. */
+  scrolls?: boolean;
   onTap: (zone: TapZone, x: number, y: number) => void;
   onTurn: (side: PageSide) => void;
 }) {
+  const layerRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<Press | null>(null);
 
   function paintSelection(contents: BookContents, range: Range) {
@@ -140,6 +143,15 @@ export function ReaderTouchLayer({
 
   useEffect(() => cancelPress, [cancelPress]);
 
+  // A finger that has picked up a word stretches the selection instead of scrolling.
+  // React's own listener is passive and can't stop the scroll.
+  useEffect(() => {
+    const layer = layerRef.current;
+    const hold = (event: TouchEvent) => { if (pressRef.current?.anchor && event.cancelable) event.preventDefault(); };
+    layer?.addEventListener('touchmove', hold, { passive: false });
+    return () => layer?.removeEventListener('touchmove', hold);
+  }, []);
+
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || pressRef.current) {
       cancelPress();
@@ -186,8 +198,8 @@ export function ReaderTouchLayer({
     const gesture = classifyGesture(x - press.x, y - press.y, event.timeStamp - press.started, press.stayedWithinTapSlop);
     if (gesture === 'tap') {
       const box = event.currentTarget.getBoundingClientRect();
-      onTap(tapZone(x - box.left, box.width), x, y);
-    } else if (gesture !== 'none') {
+      onTap(scrolls ? 'middle' : tapZone(x - box.left, box.width), x, y);
+    } else if (gesture !== 'none' && !scrolls) {
       onTurn(gesture);
     }
   }
@@ -197,7 +209,8 @@ export function ReaderTouchLayer({
   }
 
   return (
-    <div aria-hidden="true" className={styles.touchLayer} data-testid="reader-touch-layer"
+    <div ref={layerRef} aria-hidden="true" data-testid="reader-touch-layer"
+      className={scrolls ? `${styles.touchLayer} ${styles.touchLayerScrolls}` : styles.touchLayer}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel} onLostPointerCapture={onPointerCancel}
       onContextMenu={(event) => event.preventDefault()} />

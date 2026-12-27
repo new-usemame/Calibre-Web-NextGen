@@ -115,6 +115,7 @@ test('library select-all uses complete server result and bulk changes books beyo
         await route.continue();
       }
     });
+    page.once('dialog', dialog => dialog.accept());
     await selected.getByRole('button', { name: 'Mark read', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: `Deselect ${visible[1].title}`, exact: true })).toBeDisabled();

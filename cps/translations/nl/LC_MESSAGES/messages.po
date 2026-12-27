@@ -25101,6 +25101,27 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "Mark {n} selected books as read?"
+msgstr "De {n} geselecteerde boeken als gelezen markeren?"
+
+msgid "Mark {n} selected books as unread?"
+msgstr "De {n} geselecteerde boeken als ongelezen markeren?"
+
+msgid "Moving through the book"
+msgstr "Door het boek gaan"
+
+msgid "Turn pages"
+msgstr "Bladeren"
+
+msgid "Scroll"
+msgstr "Scrollen"
+
+msgid "Previous chapter"
+msgstr "Vorig hoofdstuk"
+
+msgid "Next chapter"
+msgstr "Volgend hoofdstuk"
+
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Installeer de NextGen Sync-plug-in of werk deze bij."
 

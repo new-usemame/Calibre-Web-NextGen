@@ -25508,6 +25508,27 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "Mark {n} selected books as read?"
+msgstr "Marquer les {n} livres sélectionnés comme lus ?"
+
+msgid "Mark {n} selected books as unread?"
+msgstr "Marquer les {n} livres sélectionnés comme non lus ?"
+
+msgid "Moving through the book"
+msgstr "Navigation dans le livre"
+
+msgid "Turn pages"
+msgstr "Tourner les pages"
+
+msgid "Scroll"
+msgstr "Défilement"
+
+msgid "Previous chapter"
+msgstr "Chapitre précédent"
+
+msgid "Next chapter"
+msgstr "Chapitre suivant"
+
 #~ msgid "Install or update the NextGen Sync plugin."
 #~ msgstr "Installez ou mettez à jour le module d’extension NextGen Sync."
 

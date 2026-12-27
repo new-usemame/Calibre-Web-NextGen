@@ -20,6 +20,7 @@ import {
 } from '../lib/queries';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
 import { savePlace } from '../lib/keptBooks';
+import { setPageColor } from '../lib/themeColor';
 import { useOffline } from '../lib/connection';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
@@ -1497,6 +1498,13 @@ export function Reader({ id }: { id: string }) {
     // become the state captured by the rendition callbacks.
     setSettingsHydrated(true);
   }, [settingsData, isSettingsFetched]);
+
+  // The phone's own bars above and below the book.
+  const showsBook = settingsHydrated && !!epubFormat;
+  useEffect(() => {
+    if (showsBook) setPageColor(THEMES[theme].body.background.split(' ')[0]);
+  }, [showsBook, theme]);
+  useEffect(() => () => setPageColor(null), []);
 
   const persistSetting = useCallback(<K extends keyof ReaderSettings>(key: K, value: ReaderSettings[K]) => {
     settingsPendingRef.current = { ...settingsPendingRef.current, [key]: value };
@@ -3283,7 +3291,7 @@ export function Reader({ id }: { id: string }) {
                 </div>
               </fieldset>
             )}
-            {!scrolls && <fieldset className={styles.settingGroup}>
+            {!scrolls && <fieldset className={`${styles.settingGroup} ${styles.needsTwoPages}`}>
               <legend>{t('Columns')}</legend>
               <div className={styles.themeChoices}>
                 {([

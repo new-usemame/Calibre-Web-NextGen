@@ -36,6 +36,19 @@ test.describe('SPA post-auth destination', () => {
     }
   });
 
+  test('signing in from a book link opens that book', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'one real password login is sufficient for this redirect contract');
+    await page.goto('/app');
+    const bookHref = await page.locator('a[href*="/app/book/"]').first().getAttribute('href');
+    await page.context().clearCookies();
+    await page.goto(bookHref!);
+    await page.locator('input[autocomplete="username"]').fill(process.env.E2E_USER || 'admin');
+    await page.locator('input[autocomplete="current-password"]').fill(process.env.E2E_PASS || 'admin123');
+    await page.getByRole('button', { name: /sign in/i }).click();
+    await expect(page.locator('main h1')).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(bookHref);
+  });
+
   test('password login at /app/login?next=%2F lands on the library, not the in-app 404', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'one real password login is sufficient for this redirect contract');
     await page.context().clearCookies();

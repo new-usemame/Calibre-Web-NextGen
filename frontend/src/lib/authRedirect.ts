@@ -14,6 +14,13 @@ function isSpaRoute(pathname: string, parser: Parser): boolean {
   return SPA_ROUTE_PATTERNS.some((pattern) => matchRoute(parser, pattern, pathname)[0]);
 }
 
+/** Where someone signing in wants to be: `next` if the address names it, else the page itself,
+ *  because the sign-in form shows in place of whatever page was opened. */
+export function wantedPath(currentHref: string): string {
+  const current = new URL(currentHref);
+  return current.searchParams.get('next') || `${current.pathname}${current.search}${current.hash}`;
+}
+
 /**
  * Resolve the attacker-controlled `next` query parameter into either a wouter
  * path or a same-origin classic-UI path. Invalid, unknown-SPA, and recursive
@@ -21,8 +28,7 @@ function isSpaRoute(pathname: string, parser: Parser): boolean {
  */
 export function resolvePostAuthDestination(currentHref: string, parser: Parser): PostAuthDestination {
   const current = new URL(currentHref);
-  const next = current.searchParams.get('next');
-  if (!next) return LIBRARY;
+  const next = wantedPath(currentHref);
 
   // Require one leading slash. Backslashes are rejected before URL parsing
   // because browsers normalize them as path separators in special URLs.

@@ -453,14 +453,20 @@ test('ordinary saved reading position survives rapid appearance and columns', as
   const previousColumnWidth = await page.locator('iframe[title="Book content"]').evaluate((iframe) =>
     parseFloat(getComputedStyle((iframe as HTMLIFrameElement).contentDocument!.body).columnWidth),
   );
-  const spreadSaved = page.waitForResponse((response) =>
-    response.url().includes('/api/v1/reader/settings')
-    && response.request().method() === 'POST'
-    && response.request().postDataJSON()?.spread === 'spread',
-  );
-  await dialog.getByRole('button', { name: 'Two columns', exact: true }).click();
+  // Too narrow for two pages, the choice isn't there.
+  const twoColumns = dialog.getByRole('button', { name: 'Two columns', exact: true });
+  if ((page.viewportSize()?.width ?? 0) >= 800) {
+    const spreadSaved = page.waitForResponse((response) =>
+      response.url().includes('/api/v1/reader/settings')
+      && response.request().method() === 'POST'
+      && response.request().postDataJSON()?.spread === 'spread',
+    );
+    await twoColumns.click();
+    await spreadSaved;
+  } else {
+    await expect(twoColumns).toBeHidden();
+  }
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await spreadSaved;
   if (await page.locator('.epub-container').evaluate((element) => element.clientWidth) >= 800) {
     await expect.poll(() => page.locator('iframe[title="Book content"]').evaluate((iframe) =>
       parseFloat(getComputedStyle((iframe as HTMLIFrameElement).contentDocument!.body).columnWidth),

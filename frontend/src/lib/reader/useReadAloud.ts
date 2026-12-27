@@ -211,7 +211,12 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
       if (turn !== live.turn || live.turning || !event.charIndex) return;
       if (onScreen(passage.range(event.charIndex))) return;
       // Unless the reader has just turned the page: then theirs is the one to read.
-      if (pageNow() === live.page) void turnTo((book) => book.next());
+      if (pageNow() !== live.page) return;
+      void turnTo((book) => {
+        if (book.settings.flow !== 'scrolled-doc') return book.next();
+        const contents = book.getContents().find((c: any) => c.sectionIndex === live.file);
+        return contents && book.display(contents.cfiFromRange(passage.range(event.charIndex)));
+      });
     };
     // Kept, because a browser may drop one nobody holds and never say it ended.
     live.utterance = utterance;

@@ -1,6 +1,8 @@
 import { Contents, EpubCFI } from 'epubjs';
 // @ts-expect-error epub.js ships no types for its internals
 import Mapping from 'epubjs/src/mapping';
+// @ts-expect-error nor for these
+import Manager from 'epubjs/src/managers/default';
 
 /*
  * epub.js finds a page's first word by cutting the text at spaces, and shows a
@@ -84,3 +86,12 @@ function firstCharacter(doc: Document | undefined, target: string, ignoreClass?:
     return null; // epub.js has its own answer for a place it can't find
   }
 }
+
+/*
+ * When the book scrolls, a place shown exactly at the edge counts as scrolled
+ * past, by a fraction of a pixel. A few pixels lower it is the first on screen.
+ */
+const moveTo = Manager.prototype.moveTo;
+Manager.prototype.moveTo = function show(offset: Place, width: number) {
+  moveTo.call(this, this.isPaginated ? offset : { ...offset, top: Math.max(0, offset.top - 4) }, width);
+};

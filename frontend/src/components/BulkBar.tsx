@@ -269,7 +269,11 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
       ),
     });
 
-  const doMarkRead = (read: boolean) =>
+  const doMarkRead = (read: boolean) => {
+    // The opposite button doesn't bring back which of them were read before (#3376).
+    if (count > 1 && !window.confirm(read
+      ? t('Mark {n} selected books as read?', { n: count })
+      : t('Mark {n} selected books as unread?', { n: count }))) return;
     markRead.mutate({ ids, read }, {
       onSuccess: (result) => {
         const succeeded = result.succeededIds.length;
@@ -280,6 +284,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
         if (succeeded) onChanged?.(result.succeededIds);
       },
     });
+  };
 
   // Archived books are only ever listed together, on the Archived page.
   const archived = books.some((book) => book.archived && ids.includes(book.id));

@@ -686,8 +686,9 @@
   .infoCol { display: contents; }
   .infoCol > :first-child { grid-column: 2; }
   .infoCol > :not(:first-child) { grid-column: 1 / -1; }
+  /* Beside the cover a larger size breaks a word like "Metamorphosis" in two. */
   .title {
-    font-size: var(--fs-xl);
+    font-size: var(--fs-lg);
   }
 
   /* #1828 chip compression: the action row keeps 34px chips with tighter gaps

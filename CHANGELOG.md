@@ -32,7 +32,11 @@ is for things you can see or feel when running the app.
 
 - **A wide window shows two pages side by side**, unless you chose one column under Reading appearance.
 
+- **On a phone, the highlights square sits in the top row of a book's page**, right after the pencil, instead of dropping to the last row. Thanks @iroQuai. (#882)
+
 ### Fixed
+
+- **Long words in a book's title stay whole on a phone.** The title beside the cover is a little smaller there.
 
 - **A My Library rule says why it can't set a value.** With a condition such as "contains", the choice to set the value when a book is added by hand was missing without a word. The page now says which condition it needs. Thanks @iroQuai. (#3394)
 

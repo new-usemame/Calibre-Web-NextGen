@@ -1010,6 +1010,17 @@ export function BookDetail() {
             </Link>
           )}
 
+          {/* Only a book that has highlights gets the square. It stands before the wide shelf button,
+              so on a phone it stays in the top row (#882). */}
+          {canAccessBook && !!book.annotation_count && (
+            <Link href={`/book/${book.id}/annotations`} className={`${styles.actionIcon} ${styles.highlights}`}
+              aria-label={t('View highlights, {count} saved annotations', { count: book.annotation_count })}
+              title={t('View highlights')} data-testid="highlights-action">
+              <Highlighter size={17} aria-hidden="true" focusable={false} />
+              <span aria-hidden="true">{book.annotation_count}</span>
+            </Link>
+          )}
+
           {inLibrary && (
             <AddToShelf bookId={book.id} inLibrary={inLibrary} />
           )}
@@ -1026,16 +1037,6 @@ export function BookDetail() {
           >
             <Star size={17} aria-hidden="true" focusable={false} fill={book.favorited ? 'currentColor' : 'none'} />
           </button>}
-
-          {/* Only a book that has highlights gets the square (#882). */}
-          {canAccessBook && !!book.annotation_count && (
-            <Link href={`/book/${book.id}/annotations`} className={`${styles.actionIcon} ${styles.highlights}`}
-              aria-label={t('View highlights, {count} saved annotations', { count: book.annotation_count })}
-              title={t('View highlights')} data-testid="highlights-action">
-              <Highlighter size={17} aria-hidden="true" focusable={false} />
-              <span aria-hidden="true">{book.annotation_count}</span>
-            </Link>
-          )}
 
           {selectionMode && inLibrary && (
             <button type="button" className={styles.actionIcon}

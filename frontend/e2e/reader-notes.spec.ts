@@ -1467,6 +1467,8 @@ test.describe('reader search inside the book', () => {
       await page.waitForTimeout(500);
     }
     await expect.poll(bookmark, { timeout: 15_000 }).not.toBe(atQuery);
+    // A slow turn into the next file saves on the way; the last turn's save comes after it.
+    await page.waitForTimeout(2_000);
     const before = await bookmark();
 
     await page.getByRole('button', { name: 'Search inside book' }).click();

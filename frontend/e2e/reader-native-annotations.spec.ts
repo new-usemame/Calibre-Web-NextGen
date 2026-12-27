@@ -469,7 +469,9 @@ test('ordinary saved reading position survives rapid appearance and columns', as
   await page.evaluate(() => new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   ));
-  await expect.poll(applied).toEqual({ font: 22.4, margin: 16, line: 42.56 });
+  // Two pages side by side get more room between them, half of it on each side.
+  const twoPages = await page.locator('.epub-container').evaluate((element) => element.clientWidth >= 800);
+  await expect.poll(applied).toEqual({ font: 22.4, margin: twoPages ? 40 : 16, line: 42.56 });
   await expect.poll(visible, {
     message: 'Column change must retain ordinary reading position',
   }).toBe(true);

@@ -2,6 +2,8 @@ import { Contents, EpubCFI } from 'epubjs';
 // @ts-expect-error epub.js ships no types for its internals
 import Mapping from 'epubjs/src/mapping';
 // @ts-expect-error nor for these
+import Layout from 'epubjs/src/layout';
+// @ts-expect-error nor for these
 import Manager from 'epubjs/src/managers/default';
 // @ts-expect-error nor for these
 import View from 'epubjs/src/managers/views/iframe';
@@ -22,6 +24,14 @@ import View from 'epubjs/src/managers/views/iframe';
 export function words(text: string): [number, number][] {
   return [...text.matchAll(/\S+/g)].map((word) => [word.index, word.index + word[0].length]);
 }
+
+/** Extra room between two pages side by side. The margin alone left them reading as one. */
+export const BETWEEN_PAGES = 48;
+const calculate = Layout.prototype.calculate;
+Layout.prototype.calculate = function columns(width: number, height: number, gap?: number) {
+  const two = this._spread && this._flow === 'paginated' && width >= this._minSpreadWidth;
+  return calculate.call(this, width, height, two && gap !== undefined ? gap + BETWEEN_PAGES : gap);
+};
 
 const splitText = Mapping.prototype.splitTextNodeIntoRanges;
 Mapping.prototype.splitTextNodeIntoRanges = function split(node: Node, splitter?: string): Range[] {

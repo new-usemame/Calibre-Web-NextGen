@@ -16,6 +16,32 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.103] - 2026-12-27
+
+### Changed
+
+- **The web reader's panels match the page you read.** Contents, search, highlights and Reading appearance opened dark blue over a light page. They now follow the page theme, and on a computer the page stays in full light while you change its look.
+
+- **Contents show where you are.** The chapter you're reading is marked, and the list opens at it.
+
+- **A book that names no font is set in Literata** instead of the browser's plain default. If you chose a font, that stays.
+
+- **More room between two pages side by side.**
+
+### Fixed
+
+- **"Book default" keeps the book's own font.** The new reader replaced the font a book sets for its whole text with the browser's.
+
+- **Nothing from one page runs over the next.** A row of stars or a very long word that didn't fit on a phone's screen was drawn on top of the following page's text.
+
+- **Text a book colours for white paper can be read on the dark and black pages**, where dark blue or black letters used to disappear.
+
+- **Looking something up no longer moves your place when you read by scrolling.** Opening a search result or a highlight was saved as where you are reading. (Since v4.1.101.)
+
+- **Search results in a book start and end with whole words** and name the chapter the match is in, also when one file of the book holds several chapters.
+
+- **On a computer, the button that closes Reading appearance can be seen** on a light page.
+
 ## [v4.1.102] - 2026-12-27
 
 ### Added

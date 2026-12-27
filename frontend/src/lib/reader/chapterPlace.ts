@@ -1,7 +1,7 @@
 import type { TocItem } from './toc';
 
 /** Where the open page sits in its chapter. `left` is null when it can't be counted. */
-export interface ChapterPlace { title: string; left: number | null }
+export interface ChapterPlace { title: string; href?: string; left: number | null }
 
 /** What the counting needs to know about the open book. Pages count from 1 within a file. */
 export interface OpenPage {
@@ -32,18 +32,19 @@ export async function chapterPlace(entries: TocItem[], at: OpenPage): Promise<Ch
     const file = at.fileOf(href);
     const page = file !== at.file || !fragment ? 1 : at.pageOf(fragment);
     if (file < 0 || page === null) complete = false;
-    return { label, fragment, file, page: page ?? 1 };
+    return { label, href, fragment, file, page: page ?? 1 };
   }).filter((point) => point.file >= 0);
 
   const begun = (point: typeof points[number]) =>
     point.file < at.file || (point.file === at.file && point.page <= at.start);
-  const title = points.filter(begun).pop()?.label ?? '';
+  const chapter = points.filter(begun).pop();
+  const title = chapter?.label ?? '';
   const next = points.find((point) => !begun(point));
 
   let last: number | null = null;
   if (next ? next.file === at.file : at.file === at.lastFile) last = next ? next.page - 1 : at.total;
   else if (next?.file === at.file + 1 && (!next.fragment || await at.opensFile(next.file, next.fragment))) last = at.total;
-  return { title, left: complete && title && last !== null ? Math.max(0, last - at.end) : null };
+  return { title, href: chapter?.href, left: complete && title && last !== null ? Math.max(0, last - at.end) : null };
 }
 
 /** Whether `fragment` is the first thing with text or a picture in the document. */

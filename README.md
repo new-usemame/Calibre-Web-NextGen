@@ -816,14 +816,26 @@ Search the [issue tracker](https://github.com/new-usemame/Calibre-Web-NextGen/is
 
 ## Differences from upstream
 
-CWA v4.0.7 and v4.0.8 (September 2026) include many of the fixes that used to be listed here. Checked against CWA v4.0.8 in October 2026, these behaviors the two builds share still differ:
+What you get in Calibre-Web NextGen that Calibre-Web-Automated (CWA) doesn't have. Checked in December 2026 against the code of CWA v4.0.8, its newest release.
 
-| Behavior | CWA v4.0.8 | This build |
+| | CWA v4.0.8 | This build |
 |---|---|---|
-| Docker healthcheck | Probes the web page at `/` | Probes `/health`, which fails when the library database, the ingest service or the metadata-change service is down |
-| Google Books covers | Requested at up to 800×900 | Requested at up to 1280×1920, for high-DPI e-readers such as the Kobo Libra Colour |
+| Interface | Classic | A redesigned interface, or Classic if you prefer it |
+| Web reader | Reads books in the browser | Also keeps highlights and notes, reads aloud, looks up words and opens books you kept on the device without a connection |
+| KOReader plugin | Syncs reading progress | Also shows your library's covers, downloads a book when you tap it, and [syncs highlights and read status](docs/koreader-kindle.md) |
+| Highlights made on a Kobo | Can be sent to Hardcover | Also kept in your account, where you can [read and export them](docs/highlights-export.md) |
+| Highlights from a Kindle | No import | [Import `My Clippings.txt`](docs/highlights-export.md#bring-highlights-in) |
+| Reading status | Unread, reading, finished | Also [did not finish and on hold](docs/reading-status.md) |
+| Ratings and reviews | One library rating per book, shared by everyone | Also [your own rating](docs/personal-book-ratings.md) and a [private review](docs/private-book-reviews.md) per account |
+| Library per person | One shared library for all accounts, which you can limit by tag | Accounts can also have a library of their own, picked from the shared one |
+| Finding new books | Through a separate app such as Shelfmark | The same, or built in with [book sources (Beta)](docs/book-sources.md), off by default |
+| Google Books covers | Requested at up to 800×900 | Requested at up to 1600×2400, for sharp e-reader screens |
+| Calibre in the image | 9.1 | 9.21 |
+| Docker healthcheck | Checks that the web page answers | Also fails when the library database, the ingest service or the metadata-change service is down |
 
-Features CWNG adds are in [What's included](#whats-included). [`CHANGES-vs-upstream.md`](CHANGES-vs-upstream.md) lists every change in this build, with its author and the release it shipped in. Backports are conservative: anything that touches auth, schema or dependencies gets a manual review before merging.
+Much is the same in both: automatic import and conversion, the EPUB fixer, sending to an e-reader, OPDS catalogs for reading apps, single sign-on, and Kobo sync, including syncing only the shelves you choose. [Switching from CWA](#switch-from-upstream-cwa) keeps your library, users and settings.
+
+[`CHANGES-vs-upstream.md`](CHANGES-vs-upstream.md) lists the changes in this build with their authors. Backports are conservative: anything that touches auth, schema or dependencies gets a manual review before merging.
 
 ---
 

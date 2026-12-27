@@ -149,8 +149,8 @@ ${LOOK}
     <ul>
       <li>A redesigned interface. The classic one is still there if you prefer it.</li>
       <li>A KOReader plugin for Kindles and other e&#8209;readers. It opens on your library's covers, downloads a book when you tap it, and syncs your place and highlights back.</li>
-      <li>Kobo sync for only the shelves you pick. They show up on the Kobo as collections.</li>
-      <li>Each person gets their own reading status and ratings, and can keep private reviews.</li>
+      <li>A web reader that keeps highlights, reads aloud, looks up words, and opens books you kept on the device without a connection.</li>
+      <li>Each person can have their own ratings, private reviews and a library picked from the shared one.</li>
       <li>Sharper covers on high&#8209;DPI e&#8209;readers, and a cover designer for books that have none.</li>
     </ul>
     <p>The full list is in <a href="${DOCS}/differences-from-upstream/">Differences from upstream</a> and the <a href="${REPO}/releases">release notes</a>.</p>

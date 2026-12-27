@@ -56,6 +56,28 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.106',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'Read long highlights to the end',
+        body: "A book's highlights page now shows every highlight and note in full. Long ones used to be cut off after a line or two.",
+        category: 'Reading',
+      },
+      {
+        title: 'KOReader in five more languages',
+        body: 'The CWNG plugin for KOReader now speaks Dutch, French, German, Italian and Spanish. If you use ZenOS, the series labels are back on their own covers too.',
+        category: 'Sync',
+      },
+      {
+        title: "Your server's name on your year in books",
+        body: "The picture you can share now carries your own server's title at the foot.",
+        category: 'Library',
+        link: { to: '/my-year', label: 'Your year in books' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.105',
     date: '2026-12-27',
     items: [

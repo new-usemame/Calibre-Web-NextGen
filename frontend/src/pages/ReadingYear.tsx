@@ -11,6 +11,7 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { resourceUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { PAGE_ICONS } from '../lib/pageIcons';
+import { useMe } from '../lib/queries';
 import { useReadingYear, useSetFinishedOn, type YearBook, type YearInBooks } from '../lib/readingYear';
 import { SPA_ROUTES } from '../lib/routes';
 import { drawYear } from '../lib/yearPicture';
@@ -48,6 +49,7 @@ function Figures({ data }: { data: YearInBooks }) {
 function Picture({ data }: { data: YearInBooks }) {
   const t = useT();
   const announce = useAnnouncer();
+  const from = useMe().data?.instance_name ?? '';
   const [left, setLeft] = useState<number[]>([]);
   const [picture, setPicture] = useState<{ url: string; file: File }>();
   const [failed, setFailed] = useState(false);
@@ -59,14 +61,14 @@ function Picture({ data }: { data: YearInBooks }) {
     if (!books.length) { setPicture(undefined); return; }
     let url = '';
     let gone = false;
-    drawYear(books, heading, line).then((blob) => {
+    drawYear(books, heading, line, from).then((blob) => {
       if (gone) return;
       url = URL.createObjectURL(blob);
       setPicture({ url, file: new File([blob], `${data.year}.jpg`, { type: blob.type }) });
       setFailed(false);
     }).catch(() => { if (!gone) setFailed(true); });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-  }, [books, heading, line, data.year]);
+  }, [books, heading, line, from, data.year]);
 
   const shares = !!picture && !!navigator.canShare?.({ files: [picture.file] });
   return (

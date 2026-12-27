@@ -383,17 +383,24 @@ end
 -- there. KOReader's reading marks and our own cloud on a book still to download
 -- are along the same edge, so the label moves up for them. A long series name is cut, never the number.
 local function paintSeries(item, bb, x, y, in_series)
-    local cover = item[1] and item[1][1] and item[1][1][1]
+    -- ZenOS draws the covers itself and keeps the one it painted here.
+    local cover = item._zen_cover_frame or item[1] and item[1][1] and item[1][1][1]
     if not (cover and cover.dimen) then return end
     local book = item.entry.book
     local volume = Catalog.volume(book)
+    -- ZenOS can put the number in the other corner itself.
+    local corner = item._zen_series_label and math.ceil(cover.dimen.w * 0.25) or 0
+    if corner > 0 then
+        if in_series then return end
+        volume = nil
+    end
     local face = Font:getFace("smallinfofont", 14)
     local padding = Size.padding.small
     local row = HorizontalGroup:new{}
     local named = not (in_series and volume)
     local number = volume and TextWidget:new{ text = named and " " .. volume or volume, face = face, bold = true }
     if named then
-        local room = cover.dimen.w - 2 * (padding + Size.border.thin) - (number and number:getSize().w or 0)
+        local room = cover.dimen.w - corner - 2 * (padding + Size.border.thin) - (number and number:getSize().w or 0)
         table.insert(row, TextWidget:new{
             text = book.series, face = face, max_width = math.max(room, 1),
         })

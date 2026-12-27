@@ -16,6 +16,22 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.106] - 2026-12-27
+
+### Changed
+
+- **The picture of your year in books carries your server's name.** The line at its foot always said "Calibre-Web NextGen". It now shows the title set in the admin settings. Asked for by @recruiterguy. (#3407)
+
+- **The KOReader plugin speaks Dutch, French, German, Italian and Spanish.** Most of it was in English there. Reported by @iroQuai. (cwngsync.koplugin#4)
+
+### Fixed
+
+- **Long highlights and notes can be read in full on a book's highlights page.** The page in the new interface cut a highlight off after two lines and a note after one. Fixed by @drdixit, reported by @iroQuai. (#3408, #3409)
+
+- **The highlights panel in the web reader shows the whole text when it can't take you to the passage.** It stopped after three lines, with nowhere to read the rest. (#3408)
+
+- **With ZenOS, series labels sit on their own covers.** In the KOReader plugin's library they were all drawn at the left edge of the screen. Reported by @iroQuai. (cwngsync.koplugin#4)
+
 ## [v4.1.105] - 2026-12-27
 
 ### Added

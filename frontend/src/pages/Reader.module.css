@@ -218,6 +218,8 @@
 
 /* A phone is never wide enough for it to change anything. */
 @media (max-width: 600px) { .settingGroup.lineWidthChoice { display: none; } }
+/* epub.js shows two pages from 800px on. */
+@media (max-width: 799px) { .settingGroup.needsTwoPages { display: none; } }
 
 .navZone {
   display: flex;
@@ -652,7 +654,7 @@
 .hilitePop {
   position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; z-index: 50;
-  background: var(--reader-chrome); border: 1px solid var(--reader-chrome-border);
+  background: var(--surface-1); border: 1px solid var(--reader-chrome-border);
   border-radius: 999px; padding: 8px 14px; box-shadow: var(--elev-3);
   max-width: calc(100vw - 16px);
 }
@@ -759,6 +761,9 @@
   margin: 0;
   padding-inline: 8px;
 }
+/* Words alone, so that everything fits on one line of a phone. */
+.hilitePopTouch .hiliteNote svg { display: none; }
+.hilitePopTouch .hiliteCancel { margin-left: 0; }
 .hiliteCopyError {
   order: 1;
   flex-basis: 100%;
@@ -783,7 +788,7 @@
   position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 8px; z-index: 51;
   width: min(480px, calc(100vw - 24px));
-  background: var(--reader-chrome); border: 1px solid var(--reader-chrome-border);
+  background: var(--surface-1); border: 1px solid var(--reader-chrome-border);
   border-radius: 16px; padding: 12px 14px; box-shadow: var(--elev-3);
 }
 .noteHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

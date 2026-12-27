@@ -8,7 +8,7 @@ import { VisuallyHidden } from '../components/VisuallyHidden';
 import { useLogin, useAuthConfig, useRegister, useForgotPassword } from '../lib/queries';
 import { ApiError, apiUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { usePostAuthRedirect } from '../lib/authRedirect';
+import { usePostAuthRedirect, wantedPath } from '../lib/authRedirect';
 import styles from './Login.module.css';
 
 type Mode = 'login' | 'register' | 'forgot';
@@ -173,7 +173,7 @@ export function Login() {
             <span className={styles.loginWithLabel}>{t('Login with')}</span>
             <div className={styles.loginWithActions}>
               {cfg?.remote_login && (
-                <Link href="/magic-link" className={styles.loginWithBtn}>
+                <Link href={`/magic-link?next=${encodeURIComponent(wantedPath(window.location.href))}`} className={styles.loginWithBtn}>
                   <KeyRound size={15} aria-hidden="true" focusable={false} />
                   {t('Magic link')}
                 </Link>

@@ -71,6 +71,11 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         category: 'Reading',
       },
       {
+        title: 'Highlighting on an iPhone shows what you picked',
+        body: 'Hold a word and it is marked right away. Highlights also stay on their words when the font takes a moment to load.',
+        category: 'Reading',
+      },
+      {
         title: 'Series and volume in KOReader',
         body: 'With the CWNGsync plugin, covers in the library say which book of a series they are, such as "Dune #2".',
         category: 'Sync',

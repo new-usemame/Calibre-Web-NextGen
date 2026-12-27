@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { passagesOf, type Passage } from './passages';
+import { markPage, unmarkPage } from './pageMark';
 
 /*
  * Reads the book aloud with the voices of the reader's own device, a sentence
@@ -50,32 +51,6 @@ function voiceFor(voices: SpeechSynthesisVoice[], tag: string, choices: Choices)
   return fitting.find((voice) => voice.voiceURI === choices.voices[baseLanguage(tag)])
     ?? local.find((voice) => near(voice) && /premium|enhanced|natural/i.test(voice.name))
     ?? local.find((voice) => voice.default) ?? local.find(near) ?? local[0];
-}
-
-/*
- * Laid over the page instead of using CSS highlights: Safari on an iPhone leaves the last
- * sentence marked and paints only part of the next one.
- */
-function mark(range: Range | null) {
-  const host = range?.startContainer.ownerDocument?.defaultView?.frameElement?.parentElement;
-  if (!range || !host) return;
-  const layer = host.ownerDocument.createElement('div');
-  layer.dataset.readAloud = range.toString();
-  layer.setAttribute('aria-hidden', 'true');
-  // See-through as a whole, so that boxes on top of each other don't get darker.
-  layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:.32';
-  for (const { left, top, width, height } of range.getClientRects()) {
-    if (!width || !height) continue;
-    const box = host.ownerDocument.createElement('div');
-    box.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px;background:#ffc400`;
-    layer.append(box);
-  }
-  unmark(host.parentElement);
-  host.append(layer);
-}
-
-function unmark(pages: HTMLElement | null | undefined) {
-  pages?.querySelectorAll('[data-read-aloud]').forEach((layer) => layer.remove());
 }
 
 export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
@@ -157,7 +132,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
 
   const stop = useCallback(() => {
     hush();
-    unmark(viewer.current);
+    unmarkPage(viewer.current, 'readAloud');
     setStopAfter(0);
     live.stopAt = 0;
     become('off');
@@ -182,7 +157,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
       await turnTo((book) => book.display(contents.cfiFromRange(passage.range())));
       if (turn !== live.turn) return;
     }
-    mark(passage.range());
+    markPage(passage.range(), 'readAloud');
     setLanguage(passage.lang);
 
     const utterance = new SpeechSynthesisUtterance(passage.text);
@@ -237,7 +212,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
   const skip = useCallback((by: 1 | -1) => {
     live.at = Math.max(0, live.at + by);
     if (live.state === 'playing') void speak();
-    else if (live.passages[live.at]) mark(live.passages[live.at].range());
+    else if (live.passages[live.at]) markPage(live.passages[live.at].range(), 'readAloud');
   }, [live, speak]);
 
   const choose = useCallback((change: { rate?: number; voice?: string }) => {
@@ -265,7 +240,7 @@ export function useReadAloud({ rendition, viewer, takeOver, onProblem }: {
       const page = location?.start?.cfi ?? '';
       const passage = live.passages[live.at];
       // Other letters or another width: the sentence is somewhere else now.
-      if (passage?.range().startContainer.isConnected) mark(passage.range());
+      if (passage?.range().startContainer.isConnected) markPage(passage.range(), 'readAloud');
       if (live.turning || page === live.page) return;
       live.page = page;
       if (passage && onScreen(passage.range())) return;

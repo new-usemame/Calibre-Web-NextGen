@@ -34,6 +34,10 @@ is for things you can see or feel when running the app.
 
 ### Fixed
 
+- **You can see which words you picked on an iPhone.** Holding a word in the web reader brought up the colours but marked nothing in the text.
+
+- **Highlights stay on their words in the web reader.** When the font arrived after the page was laid out, a highlight could sit on the words beside it, and the number of pages left was off.
+
 - **A book file that can't be read says so** in the web reader. It used to keep loading forever.
 
 - **Chapters no longer turn red under the mouse in some books**, among them many from Project Gutenberg.

@@ -1,6 +1,7 @@
 /// <reference lib="es2022.intl" />
 import { useCallback, useEffect, useRef, type MutableRefObject, type PointerEvent } from 'react';
 import { classifyGesture, tapZone, TAP_SLOP_PX, type PageSide, type TapZone } from '../lib/reader/touchGestures';
+import { markPage, unmarkPage } from '../lib/reader/pageMark';
 import styles from './Reader.module.css';
 
 const LONG_PRESS_MS = 450;
@@ -101,6 +102,7 @@ export function ReaderTouchLayer({
     selectionRef.current = { contents, range };
     selection.removeAllRanges();
     selection.addRange(range);
+    markPage(range, 'picked');
   }
 
   function startSelection(press: Press) {
@@ -137,7 +139,9 @@ export function ReaderTouchLayer({
 
   const cancelPress = useCallback(() => {
     if (!stopPress()?.anchor) return;
-    selectionRef.current?.contents.window.getSelection()?.removeAllRanges();
+    const contents = selectionRef.current?.contents;
+    contents?.window.getSelection()?.removeAllRanges();
+    unmarkPage(contents?.window.frameElement?.parentElement, 'picked');
     selectionRef.current = null;
   }, [selectionRef, stopPress]);
 

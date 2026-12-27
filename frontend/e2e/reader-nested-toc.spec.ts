@@ -87,7 +87,7 @@ for (const [format, fixture] of LAYOUTS) {
       const edge = nav.getBoundingClientRect().left;
       const buttons = Array.from(nav.querySelectorAll('button'));
       return Object.fromEntries(names.map((name) => {
-        const button = buttons.find((b) => b.textContent?.trim() === name);
+        const button = buttons.find((b) => (b.querySelector('span') ?? b).textContent?.trim() === name);
         return [name, button ? Math.round(button.getBoundingClientRect().left - edge) : NaN];
       }));
     }, entries);

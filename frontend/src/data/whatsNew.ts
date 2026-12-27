@@ -56,6 +56,22 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.108',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'See how long each chapter is',
+        body: "The contents in the web reader now say how far into the book every chapter begins, so you can tell whether there's time for one more.",
+        category: 'Reading',
+      },
+      {
+        title: 'Your highlights, chapter by chapter',
+        body: 'The highlights panel in the web reader follows the order of the book, under the name of each chapter. Tap the pencil beside one to edit it.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
     version: 'v4.1.107',
     date: '2026-12-27',
     items: [

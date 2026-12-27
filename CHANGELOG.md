@@ -16,6 +16,18 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.108] - 2026-12-27
+
+### Changed
+
+- **The web reader's contents say how far into the book each chapter begins.**
+
+- **Highlights in the web reader are in the order of the book, under the chapter they are in.** Each has a small pencil for editing.
+
+- **Reading places in the web reader is said in plainer words.**
+
+- **A book you put on hold or didn't finish shows how far you got.** The percentage is in the reading status on the book's page, also for books read in the browser. Asked for by @iroQuai. (#3410)
+
 ## [v4.1.107] - 2026-12-27
 
 ### Changed

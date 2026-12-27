@@ -56,6 +56,33 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.101',
+    date: '2026-12-26',
+    items: [
+      {
+        title: 'Scroll through a book',
+        body: 'In the web reader, open Reading appearance and choose Scroll under "Moving through the book". Your place, highlights and reading aloud work as before.',
+        category: 'Reading',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Tidier text on a small screen',
+        body: 'Long words are split at the end of a line, and you choose how the text lines up: as in the book, left, or justified.',
+        category: 'Reading',
+      },
+      {
+        title: 'Series and volume in KOReader',
+        body: 'With the CWNGsync plugin, covers in the library say which book of a series they are, such as "Dune #2".',
+        category: 'Sync',
+      },
+      {
+        title: 'Marking several books asks first',
+        body: 'Mark read and Mark unread on more than one selected book now ask, since the opposite button cannot bring back which ones were read.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.100',
     date: '2026-12-26',
     items: [

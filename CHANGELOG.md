@@ -16,6 +16,28 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.101] - 2026-12-26
+
+### Added
+
+- **See the series and volume when you pick a book in KOReader.** In the plugin's library, covers carry a small label such as "Dune #2"; inside a series it is only the number. The plain list and a book's menu show it too. Asked for by @uschi1. (#3261)
+
+- **Scroll through a book in the web reader.** Under Reading appearance, "Moving through the book" lets you choose between turning pages and scrolling. Highlights, links, search, reading aloud and your reading place work the same in both.
+
+- **Choose how the text lines up in the web reader:** as in the book, left, or justified.
+
+### Changed
+
+- **Marking several books as read or unread asks first**, because the opposite button can't bring back which ones were read before. Asked for by @iroQuai. (#3376)
+
+- **Long words are split at the end of a line in the web reader**, as on an e-reader, so justified text on a phone no longer has wide gaps. It works in the languages your browser knows.
+
+### Fixed
+
+- **A book file that can't be read says so** in the web reader. It used to keep loading forever.
+
+- **Chapters no longer turn red under the mouse in some books**, among them many from Project Gutenberg.
+
 ## [v4.1.100] - 2026-12-26
 
 ### Fixed

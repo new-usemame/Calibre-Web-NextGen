@@ -25594,6 +25594,14 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr "Allez à l’endroit où vous en êtes sur un autre appareil. Rien ne change sur cet appareil."
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Aller à cet endroit"
+
 #~ msgid "CWA settings"
 #~ msgstr "Paramètres CWA"
 

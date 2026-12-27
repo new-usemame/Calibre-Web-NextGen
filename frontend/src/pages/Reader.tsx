@@ -10,7 +10,7 @@ import ePub, { EpubCFI } from 'epubjs';
 import { BETWEEN_PAGES, chapterStyles } from '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
-  SlidersHorizontal, StickyNote, Undo2, Highlighter, MoonStar, Maximize, Minimize,
+  SlidersHorizontal, StickyNote, Undo2, Highlighter, MoonStar, Pencil, Maximize, Minimize,
   Search, MapPin, Copy, Bookmark, BookmarkCheck, BookA, Headphones,
 } from 'lucide-react';
 import {
@@ -20,7 +20,7 @@ import {
 } from '../lib/queries';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
 import { savePlace } from '../lib/keptBooks';
-import { chapterStarts } from '../lib/reader/chapterStarts';
+import { chapterAt, chapterStarts } from '../lib/reader/chapterStarts';
 import type { ChapterStart } from '../lib/reader/chapterStarts';
 import { ReaderSlider } from '../components/ReaderSlider';
 import { setPageColor } from '../lib/themeColor';
@@ -248,23 +248,33 @@ const showInList = (entry: HTMLElement | null) => entry?.scrollIntoView({ block:
 
 /** The table of contents as nested lists, so every level is reachable and a
  *  screen reader announces where each entry sits in the book's outline. */
-function TocList({ items, onPick, untitled, current, nested = false }: {
+function TocList({ items, onPick, untitled, current, starts, nested = false }: {
   items: TocItem[];
   onPick: (href: string) => void;
   untitled: string;
   /** The entry the open page belongs to. */
   current?: string;
+  /** How far into the book each entry begins, once that is known. */
+  starts: ChapterStart[];
   nested?: boolean;
 }) {
+  const begins = (item: TocItem) => {
+    const start = starts.find(({ label, href }) => href === item.href && label === item.label);
+    return start && `${Math.round(start.at * 100)}%`;
+  };
   return (
     <ul role="list" className={nested ? styles.tocNested : undefined}>
       {items.map((item, i) => (
         <li key={`${item.href}-${i}`}>
           <button className={styles.tocItem} onClick={() => onPick(item.href)}
             aria-current={item.href === current ? 'true' : undefined}
-            ref={item.href === current ? showInList : undefined}>{item.label || untitled}</button>
+            aria-description={begins(item)}
+            ref={item.href === current ? showInList : undefined}>
+            <span>{item.label || untitled}</span>
+            {begins(item) && <span className={styles.tocBegins} aria-hidden="true">{begins(item)}</span>}
+          </button>
           {item.subitems.length > 0 && (
-            <TocList items={item.subitems} onPick={onPick} untitled={untitled} current={current} nested />
+            <TocList items={item.subitems} onPick={onPick} untitled={untitled} current={current} starts={starts} nested />
           )}
         </li>
       ))}
@@ -1402,6 +1412,20 @@ export function Reader({ id }: { id: string }) {
   };
   const startsRef = useRef<Promise<ChapterStart[]> | null>(null);
   const chapters = () => (startsRef.current ??= chapterStarts(bookRef.current, tocEntries));
+  const [starts, setStarts] = useState<ChapterStart[]>([]);
+  useEffect(() => {
+    if ((tocOpen || annOpen) && progressKnown && tocEntries.length) void chapters().then(setStarts);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tocOpen, annOpen, progressKnown, tocEntries]);
+  /** The highlights in the order of the book, each with the chapter it is in; what has no place comes last. */
+  const annRows = useMemo(() => {
+    const locations = bookRef.current?.locations;
+    const rows = annList.map((row) => {
+      const at = starts.length && row.cfi_range ? locations.percentageFromCfi(row.cfi_range) : null;
+      return { row, at: at as number | null, chapter: at === null ? '' : chapterAt(starts, at) };
+    });
+    return rows.sort((a, b) => (a.at ?? 2) - (b.at ?? 2));
+  }, [annList, starts]);
 
   const toggleFullscreen = useCallback(() => {
     const d = document as FsDoc;
@@ -2913,7 +2937,7 @@ export function Reader({ id }: { id: string }) {
             ) : toc.length === 0 ? (
               <p className={styles.tocEmpty}>{t('No contents found.')}</p>
             ) : (
-              <TocList items={toc} onPick={goToc} untitled={t('Untitled')} current={place?.href} />
+              <TocList items={toc} onPick={goToc} untitled={t('Untitled')} current={place?.href} starts={starts} />
             )}
           </nav>
         </>
@@ -2928,7 +2952,7 @@ export function Reader({ id }: { id: string }) {
               <div>
                 <h2 id="reading-places-heading" className={styles.tocHeading}>{t('Reading places')}</h2>
                 <p className={styles.placesIntro}>
-                  {t('Preview a saved place in this reader. The device’s saved position will not change.')}
+                  {t('Go to where you are on another device. Nothing changes on that device.')}
                 </p>
               </div>
               <button className={styles.iconBtn} onClick={closePlaces} aria-label={t('Close')}>
@@ -2956,8 +2980,7 @@ export function Reader({ id }: { id: string }) {
                           })}</span>
                       </div>
                       <div className={styles.placeTags}>
-                        {source.observation !== 'resolved' && <span>{t('Last reported')}</span>}
-                        <span>{source.resume.exact ? t('Exact place') : t('Approximate')}</span>
+                        {!source.resume.exact && <span>{t('Approximate')}</span>}
                         {source.provenance === 'unknown' && <span>{t('Source not recorded')}</span>}
                         {source.edition?.match === 'different' && <span>{t('Different edition')}</span>}
                       </div>
@@ -2967,7 +2990,7 @@ export function Reader({ id }: { id: string }) {
                       <button type="button" className={styles.placeOpen}
                         disabled={openingSource !== null}
                         onClick={() => void openReadingSource(source)}>
-                        {openingSource === source.id ? t('Opening…') : t('Preview this place')}
+                        {openingSource === source.id ? t('Opening…') : t('Go to this place')}
                       </button>
                     </li>
                   );
@@ -2982,9 +3005,6 @@ export function Reader({ id }: { id: string }) {
                   {t('Storyteller is configured but could not be reached.')}
                 </p>
               )}
-            <p className={styles.placesFootnote}>
-              {t('Device positions are read-only here. Continue reading to save a new Browser position.')}
-            </p>
           </section>
         </>
       )}
@@ -3152,7 +3172,7 @@ export function Reader({ id }: { id: string }) {
               )
             ) : (
               <ul role="list">
-                {annList.map((row, index) => {
+                {annRows.map(({ row, chapter }, index) => {
                   const colour = HILITE_FILL[row.highlight_color ?? ''] ?? UNKNOWN_FILL;
                   /*
                    * A standalone note is a note ABOUT the book, with no passage
@@ -3168,6 +3188,7 @@ export function Reader({ id }: { id: string }) {
                   const jumpable = !unanchored && !!row.cfi_range;
                   return (
                     <li key={row.annotation_id} className={styles.annItem}>
+                      {chapter && chapter !== annRows[index - 1]?.chapter && <p className={styles.annChapter}>{chapter}</p>}
                       <button
                         className={styles.annJump}
                         onClick={() => goToAnnotation(row)}
@@ -3207,19 +3228,20 @@ export function Reader({ id }: { id: string }) {
                             * available.
                             */}
                           {(() => {
+                            if (row.source === 'webreader') return null; // made right here
                             const label = row.origin_device_id
                               ? devices[row.origin_device_id]?.label
                               : undefined;
                             const shown = label
-                              || (row.source && row.source !== 'webreader' ? row.source : '');
+                              || row.source;
                             return shown ? <span className={styles.annSource}>{shown}</span> : null;
                           })()}
                         </span>
                       </button>
                       <button type="button" className={styles.annEdit}
                         aria-describedby={`${annotationDescriptionId}-${index}`}
-                        onClick={() => editAnnotation(row)}>
-                        {t('Edit')}
+                        onClick={() => editAnnotation(row)} title={t('Edit')} aria-label={t('Edit')}>
+                        <Pencil size={16} aria-hidden="true" focusable={false} />
                       </button>
                     </li>
                   );

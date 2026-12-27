@@ -25147,6 +25147,14 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
 
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr "Springe zu der Stelle, an der du auf einem anderen Gerät bist. Auf dem anderen Gerät ändert sich nichts."
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Zu dieser Stelle"
+
 #~ msgid "CWA settings"
 #~ msgstr "CWA-Einstellungen"
 

@@ -25187,6 +25187,14 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr "Ga naar waar je bent op een ander apparaat. Op dat apparaat verandert niets."
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Ga naar deze plek"
+
 #~ msgid "CWA settings"
 #~ msgstr "CWA-instellingen"
 

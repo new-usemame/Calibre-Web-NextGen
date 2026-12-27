@@ -50,4 +50,14 @@ test('a book that scrolls saves the place only once the reader moves', async ({ 
   await page.keyboard.press('PageDown');
   await expect.poll(() => box.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
   await expect.poll(() => saved.length).toBeGreaterThan(before);
+
+  // Looking something up isn't reading on: the place stays where it was.
+  await page.waitForTimeout(1500);
+  const read = saved.length;
+  await page.getByRole('button', { name: 'Search inside book' }).click();
+  await page.getByRole('searchbox', { name: 'Search term' }).fill('flamingo');
+  await page.getByRole('navigation', { name: 'Search this book' }).locator('li button').first().click();
+  await expect(page.getByRole('button', { name: 'Back to where you were' })).toBeVisible();
+  await page.waitForTimeout(2500);
+  expect(saved.length).toBe(read);
 });

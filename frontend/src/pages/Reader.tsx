@@ -6,8 +6,8 @@ import {
 import { type CSSProperties, useEffect, useRef, useState, useCallback, useId, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearch } from 'wouter';
-import ePub from 'epubjs';
-import { chapterStyles } from '../lib/reader/epubPlaces';
+import ePub, { EpubCFI } from 'epubjs';
+import { BETWEEN_PAGES, chapterStyles } from '../lib/reader/epubPlaces';
 import {
   ChevronLeft, ChevronRight, X, List, Sun, Moon, Coffee, Loader2, Trash2,
   SlidersHorizontal, StickyNote, Undo2, Highlighter, MoonStar, Maximize, Minimize,
@@ -240,21 +240,27 @@ const READER_TO_THEME: Record<ReaderTheme, ReaderSettings['theme']> = {
 
 const BUNDLED_FONT_FACE_CSS = bundledFontFaceCss(resourceUrl);
 
+const showInList = (entry: HTMLElement | null) => entry?.scrollIntoView({ block: 'center' });
+
 /** The table of contents as nested lists, so every level is reachable and a
  *  screen reader announces where each entry sits in the book's outline. */
-function TocList({ items, onPick, untitled, nested = false }: {
+function TocList({ items, onPick, untitled, current, nested = false }: {
   items: TocItem[];
   onPick: (href: string) => void;
   untitled: string;
+  /** The entry the open page belongs to. */
+  current?: string;
   nested?: boolean;
 }) {
   return (
     <ul role="list" className={nested ? styles.tocNested : undefined}>
       {items.map((item, i) => (
         <li key={`${item.href}-${i}`}>
-          <button className={styles.tocItem} onClick={() => onPick(item.href)}>{item.label || untitled}</button>
+          <button className={styles.tocItem} onClick={() => onPick(item.href)}
+            aria-current={item.href === current ? 'true' : undefined}
+            ref={item.href === current ? showInList : undefined}>{item.label || untitled}</button>
           {item.subitems.length > 0 && (
-            <TocList items={item.subitems} onPick={onPick} untitled={untitled} nested />
+            <TocList items={item.subitems} onPick={onPick} untitled={untitled} current={current} nested />
           )}
         </li>
       ))}
@@ -270,9 +276,10 @@ function applyDocumentTheme(doc: Document, theme: ReaderTheme) {
     doc.body.style.setProperty('background', bg, 'important');
     doc.body.style.setProperty('color', fg, 'important');
   }
-  // A browser's own link blue, and most books', can't be read on a dark page.
+  // Colours a book chose for white paper, and a browser's own link blue, can't be read on a dark page.
   setSheet(doc, 'cwng-links', theme === 'dark' || theme === 'black'
-    ? 'a[href], a[href] * { color: #8fbcff !important; }' : '');
+    ? `body * { color: inherit !important; background-color: transparent !important; }
+      a[href], a[href] * { color: #8fbcff !important; }` : '');
 }
 
 /** A style sheet of ours in the book's page, replaced when the settings change. */
@@ -285,8 +292,19 @@ function setSheet(doc: Document, id: string, css: string) {
  * Long words may be split at the end of a line, as on an e-reader; without that, justified
  * text on a phone is full of holes. :where() leaves the last word to the book's own style.
  */
-const HYPHENS_CSS = `:where(body) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 6 3 3; }
+const TEXT_CSS = `/* For a book that names no font; the browser's own is Times. */
+  :where(html) { font-family: 'Literata', Georgia, serif; }
+  /* A row that can't break, such as stars set apart with fixed spaces, ran on over the next page. */
+  :where(body) { overflow-wrap: break-word; }
+  :where(body) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 6 3 3; }
   :where(h1, h2, h3, h4, h5, h6, pre, code, a[href]) { -webkit-hyphens: manual; hyphens: manual; }`;
+
+// The book's own font isn't a font to set: 'initial' would replace the one the book names.
+const BOOK_FONT = 'initial';
+function chooseFont(rendition: any, family: string) {
+  if (family === BOOK_FONT) rendition.themes.removeOverride('font-family');
+  else rendition.themes.font(family);
+}
 
 function applyDocumentTypography(doc: Document, settings: {
   fontPct: number; fontCssFamily: string; margin: number; lineHeight: number; scrolls: boolean;
@@ -304,9 +322,15 @@ function applyDocumentTypography(doc: Document, settings: {
       img { height: auto; }`);
   }
   doc.body.style.setProperty('font-size', `${settings.fontPct}%`);
-  doc.body.style.setProperty('font-family',
-    settings.fontCssFamily, 'important');
+  if (settings.fontCssFamily === BOOK_FONT) doc.body.style.removeProperty('font-family');
+  else doc.body.style.setProperty('font-family', settings.fontCssFamily, 'important');
   doc.body.style.setProperty('line-height', String(settings.lineHeight / 100), 'important');
+}
+
+/** The panels wear the colours of the page. On a dark page a dark app theme (high contrast) stays. */
+function panelPalette(theme: ReaderTheme): string | undefined {
+  if (theme === 'light' || theme === 'sepia') return theme;
+  return ['light', 'sepia'].includes(document.documentElement.getAttribute('data-theme') ?? '') ? 'dark' : undefined;
 }
 
 function loadTheme(): ReaderTheme {
@@ -671,7 +695,8 @@ export function Reader({ id }: { id: string }) {
   // 40em is 80 to 90 characters in most book fonts. It grows with the text, so
   // larger type keeps the same number of characters on a line.
   const columnWidth = lineWidth === 'full' || fixedLayout ? null
-    : (spread === 'nonespread' || scrolls ? 1 : 2) * (Math.round(40 * 16 * fontPct / 100) + margin * 2);
+    : spread === 'nonespread' || scrolls ? Math.round(40 * 16 * fontPct / 100) + margin * 2
+      : 2 * (Math.round(40 * 16 * fontPct / 100) + margin * 2 + BETWEEN_PAGES);
   // Pending text selection awaiting a highlight-color choice.
   const [pendingSel, setPendingSel] = useState<{ cfiRange: string; text: string; at?: CSSProperties } | null>(null);
   const [lookup, setLookup] = useState<{ word: string; language: string } | null>(null);
@@ -929,7 +954,10 @@ export function Reader({ id }: { id: string }) {
       const run = (async () => {
         if (prior) await prior.catch(() => undefined);
         if (controller.signal.aborted) return;
-        return searchBook(epubBook, query, { signal: controller.signal });
+        return searchBook(epubBook, query, {
+          signal: controller.signal,
+          chapters: { entries: tocEntries, rangeOf: (cfi, doc) => new EpubCFI(cfi).toRange(doc) },
+        });
       })();
       searchRunRef.current = run;
       void run.then((outcome) => {
@@ -951,7 +979,7 @@ export function Reader({ id }: { id: string }) {
       searchAbortRef.current?.abort();
       searchAbortRef.current = null;
     };
-  }, [searchOpen, searchQuery, t]);
+  }, [searchOpen, searchQuery, tocEntries, t]);
 
   useEffect(() => () => searchAbortRef.current?.abort(), []);
 
@@ -1616,7 +1644,7 @@ export function Reader({ id }: { id: string }) {
       rendition.flow(wanted);
     }
     rendition.themes.fontSize(`${fontPct}%`);
-    rendition.themes.font(fontCssFamily);
+    chooseFont(rendition, fontCssFamily);
     try {
       (rendition.getContents?.() || []).forEach((c: any) => {
         if (!c?.document?.body) return;
@@ -1742,8 +1770,22 @@ export function Reader({ id }: { id: string }) {
       setChapterBefore(!!manager.views.first()?.section.prev());
       extend();
     };
+    /* Opening a place scrolls to it before epub.js says it moved. A search result or a highlight
+     * someone only looks up was then saved as where they are reading. */
+    let opening = 0;
+    rendition.display = async (target?: string) => {
+      opening += 1;
+      handRef.current = 0;
+      try {
+        return await Object.getPrototypeOf(rendition).display.call(rendition, target);
+      } finally {
+        opening -= 1;
+        movedRef.current = Date.now();
+      }
+    };
     const scrolled = () => {
       extend();
+      if (opening && !handRef.current) return;
       if (Date.now() - handRef.current > 3000 && Date.now() - movedRef.current < 700) return;
       readOnFromHere();
     };
@@ -1756,6 +1798,7 @@ export function Reader({ id }: { id: string }) {
     rendition.on('resized', byItself);
     rendition.on('relocated', byItself);
     return () => {
+      delete rendition.display;
       setScrollBox(null);
       box.removeEventListener('scroll', scrolled);
       stage.removeEventListener('wheel', byReading);
@@ -2221,7 +2264,7 @@ export function Reader({ id }: { id: string }) {
         chapterStyles.set = (contents) => {
           contents.addStylesheetCss(BUNDLED_FONT_FACE_CSS, 'bundled-font-faces');
           contents.addStylesheetCss(appearanceRef.current.fontFaceCss, 'cwng-reader-fonts');
-          contents.addStylesheetCss(HYPHENS_CSS, 'cwng-hyphens');
+          contents.addStylesheetCss(TEXT_CSS, 'cwng-text');
           // The browser splits words, and a screen reader speaks, by this. Books often say it
           // only in xml:lang, which counts for nothing in the page epub.js makes.
           const root = contents.document.documentElement;
@@ -2236,7 +2279,7 @@ export function Reader({ id }: { id: string }) {
         const initialAppearance = appearanceRef.current;
         rendition.themes.select(initialAppearance.theme);
         rendition.themes.fontSize(`${initialAppearance.fontPct}%`);
-        rendition.themes.font(initialAppearance.fontCssFamily);
+        chooseFont(rendition, initialAppearance.fontCssFamily);
 
         // This synchronous hook runs before the manager measures a display()
         // target. Late `rendered` styling reflowed a newly loaded chapter after
@@ -2713,7 +2756,7 @@ export function Reader({ id }: { id: string }) {
   }
 
   return (
-    <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`}>
+    <div ref={shellRef} className={`${styles.reader} ${styles[`bg_${theme}`]}`} data-palette={panelPalette(theme)}>
       {/* Top bar */}
       <header ref={toolbarRef}
         className={[styles.bar, !chromeVisible && aloud.state === 'off' && styles.barHidden,
@@ -2840,7 +2883,7 @@ export function Reader({ id }: { id: string }) {
             ) : toc.length === 0 ? (
               <p className={styles.tocEmpty}>{t('No contents found.')}</p>
             ) : (
-              <TocList items={toc} onPick={goToc} untitled={t('Untitled')} />
+              <TocList items={toc} onPick={goToc} untitled={t('Untitled')} current={place?.href} />
             )}
           </nav>
         </>
@@ -3017,7 +3060,7 @@ export function Reader({ id }: { id: string }) {
                   <li key={`${hit.cfi}-${index}`}>
                     <button className={styles.searchResult} onClick={() => goToSearchResult(hit.cfi)}>
                       <span className={styles.searchChapter}>
-                        {chapterLabelForHref(hit.href, tocEntries)}
+                        {hit.chapter || chapterLabelForHref(hit.href, tocEntries)}
                       </span>
                       <span className={styles.searchExcerpt}>
                         {splitSearchExcerpt(hit.excerpt, searchQuery).map((part, partIndex) =>
@@ -3194,7 +3237,7 @@ export function Reader({ id }: { id: string }) {
             </fieldset>
             {([
               ['font-size', t('Font size'), fontPct, FONT_MIN, FONT_MAX, '%', setFontPct, 'fontSize'],
-              ['page-margin', t('Page margins'), margin, 0, 80, 'px', setMargin, 'margin'],
+              ['page-margin', t('Page margins'), margin, 0, 80, '', setMargin, 'margin'],
               ['line-height', t('Line height'), lineHeight, 100, 220, '%', setLineHeight, 'lineHeight'],
             ] as const).map(([key, label, value, min, max, unit, setter, settingKey]) => (
               <label key={key} className={styles.settingField} htmlFor={`reader-${key}`}>

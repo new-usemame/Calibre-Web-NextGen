@@ -4,6 +4,7 @@
   z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
+  color: var(--text);
   transition: background var(--dur-base) var(--ease);
 }
 
@@ -28,9 +29,16 @@
 }
 .bg_black { background: #000000; }
 .bg_dark { background: #15110c; }
+/* The app's blue-black beside these pages looked like another program. High contrast keeps its own. */
+:global(:root:not([data-theme="high-contrast"])) .bg_dark {
+  --surface-1: #1f1a13; --surface-2: #2b241b; --surface-3: #382f24;
+}
+:global(:root:not([data-theme="high-contrast"])) .bg_black {
+  --surface-1: #121212; --surface-2: #1f1f1f; --surface-3: #2b2b2b;
+}
 .bg_dark,
 .bg_black {
-  --reader-chrome: rgba(20, 28, 36, 0.96);
+  --reader-chrome: color-mix(in srgb, var(--surface-1) 96%, transparent);
   --reader-chrome-text: #ece8e1;
   --reader-chrome-muted: #c5cdd5;
   --reader-chrome-border: rgba(255, 255, 255, 0.12);
@@ -422,11 +430,17 @@
   font-weight: 600;
 }
 
+/* The page stays in full light behind its settings, so that a change shows at once. */
+.settingsScrim { background: transparent; }
+
 .themeChoices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--sp-2);
 }
+
+.pageThemes { grid-template-columns: repeat(4, 1fr); }
+.pageThemes button { padding-inline: 4px; }
 
 .choice,
 .choiceActive {
@@ -502,6 +516,7 @@
 }
 
 .tocItem:hover { background: var(--surface-2); color: var(--text); }
+.tocItem[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 
 /* #2253: a nested level is indented under its parent, with a rule down the
  * side so a long run of sections still reads as belonging to one chapter. */
@@ -960,9 +975,8 @@
 
 .backNotice button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
-/* On a phone the settings leave the page in sight, so that a change shows at once. */
+/* On a phone the settings open from the bottom, under the page. */
 @media (max-width: 600px) {
-  .settingsScrim { background: transparent; }
   .settingsPanel {
     top: auto;
     width: 100%;
@@ -975,7 +989,6 @@
     animation-name: settingsUp;
   }
   .settingsPanel .panelHeading { position: sticky; top: 0; z-index: 1; margin-inline: calc(-1 * var(--sp-4)); padding: var(--sp-1) var(--sp-2) 0 var(--sp-4); background: inherit; }
-  .pageThemes { grid-template-columns: repeat(4, 1fr); }
   .backNotice { width: max-content; flex-wrap: nowrap; }
   .backNotice button { border-top: 0; }
 }

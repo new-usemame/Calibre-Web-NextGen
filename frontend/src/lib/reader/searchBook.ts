@@ -25,12 +25,16 @@
  * takes its session and commit explicitly.
  */
 
+import { samePart } from './searchUi';
+
 /** One match: an EPUB CFI to navigate to, and the text around it. */
 export interface SearchHit {
   cfi: string;
   excerpt: string;
   /** Spine href, so a result can name its chapter. */
   href: string;
+  /** The chapter the match is in, as the contents name it. */
+  chapter?: string;
 }
 
 export interface SearchOutcome {
@@ -47,6 +51,7 @@ export interface SearchOutcome {
  *  test implements three members rather than a book. */
 export interface SearchableSection {
   href: string;
+  document?: Document;
   load: (request: unknown) => Promise<unknown>;
   unload: () => void;
   search?: (query: string, maxSeqEle?: number) => { cfi: string; excerpt: string }[];
@@ -56,6 +61,19 @@ export interface SearchableSection {
 export interface SearchableBook {
   spine: { spineItems: SearchableSection[] };
   load: { bind: (book: unknown) => unknown };
+}
+
+/** What it takes to name a match's chapter: the contents, and epub.js's way from a CFI to the text. */
+export interface SearchChapters {
+  entries: { label: string; href: string }[];
+  rangeOf: (cfi: string, doc: Document) => Range | null;
+}
+
+/** epub.js cuts 75 characters to each side of a match, through the middle of a word. */
+export function wholeWords(excerpt: string): string {
+  const cut = /^\.\.\.([\s\S]*)\.\.\.$/.exec(excerpt)?.[1];
+  if (cut === undefined) return excerpt;
+  return `…${cut.replace(/^\S{0,25}\s+/, '').replace(/\s+\S{0,25}$/, '')}…`;
 }
 
 export const MIN_QUERY_LENGTH = 2;
@@ -71,7 +89,7 @@ export const DEFAULT_HIT_CAP = 200;
 export async function searchBook(
   book: SearchableBook,
   query: string,
-  opts: { signal?: AbortSignal; cap?: number } = {},
+  opts: { signal?: AbortSignal; cap?: number; chapters?: SearchChapters } = {},
 ): Promise<SearchOutcome> {
   const trimmed = query.trim();
   const cap = opts.cap ?? DEFAULT_HIT_CAP;
@@ -86,6 +104,8 @@ export async function searchBook(
   const hits: SearchHit[] = [];
   let sectionsSearched = 0;
   let truncated = false;
+  // A file without a contents entry goes on with the chapter before it.
+  let chapter = '';
 
   for (const section of sections) {
     if (opts.signal?.aborted) break;
@@ -101,9 +121,21 @@ export async function searchBook(
         : section.find
           ? section.find(trimmed)
           : [];
+      // A file can hold several chapters, and the end of the one before.
+      const doc = section.document;
+      const before = chapter;
+      const begins = (opts.chapters?.entries ?? []).filter(({ href }) => samePart(section.href, href))
+        .map(({ label, href }) => ({ label: label.trim(), at: doc?.getElementById(href.split('#')[1] ?? '') }));
+      chapter = begins[begins.length - 1]?.label ?? chapter;
       for (const match of raw) {
         if (hits.length >= cap) { truncated = true; break; }
-        hits.push({ cfi: match.cfi, excerpt: match.excerpt, href: section.href });
+        const start = doc && begins.some(({ at }) => at) ? opts.chapters?.rangeOf(match.cfi, doc)?.startContainer : null;
+        const inside = begins.filter(({ at }) => !at || !start
+          || at.contains(start) || at.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING);
+        hits.push({
+          cfi: match.cfi, excerpt: wholeWords(match.excerpt), href: section.href,
+          chapter: (start ? inside[inside.length - 1] : begins[0])?.label ?? before,
+        });
       }
       sectionsSearched += 1;
     } catch {

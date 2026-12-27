@@ -16317,6 +16317,47 @@ msgstr "← Terug naar inloggen"
 msgid "← Library"
 msgstr "← Bibliotheek"
 
+#: cps/spa_strings.py
+msgid "Your rating (stars)"
+msgstr "Je beoordeling (sterren)"
+
+#: cps/spa_strings.py
+msgid "Set sleep screen"
+msgstr "Slaapscherm instellen"
+
+#: cps/spa_strings.py
+msgid "Replace image"
+msgstr "Afbeelding vervangen"
+
+#: cps/spa_strings.py
+msgid ""
+"A book added by hand can get the value by itself, too. For that, the rule "
+"has to be one condition only: “{column}”, “{is}” and the whole value."
+msgstr ""
+"Een boek dat met de hand wordt toegevoegd kan de waarde ook vanzelf "
+"krijgen. Daarvoor mag de regel maar één voorwaarde hebben: “{column}”, "
+"“{is}” en de hele waarde."
+
+#: cps/spa_strings.py
+msgid "Unplug your Kindle, plug it back in, and try again."
+msgstr "Koppel je Kindle los, sluit hem weer aan en probeer het opnieuw."
+
+#: cps/spa_strings.py
+msgid "Ejecting…"
+msgstr "Uitwerpen…"
+
+#: cps/spa_strings.py
+msgid "Refreshing…"
+msgstr "Vernieuwen…"
+
+#: cps/spa_strings.py
+msgid ""
+"Goodreads asked for a browser check instead of answering. Try again later or "
+"use another source."
+msgstr ""
+"Goodreads vroeg om een browsercontrole in plaats van te antwoorden. Probeer "
+"het later opnieuw of gebruik een andere bron."
+
 #: cps/tag_hierarchy.py
 msgid "Unnamed tag"
 msgstr "Naamloos label"
@@ -18136,7 +18177,7 @@ msgstr "Elke link heeft een adres nodig dat begint met http://, https:// of /."
 
 #: cps/api/admin_hardcover.py
 msgid "Hardcover match not found"
-msgstr ""
+msgstr "Hardcover-overeenkomst niet gevonden"
 
 #: cps/api/admin_logs.py
 #, python-format

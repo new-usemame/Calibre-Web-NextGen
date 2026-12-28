@@ -8305,14 +8305,6 @@ msgid "Device not connected"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"Device positions are read-only here. Continue reading to save a new Browser "
-"position."
-msgstr ""
-"Позиции на устройстве здесь доступны только для чтения. Продолжайте чтение, "
-"чтобы сохранить новую позицию для браузера."
-
-#: cps/spa_strings.py
 msgid "Device renamed."
 msgstr "Устройство переименовано."
 
@@ -8841,10 +8833,6 @@ msgid "Everything is back to its default."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Exact place"
-msgstr "Точное место"
-
-#: cps/spa_strings.py
 msgid "Exactly"
 msgstr ""
 
@@ -9280,6 +9268,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Go to this highlight"
 msgstr "Перейти к этому выделению"
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -9889,10 +9885,6 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Last page of chapter"
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last reported"
-msgstr "Последний отчёт"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11502,24 +11494,12 @@ msgid "Preview"
 msgstr "Предварительный просмотр"
 
 #: cps/spa_strings.py
-msgid ""
-"Preview a saved place in this reader. The device’s saved position will not "
-"change."
-msgstr ""
-"Предпросмотр сохранённого места в этой читалке. Сохранённая позиция на "
-"устройстве не изменится."
-
-#: cps/spa_strings.py
 msgid "Preview in reader"
 msgstr "Предпросмотр в читалке"
 
 #: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "Предпросмотр созданной обложки"
-
-#: cps/spa_strings.py
-msgid "Preview this place"
-msgstr "Предпросмотр этого места"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -24624,6 +24604,29 @@ msgstr "Показывать выбранные полки в OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Показать раздел прочитанного/непрочитанного"
+
+#~ msgid ""
+#~ "Device positions are read-only here. Continue reading to save a new "
+#~ "Browser position."
+#~ msgstr ""
+#~ "Позиции на устройстве здесь доступны только для чтения. Продолжайте "
+#~ "чтение, чтобы сохранить новую позицию для браузера."
+
+#~ msgid "Exact place"
+#~ msgstr "Точное место"
+
+#~ msgid "Last reported"
+#~ msgstr "Последний отчёт"
+
+#~ msgid ""
+#~ "Preview a saved place in this reader. The device’s saved position will "
+#~ "not change."
+#~ msgstr ""
+#~ "Предпросмотр сохранённого места в этой читалке. Сохранённая позиция на "
+#~ "устройстве не изменится."
+
+#~ msgid "Preview this place"
+#~ msgstr "Предпросмотр этого места"
 
 #~ msgid "CWA settings"
 #~ msgstr "Настройки CWA"

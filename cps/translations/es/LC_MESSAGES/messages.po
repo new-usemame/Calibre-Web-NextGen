@@ -8248,12 +8248,6 @@ msgid "Device not connected"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"Device positions are read-only here. Continue reading to save a new Browser "
-"position."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Device renamed."
 msgstr "Dispositivo renombrado."
 
@@ -8767,10 +8761,6 @@ msgid "Everything is back to its default."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Exact place"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Exactly"
 msgstr ""
 
@@ -9201,6 +9191,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Go to this highlight"
 msgstr "Ir a este subrayado"
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Ir a este lugar"
+
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr "Ve a donde vas en otro dispositivo. En ese dispositivo no cambia nada."
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -9802,10 +9800,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Last page of chapter"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last reported"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11382,21 +11376,11 @@ msgid "Preview"
 msgstr "Vista previa"
 
 #: cps/spa_strings.py
-msgid ""
-"Preview a saved place in this reader. The device’s saved position will not "
-"change."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Preview in reader"
 msgstr ""
 
 #: cps/spa_strings.py
 msgid "Preview of the designed cover"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Preview this place"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -24364,14 +24348,6 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
-
-#: cps/spa_strings.py
-msgid "Go to where you are on another device. Nothing changes on that device."
-msgstr "Ve a donde vas en otro dispositivo. En ese dispositivo no cambia nada."
-
-#: cps/spa_strings.py
-msgid "Go to this place"
-msgstr "Ir a este lugar"
 
 #~ msgid "CWA settings"
 #~ msgstr "Configuración de CWA"

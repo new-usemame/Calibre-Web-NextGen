@@ -8350,14 +8350,6 @@ msgid "Device not connected"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"Device positions are read-only here. Continue reading to save a new Browser "
-"position."
-msgstr ""
-"Az eszközpozíciók itt csak olvashatók. Olvass tovább egy új Böngésző-pozíció "
-"mentéséhez."
-
-#: cps/spa_strings.py
 msgid "Device renamed."
 msgstr "Eszköz átnevezve."
 
@@ -8886,10 +8878,6 @@ msgid "Everything is back to its default."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Exact place"
-msgstr "Pontos hely"
-
-#: cps/spa_strings.py
 msgid "Exactly"
 msgstr "Pontosan"
 
@@ -9337,6 +9325,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Go to this highlight"
 msgstr "Ugrás ehhez a kiemeléshez"
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -9946,10 +9942,6 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Last page of chapter"
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last reported"
-msgstr "Utoljára jelentve"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11584,24 +11576,12 @@ msgid "Preview"
 msgstr "Előnézet"
 
 #: cps/spa_strings.py
-msgid ""
-"Preview a saved place in this reader. The device’s saved position will not "
-"change."
-msgstr ""
-"Egy mentett olvasási hely megtekintése ebben az olvasóban. Az eszköz mentett "
-"pozíciója nem változik."
-
-#: cps/spa_strings.py
 msgid "Preview in reader"
 msgstr "Előnézet az olvasóban"
 
 #: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "A tervezett borító előnézete"
-
-#: cps/spa_strings.py
-msgid "Preview this place"
-msgstr "Ez a hely megtekintése"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -24794,6 +24774,29 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid ""
+#~ "Device positions are read-only here. Continue reading to save a new "
+#~ "Browser position."
+#~ msgstr ""
+#~ "Az eszközpozíciók itt csak olvashatók. Olvass tovább egy új Böngésző-"
+#~ "pozíció mentéséhez."
+
+#~ msgid "Exact place"
+#~ msgstr "Pontos hely"
+
+#~ msgid "Last reported"
+#~ msgstr "Utoljára jelentve"
+
+#~ msgid ""
+#~ "Preview a saved place in this reader. The device’s saved position will "
+#~ "not change."
+#~ msgstr ""
+#~ "Egy mentett olvasási hely megtekintése ebben az olvasóban. Az eszköz "
+#~ "mentett pozíciója nem változik."
+
+#~ msgid "Preview this place"
+#~ msgstr "Ez a hely megtekintése"
 
 #~ msgid "CWA settings"
 #~ msgstr "CWA beállítások"

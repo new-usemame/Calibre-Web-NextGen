@@ -8612,14 +8612,6 @@ msgid "Device not connected"
 msgstr "Appareil non connecté"
 
 #: cps/spa_strings.py
-msgid ""
-"Device positions are read-only here. Continue reading to save a new Browser "
-"position."
-msgstr ""
-"Les positions des appareils sont en lecture seule ici. Continuez à lire pour "
-"enregistrer une nouvelle position dans le navigateur."
-
-#: cps/spa_strings.py
 msgid "Device renamed."
 msgstr "Appareil renommé."
 
@@ -9164,10 +9156,6 @@ msgid "Everything is back to its default."
 msgstr "Tout est revenu aux valeurs par défaut."
 
 #: cps/spa_strings.py
-msgid "Exact place"
-msgstr "Position exacte"
-
-#: cps/spa_strings.py
 msgid "Exactly"
 msgstr "Exactement"
 
@@ -9627,6 +9615,16 @@ msgstr "Aller à la page"
 #: cps/spa_strings.py
 msgid "Go to this highlight"
 msgstr "Aller à ce passage surligné"
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Aller à cet endroit"
+
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr ""
+"Allez à l’endroit où vous en êtes sur un autre appareil. Rien ne change sur "
+"cet appareil."
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -10259,10 +10257,6 @@ msgstr "Dernière page"
 #: cps/spa_strings.py
 msgid "Last page of chapter"
 msgstr "Dernière page du chapitre"
-
-#: cps/spa_strings.py
-msgid "Last reported"
-msgstr "Dernier signalement"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11947,24 +11941,12 @@ msgid "Preview"
 msgstr "Aperçu"
 
 #: cps/spa_strings.py
-msgid ""
-"Preview a saved place in this reader. The device’s saved position will not "
-"change."
-msgstr ""
-"Prévisualisez une position enregistrée dans ce lecteur. La position "
-"enregistrée de l’appareil ne changera pas."
-
-#: cps/spa_strings.py
 msgid "Preview in reader"
 msgstr "Prévisualiser dans le lecteur"
 
 #: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "Aperçu de la couverture créée"
-
-#: cps/spa_strings.py
-msgid "Preview this place"
-msgstr "Prévisualiser cette position"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -25594,13 +25576,28 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
-#: cps/spa_strings.py
-msgid "Go to where you are on another device. Nothing changes on that device."
-msgstr "Allez à l’endroit où vous en êtes sur un autre appareil. Rien ne change sur cet appareil."
+#~ msgid ""
+#~ "Device positions are read-only here. Continue reading to save a new "
+#~ "Browser position."
+#~ msgstr ""
+#~ "Les positions des appareils sont en lecture seule ici. Continuez à lire "
+#~ "pour enregistrer une nouvelle position dans le navigateur."
 
-#: cps/spa_strings.py
-msgid "Go to this place"
-msgstr "Aller à cet endroit"
+#~ msgid "Exact place"
+#~ msgstr "Position exacte"
+
+#~ msgid "Last reported"
+#~ msgstr "Dernier signalement"
+
+#~ msgid ""
+#~ "Preview a saved place in this reader. The device’s saved position will "
+#~ "not change."
+#~ msgstr ""
+#~ "Prévisualisez une position enregistrée dans ce lecteur. La position "
+#~ "enregistrée de l’appareil ne changera pas."
+
+#~ msgid "Preview this place"
+#~ msgstr "Prévisualiser cette position"
 
 #~ msgid "CWA settings"
 #~ msgstr "Paramètres CWA"

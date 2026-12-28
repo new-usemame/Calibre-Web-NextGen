@@ -8253,12 +8253,6 @@ msgid "Device not connected"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"Device positions are read-only here. Continue reading to save a new Browser "
-"position."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Device renamed."
 msgstr "Dispositivo rinominato."
 
@@ -8774,10 +8768,6 @@ msgid "Everything is back to its default."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Exact place"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Exactly"
 msgstr ""
 
@@ -9208,6 +9198,16 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Go to this highlight"
 msgstr "Vai a questa evidenziazione"
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr "Vai a questo punto"
+
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr ""
+"Vai al punto in cui sei su un altro dispositivo. Su quel dispositivo non "
+"cambia nulla."
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -9812,10 +9812,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Last page of chapter"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last reported"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11401,21 +11397,11 @@ msgid "Preview"
 msgstr "Anteprima"
 
 #: cps/spa_strings.py
-msgid ""
-"Preview a saved place in this reader. The device’s saved position will not "
-"change."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Preview in reader"
 msgstr ""
 
 #: cps/spa_strings.py
 msgid "Preview of the designed cover"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Preview this place"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -24401,14 +24387,6 @@ msgstr "Sincronizza gli scaffali selezionati con OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra sezione Libri letti e Libri da leggere"
-
-#: cps/spa_strings.py
-msgid "Go to where you are on another device. Nothing changes on that device."
-msgstr "Vai al punto in cui sei su un altro dispositivo. Su quel dispositivo non cambia nulla."
-
-#: cps/spa_strings.py
-msgid "Go to this place"
-msgstr "Vai a questo punto"
 
 #~ msgid "CWA settings"
 #~ msgstr "Impostazioni CWA"

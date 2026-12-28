@@ -8494,14 +8494,6 @@ msgid "Device not connected"
 msgstr "Dispositivo não ligado"
 
 #: cps/spa_strings.py
-msgid ""
-"Device positions are read-only here. Continue reading to save a new Browser "
-"position."
-msgstr ""
-"As posições do dispositivo são apenas de leitura aqui. Continua a ler para "
-"guardar uma nova posição do navegador."
-
-#: cps/spa_strings.py
 msgid "Device renamed."
 msgstr "Dispositivo renomeado."
 
@@ -9039,10 +9031,6 @@ msgid "Everything is back to its default."
 msgstr "Tudo regressou às predefinições."
 
 #: cps/spa_strings.py
-msgid "Exact place"
-msgstr "Local exato"
-
-#: cps/spa_strings.py
 msgid "Exactly"
 msgstr "Exatamente"
 
@@ -9497,6 +9485,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Go to this highlight"
 msgstr "Ir para este destaque"
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -10118,10 +10114,6 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Last page of chapter"
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last reported"
-msgstr "Último registo"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11773,24 +11765,12 @@ msgid "Preview"
 msgstr "Pré-visualizar"
 
 #: cps/spa_strings.py
-msgid ""
-"Preview a saved place in this reader. The device’s saved position will not "
-"change."
-msgstr ""
-"Pré-visualiza um local guardado neste leitor. A posição guardada no "
-"dispositivo não será alterada."
-
-#: cps/spa_strings.py
 msgid "Preview in reader"
 msgstr "Pré-visualizar no leitor"
 
 #: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "Pré-visualização da capa desenhada"
-
-#: cps/spa_strings.py
-msgid "Preview this place"
-msgstr "Pré-visualizar este local"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -25162,6 +25142,29 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid ""
+#~ "Device positions are read-only here. Continue reading to save a new "
+#~ "Browser position."
+#~ msgstr ""
+#~ "As posições do dispositivo são apenas de leitura aqui. Continua a ler "
+#~ "para guardar uma nova posição do navegador."
+
+#~ msgid "Exact place"
+#~ msgstr "Local exato"
+
+#~ msgid "Last reported"
+#~ msgstr "Último registo"
+
+#~ msgid ""
+#~ "Preview a saved place in this reader. The device’s saved position will "
+#~ "not change."
+#~ msgstr ""
+#~ "Pré-visualiza um local guardado neste leitor. A posição guardada no "
+#~ "dispositivo não será alterada."
+
+#~ msgid "Preview this place"
+#~ msgstr "Pré-visualizar este local"
 
 #~ msgid "CWA settings"
 #~ msgstr "Definições do CWA"

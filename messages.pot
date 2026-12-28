@@ -7,7 +7,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Calibre-Web Automated dev\n"
+"Project-Id-Version: Calibre-Web Automated v4.0.8\n"
 "Report-Msgid-Bugs-To: https://github.com/crocodilestick/Calibre-Web-"
 "Automated\n"
 "POT-Creation-Date: 2026-07-17 21:21-0400\n"
@@ -7910,12 +7910,6 @@ msgid "Device not connected"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"Device positions are read-only here. Continue reading to save a new "
-"Browser position."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Device renamed."
 msgstr ""
 
@@ -8424,10 +8418,6 @@ msgid "Everything is back to its default."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Exact place"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Exactly"
 msgstr ""
 
@@ -8853,6 +8843,14 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Go to this highlight"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Go to this place"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Go to where you are on another device. Nothing changes on that device."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9452,10 +9450,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Last page of chapter"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Last reported"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11010,21 +11004,11 @@ msgid "Preview"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"Preview a saved place in this reader. The device’s saved position will "
-"not change."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Preview in reader"
 msgstr ""
 
 #: cps/spa_strings.py
 msgid "Preview of the designed cover"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Preview this place"
 msgstr ""
 
 #: cps/spa_strings.py

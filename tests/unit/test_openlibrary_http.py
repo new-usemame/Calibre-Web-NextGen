@@ -46,6 +46,8 @@ def _offline(monkeypatch):
     ol.fetch_marc.cache_clear()
     with ol._EDITION_CACHE_LOCK:
         ol._EDITION_CACHE.clear()
+    with ol._AUTHOR_CACHE_LOCK:
+        ol._AUTHOR_CACHE.clear()
 
 
 def _install(monkeypatch, responses):
@@ -204,3 +206,47 @@ def test_an_outage_is_not_cached(monkeypatch):
         ol.fetch_edition("9780521821490")
     assert ol.fetch_edition("9780521821490") == {"key": "/books/OL1M"}
     assert len(calls) == 2
+
+
+def test_author_name_uses_the_shared_limiter_and_is_cached(monkeypatch):
+    waited = []
+    monkeypatch.setattr(ol.OL_LIMITER, "wait", lambda: waited.append(True))
+    calls = _install(monkeypatch, [
+        FakeResponse(200, payload={"key": "/authors/OL1A", "name": "Jane Doe"}),
+    ])
+    assert ol.fetch_author("/authors/OL1A") == "Jane Doe"
+    assert ol.fetch_author("/authors/OL1A") == "Jane Doe"
+    assert len(calls) == 1
+    assert waited == [True]
+    assert calls[0][0] == "https://openlibrary.org/authors/OL1A.json"
+
+
+def test_author_404_is_none_and_cached(monkeypatch):
+    calls = _install(monkeypatch, [FakeResponse(404)])
+    assert ol.fetch_author("/authors/OL404A") is None
+    assert ol.fetch_author("/authors/OL404A") is None
+    assert len(calls) == 1
+
+
+def test_author_outage_is_not_cached(monkeypatch):
+    calls = _install(monkeypatch, [
+        FakeResponse(500),
+        FakeResponse(200, payload={"name": "Jane Doe"}),
+    ])
+    with pytest.raises(ol.OLUnavailable):
+        ol.fetch_author("/authors/OL1A")
+    assert ol.fetch_author("/authors/OL1A") == "Jane Doe"
+    assert len(calls) == 2
+
+
+def test_invalid_author_key_is_rejected_without_a_request(monkeypatch):
+    calls = _install(monkeypatch, [])
+    with pytest.raises(ValueError, match="author key"):
+        ol.fetch_author("https://example.org/authors/OL1A")
+    assert calls == []
+
+
+def test_author_without_a_name_is_invalid(monkeypatch):
+    _install(monkeypatch, [FakeResponse(200, payload={"key": "/authors/OL1A"})])
+    with pytest.raises(ValueError, match="missing name"):
+        ol.fetch_author("/authors/OL1A")

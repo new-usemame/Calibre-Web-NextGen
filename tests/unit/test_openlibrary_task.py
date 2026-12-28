@@ -141,12 +141,14 @@ def test_complete_archive_and_manifest(task, tmp_path, monkeypatch):
 
     target = _target(tmp_path)
     assert (target / "edition.json").is_file()
+    assert json.loads((target / "authors.json").read_text(encoding="utf-8")) == []
     assert (target / "marc_1_marc_loc_2016_100.mrc").read_bytes() == b"MARC"
     manifest = _manifest(tmp_path)
     assert manifest["status"] == "complete"
     assert manifest["edition_key"] == "/books/OL1M"
     assert {s["locator"] for s in manifest["sources"]} == {
         f"isbn:{ISBN}",
+        "authors",
         "marc:marc_loc_2016/BooksAll.2016.part31.utf8:100:200",
     }
 
@@ -366,6 +368,7 @@ def test_changing_isbn_keeps_old_folder_and_writes_a_fresh_manifest(
     assert manifest["isbn"] == ISBN
     assert {s["locator"] for s in manifest["sources"]} == {
         f"isbn:{ISBN}",
+        "authors",
         "marc:marc_new/New.mrc:30:40",
     }
 
@@ -421,6 +424,7 @@ def test_legacy_migration_uses_manifest_isbn_after_the_book_isbn_changed(
     assert _manifest(tmp_path)["isbn"] == ISBN
     assert {s["locator"] for s in _manifest(tmp_path)["sources"]} == {
         f"isbn:{ISBN}",
+        "authors",
         "marc:marc_loc_2016/BooksAll.2016.part31.utf8:100:200",
     }
 
@@ -529,8 +533,90 @@ def test_three_marc_locators_middle_failure_is_retried_alone(
     assert (target / "marc_2_marc_columbia_300.mrc").read_bytes() == b"\xff\xfeRAW-marc_columbia"
     manifest = _manifest(tmp_path)
     assert manifest["status"] == "complete"
-    assert {s["locator"] for s in manifest["sources"] if not s["locator"].startswith("isbn:")} == {
+    assert {s["locator"] for s in manifest["sources"]
+            if s["locator"].startswith("marc:")} == {
         "marc:marc_loc_2016/BooksAll.utf8:100:200",
         "marc:marc_columbia/Columbia.utf8:300:400",
         "marc:marc_overdrive/Other.mrc:500:600",
     }
+
+
+def test_author_keys_are_resolved_to_authors_json(task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL_AUTH",
+        "title": "Two Authors",
+        "isbn_13": [ISBN],
+        "authors": [
+            {"key": "/authors/OL1A"},
+            {"key": "/authors/OL2A"},
+        ],
+        "source_records": [],
+    }
+    names = {
+        "/authors/OL1A": "Jane Doe",
+        "/authors/OL2A": "Sam Roe",
+    }
+    seen = []
+
+    def fake_author(key):
+        seen.append(key)
+        return names[key]
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_author", fake_author)
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    target = _target(tmp_path)
+    authors = json.loads((target / "authors.json").read_text(encoding="utf-8"))
+    assert authors == [
+        {"key": "/authors/OL1A", "name": "Jane Doe"},
+        {"key": "/authors/OL2A", "name": "Sam Roe"},
+    ]
+    assert seen == ["/authors/OL1A", "/authors/OL2A"]
+    manifest = _manifest(tmp_path)
+    assert manifest["status"] == "no_marc"
+    author_source = next(s for s in manifest["sources"] if s["locator"] == "authors")
+    assert author_source["file"] == "authors.json"
+    assert author_source["sha256"] == hashlib.sha256(
+        (target / "authors.json").read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("failure", ["missing", "unavailable"])
+def test_failed_author_lookup_marks_partial_and_is_retried(
+        task, tmp_path, monkeypatch, failure):
+    edition = {
+        "key": "/books/OL_AUTH_FAIL",
+        "title": "Author Retry",
+        "isbn_13": [ISBN],
+        "authors": [
+            {"key": "/authors/OL1A"},
+            {"key": "/authors/OL2A"},
+        ],
+        "source_records": [],
+    }
+
+    def first_author(key):
+        if key == "/authors/OL2A":
+            if failure == "unavailable":
+                raise OLUnavailable("HTTP 503")
+            return None
+        return "Jane Doe"
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_author", first_author)
+    assert task._save_book(Book(), ISBN) == "saved"
+    assert _manifest(tmp_path)["status"] == "partial"
+    assert json.loads((_target(tmp_path) / "authors.json").read_text(encoding="utf-8")) == [
+        {"key": "/authors/OL1A", "name": "Jane Doe"},
+    ]
+
+    monkeypatch.setattr(
+        task, "_get_author",
+        lambda key: {"/authors/OL1A": "Jane Doe", "/authors/OL2A": "Sam Roe"}[key])
+    assert task._save_book(Book(), ISBN) == "saved"
+    manifest = _manifest(tmp_path)
+    assert manifest["status"] == "no_marc"
+    assert json.loads((_target(tmp_path) / "authors.json").read_text(encoding="utf-8")) == [
+        {"key": "/authors/OL1A", "name": "Jane Doe"},
+        {"key": "/authors/OL2A", "name": "Sam Roe"},
+    ]

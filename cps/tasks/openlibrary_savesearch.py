@@ -21,6 +21,8 @@ Layout written under
 ``<book_path>/<book.path>/data/metadata/<isbn13>/openlibrary/``:
 
 * ``edition.json``  — the raw Open Library edition object.
+* ``authors.json``  — ``[{"key": "/authors/...", "name": "..."}]`` resolved
+  from the edition's structured author keys.
 * ``marc_<n>_<item>_<offset>.mrc`` — one file per MARC record, ``<n>`` is the
   record's position (1-based), ``<item>``/``<offset>`` come from the
   ``source_records`` locator with the ``:``/``/`` stripped so the name is
@@ -78,6 +80,7 @@ from cps.services.openlibrary_edition import (
     OLUnavailable,
     call_with_retries,
     edition_has_isbn,
+    fetch_author,
     fetch_edition,
     fetch_marc,
     marc_locators,
@@ -99,6 +102,8 @@ BACKGROUND_MAX_DELAY = 60.0
 STATUS_COMPLETE = "complete"    # edition + every discovered MARC source saved
 STATUS_PARTIAL = "partial"      # edition saved, one or more MARC sources failed
 STATUS_NO_MARC = "no_marc"      # edition saved, no MARC locators were present
+
+AUTHORS_LOCATOR = "authors"
 
 OUTCOME_SAVED = "saved"
 OUTCOME_SKIPPED_COMPLETE = "skipped_complete"
@@ -309,6 +314,26 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
             # another chance.
             edition = self._load_edition(edition_path)
 
+        authors_failed = False
+        if edition is not None and AUTHORS_LOCATOR not in verified:
+            if self._cancelled():
+                self._write_manifest(manifest_path, isbn, STATUS_PARTIAL,
+                                     self._final_sources(verified, []), edition_key)
+                return OUTCOME_CANCELLED
+            author_entries, authors_failed, authors_cancelled = self._resolve_authors(edition)
+            author_data = self._dumps(author_entries).encode("utf-8")
+            author_digest = self._atomic_write(
+                os.path.join(target, "authors.json"), author_data)
+            if not authors_failed and not authors_cancelled:
+                verified[AUTHORS_LOCATOR] = {
+                    "file": "authors.json", "locator": AUTHORS_LOCATOR,
+                    "sha256": author_digest, "fetched_at": self._now(),
+                }
+            if authors_cancelled:
+                self._write_manifest(manifest_path, isbn, STATUS_PARTIAL,
+                                     self._final_sources(verified, []), edition_key)
+                return OUTCOME_CANCELLED
+
         # Reconstruct the full locator set: from the loaded edition when
         # available, otherwise from verified + failed manifest entries.
         locators = marc_locators(edition) if edition else self._locators_from(
@@ -339,10 +364,10 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
                                  self._final_sources(verified, failed), edition_key)
             return OUTCOME_CANCELLED
 
-        if not locators and not failed:
-            status = STATUS_NO_MARC
-        elif failed:
+        if authors_failed or failed:
             status = STATUS_PARTIAL
+        elif not locators:
+            status = STATUS_NO_MARC
         else:
             status = STATUS_COMPLETE
         self._write_manifest(manifest_path, isbn, status,
@@ -357,6 +382,39 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
             max_delay=BACKGROUND_MAX_DELAY, sleep=self._backoff,
             cancelled=self._cancelled,
         )
+
+    def _get_author(self, key):
+        return call_with_retries(
+            lambda: fetch_author(key), attempts=BACKGROUND_ATTEMPTS,
+            max_delay=BACKGROUND_MAX_DELAY, sleep=self._backoff,
+            cancelled=self._cancelled,
+        )
+
+    def _resolve_authors(self, edition):
+        """Resolve each structured author key; return (entries, failed, cancelled)."""
+        entries = []
+        failed = False
+        for entry in edition.get("authors") or []:
+            if self._cancelled():
+                return entries, failed, True
+            if not isinstance(entry, dict) or not entry.get("key"):
+                continue
+            key = entry["key"]
+            try:
+                name = self._get_author(key)
+            except (OLUnavailable, ValueError) as exc:
+                self.log.debug("Author %s unavailable: %s", key, exc)
+                if self._cancelled():
+                    return entries, True, True
+                failed = True
+                continue
+            if name:
+                entries.append({"key": key, "name": name})
+            else:
+                failed = True
+        if self._cancelled():
+            return entries, failed, True
+        return entries, failed, False
 
     def _get_marc(self, item, fname, off, ln):
         return call_with_retries(

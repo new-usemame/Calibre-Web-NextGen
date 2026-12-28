@@ -131,3 +131,49 @@ def test_isbn_lookup_ignores_an_edition_carrying_another_isbn(provider, monkeypa
     }
     monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: dict(edition))
     assert provider.search(ISBN_QUERY) == []
+
+
+def test_isbn_lookup_resolves_structured_author_names(provider, monkeypatch):
+    edition = {
+        "key": "/books/OL11M",
+        "title": "Authored Edition",
+        "isbn_13": ["9780521821490"],
+        "authors": [
+            {"key": "/authors/OL1A"},
+            {"key": "/authors/OL2A"},
+        ],
+        "by_statement": "wrong statement",
+    }
+    seen = []
+
+    def fake_author(key):
+        seen.append(key)
+        return {
+            "/authors/OL1A": "Jane Doe",
+            "/authors/OL2A": "Sam Roe",
+        }[key]
+
+    monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(ol_mod, "fetch_author", fake_author)
+    results = provider.search(ISBN_QUERY)
+    assert len(results) == 1
+    assert results[0].authors == ["Jane Doe", "Sam Roe"]
+    assert seen == ["/authors/OL1A", "/authors/OL2A"]
+
+
+def test_isbn_lookup_falls_back_to_by_statement_when_author_lookup_fails(provider, monkeypatch):
+    edition = {
+        "key": "/books/OL12M",
+        "title": "Fallback Edition",
+        "isbn_13": ["9780521821490"],
+        "authors": [{"key": "/authors/OL1A"}],
+        "by_statement": "Jane Doe",
+    }
+
+    def fail_author(_key):
+        raise OLUnavailable("HTTP 500")
+
+    monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(ol_mod, "fetch_author", fail_author)
+    results = provider.search(ISBN_QUERY)
+    assert results[0].authors == ["Jane Doe"]

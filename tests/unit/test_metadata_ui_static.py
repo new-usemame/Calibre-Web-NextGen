@@ -12,6 +12,13 @@ def test_metadata_description_apply_syncs_tinymce_to_textarea():
     assert 'tinymce.get("comments").save();' in js
 
 
+def test_metadata_apply_never_clears_authors_with_an_empty_provider_list():
+    js = (REPO_ROOT / "cps/static/js/get_meta.js").read_text(encoding="utf-8")
+
+    assert "if (incomingAuthors.length > 0)" in js
+    assert '$("#authors").val(incomingAuthors.join(" & "));' in js
+
+
 def test_metadata_result_button_is_apply_not_save():
     template = (REPO_ROOT / "cps/templates/book_edit.html").read_text(encoding="utf-8")
 

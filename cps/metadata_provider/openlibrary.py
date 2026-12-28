@@ -29,6 +29,7 @@ from cps.services.openlibrary_edition import (
     OLUnavailable,
     call_with_retries,
     edition_has_isbn,
+    fetch_author,
     fetch_edition,
     fetch_marc,
     ordered_marc_locators,
@@ -181,7 +182,7 @@ class OpenLibrary(Metadata):
         record = MetaRecord(
             id=work_key or edition.get("key") or title,
             title=title,
-            authors=self._authors(edition),
+            authors=self._edition_authors(edition),
             url=self._book_url(edition, work_key),
             source=MetaSourceInfo(
                 id=self.__id__,
@@ -224,6 +225,32 @@ class OpenLibrary(Metadata):
         if key:
             return OpenLibrary.BOOK_URL_TEMPLATE.format(key=key)
         return OpenLibrary.META_URL
+
+    def _edition_authors(self, edition: Dict) -> List[str]:
+        """Resolve the edition's structured author keys to display names.
+
+        The shared author cache avoids a second request when the archive task
+        saves the same edition right after the search. If no key can be
+        resolved, fall back to the conservative ``by_statement`` parser.
+        """
+        names: List[str] = []
+        for entry in edition.get("authors") or []:
+            if not isinstance(entry, dict):
+                continue
+            key = entry.get("key")
+            if not key:
+                continue
+            try:
+                name = call_with_retries(
+                    lambda key=key: fetch_author(key),
+                    attempts=2, max_delay=8.0,
+                )
+            except (OLUnavailable, ValueError) as exc:
+                log.debug("OpenLibrary: could not resolve author %s: %s", key, exc)
+                continue
+            if name and name not in names:
+                names.append(name)
+        return names or self._authors(edition)
 
     @staticmethod
     def _authors(edition: Dict) -> List[str]:

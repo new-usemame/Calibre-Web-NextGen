@@ -209,6 +209,18 @@ class TestSmartModeGuards:
         m._apply_metadata_to_book(book, _meta(authors=["New Author"]), _FakeCDB())
         assert [a.name for a in book.authors] == ["New Author"]
 
+    def test_normal_mode_does_not_replace_authors_with_a_shorter_list(self, monkeypatch):
+        _patch_settings(monkeypatch, auto_metadata_smart_application=False)
+        book = _Book(authors=["First Author", "Second Author"])
+        m._apply_metadata_to_book(book, _meta(authors=["Only Author"]), _FakeCDB())
+        assert [a.name for a in book.authors] == ["First Author", "Second Author"]
+
+    def test_normal_mode_allows_an_equal_or_longer_author_list(self, monkeypatch):
+        _patch_settings(monkeypatch, auto_metadata_smart_application=False)
+        book = _Book(authors=["Old Author"])
+        m._apply_metadata_to_book(book, _meta(authors=["New Author", "Second Author"]), _FakeCDB())
+        assert [a.name for a in book.authors] == ["New Author", "Second Author"]
+
 
 # --- #405: single source of truth + dead module gone -------------------------
 

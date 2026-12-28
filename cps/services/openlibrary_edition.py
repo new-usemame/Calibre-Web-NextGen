@@ -67,6 +67,7 @@ DEFAULT_SEARCH_TIMEOUT = (5, 12)
 # The background task may be more patient with the edition and MARC requests.
 DEFAULT_EDITION_TIMEOUT = (10, 30)
 DEFAULT_MARC_TIMEOUT = (10, 30)
+DEFAULT_AUTHOR_TIMEOUT = (10, 30)
 
 # One request per this many seconds, shared by every caller in this process.
 MIN_INTERVAL = 1.1
@@ -130,6 +131,16 @@ _EDITION_CACHE_MAX = 256
 _EDITION_SUCCESS_TTL = 3600.0
 _EDITION_MISS_TTL = 86400.0
 
+# Author names are shared between the interactive ISBN lookup and the archive
+# task. Cache by author key; misses (404) are remembered for a day and errors
+# are never cached.
+_AUTHOR_CACHE = {}
+_AUTHOR_CACHE_LOCK = threading.Lock()
+_AUTHOR_CACHE_MAX = 512
+_AUTHOR_SUCCESS_TTL = 3600.0
+_AUTHOR_MISS_TTL = 86400.0
+_AUTHOR_KEY = re.compile(r"^(?:/authors/)?([A-Za-z0-9_-]+)/?$")
+
 
 def _cache_edition(isbn, value, now):
     ttl = _EDITION_MISS_TTL if value is None else _EDITION_SUCCESS_TTL
@@ -141,6 +152,18 @@ def _cache_edition(isbn, value, now):
             while len(_EDITION_CACHE) >= _EDITION_CACHE_MAX:
                 _EDITION_CACHE.pop(next(iter(_EDITION_CACHE)))
         _EDITION_CACHE[isbn] = (now + ttl, value)
+
+
+def _cache_author(key, value, now):
+    ttl = _AUTHOR_MISS_TTL if value is None else _AUTHOR_SUCCESS_TTL
+    with _AUTHOR_CACHE_LOCK:
+        if len(_AUTHOR_CACHE) >= _AUTHOR_CACHE_MAX:
+            for cached_key, (expiry, _unused) in list(_AUTHOR_CACHE.items()):
+                if expiry <= now:
+                    _AUTHOR_CACHE.pop(cached_key, None)
+            while len(_AUTHOR_CACHE) >= _AUTHOR_CACHE_MAX:
+                _AUTHOR_CACHE.pop(next(iter(_AUTHOR_CACHE)))
+        _AUTHOR_CACHE[key] = (now + ttl, value)
 
 
 class OLUnavailable(Exception):
@@ -298,6 +321,60 @@ def fetch_edition(isbn13, *, timeout=DEFAULT_EDITION_TIMEOUT):
             raise ValueError(f"invalid edition JSON: {exc}") from exc
         _cache_edition(isbn13, value, now)
         return copy.deepcopy(value)
+    finally:
+        _close(r)
+
+
+def normalize_author_key(key):
+    """Return the canonical ``/authors/<id>`` path, or None for an invalid key."""
+    if not isinstance(key, str):
+        return None
+    match = _AUTHOR_KEY.match(key.strip())
+    return f"/authors/{match.group(1)}" if match else None
+
+
+def fetch_author(key, *, timeout=DEFAULT_AUTHOR_TIMEOUT):
+    """One attempt at an author JSON; return its display name or None on 404.
+
+    The author key must resolve to an Open Library ``/authors/<id>`` path so
+    the request is always to the fixed Open Library host. Successful names are
+    cached for an hour and 404s for a day; exceptions are not cached. Callers
+    wrap this in ``call_with_retries``.
+    """
+    normalized = normalize_author_key(key)
+    if not normalized:
+        raise ValueError("invalid Open Library author key")
+    now = time.monotonic()
+    with _AUTHOR_CACHE_LOCK:
+        cached = _AUTHOR_CACHE.get(normalized)
+        if cached is not None and cached[0] > now:
+            return cached[1]
+
+    OL_LIMITER.wait()
+    try:
+        r = requests.get(f"https://openlibrary.org{normalized}.json",
+                         headers=build_headers(), timeout=timeout)
+    except requests.RequestException as exc:
+        raise OLUnavailable(type(exc).__name__) from exc
+    try:
+        if r.status_code == 404:
+            _cache_author(normalized, None, now)
+            return None
+        failure = _http_failure(r)
+        if failure:
+            raise failure
+        if 400 <= r.status_code < 500:
+            raise ValueError(f"unexpected HTTP {r.status_code}")
+        try:
+            payload = r.json()
+        except ValueError as exc:
+            raise ValueError(f"invalid author JSON: {exc}") from exc
+        name = payload.get("name") if isinstance(payload, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("invalid author JSON: missing name")
+        name = name.strip()
+        _cache_author(normalized, name, now)
+        return name
     finally:
         _close(r)
 

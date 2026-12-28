@@ -128,8 +128,13 @@ $(function () {
     }
     var uniqueLanguages = getUniqueValues("languages", book);
     if (updateItems.authors) {
-      var ampSeparatedAuthors = (book.authors || []).join(" & ");
-      $("#authors").val(ampSeparatedAuthors);
+      var incomingAuthors = (book.authors || []).filter(function (name) {
+        return String(name == null ? "" : name).trim() !== "";
+      });
+      // An empty provider author list must never wipe the editor's authors.
+      if (incomingAuthors.length > 0) {
+        $("#authors").val(incomingAuthors.join(" & "));
+      }
     }
     if (updateItems.title) {
       $("#title").val(book.title);

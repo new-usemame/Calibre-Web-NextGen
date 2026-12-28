@@ -242,9 +242,13 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
             
         # Update authors - only if enabled in settings. In smart mode, never clear
         # an existing meaningful author (fork #403): a weak match must not replace a
-        # correct author with a foreign edition's translator.
+        # correct author with a foreign edition's translator. Outside smart mode a
+        # fetched result may correct names, but never replace the book's author list
+        # with a shorter one: multiple authors/contributors must not be dropped.
+        current_authors = getattr(book, "authors", None) or []
         if (cwa_settings.get('auto_metadata_update_authors', True) and
             metadata.authors and len(metadata.authors) > 0 and
+            len(metadata.authors) >= len(current_authors) and
             not (use_smart_application and _has_meaningful_authors(book))):
             if _replace_authors(book, metadata.authors, calibre_db_instance):
                 updated = True

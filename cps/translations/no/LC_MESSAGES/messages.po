@@ -5875,6 +5875,10 @@ msgid "API keys"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "About this device"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Account settings"
 msgstr ""
 
@@ -6034,17 +6038,7 @@ msgid "Alignment"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "All annotations"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "All books"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid ""
-"All browsers and computers signed in to your account share one Browser "
-"reading source."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8003,10 +7997,6 @@ msgid "Device administration"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Device data"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Device library"
 msgstr ""
 
@@ -8501,6 +8491,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
 msgstr ""
 
@@ -8721,6 +8715,10 @@ msgstr "Ferdig"
 
 #: cps/spa_strings.py
 msgid "First page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "First seen"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9083,10 +9081,6 @@ msgid "Hide device details"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Hide device library"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Hide fields"
 msgstr ""
 
@@ -9339,10 +9333,6 @@ msgstr ""
 msgid ""
 "Instead of forcing all of your books on friends, they can pick which ones "
 "they want!"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Inventory not reported"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10046,11 +10036,6 @@ msgid "More"
 msgstr ""
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "More actions for {name}"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "More settings"
 msgstr ""
 
@@ -10458,10 +10443,6 @@ msgid "No presets yet. Save one from the designer."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "No reading positions from this device yet."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "No registered devices."
 msgstr ""
 
@@ -10544,6 +10525,10 @@ msgid "No {name} connected"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "None from here yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "None of these"
 msgstr ""
 
@@ -10578,10 +10563,6 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Not possible while the Calibre content server is on."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Not seen lately"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10659,6 +10640,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Nothing on this page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10746,10 +10731,6 @@ msgstr ""
 msgid ""
 "On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose "
 "Sign in with username and password."
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "On this device"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
@@ -10956,6 +10937,10 @@ msgid "Pair an e-reader"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Pair with a code"
 msgstr ""
 
@@ -11110,10 +11095,6 @@ msgid "Preview"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Preview in reader"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr ""
 
@@ -11207,7 +11188,15 @@ msgid "Read from here"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Read it in this browser without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Read on this device"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12144,6 +12133,10 @@ msgid "See what happened to each file"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "See your devices"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Seeded books"
 msgstr ""
 
@@ -12455,6 +12448,11 @@ msgid "Show all {items}"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Show all {n}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
 msgstr ""
 
@@ -12711,6 +12709,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Software"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
 msgstr ""
 
@@ -12832,6 +12834,10 @@ msgid "Stopping…"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Storage"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
 msgstr ""
 
@@ -12873,6 +12879,10 @@ msgid ""
 "Switching a user to My Library first fills it with everything they can see "
 "now, so nothing changes for them until they remove books themselves. "
 "Switching back keeps the selection intact but unused."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14343,10 +14353,6 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_table.html
 msgid "View"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "View device library"
 msgstr ""
 
 #: cps/spa_strings.py

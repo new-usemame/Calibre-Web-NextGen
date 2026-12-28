@@ -6030,6 +6030,10 @@ msgid "API keys"
 msgstr "API-nycklar"
 
 #: cps/spa_strings.py
+msgid "About this device"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Account settings"
 msgstr "Kontoinställningar"
 
@@ -6189,18 +6193,8 @@ msgid "Alignment"
 msgstr "Justering"
 
 #: cps/spa_strings.py
-msgid "All annotations"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "All books"
 msgstr "Alla böcker"
-
-#: cps/spa_strings.py
-msgid ""
-"All browsers and computers signed in to your account share one Browser "
-"reading source."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "All catalogs"
@@ -8175,10 +8169,6 @@ msgid "Device administration"
 msgstr "Enhetsadministration"
 
 #: cps/spa_strings.py
-msgid "Device data"
-msgstr "Enhetsdata"
-
-#: cps/spa_strings.py
 msgid "Device library"
 msgstr "Enhetsbibliotek"
 
@@ -8680,6 +8670,10 @@ msgstr ""
 "nedan."
 
 #: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
 msgstr "Varje ifyllt fält ersätter varje boks befintliga värden."
 
@@ -8901,6 +8895,10 @@ msgstr "Klar"
 
 #: cps/spa_strings.py
 msgid "First page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "First seen"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9267,10 +9265,6 @@ msgid "Hide device details"
 msgstr "Dölj enhetsdetaljer"
 
 #: cps/spa_strings.py
-msgid "Hide device library"
-msgstr "Dölj enhetsbiblioteket"
-
-#: cps/spa_strings.py
 msgid "Hide fields"
 msgstr "Dölj fält"
 
@@ -9529,10 +9523,6 @@ msgid ""
 msgstr ""
 "I stället för att tvinga alla dina böcker på vänner kan de välja vilka de "
 "vill ha!"
-
-#: cps/spa_strings.py
-msgid "Inventory not reported"
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "Is a date wrong? Tap it to change it."
@@ -10236,11 +10226,6 @@ msgid "More"
 msgstr ""
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "More actions for {name}"
-msgstr "Fler åtgärder för {name}"
-
-#: cps/spa_strings.py
 msgid "More settings"
 msgstr ""
 
@@ -10650,10 +10635,6 @@ msgid "No presets yet. Save one from the designer."
 msgstr "Det finns inga förinställningar ännu. Spara en från designverktyget."
 
 #: cps/spa_strings.py
-msgid "No reading positions from this device yet."
-msgstr "Inga läspositioner från den här enheten ännu."
-
-#: cps/spa_strings.py
 msgid "No registered devices."
 msgstr "Inga registrerade enheter."
 
@@ -10736,6 +10717,10 @@ msgid "No {name} connected"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "None from here yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "None of these"
 msgstr ""
 
@@ -10771,10 +10756,6 @@ msgstr "Inte vald"
 #: cps/spa_strings.py
 msgid "Not possible while the Calibre content server is on."
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Not seen lately"
-msgstr "Inte sedd nyligen"
 
 #: cps/spa_strings.py
 msgid "Not set"
@@ -10856,6 +10837,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Nothing on this page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10946,10 +10931,6 @@ msgid ""
 "On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose "
 "Sign in with username and password."
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "On this device"
-msgstr "På den här enheten"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
@@ -11166,6 +11147,10 @@ msgid "Pair an e-reader"
 msgstr "Parkoppla en e-boksläsare"
 
 #: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Pair with a code"
 msgstr ""
 
@@ -11320,10 +11305,6 @@ msgid "Preview"
 msgstr "Förhandsvisa"
 
 #: cps/spa_strings.py
-msgid "Preview in reader"
-msgstr "Förhandsvisa i läsaren"
-
-#: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "Förhandsvisning av det skapade omslaget"
 
@@ -11417,7 +11398,15 @@ msgid "Read from here"
 msgstr "Läs från den här platsen"
 
 #: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Read it in this browser without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Read on this device"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12364,6 +12353,10 @@ msgid "See what happened to each file"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "See your devices"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Seeded books"
 msgstr "Påfyllda böcker"
 
@@ -12679,6 +12672,11 @@ msgid "Show all {items}"
 msgstr "Visa alla {items}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Show all {n}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
 msgstr "Visa anteckningar som är tilldelade den här enheten"
 
@@ -12941,6 +12939,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Software"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
 msgstr "Enfärgad: omslagets genomsnittliga färg"
 
@@ -13065,6 +13067,10 @@ msgid "Stopping…"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Storage"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
 msgstr "Storyteller är konfigurerad men kunde inte nås."
 
@@ -13113,6 +13119,10 @@ msgstr ""
 "När en användare byter till Mitt bibliotek fylls det först med allt som "
 "användaren kan se nu, så ingenting ändras förrän användaren själv tar bort "
 "böcker. Att byta tillbaka bevarar urvalet, men det används inte."
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Sync only my selected shelves"
@@ -14604,10 +14614,6 @@ msgstr "Versioner"
 #: cps/spa_strings.py cps/templates/user_table.html
 msgid "View"
 msgstr "Visa"
-
-#: cps/spa_strings.py
-msgid "View device library"
-msgstr "Visa enhetsbibliotek"
 
 #: cps/spa_strings.py
 msgid "View highlights"
@@ -24158,6 +24164,31 @@ msgstr "Exponera valda hyllor via OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Visa avsnittet Läst/oläst"
+
+#~ msgid "Device data"
+#~ msgstr "Enhetsdata"
+
+#~ msgid "Hide device library"
+#~ msgstr "Dölj enhetsbiblioteket"
+
+#, python-brace-format
+#~ msgid "More actions for {name}"
+#~ msgstr "Fler åtgärder för {name}"
+
+#~ msgid "No reading positions from this device yet."
+#~ msgstr "Inga läspositioner från den här enheten ännu."
+
+#~ msgid "Not seen lately"
+#~ msgstr "Inte sedd nyligen"
+
+#~ msgid "On this device"
+#~ msgstr "På den här enheten"
+
+#~ msgid "Preview in reader"
+#~ msgstr "Förhandsvisa i läsaren"
+
+#~ msgid "View device library"
+#~ msgstr "Visa enhetsbibliotek"
 
 #~ msgid ""
 #~ "Device positions are read-only here. Continue reading to save a new "

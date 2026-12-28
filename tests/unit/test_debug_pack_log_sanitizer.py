@@ -237,3 +237,38 @@ class TestSanitizerStripsSqlParameters:
         ending = line[len(line.rstrip("\r\n")):]
         assert out.endswith("[parameters: <redacted>]" + ending), out
         assert _sanitizer()(out) == out
+
+
+@pytest.mark.unit
+class TestSanitizerStripsDebugCredentials:
+    """#3429: DEBUG lines that reproduce mode puts into shared packs."""
+
+    def test_kobo_store_token_at_the_end_of_the_sync_token_line(self):
+        from cps.services.SyncToken import SyncToken
+
+        token = SyncToken(raw_kobo_store_token="store.SECRET,with+more=")
+        line = "[2026-12-29 10:00:00,000] DEBUG {cps.kobo:2264} SyncToken: " + str(token) + "\n"
+        out = _sanitizer()(line)
+        assert "SECRET" not in out and "with+more" not in out, out
+        assert out.endswith(",<redacted>\n")
+        # The cursors, which are what the line is for, are kept.
+        assert str(token.books_last_modified) in out
+        assert _sanitizer()(out) == out
+
+    @pytest.mark.parametrize("message", ["Login and store session : ", "Found stored session: "])
+    def test_session_identifier(self, message):
+        out = _sanitizer()("DEBUG {cps.ub:113} " + message + "0123abcd" * 16 + "\n")
+        assert out == "DEBUG {cps.ub:113} " + message + "<redacted>\n"
+
+    @pytest.mark.parametrize("token", [
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl",
+        "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.",
+        "eyJhbGciOiJkaXIifQ..aXZpdml2.Y2lwaGVy.dGFndGFn",
+    ])
+    def test_jwt(self, token):
+        out = _sanitizer()("Content: b'{\"AccessToken\": \"%s\"}'" % token)
+        assert "eyJ" not in out and "<jwt>" in out, out
+
+    def test_dotted_module_names_are_not_tokens(self):
+        line = "File cps.progress_syncing.protocols.koreader_user_files\n"
+        assert _sanitizer()(line) == line

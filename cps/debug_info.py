@@ -376,6 +376,17 @@ _KOSYNC_DEVICE_FIELD = re.compile(r"(\bincoming_device_id=)[^\r\n]*")
 _SQL_PARAMETERS_PATTERN = re.compile(r"(\[parameters: )[^\r\n]*")
 
 
+# DEBUG lines that print a credential (#3429). The "SyncToken:" line is nine
+# comma-separated fields and the last is the Kobo store's own sync token; the
+# session lines end in the sign-in's identifier.
+_SYNC_TOKEN_LINE_PATTERN = re.compile(r"(SyncToken: (?:[^,\r\n]*,){8})[^\r\n]+")
+_SESSION_ID_PATTERN = re.compile(
+    r"((?:Login and store session|Found stored session) ?: )[^\r\n]+")
+# A JWT or JWE anywhere in a log. Anchored on "eyJ" (base64 for '{"') because
+# the shape alone, as _JWT_PATTERN matches it, also fits dotted module names.
+_LOG_JWT_PATTERN = re.compile(r"\beyJ[A-Za-z0-9_\-]{5,}(?:\.[A-Za-z0-9_\-]*){2,4}")
+
+
 # Email addresses (SMTP errors, login failures, send-to-eReader logs).
 _EMAIL_PATTERN = re.compile(
     r"[\w.%+\-]+(?:@|%40)[\w\-]+(?:\.[\w\-]+)*\.[^\W\d_]{2,}"
@@ -461,6 +472,9 @@ def _sanitize_log_line(line: str, install_paths=()) -> str:
     # Kobo auth token in the URL path.
     line = _KOBO_TOKEN_PATTERN.sub(r"\1<token>", line)
     line = _SQL_PARAMETERS_PATTERN.sub(r"\1<redacted>]", line)
+    line = _SYNC_TOKEN_LINE_PATTERN.sub(r"\1<redacted>", line)
+    line = _SESSION_ID_PATTERN.sub(r"\1<redacted>", line)
+    line = _LOG_JWT_PATTERN.sub("<jwt>", line)
     line = _KOSYNC_DOCUMENT_URL.sub(r"\1<document>", line)
     if _KOSYNC_LOG_SOURCE.match(line):
         line = _KOSYNC_DEVICE_FIELD.sub(r"\1<device>", line)
@@ -1119,7 +1133,8 @@ _SANITIZED_NOTE = (
     "    and private details in KOReader pairing records and sync errors.\n"
     "  * Logs: public IPs, /config/ and /calibre-library/ paths,\n"
     "          Authorization: Bearer/Basic header values, JWT-shaped tokens,\n"
-    "          Kobo sync tokens in /kobo/<token>/ URLs, email addresses\n"
+    "          Kobo sync tokens in /kobo/<token>/ URLs and SyncToken lines,\n"
+    "          sign-in session identifiers, email addresses\n"
     "          (<email_1>, <email_2>, ...) and account names (<user_1>, ...).\n"
     "          The same email or account gets the same label throughout this\n"
     "          pack; labels are not stable between packs.\n"

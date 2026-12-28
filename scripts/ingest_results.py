@@ -23,6 +23,8 @@ FORMAT_ADDED = "format_added"
 KEPT_EXISTING = "kept_existing"
 # These exact bytes were imported before.
 ALREADY_IMPORTED = "already_imported"
+# An archive whose books were put beside it, to be imported one by one (#3218).
+UNPACKED = "unpacked"
 FAILED = "failed"
 # Stopped for good, and the file is still in the ingest folder.
 RETAINED = "retained"
@@ -32,7 +34,7 @@ TIMED_OUT = "timed_out"
 
 RESULTS = frozenset({
     IMPORTED, IMPORTED_UNCONVERTED, IMPORTED_LARGE_SCAN, FORMAT_ADDED, KEPT_EXISTING,
-    ALREADY_IMPORTED, FAILED, RETAINED, RETRYING, TIMED_OUT,
+    ALREADY_IMPORTED, UNPACKED, FAILED, RETAINED, RETRYING, TIMED_OUT,
 })
 
 # "<new|format>_<id>_<date>_<time>_<microseconds>_", see cps.editbooks._get_ingest_path

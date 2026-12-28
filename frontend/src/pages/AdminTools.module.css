@@ -12,6 +12,7 @@
 .what h3 { margin: 0; font-size: var(--fs-md); }
 .what p { margin: var(--sp-1) 0 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .section a { color: var(--accent); }
+.open { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; }
 
 .progress { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); color: var(--text-muted); }
 .progress progress { flex: 1 1 12rem; height: 8px; accent-color: var(--accent); }

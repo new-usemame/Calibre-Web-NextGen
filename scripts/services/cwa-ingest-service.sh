@@ -198,12 +198,12 @@ load_extra_ingest_formats() {
         local formats
         # A cwa.db that is busy or from an older version keeps the last known list.
         if command -v sqlite3 >/dev/null 2>&1; then
-                formats=$(sqlite3 -cmd ".timeout 2000" "$CWA_CONFIG_DIR/cwa.db" "SELECT auto_ingest_extra_formats FROM cwa_settings LIMIT 1;" 2>/dev/null) || return 0
+                formats=$(sqlite3 -cmd ".timeout 2000" "$CWA_CONFIG_DIR/cwa.db" "SELECT auto_ingest_extra_formats || CASE WHEN auto_ingest_unpack_archives THEN ',zip,rar,7z' ELSE '' END FROM cwa_settings LIMIT 1;" 2>/dev/null) || return 0
         else
                 formats=$("$CWA_PYTHON" -c "
 import sqlite3, sys
 conn = sqlite3.connect(sys.argv[1])
-print(conn.execute('SELECT auto_ingest_extra_formats FROM cwa_settings LIMIT 1').fetchone()[0])
+print(conn.execute('''SELECT auto_ingest_extra_formats || CASE WHEN auto_ingest_unpack_archives THEN ',zip,rar,7z' ELSE '' END FROM cwa_settings LIMIT 1''').fetchone()[0])
 " "$CWA_CONFIG_DIR/cwa.db" 2>/dev/null) || return 0
         fi
         EXTRA_INGEST_FORMATS=",$formats,"

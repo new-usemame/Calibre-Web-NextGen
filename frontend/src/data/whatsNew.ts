@@ -60,6 +60,18 @@ export const WHATS_NEW: WhatsNewRelease[] = [
     date: '2026-12-28',
     items: [
       {
+        title: 'Import a whole series from one ZIP file',
+        body: 'The import folder can now open ZIP, RAR and 7Z files and add every book inside by itself. It is off until you switch it on under New books.',
+        category: 'Admin',
+        link: { to: '/admin/automation', label: 'Import and automation' },
+      },
+      {
+        title: 'Know what a library tool does before it starts',
+        body: 'Converting, repairing or updating the files of the whole library now asks first, and says which files change and whether a copy is kept.',
+        category: 'Admin',
+        link: { to: '/admin/tools', label: 'Open Admin' },
+      },
+      {
         title: 'Let the file name say what the book is',
         body: 'PDFs often carry a wrong title, and then the metadata search finds the wrong book. You can now choose formats whose title, author and ISBN come from the file name instead. Look under New books.',
         category: 'Admin',

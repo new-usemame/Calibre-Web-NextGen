@@ -25591,6 +25591,40 @@ msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
 # Reader: native highlights and browser reading sources
+
+msgid "Add {format} to every book that does not have it? The files you have now stay."
+msgstr "Ajouter {format} à chaque livre qui ne l'a pas ? Les fichiers actuels restent."
+
+msgid "Finds books that show no cover although the file is there."
+msgstr "Trouve les livres affichés sans couverture alors que le fichier est présent."
+
+msgid "For books that do not open because their files are no longer where the library expects them."
+msgstr "Pour les livres qui ne s'ouvrent pas parce que leurs fichiers ne sont plus là où la bibliothèque les attend."
+
+msgid "On a large library this can take hours."
+msgstr "Sur une grande bibliothèque, cela peut prendre des heures."
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Repair the EPUB files of every book? Files with a fault are rewritten, and no copy is kept: backups of repaired files are off."
+msgstr "Réparer les fichiers EPUB de tous les livres ? Les fichiers défectueux sont réécrits sans garder de copie : la sauvegarde des fichiers réparés est désactivée."
+
+msgid "Repair the EPUB files of every book? Files with a fault are rewritten. A copy of each one is kept first."
+msgstr "Réparer les fichiers EPUB de tous les livres ? Les fichiers défectueux sont réécrits. Une copie de chacun est d'abord conservée."
+
+msgid "Write covers and details into every EPUB, KEPUB and AZW3 file? The files are rewritten, and no copy is kept."
+msgstr "Écrire les couvertures et les informations dans chaque fichier EPUB, KEPUB et AZW3 ? Les fichiers sont réécrits et aucune copie n'est conservée."
+
+msgid "Import the books inside ZIP, RAR and 7Z files"
+msgstr "Importer les livres contenus dans les fichiers ZIP, RAR et 7Z"
+
+msgid "Every book in an archive in the ingest folder is imported by itself, as if you had put it there unpacked. The archive is then removed. One that holds no book, has a password or is split over several files goes to the failed folder."
+msgstr "Chaque livre d'une archive placée dans le dossier d'importation est importé séparément, comme si vous l'y aviez mis décompressé. L'archive est ensuite supprimée. Une archive sans livre, protégée par mot de passe ou répartie sur plusieurs fichiers va dans le dossier des échecs."
+
+msgid "Unpacked. Its books are imported one by one."
+msgstr "Décompressé. Ses livres sont importés un par un."
+
 #~ msgid "All annotations"
 #~ msgstr "Toutes les annotations"
 

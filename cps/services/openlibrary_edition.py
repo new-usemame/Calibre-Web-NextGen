@@ -54,6 +54,7 @@ from functools import lru_cache
 import requests
 
 from cps import constants
+from cps.services.isbn import isbn13 as normalize_isbn
 
 # Open Library's edition JSON uses ``<item>/<file>:<offset>:<length>``
 # (for example ``marc_overdrive/InternetArchiveCrMarc-....mrc:2799750:1952``).
@@ -299,6 +300,27 @@ def fetch_edition(isbn13, *, timeout=DEFAULT_EDITION_TIMEOUT):
         return copy.deepcopy(value)
     finally:
         _close(r)
+
+
+def edition_has_isbn(edition, isbn):
+    """True when ``edition`` carries ``isbn`` in ``isbn_13`` or ``isbn_10``.
+
+    Both sides are compared as checksum-valid ISBN-13s, so a matching ISBN-10
+    is equivalent to the requested ISBN-13 and a redirected or unrelated
+    edition does not pass.
+    """
+    wanted = normalize_isbn(isbn)
+    if not isinstance(edition, dict) or not wanted:
+        return False
+    for field in ("isbn_13", "isbn_10"):
+        values = edition.get(field)
+        if values is None:
+            continue
+        if isinstance(values, str) or not isinstance(values, (list, tuple, set)):
+            values = [values]
+        if any(normalize_isbn(value) == wanted for value in values):
+            return True
+    return False
 
 
 def parse_locator(text):

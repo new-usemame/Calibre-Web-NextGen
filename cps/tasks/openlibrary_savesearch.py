@@ -17,7 +17,8 @@ This is *not* the library backup workflow (``TaskBackupMetadata``, which
 writes ``metadata.opf``). It only records what Open Library returned for the
 book, so the lookup can be reproduced later without re-querying.
 
-Layout written under ``<book_path>/<book.path>/data/openlibrary/``:
+Layout written under
+``<book_path>/<book.path>/data/metadata/<isbn13>/openlibrary/``:
 
 * ``edition.json``  — the raw Open Library edition object.
 * ``marc_<n>_<item>_<offset>.mrc`` — one file per MARC record, ``<n>`` is the
@@ -28,11 +29,17 @@ Layout written under ``<book_path>/<book.path>/data/openlibrary/``:
   entry per source with its ``locator``, ``file``, SHA-256, fetch date and, for
   a source that could not be retrieved, its ``error``.
 
-The directory is created only once an edition has been retrieved and is about
-to be written. A 404 (unknown ISBN) or an Open Library/Archive.org outage
-writes **nothing** to the library: it is logged, and the next trigger retries.
-There is no failure manifest; an old ``"status": "failed"`` manifest from an
-earlier build is still read and treated as "not complete", so it is retried.
+An existing pre-layout ``data/openlibrary/`` directory is migrated once to
+``data/metadata/<isbn13>/openlibrary/`` using the ISBN in its ``sources.json``.
+Migration never overwrites an existing destination and leaves the old directory
+untouched if anything fails.
+
+The directory is created only once an edition has been retrieved, carries the
+requested ISBN and is about to be written. A 404 (unknown ISBN), a mismatched
+edition or an Open Library/Archive.org outage writes **nothing** to the
+library: it is logged, and the next trigger retries. There is no failure
+manifest; an old ``"status": "failed"`` manifest from an earlier build is still
+read and treated as "not complete", so it is retried.
 
 Completion is driven by the manifest, never by the mere presence of
 ``edition.json``: a run that saved the edition but failed a MARC download is
@@ -62,9 +69,15 @@ from datetime import datetime, timezone
 
 from cps import config, db, logger
 from cps.services.isbn import ISBN_IDENTIFIER_TYPES, isbn13 as normalize_isbn
+from cps.services.metadata_archive import (
+    OPENLIBRARY_SOURCE,
+    archive_dir,
+    legacy_openlibrary_dir,
+)
 from cps.services.openlibrary_edition import (
     OLUnavailable,
     call_with_retries,
+    edition_has_isbn,
     fetch_edition,
     fetch_marc,
     marc_locators,
@@ -174,6 +187,7 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
             return OUTCOME_DISABLED
         if self._cancelled():
             return OUTCOME_CANCELLED
+        isbn = normalize_isbn(isbn)
         if not isbn:
             self.log.debug("Book %s has no valid ISBN; skipping Open Library save",
                            getattr(book, "id", "?"))
@@ -186,8 +200,45 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
                              "storage; skipping book %s", getattr(book, "id", "?"))
             return "unavailable:storage"
 
-        target = os.path.join(config.get_book_path(), book.path, "data", "openlibrary")
+        book_dir = os.path.join(config.get_book_path(), book.path)
+        self._migrate_legacy_archive(book_dir)
+        target = archive_dir(book_dir, isbn, OPENLIBRARY_SOURCE)
         return self._save_book_locked(book, isbn, target)
+
+    def _migrate_legacy_archive(self, book_dir):
+        """Move ``data/openlibrary`` into the per-ISBN layout, if possible.
+
+        The manifest's ISBN decides the destination, not the book's current
+        ISBN: when a book's ISBN changed, the old archive still belongs to the
+        old ISBN. The move is skipped if the destination already exists, and a
+        failed move leaves the legacy directory in place.
+        """
+        legacy = legacy_openlibrary_dir(book_dir)
+        if not os.path.isdir(legacy):
+            return False
+        legacy_manifest = self._read_manifest(os.path.join(legacy, "sources.json"))
+        legacy_isbn = normalize_isbn(
+            (legacy_manifest or {}).get("isbn"))
+        if not legacy_isbn:
+            self.log.debug("Legacy Open Library archive %s has no usable ISBN; "
+                           "leaving it in place", legacy)
+            return False
+        destination = archive_dir(book_dir, legacy_isbn, OPENLIBRARY_SOURCE)
+        if os.path.lexists(destination):
+            self.log.debug("Open Library archive destination %s already exists; "
+                           "leaving legacy archive %s in place", destination, legacy)
+            return False
+        try:
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            if os.path.lexists(destination):
+                return False
+            os.rename(legacy, destination)
+        except OSError as exc:
+            self.log.warning("Could not migrate legacy Open Library archive %s to %s: %s",
+                             legacy, destination, exc)
+            return False
+        self.log.info("Migrated Open Library archive for %s to %s", legacy_isbn, destination)
+        return True
 
     def _save_book_locked(self, book, isbn, target):
         manifest_path = os.path.join(target, "sources.json")
@@ -238,6 +289,10 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
             if not edition:
                 self.log.debug("No Open Library edition for ISBN %s (book %s)",
                                isbn, book.id)
+                return OUTCOME_NOT_FOUND
+            if not edition_has_isbn(edition, isbn):
+                self.log.debug("Open Library edition for ISBN %s does not carry that "
+                               "ISBN (book %s)", isbn, book.id)
                 return OUTCOME_NOT_FOUND
             # Nothing was written yet: a failed lookup must not leave a folder
             # (or a failure manifest) in the user's library.

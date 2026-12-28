@@ -22,9 +22,12 @@ from cps.services.worker import STAT_CANCELLED
 pytestmark = pytest.mark.unit
 
 ISBN = "9780521821490"
+OTHER_ISBN = "9780306406157"
+ISBN10_FOR_OTHER = "0306406152"
 EDITION = {
     "key": "/books/OL1M",
     "title": "The Crusades",
+    "isbn_13": [ISBN],
     "source_records": [
         "marc:marc_loc_2016/BooksAll.2016.part31.utf8:100:200",
     ],
@@ -52,12 +55,21 @@ def task(monkeypatch, tmp_path):
     return mod.TaskSaveOpenLibrarySearch(book_id=1)
 
 
-def _target(tmp_path):
-    return tmp_path / "Author" / "Title (1)" / "data" / "openlibrary"
+def _book_dir(tmp_path):
+    return tmp_path / "Author" / "Title (1)"
 
 
-def _manifest(tmp_path):
-    return json.loads((_target(tmp_path) / "sources.json").read_text(encoding="utf-8"))
+def _target(tmp_path, isbn=ISBN):
+    return _book_dir(tmp_path) / "data" / "metadata" / isbn / "openlibrary"
+
+
+def _legacy_target(tmp_path):
+    return _book_dir(tmp_path) / "data" / "openlibrary"
+
+
+def _manifest(tmp_path, isbn=ISBN):
+    return json.loads(
+        (_target(tmp_path, isbn) / "sources.json").read_text(encoding="utf-8"))
 
 
 def test_disabled_setting_writes_nothing(task, tmp_path, monkeypatch):
@@ -140,7 +152,8 @@ def test_complete_archive_and_manifest(task, tmp_path, monkeypatch):
 
 
 def test_edition_without_marc_is_no_marc(task, tmp_path, monkeypatch):
-    edition = {"key": "/books/OL2M", "title": "No MARC", "source_records": []}
+    edition = {"key": "/books/OL2M", "title": "No MARC", "isbn_13": [ISBN],
+               "source_records": []}
     monkeypatch.setattr(task, "_get_edition", lambda _isbn: edition)
     assert task._save_book(Book(), ISBN) == "saved"
     assert _manifest(tmp_path)["status"] == "no_marc"
@@ -203,6 +216,7 @@ def test_legacy_no_marc_manifest_with_real_locators_is_retried(task, tmp_path, m
     edition = {
         "key": "/books/OL3M",
         "title": "After Dark",
+        "isbn_13": [ISBN],
         "source_records": [
             "marc_overdrive/InternetArchiveCrMarc-2010-06-11o.mrc:2799750:1952",
         ],
@@ -286,3 +300,237 @@ def test_run_logs_exactly_one_outcome_line(task, monkeypatch, caplog):
              if r.getMessage().startswith("Open Library save for book")]
     assert len(lines) == 1
     assert "not_found" in lines[0].getMessage()
+
+
+def test_matching_isbn_10_on_the_edition_is_accepted(task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL10M",
+        "title": "Other Book",
+        "isbn_10": [ISBN10_FOR_OTHER],
+        "source_records": [],
+    }
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    assert task._save_book(Book(identifiers=[Ident(OTHER_ISBN)]), OTHER_ISBN) == "saved"
+    target = _target(tmp_path, OTHER_ISBN)
+    assert (target / "edition.json").is_file()
+    assert _manifest(tmp_path, OTHER_ISBN)["status"] == "no_marc"
+
+
+@pytest.mark.parametrize("edition", [
+    {"key": "/books/OL9M", "title": "Wrong ISBN 13",
+     "isbn_13": [OTHER_ISBN], "source_records": []},
+    {"key": "/books/OL9M", "title": "Wrong ISBN 10",
+     "isbn_10": [ISBN10_FOR_OTHER], "source_records": []},
+    {"key": "/books/OL9M", "title": "No ISBN fields", "source_records": []},
+])
+def test_edition_not_carrying_the_requested_isbn_writes_nothing(
+        task, tmp_path, monkeypatch, edition):
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    assert task._save_book(Book(), ISBN) == "not_found"
+    assert not _target(tmp_path).exists()
+    assert not _target(tmp_path).parent.exists()
+
+
+def test_changing_isbn_keeps_old_folder_and_writes_a_fresh_manifest(
+        task, tmp_path, monkeypatch):
+    editions = {
+        OTHER_ISBN: {
+            "key": "/books/OL_OLD",
+            "title": "Old Edition",
+            "isbn_13": [OTHER_ISBN],
+            "source_records": ["marc:marc_old/Old.mrc:10:20"],
+        },
+        ISBN: {
+            "key": "/books/OL_NEW",
+            "title": "New Edition",
+            "isbn_13": [ISBN],
+            "source_records": ["marc:marc_new/New.mrc:30:40"],
+        },
+    }
+    monkeypatch.setattr(task, "_get_edition", lambda isbn: dict(editions[isbn]))
+    monkeypatch.setattr(
+        task, "_get_marc", lambda item, _fname, _off, _ln: f"RAW-{item}".encode())
+
+    book = Book()
+    assert task._save_book(book, OTHER_ISBN) == "saved"
+    old_target = _target(tmp_path, OTHER_ISBN)
+    old_snapshot = {p.name: p.read_bytes() for p in old_target.iterdir()}
+
+    assert task._save_book(book, ISBN) == "saved"
+
+    assert {p.name: p.read_bytes() for p in old_target.iterdir()} == old_snapshot
+    assert _manifest(tmp_path, OTHER_ISBN)["isbn"] == OTHER_ISBN
+    new_target = _target(tmp_path, ISBN)
+    assert not any("marc_old" in p.name for p in new_target.iterdir())
+    manifest = _manifest(tmp_path)
+    assert manifest["isbn"] == ISBN
+    assert {s["locator"] for s in manifest["sources"]} == {
+        f"isbn:{ISBN}",
+        "marc:marc_new/New.mrc:30:40",
+    }
+
+
+def test_legacy_archive_is_migrated_using_the_isbn_in_its_manifest(
+        task, tmp_path, monkeypatch):
+    legacy = _legacy_target(tmp_path)
+    legacy.mkdir(parents=True)
+    edition_bytes = b'{"key": "/books/OL_OLD", "title": "Old"}'
+    marc_bytes = b"RAW-LEGACY-MARC"
+    (legacy / "edition.json").write_bytes(edition_bytes)
+    (legacy / "marc_1_marc_old_10.mrc").write_bytes(marc_bytes)
+    manifest_text = json.dumps({
+        "isbn": OTHER_ISBN,
+        "edition_key": "/books/OL_OLD",
+        "status": "complete",
+        "sources": [],
+    }, sort_keys=True)
+    (legacy / "sources.json").write_text(manifest_text, encoding="utf-8")
+
+    def must_not_fetch(_isbn):
+        raise AssertionError("a complete migrated archive must not be fetched")
+
+    monkeypatch.setattr(task, "_get_edition", must_not_fetch)
+    book = Book(identifiers=[Ident(OTHER_ISBN)])
+    assert task._save_book(book, OTHER_ISBN) == "skipped_complete"
+
+    assert not legacy.exists()
+    destination = _target(tmp_path, OTHER_ISBN)
+    assert (destination / "edition.json").read_bytes() == edition_bytes
+    assert (destination / "marc_1_marc_old_10.mrc").read_bytes() == marc_bytes
+    assert (destination / "sources.json").read_text(encoding="utf-8") == manifest_text
+
+
+def test_legacy_migration_uses_manifest_isbn_after_the_book_isbn_changed(
+        task, tmp_path, monkeypatch):
+    legacy = _legacy_target(tmp_path)
+    legacy.mkdir(parents=True)
+    (legacy / "edition.json").write_bytes(b"OLD-EDITION")
+    (legacy / "sources.json").write_text(json.dumps({
+        "isbn": OTHER_ISBN,
+        "status": "complete",
+        "sources": [],
+    }), encoding="utf-8")
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(EDITION))
+    monkeypatch.setattr(task, "_get_marc", lambda *_args: b"NEW-MARC")
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    assert not legacy.exists()
+    assert (_target(tmp_path, OTHER_ISBN) / "edition.json").read_bytes() == b"OLD-EDITION"
+    assert _manifest(tmp_path, OTHER_ISBN)["isbn"] == OTHER_ISBN
+    assert _manifest(tmp_path)["isbn"] == ISBN
+    assert {s["locator"] for s in _manifest(tmp_path)["sources"]} == {
+        f"isbn:{ISBN}",
+        "marc:marc_loc_2016/BooksAll.2016.part31.utf8:100:200",
+    }
+
+
+def test_legacy_migration_never_overwrites_an_existing_destination(
+        task, tmp_path, monkeypatch):
+    legacy = _legacy_target(tmp_path)
+    legacy.mkdir(parents=True)
+    (legacy / "edition.json").write_bytes(b"LEGACY")
+    (legacy / "sources.json").write_text(json.dumps({
+        "isbn": OTHER_ISBN,
+        "status": "complete",
+        "sources": [],
+    }), encoding="utf-8")
+
+    destination = _target(tmp_path, OTHER_ISBN)
+    destination.mkdir(parents=True)
+    (destination / "edition.json").write_bytes(b"EXISTING")
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(EDITION))
+    monkeypatch.setattr(task, "_get_marc", lambda *_args: b"NEW-MARC")
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    assert (destination / "edition.json").read_bytes() == b"EXISTING"
+    assert (legacy / "edition.json").read_bytes() == b"LEGACY"
+    assert (legacy / "sources.json").is_file()
+
+
+def test_failed_migration_leaves_the_legacy_archive_in_place(
+        task, tmp_path, monkeypatch):
+    legacy = _legacy_target(tmp_path)
+    legacy.mkdir(parents=True)
+    (legacy / "edition.json").write_bytes(b"LEGACY")
+    (legacy / "sources.json").write_text(json.dumps({
+        "isbn": OTHER_ISBN,
+        "status": "complete",
+        "sources": [],
+    }), encoding="utf-8")
+
+    blocked_parent = _target(tmp_path, OTHER_ISBN).parent
+    blocked_parent.parent.mkdir(parents=True)
+    blocked_parent.write_bytes(b"NOT A DIRECTORY")
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(EDITION))
+    monkeypatch.setattr(task, "_get_marc", lambda *_args: b"NEW-MARC")
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    assert (legacy / "edition.json").read_bytes() == b"LEGACY"
+    assert json.loads((legacy / "sources.json").read_text(encoding="utf-8"))["isbn"] == OTHER_ISBN
+    assert blocked_parent.read_bytes() == b"NOT A DIRECTORY"
+
+
+def test_invalid_isbn_writes_nothing(task, tmp_path, monkeypatch):
+    def must_not_fetch(_isbn):
+        raise AssertionError("an invalid ISBN must not be fetched")
+
+    monkeypatch.setattr(task, "_get_edition", must_not_fetch)
+    assert mod._book_isbn(Book(identifiers=[Ident("9780000000000")])) == ""
+    assert task._save_book(Book(), "9780000000000") == "no_isbn"
+    assert not (_book_dir(tmp_path) / "data").exists()
+
+
+def test_three_marc_locators_middle_failure_is_retried_alone(
+        task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL4M",
+        "title": "Three Records",
+        "isbn_13": [ISBN],
+        "source_records": [
+            "marc:marc_loc_2016/BooksAll.utf8:100:200",
+            "bwb:not-a-marc-locator",
+            "marc:marc_columbia/Columbia.utf8:300:400",
+            "marc_overdrive/Other.mrc:500:600",
+        ],
+    }
+
+    def first(item, _fname, _off, _ln):
+        if item == "marc_columbia":
+            raise OLUnavailable("archive.org HTTP 503")
+        return b"\xff\xfeRAW-" + item.encode()
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_marc", first)
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    target = _target(tmp_path)
+    assert _manifest(tmp_path)["status"] == "partial"
+    assert (target / "marc_1_marc_loc_2016_100.mrc").read_bytes() == b"\xff\xfeRAW-marc_loc_2016"
+    assert not (target / "marc_2_marc_columbia_300.mrc").exists()
+    assert (target / "marc_3_marc_overdrive_500.mrc").read_bytes() == b"\xff\xfeRAW-marc_overdrive"
+
+    calls = []
+
+    def second(item, fname, off, ln):
+        calls.append((item, fname, off, ln))
+        return b"\xff\xfeRAW-marc_columbia"
+
+    def must_not_fetch(_isbn):
+        raise AssertionError("the saved edition should be reused")
+
+    monkeypatch.setattr(task, "_get_edition", must_not_fetch)
+    monkeypatch.setattr(task, "_get_marc", second)
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    assert calls == [("marc_columbia", "Columbia.utf8", "300", "400")]
+    assert (target / "marc_2_marc_columbia_300.mrc").read_bytes() == b"\xff\xfeRAW-marc_columbia"
+    manifest = _manifest(tmp_path)
+    assert manifest["status"] == "complete"
+    assert {s["locator"] for s in manifest["sources"] if not s["locator"].startswith("isbn:")} == {
+        "marc:marc_loc_2016/BooksAll.utf8:100:200",
+        "marc:marc_columbia/Columbia.utf8:300:400",
+        "marc:marc_overdrive/Other.mrc:500:600",
+    }

@@ -110,3 +110,24 @@ def test_the_task_order_keeps_the_original_positions():
         "scriblio", "marc_loc_2016", "marc_loc_updates"]
     assert [loc[0] for loc in ordered_marc_locators(edition)] == [
         "marc_loc_updates", "marc_loc_2016", "scriblio"]
+
+
+def test_isbn_lookup_accepts_a_matching_isbn_10(provider, monkeypatch):
+    edition = {
+        "key": "/books/OL10M",
+        "title": "Other Book",
+        "isbn_10": ["0306406152"],
+    }
+    monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: dict(edition))
+    results = provider.search("isbn:9780306406157")
+    assert [result.title for result in results] == ["Other Book"]
+
+
+def test_isbn_lookup_ignores_an_edition_carrying_another_isbn(provider, monkeypatch):
+    edition = {
+        "key": "/books/OL9M",
+        "title": "Wrong Edition",
+        "isbn_13": ["9780306406157"],
+    }
+    monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: dict(edition))
+    assert provider.search(ISBN_QUERY) == []

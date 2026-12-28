@@ -28,6 +28,7 @@ from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, Provider
 from cps.services.openlibrary_edition import (
     OLUnavailable,
     call_with_retries,
+    edition_has_isbn,
     fetch_edition,
     fetch_marc,
     ordered_marc_locators,
@@ -164,7 +165,7 @@ class OpenLibrary(Metadata):
             raise ProviderRefused(
                 "error",
                 "Open Library returned data this server could not read.") from exc
-        if not edition:
+        if not edition or not edition_has_isbn(edition, isbn):
             return []
         record = self._record_from_edition(edition, generic_cover, locale)
         return [record] if record else []

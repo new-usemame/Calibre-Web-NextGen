@@ -21241,6 +21241,26 @@ msgstr ""
 "de votre proxy inverse est correctement sécurisée."
 
 #: cps/templates/config_edit.html
+msgid "Accept the header for OPDS and KOReader too"
+msgstr "Accepter aussi l'en-tête pour OPDS et KOReader"
+
+#: cps/templates/config_edit.html
+msgid ""
+"E-readers can not use a sign-in page, so many proxies let /opds and /kosync "
+"through unchecked. Anyone could then send the header and be let in as any "
+"user. So these addresses ask for a password or an app password. Switch this "
+"on only if your proxy also checks who is calling there. With Cloudflare "
+"Access set up below, the header is checked and accepted without it."
+msgstr ""
+"Les liseuses ne peuvent pas utiliser une page de connexion ; de nombreux "
+"proxys laissent donc passer /opds et /kosync sans contrôle. N'importe qui "
+"pourrait alors envoyer l'en-tête et entrer sous le nom d'un utilisateur. Ces "
+"adresses demandent donc un mot de passe ou un mot de passe d'application. "
+"N'activez ceci que si votre proxy vérifie aussi qui appelle ces adresses. Si "
+"Cloudflare Access est configuré ci-dessous, l'en-tête est vérifié et accepté "
+"sans cette option."
+
+#: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
 msgstr "Domaine d’équipe Cloudflare Access"
 
@@ -25685,12 +25705,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "Accept the header for OPDS and KOReader too"
-msgstr "Accepter aussi l'en-tête pour OPDS et KOReader"
-
-msgid "E-readers can not use a sign-in page, so many proxies let /opds and /kosync through unchecked. Anyone could then send the header and be let in as any user. So these addresses ask for a password or an app password. Switch this on only if your proxy also checks who is calling there. With Cloudflare Access set up below, the header is checked and accepted without it."
-msgstr "Les liseuses ne peuvent pas utiliser une page de connexion ; de nombreux proxys laissent donc passer /opds et /kosync sans contrôle. N'importe qui pourrait alors envoyer l'en-tête et entrer sous le nom d'un utilisateur. Ces adresses demandent donc un mot de passe ou un mot de passe d'application. N'activez ceci que si votre proxy vérifie aussi qui appelle ces adresses. Si Cloudflare Access est configuré ci-dessous, l'en-tête est vérifié et accepté sans cette option."
 
 #~ msgid ""
 #~ "This goes through every book in the library and can take hours. Start it "

@@ -20925,6 +20925,25 @@ msgstr ""
 "reverse proxy goed beveiligd is."
 
 #: cps/templates/config_edit.html
+msgid "Accept the header for OPDS and KOReader too"
+msgstr "De header ook accepteren voor OPDS en KOReader"
+
+#: cps/templates/config_edit.html
+msgid ""
+"E-readers can not use a sign-in page, so many proxies let /opds and /kosync "
+"through unchecked. Anyone could then send the header and be let in as any "
+"user. So these addresses ask for a password or an app password. Switch this "
+"on only if your proxy also checks who is calling there. With Cloudflare "
+"Access set up below, the header is checked and accepted without it."
+msgstr ""
+"E-readers kunnen geen inlogpagina gebruiken, dus veel proxy's laten /opds "
+"en /kosync zonder controle door. Iedereen zou dan de header kunnen sturen en "
+"als elke gebruiker binnenkomen. Daarom vragen deze adressen om een "
+"wachtwoord of app-wachtwoord. Zet dit alleen aan als uw proxy ook daar "
+"controleert wie er verbinding maakt. Met Cloudflare Access hieronder "
+"ingesteld wordt de header gecontroleerd en zonder deze optie geaccepteerd."
+
+#: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
 msgstr "Cloudflare Access-teamdomein"
 
@@ -25275,12 +25294,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "Accept the header for OPDS and KOReader too"
-msgstr "De header ook accepteren voor OPDS en KOReader"
-
-msgid "E-readers can not use a sign-in page, so many proxies let /opds and /kosync through unchecked. Anyone could then send the header and be let in as any user. So these addresses ask for a password or an app password. Switch this on only if your proxy also checks who is calling there. With Cloudflare Access set up below, the header is checked and accepted without it."
-msgstr "E-readers kunnen geen inlogpagina gebruiken, dus veel proxy's laten /opds en /kosync zonder controle door. Iedereen zou dan de header kunnen sturen en als elke gebruiker binnenkomen. Daarom vragen deze adressen om een wachtwoord of app-wachtwoord. Zet dit alleen aan als uw proxy ook daar controleert wie er verbinding maakt. Met Cloudflare Access hieronder ingesteld wordt de header gecontroleerd en zonder deze optie geaccepteerd."
 
 #~ msgid ""
 #~ "This goes through every book in the library and can take hours. Start it "

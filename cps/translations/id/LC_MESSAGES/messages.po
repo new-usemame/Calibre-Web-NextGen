@@ -19513,6 +19513,19 @@ msgid ""
 msgstr ""
 
 #: cps/templates/config_edit.html
+msgid "Accept the header for OPDS and KOReader too"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"E-readers can not use a sign-in page, so many proxies let /opds and /kosync "
+"through unchecked. Anyone could then send the header and be let in as any "
+"user. So these addresses ask for a password or an app password. Switch this "
+"on only if your proxy also checks who is calling there. With Cloudflare "
+"Access set up below, the header is checked and accepted without it."
+msgstr ""
+
+#: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
 msgstr ""
 

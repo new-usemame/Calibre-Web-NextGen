@@ -271,6 +271,9 @@ def metadata_keys():
                 entry["value"] = resolver() or ""
             else:
                 entry["value"] = getattr(config, spec["config"], None) or ""
+        if pid == "openlibrary":
+            entry["save_data"] = bool(
+                getattr(config, "config_openlibrary_save_data", False))
         payload.append(entry)
     return make_response(jsonify(payload))
 
@@ -315,6 +318,25 @@ def metadata_keys_save(prov_id):
     # this response drives must not claim otherwise — fork #896.
     return make_response(jsonify({"id": prov_id,
                                   "configured": _provider_configured(spec)}))
+
+
+@meta.route("/metadata/openlibrary/save-data", methods=["POST"])
+@user_login_required
+def metadata_openlibrary_save_data():
+    """Turn archiving of Open Library data with books on or off. Admin-only."""
+    if not _is_admin_user():
+        return make_response(jsonify({"error": "admin required"}), 403)
+    body = request.get_json(silent=True) or {}
+    save_data = body.get("save_data")
+    if not isinstance(save_data, bool):
+        return make_response(jsonify({"error": "save_data must be a boolean"}), 400)
+    try:
+        config.config_openlibrary_save_data = save_data
+        config.save()
+    except Exception as exc:
+        log.error("Failed to save Open Library data setting: %s", exc)
+        return make_response(jsonify({"error": "save failed"}), 500)
+    return make_response(jsonify({"save_data": save_data}))
 
 
 @meta.route("/metadata/provider")

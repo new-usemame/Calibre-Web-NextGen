@@ -47,6 +47,7 @@ class Book:
 @pytest.fixture
 def task(monkeypatch, tmp_path):
     monkeypatch.setattr(mod.config, "config_use_google_drive", False, raising=False)
+    monkeypatch.setattr(mod.config, "config_openlibrary_save_data", True, raising=False)
     monkeypatch.setattr(mod.config, "get_book_path", lambda: str(tmp_path))
     return mod.TaskSaveOpenLibrarySearch(book_id=1)
 
@@ -57,6 +58,31 @@ def _target(tmp_path):
 
 def _manifest(tmp_path):
     return json.loads((_target(tmp_path) / "sources.json").read_text(encoding="utf-8"))
+
+
+def test_disabled_setting_writes_nothing(task, tmp_path, monkeypatch):
+    monkeypatch.setattr(mod.config, "config_openlibrary_save_data", False, raising=False)
+
+    def must_not_run(_isbn):
+        raise AssertionError("the edition must not be fetched")
+
+    monkeypatch.setattr(task, "_get_edition", must_not_run)
+    assert task._save_book(Book(), ISBN) == "disabled"
+    assert not _target(tmp_path).exists()
+
+
+def test_disabled_setting_skips_run_without_opening_db(task, tmp_path, monkeypatch, caplog):
+    caplog.set_level(logging.DEBUG, logger="cps")
+    monkeypatch.setattr(mod.config, "config_openlibrary_save_data", False, raising=False)
+
+    def must_not_open(**_kwargs):
+        raise AssertionError("the database must not be opened")
+
+    monkeypatch.setattr(mod.db, "CalibreDB", must_not_open)
+    task.run(None)
+    assert not _target(tmp_path).exists()
+    assert "Open Library save for book 1 (-): disabled" in caplog.text
+    assert caplog.records[-1].levelno == logging.DEBUG
 
 
 def test_no_isbn_writes_nothing(task, tmp_path, caplog):

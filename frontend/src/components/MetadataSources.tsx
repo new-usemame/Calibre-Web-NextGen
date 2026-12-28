@@ -147,6 +147,7 @@ function KeyRow({ k }: { k: ProviderKey }) {
             <Button type="submit" size="sm" variant="ghost" disabled={state === 'saving' || !canSave}>{t('Save')}</Button>
           </form>
           <p id={helpId} className={styles.muted}>{k.help}</p>
+          {k.id === 'openlibrary' && <SaveDataToggle enabled={!!k.save_data} />}
         </>
       )}
       <span role="status" className={state === 'failed' ? styles.problem : styles.keyOn}>
@@ -157,5 +158,42 @@ function KeyRow({ k }: { k: ProviderKey }) {
             : ''}
       </span>
     </li>
+  );
+}
+
+function SaveDataToggle({ enabled: initial }: { enabled: boolean }) {
+  const t = useT();
+  const helpId = useId();
+  const [enabled, setEnabled] = useState(initial);
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const toggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.checked;
+    setState('saving');
+    try {
+      const resp = await coverApi.saveOpenLibrarySaveData(next);
+      setEnabled(resp.save_data);
+      setState('saved');
+    } catch {
+      setState('failed');
+    }
+  };
+  return (
+    <div className={styles.toggleBlock}>
+      <label className={styles.toggle}>
+        <input type="checkbox" checked={enabled} disabled={state === 'saving'}
+          aria-describedby={helpId} onChange={toggle} />
+        <span>{t('Save Open Library data with books')}</span>
+      </label>
+      <p id={helpId} className={styles.muted}>
+        {t("When enabled, metadata searches and applies archive the Open Library edition and MARC records in the book's folder.")}
+      </p>
+      <span role="status" className={state === 'failed' ? styles.problem : styles.keyOn}>
+        {state === 'saved'
+          ? (enabled ? t('Saved.') : t('Off.'))
+          : state === 'failed'
+            ? t('The Open Library setting could not be saved.')
+            : ''}
+      </span>
+    </div>
   );
 }

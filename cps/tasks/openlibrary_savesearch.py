@@ -46,9 +46,10 @@ Every run ends with exactly one outcome line::
     Open Library save for book <id> (<isbn>): <outcome>
 
 where ``<outcome>`` is ``saved``, ``skipped_complete``, ``no_isbn``,
-``not_found``, ``unavailable:<status>`` or ``cancelled``. ``not_found`` is
-logged at INFO, ``unavailable:<status>`` at WARNING, and ``skipped_complete`` /
-``no_isbn`` at DEBUG. The line never contains the contact email.
+``disabled``, ``not_found``, ``unavailable:<status>`` or ``cancelled``.
+``not_found`` is logged at INFO, ``unavailable:<status>`` at WARNING, and
+``skipped_complete`` / ``no_isbn`` / ``disabled`` at DEBUG. The line never
+contains the contact email.
 """
 
 import hashlib
@@ -89,6 +90,7 @@ STATUS_NO_MARC = "no_marc"      # edition saved, no MARC locators were present
 OUTCOME_SAVED = "saved"
 OUTCOME_SKIPPED_COMPLETE = "skipped_complete"
 OUTCOME_NO_ISBN = "no_isbn"
+OUTCOME_DISABLED = "disabled"
 OUTCOME_NOT_FOUND = "not_found"
 OUTCOME_CANCELLED = "cancelled"
 
@@ -123,19 +125,22 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
     def run(self, worker_thread):
         # The queue suppresses duplicate work while a task is pending; once it
         # starts, a later ISBN change may queue again.
-        from cps.services.openlibrary_save import forget_pending
+        from cps.services.openlibrary_save import forget_pending, save_data_enabled
         forget_pending(self.book_id)
-        self.calibre_db = db.CalibreDB(expire_on_commit=False, init=True)
         isbn = ""
         outcome = "unavailable:error"
         try:
-            book = self.calibre_db.get_book(self.book_id)
-            if book is None:
-                self.log.debug("No book %s for the Open Library save", self.book_id)
-                outcome = "unavailable:book_not_found"
+            if not save_data_enabled():
+                outcome = OUTCOME_DISABLED
             else:
-                isbn = _book_isbn(book)
-                outcome = self._save_book(book, isbn)
+                self.calibre_db = db.CalibreDB(expire_on_commit=False, init=True)
+                book = self.calibre_db.get_book(self.book_id)
+                if book is None:
+                    self.log.debug("No book %s for the Open Library save", self.book_id)
+                    outcome = "unavailable:book_not_found"
+                else:
+                    isbn = _book_isbn(book)
+                    outcome = self._save_book(book, isbn)
             self._handleSuccess()
         except Exception as ex:  # noqa: BLE001 — task must not crash the worker
             self.log.debug("Error saving Open Library search data: %s", ex)
@@ -164,6 +169,9 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
 
     def _save_book(self, book, isbn):
         """Archive one book; return its outcome token."""
+        from cps.services.openlibrary_save import save_data_enabled
+        if not save_data_enabled():
+            return OUTCOME_DISABLED
         if self._cancelled():
             return OUTCOME_CANCELLED
         if not isbn:
@@ -318,7 +326,7 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
         isbn = isbn or "-"
         if outcome.startswith("unavailable:"):
             self.log.warning(message, self.book_id, isbn, outcome)
-        elif outcome in (OUTCOME_SKIPPED_COMPLETE, OUTCOME_NO_ISBN):
+        elif outcome in (OUTCOME_SKIPPED_COMPLETE, OUTCOME_NO_ISBN, OUTCOME_DISABLED):
             self.log.debug(message, self.book_id, isbn, outcome)
         else:
             # saved, not_found and cancelled are ordinary, visible outcomes.

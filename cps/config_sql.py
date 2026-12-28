@@ -196,6 +196,9 @@ class _Settings(_Base):
     config_google_books_api_key = Column(String)
     config_comicvine_api_key = Column(String)
     config_openlibrary_contact_email = Column(String)
+    # Opt-in: archive Open Library edition/MARC data with each book.
+    config_openlibrary_save_data = Column(Boolean, default=False)
+
     
     config_register_email = Column(Boolean, default=False)
     config_login_type = Column(Integer, default=0)

@@ -22,7 +22,7 @@ is hidden from the Tasks page; it is maintenance work, not a user job.
 import threading
 import time
 
-from cps import logger
+from cps import config, logger
 
 log = logger.create()
 
@@ -31,13 +31,18 @@ _PENDING_LOCK = threading.Lock()
 _PENDING_TTL = 600.0           # a task that never starts must not block forever
 
 
+def save_data_enabled():
+    """Whether the admin opted in to writing Open Library data with books."""
+    return bool(getattr(config, "config_openlibrary_save_data", False))
+
+
 def queue_save_search_data(book_id):
     """Queue the Open Library search-data save for ``book_id``, once.
 
     The save is keyed on the book's own ISBN, so it runs whichever provider
     supplied the metadata. Never raises.
     """
-    if book_id is None:
+    if book_id is None or not save_data_enabled():
         return
     now = time.monotonic()
     with _PENDING_LOCK:

@@ -36,6 +36,8 @@
   width: 100%; box-sizing: border-box; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm);
   background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text); font-size: var(--fs-sm);
 }
+.toggleBlock { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-2); }
+.toggle { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
 
 .log {
   max-height: 16rem;

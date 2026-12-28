@@ -504,6 +504,21 @@ $(function () {
         ? ' value="' + esc(entry.value) + '"' : "";
       var inputType = isEmail ? "email" : "text";
       var autocomplete = isEmail ? "email" : "off";
+      var saveDataOption = "";
+      if (entry.id === "openlibrary" && entry.can_edit) {
+        saveDataOption =
+          '<div style="margin-top:10px;">' +
+            '<label for="meta-openlibrary-save-data" style="font-weight:normal; margin:0 0 4px;">' +
+              '<input type="checkbox" id="meta-openlibrary-save-data" class="meta-openlibrary-save-data-toggle"' +
+                (entry.save_data ? " checked" : "") + '> ' +
+              _("Save Open Library data with books") +
+            '</label>' +
+            '<div class="text-muted" style="font-size:88%; margin-bottom:4px;">' +
+              _("When enabled, metadata searches and applies archive the Open Library edition and MARC records in the book's folder.") +
+            '</div>' +
+            '<div class="meta-openlibrary-save-data-feedback" style="display:none; margin-top:4px;"></div>' +
+          '</div>';
+      }
       var row = $(
         '<div class="meta-key-row" data-kind="' + esc(kind) + '" style="margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,.07);">' +
           '<div style="margin-bottom:6px;">' +
@@ -516,6 +531,7 @@ $(function () {
             '<span class="input-group-btn">' + actionButton + '</span>' +
           '</div>' +
           '<div class="meta-key-feedback text-success" style="display:none; margin-top:6px;"></div>' +
+          saveDataOption +
         '</div>'
       );
       $list.append(row);
@@ -585,6 +601,38 @@ $(function () {
         var msgText = (xhr.responseJSON && xhr.responseJSON.error) || _("Save failed.");
         $feedback.removeClass("text-success").addClass("text-danger").text(msgText).show();
         $btn.prop("disabled", false).text(_("Save"));
+      }
+    });
+  });
+
+  $(document).on("change", ".meta-openlibrary-save-data-toggle", function () {
+    var $checkbox = $(this);
+    var requested = $checkbox.prop("checked");
+    var $row = $checkbox.closest(".meta-key-row");
+    var $feedback = $row.find(".meta-openlibrary-save-data-feedback");
+    $checkbox.prop("disabled", true);
+    $feedback.removeClass("text-success text-danger").hide().text("");
+    $.ajax({
+      url: getPath() + "/metadata/openlibrary/save-data",
+      type: "POST",
+      contentType: "application/json; charset=utf-8",
+      data: JSON.stringify({ save_data: requested, csrf_token: $('input[name="csrf_token"]').val() }),
+      headers: { "X-CSRFToken": $('input[name="csrf_token"]').val() },
+      dataType: "json",
+      success: function (resp) {
+        var saved = !!(resp && resp.save_data);
+        $checkbox.prop("checked", saved);
+        $feedback.addClass("text-success")
+          .text(saved ? _("Saved.") : _("Off."))
+          .show();
+      },
+      error: function (xhr) {
+        $checkbox.prop("checked", !requested);
+        var msgText = (xhr.responseJSON && xhr.responseJSON.error) || _("Save failed.");
+        $feedback.addClass("text-danger").text(msgText).show();
+      },
+      complete: function () {
+        $checkbox.prop("disabled", false);
       }
     });
   });

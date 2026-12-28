@@ -92,6 +92,8 @@ export interface ProviderKey {
   signup_label?: string;
   /** Only returned for a non-secret credential and only to an admin. */
   value?: string;
+  /** Open Library only: archive edition/MARC data with books. */
+  save_data?: boolean;
 }
 
 export interface EreaderOptions {
@@ -206,6 +208,8 @@ export const coverApi = {
   keysList: () => cpGet<ProviderKey[]>(`/metadata/keys`),
   saveKey: (provId: string, value: string) =>
     cpPostJson<{ id: string; configured: boolean }>(`/metadata/keys/${encodeURIComponent(provId)}`, { value }),
+  saveOpenLibrarySaveData: (saveData: boolean) =>
+    cpPostJson<{ save_data: boolean }>('/metadata/openlibrary/save-data', { save_data: saveData }),
 };
 
 // ---- hooks ------------------------------------------------------------------

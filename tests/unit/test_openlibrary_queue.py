@@ -15,7 +15,8 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.fixture(autouse=True)
-def _clean_pending():
+def _clean_pending(monkeypatch):
+    monkeypatch.setattr(save.config, "config_openlibrary_save_data", True, raising=False)
     save._PENDING.clear()
     yield
     save._PENDING.clear()
@@ -46,6 +47,14 @@ def test_none_is_ignored(monkeypatch):
     calls = _record(monkeypatch)
     save.queue_save_search_data(None)
     assert calls == []
+
+
+def test_disabled_setting_queues_nothing(monkeypatch):
+    calls = _record(monkeypatch)
+    monkeypatch.setattr(save.config, "config_openlibrary_save_data", False, raising=False)
+    save.queue_save_search_data(5)
+    assert calls == []
+    assert save._PENDING == {}
 
 
 def test_forget_pending_allows_a_new_request(monkeypatch):

@@ -56,6 +56,17 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.109',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'Series labels in a straight line',
+        body: "In KOReader, the series name now sits at the same height on every cover in your CWNG library. It used to be higher on books you hadn't downloaded. Update the plugin on your e-reader to get this.",
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.108',
     date: '2026-12-27',
     items: [

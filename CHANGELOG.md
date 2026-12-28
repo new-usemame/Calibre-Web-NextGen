@@ -16,6 +16,12 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.109] - 2026-12-27
+
+### Fixed
+
+- **Series labels in the KOReader plugin's library all sit at the foot of the cover.** On a book that wasn't downloaded yet the label was higher than on the others. Reported by @iroQuai. (cwngsync.koplugin#4)
+
 ## [v4.1.108] - 2026-12-27
 
 ### Changed

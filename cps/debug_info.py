@@ -367,6 +367,13 @@ _KOSYNC_DOCUMENT_FIELD = re.compile(
 _KOSYNC_DEVICE_FIELD = re.compile(r"(\bincoming_device_id=)[^\r\n]*")
 
 
+# A SQLAlchemy error prints the values bound to the failed statement on their
+# own line (``[parameters: (...)]``): shelf names, book titles, tokens, whatever
+# the row held. Their ``repr`` escapes newlines, so the rest of the line is the
+# whole list. The error text and ``[SQL: ...]`` above it are kept.
+_SQL_PARAMETERS_PATTERN = re.compile(r"(\[parameters: )[^\r\n]*")
+
+
 # Email addresses (SMTP errors, login failures, send-to-eReader logs).
 _EMAIL_PATTERN = re.compile(
     r"[\w.%+\-]+(?:@|%40)[\w\-]+(?:\.[\w\-]+)*\.[^\W\d_]{2,}"
@@ -451,6 +458,7 @@ def _sanitize_log_line(line: str, install_paths=()) -> str:
     line = _BASIC_PATTERN.sub(r"\1<redacted>", line)
     # Kobo auth token in the URL path.
     line = _KOBO_TOKEN_PATTERN.sub(r"\1<token>", line)
+    line = _SQL_PARAMETERS_PATTERN.sub(r"\1<redacted>]", line)
     line = _KOSYNC_DOCUMENT_URL.sub(r"\1<document>", line)
     if _KOSYNC_LOG_SOURCE.match(line):
         line = _KOSYNC_DEVICE_FIELD.sub(r"\1<device>", line)

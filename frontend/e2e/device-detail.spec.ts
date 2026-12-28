@@ -5,7 +5,7 @@ const device = {
   public_id: 'device-1', label: 'Libra Colour', type: 'kobo', kind: 'kobo',
   kind_label: 'Kobo', model: 'Kobo Libra Colour', firmware: '4.45.23684',
   first_seen: '2026-08-01T12:00:00', last_seen: '2026-08-29T12:00:00',
-  annotation_count: 3, highlights: 1, notes: 1, dogears: 1,
+  annotation_count: 3, origin_annotation_count: 2, highlights: 1, notes: 1, dogears: 1,
   inventory_count: 1, inventory_observed: '2026-08-29T12:00:00',
   storage_free: 1024, storage_total: 2048, storage_observed: '2026-08-29T12:00:00',
   seeded_books: 1, unseeded_books: 1,
@@ -23,7 +23,7 @@ async function stubDeviceDetail(page: Page, deviceOverride = device) {
   const notesPending = new Promise<void>((resolve) => { releaseNotes = resolve; });
   // Force the detail payload fallback: changing annotation type must not drop
   // the already-resolved device while the next response is pending.
-  await page.route('**/api/annotations/devices', (route) => route.fulfill({
+  await page.route('**/api/annotations/devices?*', (route) => route.fulfill({
     json: { devices: [], limit: 100, offset: 0, total: 0 },
   }));
   await page.route('**/api/annotations/devices/device-1/summary', (route) => route.fulfill({
@@ -84,7 +84,7 @@ test('device detail exposes typed tabs, assignment view, inventory, and position
   await page.goto('/app/account/devices/device-1');
   await expect(page.getByRole('heading', { name: 'Libra Colour' })).toBeVisible();
   await expect(page.getByText('A highlighted passage')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Reading positions' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Read on this device' })).toBeVisible();
   await expect(page.getByText('42% read')).toBeVisible();
 
   const highlights = page.getByRole('tab', { name: 'Highlights' });
@@ -99,9 +99,7 @@ test('device detail exposes typed tabs, assignment view, inventory, and position
   await page.getByRole('checkbox', { name: 'Show annotations assigned to this device' }).check();
   await expect.poll(() => requests[requests.length - 1]?.searchParams.get('role')).toBe('assigned');
 
-  await notes.press('End');
-  await expect(page.getByRole('tab', { name: 'Device library' })).toBeFocused();
-  await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toContainText('Showing 1 of 1 books');
+  await expect(page.getByRole('region', { name: 'Device library' }).getByRole('status')).toContainText('Showing 1 of 1 books');
 
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
@@ -118,14 +116,12 @@ test('browser source detail keeps annotations and keyboard navigation without ha
   await page.goto('/app/account/devices/device-1');
   await expect(page.getByRole('heading', { name: 'My browser', exact: true })).toBeVisible();
   await expect(page.getByText('A highlighted passage')).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Device library' })).toHaveCount(0);
-  await expect(page.getByText('Seeded books', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Authoritative books', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Device library' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Highlights' }).focus();
   await page.keyboard.press('End');
   await expect(page.getByRole('tab', { name: 'Dog-ears' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'All annotations' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'All', exact: true })).toBeFocused();
   releaseNotes();
   const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations.filter(v => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual([]);
@@ -134,13 +130,13 @@ test('browser source detail keeps annotations and keyboard navigation without ha
 test('all source annotations includes historical rows without an annotation type', async ({ page }) => {
   const { requests } = await stubDeviceDetail(page);
   await page.goto('/app/account/devices/device-1');
-  await expect(page.getByRole('tab', { name: 'All annotations' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'All', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('A historical untyped annotation')).toBeVisible();
   expect(requests[0].searchParams.has('type')).toBe(false);
   await page.getByRole('tab', { name: 'Highlights' }).click();
   await expect(page.getByText('A historical untyped annotation')).toBeHidden();
   await expect(page.getByText('A highlighted passage')).toBeVisible();
-  await page.getByRole('tab', { name: 'All annotations' }).click();
+  await page.getByRole('tab', { name: 'All', exact: true }).click();
   await expect(page.getByText('A historical untyped annotation')).toBeVisible();
 });
 
@@ -164,7 +160,7 @@ test('admin device board reuses the device summaries', async ({ page }) => {
 test('legacy source URL resolves its canonical response and never retains it for a denied source', async ({ page }) => {
   const browser = { ...device, public_id: 'canonical-browser', type: 'webreader',
     kind: 'webreader', label: 'Browser', browser_identity: 'account' };
-  await page.route('**/api/annotations/devices', route => route.fulfill({ json: {
+  await page.route('**/api/annotations/devices?*', route => route.fulfill({ json: {
     devices: [], total: 0, limit: 100, offset: 0,
   } }));
   await page.route('**/api/annotations/devices/legacy-browser/**', async route => {
@@ -182,8 +178,7 @@ test('legacy source URL resolves its canonical response and never retains it for
   }));
   await page.goto('/app/account/devices/legacy-browser');
   await expect(page.getByRole('heading', { name: 'Browser', exact: true })).toBeVisible();
-  await expect(page.getByText('Browser reading source', { exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Device library', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Device library' })).toHaveCount(0);
   // Wouter observes pushState, exercising a route change in this same SPA.
   await page.evaluate(() => history.pushState(null, '', '/app/account/devices/denied-source'));
   await expect(page.getByRole('heading', { name: 'E-reader not found', exact: true })).toBeVisible();

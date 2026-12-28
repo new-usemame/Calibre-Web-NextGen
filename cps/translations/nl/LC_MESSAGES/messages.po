@@ -6225,6 +6225,10 @@ msgid "API keys"
 msgstr "API-sleutels"
 
 #: cps/spa_strings.py
+msgid "About this device"
+msgstr "Over dit apparaat"
+
+#: cps/spa_strings.py
 msgid "Account settings"
 msgstr "Accountinstellingen"
 
@@ -6392,22 +6396,9 @@ msgstr "Na de lijst"
 msgid "Alignment"
 msgstr "Uitlijning"
 
-# Reader: native highlights and browser reading sources
-#: cps/spa_strings.py
-msgid "All annotations"
-msgstr "Alle annotaties"
-
 #: cps/spa_strings.py
 msgid "All books"
 msgstr "Alle boeken"
-
-#: cps/spa_strings.py
-msgid ""
-"All browsers and computers signed in to your account share one Browser "
-"reading source."
-msgstr ""
-"Alle browsers en computers waarop je bent aangemeld bij je account delen één "
-"leesbron Browser."
 
 #: cps/spa_strings.py
 msgid "All catalogs"
@@ -8460,10 +8451,6 @@ msgid "Device administration"
 msgstr "Apparaatbeheer"
 
 #: cps/spa_strings.py
-msgid "Device data"
-msgstr "Apparaatgegevens"
-
-#: cps/spa_strings.py
 msgid "Device library"
 msgstr "Apparaatbibliotheek"
 
@@ -8987,6 +8974,10 @@ msgstr ""
 "boeken uitsluiten."
 
 #: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr "Alle browsers waarin je bent ingelogd delen één plek in elk boek."
+
+#: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
 msgstr "Elk ingevuld veld vervangt de bestaande waarden van elk boek."
 
@@ -9219,6 +9210,10 @@ msgstr "Voltooid"
 #: cps/spa_strings.py
 msgid "First page"
 msgstr "Eerste pagina"
+
+#: cps/spa_strings.py
+msgid "First seen"
+msgstr "Voor het eerst gezien"
 
 #: cps/spa_strings.py
 msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
@@ -9607,10 +9602,6 @@ msgid "Hide device details"
 msgstr "Apparaatgegevens verbergen"
 
 #: cps/spa_strings.py
-msgid "Hide device library"
-msgstr "Apparaatbibliotheek verbergen"
-
-#: cps/spa_strings.py
 msgid "Hide fields"
 msgstr "Velden verbergen"
 
@@ -9881,10 +9872,6 @@ msgid ""
 msgstr ""
 "In plaats van al je boeken aan vrienden op te dringen, kunnen ze zelf kiezen "
 "welke ze willen!"
-
-#: cps/spa_strings.py
-msgid "Inventory not reported"
-msgstr "Inventaris niet gemeld"
 
 #: cps/spa_strings.py
 msgid "Is a date wrong? Tap it to change it."
@@ -10630,11 +10617,6 @@ msgid "More"
 msgstr "Meer"
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "More actions for {name}"
-msgstr "Meer acties voor {name}"
-
-#: cps/spa_strings.py
 msgid "More settings"
 msgstr "Meer instellingen"
 
@@ -11066,10 +11048,6 @@ msgid "No presets yet. Save one from the designer."
 msgstr "Nog geen voorinstellingen. Sla er een op vanuit de ontwerper."
 
 #: cps/spa_strings.py
-msgid "No reading positions from this device yet."
-msgstr "Nog geen leesposities van dit apparaat."
-
-#: cps/spa_strings.py
 msgid "No registered devices."
 msgstr "Geen geregistreerde apparaten."
 
@@ -11155,6 +11133,10 @@ msgid "No {name} connected"
 msgstr "Geen {name} verbonden"
 
 #: cps/spa_strings.py
+msgid "None from here yet."
+msgstr "Hier nog niets gemarkeerd."
+
+#: cps/spa_strings.py
 msgid "None of these"
 msgstr "Geen van deze"
 
@@ -11190,10 +11172,6 @@ msgstr "Niet gekozen"
 #: cps/spa_strings.py
 msgid "Not possible while the Calibre content server is on."
 msgstr "Niet mogelijk zolang de Calibre-inhoudsserver aan staat."
-
-#: cps/spa_strings.py
-msgid "Not seen lately"
-msgstr "Onlangs niet gezien"
 
 #: cps/spa_strings.py
 msgid "Not set"
@@ -11280,6 +11258,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Nothing on this page"
 msgstr "Geen resultaten op deze pagina"
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
+msgstr "Op dit apparaat is nog niets gelezen."
 
 #: cps/spa_strings.py
 msgid "Nothing requested yet."
@@ -11386,10 +11368,6 @@ msgid ""
 msgstr ""
 "Open op de e-reader het menu met het moersleutelpictogram ▸ CWNG library ▸ "
 "Connect this device en kies ‘Sign in with username and password’."
-
-#: cps/spa_strings.py
-msgid "On this device"
-msgstr "Op dit apparaat"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
@@ -11614,6 +11592,10 @@ msgid "Pair an e-reader"
 msgstr "Een e-reader koppelen"
 
 #: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr "Nog een e-reader koppelen"
+
+#: cps/spa_strings.py
 msgid "Pair with a code"
 msgstr "Koppelen met een code"
 
@@ -11770,10 +11752,6 @@ msgid "Preview"
 msgstr "Voorbeeld"
 
 #: cps/spa_strings.py
-msgid "Preview in reader"
-msgstr "In lezer bekijken"
-
-#: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "Voorbeeld van de ontworpen omslag"
 
@@ -11875,8 +11853,16 @@ msgid "Read from here"
 msgstr "Vanaf hier lezen"
 
 #: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr "Gelezen in de browser"
+
+#: cps/spa_strings.py
 msgid "Read it in this browser without a connection."
 msgstr "Om het in deze browser zonder verbinding te lezen."
+
+#: cps/spa_strings.py
+msgid "Read on this device"
+msgstr "Gelezen op dit apparaat"
 
 #: cps/spa_strings.py
 msgid "Read status"
@@ -12847,6 +12833,10 @@ msgid "See what happened to each file"
 msgstr "Bekijk wat er met elk bestand is gebeurd"
 
 #: cps/spa_strings.py
+msgid "See your devices"
+msgstr "Je apparaten bekijken"
+
+#: cps/spa_strings.py
 msgid "Seeded books"
 msgstr "Geïnitialiseerde boeken"
 
@@ -13174,6 +13164,11 @@ msgid "Show all {items}"
 msgstr "Alle {items} tonen"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Show all {n}"
+msgstr "Alle {n} tonen"
+
+#: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
 msgstr "Toon annotaties die aan dit apparaat zijn toegewezen"
 
@@ -13442,6 +13437,10 @@ msgstr ""
 "blijven hier staan zodat je ze weer kunt tonen."
 
 #: cps/spa_strings.py
+msgid "Software"
+msgstr "Software"
+
+#: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
 msgstr "Effen: gemiddelde kleur van de omslag"
 
@@ -13569,6 +13568,10 @@ msgid "Stopping…"
 msgstr "Bezig met stoppen…"
 
 #: cps/spa_strings.py
+msgid "Storage"
+msgstr "Opslag"
+
+#: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
 msgstr "Storyteller is ingesteld maar kon niet worden bereikt."
 
@@ -13620,6 +13623,10 @@ msgstr ""
 "gevuld met alles wat dat account nu kan zien, dus er verandert niets totdat "
 "die gebruiker zelf boeken verwijdert. Terugschakelen bewaart de selectie, "
 "maar gebruikt die niet."
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
+msgstr "Synchronisatieadres en volledige synchronisatie"
 
 #: cps/spa_strings.py
 msgid "Sync only my selected shelves"
@@ -15296,10 +15303,6 @@ msgstr "Versies"
 #: cps/spa_strings.py cps/templates/user_table.html
 msgid "View"
 msgstr "Toon"
-
-#: cps/spa_strings.py
-msgid "View device library"
-msgstr "Apparaatbibliotheek bekijken"
 
 #: cps/spa_strings.py
 msgid "View highlights"
@@ -25167,6 +25170,45 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
+
+# Reader: native highlights and browser reading sources
+#~ msgid "All annotations"
+#~ msgstr "Alle annotaties"
+
+#~ msgid ""
+#~ "All browsers and computers signed in to your account share one Browser "
+#~ "reading source."
+#~ msgstr ""
+#~ "Alle browsers en computers waarop je bent aangemeld bij je account delen "
+#~ "één leesbron Browser."
+
+#~ msgid "Device data"
+#~ msgstr "Apparaatgegevens"
+
+#~ msgid "Hide device library"
+#~ msgstr "Apparaatbibliotheek verbergen"
+
+#~ msgid "Inventory not reported"
+#~ msgstr "Inventaris niet gemeld"
+
+#, python-brace-format
+#~ msgid "More actions for {name}"
+#~ msgstr "Meer acties voor {name}"
+
+#~ msgid "No reading positions from this device yet."
+#~ msgstr "Nog geen leesposities van dit apparaat."
+
+#~ msgid "Not seen lately"
+#~ msgstr "Onlangs niet gezien"
+
+#~ msgid "On this device"
+#~ msgstr "Op dit apparaat"
+
+#~ msgid "Preview in reader"
+#~ msgstr "In lezer bekijken"
+
+#~ msgid "View device library"
+#~ msgstr "Apparaatbibliotheek bekijken"
 
 #~ msgid ""
 #~ "Device positions are read-only here. Continue reading to save a new "

@@ -1,0 +1,17 @@
+.book { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-3); }
+.cover { flex: 0 0 64px; }
+.what { flex: 1; min-width: 0; }
+.title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  color: var(--text); font-weight: var(--fw-medium); line-height: var(--lh-snug); overflow-wrap: anywhere;
+}
+.title:hover { color: var(--accent-text); }
+.track { display: block; height: 4px; margin-top: var(--sp-2); border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
+.track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); margin: var(--sp-1) 0 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.open {
+  display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 var(--sp-4);
+  border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text);
+}
+@media (max-width: 600px) { .book:has(.open) { flex-wrap: wrap; } .open { flex: 1 0 100%; justify-content: center; } }
+.open:hover { background: var(--surface-2); border-color: var(--border-strong); }

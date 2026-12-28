@@ -6259,6 +6259,10 @@ msgid "API keys"
 msgstr "Chaves de API"
 
 #: cps/spa_strings.py
+msgid "About this device"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Account settings"
 msgstr "Definições da conta"
 
@@ -6423,20 +6427,8 @@ msgid "Alignment"
 msgstr "Alinhamento"
 
 #: cps/spa_strings.py
-msgid "All annotations"
-msgstr "Todas as anotações"
-
-#: cps/spa_strings.py
 msgid "All books"
 msgstr "Todos os livros"
-
-#: cps/spa_strings.py
-msgid ""
-"All browsers and computers signed in to your account share one Browser "
-"reading source."
-msgstr ""
-"Todos os navegadores e computadores com sessão iniciada na tua conta "
-"partilham uma única fonte de leitura do Navegador."
 
 #: cps/spa_strings.py
 msgid "All catalogs"
@@ -8478,10 +8470,6 @@ msgid "Device administration"
 msgstr "Administração do dispositivo"
 
 #: cps/spa_strings.py
-msgid "Device data"
-msgstr "Dados do dispositivo"
-
-#: cps/spa_strings.py
 msgid "Device library"
 msgstr "Biblioteca do dispositivo"
 
@@ -9005,6 +8993,10 @@ msgstr ""
 "individuais abaixo."
 
 #: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
 msgstr ""
 "Cada campo preenchido vai substituir os valores existentes de cada livro."
@@ -9237,6 +9229,10 @@ msgstr "Concluído"
 
 #: cps/spa_strings.py
 msgid "First page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "First seen"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9622,10 +9618,6 @@ msgid "Hide device details"
 msgstr "Ocultar detalhes do dispositivo"
 
 #: cps/spa_strings.py
-msgid "Hide device library"
-msgstr "Ocultar biblioteca do dispositivo"
-
-#: cps/spa_strings.py
 msgid "Hide fields"
 msgstr "Ocultar campos"
 
@@ -9893,10 +9885,6 @@ msgid ""
 msgstr ""
 "Em vez de impores todos os teus livros aos amigos, eles podem escolher os "
 "que quiserem!"
-
-#: cps/spa_strings.py
-msgid "Inventory not reported"
-msgstr "Inventário não reportado"
 
 #: cps/spa_strings.py
 msgid "Is a date wrong? Tap it to change it."
@@ -10636,11 +10624,6 @@ msgid "More"
 msgstr "Mais"
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "More actions for {name}"
-msgstr "Mais ações para {name}"
-
-#: cps/spa_strings.py
 msgid "More settings"
 msgstr "Mais definições"
 
@@ -11068,10 +11051,6 @@ msgid "No presets yet. Save one from the designer."
 msgstr "Ainda não há predefinições. Guarda uma a partir do editor."
 
 #: cps/spa_strings.py
-msgid "No reading positions from this device yet."
-msgstr "Ainda não existem posições de leitura deste dispositivo."
-
-#: cps/spa_strings.py
 msgid "No registered devices."
 msgstr "Sem dispositivos registados."
 
@@ -11157,6 +11136,10 @@ msgid "No {name} connected"
 msgstr "Nenhum {name} ligado"
 
 #: cps/spa_strings.py
+msgid "None from here yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "None of these"
 msgstr "Nenhum destes"
 
@@ -11193,10 +11176,6 @@ msgstr "Não escolhido"
 msgid "Not possible while the Calibre content server is on."
 msgstr ""
 "Não é possível enquanto o servidor de conteúdos do Calibre estiver ativo."
-
-#: cps/spa_strings.py
-msgid "Not seen lately"
-msgstr "Não visto recentemente"
 
 #: cps/spa_strings.py
 msgid "Not set"
@@ -11281,6 +11260,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Nothing on this page"
 msgstr "Nada nesta página"
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Nothing requested yet."
@@ -11383,10 +11366,6 @@ msgid ""
 msgstr ""
 "No leitor de e-books, abre Ferramentas ▸ CWNG library ▸ Connect this device "
 "e escolhe Sign in with username and password."
-
-#: cps/spa_strings.py
-msgid "On this device"
-msgstr "Neste dispositivo"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
@@ -11611,6 +11590,10 @@ msgid "Pair an e-reader"
 msgstr "Emparelhar um leitor de e-books"
 
 #: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Pair with a code"
 msgstr "Emparelhar com um código"
 
@@ -11765,10 +11748,6 @@ msgid "Preview"
 msgstr "Pré-visualizar"
 
 #: cps/spa_strings.py
-msgid "Preview in reader"
-msgstr "Pré-visualizar no leitor"
-
-#: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "Pré-visualização da capa desenhada"
 
@@ -11869,8 +11848,16 @@ msgid "Read from here"
 msgstr "Ler a partir daqui"
 
 #: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Read it in this browser without a connection."
 msgstr "Lê-o neste navegador sem ligação."
+
+#: cps/spa_strings.py
+msgid "Read on this device"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Read status"
@@ -12838,6 +12825,10 @@ msgid "See what happened to each file"
 msgstr "Ver o que aconteceu a cada ficheiro"
 
 #: cps/spa_strings.py
+msgid "See your devices"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Seeded books"
 msgstr "Livros semeados"
 
@@ -13161,6 +13152,11 @@ msgid "Show all {items}"
 msgstr "Mostrar lista completa ({items})"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Show all {n}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
 msgstr "Mostrar anotações atribuídas a este dispositivo"
 
@@ -13429,6 +13425,10 @@ msgstr ""
 "estantes ocultas ficam aqui para as poderes mostrar novamente."
 
 #: cps/spa_strings.py
+msgid "Software"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
 msgstr "Sólido: cor média da capa"
 
@@ -13556,6 +13556,10 @@ msgid "Stopping…"
 msgstr "A parar…"
 
 #: cps/spa_strings.py
+msgid "Storage"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
 msgstr "O Storyteller está configurado, mas não foi possível alcançá-lo."
 
@@ -13606,6 +13610,10 @@ msgstr ""
 "com tudo o que pode ver agora, pelo que nada muda até remover livros "
 "manualmente. Ao voltar atrás, a seleção mantém-se intacta mas sem ser "
 "utilizada."
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Sync only my selected shelves"
@@ -15243,10 +15251,6 @@ msgstr "Versões"
 #: cps/spa_strings.py cps/templates/user_table.html
 msgid "View"
 msgstr "Ver"
-
-#: cps/spa_strings.py
-msgid "View device library"
-msgstr "Ver biblioteca do dispositivo"
 
 #: cps/spa_strings.py
 msgid "View highlights"
@@ -25142,6 +25146,44 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid "All annotations"
+#~ msgstr "Todas as anotações"
+
+#~ msgid ""
+#~ "All browsers and computers signed in to your account share one Browser "
+#~ "reading source."
+#~ msgstr ""
+#~ "Todos os navegadores e computadores com sessão iniciada na tua conta "
+#~ "partilham uma única fonte de leitura do Navegador."
+
+#~ msgid "Device data"
+#~ msgstr "Dados do dispositivo"
+
+#~ msgid "Hide device library"
+#~ msgstr "Ocultar biblioteca do dispositivo"
+
+#~ msgid "Inventory not reported"
+#~ msgstr "Inventário não reportado"
+
+#, python-brace-format
+#~ msgid "More actions for {name}"
+#~ msgstr "Mais ações para {name}"
+
+#~ msgid "No reading positions from this device yet."
+#~ msgstr "Ainda não existem posições de leitura deste dispositivo."
+
+#~ msgid "Not seen lately"
+#~ msgstr "Não visto recentemente"
+
+#~ msgid "On this device"
+#~ msgstr "Neste dispositivo"
+
+#~ msgid "Preview in reader"
+#~ msgstr "Pré-visualizar no leitor"
+
+#~ msgid "View device library"
+#~ msgstr "Ver biblioteca do dispositivo"
 
 #~ msgid ""
 #~ "Device positions are read-only here. Continue reading to save a new "

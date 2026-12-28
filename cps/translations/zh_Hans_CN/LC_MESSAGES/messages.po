@@ -5873,6 +5873,10 @@ msgid "API keys"
 msgstr "API 密钥"
 
 #: cps/spa_strings.py
+msgid "About this device"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Account settings"
 msgstr "账户设置"
 
@@ -6034,18 +6038,8 @@ msgid "Alignment"
 msgstr "对齐方式"
 
 #: cps/spa_strings.py
-msgid "All annotations"
-msgstr "全部批注"
-
-#: cps/spa_strings.py
 msgid "All books"
 msgstr "所有书籍"
-
-#: cps/spa_strings.py
-msgid ""
-"All browsers and computers signed in to your account share one Browser "
-"reading source."
-msgstr "所有登录您账户的浏览器和计算机共用一个“浏览器”阅读来源。"
 
 #: cps/spa_strings.py
 msgid "All catalogs"
@@ -8023,10 +8017,6 @@ msgid "Device administration"
 msgstr "设备管理"
 
 #: cps/spa_strings.py
-msgid "Device data"
-msgstr "设备数据"
-
-#: cps/spa_strings.py
 msgid "Device library"
 msgstr "设备书库"
 
@@ -8529,6 +8519,10 @@ msgid ""
 msgstr "每本书准备就绪后都会同步。您可以在下方排除个别书籍。"
 
 #: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
 msgstr "每个填入的字段都会替换每本书的现有值。"
 
@@ -8749,6 +8743,10 @@ msgstr "已完成"
 
 #: cps/spa_strings.py
 msgid "First page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "First seen"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9121,10 +9119,6 @@ msgid "Hide device details"
 msgstr "隐藏设备详情"
 
 #: cps/spa_strings.py
-msgid "Hide device library"
-msgstr "隐藏设备书库"
-
-#: cps/spa_strings.py
 msgid "Hide fields"
 msgstr "隐藏字段"
 
@@ -9380,10 +9374,6 @@ msgid ""
 "Instead of forcing all of your books on friends, they can pick which ones "
 "they want!"
 msgstr "让朋友自行挑选想读的书，而不必接收您的整个书库！"
-
-#: cps/spa_strings.py
-msgid "Inventory not reported"
-msgstr "未上报书籍清单"
 
 #: cps/spa_strings.py
 msgid "Is a date wrong? Tap it to change it."
@@ -10099,11 +10089,6 @@ msgid "More"
 msgstr "更多"
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "More actions for {name}"
-msgstr "{name} 更多操作"
-
-#: cps/spa_strings.py
 msgid "More settings"
 msgstr ""
 
@@ -10516,10 +10501,6 @@ msgid "No presets yet. Save one from the designer."
 msgstr "还没有预设。可在设计器中保存一个。"
 
 #: cps/spa_strings.py
-msgid "No reading positions from this device yet."
-msgstr "此设备还没有阅读位置记录。"
-
-#: cps/spa_strings.py
 msgid "No registered devices."
 msgstr "无已注册设备。"
 
@@ -10602,6 +10583,10 @@ msgid "No {name} connected"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "None from here yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "None of these"
 msgstr ""
 
@@ -10637,10 +10622,6 @@ msgstr "未选中"
 #: cps/spa_strings.py
 msgid "Not possible while the Calibre content server is on."
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Not seen lately"
-msgstr "最近未连接"
 
 #: cps/spa_strings.py
 msgid "Not set"
@@ -10720,6 +10701,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Nothing on this page"
 msgstr "此页没有内容"
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Nothing requested yet."
@@ -10813,10 +10798,6 @@ msgid ""
 msgstr ""
 "在电子阅读器上打开 Tools ▸ CWNG library ▸ Connect this device，然后选择 Sign "
 "in with username and password。"
-
-#: cps/spa_strings.py
-msgid "On this device"
-msgstr "在此设备上"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
@@ -11029,6 +11010,10 @@ msgid "Pair an e-reader"
 msgstr "配对电子阅读器"
 
 #: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Pair with a code"
 msgstr "使用代码配对"
 
@@ -11183,10 +11168,6 @@ msgid "Preview"
 msgstr "预览"
 
 #: cps/spa_strings.py
-msgid "Preview in reader"
-msgstr "在阅读器中预览"
-
-#: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr "所设计封面的预览"
 
@@ -11280,7 +11261,15 @@ msgid "Read from here"
 msgstr "从这里开始阅读"
 
 #: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Read it in this browser without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Read on this device"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12224,6 +12213,10 @@ msgid "See what happened to each file"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "See your devices"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Seeded books"
 msgstr "同步数据已初始化的书籍"
 
@@ -12535,6 +12528,11 @@ msgid "Show all {items}"
 msgstr "显示所有 {items}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Show all {n}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
 msgstr "显示指派至此设备的批注"
 
@@ -12796,6 +12794,10 @@ msgstr ""
 "智能书架根据规则自动收集书籍。隐藏的书架仍保留在这里，您可以重新显示它们。"
 
 #: cps/spa_strings.py
+msgid "Software"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
 msgstr "纯色：封面的平均颜色"
 
@@ -12919,6 +12921,10 @@ msgid "Stopping…"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Storage"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
 msgstr "Storyteller 已配置，但无法连接。"
 
@@ -12965,6 +12971,10 @@ msgid ""
 msgstr ""
 "将用户切换到“我的书库”时，会先填入其目前可见的全部书籍，因此在用户自行移除书"
 "籍之前，可见内容不会改变。切换回全部书籍后，选书列表会完整保留，但暂不使用。"
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Sync only my selected shelves"
@@ -14468,10 +14478,6 @@ msgstr "版本"
 #: cps/spa_strings.py cps/templates/user_table.html
 msgid "View"
 msgstr "查看书籍"
-
-#: cps/spa_strings.py
-msgid "View device library"
-msgstr "查看设备书库"
 
 #: cps/spa_strings.py
 msgid "View highlights"
@@ -23770,6 +23776,42 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid "All annotations"
+#~ msgstr "全部批注"
+
+#~ msgid ""
+#~ "All browsers and computers signed in to your account share one Browser "
+#~ "reading source."
+#~ msgstr "所有登录您账户的浏览器和计算机共用一个“浏览器”阅读来源。"
+
+#~ msgid "Device data"
+#~ msgstr "设备数据"
+
+#~ msgid "Hide device library"
+#~ msgstr "隐藏设备书库"
+
+#~ msgid "Inventory not reported"
+#~ msgstr "未上报书籍清单"
+
+#, python-brace-format
+#~ msgid "More actions for {name}"
+#~ msgstr "{name} 更多操作"
+
+#~ msgid "No reading positions from this device yet."
+#~ msgstr "此设备还没有阅读位置记录。"
+
+#~ msgid "Not seen lately"
+#~ msgstr "最近未连接"
+
+#~ msgid "On this device"
+#~ msgstr "在此设备上"
+
+#~ msgid "Preview in reader"
+#~ msgstr "在阅读器中预览"
+
+#~ msgid "View device library"
+#~ msgstr "查看设备书库"
 
 #~ msgid ""
 #~ "Device positions are read-only here. Continue reading to save a new "

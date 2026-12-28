@@ -5792,6 +5792,10 @@ msgid "API keys"
 msgstr "API 金鑰"
 
 #: cps/spa_strings.py
+msgid "About this device"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Account settings"
 msgstr "帳號設定"
 
@@ -5951,18 +5955,8 @@ msgid "Alignment"
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "All annotations"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "All books"
 msgstr "所有書籍"
-
-#: cps/spa_strings.py
-msgid ""
-"All browsers and computers signed in to your account share one Browser "
-"reading source."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "All catalogs"
@@ -7919,10 +7913,6 @@ msgid "Device administration"
 msgstr "裝置管理"
 
 #: cps/spa_strings.py
-msgid "Device data"
-msgstr "裝置資料"
-
-#: cps/spa_strings.py
 msgid "Device library"
 msgstr "裝置書庫"
 
@@ -8417,6 +8407,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
 msgstr "每個填入的欄位都會替換每本書的現有值。"
 
@@ -8637,6 +8631,10 @@ msgstr "已完成"
 
 #: cps/spa_strings.py
 msgid "First page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "First seen"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8999,10 +8997,6 @@ msgid "Hide device details"
 msgstr "隱藏裝置詳情"
 
 #: cps/spa_strings.py
-msgid "Hide device library"
-msgstr "隱藏裝置書庫"
-
-#: cps/spa_strings.py
 msgid "Hide fields"
 msgstr "隱藏欄位"
 
@@ -9255,10 +9249,6 @@ msgstr ""
 msgid ""
 "Instead of forcing all of your books on friends, they can pick which ones "
 "they want!"
-msgstr ""
-
-#: cps/spa_strings.py
-msgid "Inventory not reported"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9962,11 +9952,6 @@ msgid "More"
 msgstr ""
 
 #: cps/spa_strings.py
-#, python-brace-format
-msgid "More actions for {name}"
-msgstr "{name} 更多操作"
-
-#: cps/spa_strings.py
 msgid "More settings"
 msgstr ""
 
@@ -10374,10 +10359,6 @@ msgid "No presets yet. Save one from the designer."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "No reading positions from this device yet."
-msgstr "尚無來自此裝置的閱讀進度。"
-
-#: cps/spa_strings.py
 msgid "No registered devices."
 msgstr "無已註冊裝置。"
 
@@ -10460,6 +10441,10 @@ msgid "No {name} connected"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "None from here yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "None of these"
 msgstr ""
 
@@ -10495,10 +10480,6 @@ msgstr "未精選"
 #: cps/spa_strings.py
 msgid "Not possible while the Calibre content server is on."
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "Not seen lately"
-msgstr "最近未連線"
 
 #: cps/spa_strings.py
 msgid "Not set"
@@ -10575,6 +10556,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Nothing on this page"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10663,10 +10648,6 @@ msgid ""
 "On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose "
 "Sign in with username and password."
 msgstr ""
-
-#: cps/spa_strings.py
-msgid "On this device"
-msgstr "在此裝置上"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
@@ -10872,6 +10853,10 @@ msgid "Pair an e-reader"
 msgstr "配對電子閱讀器"
 
 #: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Pair with a code"
 msgstr ""
 
@@ -11026,10 +11011,6 @@ msgid "Preview"
 msgstr "預覽"
 
 #: cps/spa_strings.py
-msgid "Preview in reader"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Preview of the designed cover"
 msgstr ""
 
@@ -11123,7 +11104,15 @@ msgid "Read from here"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Read it in this browser without a connection."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Read on this device"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12060,6 +12049,10 @@ msgid "See what happened to each file"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "See your devices"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Seeded books"
 msgstr "已種子處理的書籍"
 
@@ -12371,6 +12364,11 @@ msgid "Show all {items}"
 msgstr "顯示所有 {items}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Show all {n}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
 msgstr "顯示指派至此裝置的註釋"
 
@@ -12627,6 +12625,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Software"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
 msgstr "純色：封面的平均顏色"
 
@@ -12748,6 +12750,10 @@ msgid "Stopping…"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Storage"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
 msgstr ""
 
@@ -12789,6 +12795,10 @@ msgid ""
 "Switching a user to My Library first fills it with everything they can see "
 "now, so nothing changes for them until they remove books themselves. "
 "Switching back keeps the selection intact but unused."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14264,10 +14274,6 @@ msgstr "版本"
 #: cps/spa_strings.py cps/templates/user_table.html
 msgid "View"
 msgstr "查看書籍"
-
-#: cps/spa_strings.py
-msgid "View device library"
-msgstr "檢視裝置書庫"
 
 #: cps/spa_strings.py
 msgid "View highlights"
@@ -23393,6 +23399,28 @@ msgstr "同步所選書架到 Kobo"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "顯示已讀/未讀選擇"
+
+#~ msgid "Device data"
+#~ msgstr "裝置資料"
+
+#~ msgid "Hide device library"
+#~ msgstr "隱藏裝置書庫"
+
+#, python-brace-format
+#~ msgid "More actions for {name}"
+#~ msgstr "{name} 更多操作"
+
+#~ msgid "No reading positions from this device yet."
+#~ msgstr "尚無來自此裝置的閱讀進度。"
+
+#~ msgid "Not seen lately"
+#~ msgstr "最近未連線"
+
+#~ msgid "On this device"
+#~ msgstr "在此裝置上"
+
+#~ msgid "View device library"
+#~ msgstr "檢視裝置書庫"
 
 #~ msgid "CWA settings"
 #~ msgstr "CWA 設定"

@@ -6,6 +6,7 @@ import { clampOffset } from '../lib/pagination';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { useT } from '../lib/i18n';
 import styles from '../pages/Devices.module.css';
+import { BookCover } from './BookCover';
 import type { BookScope } from './DeviceBookScope';
 
 export interface AuthorityRollup {
@@ -43,6 +44,8 @@ export interface Device {
   unseeded_books?: number;
   authority?: AuthorityRollup;
   active: boolean;
+  /** The book its newest place is in; only the owner's device list sends it. */
+  last_read?: { book_id: number; title: string; cover_url: string | null; progress_percent: number | null; read_at: string | null } | null;
   /** Opt-in place sharing between devices (spec 2026-10-11); off by default. */
   share_place?: boolean;
   share_highlights?: boolean;
@@ -56,6 +59,8 @@ export interface Device {
 interface InventoryBook {
   inventory_item_id: number;
   book_id: number | null;
+  title?: string | null;
+  cover_url?: string | null;
   lpath: string;
   checksum: string;
   size: number;
@@ -146,11 +151,11 @@ export function DeviceInventory({ device }: { device: Device }) {
           {books.map((book) => (
             <li key={`${book.lpath}:${book.checksum}`}>
               <div className={styles.inventoryRow}>
-                <div>
+                <div className={styles.inventoryCover}><BookCover coverUrl={book.cover_url} title="" thumbnail /></div>
+                <div className={styles.inventoryName}>
                   {book.book_id
-                    ? <Link href={`/book/${book.book_id}`}>{book.lpath}</Link>
+                    ? <Link href={`/book/${book.book_id}`}>{book.title || book.lpath}</Link>
                     : <span>{book.lpath}</span>}
-                  <span className={styles.onDevice}>{t('On this device')}</span>
                   {!book.book_id && (
                     <span className={styles.unmatched}>{t('Not matched to this library')}</span>
                   )}

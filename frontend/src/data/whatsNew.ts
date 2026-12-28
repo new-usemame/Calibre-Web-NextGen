@@ -56,6 +56,33 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.110',
+    date: '2026-12-28',
+    items: [
+      {
+        title: 'See what you are reading on each device',
+        body: 'Devices and browsers now shows the book you are in on every e-reader, with its cover and how far you are. Open a device to read on from its spot, choose what it shares and keeps, and see its highlights and books.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'See your devices' },
+      },
+      {
+        title: 'Keep your page when a book file changes',
+        body: "If a book's file is replaced with another copy, the web reader now opens about as far in as you were. It used to go back to the start of a chapter when the exact spot was gone.",
+        category: 'Reading',
+      },
+      {
+        title: 'Look something up, then read on in peace',
+        body: 'After a jump, "Back to where you were" now hides with the reader\'s bar instead of covering the last line. Tap the middle of the page to bring both back.',
+        category: 'Reading',
+      },
+      {
+        title: 'Support packs leave out more',
+        body: 'A database error in the log could show what was being saved, such as a shelf name. The support pack you share now leaves those values out.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
     version: 'v4.1.109',
     date: '2026-12-27',
     items: [

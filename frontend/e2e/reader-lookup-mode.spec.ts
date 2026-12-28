@@ -270,7 +270,8 @@ test('lookup survives navigation without replacing the saved place or Reading ma
   // This case observes account-wide Reading status. Devices start private,
   // so explicitly opt this test's Browser into sharing through the real UI.
   await page.goto('/app/account/devices');
-  const sharePlace = page.getByRole('checkbox', { name: 'Share my place Web reader', exact: true });
+  await page.getByRole('link', { name: 'Web reader', exact: true }).click();
+  const sharePlace = page.getByRole('checkbox', { name: 'Share my place', exact: true });
   const [shared] = await Promise.all([
     page.waitForResponse(response => response.request().method() === 'PATCH'
       && /\/api\/annotations\/devices\/[^/?]+$/.test(response.url())),

@@ -409,6 +409,7 @@ def collect_background(cwa_db_path, ingest_path, scheduler=None, ingest_cap: int
 
     out["job_runs"] = job_runs or {"unavailable": True}
     out["scheduled_send_jobs"] = _scheduled_send_state(cwa_db_path)
+    out["ingest_results"] = _ingest_results(cwa_db_path)
     try:
         out["ingest_queue"] = _count_ingest_entries(ingest_path, ingest_cap)
     except Exception as ex:  # pylint: disable=broad-except
@@ -516,6 +517,48 @@ def snapshot_proxy(environ, middleware, *, login_header=None, env=None) -> dict:
         "login_header": login,
         "env": _proxy_env(os.environ if env is None else env),
     }
+
+
+# ----------------------------------------------------------------- ingest
+
+def _ingest_results(cwa_db_path, budget_s=DB_TIME_BUDGET_SECONDS) -> dict:
+    """Counts of ``cwa_ingest_results`` by result, and when the last of each
+    unsuccessful kind happened. No filenames, paths or detail text."""
+    if not cwa_db_path or not os.path.isfile(cwa_db_path):
+        return {"exists": False}
+    try:
+        conn = _open_readonly(cwa_db_path)
+    except Exception as ex:  # pylint: disable=broad-except
+        return _error(ex)
+    try:
+        query = _bounded_query(conn, budget_s)
+        if not query("SELECT 1 FROM sqlite_master WHERE type='table' "
+                     "AND name='cwa_ingest_results'").fetchone():
+            return {"exists": False}
+        rows = query(
+            "SELECT CASE WHEN result IN ('imported', 'imported_unconverted', "
+            "'imported_large_scan', 'format_added', 'kept_existing', 'already_imported', "
+            "'failed', 'retained', 'retrying', 'timed_out') THEN result ELSE 'other' END "
+            "AS safe_result, COUNT(*), MAX(timestamp) "
+            "FROM cwa_ingest_results GROUP BY safe_result"
+        ).fetchall()
+        unsuccessful = {"imported_unconverted", "failed", "retained", "retrying", "timed_out"}
+        out: dict = {"exists": True, "by_result": {}}
+        for result, count, newest in rows:
+            entry = {"count": count}
+            if result in unsuccessful and re.fullmatch(
+                    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", str(newest)):
+                entry["newest_utc"] = newest
+            out["by_result"][result] = entry
+        return out
+    except TimeoutError:
+        return {"timed_out": True}
+    except sqlite3.OperationalError as ex:
+        return {"timed_out": True} if "interrupt" in str(ex).lower() else _error(ex)
+    except Exception as ex:  # pylint: disable=broad-except
+        return _error(ex)
+    finally:
+        conn.close()
 
 
 # ---------------------------------------------------------- orchestration

@@ -16,6 +16,26 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.111] - 2026-12-28
+
+### Added
+
+- **Go from a highlight to its place in the book.** Every highlight under a book's "Highlights and notes", and on each device's page, has an "Open in book" link. It opens the web reader at that passage and leaves your own reading place alone.
+- **Tap a highlight in the web reader to see which device it came from.**
+- **The support pack answers more questions by itself.** It now shows how requests reach the app (which reverse-proxy headers arrived and were trusted, by name only), which OPDS apps connect, when each scheduled job last ran and last failed, and how recent imports went. No filenames, addresses or browser strings are kept. Thanks to @sgreadly. (#2728)
+
+### Changed
+
+- **The docs say plainly what this build adds to Calibre-Web-Automated.** The
+  [Differences page](https://wiki.calibrewebnextgen.com/differences-from-upstream/)
+  compares the two feature by feature, checked against CWA v4.0.8. The home
+  page no longer lists Kobo sync of chosen shelves as an addition, because CWA
+  has it too.
+
+### Fixed
+
+- **Highlights from KOReader, Kindle files and other apps show in the web reader after the book's file was replaced.** They are found again by their words, as Kobo highlights already were. Different line breaks and spacing no longer get in the way.
+
 ## [v4.1.110] - 2026-12-28
 
 ### Changed

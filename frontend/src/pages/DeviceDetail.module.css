@@ -69,6 +69,8 @@
 .annotationRow p { margin: var(--sp-2) 0 0; color: var(--text-muted); }
 .annotationRow small { display: block; margin-top: var(--sp-2); color: var(--text-faint); font-size: var(--fs-xs); }
 
+.annotationRow .openInBook { display: inline-block; margin-top: var(--sp-1); min-height: 28px; line-height: 28px; color: var(--accent-text); font-size: var(--fs-sm); font-weight: normal; }
+
 .positionList { margin-top: var(--sp-2); }
 .positionList li > div { margin-top: 0; }
 .nothing { margin: 0; color: var(--text-muted); }

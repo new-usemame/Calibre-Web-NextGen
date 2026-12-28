@@ -22,6 +22,28 @@ export function annotationDeviceLabel(
     ? browser : device?.label ?? deleted;
 }
 
+/** The web reader, opened at a highlight. */
+export const highlightHref = (bookId: number | string, annotationId: string) =>
+  `/read/${bookId}?highlight=${encodeURIComponent(annotationId)}`;
+
+/** False for a note about the whole book, and for PDF and comic pages, which open in other readers. */
+export const isInBook = (positionType?: string | null) =>
+  !['unanchored', 'pdf_quad', 'comic_page'].includes(positionType ?? '');
+
+/** What made a highlight when its device isn't known. */
+export function annotationSourceLabel(source: string | null, t: (text: string) => string): string {
+  switch (source) {
+    case 'kobo': return t('Kobo');
+    case 'koreader': return t('KOReader');
+    case 'webreader': return t('Web reader');
+    case 'textquote': return t('Reading app');
+    case 'crosspoint': return t('CrossPoint');
+    case 'calibre': return t('Calibre');
+    case 'clippings': return t('Kindle file');
+    default: return t('Unknown source');
+  }
+}
+
 export interface AssignmentToast {
   text: string; failed?: number; undo?: Record<string, string | null>; target?: string | null;
 }

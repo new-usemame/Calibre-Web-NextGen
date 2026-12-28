@@ -478,8 +478,10 @@ def marker_type(digest):
 def apply_overrides(metadata, values):
     if values.get("title"):
         metadata.title = str(values["title"])
+        metadata.title_sort = None  # the file's own belongs to the title it had
     if values.get("authors"):
         metadata.authors = string_to_authors(str(values["authors"]))
+        metadata.author_sort = None
     for field in ("tags", "languages"):
         value = values.get(field)
         if value:

@@ -56,6 +56,18 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.112',
+    date: '2026-12-28',
+    items: [
+      {
+        title: 'Let the file name say what the book is',
+        body: 'PDFs often carry a wrong title, and then the metadata search finds the wrong book. You can now choose formats whose title, author and ISBN come from the file name instead. Look under New books.',
+        category: 'Admin',
+        link: { to: '/admin/automation', label: 'Import and automation' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.111',
     date: '2026-12-28',
     items: [

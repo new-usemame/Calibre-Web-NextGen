@@ -1064,6 +1064,26 @@
     </div>
 
     <div class="settings-container">
+      <h4 class="settings-section-header">{{_('Take the title and author from the file name')}}</h4>
+      <p class="cwa-settings-explanation settings-explanation">
+        {{_("For files in these formats, the file name is used instead of the title and author stored in the file. PDFs often carry a wrong title. An ISBN in the name is kept too. What the name doesn't say is still read from the file.")}}
+      </p>
+      <div style="max-width: 90rem; padding-left: 30px;">
+        {% for format in ignorable_formats -%}
+          <label for="ingest_filename_{{ format }}" style="width: 75px; padding-right: 6px; display: inline-block !important;">
+            <input type="checkbox" id="ingest_filename_{{ format }}" name="ingest_filename_{{ format }}" value="{{ format }}" {% if format in cwa_settings.get('auto_ingest_filename_formats', []) %}checked{% endif %} style="vertical-align: middle; accent-color: var(--color-secondary); display: inline-block !important;">
+            <span style="padding-left: 4px; vertical-align: middle;">{{ format }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <label for="auto_ingest_filename_order">{{_('How those files are named')}}</label>
+      <select class="cwa-settings-select" name="auto_ingest_filename_order" id="auto_ingest_filename_order">
+        <option value="title_author">{{_('Title - Author')}}</option>
+        <option value="author_title" {% if cwa_settings.get('auto_ingest_filename_order') == 'author_title' %}selected{% endif %}>{{_('Author - Title')}}</option>
+      </select>
+    </div>
+
+    <div class="settings-container">
       <h4 class="settings-section-header">{{_('NextGen Auto-Ingest - Extra File Extensions')}}</h4>
       <p class="cwa-settings-explanation settings-explanation" id="auto_ingest_extra_formats_help">
         {{_("Files with these extensions are imported from the ingest folder exactly as they are and are never converted. Separate them with commas, for example: physical, print. Without a Calibre plugin that can read the format, the title comes from the file name. To upload these files in the browser too, add the extensions to Allowed Upload Fileformats in the Basic Configuration.")}}

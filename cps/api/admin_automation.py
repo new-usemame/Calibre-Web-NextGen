@@ -83,6 +83,11 @@ def _new_books(fields):
                        _("The formats selected here will be ignored by NextGen's Auto-Ingest feature, meaning files in these formats won't be added to the library by NextGen during the ingest process")),
         fields.text("auto_ingest_extra_formats", _("Extra file extensions"),
                     _("Files with these extensions are imported from the ingest folder exactly as they are and are never converted. Separate them with commas, for example: physical, print. Without a Calibre plugin that can read the format, the title comes from the file name. To upload these files in the browser too, add the extensions to Allowed Upload Fileformats in the Basic Configuration.")),
+        fields.several("auto_ingest_filename_formats", _("Take the title and author from the file name"), formats,
+                       _("For files in these formats, the file name is used instead of the title and author stored in the file. PDFs often carry a wrong title. An ISBN in the name is kept too. What the name doesn't say is still read from the file.")),
+        fields.choice("auto_ingest_filename_order", _("How those files are named"), [
+            ("title_author", _("Title - Author")), ("author_title", _("Author - Title")),
+        ]),
         fields.switch("comic_flatten_comicinfo", _("Move a misplaced ComicInfo.xml to the archive root on ingest"),
                       _("The ComicInfo.xml standard requires the file to sit at the root of the archive; comicapi (and every other reader we're aware of) only looks there. Some real-world .cbz releases package it one folder down instead, so their title/series/author/publisher never get picked up. When enabled, ingest rewrites a copy of the archive with ComicInfo.xml moved to the root before it's imported — only when it's present but misplaced, never touching an already-correct file. Zip-based archives (.cbz) only; .cbr/.cb7/.cbt are not zip containers and are left as-is. Your original download is never modified, only the copy that gets imported.")),
         fields.number("auto_send_delay_minutes", _("Auto-Send Delay for New Books"), *_limits("auto_send_delay_minutes"),

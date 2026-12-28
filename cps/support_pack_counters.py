@@ -58,3 +58,69 @@ class OpdsCounter:
 
 
 opds_clients = OpdsCounter()
+
+
+class JobOutcomes:
+    """Last run and last failure of each scheduled job.
+
+    Jobs are grouped by a name taken from the code, never by job id or job
+    name, which can hold book and user ids. An exception is kept as its type.
+    """
+
+    _MAX_PENDING = 1000
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._since = _now()
+        self._jobs = {}  # job id -> (func, runs once)
+        self._outcomes = {}
+
+    def register(self, job_id, func, one_off):
+        with self._lock:
+            self._jobs[job_id] = (func, one_off)
+            while len(self._jobs) > self._MAX_PENDING:  # removed before running
+                stale = next((key for key, (_f, once) in self._jobs.items() if once), None)
+                if stale is None:
+                    break
+                del self._jobs[stale]
+
+    def record(self, job_id, outcome, exception=None):
+        """``outcome`` is "ran", "failed" or "missed"."""
+        with self._lock:
+            func, one_off = self._jobs.get(job_id, (None, False))
+            if one_off:
+                del self._jobs[job_id]
+            entry = self._outcomes.setdefault(
+                _job_label(func), {"ran": 0, "failed": 0, "missed": 0})
+            entry[outcome] += 1
+            now = _now()
+            if outcome != "missed":
+                entry["last_run_utc"] = now
+            if outcome == "failed":
+                entry["last_failure_utc"] = now
+                entry["last_failure_type"] = type(exception).__name__
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            return {"counting_since_utc": self._since,
+                    "jobs": {name: dict(entry) for name, entry in self._outcomes.items()}}
+
+
+def _job_label(func) -> str:
+    if func is None:
+        return "unknown"
+    label = getattr(func, "support_label", None)
+    if label:
+        return label
+    name = getattr(func, "__qualname__", None) or type(func).__name__
+    return f"{getattr(func, '__module__', None) or 'unknown'}:{name}"
+
+
+def code_label(func) -> str:
+    """Where a lambda was written, to tell scheduled lambdas apart."""
+    code = getattr(func, "__code__", None)
+    line = f":{code.co_firstlineno}" if code else ""
+    return f"{getattr(func, '__module__', None) or 'unknown'}{line}"
+
+
+job_outcomes = JobOutcomes()

@@ -356,7 +356,7 @@ class TestInPack:
         from cps import debug_info
         inputs = debug_info._resolve_integration_inputs()
         assert set(inputs) <= {"mail_settings", "worker_tasks", "koreader_enabled",
-                               "opds_clients", "proxy"}
+                               "opds_clients", "proxy", "job_runs"}
 
 
 @pytest.mark.unit

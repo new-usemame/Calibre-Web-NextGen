@@ -233,7 +233,8 @@ class TestCollectAll:
     def test_manifest_lists_every_section(self, tmp_path, metadata_db):
         files = sps.collect_all(self._paths(tmp_path, metadata_db), sanitized=True,
                                 scheduler=SimpleNamespace(get_jobs=lambda: []),
-                                integrations={"proxy": {"headers": {}}, "opds_clients": {"apps": {}}})
+                                integrations={"proxy": {"headers": {}}, "opds_clients": {"apps": {}},
+                                              "job_runs": {"jobs": {}}})
         manifest = json.loads(files["manifest.json"])
         assert manifest["schema_version"] == sps.SCHEMA_VERSION
         assert manifest["kind"] == "cwng-support-pack" and manifest["sanitized"] is True

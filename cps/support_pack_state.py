@@ -384,7 +384,8 @@ def _count_ingest_entries(path, cap: int) -> dict:
     return {"exists": True, "entries": count, "capped": False}
 
 
-def collect_background(cwa_db_path, ingest_path, scheduler=None, ingest_cap: int = INGEST_COUNT_CAP) -> dict:
+def collect_background(cwa_db_path, ingest_path, scheduler=None, ingest_cap: int = INGEST_COUNT_CAP,
+                       job_runs=None) -> dict:
     """Scheduled jobs and ingest queue depth. Job ids and names are left out
     on purpose: they can embed book and user ids."""
     out: dict = {}
@@ -406,6 +407,7 @@ def collect_background(cwa_db_path, ingest_path, scheduler=None, ingest_cap: int
     except Exception as ex:  # pylint: disable=broad-except
         out["scheduler"] = _error(ex)
 
+    out["job_runs"] = job_runs or {"unavailable": True}
     out["scheduled_send_jobs"] = _scheduled_send_state(cwa_db_path)
     try:
         out["ingest_queue"] = _count_ingest_entries(ingest_path, ingest_cap)
@@ -589,7 +591,8 @@ def collect_all(paths: dict, sanitized: bool, mounts=None, scheduler=None, envir
         "state/proxy.json": lambda: inputs.get("proxy") or {"unavailable": True},
         "state/opds.json": lambda: inputs.get("opds_clients") or {"unavailable": True},
         "state/background.json": lambda: collect_background(
-            paths.get("cwa_db"), paths.get("ingest"), scheduler
+            paths.get("cwa_db"), paths.get("ingest"), scheduler,
+            job_runs=inputs.get("job_runs")
         ),
         "state/devices.json": lambda: integ.collect_devices(paths.get("app_db")),
         "state/koreader.json": lambda: integ.collect_koreader(

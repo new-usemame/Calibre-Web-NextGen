@@ -574,6 +574,8 @@ A `Rejected cross-site` warning comes from the New UI's API Origin guard. The gu
 
 If your proxy signs people in with a header such as `Remote-User`, every request arrives as that account. To use another account in one browser, open the account menu and choose **Sign in with a password**, or go to `/login?local=1`. You still need that account's password. **Continue as** on the sign-in page takes you back to the proxy's account, and so does signing out.
 
+OPDS and KOReader sync don't accept the header by itself: they ask for the account's password or an app password. E-readers can't use a sign-in page, so many proxies let `/opds` and `/kosync` through unchecked, and then anyone could send the header. If your proxy does check who is calling there, switch on **Accept the header for OPDS and KOReader too** in the classic Basic Configuration. With Cloudflare Access set up there, the header is signed and accepted. In every setup, have the proxy remove the header from incoming requests before it sets its own.
+
 ### Reverse proxy with a prefix
 
 To serve CWNG under a path such as `/cwa/`, the proxy forwards requests to the container and strips the prefix, and the app is told what the prefix is. With nginx:

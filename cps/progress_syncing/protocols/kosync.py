@@ -376,9 +376,8 @@ def authenticate_user() -> Optional[ub.User]:
     Returns:
         User object if authentication succeeds, None otherwise
     """
-    if config.config_allow_reverse_proxy_header_login:
-        if user := usermanagement.load_user_from_reverse_proxy_header(request):
-            return user
+    if user := usermanagement.load_device_user_from_reverse_proxy_header(request):
+        return user
 
     auth_header = request.headers.get('Authorization')
 

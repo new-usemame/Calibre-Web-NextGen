@@ -3745,6 +3745,7 @@ def _configuration_update_helper(changes=None):
         _config_checkbox(to_save, "config_allow_reverse_proxy_header_login")
         _config_string(to_save, "config_reverse_proxy_login_header_name")
         _config_checkbox(to_save, "config_reverse_proxy_auto_create_users")
+        _config_checkbox(to_save, "config_reverse_proxy_header_for_devices")
 
         # Validate the Cloudflare Access fields before applying them
         access_error = _cloudflare_access_error(to_save)

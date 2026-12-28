@@ -16,6 +16,16 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.112] - 2026-12-28
+
+### Added
+
+- **Imports can take the title and author from the file name.** Choose the formats under Admin, Import and automation, New books, for example only PDF, and say whether your files are named "Title - Author" or "Author - Title". An ISBN in the name is kept too, which helps the metadata search. Off until you choose a format. (#3215)
+
+### Security
+
+- **Security scanners no longer flag the classic interface for an old underscore.js.** The bundled copy is now 1.13.8, which fixes CVE-2026-27601. No page of the app was found to be open to it. Thanks to @drdixit. (#3402)
+
 ## [v4.1.111] - 2026-12-28
 
 ### Added

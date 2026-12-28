@@ -26481,3 +26481,23 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Take the title and author from the file name"
+msgstr "Titel en auteur uit de bestandsnaam halen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "For files in these formats, the file name is used instead of the title and author stored in the file. PDFs often carry a wrong title. An ISBN in the name is kept too. What the name doesn't say is still read from the file."
+msgstr "Voor bestanden in deze formaten wordt de bestandsnaam gebruikt in plaats van de titel en auteur die in het bestand staan. Pdf’s hebben vaak een verkeerde titel. Een ISBN in de naam wordt ook bewaard. Wat de naam niet zegt, wordt nog steeds uit het bestand gelezen."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "How those files are named"
+msgstr "Hoe die bestanden heten"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Title - Author"
+msgstr "Titel - Auteur"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Author - Title"
+msgstr "Auteur - Titel"

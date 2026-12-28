@@ -2387,6 +2387,18 @@ class NewBookProcessor:
         return args
 
 
+    def _metadata_from_filename(self) -> dict:
+        """Title, author and ISBN from the file name, for the formats an admin
+        chose (#3215). It is the format that arrived which counts, not the one
+        it was converted to."""
+        name = Path(str(getattr(self, "original_filename", None) or self.filepath).replace("\\", "/")).name
+        stem, extension = os.path.splitext(name)
+        chosen = self.cwa_settings.get("auto_ingest_filename_formats") or []
+        if extension.lstrip(".").lower() not in chosen:
+            return {}
+        from cps.services.filename_metadata import from_filename
+        return from_filename(stem, self.cwa_settings.get("auto_ingest_filename_order"))
+
     @staticmethod
     def _metadata_args_to_override(metadata_args) -> dict:
         result = {}
@@ -2971,6 +2983,9 @@ class NewBookProcessor:
                         identifiers[key] = identifier_value
                 if identifiers:
                     metadata_override["identifiers"] = identifiers
+
+            if not acquisition:
+                metadata_override.update(self._metadata_from_filename())
 
             if folder_label_data is not None:
                 metadata_override["ingest_folder_labels"] = folder_label_data

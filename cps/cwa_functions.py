@@ -811,6 +811,7 @@ FORMAT_LIST_PREFIXES = {
     'auto_ingest_ignored_formats': 'ignore_ingest_',
     'auto_convert_ignored_formats': 'ignore_convert_',
     'auto_convert_retained_formats': 'convert_retained_',
+    'auto_ingest_filename_formats': 'ingest_filename_',
 }
 
 # Lowest and highest value of each number; one outside is moved to the nearest.

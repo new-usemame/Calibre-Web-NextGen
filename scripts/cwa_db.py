@@ -127,7 +127,8 @@ JSON_SETTINGS = [
 # when they hold one format or none: in the text "kepub", "epub" would be found
 # too. Every other text stays as it is, since a comma can belong to it, as in the
 # schedule "0 3 * * 1,3".
-FORMAT_LIST_SETTINGS = {"auto_convert_ignored_formats", "auto_ingest_ignored_formats", "auto_convert_retained_formats"}
+FORMAT_LIST_SETTINGS = {"auto_convert_ignored_formats", "auto_ingest_ignored_formats", "auto_convert_retained_formats",
+                        "auto_ingest_filename_formats"}
 
 
 class CWA_DB:

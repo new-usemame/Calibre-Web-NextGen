@@ -250,3 +250,46 @@ def test_author_without_a_name_is_invalid(monkeypatch):
     _install(monkeypatch, [FakeResponse(200, payload={"key": "/authors/OL1A"})])
     with pytest.raises(ValueError, match="missing name"):
         ol.fetch_author("/authors/OL1A")
+
+
+def test_edition_cover_id_uses_first_positive_id_only():
+    assert ol.edition_cover_id({"covers": [-1, 0, 14759191, 2]}) == 14759191
+    assert ol.edition_cover_id({"covers": [-1, 0]}) is None
+    assert ol.edition_cover_id({}) is None
+    assert ol.edition_cover_id({"covers": "14759191"}) is None
+
+
+def test_fetch_cover_uses_default_false_and_shared_limiter(monkeypatch):
+    waited = []
+    monkeypatch.setattr(ol.OL_LIMITER, "wait", lambda: waited.append(True))
+    jpeg = b"\xff\xd8\xff\xe0fake-jpeg"
+    calls = _install(monkeypatch, [FakeResponse(200, content=jpeg)])
+    assert ol.fetch_cover(14759191) == jpeg
+    assert waited == [True]
+    assert calls[0][0] == (
+        "https://covers.openlibrary.org/b/id/14759191-L.jpg?default=false")
+
+
+def test_fetch_cover_404_is_no_cover(monkeypatch):
+    _install(monkeypatch, [FakeResponse(404, content=b"not found")])
+    assert ol.fetch_cover(14759191) is None
+
+
+def test_fetch_cover_rejects_a_non_image(monkeypatch):
+    _install(monkeypatch, [FakeResponse(200, content=b"<html>not an image</html>")])
+    with pytest.raises(ValueError, match="not an image"):
+        ol.fetch_cover(14759191)
+
+
+def test_fetch_cover_429_is_unavailable(monkeypatch):
+    _install(monkeypatch, [FakeResponse(429)])
+    with pytest.raises(ol.OLUnavailable) as info:
+        ol.fetch_cover(14759191)
+    assert info.value.status == "rate_limited"
+
+
+def test_invalid_cover_id_is_rejected_without_a_request(monkeypatch):
+    calls = _install(monkeypatch, [])
+    with pytest.raises(ValueError, match="cover id"):
+        ol.fetch_cover(0)
+    assert calls == []

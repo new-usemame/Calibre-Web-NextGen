@@ -68,6 +68,7 @@ DEFAULT_SEARCH_TIMEOUT = (5, 12)
 DEFAULT_EDITION_TIMEOUT = (10, 30)
 DEFAULT_MARC_TIMEOUT = (10, 30)
 DEFAULT_AUTHOR_TIMEOUT = (10, 30)
+DEFAULT_COVER_TIMEOUT = (10, 30)
 
 # One request per this many seconds, shared by every caller in this process.
 MIN_INTERVAL = 1.1
@@ -375,6 +376,90 @@ def fetch_author(key, *, timeout=DEFAULT_AUTHOR_TIMEOUT):
         name = name.strip()
         _cache_author(normalized, name, now)
         return name
+    finally:
+        _close(r)
+
+
+def positive_cover_id(value):
+    """Return a positive integer cover ID, or None."""
+    if isinstance(value, bool):
+        return None
+    try:
+        cover_id = int(value)
+    except (TypeError, ValueError):
+        return None
+    return cover_id if cover_id > 0 else None
+
+
+def edition_cover_id(edition):
+    """The exact edition's first positive cover ID, or None.
+
+    ``covers`` may contain ``-1`` as Open Library's "no cover" sentinel and
+    other entries may be malformed; only the exact edition object is consulted,
+    never a work or sibling edition.
+    """
+    if not isinstance(edition, dict):
+        return None
+    covers = edition.get("covers")
+    if isinstance(covers, (str, bytes)) or not isinstance(covers, (list, tuple)):
+        return None
+    for value in covers:
+        cover_id = positive_cover_id(value)
+        if cover_id is not None:
+            return cover_id
+    return None
+
+
+def is_image_bytes(content):
+    """True when ``content`` starts with a supported image format's magic bytes."""
+    if not isinstance(content, (bytes, bytearray)) or not content:
+        return False
+    data = bytes(content)
+    if data.startswith(b"\xff\xd8\xff"):              # JPEG
+        return True
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):        # PNG
+        return True
+    if (len(data) >= 12 and data[:4] == b"RIFF"
+            and data[8:12] == b"WEBP"):              # WebP
+        return True
+    if data.startswith(b"BM"):                       # BMP
+        return True
+    if data.startswith((b"GIF87a", b"GIF89a")):      # GIF
+        return True
+    return False
+
+
+def fetch_cover(cover_id, *, timeout=DEFAULT_COVER_TIMEOUT):
+    """One attempt at the exact edition's large cover; 404 means no cover.
+
+    ``default=false`` makes Open Library answer 404 instead of its generic
+    placeholder, so a missing image is never stored as a cover. The body must
+    have a supported image signature; a non-image error page raises ValueError.
+    Callers wrap this in ``call_with_retries``.
+    """
+    cid = positive_cover_id(cover_id)
+    if cid is None:
+        raise ValueError("invalid Open Library cover id")
+    url = f"https://covers.openlibrary.org/b/id/{cid}-L.jpg?default=false"
+    OL_LIMITER.wait()
+    try:
+        r = requests.get(url, headers=build_headers(), timeout=timeout)
+    except requests.RequestException as exc:
+        raise OLUnavailable(type(exc).__name__) from exc
+    try:
+        if r.status_code == 404:
+            return None
+        failure = _http_failure(r)
+        if failure:
+            raise failure
+        if 400 <= r.status_code < 500:
+            raise ValueError(f"unexpected HTTP {r.status_code}")
+        if r.status_code != 200:
+            raise OLUnavailable(f"cover HTTP {r.status_code}")
+        content = r.content
+        if not is_image_bytes(content):
+            raise ValueError("cover is not an image")
+        return bytes(content)
     finally:
         _close(r)
 

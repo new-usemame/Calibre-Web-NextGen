@@ -197,6 +197,11 @@ def test_complete_archive_is_skipped_without_network(task, tmp_path, monkeypatch
     caplog.set_level(logging.DEBUG, logger="cps")
     target = _target(tmp_path)
     target.mkdir(parents=True)
+    (target / "edition.json").write_text(json.dumps({
+        "key": "/books/OL1M", "title": "The Crusades", "isbn_13": [ISBN],
+        "source_records": [],
+    }), encoding="utf-8")
+    (target / "authors.json").write_text("[]", encoding="utf-8")
     (target / "sources.json").write_text(json.dumps({
         "isbn": ISBN, "status": "complete", "sources": [], "edition_key": "/books/OL1M",
     }), encoding="utf-8")
@@ -205,6 +210,10 @@ def test_complete_archive_is_skipped_without_network(task, tmp_path, monkeypatch
         raise AssertionError("the edition must not be fetched")
 
     monkeypatch.setattr(task, "_get_edition", must_not_run)
+    monkeypatch.setattr(task, "_get_author", lambda _key: (_ for _ in ()).throw(
+        AssertionError("author must not be fetched")))
+    monkeypatch.setattr(task, "_get_cover", lambda _cover_id: (_ for _ in ()).throw(
+        AssertionError("cover must not be fetched")))
     outcome = task._save_book(Book(), ISBN)
     task._log_outcome(ISBN, outcome)
     assert outcome == "skipped_complete"
@@ -394,13 +403,19 @@ def test_legacy_archive_is_migrated_using_the_isbn_in_its_manifest(
 
     monkeypatch.setattr(task, "_get_edition", must_not_fetch)
     book = Book(identifiers=[Ident(OTHER_ISBN)])
-    assert task._save_book(book, OTHER_ISBN) == "skipped_complete"
+    assert task._save_book(book, OTHER_ISBN) == "saved"
 
     assert not legacy.exists()
     destination = _target(tmp_path, OTHER_ISBN)
     assert (destination / "edition.json").read_bytes() == edition_bytes
     assert (destination / "marc_1_marc_old_10.mrc").read_bytes() == marc_bytes
-    assert (destination / "sources.json").read_text(encoding="utf-8") == manifest_text
+    assert json.loads((destination / "authors.json").read_text(encoding="utf-8")) == []
+    manifest = _manifest(tmp_path, OTHER_ISBN)
+    assert manifest["isbn"] == OTHER_ISBN
+    assert manifest["status"] == "no_marc"
+    assert {s["locator"] for s in manifest["sources"]} == {"authors"}
+    # The one revisit added authors.json; now the archive is final.
+    assert task._save_book(book, OTHER_ISBN) == "skipped_complete"
 
 
 def test_legacy_migration_uses_manifest_isbn_after_the_book_isbn_changed(
@@ -620,3 +635,187 @@ def test_failed_author_lookup_marks_partial_and_is_retried(
         {"key": "/authors/OL1A", "name": "Jane Doe"},
         {"key": "/authors/OL2A", "name": "Sam Roe"},
     ]
+
+
+JPEG = b"\xff\xd8\xff\xe0fake-jpeg-cover"
+
+
+def test_exact_edition_cover_is_saved_and_hashed(task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL_COVER",
+        "title": "Covered",
+        "isbn_13": [ISBN],
+        "covers": [14759191, 999],
+        "source_records": [],
+    }
+    seen = []
+
+    def fake_cover(cover_id):
+        seen.append(cover_id)
+        return JPEG
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_cover", fake_cover)
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    target = _target(tmp_path)
+    assert seen == [14759191]
+    assert (target / "cover.jpg").read_bytes() == JPEG
+    manifest = _manifest(tmp_path)
+    assert manifest["status"] == "no_marc"
+    cover_source = next(s for s in manifest["sources"] if s["locator"] == "cover:14759191")
+    assert cover_source["file"] == "cover.jpg"
+    assert cover_source["sha256"] == hashlib.sha256(JPEG).hexdigest()
+
+
+def test_edition_without_a_positive_cover_writes_no_file_and_is_not_an_error(
+        task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL38354231M",
+        "title": "Minoan and Mycenaean Art, Part 1",
+        "isbn_13": ["9781575065731"],
+        "covers": [-1, 0],
+        "source_records": [],
+    }
+
+    def must_not_fetch_cover(_cover_id):
+        raise AssertionError("the sibling edition cover must not be fetched")
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_cover", must_not_fetch_cover)
+    assert task._save_book(Book(), "9781575065731") == "saved"
+
+    target = _target(tmp_path, "9781575065731")
+    assert not (target / "cover.jpg").exists()
+    manifest = _manifest(tmp_path, "9781575065731")
+    assert manifest["status"] == "no_marc"
+    assert not any(s["locator"].startswith("cover:") for s in manifest["sources"])
+
+
+def test_cover_404_is_recorded_unavailable_and_not_retried(task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL_COVER_404",
+        "title": "Unavailable Cover",
+        "isbn_13": [ISBN],
+        "covers": [555],
+        "source_records": [],
+    }
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_cover", lambda _cover_id: None)
+    assert task._save_book(Book(), ISBN) == "saved"
+
+    target = _target(tmp_path)
+    assert not (target / "cover.jpg").exists()
+    manifest = _manifest(tmp_path)
+    assert manifest["status"] == "no_marc"
+    marker = next(s for s in manifest["sources"] if s["locator"] == "cover:555")
+    assert marker["available"] is False
+
+    def must_not_run(*_args):
+        raise AssertionError("the unavailable cover must not be requested again")
+
+    monkeypatch.setattr(task, "_get_cover", must_not_run)
+    monkeypatch.setattr(task, "_get_edition", must_not_run)
+    assert task._save_book(Book(), ISBN) == "skipped_complete"
+
+
+def test_cover_failure_marks_partial_and_is_retried(task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL_COVER_FAIL",
+        "title": "Cover Retry",
+        "isbn_13": [ISBN],
+        "covers": [777],
+        "source_records": [],
+    }
+
+    def fail_cover(_cover_id):
+        raise OLUnavailable("covers HTTP 503")
+
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_cover", fail_cover)
+    assert task._save_book(Book(), ISBN) == "saved"
+    assert _manifest(tmp_path)["status"] == "partial"
+    assert not (_target(tmp_path) / "cover.jpg").exists()
+
+    monkeypatch.setattr(task, "_get_cover", lambda _cover_id: JPEG)
+    assert task._save_book(Book(), ISBN) == "saved"
+    assert _manifest(tmp_path)["status"] == "no_marc"
+    assert (_target(tmp_path) / "cover.jpg").read_bytes() == JPEG
+
+
+def test_cover_body_must_be_an_image(task, tmp_path, monkeypatch):
+    edition = {
+        "key": "/books/OL_COVER_BAD",
+        "title": "Not an Image",
+        "isbn_13": [ISBN],
+        "covers": [777],
+        "source_records": [],
+    }
+    monkeypatch.setattr(task, "_get_edition", lambda _isbn: dict(edition))
+    monkeypatch.setattr(task, "_get_cover", lambda _cover_id: b"<html>error</html>")
+    assert task._save_book(Book(), ISBN) == "saved"
+    assert _manifest(tmp_path)["status"] == "partial"
+    assert not (_target(tmp_path) / "cover.jpg").exists()
+
+
+@pytest.mark.parametrize("old_status,source_records", [
+    ("complete", ["marc:marc_loc_2016/BooksAll.utf8:100:200"]),
+    ("no_marc", []),
+])
+def test_existing_final_archive_missing_authors_and_cover_is_revisited_once(
+        task, tmp_path, monkeypatch, old_status, source_records):
+    target = _target(tmp_path)
+    target.mkdir(parents=True)
+    edition = {
+        "key": "/books/OL_OLD_ARCHIVE",
+        "title": "Old Archive",
+        "isbn_13": [ISBN],
+        "authors": [{"key": "/authors/OL1A"}],
+        "covers": [321],
+        "source_records": source_records,
+    }
+    edition_data = json.dumps(edition).encode("utf-8")
+    (target / "edition.json").write_bytes(edition_data)
+    sources = [{
+        "file": "edition.json",
+        "locator": f"isbn:{ISBN}",
+        "sha256": hashlib.sha256(edition_data).hexdigest(),
+        "fetched_at": "2026-01-01T00:00:00+00:00",
+    }]
+    if source_records:
+        marc = b"OLD-MARC"
+        (target / "marc_1_marc_loc_2016_100.mrc").write_bytes(marc)
+        sources.append({
+            "file": "marc_1_marc_loc_2016_100.mrc",
+            "locator": "marc:marc_loc_2016/BooksAll.utf8:100:200",
+            "sha256": hashlib.sha256(marc).hexdigest(),
+            "fetched_at": "2026-01-01T00:00:00+00:00",
+        })
+    (target / "sources.json").write_text(json.dumps({
+        "isbn": ISBN,
+        "edition_key": edition["key"],
+        "status": old_status,
+        "sources": sources,
+    }), encoding="utf-8")
+
+    def must_not_run(*_args):
+        raise AssertionError("already saved edition/MARC must not be fetched again")
+
+    monkeypatch.setattr(task, "_get_edition", must_not_run)
+    monkeypatch.setattr(task, "_get_marc", must_not_run)
+    monkeypatch.setattr(task, "_get_author", lambda _key: "Jane Doe")
+    monkeypatch.setattr(task, "_get_cover", lambda _cover_id: JPEG)
+
+    assert task._save_book(Book(), ISBN) == "saved"
+    assert json.loads((target / "authors.json").read_text(encoding="utf-8")) == [
+        {"key": "/authors/OL1A", "name": "Jane Doe"},
+    ]
+    assert (target / "cover.jpg").read_bytes() == JPEG
+    manifest = _manifest(tmp_path)
+    assert manifest["status"] == old_status
+    assert {"authors", "cover:321", f"isbn:{ISBN}"} <= {
+        s["locator"] for s in manifest["sources"]}
+
+    monkeypatch.setattr(task, "_get_author", must_not_run)
+    monkeypatch.setattr(task, "_get_cover", must_not_run)
+    assert task._save_book(Book(), ISBN) == "skipped_complete"

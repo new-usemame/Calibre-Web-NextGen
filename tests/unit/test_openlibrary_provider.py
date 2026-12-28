@@ -177,3 +177,69 @@ def test_isbn_lookup_falls_back_to_by_statement_when_author_lookup_fails(provide
     monkeypatch.setattr(ol_mod, "fetch_author", fail_author)
     results = provider.search(ISBN_QUERY)
     assert results[0].authors == ["Jane Doe"]
+
+
+def test_isbn_lookup_no_cover_does_not_fall_back_to_olid(provider, monkeypatch):
+    # OL38354231M (Part 1, 9781575065731) has no cover; its sibling Part 2 has
+    # 14759191. The exact edition must not use an OLID or sibling fallback.
+    edition = {
+        "key": "/books/OL38354231M",
+        "title": "Part 1",
+        "isbn_13": ["9781575065731"],
+        "covers": [-1],
+    }
+    monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: dict(edition))
+    results = provider.search("isbn:9781575065731", generic_cover="generic-cover.jpg")
+    assert len(results) == 1
+    assert results[0].cover == "generic-cover.jpg"
+    assert "14759191" not in results[0].cover
+    assert "/olid/" not in results[0].cover
+
+
+def test_isbn_lookup_uses_exact_edition_first_positive_cover(provider, monkeypatch):
+    edition = {
+        "key": "/books/OL13M",
+        "title": "Covered Edition",
+        "isbn_13": ["9780521821490"],
+        "covers": [-1, 555, 999],
+    }
+    monkeypatch.setattr(ol_mod, "fetch_edition", lambda _isbn: dict(edition))
+    results = provider.search(ISBN_QUERY)
+    assert results[0].cover == (
+        "https://covers.openlibrary.org/b/id/555-L.jpg")
+
+
+def test_parse_doc_ignores_work_cover_for_an_isbn_match(provider):
+    doc = {
+        "key": "/works/OL2757084W",
+        "title": "Minoan and Mycenaean Art, Part 1",
+        "author_name": ["Reynold Higgins"],
+        "cover_i": 14759191,
+        "cover_edition_key": "OL28751610M",
+    }
+    record = provider._parse_doc(
+        doc, generic_cover="generic-cover.jpg", locale="en", isbn_match=True)
+    assert record.cover == "generic-cover.jpg"
+
+
+def test_with_matching_edition_for_isbn_drops_work_cover_and_uses_edition_cover():
+    doc = {
+        "key": "/works/W1",
+        "title": "Work Title",
+        "cover_i": 14759191,
+        "cover_edition_key": "OL28751610M",
+        "editions": {"docs": [{
+            "title": "Edition Title",
+            "isbn": ["9781575065731"],
+            "cover_i": -1,
+        }]},
+    }
+    merged = OpenLibrary._with_matching_edition(doc, "9781575065731")
+    assert "cover_i" not in merged
+    assert "cover_edition_key" not in merged
+    assert "_edition_cover_i" not in merged
+
+    doc["editions"]["docs"][0]["cover_i"] = 777
+    merged = OpenLibrary._with_matching_edition(doc, "9781575065731")
+    assert merged["_edition_cover_i"] == 777
+    assert "cover_i" not in merged

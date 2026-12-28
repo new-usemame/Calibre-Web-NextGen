@@ -23,13 +23,17 @@ Layout written under
 * ``edition.json``  — the raw Open Library edition object.
 * ``authors.json``  — ``[{"key": "/authors/...", "name": "..."}]`` resolved
   from the edition's structured author keys.
+* ``cover.jpg`` — the exact edition's first positive cover ID, when available.
+  A missing cover ID or a 404 writes no file and is not an error.
 * ``marc_<n>_<item>_<offset>.mrc`` — one file per MARC record, ``<n>`` is the
   record's position (1-based), ``<item>``/``<offset>`` come from the
   ``source_records`` locator with the ``:``/``/`` stripped so the name is
   filesystem-safe.
 * ``sources.json`` — the manifest and the archive's completion record: one
   entry per source with its ``locator``, ``file``, SHA-256, fetch date and, for
-  a source that could not be retrieved, its ``error``.
+  a source that could not be retrieved, its ``error``. An unavailable edition
+  cover is kept as a non-error ``available: false`` marker so it is not
+  requested again.
 
 An existing pre-layout ``data/openlibrary/`` directory is migrated once to
 ``data/metadata/<isbn13>/openlibrary/`` using the ISBN in its ``sources.json``.
@@ -79,10 +83,13 @@ from cps.services.metadata_archive import (
 from cps.services.openlibrary_edition import (
     OLUnavailable,
     call_with_retries,
+    edition_cover_id,
     edition_has_isbn,
     fetch_author,
+    fetch_cover,
     fetch_edition,
     fetch_marc,
+    is_image_bytes,
     marc_locators,
     parse_locator,
 )
@@ -248,40 +255,45 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
     def _save_book_locked(self, book, isbn, target):
         manifest_path = os.path.join(target, "sources.json")
         manifest = self._read_manifest(manifest_path)
-
-        # Only a complete archive for the SAME ISBN is skippable. A partial
-        # archive (or one recorded under a different ISBN) is never skipped.
-        # A no_marc manifest may have been written before the locator parser
-        # accepted Open Library's real source_records (no "marc:" prefix), so
-        # check the saved edition before treating it as final.
-        if manifest and manifest.get("isbn") == isbn:
-            status = manifest.get("status")
-            if status == STATUS_NO_MARC:
-                saved_edition = self._load_edition(os.path.join(target, "edition.json"))
-                if saved_edition is not None and marc_locators(saved_edition):
-                    status = None
-            if status in (STATUS_COMPLETE, STATUS_NO_MARC):
-                self.log.debug("Book %s already has complete Open Library data for %s; skipping",
-                               book.id, isbn)
-                return OUTCOME_SKIPPED_COMPLETE
+        edition_path = os.path.join(target, "edition.json")
+        saved_edition = self._load_edition(edition_path) if os.path.isfile(edition_path) else None
 
         # Trust only files that are still on disk and whose SHA-256 matches the
         # manifest. Failed locators from a previous partial run are kept so they
         # are retried, and so a partial archive is never demoted to no_marc by
-        # losing them.
+        # losing them. An unavailable cover (404 with default=false) is recorded
+        # as a non-error marker so it is not requested again on every trigger.
         prev = list(manifest.get("sources", [])) if manifest else []
-        verified = {}  # locator -> source entry (edition or verified MARC file)
+        verified = {}  # locator -> source entry (edition/author/cover/MARC file)
+        cover_unavailable = {}
         for s in prev:
-            if (s.get("locator") and s.get("sha256") and not s.get("error")
+            locator = s.get("locator") or ""
+            if locator.startswith("cover:") and s.get("available") is False:
+                cover_unavailable[locator] = s
+                continue
+            if (locator and s.get("sha256") and not s.get("error")
                     and self._verify_file(target, s.get("file"), s["sha256"])):
-                verified[s["locator"]] = s
+                verified[locator] = s
         failed_locators = [s.get("locator") for s in prev
                            if s.get("error") and s.get("locator")]
         edition_key = manifest.get("edition_key") if manifest else None
 
-        edition_path = os.path.join(target, "edition.json")
-        edition = None
-        if f"isbn:{isbn}" not in verified:
+        # Only a complete archive for the SAME ISBN is skippable, and only when
+        # it also has authors.json and the exact edition's cover (or an explicit
+        # unavailable-cover marker). Older Phase-2 archives are revisited once
+        # to add those files. A no_marc manifest may predate real source_records.
+        if self._archive_is_final(manifest, target, verified, cover_unavailable,
+                                  saved_edition, isbn):
+            self.log.debug("Book %s already has complete Open Library data for %s; skipping",
+                           book.id, isbn)
+            return OUTCOME_SKIPPED_COMPLETE
+
+        edition = saved_edition
+        has_edition_source = any(
+            (s.get("locator") == f"isbn:{isbn}") for s in prev)
+        if edition is not None and has_edition_source and f"isbn:{isbn}" not in verified:
+            edition = None
+        if edition is None:
             if self._cancelled():
                 return OUTCOME_CANCELLED
             try:
@@ -308,17 +320,35 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
                 "sha256": digest, "fetched_at": self._now(),
             }
             edition_key = self._edition_key(edition)
-        else:
-            # Load the saved edition to reconstruct the complete set of
-            # source_records, so locators missing from the manifest still get
-            # another chance.
-            edition = self._load_edition(edition_path)
+        elif f"isbn:{isbn}" not in verified and not edition_key:
+            edition_key = self._edition_key(edition)
+
+        cover_id = edition_cover_id(edition)
+        active_cover = f"cover:{cover_id}" if cover_id is not None else None
+        for locator in list(cover_unavailable):
+            if locator != active_cover:
+                cover_unavailable.pop(locator, None)
 
         authors_failed = False
-        if edition is not None and AUTHORS_LOCATOR not in verified:
+        authors_path = os.path.join(target, "authors.json")
+        if (AUTHORS_LOCATOR not in verified
+                and manifest and manifest.get("status") in (STATUS_COMPLETE, STATUS_NO_MARC)
+                and os.path.isfile(authors_path)):
+            try:
+                with open(authors_path, "rb") as f:
+                    existing_authors = f.read()
+                verified[AUTHORS_LOCATOR] = {
+                    "file": "authors.json", "locator": AUTHORS_LOCATOR,
+                    "sha256": hashlib.sha256(existing_authors).hexdigest(),
+                    "fetched_at": manifest.get("updated_at") or self._now(),
+                }
+            except OSError:
+                pass
+        if AUTHORS_LOCATOR not in verified:
             if self._cancelled():
-                self._write_manifest(manifest_path, isbn, STATUS_PARTIAL,
-                                     self._final_sources(verified, []), edition_key)
+                self._write_manifest(
+                    manifest_path, isbn, STATUS_PARTIAL,
+                    self._final_sources(verified, [], cover_unavailable.values()), edition_key)
                 return OUTCOME_CANCELLED
             author_entries, authors_failed, authors_cancelled = self._resolve_authors(edition)
             author_data = self._dumps(author_entries).encode("utf-8")
@@ -330,8 +360,9 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
                     "sha256": author_digest, "fetched_at": self._now(),
                 }
             if authors_cancelled:
-                self._write_manifest(manifest_path, isbn, STATUS_PARTIAL,
-                                     self._final_sources(verified, []), edition_key)
+                self._write_manifest(
+                    manifest_path, isbn, STATUS_PARTIAL,
+                    self._final_sources(verified, [], cover_unavailable.values()), edition_key)
                 return OUTCOME_CANCELLED
 
         # Reconstruct the full locator set: from the loaded edition when
@@ -341,8 +372,9 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
         failed = []
         for n, (item, fname, off, ln) in enumerate(locators, start=1):
             if self._cancelled():
-                self._write_manifest(manifest_path, isbn, STATUS_PARTIAL,
-                                     self._final_sources(verified, failed), edition_key)
+                self._write_manifest(
+                    manifest_path, isbn, STATUS_PARTIAL,
+                    self._final_sources(verified, failed, cover_unavailable.values()), edition_key)
                 return OUTCOME_CANCELLED
             locator = f"marc:{item}/{fname}:{off}:{ln}"
             if locator in verified:
@@ -359,20 +391,78 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
                 self.log.debug("MARC %s/%s@%s unavailable: %s", item, fname, off, exc)
                 failed.append({"locator": locator, "error": str(exc)})
 
+        cover_failed = False
+        if cover_id is not None and active_cover not in verified \
+                and active_cover not in cover_unavailable:
+            if self._cancelled():
+                self._write_manifest(
+                    manifest_path, isbn, STATUS_PARTIAL,
+                    self._final_sources(verified, failed, cover_unavailable.values()), edition_key)
+                return OUTCOME_CANCELLED
+            try:
+                cover_data = self._get_cover(cover_id)
+                if cover_data is not None and not is_image_bytes(cover_data):
+                    raise ValueError("cover is not an image")
+            except (OLUnavailable, ValueError) as exc:
+                if self._cancelled():
+                    self._write_manifest(
+                        manifest_path, isbn, STATUS_PARTIAL,
+                        self._final_sources(verified, failed, cover_unavailable.values()),
+                        edition_key)
+                    return OUTCOME_CANCELLED
+                self.log.debug("Cover %s unavailable: %s", cover_id, exc)
+                cover_failed = True
+            else:
+                if cover_data is None:
+                    cover_unavailable[active_cover] = {
+                        "locator": active_cover,
+                        "available": False,
+                        "fetched_at": self._now(),
+                    }
+                else:
+                    cover_digest = self._atomic_write(
+                        os.path.join(target, "cover.jpg"), cover_data)
+                    verified[active_cover] = {
+                        "file": "cover.jpg", "locator": active_cover,
+                        "sha256": cover_digest, "fetched_at": self._now(),
+                    }
+
         if self._cancelled():
-            self._write_manifest(manifest_path, isbn, STATUS_PARTIAL,
-                                 self._final_sources(verified, failed), edition_key)
+            self._write_manifest(
+                manifest_path, isbn, STATUS_PARTIAL,
+                self._final_sources(verified, failed, cover_unavailable.values()), edition_key)
             return OUTCOME_CANCELLED
 
-        if authors_failed or failed:
+        if authors_failed or failed or cover_failed:
             status = STATUS_PARTIAL
         elif not locators:
             status = STATUS_NO_MARC
         else:
             status = STATUS_COMPLETE
-        self._write_manifest(manifest_path, isbn, status,
-                             self._final_sources(verified, failed), edition_key)
+        self._write_manifest(
+            manifest_path, isbn, status,
+            self._final_sources(verified, failed, cover_unavailable.values()), edition_key)
         return OUTCOME_SAVED
+
+    def _archive_is_final(self, manifest, target, verified, cover_unavailable,
+                          edition, isbn):
+        if not manifest or manifest.get("isbn") != isbn:
+            return False
+        status = manifest.get("status")
+        if status == STATUS_NO_MARC and edition is not None and marc_locators(edition):
+            status = None
+        if status not in (STATUS_COMPLETE, STATUS_NO_MARC):
+            return False
+        if not os.path.isfile(os.path.join(target, "authors.json")):
+            return False
+        cover_id = edition_cover_id(edition)
+        if cover_id is not None:
+            locator = f"cover:{cover_id}"
+            if locator in verified:
+                return True
+            marker = cover_unavailable.get(locator)
+            return bool(marker and marker.get("available") is False)
+        return True
 
     # -- network (rate-limited, backed off) --------------------------------
 
@@ -415,6 +505,13 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
         if self._cancelled():
             return entries, failed, True
         return entries, failed, False
+
+    def _get_cover(self, cover_id):
+        return call_with_retries(
+            lambda: fetch_cover(cover_id), attempts=BACKGROUND_ATTEMPTS,
+            max_delay=BACKGROUND_MAX_DELAY, sleep=self._backoff,
+            cancelled=self._cancelled,
+        )
 
     def _get_marc(self, item, fname, off, ln):
         return call_with_retries(
@@ -495,9 +592,9 @@ class TaskSaveOpenLibrarySearch(CalibreTask):
             return False
 
     @staticmethod
-    def _final_sources(verified, failed):
-        """Manifest source list: verified entries plus failed locators."""
-        return list(verified.values()) + list(failed)
+    def _final_sources(verified, failed, extras=()):
+        """Manifest source list: verified entries, failed locators and markers."""
+        return list(verified.values()) + list(failed) + list(extras)
 
     def _write_manifest(self, path, isbn, status, sources, edition_key):
         """Write the manifest best-effort.

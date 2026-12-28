@@ -28,12 +28,14 @@ from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, Provider
 from cps.services.openlibrary_edition import (
     OLUnavailable,
     call_with_retries,
+    edition_cover_id,
     edition_has_isbn,
     fetch_author,
     fetch_edition,
     fetch_marc,
     ordered_marc_locators,
     parse_marc,
+    positive_cover_id,
     search_books,
     series_from_marc,
 )
@@ -126,7 +128,8 @@ class OpenLibrary(Metadata):
         results: List[MetaRecord] = []
         for doc in payload.get("docs", []) or []:
             record = self._parse_doc(
-                self._with_matching_edition(doc, isbn), generic_cover=generic_cover, locale=locale
+                self._with_matching_edition(doc, isbn), generic_cover=generic_cover,
+                locale=locale, isbn_match=bool(isbn),
             )
             if record is not None:
                 results.append(record)
@@ -143,8 +146,17 @@ class OpenLibrary(Metadata):
                   "publisher": edition.get("publisher"), "language": edition.get("language")}
         if edition.get("title"):
             merged["title"] = edition["title"]
-        if (edition.get("cover_i") or 0) > 0:
-            merged["cover_i"] = edition["cover_i"]
+        cover_i = positive_cover_id(edition.get("cover_i"))
+        if isbn:
+            # An ISBN match is the exact edition: its cover, if any, is the
+            # only one shown. A work-level cover belongs to a work or sibling
+            # edition (one work can contain several volumes).
+            merged.pop("cover_i", None)
+            merged.pop("cover_edition_key", None)
+            if cover_i is not None:
+                merged["_edition_cover_i"] = cover_i
+        elif cover_i is not None:
+            merged["cover_i"] = cover_i
         return merged
 
     def _search_by_isbn(
@@ -275,14 +287,9 @@ class OpenLibrary(Metadata):
 
     @staticmethod
     def _edition_cover_url(edition: Dict, generic_cover: str) -> str:
-        covers = edition.get("covers") or []
-        if covers:
-            return OpenLibrary.COVER_BY_ID_URL.format(cover_id=covers[0])
-        key = edition.get("key")
-        if key:
-            olid = key.rsplit("/", 1)[-1]
-            if olid:
-                return OpenLibrary.COVER_BY_OLID_URL.format(olid=olid)
+        cover_id = edition_cover_id(edition)
+        if cover_id is not None:
+            return OpenLibrary.COVER_BY_ID_URL.format(cover_id=cover_id)
         return generic_cover
 
     @staticmethod
@@ -354,7 +361,7 @@ class OpenLibrary(Metadata):
         return None, 0
 
     def _parse_doc(
-        self, doc: Dict, generic_cover: str, locale: str
+        self, doc: Dict, generic_cover: str, locale: str, isbn_match: bool = False
     ) -> Optional[MetaRecord]:
         title = doc.get("title")
         work_key = doc.get("key")
@@ -372,7 +379,13 @@ class OpenLibrary(Metadata):
                 link=OpenLibrary.META_URL,
             ),
         )
-        record.cover = self._cover_url(doc, generic_cover=generic_cover)
+        if isbn_match:
+            # Work-level cover_i/cover_edition_key can be a sibling volume.
+            cover_id = positive_cover_id(doc.get("_edition_cover_i"))
+            record.cover = (OpenLibrary.COVER_BY_ID_URL.format(cover_id=cover_id)
+                            if cover_id is not None else generic_cover)
+        else:
+            record.cover = self._cover_url(doc, generic_cover=generic_cover)
         record.publisher = self._first_or_none(doc.get("publisher"))
         year = doc.get("first_publish_year")
         record.publishedDate = str(year) if year else ""
@@ -385,8 +398,8 @@ class OpenLibrary(Metadata):
 
     @staticmethod
     def _cover_url(doc: Dict, generic_cover: str) -> str:
-        cover_id = doc.get("cover_i")
-        if cover_id:
+        cover_id = positive_cover_id(doc.get("cover_i"))
+        if cover_id is not None:
             return OpenLibrary.COVER_BY_ID_URL.format(cover_id=cover_id)
         olid = doc.get("cover_edition_key")
         if olid:

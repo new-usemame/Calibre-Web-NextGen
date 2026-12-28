@@ -380,17 +380,17 @@ function Home:useGrid(on)
 end
 
 -- The series and volume at the foot of a cover, over whatever the cover shows
--- there. KOReader's reading marks and our own cloud on a book still to download
--- are along the same edge, so the label moves up for them. A long series name is cut, never the number.
+-- there. It stays at the foot, beside our own cloud on a book still to download; only for KOReader's
+-- reading marks, which run along the whole edge, it moves up. A long series name is cut, never the number.
 local function paintSeries(item, bb, x, y, in_series)
     -- ZenOS draws the covers itself and keeps the one it painted here.
     local cover = item._zen_cover_frame or item[1] and item[1][1] and item[1][1][1]
     if not (cover and cover.dimen) then return end
     local book = item.entry.book
     local volume = Catalog.volume(book)
-    -- ZenOS can put the number in the other corner itself.
-    local corner = item._zen_series_label and math.ceil(cover.dimen.w * 0.25) or 0
-    if corner > 0 then
+    -- The cloud, or ZenOS's own number, is in the other corner.
+    local corner = (item._zen_series_label or not book.downloaded) and math.ceil(cover.dimen.w * 0.25) or 0
+    if item._zen_series_label then
         if in_series then return end
         volume = nil
     end
@@ -416,9 +416,8 @@ local function paintSeries(item, bb, x, y, in_series)
     }
     local size = label:getSize()
     local marks = 0
-    if not book.downloaded then
-        marks = math.ceil(cover.dimen.h * 0.16)
-    elseif item.been_opened or item.show_progress_bar then
+    -- ZenOS shows its reading marks at the top.
+    if not item._zen_cover_frame and (item.been_opened or item.show_progress_bar) then
         marks = math.floor(math.min(item.width, item.height) / 8)
     end
     local left = BD.mirroredUILayout() and cover.dimen.x + cover.dimen.w - size.w or cover.dimen.x

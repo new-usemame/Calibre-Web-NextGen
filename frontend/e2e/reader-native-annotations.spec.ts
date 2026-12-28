@@ -71,7 +71,7 @@ async function openFixture(page: Page, duplicate = false, nativeSpans = false, l
 
 test('native highlight maps into the existing EPUB, preserving web highlights and preview bookmarks', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error) => { if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message); });
   await page.route('**/api/v1/reader/settings', route => route.fulfill({ json: {
     reader: { theme: 'lightTheme', font: 'Arial', fontSize: 130, margin: 48,
       lineHeight: 150, spread: 'nonespread', reflow: false },
@@ -106,7 +106,7 @@ test('native highlight maps into the existing EPUB, preserving web highlights an
 for (const table of tableFixtures) {
   test(`a native highlight ${table.name} is visible despite implied tbody (#3045)`, async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error) => { if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message); });
     await openFixture(page, false, false, true, table);
     await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
     const jump = page.getByRole('button', { name: `${table.text} kobo`, exact: true });

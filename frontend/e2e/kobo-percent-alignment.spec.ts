@@ -3,8 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { assertNoHorizontalOverflow } from './utils';
 
 const label = "Align this Kobo's percentage with CrossPoint";
-const box = (page: Page, name = 'Libra Colour') =>
-  page.getByRole('checkbox', { name: `${label} ${name}`, exact: true });
+const box = (page: Page) => page.getByRole('checkbox', { name: label, exact: true });
 
 async function stubDevices(page: Page,
   patch: (body: { align_percent: boolean }) => Promise<{ status: number; json: unknown }>) {
@@ -39,17 +38,21 @@ async function stubDevices(page: Page,
 
 test('alignment is Kobo-only, off initially and saved independently of Share my place', async ({ page }) => {
   const sent = await stubDevices(page, async body => ({ status: 200, json: body }));
-  await page.goto('/app/account/devices');
-  await expect(page.getByRole('checkbox')).toHaveCount(2);
+  for (const id of ['koreader', 'browser']) {
+    await page.goto(`/app/account/devices/${id}`);
+    await expect(page.getByRole('heading', { name: 'Highlights and notes' })).toBeVisible();
+    await expect(box(page)).toHaveCount(0);
+  }
+  await page.goto('/app/account/devices/libra');
   await expect(box(page)).not.toBeChecked();
-  await expect(box(page, 'Clara')).not.toBeChecked();
   await box(page).focus();
   await page.keyboard.press('Space');
   await expect(box(page)).toBeChecked();
   await expect(box(page)).toBeEnabled();
   expect(sent).toEqual([{ id: 'libra', body: { align_percent: true } }]);
-  await expect(box(page, 'Clara')).not.toBeChecked();
-  await page.reload();
+  await page.goto('/app/account/devices/clara');
+  await expect(box(page)).not.toBeChecked();
+  await page.goto('/app/account/devices/libra');
   await expect(box(page)).toBeChecked();
   await box(page).click();
   await expect(box(page)).not.toBeChecked();
@@ -68,7 +71,7 @@ test('a failed alignment save restores the checkbox and reports the error on tha
     return { status: 503, json: { error: 'internal' } };
   });
   try {
-    await page.goto('/app/account/devices');
+    await page.goto('/app/account/devices/libra');
     await box(page).click();
     await expect(box(page)).toBeChecked();
     await expect(box(page)).toBeDisabled();
@@ -79,7 +82,6 @@ test('a failed alignment save restores the checkbox and reports the error on tha
     await expect(alert).toBeVisible();
     await expect(alert).toHaveCount(1);
     await expect(box(page)).toHaveAccessibleDescription(/Could not save the percentage setting/);
-    await expect(box(page, 'Clara')).not.toBeChecked();
     expect(sent).toEqual([{ id: 'libra', body: { align_percent: true } }]);
   } finally { release(); }
 });

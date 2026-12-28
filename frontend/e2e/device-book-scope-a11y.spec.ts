@@ -24,10 +24,9 @@ test('book choice supports keyboard selection and accessible desktop/mobile pale
   await page.route('**/api/annotations/devices?*', route => route.fulfill({ json: {
     devices, total: devices.length, limit: 100, offset: 0, share_place_gates: true,
   } }));
-  await page.goto('/app/account/devices');
-  // Both the KOReader and the Kobo device get the control; exercise the first (KOReader A).
+  await page.goto('/app/account/devices/reader-a');
   const groups = page.getByRole('group', { name: 'Books on this device' });
-  await expect(groups).toHaveCount(2);
+  await expect(groups).toHaveCount(1);
   const group = groups.first();
   const radio = group.getByRole('radio', { name: 'Only these shelves' });
   await radio.focus();

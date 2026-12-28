@@ -807,7 +807,40 @@ def list_annotation_devices(*, user_id, session, active_only=False, inactive_onl
         scopes=scopes,
         session=session,
     )
+    last_read = _last_read_by_device(devices, owner, scopes, session)
+    for device, row in zip(devices, rows):
+        row["last_read"] = last_read.get(device.id)
     return (rows, total) if return_total else rows
+
+
+def _last_read_by_device(devices, owner, scopes, session):
+    """``{device id: the visible book its newest place is in}``, for the owner's device list."""
+    if not devices or owner is None:
+        return {}
+    calibre_db.ensure_session()
+    if calibre_db.session is None:  # no library open: the devices still have to show
+        return {}
+    from .api.serializers import cover_url_for
+    place = ub.DeviceReadingPosition
+    read_at = func.coalesce(place.client_modified_at, place.server_modified_at)
+    newest = session.query(
+        place.device_id, place.book_id, place.progress_percent, read_at.label("read_at"),
+        func.row_number().over(
+            partition_by=place.device_id, order_by=(read_at.desc(), place.book_id),
+        ).label("nth"),
+    ).filter(
+        place.device_id.in_([device.id for device in devices]),
+        _device_book_in_scope(place.device_id, place.book_id, devices, scopes),
+    ).subquery()
+    rows = session.query(newest).filter(newest.c.nth == 1).all()
+    books = _visible_books_for_owner(owner, (row.book_id for row in rows))
+    return {row.device_id: {
+        "book_id": row.book_id,
+        "title": books[row.book_id].title,
+        "cover_url": cover_url_for(books[row.book_id], "sm"),
+        "progress_percent": row.progress_percent,
+        "read_at": _device_timestamp_json(row.read_at),
+    } for row in rows if row.book_id in books}
 
 
 _DEVICE_SETTING_UNSET = object()
@@ -1222,6 +1255,7 @@ def annotation_device_summary(public_id):
 @user_login_required
 def annotation_device_positions(public_id):
     """Return visible per-book position rows for one owned device."""
+    from .api.serializers import cover_url_for
     try:
         device = _owned_device(public_id, current_user.id, ub.session)
         if device is None:
@@ -1255,6 +1289,7 @@ def annotation_device_positions(public_id):
                 "book": {
                     "id": row.book_id,
                     "title": getattr(books[row.book_id], "title", None),
+                    "cover_url": cover_url_for(books[row.book_id], "sm"),
                 },
                 "location_source": row.location_source,
                 "location_type": row.location_type,
@@ -1336,6 +1371,7 @@ def annotation_admin_devices():
 @user_login_required
 def annotation_device_inventory(public_id):
     """Return one bounded page of the latest inventory for an owned device."""
+    from .api.serializers import cover_url_for
     try:
         device = _owned_device(public_id, current_user.id, ub.session)
         if device is None:
@@ -1408,6 +1444,8 @@ def annotation_device_inventory(public_id):
             "books": [{
                 "inventory_item_id": item.id,
                 "book_id": item.book_id,
+                "title": getattr(books.get(item.book_id), "title", None),
+                "cover_url": cover_url_for(books[item.book_id], "sm") if item.book_id in books else None,
                 "lpath": item.lpath,
                 "checksum": item.checksum,
                 "size": item.size,

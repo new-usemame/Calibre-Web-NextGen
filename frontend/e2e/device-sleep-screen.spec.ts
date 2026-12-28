@@ -168,7 +168,7 @@ async function mockDeviceAndSleepScreenApi(page: Page, locale = 'en') {
     }
     if (path.endsWith('/annotations')) {
       return route.fulfill({ json: {
-        device: reader, annotations: [], devices: {}, page: 1, pages: 0,
+        device: path.includes(nativeKobo.public_id) ? nativeKobo : reader, annotations: [], devices: {}, page: 1, pages: 0,
         page_size: 50, total: 0, role: null, type: null,
       } });
     }
@@ -215,20 +215,17 @@ const imageFile = {
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('a reader can set, replace, remove, and verify a device sleep screen from its card', async ({ page }) => {
+test('a reader can set, replace, remove, and verify a device sleep screen from its page', async ({ page }) => {
   const api = await mockDeviceAndSleepScreenApi(page);
   await page.goto('/app/account/devices');
 
-  const card = page.getByRole('listitem').filter({ hasText: 'Bedroom Kindle' });
-  await expect(card).toBeVisible();
-  const nativeCard = page.getByRole('listitem').filter({ hasText: 'Native Kobo' });
-  await nativeCard.getByRole('button', { name: 'More actions for Native Kobo' }).click();
-  await expect(nativeCard.getByRole('button', { name: 'Sleep screen', exact: true })).toHaveCount(0);
-  await nativeCard.getByRole('button', { name: 'More actions for Native Kobo' }).click();
-  const menuTrigger = card.getByRole('button', { name: 'More actions for Bedroom Kindle' });
-  await menuTrigger.click();
-  await expect(card.getByRole('button', { name: 'Sleep screen', exact: true })).toBeVisible();
-  await card.getByRole('button', { name: 'Sleep screen', exact: true }).click();
+  await page.getByRole('link', { name: 'Native Kobo', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Native Kobo', level: 1 })).toBeVisible();
+  const sleepAction = page.getByRole('button', { name: 'Sleep screen', exact: true });
+  await expect(sleepAction).toHaveCount(0);
+  await page.goBack();
+  await page.getByRole('link', { name: 'Bedroom Kindle', exact: true }).click();
+  await sleepAction.click();
 
   let editor = page.getByRole('dialog', { name: 'Sleep screen for Bedroom Kindle' });
   await expect(editor).toBeVisible();
@@ -250,8 +247,7 @@ test('a reader can set, replace, remove, and verify a device sleep screen from i
 
   api.acknowledgeCurrentImage();
   await page.reload();
-  await menuTrigger.click();
-  await card.getByRole('button', { name: 'Sleep screen', exact: true }).click();
+  await sleepAction.click();
   editor = page.getByRole('dialog', { name: 'Sleep screen for Bedroom Kindle' });
   await expect(editor.getByText('Applied on device')).toBeVisible();
 
@@ -279,9 +275,8 @@ test('a reader can set, replace, remove, and verify a device sleep screen from i
 test('a reader can choose how the image fits the screen, by pointer and by keyboard', async ({ page }) => {
   const api = await mockDeviceAndSleepScreenApi(page);
   await page.goto('/app/account/devices');
-  const card = page.getByRole('listitem').filter({ hasText: 'Bedroom Kindle' });
-  await card.getByRole('button', { name: 'More actions for Bedroom Kindle' }).click();
-  await card.getByRole('button', { name: 'Sleep screen', exact: true }).click();
+  await page.getByRole('link', { name: 'Bedroom Kindle', exact: true }).click();
+  await page.getByRole('button', { name: 'Sleep screen', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Sleep screen for Bedroom Kindle' });
   const fit = editor.getByRole('radiogroup', { name: 'Image fit' });
   const preview = editor.getByRole('img', { name: 'Sleep screen preview for Bedroom Kindle' });
@@ -329,21 +324,18 @@ test('a reader can choose how the image fits the screen, by pointer and by keybo
 test.describe('phone touch flow', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 667 } });
 
-  test('the editor stays within a phone viewport and cancel returns focus to device actions', async ({ page }) => {
+  test('the editor stays within a phone viewport and cancel returns focus to its button', async ({ page }) => {
     await mockDeviceAndSleepScreenApi(page, 'fr');
     await page.goto('/app/account/devices');
 
-    const card = page.getByRole('listitem').filter({ hasText: 'Bedroom Kindle' });
-    const menuTrigger = card.getByRole('button', { name: 'More actions for Bedroom Kindle' });
-    await menuTrigger.tap();
-    const sleepAction = card.getByRole('button', { name: 'Écran de veille', exact: true });
-    await expect(sleepAction).toBeVisible();
+    await page.getByRole('link', { name: 'Bedroom Kindle', exact: true }).tap();
+    const sleepAction = page.getByRole('button', { name: 'Écran de veille', exact: true });
     await sleepAction.tap();
     const editor = page.getByRole('dialog', { name: 'Écran de veille de Bedroom Kindle' });
     await expect(editor).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.keyboard.press('Escape');
     await expect(editor).toHaveCount(0);
-    await expect(menuTrigger).toBeFocused();
+    await expect(sleepAction).toBeFocused();
   });
 });

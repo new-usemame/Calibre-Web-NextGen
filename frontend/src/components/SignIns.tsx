@@ -33,12 +33,15 @@ export function SignIns() {
   const end = useEndSignIn();
   const revoke = useRevokeAppPassword();
   const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
 
   const done = (message: string) => ({
     onSuccess: () => { setFailed(false); announce(message); heading.current?.focus(); },
     onError: () => setFailed(true),
   });
   const browsers = data?.sign_ins ?? [];
+  // A server someone signs in to every week collects dozens of these.
+  const shown = all || browsers.length <= 6 ? browsers : browsers.slice(0, 5);
   const appPasswords = account?.app_passwords ?? [];
   const others = browsers.filter(({ current }) => !current).length;
 
@@ -52,7 +55,7 @@ export function SignIns() {
           <button type="button" className={styles.link} onClick={() => void refetch()}>{t('Try again')}</button></p>
       ) : (
         <ul className={styles.list} role="list">
-          {browsers.map((row) => {
+          {shown.map((row) => {
             const name = browserName(row, t);
             return (
               <li key={row.id} className={styles.row}>
@@ -72,6 +75,9 @@ export function SignIns() {
               </li>
             );
           })}
+          {shown.length < browsers.length && <li className={styles.more}>
+            <button type="button" className={styles.link} onClick={() => setAll(true)}>{t('Show all {n}', { n: browsers.length })}</button>
+          </li>}
           {appPasswords.map((row) => (
             <li key={`app-${row.id}`} className={styles.row}>
               <KeyRound size={18} aria-hidden="true" focusable={false} className={styles.icon} />

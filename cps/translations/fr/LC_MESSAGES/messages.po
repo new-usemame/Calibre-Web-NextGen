@@ -25576,6 +25576,58 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr "Tous les navigateurs où vous êtes connecté partagent une même position dans chaque livre."
+
+#: cps/spa_strings.py
+msgid "See your devices"
+msgstr "Voir vos appareils"
+
+#: cps/spa_strings.py
+msgid "About this device"
+msgstr "À propos de cet appareil"
+
+#: cps/spa_strings.py
+msgid "First seen"
+msgstr "Vu pour la première fois"
+
+#: cps/spa_strings.py
+msgid "None from here yet."
+msgstr "Aucun pour l'instant."
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
+msgstr "Rien n'a encore été lu sur cet appareil."
+
+#: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr "Associer une autre liseuse"
+
+#: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr "Lu dans le navigateur"
+
+#: cps/spa_strings.py
+msgid "Read on this device"
+msgstr "Lu sur cet appareil"
+
+#: cps/spa_strings.py
+msgid "Show all {n}"
+msgstr "Tout afficher ({n})"
+
+#: cps/spa_strings.py
+msgid "Software"
+msgstr "Logiciel"
+
+#: cps/spa_strings.py
+msgid "Storage"
+msgstr "Stockage"
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
+msgstr "Adresse de synchronisation et synchronisation complète"
+
 #~ msgid ""
 #~ "Device positions are read-only here. Continue reading to save a new "
 #~ "Browser position."

@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { assertNoHorizontalOverflow } from './utils';
 
 // Per-device book scope (spec state/kindle-kids/specs/2026-10-12-per-device-scope.md,
-// "UI: Devices page"; contracts CONTRACT.md for PR A and
-// state/kindle-kids/legs/device-scope-b/CONTRACT.md for PR B). Each e-reader row,
+// on each device's own page; contracts CONTRACT.md for PR A and
+// state/kindle-kids/legs/device-scope-b/CONTRACT.md for PR B). Each e-reader,
 // KOReader and (from PR B, when Kobo sync honours it) Kobo, gets "Books on this
 // device": the account setting (default), everything in my library, My Library
 // (when on), or only chosen shelves. The list and the PATCH are stubbed so the spec
@@ -67,16 +67,17 @@ async function stubDevices(page: Page, scopes: Record<string, Scope | undefined>
   return sent;
 }
 
-const row = (page: Page, label: string) =>
-  page.getByRole('listitem').filter({ has: page.getByRole('link', { name: label, exact: true }) });
-const control = (page: Page, label: string) =>
-  row(page, label).getByRole('group', { name: /Books on this device/ });
+const open = async (page: Page, id: string) => {
+  await page.goto(`/app/account/devices/${id}`);
+  await expect(page.getByRole('heading', { name: 'About this device' }).or(page.getByRole('heading', { name: 'Web reader' }))).toBeVisible();
+};
+const control = (page: Page) => page.getByRole('group', { name: /Books on this device/ });
 
 test('a device starts on the account setting and saves a shelf choice', async ({ page }) => {
   const sent = await stubDevices(page, { 'kindle-1': unset(), 'kobo-1': unset() });
-  await page.goto('/app/account/devices');
+  await open(page, 'kindle-1');
 
-  const books = control(page, 'Kindle A');
+  const books = control(page);
   await expect(books).toBeVisible();
   await expect(books.getByRole('radio', { name: 'Same as my account setting' })).toBeChecked();
   await expect(books.getByRole('radio', { name: 'Everything in my library' })).not.toBeChecked();
@@ -95,12 +96,12 @@ test('a device starts on the account setting and saves a shelf choice', async ({
   expect(sent[0].body.book_scope.shelf_ids).toEqual([12]);
   // Only the Kindle was saved; the Kobo row keeps its own, untouched choice.
   expect(sent.every(item => item.id === 'kindle-1')).toBe(true);
-  await expect(control(page, 'Kobo A').getByRole('radio', { name: 'Same as my account setting' }))
-    .toBeChecked();
+  await open(page, 'kobo-1');
+  await expect(control(page).getByRole('radio', { name: 'Same as my account setting' })).toBeChecked();
 
   // A reload shows what was saved.
-  await page.reload();
-  const again = control(page, 'Kindle A');
+  await open(page, 'kindle-1');
+  const again = control(page);
   await expect(again.getByRole('radio', { name: 'Only these shelves' })).toBeChecked();
   await expect(again.getByRole('checkbox', { name: 'Kindle', exact: true })).toBeChecked();
   await expect(again.getByRole('checkbox', { name: 'To Read', exact: true })).not.toBeChecked();
@@ -108,9 +109,9 @@ test('a device starts on the account setting and saves a shelf choice', async ({
 
 test('a shelf choice cannot be saved with no shelf ticked', async ({ page }) => {
   const sent = await stubDevices(page, { 'kindle-1': unset(), 'kobo-1': unset() });
-  await page.goto('/app/account/devices');
+  await open(page, 'kindle-1');
 
-  const books = control(page, 'Kindle A');
+  const books = control(page);
   await books.getByRole('radio', { name: 'Only these shelves' }).check();
   const save = books.getByRole('button', { name: 'Save' });
   if (await save.isEnabled()) await save.click();
@@ -123,9 +124,9 @@ test('going back to the account setting sends unset', async ({ page }) => {
   const sent = await stubDevices(page, {
     'kindle-1': unset({ mode: 'library', effective_mode: 'library' }), 'kobo-1': unset(),
   });
-  await page.goto('/app/account/devices');
+  await open(page, 'kindle-1');
 
-  const books = control(page, 'Kindle A');
+  const books = control(page);
   await expect(books.getByRole('radio', { name: 'Everything in my library' })).toBeChecked();
   await books.getByRole('radio', { name: 'Same as my account setting' }).check();
   await books.getByRole('button', { name: 'Save' }).click();
@@ -139,9 +140,9 @@ test('My Library is offered when it is on', async ({ page }) => {
     'kindle-1': unset({ choices: { shelves: SHELVES, magic_shelves: [], my_library: true } }),
     'kobo-1': unset(),
   });
-  await page.goto('/app/account/devices');
+  await open(page, 'kindle-1');
 
-  await expect(control(page, 'Kindle A').getByRole('radio')).toHaveCount(4);
+  await expect(control(page).getByRole('radio')).toHaveCount(4);
 });
 
 test('a device whose shelf was deleted or is unavailable says so, Kobo included', async ({ page }) => {
@@ -149,11 +150,11 @@ test('a device whose shelf was deleted or is unavailable says so, Kobo included'
     'kindle-1': unset({ mode: 'shelves', shelf_ids: [99], fallback: { reason: 'shelf_deleted' } }),
     'kobo-1': unset({ mode: 'shelves', shelf_ids: [98], fallback: { reason: 'shelf_unavailable' } }),
   });
-  await page.goto('/app/account/devices');
-
-  await expect(row(page, 'Kindle A').getByText(DELETED, { exact: true })).toBeVisible();
-  await expect(row(page, 'Kobo A').getByText(UNAVAILABLE, { exact: true })).toBeVisible();
-  await expect(row(page, 'Kobo A').getByText(DELETED, { exact: true })).toHaveCount(0);
+  await open(page, 'kindle-1');
+  await expect(page.getByText(DELETED, { exact: true })).toBeVisible();
+  await open(page, 'kobo-1');
+  await expect(page.getByText(UNAVAILABLE, { exact: true })).toBeVisible();
+  await expect(page.getByText(DELETED, { exact: true })).toHaveCount(0);
 });
 
 test('a KOReader device whose shelf is no longer available says so', async ({ page }) => {
@@ -161,9 +162,9 @@ test('a KOReader device whose shelf is no longer available says so', async ({ pa
     'kindle-1': unset({ mode: 'shelves', shelf_ids: [98], fallback: { reason: 'shelf_unavailable' } }),
     'kobo-1': unset(),
   });
-  await page.goto('/app/account/devices');
+  await open(page, 'kindle-1');
 
-  await expect(row(page, 'Kindle A').getByText(UNAVAILABLE, { exact: true })).toBeVisible();
+  await expect(page.getByText(UNAVAILABLE, { exact: true })).toBeVisible();
 });
 
 test('a device that kept one of its two shelves shows no fallback notice', async ({ page }) => {
@@ -171,9 +172,9 @@ test('a device that kept one of its two shelves shows no fallback notice', async
     'kindle-1': unset({ mode: 'shelves', shelf_ids: [12], effective_mode: 'shelves', fallback: null }),
     'kobo-1': unset(),
   });
-  await page.goto('/app/account/devices');
+  await open(page, 'kindle-1');
 
-  const books = control(page, 'Kindle A');
+  const books = control(page);
   await expect(books.getByRole('radio', { name: 'Only these shelves' })).toBeChecked();
   await expect(books.getByRole('checkbox', { name: 'Kindle', exact: true })).toBeChecked();
   await expect(page.getByText(DELETED, { exact: true })).toHaveCount(0);
@@ -182,14 +183,13 @@ test('a device that kept one of its two shelves shows no fallback notice', async
 
 test('a Kobo row gets the control and saves its own choice', async ({ page }) => {
   const sent = await stubDevices(page, { 'kindle-1': unset(), 'kobo-1': unset() });
-  await page.goto('/app/account/devices');
+  await open(page, 'kobo-1');
 
-  await expect(control(page, 'Kindle A')).toBeVisible();
-  const books = control(page, 'Kobo A');
+  const books = control(page);
   await expect(books).toBeVisible();
   await expect(books.getByRole('radio', { name: 'Same as my account setting' })).toBeChecked();
   await expect(books.getByRole('radio')).toHaveCount(3);
-  await expect(row(page, 'Kobo A').getByText(HELP, { exact: true })).toBeVisible();
+  await expect(page.getByText(HELP, { exact: true })).toBeVisible();
 
   await books.getByRole('radio', { name: 'Only these shelves' }).check();
   await books.getByRole('checkbox', { name: 'To Read', exact: true }).check();
@@ -200,11 +200,11 @@ test('a Kobo row gets the control and saves its own choice', async ({ page }) =>
   expect(sent[0].body.book_scope.mode).toBe('shelves');
   expect(sent[0].body.book_scope.shelf_ids).toEqual([11]);
   // The Kindle's choice was not sent.
-  await expect(control(page, 'Kindle A').getByRole('radio', { name: 'Same as my account setting' }))
-    .toBeChecked();
+  await open(page, 'kindle-1');
+  await expect(control(page).getByRole('radio', { name: 'Same as my account setting' })).toBeChecked();
 
-  await page.reload();
-  const again = control(page, 'Kobo A');
+  await open(page, 'kobo-1');
+  const again = control(page);
   await expect(again.getByRole('radio', { name: 'Only these shelves' })).toBeChecked();
   await expect(again.getByRole('checkbox', { name: 'To Read', exact: true })).toBeChecked();
   await assertNoHorizontalOverflow(page);
@@ -212,10 +212,9 @@ test('a Kobo row gets the control and saves its own choice', async ({ page }) =>
 
 test('the web reader and a row from an older server get no control', async ({ page }) => {
   await stubDevices(page, { 'kindle-1': undefined, 'kobo-1': undefined });
-  await page.goto('/app/account/devices');
-
-  await expect(control(page, 'Kobo A')).toHaveCount(0);
-  await expect(control(page, 'Kindle A')).toHaveCount(0);
-  await expect(row(page, 'Web reader').getByRole('group', { name: /Books on this device/ })).toHaveCount(0);
+  for (const id of ['kobo-1', 'kindle-1', 'browser-1']) {
+    await open(page, id);
+    await expect(control(page)).toHaveCount(0);
+  }
   await assertNoHorizontalOverflow(page);
 });

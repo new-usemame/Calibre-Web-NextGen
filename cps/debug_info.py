@@ -19,7 +19,7 @@ import zipfile
 from datetime import datetime, timezone
 from io import BytesIO
 
-from flask import has_request_context, request, send_file
+from flask import current_app, has_request_context, request, send_file
 from flask_babel.speaklater import LazyString
 
 from . import logger, config, constants, support_pack_state
@@ -893,6 +893,15 @@ def _resolve_integration_inputs() -> dict:
         ]
     except Exception:  # pylint: disable=broad-except
         pass
+    try:
+        inputs["proxy"] = support_pack_state.snapshot_proxy(
+            request.environ,
+            current_app.wsgi_app,
+            login_header=(config.config_reverse_proxy_login_header_name
+                          if config.config_allow_reverse_proxy_header_login else None),
+        )
+    except Exception:  # pylint: disable=broad-except
+        pass
     return inputs
 
 
@@ -1113,6 +1122,8 @@ _SANITIZED_NOTE = (
     "and device kind, model and firmware only. KOReader device references are\n"
     "scoped to this pack. The summaries omit paths, IPs, usernames, email\n"
     "addresses, titles and row contents.\n"
+    "state/proxy.json names the proxy headers on the download request,\n"
+    "without their values.\n"
     "\n"
     "If you'd rather not share even the sanitized version, the Download Debug\n"
     "Package button (next to this one) generates an UNREDACTED pack for\n"

@@ -117,7 +117,9 @@ fi
 previous_version=$(sed -n 's/.*version = "\([0-9][0-9.]*\)".*/\1/p' \
     "$tmp/repo/cwngsync.koplugin/_meta.lua" 2>/dev/null | head -1 || true)
 mkdir -p "$tmp/repo/cwngsync.koplugin"
-rsync -a --delete --exclude='.DS_Store' "$SOURCE/" "$tmp/repo/cwngsync.koplugin/"
+# By content: both trees are written within the same second on a runner, and 4.1.106 and 4.1.109
+# are equally long, so by size and time rsync left the version files out of v4.1.109.
+rsync -a --checksum --delete --exclude='.DS_Store' "$SOURCE/" "$tmp/repo/cwngsync.koplugin/"
 
 # Is a publish owed? The dedicated repository's main branch IS the last thing we
 # shipped, so staging the synced tree answers it exactly. `git add <dir>` stages

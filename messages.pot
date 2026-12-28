@@ -23651,3 +23651,27 @@ msgstr ""
 msgid "Show Read/Unread Section"
 msgstr ""
 
+#, python-brace-format
+msgid "Logs at DEBUG for {minutes} minutes, then goes back to your log level. Repeat the problem, then get the support pack."
+msgstr ""
+
+#, python-brace-format
+msgid "Reproduce mode is on: logging at DEBUG until {time}."
+msgstr ""
+
+msgid "Start reproduce mode"
+msgstr ""
+
+msgid "Stop reproduce mode"
+msgstr ""
+
+#, python-format
+msgid "Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. Repeat the problem, then get the support pack."
+msgstr ""
+
+#, python-format
+msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
+msgstr ""
+
+msgid "The log level is already DEBUG."
+msgstr ""

@@ -82,7 +82,8 @@ def admin_logs():
     answer = {
         "files": [{"key": key, "name": os.path.basename(path)} for key, path in files.items()],
         "file": which, "entries": [], "more": False,
-        "level": logger.get_level_name(config.config_log_level),
+        "level": logger.get_level_name(
+            10 if logger.reproduce_status()["active"] else config.config_log_level),
     }
     if which not in files:
         return jsonify(answer)
@@ -104,3 +105,21 @@ def admin_logs():
     answer["entries"] = [{"time": entry["time"], "level": entry["level"], "source": entry["source"],
                           "text": entry["text"][:ENTRY_CHARS]} for entry in reversed(entries)]
     return jsonify(answer)
+
+
+@api_v1.route("/admin/reproduce", methods=["GET", "POST"])
+@login_required_if_no_ano
+def admin_reproduce():
+    """Reproduce mode (#3429): DEBUG logging that ends by itself."""
+    guard = _require_admin()
+    if guard:
+        return guard
+    if request.method == "POST":
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
+            return _err("bad_request", _("That did not work. Check the log."), 400)
+        if not body["on"]:
+            logger.stop_reproduce()
+        elif not logger.start_reproduce():
+            return _err("already_debug", _("The log level is already DEBUG."), 409)
+    return jsonify(logger.reproduce_status())

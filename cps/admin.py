@@ -827,6 +827,7 @@ def admin():
     schedule_duration = format_timedelta(t, threshold=.99)
 
     return render_title_template("admin.html", allUser=all_user, config=config,
+                                 reproduce=_reproduce_for_page(),
                                  cwa_version=cwa_version, kepubify_version=kepubify_version,
                                  calibre_version=calibre_version,
                                  cwa_release_url=cwa_release_url,
@@ -3259,6 +3260,27 @@ def download_support_pack():
     install paths stripped. Safe for non-technical users to attach to a
     public GitHub issue. Fork issue #312."""
     return debug_info.send_debug_sanitized()
+
+
+def _reproduce_for_page():
+    status = logger.reproduce_status()
+    if status["active"]:
+        # In the server's own time zone, not UTC.
+        ends = datetime.fromisoformat(status["ends_at_utc"]).astimezone()
+        status["ends_at_local"] = ends.strftime("%H:%M %Z")
+    return status
+
+
+@admi.route("/admin/debug/reproduce", methods=["POST"])
+@user_login_required
+@admin_required
+def reproduce_mode():
+    """The classic Admin page's buttons for reproduce mode (#3429)."""
+    if request.form.get("action") == "stop":
+        logger.stop_reproduce()
+    elif not logger.start_reproduce():
+        flash(_("The log level is already DEBUG."), category="warning")
+    return redirect(url_for("admin.admin"))
 
 
 @admi.route("/get_update_status", methods=['GET'])

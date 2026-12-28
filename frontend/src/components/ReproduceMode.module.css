@@ -1,0 +1,5 @@
+.box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin-block: var(--sp-3); font-size: var(--fs-sm); }
+.box p { flex: 1 1 14rem; margin: 0; color: var(--text-muted); }
+.box .on { display: flex; align-items: center; gap: var(--sp-2); color: var(--text); }
+.on svg { flex: none; color: var(--danger); }
+.box .bad { flex-basis: 100%; color: var(--danger); }

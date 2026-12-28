@@ -5,6 +5,7 @@ import { CircleAlert, CircleCheck, LifeBuoy, Play, Power, RotateCcw, Square, Unp
 import { Link } from 'wouter';
 import { Button } from '../components/Button';
 import { PageLayout } from '../components/PageLayout';
+import { ReproduceMode } from '../components/ReproduceMode';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
 import { apiGet, apiPost, apiUrl, ApiError } from '../lib/api';
@@ -173,6 +174,7 @@ export function AdminTools() {
         </div>
         {note('server')}
         <p className={styles.note}>{t('Reconnect when the library was changed or replaced from outside and the change does not show here.')}</p>
+        <ReproduceMode />
         <p className={styles.support}><LifeBuoy size={16} aria-hidden="true" focusable={false} /> <span>
           {t('Something is wrong and you want to report it?')}{' '}
           <a href={apiUrl('/admin/debug/support-pack')} download>{t('Download the support pack')}</a>.{' '}

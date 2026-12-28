@@ -31,6 +31,7 @@ import { useT } from '../lib/i18n';
 import { NewBooksChoice } from '../components/NewBooksChoice';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
+import { ReproduceMode } from '../components/ReproduceMode';
 import styles from './Admin.module.css';
 
 // Default-role checkboxes auto-granted to new OAuth users. Keys MUST match
@@ -205,6 +206,7 @@ export function Admin() {
         <UserPlus size={16} aria-hidden="true" focusable={false} /> {t('New user')}
       </button>
     </>}>
+      <ReproduceMode onlyWhenActive />
       <p className={banner ? (banner.ok ? styles.msgOk : styles.msgErr) : undefined} role="status">{banner?.text}</p>
 
       {showNew && (

@@ -26914,3 +26914,28 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+#, python-brace-format
+msgid "Logs at DEBUG for {minutes} minutes, then goes back to your log level. Repeat the problem, then get the support pack."
+msgstr "Logt {minutes} minuten op DEBUG-niveau en gaat daarna terug naar je logniveau. Herhaal het probleem en haal daarna het ondersteuningspakket op."
+
+#, python-brace-format
+msgid "Reproduce mode is on: logging at DEBUG until {time}."
+msgstr "De reproductiemodus staat aan: loggen op DEBUG-niveau tot {time}."
+
+msgid "Start reproduce mode"
+msgstr "Reproductiemodus starten"
+
+msgid "Stop reproduce mode"
+msgstr "Reproductiemodus stoppen"
+
+#, python-format
+msgid "Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. Repeat the problem, then get the support pack."
+msgstr "Logt %(minutes)s minuten op DEBUG-niveau en gaat daarna terug naar je logniveau. Herhaal het probleem en haal daarna het ondersteuningspakket op."
+
+#, python-format
+msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
+msgstr "De reproductiemodus staat aan: loggen op DEBUG-niveau tot %(time)s."
+
+msgid "The log level is already DEBUG."
+msgstr "Het logniveau is al DEBUG."

@@ -11,6 +11,8 @@ import sys
 import inspect
 import logging
 import threading
+import time
+from datetime import datetime, timedelta, timezone
 from logging import Formatter, StreamHandler
 from logging.handlers import RotatingFileHandler
 
@@ -243,7 +245,106 @@ def _shares_rotating_sink(stdout, file_handler, previous_handlers):
     return shared
 
 
+# Reproduce mode (#3429): DEBUG for a fixed time, held here in memory only. The
+# saved log level is never written, so a restart always ends it. It lives inside
+# setup() because every config.load() calls setup() with the saved level.
+REPRODUCE_MINUTES = 15
+_requested = (LOG_TO_STDERR, None)  # what setup() was last asked for
+_reproduce_deadline = None          # time.monotonic(), None when off
+_reproduce_timer = None
+_reproduce_record = {"ends_at_utc": None, "last_started_utc": None,
+                     "last_ended_utc": None, "ended_by": None}
+
+
 def setup(log_file, log_level=None):
+    """Configure output, at DEBUG while reproduce mode is on."""
+    global _requested
+    with _SETUP_LOCK:
+        _requested = (log_file, log_level)
+        if _reproduce_deadline is not None and time.monotonic() >= _reproduce_deadline:
+            _finish_reproduce("timer")
+        return _apply()
+
+
+def _apply():
+    log_file, log_level = _requested
+    if _reproduce_deadline is None:
+        return _configure(log_file, log_level)
+    result = _configure(log_file, logging.DEBUG)
+    # As when DEBUG is the saved level: libraries stay at INFO.
+    logging.root.setLevel(logging.INFO)
+    return result
+
+
+def _utc(moment):
+    return moment.isoformat(timespec="seconds")
+
+
+def start_reproduce():
+    """Log at DEBUG for REPRODUCE_MINUTES. Starting again does not extend it.
+    False when the level in use is already DEBUG."""
+    global _reproduce_deadline, _reproduce_timer
+    with _SETUP_LOCK:
+        if _reproduce_deadline is not None:
+            return True
+        if (_requested[1] or DEFAULT_LOG_LEVEL) <= logging.DEBUG:
+            return False
+        seconds = REPRODUCE_MINUTES * 60
+        _reproduce_deadline = time.monotonic() + seconds
+        now = datetime.now(timezone.utc)
+        _reproduce_record.update(
+            ends_at_utc=_utc(now + timedelta(seconds=seconds)),
+            last_started_utc=_utc(now), last_ended_utc=None, ended_by=None)
+        _apply()
+        get(__name__).warning("Reproduce mode started: logging at DEBUG for %s minutes",
+                              REPRODUCE_MINUTES)
+        _reproduce_timer = threading.Timer(seconds, _expire_reproduce, args=(_reproduce_deadline,))
+        _reproduce_timer.daemon = True
+        _reproduce_timer.start()
+        return True
+
+
+def stop_reproduce():
+    with _SETUP_LOCK:
+        if _reproduce_deadline is not None:
+            _finish_reproduce("admin")
+            _apply()
+
+
+def _expire_reproduce(deadline):
+    with _SETUP_LOCK:
+        # A timer left over from an earlier window must not end a later one.
+        if _reproduce_deadline == deadline:
+            _finish_reproduce("timer")
+            _apply()
+
+
+def _finish_reproduce(ended_by):
+    global _reproduce_deadline, _reproduce_timer
+    # Logged while still at DEBUG, so a saved level of ERROR cannot hide it.
+    get(__name__).warning("Reproduce mode ended (%s): back to the saved log level", ended_by)
+    _reproduce_deadline = None
+    if _reproduce_timer is not None:
+        _reproduce_timer.cancel()
+        _reproduce_timer = None
+    _reproduce_record.update(ends_at_utc=None, ended_by=ended_by,
+                             last_ended_utc=_utc(datetime.now(timezone.utc)))
+
+
+def reproduce_status():
+    with _SETUP_LOCK:
+        if _reproduce_deadline is not None and time.monotonic() >= _reproduce_deadline:
+            _expire_reproduce(_reproduce_deadline)
+        active = _reproduce_deadline is not None
+        return {
+            "active": active,
+            "available": not active and (_requested[1] or DEFAULT_LOG_LEVEL) > logging.DEBUG,
+            "minutes": REPRODUCE_MINUTES,
+            **_reproduce_record,
+        }
+
+
+def _configure(log_file, log_level=None):
     """Configure output without racing an existing rotating writer."""
     with _SETUP_LOCK:
         previous_files = [handler for handler in logging.root.handlers

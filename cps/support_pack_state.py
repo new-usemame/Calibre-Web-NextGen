@@ -31,6 +31,7 @@ booting the app; ``cps.debug_info`` resolves the real paths.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import platform
@@ -383,7 +384,8 @@ def _count_ingest_entries(path, cap: int) -> dict:
     return {"exists": True, "entries": count, "capped": False}
 
 
-def collect_background(cwa_db_path, ingest_path, scheduler=None, ingest_cap: int = INGEST_COUNT_CAP) -> dict:
+def collect_background(cwa_db_path, ingest_path, scheduler=None, ingest_cap: int = INGEST_COUNT_CAP,
+                       job_runs=None) -> dict:
     """Scheduled jobs and ingest queue depth. Job ids and names are left out
     on purpose: they can embed book and user ids."""
     out: dict = {}
@@ -405,7 +407,9 @@ def collect_background(cwa_db_path, ingest_path, scheduler=None, ingest_cap: int
     except Exception as ex:  # pylint: disable=broad-except
         out["scheduler"] = _error(ex)
 
+    out["job_runs"] = job_runs or {"unavailable": True}
     out["scheduled_send_jobs"] = _scheduled_send_state(cwa_db_path)
+    out["ingest_results"] = _ingest_results(cwa_db_path)
     try:
         out["ingest_queue"] = _count_ingest_entries(ingest_path, ingest_cap)
     except Exception as ex:  # pylint: disable=broad-except
@@ -433,6 +437,120 @@ def _scheduled_send_state(cwa_db_path, budget_s=DB_TIME_BUDGET_SECONDS) -> dict:
             "exists": True,
             "by_state": {str(s): {"count": n, "with_error": int(e or 0)} for s, n, e in rows},
         }
+    except TimeoutError:
+        return {"timed_out": True}
+    except sqlite3.OperationalError as ex:
+        return {"timed_out": True} if "interrupt" in str(ex).lower() else _error(ex)
+    except Exception as ex:  # pylint: disable=broad-except
+        return _error(ex)
+    finally:
+        conn.close()
+
+
+# ------------------------------------------------------------ reverse proxy
+
+def _proxy_env(env) -> dict:
+    """The proxy settings that are set. Only fixed-vocabulary values are shown."""
+    raw = {
+        "PROXY_SCRIPT_NAME": env.get("PROXY_SCRIPT_NAME"),
+        "PROXY_SCHEME": env.get("PROXY_SCHEME"),
+        "PROXY_HOST": env.get("PROXY_HOST"),
+        "PROXY_PORT": env.get("PROXY_PORT"),
+        "TRUSTED_PROXY_COUNT": env.get("TRUSTED_PROXY_COUNT"),
+        "TRUSTED_PROXY_NETWORKS": env.get("TRUSTED_PROXY_NETWORKS"),
+    }
+    values = {}
+    for name, value in raw.items():
+        if not value:
+            continue
+        shown = "set"
+        if name == "PROXY_SCHEME" and value in {"http", "https"}:
+            shown = value
+        elif name == "TRUSTED_PROXY_COUNT" and re.fullmatch(r"[0-9]{1,3}", value):
+            shown = value
+        elif name == "TRUSTED_PROXY_NETWORKS" and value.strip() in {"*", "private"}:
+            shown = value.strip()
+        values[name] = shown
+    return values
+
+
+def _peer_kind(value) -> str:
+    try:
+        address = ipaddress.ip_address((value or "").split("%", 1)[0])
+    except ValueError:
+        return "not_ip"
+    address = getattr(address, "ipv4_mapped", None) or address
+    if address.is_loopback:
+        return "loopback"
+    return "public" if address.is_global else "private"
+
+
+def snapshot_proxy(environ, middleware, *, login_header=None, env=None) -> dict:
+    """What the request downloading the pack shows about the path to the app.
+
+    ``environ`` is that request's WSGI environ and ``middleware`` the outermost
+    WSGI layer. Header names only, never a value or an address. ``login_header``
+    is the configured login header name, or None when header login is off.
+    """
+    from .reverseproxy import DIRECT_PEER, SENT_PROXY_HEADERS
+
+    peer = environ.get(DIRECT_PEER)
+    trusts = getattr(middleware, "trusts", None)
+    headers = {}
+    for key in environ.get(SENT_PROXY_HEADERS) or {}:
+        name = "-".join(part.capitalize() for part in key[len("HTTP_"):].split("_"))
+        # An untrusted peer's headers are removed from the environ.
+        headers[name] = {"arrived": True, "trusted": key in environ}
+    login = {"enabled": bool(login_header)}
+    if login_header:
+        key = "HTTP_" + login_header.upper().replace("-", "_")
+        login["arrived"] = key in environ
+    return {
+        "describes": "the request that downloaded this pack",
+        "headers": headers,
+        "direct_peer": {
+            "kind": _peer_kind(peer),
+            "trusted": bool(trusts(peer)) if trusts else None,
+        },
+        "scheme_seen": environ.get("wsgi.url_scheme") if environ.get("wsgi.url_scheme") in {"http", "https"} else "other",
+        "url_prefix": bool(environ.get("SCRIPT_NAME")),
+        "login_header": login,
+        "env": _proxy_env(os.environ if env is None else env),
+    }
+
+
+# ----------------------------------------------------------------- ingest
+
+def _ingest_results(cwa_db_path, budget_s=DB_TIME_BUDGET_SECONDS) -> dict:
+    """Counts of ``cwa_ingest_results`` by result, and when the last of each
+    unsuccessful kind happened. No filenames, paths or detail text."""
+    if not cwa_db_path or not os.path.isfile(cwa_db_path):
+        return {"exists": False}
+    try:
+        conn = _open_readonly(cwa_db_path)
+    except Exception as ex:  # pylint: disable=broad-except
+        return _error(ex)
+    try:
+        query = _bounded_query(conn, budget_s)
+        if not query("SELECT 1 FROM sqlite_master WHERE type='table' "
+                     "AND name='cwa_ingest_results'").fetchone():
+            return {"exists": False}
+        rows = query(
+            "SELECT CASE WHEN result IN ('imported', 'imported_unconverted', "
+            "'imported_large_scan', 'format_added', 'kept_existing', 'already_imported', "
+            "'failed', 'retained', 'retrying', 'timed_out') THEN result ELSE 'other' END "
+            "AS safe_result, COUNT(*), MAX(timestamp) "
+            "FROM cwa_ingest_results GROUP BY safe_result"
+        ).fetchall()
+        unsuccessful = {"imported_unconverted", "failed", "retained", "retrying", "timed_out"}
+        out: dict = {"exists": True, "by_result": {}}
+        for result, count, newest in rows:
+            entry = {"count": count}
+            if result in unsuccessful and re.fullmatch(
+                    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", str(newest)):
+                entry["newest_utc"] = newest
+            out["by_result"][result] = entry
+        return out
     except TimeoutError:
         return {"timed_out": True}
     except sqlite3.OperationalError as ex:
@@ -513,8 +631,11 @@ def collect_all(paths: dict, sanitized: bool, mounts=None, scheduler=None, envir
         "state/databases.json": lambda: collect_databases(
             {name: paths.get(name) for name in ("app_db", "cwa_db", "metadata_db")}
         ),
+        "state/proxy.json": lambda: inputs.get("proxy") or {"unavailable": True},
+        "state/opds.json": lambda: inputs.get("opds_clients") or {"unavailable": True},
         "state/background.json": lambda: collect_background(
-            paths.get("cwa_db"), paths.get("ingest"), scheduler
+            paths.get("cwa_db"), paths.get("ingest"), scheduler,
+            job_runs=inputs.get("job_runs")
         ),
         "state/devices.json": lambda: integ.collect_devices(paths.get("app_db")),
         "state/koreader.json": lambda: integ.collect_koreader(

@@ -7,12 +7,15 @@
 
 import atexit
 import threading
+import uuid
 
 from .. import logger
+from ..support_pack_counters import code_label, job_outcomes
 from .worker import WorkerThread
 
 try:
     from apscheduler.schedulers.background import BackgroundScheduler as BScheduler
+    from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, EVENT_JOB_MISSED
     from apscheduler.triggers.cron import CronTrigger
     from apscheduler.triggers.date import DateTrigger
     from apscheduler.triggers.interval import IntervalTrigger
@@ -22,6 +25,11 @@ except (ImportError, RuntimeError) as e:
     CronTrigger = IntervalTrigger = DateTrigger = None
     log = logger.create()
     log.info('APScheduler not found. Unable to schedule tasks.')
+
+
+def _record_outcome(event):
+    outcome = {EVENT_JOB_ERROR: "failed", EVENT_JOB_MISSED: "missed"}.get(event.code, "ran")
+    job_outcomes.record(event.job_id, outcome, getattr(event, "exception", None))
 
 
 class BackgroundScheduler:
@@ -36,6 +44,8 @@ class BackgroundScheduler:
             cls.log = logger.create()
             logger.logging.getLogger('tzlocal').setLevel(logger.logging.WARNING)
             cls.scheduler = BScheduler()
+            cls.scheduler.add_listener(
+                _record_outcome, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR | EVENT_JOB_MISSED)
             cls.scheduler.start()
             cls._schedule_lock = threading.Lock()  # Prevent concurrent task scheduling
 
@@ -50,6 +60,9 @@ class BackgroundScheduler:
                 options['max_instances'] = max_instances
             if coalesce is not None:
                 options['coalesce'] = coalesce
+            # Registered before add_job: an immediate job can finish before it returns.
+            options.setdefault('id', uuid.uuid4().hex)
+            job_outcomes.register(options['id'], func, isinstance(trigger, DateTrigger))
             return self.scheduler.add_job(func=func, trigger=trigger, name=name, **options)
 
     def remove_job(self, job_id: str):
@@ -70,8 +83,10 @@ class BackgroundScheduler:
         if use_APScheduler:
             def scheduled_task():
                 worker_task = task()
+                scheduled_task.support_label = type(worker_task).__name__
                 worker_task.scheduled = True
                 WorkerThread.add(user, worker_task, hidden=hidden)
+            scheduled_task.support_label = code_label(task)
             return self.schedule(func=scheduled_task, trigger=trigger, name=name)
 
     # Expects a list of lambda expressions for the tasks
@@ -84,7 +99,10 @@ class BackgroundScheduler:
     def schedule_task_immediately(self, task, user=None, name=None, hidden=False):
         if use_APScheduler:
             def immediate_task():
-                WorkerThread.add(user, task(), hidden)
+                worker_task = task()
+                immediate_task.support_label = type(worker_task).__name__
+                WorkerThread.add(user, worker_task, hidden)
+            immediate_task.support_label = code_label(task)
             return self.schedule(func=immediate_task, trigger=DateTrigger(), name=name)
 
     # Expects a list of lambda expressions for the tasks

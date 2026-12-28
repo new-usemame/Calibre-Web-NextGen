@@ -1064,6 +1064,15 @@
     </div>
 
     <div class="settings-container">
+      <h4 class="settings-section-header">{{_('Import the books inside ZIP, RAR and 7Z files')}}</h4>
+      <p class="cwa-settings-explanation settings-explanation" id="auto_ingest_unpack_archives_help">
+        {{_("Every book in an archive in the ingest folder is imported by itself, as if you had put it there unpacked. The archive is then removed. One that holds no book, has a password or is split over several files goes to the failed folder.")}}
+      </p>
+      <input type="checkbox" id="auto_ingest_unpack_archives" name="auto_ingest_unpack_archives" value="True" {% if cwa_settings.get('auto_ingest_unpack_archives') %}checked{% endif %} style="accent-color: var(--color-secondary);" aria-describedby="auto_ingest_unpack_archives_help">
+      <label for="auto_ingest_unpack_archives" style="padding-left: 10px;">{{_('Import the books inside ZIP, RAR and 7Z files')}}</label>
+    </div>
+
+    <div class="settings-container">
       <h4 class="settings-section-header">{{_('Take the title and author from the file name')}}</h4>
       <p class="cwa-settings-explanation settings-explanation">
         {{_("For files in these formats, the file name is used instead of the title and author stored in the file. PDFs often carry a wrong title. An ISBN in the name is kept too. What the name doesn't say is still read from the file.")}}

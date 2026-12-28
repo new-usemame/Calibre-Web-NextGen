@@ -538,7 +538,7 @@ def _ingest_results(cwa_db_path, budget_s=DB_TIME_BUDGET_SECONDS) -> dict:
         rows = query(
             "SELECT CASE WHEN result IN ('imported', 'imported_unconverted', "
             "'imported_large_scan', 'format_added', 'kept_existing', 'already_imported', "
-            "'failed', 'retained', 'retrying', 'timed_out') THEN result ELSE 'other' END "
+            "'unpacked', 'failed', 'retained', 'retrying', 'timed_out') THEN result ELSE 'other' END "
             "AS safe_result, COUNT(*), MAX(timestamp) "
             "FROM cwa_ingest_results GROUP BY safe_result"
         ).fetchall()

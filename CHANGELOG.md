@@ -21,6 +21,11 @@ is for things you can see or feel when running the app.
 ### Added
 
 - **Imports can take the title and author from the file name.** Choose the formats under Admin, Import and automation, New books, for example only PDF, and say whether your files are named "Title - Author" or "Author - Title". An ISBN in the name is kept too, which helps the metadata search. Off until you choose a format. (#3215)
+- **The ingest folder can import the books inside ZIP, RAR and 7Z files.** Every book in the archive is imported by itself, so a series becomes several books. An archive of pictures comes in as a comic. An archive without a book, with a password, cut short or split over several files goes to the failed folder, and the Tasks page says why. Switch it on under Admin, Import and automation, New books. (#3218)
+
+### Changed
+
+- Before a job under Admin, Tools goes through the library, the question says what happens to your files and whether copies are kept. Restore missing covers and Find moved book files are listed there too. (#3098)
 
 ### Security
 

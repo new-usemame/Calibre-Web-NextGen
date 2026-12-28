@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS cwa_settings(
     auto_ingest_extra_formats TEXT DEFAULT "" NOT NULL,
     auto_convert_retained_formats TEXT DEFAULT "" NOT NULL,
     auto_ingest_automerge TEXT DEFAULT "new_record" NOT NULL,
+    auto_ingest_unpack_archives SMALLINT DEFAULT 0 NOT NULL,
     auto_ingest_filename_formats TEXT DEFAULT "" NOT NULL,
     auto_ingest_filename_order TEXT DEFAULT "title_author" NOT NULL,
     auto_ingest_folder_label_target TEXT DEFAULT "disabled" NOT NULL,

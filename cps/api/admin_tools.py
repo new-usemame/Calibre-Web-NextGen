@@ -44,9 +44,11 @@ def _state(key, job):
 
 
 def _payload():
+    settings = load_cwa_db().CWA_DB().cwa_settings
     return jsonify({
         "jobs": [_state(key, job) for key, job in JOBS.items()],
-        "format": str(load_cwa_db().CWA_DB().cwa_settings["auto_convert_target_format"]).upper(),
+        "format": str(settings["auto_convert_target_format"]).upper(),
+        "keeps_repaired": bool(settings["auto_backup_epub_fixes"]),
         "backup": bool(config.schedule_metadata_backup),
         "hardcover": bool(config.hardcover_sync_enabled() and config.resolved_hardcover_token()),
     })

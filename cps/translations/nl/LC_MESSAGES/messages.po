@@ -25181,6 +25181,40 @@ msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
 # Reader: native highlights and browser reading sources
+
+msgid "Add {format} to every book that does not have it? The files you have now stay."
+msgstr "{format} toevoegen aan elk boek dat het niet heeft? De bestanden die u nu hebt, blijven."
+
+msgid "Finds books that show no cover although the file is there."
+msgstr "Vindt boeken die geen omslag tonen, terwijl het bestand er wel is."
+
+msgid "For books that do not open because their files are no longer where the library expects them."
+msgstr "Voor boeken die niet opengaan omdat hun bestanden niet meer staan waar de bibliotheek ze verwacht."
+
+msgid "On a large library this can take hours."
+msgstr "Bij een grote bibliotheek kan dit uren duren."
+
+msgid "Open"
+msgstr "Openen"
+
+msgid "Repair the EPUB files of every book? Files with a fault are rewritten, and no copy is kept: backups of repaired files are off."
+msgstr "De EPUB-bestanden van alle boeken repareren? Bestanden met een fout worden herschreven en er wordt geen kopie bewaard: back-ups van gerepareerde bestanden staan uit."
+
+msgid "Repair the EPUB files of every book? Files with a fault are rewritten. A copy of each one is kept first."
+msgstr "De EPUB-bestanden van alle boeken repareren? Bestanden met een fout worden herschreven. Van elk wordt eerst een kopie bewaard."
+
+msgid "Write covers and details into every EPUB, KEPUB and AZW3 file? The files are rewritten, and no copy is kept."
+msgstr "Omslagen en gegevens in elk EPUB-, KEPUB- en AZW3-bestand schrijven? De bestanden worden herschreven en er wordt geen kopie bewaard."
+
+msgid "Import the books inside ZIP, RAR and 7Z files"
+msgstr "Boeken uit ZIP-, RAR- en 7Z-bestanden importeren"
+
+msgid "Every book in an archive in the ingest folder is imported by itself, as if you had put it there unpacked. The archive is then removed. One that holds no book, has a password or is split over several files goes to the failed folder."
+msgstr "Elk boek in een archief in de importmap wordt apart geïmporteerd, alsof u het er uitgepakt had neergezet. Daarna wordt het archief verwijderd. Een archief zonder boek, met een wachtwoord of verdeeld over meerdere bestanden gaat naar de map met mislukte bestanden."
+
+msgid "Unpacked. Its books are imported one by one."
+msgstr "Uitgepakt. De boeken worden een voor een geïmporteerd."
+
 #~ msgid "All annotations"
 #~ msgstr "Alle annotaties"
 

@@ -636,18 +636,18 @@
                     <a href="{{ url_for('web.show_book', book_id=book.id) }}" class="book-title-link">{{ book.title }}</a>
                   </div>
                   <div class="book-meta">
-                    <div><strong>{{_('Authors:')}}</strong> {{ book.author_names }}</div>
-                    <div><strong>{{_('Added:')}}</strong> {{ book.timestamp.strftime('%Y-%m-%d %H:%M') }}</div>
-                    <div><strong>{{_('Book ID:')}}</strong> {{ book.id }}</div>
+                    <div><strong>{{_('Authors')}}:</strong> {{ book.author_names }}</div>
+                    <div><strong>{{_('Added')}}:</strong> {{ book.timestamp.strftime('%Y-%m-%d %H:%M') }}</div>
+                    <div><strong>{{_('Book ID')}}:</strong> {{ book.id }}</div>
                     {% if book.series %}
-                      <div><strong>{{_('Series:')}}</strong> 
+                      <div><strong>{{_('Series')}}:</strong> 
                         {% for series in book.series %}
                           {{ series.name }}{% if book.series_index %} ({{ book.series_index }}){% endif %}{% if not loop.last %}, {% endif %}
                         {% endfor %}
                       </div>
                     {% endif %}
                     {% if book.data %}
-                      <div><strong>{{_('Formats:')}}</strong> 
+                      <div><strong>{{_('Formats')}}:</strong> 
                         {% for data in book.data %}{{ data.format }}{% if not loop.last %}, {% endif %}{% endfor %}
                       </div>
                     {% endif %}

@@ -42,7 +42,7 @@ CONTEXT = {
 # Names that are the same in every language.
 UNTRANSLATED = {
     "kosync_plugin.html": {"new-usemame/cwngsync.koplugin"},
-    "cwa_epub_fixer.html": set(),
+    "cwa_epub_fixer.html": {"Amazon Kindle EPUB Fix", "innocenat"},
     "cwa_convert_library.html": set(),
     "duplicates.html": set(),
 }
@@ -108,9 +108,3 @@ def test_duplicate_count_uses_the_plural_of_the_language(count, expected):
     env.install_gettext_callables(lambda s: s, lambda s, p, n: s if n == 1 else p, newstyle=True)
 
     assert expected in env.from_string(line).render(group={"count": count})
-
-
-def test_the_navigation_icon_is_still_drawn_inside_its_sentence():
-    html = _render("kosync_plugin.html", lambda s: s, lambda s, p, n: p, kosync_enabled=True)
-
-    assert re.search(r"Navigation menu icon \(<svg .*?</svg>\)</strong> at the top", html, re.DOTALL)

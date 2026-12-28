@@ -19,6 +19,7 @@ import { PasswordPolicyHint } from '../components/PasswordPolicyHint';
 import { passwordRequirementsText } from '../lib/passwordPolicy';
 import { ApiError } from '../lib/api';
 import { apiGet, apiUrl } from '../lib/api';
+import { relativeWhen } from '../lib/relativeTime';
 import { UI_BODY_FONTS, UI_DISPLAY_FONTS } from '../lib/fonts';
 import { THEMES, resolveTheme } from '../lib/themes';
 import { HardcoverKeyCard } from '../components/HardcoverKeyCard';
@@ -476,16 +477,11 @@ export function Account() {
                   ? <Globe size={18} aria-hidden="true" focusable={false} className={styles.sourceIcon} />
                   : <Smartphone size={18} aria-hidden="true" focusable={false} className={styles.sourceIcon} />}
                 <p className={styles.sourceLine}>
-                  <strong>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label}</strong>
-                  {' · '}
-                  {device.origin_annotation_count != null
-                    ? (device.origin_annotation_count === 1
-                      ? t('1 annotation from this source')
-                      : t('{n} annotations from this source', { n: device.origin_annotation_count }))
-                    : (device.annotation_count === 1
-                      ? t('1 annotation assigned to this source')
-                      : t('{n} annotations assigned to this source', { n: device.annotation_count }))}
+                  <Link className={styles.sourceLink} href={`/account/devices/${device.public_id}`}>
+                    {device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label}</Link>
+                  <span>{t('Last seen {when}', { when: relativeWhen(device.last_seen) })}</span>
                 </p>
+                <ChevronRight size={18} aria-hidden="true" focusable={false} className={styles.sourceMore} />
               </li>
             ))}
           </ul>

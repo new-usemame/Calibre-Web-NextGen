@@ -27152,3 +27152,11 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+#: cps/spa_strings.py
+msgid "Open in book"
+msgstr "Ouvrir dans le livre"
+
+#: cps/spa_strings.py
+msgid "From {device}"
+msgstr "Depuis {device}"

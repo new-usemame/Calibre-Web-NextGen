@@ -6,7 +6,7 @@ import { apiGet } from '../lib/api';
 import { clampOffset, clampPage } from '../lib/pagination';
 import { useT } from '../lib/i18n';
 import { formatDay, relativeWhen } from '../lib/relativeTime';
-import { annotationDeviceLabel } from '../lib/annotationDevices';
+import { annotationDeviceLabel, highlightHref, isInBook } from '../lib/annotationDevices';
 import { DeviceInventory, type Device } from '../components/DeviceInventory';
 import { DeviceBook } from '../components/DeviceBook';
 import { RemoveDevice, RenameDevice } from '../components/DeviceManage';
@@ -30,6 +30,7 @@ interface DeviceAnnotation {
   note_text: string | null;
   chapter_progress: number | null;
   source: string | null;
+  position_type?: string | null;
   created_at: string | null;
   origin_device_id: string | null;
   assigned_device_id: string | null;
@@ -135,6 +136,9 @@ function AnnotationList({ payload, loading, error }: {
                 : `${Math.round(row.chapter_progress * 100)}%`,
               ].filter(Boolean).join(' · ')}
             </small>
+            {row.highlighted_text && isInBook(row.position_type) && (
+              <Link className={styles.openInBook} href={highlightHref(row.book_id, row.annotation_id)}>{t('Open in book')}</Link>
+            )}
           </li>
         ))}
       </ul>

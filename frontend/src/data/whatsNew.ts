@@ -56,6 +56,23 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.111',
+    date: '2026-12-28',
+    items: [
+      {
+        title: 'Open a highlight where it stands in the book',
+        body: 'Each highlight in your lists now has "Open in book". It takes you to that passage in the web reader, and your own reading place stays where it was.',
+        category: 'Reading',
+        link: { to: '/account/devices', label: 'See your devices' },
+      },
+      {
+        title: 'Highlights from your e-readers find their place again',
+        body: 'If you replaced a book\'s file, highlights from KOReader or a Kindle could be missing from the page. The web reader now looks for the words themselves. Tap a highlight to see which device it came from.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
     version: 'v4.1.110',
     date: '2026-12-28',
     items: [

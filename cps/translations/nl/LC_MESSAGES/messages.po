@@ -26472,3 +26472,11 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+#: cps/spa_strings.py
+msgid "Open in book"
+msgstr "Openen in het boek"
+
+#: cps/spa_strings.py
+msgid "From {device}"
+msgstr "Van {device}"

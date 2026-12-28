@@ -1,8 +1,9 @@
-/** Display native highlights in the archive the reader actually opened.
- * A Kobo CFI describes the KEPUB; the SPA normally opens the original EPUB.
+/** Display other devices' highlights in the archive the reader actually opened.
+ * A Kobo CFI describes the KEPUB; the SPA normally opens the original EPUB. A
+ * KOReader or Kindle highlight may come from another copy of the book.
  * Keep source anchors on the server intact. Verify native coordinates in this
- * document first; a unique exact quote is the conservative fallback when the
- * EPUB has no KoboSpans. Neither path changes formats or stored bookmarks.
+ * document first; the highlighted words, found exactly once in the book, are the
+ * conservative fallback. Neither path changes formats or stored bookmarks.
  */
 export interface NativeAnnotation {
   annotation_id: string;
@@ -13,6 +14,8 @@ export interface NativeAnnotation {
   position_type?: string | null;
   start_offset?: number | null;
   end_offset?: number | null;
+  cfi_range?: string | null;
+  anchor_status?: string | null;
 }
 
 interface Section {
@@ -28,6 +31,13 @@ interface Book {
 export function hasNativeAnchor(row: NativeAnnotation): boolean {
   if (row.position_type && ['cfi', 'pdf_quad', 'comic_page', 'unanchored', 'koreader_xpointer'].includes(row.position_type)) return false;
   return !!(row.start_kobospan && row.end_kobospan);
+}
+
+/** True when the row's own CFI, if it has one, is not a place in this file. */
+export function needsPlacing(row: NativeAnnotation): boolean {
+  if (hasNativeAnchor(row)) return true;
+  if (row.position_type === 'koreader_xpointer') return row.anchor_status === 'unresolved';
+  return !row.cfi_range && (!row.position_type || row.position_type === 'text_quote');
 }
 
 function archivePaths(value: string, fromUri = false): string[] {
@@ -89,6 +99,19 @@ function nativeRange(document: Document, row: NativeAnnotation): Range | null {
   return !range.collapsed && range.toString() === row.highlighted_text ? range : null;
 }
 
+/** Devices disagree about the white space between words and paragraphs, so
+ * passages are compared without it. `at[i]` is where character i was. */
+function withoutSpace(text: string): { solid: string; at: number[] } {
+  const at: number[] = [];
+  let solid = '';
+  for (let index = 0; index < text.length; index += 1) {
+    if (/\s/.test(text[index])) continue;
+    solid += text[index];
+    at.push(index);
+  }
+  return { solid, at };
+}
+
 /** Text nodes in document order, excluding non-reading content. DOM offsets and
  * JS string lengths both use UTF-16, including when a selection crosses emoji.
  */
@@ -141,8 +164,8 @@ export async function resolveNativeAnnotations(
 ): Promise<Map<string, string>> {
   const quotes = new Map<string, { count: number; cfi: string | null }>();
   for (const row of rows) {
-    if (hasNativeAnchor(row) && row.highlighted_text?.trim()) {
-      quotes.set(row.highlighted_text, { count: 0, cfi: null });
+    if (needsPlacing(row) && row.highlighted_text?.trim()) {
+      quotes.set(withoutSpace(row.highlighted_text).solid, { count: 0, cfi: null });
     }
   }
   const resolved = new Map<string, string>();
@@ -171,15 +194,16 @@ export async function resolveNativeAnnotations(
           if (range) resolved.set(row.annotation_id, section.cfiFromRange(range));
         } catch { /* An invalid native position can still use the quote fallback. */ }
       }
+      const { solid, at } = withoutSpace(text);
       for (const [quote, match] of quotes) {
         if (match.count > 1) continue;
         let from = 0;
         let index: number;
-        while ((index = text.indexOf(quote, from)) !== -1) {
+        while ((index = solid.indexOf(quote, from)) !== -1) {
           match.count += 1;
           if (match.count > 1) { match.cfi = null; break; }
-          const range = exactRange(document, nodes, index, index + quote.length);
-          if (!range || range.toString() !== quote) {
+          const range = exactRange(document, nodes, at[index], at[index + quote.length - 1] + 1);
+          if (!range || withoutSpace(range.toString()).solid !== quote) {
             match.count = 2;
             match.cfi = null;
             break;
@@ -204,8 +228,8 @@ export async function resolveNativeAnnotations(
   if (!complete) return resolved;
   for (const row of rows) {
     if (resolved.has(row.annotation_id)) continue;
-    if (!hasNativeAnchor(row) || !row.highlighted_text) continue;
-    const match = quotes.get(row.highlighted_text);
+    if (!needsPlacing(row) || !row.highlighted_text) continue;
+    const match = quotes.get(withoutSpace(row.highlighted_text).solid);
     if (match?.count === 1 && match.cfi) resolved.set(row.annotation_id, match.cfi);
   }
   return resolved;

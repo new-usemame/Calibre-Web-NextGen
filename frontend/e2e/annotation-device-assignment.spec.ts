@@ -52,8 +52,6 @@ test('highlight assignment is keyboard named, mobile-safe, and axe-clean', async
   await stubAnnotations(page, 20);
   if (testInfo.project.name === 'desktop') await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/app/book/2/annotations');
-  await expect(page.getByText('Location unavailable', { exact: true })).toBeVisible();
-  await expect(page.getByLabel("Warning: the saved highlight could not be located in the current book. Its text is preserved.")).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Device: unknown' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Import and export' }).click();
   await expect(page.getByRole('link', { name: 'Markdown' })).toBeVisible();

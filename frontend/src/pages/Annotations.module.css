@@ -27,7 +27,7 @@
 @media (max-width: 600px) {
   .filters { display: none; }.mobileFilter { display: flex; flex-direction: column; gap: 4px; max-width: none; margin-bottom: var(--sp-2); color: var(--text-muted); }.mobileFilter select { min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 0 var(--sp-2); color: var(--text); background: var(--surface-1); }
   .toolbar { align-items: stretch; }.dataActions .desktopDataAction { display: none; }.dataActions .mobileDataAction { display: block; }.mobileDataAction summary { min-width: 44px; padding: 0; justify-content: center; }.mobileDataAction .exportMenu a { min-height: 44px; font-size: var(--fs-sm); }.mobileDataAction .exportMenu a svg { width: 18px; height: 18px; }.viewActions label { font-size: 0; }.viewActions label select { font-size: var(--fs-sm); border: 0; padding: 0; }
-  .meta select { max-width: 150px; min-height: 36px; }.rowSelect { min-width: 40px; }.item { padding-inline: var(--sp-1); }.toast { flex-wrap: wrap; }
+  .meta { flex-wrap: wrap; }.meta select { max-width: 150px; min-height: 36px; }.rowSelect { min-width: 40px; }.item { padding-inline: var(--sp-1); }.toast { flex-wrap: wrap; }
 }
 @media (pointer: coarse) { .toolbar button, .toolbar a, .toolbar summary, .meta select, .groupHeader button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
@@ -40,3 +40,4 @@
   background: var(--danger-soft); border: 1px solid var(--danger-border);
   border-radius: var(--r-full); padding: 2px var(--sp-2);
 }
+.meta .openInBook { margin-left: auto; min-height: 32px; display: inline-flex; align-items: center; color: var(--accent-text); white-space: nowrap; }

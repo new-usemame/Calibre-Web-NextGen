@@ -6,7 +6,7 @@ import { apiGet, apiPatch, apiPost, apiUrl } from '../lib/api';
 import { useBook, useMe, useKoboTwoWayAnnotations, selectKoboTwoWayBook } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
-import { assignmentOverride, effectiveDevice, annotationDeviceLabel, assignmentToastReducer, type AssignmentToast } from '../lib/annotationDevices';
+import { assignmentOverride, effectiveDevice, annotationDeviceLabel, annotationSourceLabel, assignmentToastReducer, type AssignmentToast } from '../lib/annotationDevices';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { BulkSelectionBar } from '../components/BulkBar';
@@ -15,6 +15,7 @@ import { useT } from '../lib/i18n';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import { SPA_ROUTES } from '../lib/routes';
+import { highlightHref, isInBook } from '../lib/annotationDevices';
 import styles from './Annotations.module.css';
 
 interface Annotation {
@@ -209,7 +210,8 @@ export function Annotations({ id }: { id: string }) {
     ? ({ yellow: t('Yellow'), red: t('Red'), green: t('Green'), blue: t('Blue'),
          pink: t('Pink'), grey: t('Grey') } as Record<string, string>)[color] || t('Unknown color')
     : t('Unknown color'));
-  const sourceLabel = (source: string | null) => source === 'kobo' ? t('Kobo') : source === 'koreader' ? t('KOReader') : source === 'webreader' ? t('Web reader') : source === 'textquote' ? t('Reading app') : source === 'crosspoint' ? t('CrossPoint') : source === 'calibre' ? t('Calibre') : source === 'clippings' ? t('Kindle file') : t('Unknown source');
+  const sourceLabel = (source: string | null) => annotationSourceLabel(source, t);
+  const readable = !!book?.formats?.some((entry) => ['EPUB', 'KEPUB'].includes(entry.format.toUpperCase()));
   const toggle = (annotationId: string) => setSelected((current) => {
     const next = new Set(current); if (next.has(annotationId)) next.delete(annotationId); else next.add(annotationId); return next;
   });
@@ -337,9 +339,11 @@ export function Annotations({ id }: { id: string }) {
                     {current && !activeDevices.some((device) => device.public_id === current) && overrideOf(row) !== null && <option value={current} disabled>{deviceLabel(current)}</option>}
                     {activeDevices.map((device) => <option key={device.public_id} value={device.public_id}>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label} — {device.model}</option>)}</select>}
                   {row.chapter_progress != null && <><span aria-hidden="true">·</span><span>{Math.round(row.chapter_progress * 100)}%</span></>}
-                  {row.anchor_status === 'unresolved' && <><span aria-hidden="true">·</span><span className={styles.anchorWarning}
+                  {/* The reader looks for the words themselves, and says so when they aren't there. */}
+                  {row.anchor_status === 'unresolved' && !!book && !(readable && row.highlighted_text) && <><span aria-hidden="true">·</span><span className={styles.anchorWarning}
                     title={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")} aria-label={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")}><AlertTriangle size={13} aria-hidden="true" focusable={false} />{t('Location unavailable')}</span></>}
                   {failed.has(row.annotation_id) && <span className={styles.failure}>{t('Not assigned')}</span>}
+                  {readable && !selecting && isInBook(row.position_type) && <Link className={styles.openInBook} href={highlightHref(id, row.annotation_id)}>{t('Open in book')}</Link>}
                 </div>
               </div>
             </div>;

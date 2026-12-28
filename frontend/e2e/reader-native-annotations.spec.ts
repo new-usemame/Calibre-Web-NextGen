@@ -78,7 +78,7 @@ test('native highlight maps into the existing EPUB, preserving web highlights an
   } }));
   const fixture = await openFixture(page, false, false, true);
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  const jump = page.getByRole('button', { name: `${quote} kobo`, exact: true });
+  const jump = page.getByRole('button', { name: `${quote} Kobo`, exact: true });
   await expect(jump).toBeEnabled();
   await jump.click();
   const mark = page.locator('[data-id="native"]');
@@ -109,7 +109,7 @@ for (const table of tableFixtures) {
     page.on('pageerror', (error) => { if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message); });
     await openFixture(page, false, false, true, table);
     await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-    const jump = page.getByRole('button', { name: `${table.text} kobo`, exact: true });
+    const jump = page.getByRole('button', { name: `${table.text} Kobo`, exact: true });
     await expect(jump).toBeEnabled();
     await jump.click();
     await expect.poll(async () => {
@@ -140,7 +140,7 @@ for (const table of tableFixtures) {
 test('an XHTML prolog cannot shift an ordinary native highlight in the reader', async ({ page }) => {
   await openFixture(page, false, false, true, undefined, '<?publisher value > secondary?>');
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  await page.getByRole('button', { name: `${quote} kobo`, exact: true }).click();
+  await page.getByRole('button', { name: `${quote} Kobo`, exact: true }).click();
   await expect(page.locator('[data-id="native"] rect').first()).toBeInViewport();
 });
 
@@ -148,14 +148,14 @@ test('ambiguous native quote remains readable without using its foreign CFI', as
   await openFixture(page, true);
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Existing web passage', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: `${quote} kobo`, exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: `${quote} Kobo Location unavailable`, exact: true })).toBeDisabled();
   await expect(page.locator('[data-id="native"]')).toHaveCount(0);
 });
 
 test('a valid native chapter and span preserve an existing highlight even when its quote repeats', async ({ page }) => {
   await openFixture(page, false, true);
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  const jump = page.getByRole('button', { name: `${quote} kobo`, exact: true });
+  const jump = page.getByRole('button', { name: `${quote} Kobo`, exact: true });
   await expect(jump).toBeEnabled();
   await jump.click();
   const mark = page.locator('[data-id="native"]');
@@ -171,7 +171,7 @@ test('overlapping native and web highlights remain individually editable and a d
     await expect(jump).toBeEnabled();
     await jump.click();
   };
-  await jumpTo(`${quote} kobo`);
+  await jumpTo(`${quote} Kobo`);
   const native = page.locator('[data-id="native"]');
   await expect(native.locator('rect').first()).toBeAttached();
   const cfi = await native.getAttribute('data-epubcfi');
@@ -180,7 +180,7 @@ test('overlapping native and web highlights remain individually editable and a d
   await page.reload();
   await jumpTo(quote);
   await expect(page.locator('[data-id="web"] rect').first()).toBeAttached();
-  await jumpTo(`${quote} kobo`);
+  await jumpTo(`${quote} Kobo`);
   await expect(native.locator('rect').first()).toBeAttached();
   await native.dispatchEvent('click');
   await page.getByRole('button', { name: 'Remove highlight', exact: true }).click();
@@ -220,6 +220,11 @@ test('native mapping proves exact uniqueness with real DOM ranges and refuses in
     }
     return {
       exact: await resolve(['<p>😀 Before: a native <em>passage spans</em> nodes. After.</p>'], 'a native passage spans nodes.'),
+      // Another reading app's highlight, across two paragraphs, with its own spacing.
+      otherApp: await resolve(['<p>Down the\n  rabbit hole.</p>\n<p>What a curious feeling!</p>'], 'rabbit hole.\nWhat a  curious', false, undefined,
+        { start_kobospan: null, end_kobospan: null, position_type: 'text_quote' }),
+      placedAlready: await resolve(['<p>same quote</p>'], 'same quote', false, undefined,
+        { start_kobospan: null, end_kobospan: null, cfi_range: 'epubcfi(/6/2!/4/2,/1:0,/1:4)' }),
       duplicate: await resolve(['<p>same quote</p>', '<p>same quote</p>'], 'same quote'),
       overlap: await resolve(['<p>aaa</p>'], 'aa'),
       caseMismatch: await resolve(['<p>Same Quote</p>'], 'same quote'),
@@ -252,6 +257,8 @@ test('native mapping proves exact uniqueness with real DOM ranges and refuses in
     };
   }, { javascript });
   expect(results.exact).toEqual([['native', JSON.stringify({ text: quote, start: 11, end: 7, section: 0 })]]);
+  expect(results.otherApp).toEqual([['native', JSON.stringify({ text: 'rabbit hole.\nWhat a curious', start: 11, end: 14, section: 0 })]]);
+  expect(results.placedAlready).toEqual([]);
   // A changed span is never painted: its new text would get the old highlight.
   // Only the saved quote, found exactly once, can still place it.
   for (const key of ['duplicate', 'overlap', 'caseMismatch', 'unreadable', 'aborted', 'ambiguousNativeChapter', 'duplicateSpanIds', 'phantomEncodedMember', 'rewritten', 'movedTwice'] as const) {
@@ -282,7 +289,7 @@ test('changed appearance reaches a new chapter and live margins preserve the vis
   await expect(appearance.getByLabel('Page margins')).toHaveValue('64');
   await appearance.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  const jump = page.getByRole('button', { name: `${quote} kobo`, exact: true });
+  const jump = page.getByRole('button', { name: `${quote} Kobo`, exact: true });
   await expect(jump).toBeEnabled();
   await jump.click();
   const rect = page.locator('[data-id="native"] rect').first();

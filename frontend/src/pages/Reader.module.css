@@ -788,15 +788,21 @@
   text-align: center;
 }
 
-/* When the tapped highlight carries a note the popover stops being a single
- * pill row and stacks the note underneath, so the pill radius has to relax. */
-.hilitePopStack { flex-wrap: wrap; border-radius: 16px; row-gap: 6px; }
-.hiliteNoteText {
-  flex-basis: 100%; margin: 0; padding-top: 2px;
-  color: var(--reader-chrome-text); font-size: 13px; line-height: 1.45;
-  max-width: 44ch; overflow-wrap: anywhere;
-  border-top: 1px solid var(--reader-chrome-border);
+/* The bin says enough on a phone; its name stays for screen readers. */
+.hilitePopTouch .hiliteRemove { min-width: 44px; min-height: 44px; margin: 0; justify-content: center; }
+.hilitePopTouch .hiliteRemove span { display: none; }
+
+/* A highlight with a note, or from another device, says so above the tools. */
+.hilitePopStack {
+  flex-wrap: wrap; border-radius: 16px; row-gap: 6px; padding: 10px 14px;
+  width: min(36rem, calc(100vw - 16px));
 }
+.hiliteNoteText {
+  order: -1; flex-basis: 100%; margin: 0;
+  color: var(--reader-chrome-text); font-size: 13px; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.hiliteNoteText.hiliteMadeOn { order: -2; color: var(--reader-chrome-muted); }
 
 /* #325 — note composer. A panel rather than a pill: it holds a textarea, and on
  * a phone it is the full width of the screen above the keyboard. */

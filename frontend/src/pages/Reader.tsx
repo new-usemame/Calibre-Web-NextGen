@@ -18,6 +18,7 @@ import {
   useAddPageBookmark, useMe, usePageBookmarks, useRemovePageBookmarks, type PageBookmark,
   useReadingSources, useRecordReaderOpen, useSaveBookmark, useSaveReaderSettings, useReaderFonts, type ReadingSource,
 } from '../lib/queries';
+import { annotationSourceLabel } from '../lib/annotationDevices';
 import { apiPost, apiDelete, apiPatch, apiUrl, resourceUrl } from '../lib/api';
 import { savePlace } from '../lib/keptBooks';
 import { chapterAt, chapterStarts } from '../lib/reader/chapterStarts';
@@ -50,7 +51,7 @@ import {
   classifyHref, inBookTarget, isNoteElement, isNoterefAnchor, isOpenableHref,
   sanitizeNoteElement,
 } from '../lib/readerLinks';
-import { hasNativeAnchor, resolveNativeAnnotations } from '../lib/reader/nativeAnnotations';
+import { needsPlacing, resolveNativeAnnotations } from '../lib/reader/nativeAnnotations';
 import { bundledFontFaceCss, readerFontFaceCss, readerFontFamily, BUILTIN_READER_FONTS, type ReaderFont } from '../lib/readerFonts';
 import { restoreBookAttributeNamespaces } from '../lib/reader/attributeNamespaces';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -145,6 +146,7 @@ interface AnnRow {
    *  book with no passage attached, so it must not be drawn as a highlight that
    *  has lost its anchor. NULL means legacy EPUB CFI. */
   position_type: string | null;
+  anchor_status?: string | null;
 }
 
 // epub.js ships loose types; the rendition/book objects are treated as `any`
@@ -453,6 +455,8 @@ export function Reader({ id }: { id: string }) {
   const lookupModeRef = useRef(lookupMode);
   lookupModeRef.current = lookupMode;
   const requestedSource = new URLSearchParams(search).get('source');
+  // A link from a list of highlights opens the book at one of them.
+  const requestedHighlight = new URLSearchParams(search).get('highlight');
   const [placesOpen, setPlacesOpen] = useState(false);
   const { data: book, isLoading, error } = useBook(id);
   const webProgressRef = useRef<number | null | undefined>(undefined);
@@ -641,6 +645,8 @@ export function Reader({ id }: { id: string }) {
   // a book with no highlights all leave annList empty, and only the last may
   // say "No highlights yet": someone told that may conclude theirs were lost.
   const [annLoad, setAnnLoad] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  // Highlights from other devices are looked up in the text after that.
+  const [annPlaced, setAnnPlaced] = useState(false);
   // Set by the open-book effect once the book is ready; the drawer's retry
   // calls it. Null before then and after the book closes.
   const loadAnnotationsRef = useRef<(() => void) | null>(null);
@@ -650,7 +656,7 @@ export function Reader({ id }: { id: string }) {
   const preferredAnnotation = useRef(new Map<string, string>());
   useEffect(() => {
     setAnnList([]);
-    setAnnLoad('loading');
+    setAnnLoad('loading'); setAnnPlaced(false);
     createdSinceLoadRef.current = new Set();
     preferredAnnotation.current.clear();
   }, [id]);
@@ -1311,6 +1317,28 @@ export function Reader({ id }: { id: string }) {
     }
   }, [announce, t, paintHighlight]);
 
+  // Once, when the book is open and its highlights have their places.
+  const highlightOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!requestedHighlight || !rendered || !annPlaced || highlightOpenedRef.current) return;
+    highlightOpenedRef.current = true;
+    const row = annList.find((entry) => entry.annotation_id === requestedHighlight);
+    if (row?.cfi_range) {
+      // The place they had reached is offered instead of jumped to.
+      if (autoResumePendingRef.current) actedOnPlaceholderRef.current = true;
+      goToAnnotation(row);
+    } else setAnnOpen(true);
+  }, [requestedHighlight, rendered, annPlaced, annList, goToAnnotation]);
+
+  // Where a highlight was made, when that wasn't here.
+  const madeOn = (row: AnnRow): string => {
+    if (row.source === 'webreader') return '';
+    return (row.origin_device_id && devices[row.origin_device_id]?.label)
+      || (row.source ? annotationSourceLabel(row.source, t) : '');
+  };
+  const activeRow = activeHl && annList.find((row) => row.annotation_id === activeHl.id);
+  const activeMadeOn = activeRow ? madeOn(activeRow) : '';
+
   const goToSearchResult = useCallback((cfi: string) => {
     closeSearch();
     leaveFrom();
@@ -1423,8 +1451,11 @@ export function Reader({ id }: { id: string }) {
       const at = starts.length && row.cfi_range ? locations.percentageFromCfi(row.cfi_range) : null;
       return { row, at: at as number | null, chapter: at === null ? '' : chapterAt(starts, at) };
     });
-    return rows.sort((a, b) => (a.at ?? 2) - (b.at ?? 2));
-  }, [annList, starts]);
+    // The rest have no place in the book. One the reader was sent here for goes on top.
+    const order = ({ row, at }: (typeof rows)[number]) =>
+      row.annotation_id === requestedHighlight && !row.cfi_range ? -1 : at ?? 2;
+    return rows.sort((a, b) => order(a) - order(b));
+  }, [annList, starts, requestedHighlight]);
 
   const toggleFullscreen = useCallback(() => {
     const d = document as FsDoc;
@@ -2534,7 +2565,7 @@ export function Reader({ id }: { id: string }) {
         const loadAnnotations = () => {
           const seq = ++annLoadSeq;
           const stale = () => cancelled || seq !== annLoadSeq;
-          setAnnLoad('loading');
+          setAnnLoad('loading'); setAnnPlaced(false);
           fetch(apiUrl(`/annotations/${id}/data.json`), { credentials: 'include' })
           .then((r) => {
             if (!r.ok) throw new Error(`highlights load answered ${r.status}`);
@@ -2557,10 +2588,10 @@ export function Reader({ id }: { id: string }) {
              */
             setDevices((d.devices || {}) as Record<string, { label?: string }>);
             const sourceRows = (d.annotations || []) as AnnRow[];
-            // Never paint or jump using a KEPUB CFI in the original EPUB.
+            // Never paint or jump using a CFI that belongs to another file.
             // These display copies are session-local; updates still identify
             // the original annotation and preserve its native source anchor.
-            const displayRows = sourceRows.map((row) => hasNativeAnchor(row)
+            const displayRows = sourceRows.map((row) => needsPlacing(row)
               ? { ...row, cfi_range: null } : row);
             // Keep rows made in this session that the answer does not list yet:
             // a highlight saved while the load had failed, or one whose save is
@@ -2587,6 +2618,7 @@ export function Reader({ id }: { id: string }) {
               if (!cfi) return row;
               return { ...row, cfi_range: cfi };
             }));
+            setAnnPlaced(true);
           })
           .catch(() => {
             if (!stale()) setAnnLoad('failed');
@@ -2626,7 +2658,7 @@ export function Reader({ id }: { id: string }) {
     return () => {
       cancelled = true;
       loadAnnotationsRef.current = null;
-      setAnnLoad('loading');
+      setAnnLoad('loading'); setAnnPlaced(false);
       stopSelectionObserver?.();
       touchSelectionRef.current = null;
       chapterStyles.set = null;
@@ -3205,7 +3237,7 @@ export function Reader({ id }: { id: string }) {
                         disabled={!jumpable}
                         title={jumpable ? t('Go to this highlight')
                           : unanchored ? t('A note about the book, not tied to a passage')
-                          : hasNativeAnchor(row) ? t('Location unavailable')
+                          : needsPlacing(row) ? t('Location unavailable')
                           : t('This highlight has no saved position')}
                       >
                         {/* No colour bar on an unanchored note: there is no
@@ -3233,19 +3265,15 @@ export function Reader({ id }: { id: string }) {
                             * Prefer the device's own label over the raw `source`
                             * slug — "Kobo Clara" is what the reader named it;
                             * "kobo" is what our schema calls it. Falls back to
-                            * the slug when the id does not resolve, and shows
-                            * nothing at all rather than an id when neither is
-                            * available.
+                            * the kind of source when the id does not resolve.
                             */}
                           {(() => {
-                            if (row.source === 'webreader') return null; // made right here
-                            const label = row.origin_device_id
-                              ? devices[row.origin_device_id]?.label
-                              : undefined;
-                            const shown = label
-                              || row.source;
+                            const shown = madeOn(row);
                             return shown ? <span className={styles.annSource}>{shown}</span> : null;
                           })()}
+                          {annPlaced && !row.cfi_range && needsPlacing(row) && (
+                            <span className={styles.annNote}>{t('Location unavailable')}</span>
+                          )}
                         </span>
                       </button>
                       <button type="button" className={styles.annEdit}
@@ -3531,7 +3559,7 @@ export function Reader({ id }: { id: string }) {
           Swatches recolor (PATCH); the Remove button deletes (DELETE) + unpaints. */}
       {activeHl && (
         <div ref={hlPopRef}
-          className={`${styles.hilitePop} ${activeHl.note ? styles.hilitePopStack : ''}`}
+          className={`${styles.hilitePop} ${coarsePointer ? styles.hilitePopTouch : ''} ${activeHl.note || activeMadeOn ? styles.hilitePopStack : ''}`}
           role="dialog" aria-modal="true" aria-label={t('Highlight color')} tabIndex={-1}>
           <span className={styles.hiliteLabel}>{t('Highlight')}</span>
           {HILITE_ORDER.map((c) => (
@@ -3544,7 +3572,7 @@ export function Reader({ id }: { id: string }) {
             <StickyNote size={15} aria-hidden="true" focusable={false} />
             <span>{activeHl.note ? t('Edit note') : t('Add note')}</span>
           </button>
-          <button className={styles.hiliteRemove} onClick={removeHighlight} title={t('Remove highlight')}>
+          <button className={styles.hiliteRemove} onClick={removeHighlight} title={t('Remove highlight')} aria-label={t('Remove highlight')}>
             <Trash2 size={15} aria-hidden="true" focusable={false} />
             <span>{t('Remove highlight')}</span>
           </button>
@@ -3553,6 +3581,7 @@ export function Reader({ id }: { id: string }) {
           </button>
           {/* Reveal the note on tap, so reading one costs nothing (#325). */}
           {activeHl.note && <p className={styles.hiliteNoteText}>{activeHl.note}</p>}
+          {activeMadeOn && <p className={`${styles.hiliteNoteText} ${styles.hiliteMadeOn}`}>{t('From {device}', { device: activeMadeOn })}</p>}
         </div>
       )}
 

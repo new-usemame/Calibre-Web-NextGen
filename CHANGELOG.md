@@ -18,6 +18,12 @@ is for things you can see or feel when running the app.
 
 ## [v4.1.110] - 2026-12-28
 
+### Changed
+
+- **Your devices show what you're reading on them.** Under Account, Devices and browsers, each e-reader now shows its current book, with the cover and how far you are, instead of a page full of settings. Tap one to open it.
+- **Every device has its own page.** What you've read there with a button to read on from that spot, what it shares, which books it keeps, its highlights, and the books on it by title and cover. Renaming and removing it moved there too. Counts that only meant something to us, such as "Quarantined books", are gone; an administrator still finds them under Device administration.
+- **Where you're signed in** lists the five you used last, with the rest one tap away.
+
 ### Fixed
 
 - **Replacing a book's file no longer loses your page in the web reader.** When the new copy didn't have the exact spot you had reached, the book opened at the start of a chapter, and the next page you turned was saved as your place. It now opens about as far in as you were.

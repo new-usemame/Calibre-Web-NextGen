@@ -908,7 +908,7 @@ def test_device_positions_return_per_book_rows_from_the_owner_filtered_view(
     assert payload["total"] == 1
     assert payload["positions"] == [{
         "book_id": 5,
-        "book": {"id": 5, "title": "Book 5"},
+        "book": {"id": 5, "title": "Book 5", "cover_url": None},
         "location_source": "cfi",
         "location_type": "cfi",
         "location_value": "epubcfi(/6/2)",

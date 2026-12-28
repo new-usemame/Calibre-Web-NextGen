@@ -60,6 +60,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
     date: '2026-12-28',
     items: [
       {
+        title: 'See what you are reading on each device',
+        body: 'Devices and browsers now shows the book you are in on every e-reader, with its cover and how far you are. Open a device to read on from its spot, choose what it shares and keeps, and see its highlights and books.',
+        category: 'Sync',
+        link: { to: '/account/devices', label: 'See your devices' },
+      },
+      {
         title: 'Keep your page when a book file changes',
         body: "If a book's file is replaced with another copy, the web reader now opens about as far in as you were. It used to go back to the start of a chapter when the exact spot was gone.",
         category: 'Reading',

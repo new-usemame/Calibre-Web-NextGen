@@ -25168,6 +25168,58 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+#: cps/spa_strings.py
+msgid "Every browser you sign in with shares one place in each book."
+msgstr "Alle browsers waarin je bent ingelogd delen één plek in elk boek."
+
+#: cps/spa_strings.py
+msgid "See your devices"
+msgstr "Je apparaten bekijken"
+
+#: cps/spa_strings.py
+msgid "About this device"
+msgstr "Over dit apparaat"
+
+#: cps/spa_strings.py
+msgid "First seen"
+msgstr "Voor het eerst gezien"
+
+#: cps/spa_strings.py
+msgid "None from here yet."
+msgstr "Hier nog niets gemarkeerd."
+
+#: cps/spa_strings.py
+msgid "Nothing read on this device yet."
+msgstr "Op dit apparaat is nog niets gelezen."
+
+#: cps/spa_strings.py
+msgid "Pair another e-reader"
+msgstr "Nog een e-reader koppelen"
+
+#: cps/spa_strings.py
+msgid "Read in the browser"
+msgstr "Gelezen in de browser"
+
+#: cps/spa_strings.py
+msgid "Read on this device"
+msgstr "Gelezen op dit apparaat"
+
+#: cps/spa_strings.py
+msgid "Show all {n}"
+msgstr "Alle {n} tonen"
+
+#: cps/spa_strings.py
+msgid "Software"
+msgstr "Software"
+
+#: cps/spa_strings.py
+msgid "Storage"
+msgstr "Opslag"
+
+#: cps/spa_strings.py
+msgid "Sync address and full sync"
+msgstr "Synchronisatieadres en volledige synchronisatie"
+
 #~ msgid ""
 #~ "Device positions are read-only here. Continue reading to save a new "
 #~ "Browser position."

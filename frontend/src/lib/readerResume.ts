@@ -7,7 +7,7 @@ export interface ReaderBookmark {
 }
 
 export function resumeCfi(locations: { cfiFromPercentage: (fraction: number) => string },
-  resume: { percentage: number; cfi?: string } | null | undefined): string | undefined {
+  resume: Partial<NonNullable<ReaderBookmark['resume']>> | null | undefined): string | undefined {
   if (resume?.cfi) return resume.cfi;
   const percentage = resume?.percentage;
   if (typeof percentage !== 'number' || !Number.isFinite(percentage)

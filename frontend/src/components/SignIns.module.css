@@ -12,7 +12,8 @@
   border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-1);
 }
 .row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
-.row + .row { border-top: 1px solid var(--border); }
+.row + .row, .more, .more + .row { border-top: 1px solid var(--border); }
+.more button { min-height: 44px; padding: 0 var(--sp-4); }
 .icon { flex-shrink: 0; color: var(--text-muted); }
 .what { flex: 1; min-width: 0; }
 .name { margin: 0; font-weight: var(--fw-medium); overflow-wrap: anywhere; }

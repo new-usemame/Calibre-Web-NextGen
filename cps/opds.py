@@ -28,6 +28,7 @@ from .helper import get_download_link, get_book_cover, hot_books_page, read_stat
 from .pagination import Pagination
 from .services import small_screen_epub
 from .sort_orders import BOOK_SORT_ORDERS
+from .support_pack_counters import opds_clients
 from .web import render_read_books, render_personal_read_status_books
 
 
@@ -567,6 +568,12 @@ def is_opds_book_exposed(book_id, user=None):
         get_opds_restricted_common_filter(user, allow_public_shelf_books=True),
     ).first()
     return entry is not None
+
+
+@opds.before_request
+def count_opds_client():
+    """Counted before sign-in, so an app that only ever gets a 401 still shows."""
+    opds_clients.record(request.headers.get('User-Agent'))
 
 
 @opds.before_request

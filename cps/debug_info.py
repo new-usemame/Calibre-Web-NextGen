@@ -23,6 +23,7 @@ from flask import current_app, has_request_context, request, send_file
 from flask_babel.speaklater import LazyString
 
 from . import logger, config, constants, support_pack_state
+from .support_pack_counters import opds_clients
 from .about import collect_stats
 from .spa import mount_cookie_path
 from .services import parallel
@@ -893,6 +894,7 @@ def _resolve_integration_inputs() -> dict:
         ]
     except Exception:  # pylint: disable=broad-except
         pass
+    inputs["opds_clients"] = opds_clients.snapshot()
     try:
         inputs["proxy"] = support_pack_state.snapshot_proxy(
             request.environ,
@@ -1123,7 +1125,8 @@ _SANITIZED_NOTE = (
     "scoped to this pack. The summaries omit paths, IPs, usernames, email\n"
     "addresses, titles and row contents.\n"
     "state/proxy.json names the proxy headers on the download request,\n"
-    "without their values.\n"
+    "without their values. state/opds.json counts OPDS requests per app\n"
+    "from a fixed list, since the last restart.\n"
     "\n"
     "If you'd rather not share even the sanitized version, the Download Debug\n"
     "Package button (next to this one) generates an UNREDACTED pack for\n"

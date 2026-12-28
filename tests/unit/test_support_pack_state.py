@@ -233,7 +233,7 @@ class TestCollectAll:
     def test_manifest_lists_every_section(self, tmp_path, metadata_db):
         files = sps.collect_all(self._paths(tmp_path, metadata_db), sanitized=True,
                                 scheduler=SimpleNamespace(get_jobs=lambda: []),
-                                integrations={"proxy": {"headers": {}}})
+                                integrations={"proxy": {"headers": {}}, "opds_clients": {"apps": {}}})
         manifest = json.loads(files["manifest.json"])
         assert manifest["schema_version"] == sps.SCHEMA_VERSION
         assert manifest["kind"] == "cwng-support-pack" and manifest["sanitized"] is True
@@ -241,7 +241,7 @@ class TestCollectAll:
         assert {s["file"] for s in manifest["sections"]} == {
             "state/runtime.json", "state/storage.json", "state/databases.json", "state/background.json",
             "state/devices.json", "state/koreader.json", "state/email.json",
-            "state/proxy.json"}
+            "state/proxy.json", "state/opds.json"}
         assert all(s["ok"] for s in manifest["sections"])
         for section in manifest["sections"]:
             assert section["bytes"] == len(files[section["file"]])

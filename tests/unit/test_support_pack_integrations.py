@@ -355,7 +355,8 @@ class TestInPack:
     def test_resolver_returns_only_what_it_could_read(self):
         from cps import debug_info
         inputs = debug_info._resolve_integration_inputs()
-        assert set(inputs) <= {"mail_settings", "worker_tasks", "koreader_enabled"}
+        assert set(inputs) <= {"mail_settings", "worker_tasks", "koreader_enabled",
+                               "opds_clients", "proxy"}
 
 
 @pytest.mark.unit

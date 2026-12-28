@@ -587,6 +587,7 @@ def collect_all(paths: dict, sanitized: bool, mounts=None, scheduler=None, envir
             {name: paths.get(name) for name in ("app_db", "cwa_db", "metadata_db")}
         ),
         "state/proxy.json": lambda: inputs.get("proxy") or {"unavailable": True},
+        "state/opds.json": lambda: inputs.get("opds_clients") or {"unavailable": True},
         "state/background.json": lambda: collect_background(
             paths.get("cwa_db"), paths.get("ingest"), scheduler
         ),

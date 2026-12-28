@@ -6332,6 +6332,16 @@ msgstr "Toevoegen aan favorieten"
 msgid "Add to library"
 msgstr "Toevoegen aan bibliotheek"
 
+# Reader: native highlights and browser reading sources
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Add {format} to every book that does not have it? The files you have now "
+"stay."
+msgstr ""
+"{format} toevoegen aan elk boek dat het niet heeft? De bestanden die u nu "
+"hebt, blijven."
+
 # Grid-to-shelf drag (#946).
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9198,6 +9208,10 @@ msgid "Find moved book files"
 msgstr "Verplaatste boekbestanden zoeken"
 
 #: cps/spa_strings.py
+msgid "Finds books that show no cover although the file is there."
+msgstr "Vindt boeken die geen omslag tonen, terwijl het bestand er wel is."
+
+#: cps/spa_strings.py
 msgid "Finish or cancel outstanding requests before editing this connection."
 msgstr ""
 "Voltooi of annuleer lopende aanvragen voordat je deze verbinding bewerkt."
@@ -9280,6 +9294,14 @@ msgid ""
 msgstr ""
 "Voor een e-reader die je op deze computer kunt aansluiten. De plug-in kent "
 "je server en account al: je hoeft niets in te typen op de e-reader."
+
+#: cps/spa_strings.py
+msgid ""
+"For books that do not open because their files are no longer where the "
+"library expects them."
+msgstr ""
+"Voor boeken die niet opengaan omdat hun bestanden niet meer staan waar de "
+"bibliotheek ze verwacht."
 
 #: cps/spa_strings.py
 msgid "For covers that look blurred, or are not the ones you chose."
@@ -11342,6 +11364,10 @@ msgstr ""
 "Manager. Hetzelfde bestand van KOReader of een Xteink-reader werkt ook."
 
 #: cps/spa_strings.py
+msgid "On a large library this can take hours."
+msgstr "Bij een grote bibliotheek kan dit uren duren."
+
+#: cps/spa_strings.py
 msgid ""
 "On another device where you’re already signed in, scan this code or open the "
 "link below to authorise this device."
@@ -11428,6 +11454,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Only you can see this page."
 msgstr "Alleen jij kunt deze pagina zien."
+
+#: cps/spa_strings.py
+msgid "Open"
+msgstr "Openen"
 
 #: cps/spa_strings.py
 msgid "Open Account"
@@ -12212,6 +12242,23 @@ msgstr "EPUB-bestanden herstellen"
 #: cps/spa_strings.py
 msgid "Repair selected books"
 msgstr "Geselecteerde boeken repareren"
+
+#: cps/spa_strings.py
+msgid ""
+"Repair the EPUB files of every book? Files with a fault are rewritten, and "
+"no copy is kept: backups of repaired files are off."
+msgstr ""
+"De EPUB-bestanden van alle boeken repareren? Bestanden met een fout worden "
+"herschreven en er wordt geen kopie bewaard: back-ups van gerepareerde "
+"bestanden staan uit."
+
+#: cps/spa_strings.py
+msgid ""
+"Repair the EPUB files of every book? Files with a fault are rewritten. A "
+"copy of each one is kept first."
+msgstr ""
+"De EPUB-bestanden van alle boeken repareren? Bestanden met een fout worden "
+"herschreven. Van elk wordt eerst een kopie bewaard."
 
 #: cps/spa_strings.py
 msgid "Repairing…"
@@ -14641,12 +14688,6 @@ msgid "This format opens in the full-screen reader."
 msgstr "Dit formaat wordt geopend in de lezer op volledig scherm."
 
 #: cps/spa_strings.py
-msgid ""
-"This goes through every book in the library and can take hours. Start it now?"
-msgstr ""
-"Dit gaat alle boeken in de bibliotheek langs en kan uren duren. Nu starten?"
-
-#: cps/spa_strings.py
 msgid "This highlight has no saved position"
 msgstr "Deze markering heeft geen opgeslagen positie"
 
@@ -15509,6 +15550,14 @@ msgstr "Een notitie schrijven"
 #: cps/spa_strings.py
 msgid "Write a note…"
 msgstr "Schrijf een notitie…"
+
+#: cps/spa_strings.py
+msgid ""
+"Write covers and details into every EPUB, KEPUB and AZW3 file? The files are "
+"rewritten, and no copy is kept."
+msgstr ""
+"Omslagen en gegevens in elk EPUB-, KEPUB- en AZW3-bestand schrijven? De "
+"bestanden worden herschreven en er wordt geen kopie bewaard."
 
 #: cps/spa_strings.py
 msgid "Write covers and details into the files"
@@ -16995,6 +17044,49 @@ msgstr ""
 "bestandsnaam de titel. Wil je deze bestanden ook in de browser uploaden, "
 "voeg de extensies dan in de basisconfiguratie toe bij Toegestane "
 "bestandsformaten voor uploads."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Import the books inside ZIP, RAR and 7Z files"
+msgstr "Boeken uit ZIP-, RAR- en 7Z-bestanden importeren"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Every book in an archive in the ingest folder is imported by itself, as if "
+"you had put it there unpacked. The archive is then removed. One that holds "
+"no book, has a password or is split over several files goes to the failed "
+"folder."
+msgstr ""
+"Elk boek in een archief in de importmap wordt apart geïmporteerd, alsof u "
+"het er uitgepakt had neergezet. Daarna wordt het archief verwijderd. Een "
+"archief zonder boek, met een wachtwoord of verdeeld over meerdere bestanden "
+"gaat naar de map met mislukte bestanden."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Take the title and author from the file name"
+msgstr "Titel en auteur uit de bestandsnaam halen"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"For files in these formats, the file name is used instead of the title and "
+"author stored in the file. PDFs often carry a wrong title. An ISBN in the "
+"name is kept too. What the name doesn't say is still read from the file."
+msgstr ""
+"Voor bestanden in deze formaten wordt de bestandsnaam gebruikt in plaats van "
+"de titel en auteur die in het bestand staan. Pdf’s hebben vaak een verkeerde "
+"titel. Een ISBN in de naam wordt ook bewaard. Wat de naam niet zegt, wordt "
+"nog steeds uit het bestand gelezen."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "How those files are named"
+msgstr "Hoe die bestanden heten"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Title - Author"
+msgstr "Titel - Auteur"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Author - Title"
+msgstr "Auteur - Titel"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
@@ -19083,6 +19175,10 @@ msgstr "Er is een kopie van je bestand bewaard."
 #: cps/services/ingest_results.py
 msgid "No copy of your file was kept."
 msgstr "Er is geen kopie van je bestand bewaard."
+
+#: cps/services/ingest_results.py
+msgid "Unpacked. Its books are imported one by one."
+msgstr "Uitgepakt. De boeken worden een voor een geïmporteerd."
 
 #: cps/services/ingest_results.py
 msgid ""
@@ -25180,40 +25276,12 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
-# Reader: native highlights and browser reading sources
-
-msgid "Add {format} to every book that does not have it? The files you have now stay."
-msgstr "{format} toevoegen aan elk boek dat het niet heeft? De bestanden die u nu hebt, blijven."
-
-msgid "Finds books that show no cover although the file is there."
-msgstr "Vindt boeken die geen omslag tonen, terwijl het bestand er wel is."
-
-msgid "For books that do not open because their files are no longer where the library expects them."
-msgstr "Voor boeken die niet opengaan omdat hun bestanden niet meer staan waar de bibliotheek ze verwacht."
-
-msgid "On a large library this can take hours."
-msgstr "Bij een grote bibliotheek kan dit uren duren."
-
-msgid "Open"
-msgstr "Openen"
-
-msgid "Repair the EPUB files of every book? Files with a fault are rewritten, and no copy is kept: backups of repaired files are off."
-msgstr "De EPUB-bestanden van alle boeken repareren? Bestanden met een fout worden herschreven en er wordt geen kopie bewaard: back-ups van gerepareerde bestanden staan uit."
-
-msgid "Repair the EPUB files of every book? Files with a fault are rewritten. A copy of each one is kept first."
-msgstr "De EPUB-bestanden van alle boeken repareren? Bestanden met een fout worden herschreven. Van elk wordt eerst een kopie bewaard."
-
-msgid "Write covers and details into every EPUB, KEPUB and AZW3 file? The files are rewritten, and no copy is kept."
-msgstr "Omslagen en gegevens in elk EPUB-, KEPUB- en AZW3-bestand schrijven? De bestanden worden herschreven en er wordt geen kopie bewaard."
-
-msgid "Import the books inside ZIP, RAR and 7Z files"
-msgstr "Boeken uit ZIP-, RAR- en 7Z-bestanden importeren"
-
-msgid "Every book in an archive in the ingest folder is imported by itself, as if you had put it there unpacked. The archive is then removed. One that holds no book, has a password or is split over several files goes to the failed folder."
-msgstr "Elk boek in een archief in de importmap wordt apart geïmporteerd, alsof u het er uitgepakt had neergezet. Daarna wordt het archief verwijderd. Een archief zonder boek, met een wachtwoord of verdeeld over meerdere bestanden gaat naar de map met mislukte bestanden."
-
-msgid "Unpacked. Its books are imported one by one."
-msgstr "Uitgepakt. De boeken worden een voor een geïmporteerd."
+#~ msgid ""
+#~ "This goes through every book in the library and can take hours. Start it "
+#~ "now?"
+#~ msgstr ""
+#~ "Dit gaat alle boeken in de bibliotheek langs en kan uren duren. Nu "
+#~ "starten?"
 
 #~ msgid "All annotations"
 #~ msgstr "Alle annotaties"
@@ -26515,23 +26583,3 @@ msgstr "Uitgepakt. De boeken worden een voor een geïmporteerd."
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
-
-#: cps/api/admin_automation.py cps/templates/cwa_settings.html
-msgid "Take the title and author from the file name"
-msgstr "Titel en auteur uit de bestandsnaam halen"
-
-#: cps/api/admin_automation.py cps/templates/cwa_settings.html
-msgid "For files in these formats, the file name is used instead of the title and author stored in the file. PDFs often carry a wrong title. An ISBN in the name is kept too. What the name doesn't say is still read from the file."
-msgstr "Voor bestanden in deze formaten wordt de bestandsnaam gebruikt in plaats van de titel en auteur die in het bestand staan. Pdf’s hebben vaak een verkeerde titel. Een ISBN in de naam wordt ook bewaard. Wat de naam niet zegt, wordt nog steeds uit het bestand gelezen."
-
-#: cps/api/admin_automation.py cps/templates/cwa_settings.html
-msgid "How those files are named"
-msgstr "Hoe die bestanden heten"
-
-#: cps/api/admin_automation.py cps/templates/cwa_settings.html
-msgid "Title - Author"
-msgstr "Titel - Auteur"
-
-#: cps/api/admin_automation.py cps/templates/cwa_settings.html
-msgid "Author - Title"
-msgstr "Auteur - Titel"

@@ -458,4 +458,23 @@ test.describe('reader: opening a book is not reading it (#324)', () => {
     await turnPage(page, 2);
     await expect.poll(() => saves.length, { timeout: 15_000 }).toBeGreaterThan(0);
   });
+
+  test('a place the file no longer has opens as far in as the reader was', async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'desktop',
+      'arranges per-(user,book) server state; concurrent projects would clobber it',
+    );
+    const bookId = await pickEpub(page, 5);
+    bookUnderTest = bookId;
+    test.skip(!bookId, 'no EPUB with enough prose in this library');
+    // Left by another copy of the book: its chapter is here, its paragraph isn't.
+    await page.request.post(`/api/v1/books/${bookId}/bookmark`, {
+      data: { format: 'epub', bookmark: 'epubcfi(/6/4!/4/99998/1:0)', percentage: 60 },
+      headers: { 'X-CSRFToken': await csrfToken(page) },
+    });
+    await page.goto(`/app/read/${bookId}`);
+    await page.locator('iframe').waitFor({ state: 'visible', timeout: 40_000 });
+    await expect(page.getByRole('slider', { name: 'Moving through the book' }))
+      .toHaveValue(/^(5[5-9]|6[0-5])$/, { timeout: 30_000 });
+  });
 });

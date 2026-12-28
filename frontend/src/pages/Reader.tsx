@@ -455,6 +455,8 @@ export function Reader({ id }: { id: string }) {
   const requestedSource = new URLSearchParams(search).get('source');
   const [placesOpen, setPlacesOpen] = useState(false);
   const { data: book, isLoading, error } = useBook(id);
+  const webProgressRef = useRef<number | null | undefined>(undefined);
+  webProgressRef.current = book?.web_progress;
   const { data: savedBookmark, isFetched: isBookmarkFetched } = useBookmark(id, 'epub');
   const { data: settingsData, isFetched: isSettingsFetched } = useReaderSettings();
   const { data: fontCatalog, isFetched: isFontsFetched, error: fontsError } = useReaderFonts();
@@ -598,6 +600,7 @@ export function Reader({ id }: { id: string }) {
     const here = captureReadingAnchor();
     turnsRef.current = 0;
     if (here) setBackTo((kept) => kept ?? here);
+    setChromeVisible(true);
   }, [captureReadingAnchor]);
   useEffect(() => { if (!backTo) unmarkPage(viewerRef.current, 'found'); }, [backTo]);
 
@@ -795,11 +798,7 @@ export function Reader({ id }: { id: string }) {
         if (!epubBook.locations.length()) {
           await withResumeTimeout(() => epubBook.locations.generate(1600));
         }
-        target = resumeCfi(epubBook.locations, {
-          percentage: hint.percentage,
-          synced_at: source.observed_at ?? '',
-          mode: 'automatic',
-        });
+        target = resumeCfi(epubBook.locations, { percentage: hint.percentage });
       }
       if (!target) throw new Error('No usable reading position');
       previewingRef.current = true;
@@ -2391,17 +2390,27 @@ export function Reader({ id }: { id: string }) {
           } catch { /* Keep opening the book when its index cannot be generated. */ }
         }
         previewTargetRef.current = initialTarget;
-        autoResumePendingRef.current = !initialTarget && resume?.mode === 'automatic';
+        let hint: { percentage: number; cfi?: string } | undefined = resume?.mode === 'automatic' ? resume : undefined;
+        autoResumePendingRef.current = !initialTarget && !!hint;
+        // Another copy of the book may not have the saved place. epub.js then shows the start of the
+        // chapter without a word, or fails when that is gone too, and the first page turned would be
+        // saved over where they were. How far they had read still counts.
+        let lost = false;
         try {
           await rendition.display(initialTarget);
+          lost = initialTarget?.startsWith('epubcfi(') === true && !rendition.getRange(initialTarget);
         } catch (e) {
-          // The saved place can name a section this file no longer has, after the
-          // book was replaced by a shorter copy. Open at the start instead.
           if (!initialTarget || cancelled) throw e;
-          previewTargetRef.current = undefined;
+          lost = true;
           await rendition.display();
         }
         if (cancelled) return;
+        if (lost) {
+          previewTargetRef.current = undefined;
+          const read = webProgressRef.current;
+          hint = hint ? { percentage: hint.percentage } : read ? { percentage: read } : undefined;
+          autoResumePendingRef.current = !!hint;
+        }
         // display() resolves only after the package document is parsed, so the
         // spine's page-progression-direction is readable by here.
         setRtl(isRtlBook(epubBook));
@@ -2430,8 +2439,8 @@ export function Reader({ id }: { id: string }) {
             // synced position as an offer rather than dropping it.
             const pending = autoResumePendingRef.current;
             autoResumePendingRef.current = false;
-            if (pending && resume?.mode === 'automatic') {
-              const cfi = resumeCfi(epubBook.locations, resume);
+            if (pending && hint) {
+              const cfi = resumeCfi(epubBook.locations, hint);
               // A selection still inside epub.js's 250ms debounce has not
               // reached the 'selected' handler yet, so read the live one too:
               // an index that lands mid-gesture must not re-render under it.
@@ -2442,7 +2451,7 @@ export function Reader({ id }: { id: string }) {
                 await rendition.display(cfi);
                 if (cancelled) return;
               } else if (cfi) {
-                setRemoteResume({ cfi, percentage: resume.percentage });
+                setRemoteResume({ cfi, percentage: hint.percentage });
               }
             }
             if (!readerMoved && savedCfiRef.current && resume?.mode === 'offer') {
@@ -3050,7 +3059,8 @@ export function Reader({ id }: { id: string }) {
         </div>
       )}
 
-      {backTo && !pendingSel && !activeHl && !remoteResume && !previewSource && (
+      {/* It lies over the last line, so it comes and goes with the bar. */}
+      {backTo && chromeVisible && !pendingSel && !activeHl && !remoteResume && !previewSource && (
         <div className={`${styles.resumeNotice} ${styles.backNotice}`}>
           <button onClick={() => {
             // Where they were reading, so from here the place counts again.

@@ -9366,6 +9366,11 @@ msgstr "Van een Kobo"
 msgid "From address"
 msgstr "Van-adres"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "From {device}"
+msgstr "Van {device}"
+
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 #: cps/templates/search_form.html
 msgid "From:"
@@ -11451,6 +11456,10 @@ msgstr "Klassieke lezer openen"
 #: cps/spa_strings.py
 msgid "Open cover editor"
 msgstr "Omslageditor openen"
+
+#: cps/spa_strings.py
+msgid "Open in book"
+msgstr "Openen in het boek"
 
 #: cps/spa_strings.py
 msgid "Open navigation"
@@ -26472,11 +26481,3 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
-
-#: cps/spa_strings.py
-msgid "Open in book"
-msgstr "Openen in het boek"
-
-#: cps/spa_strings.py
-msgid "From {device}"
-msgstr "Van {device}"

@@ -9516,6 +9516,11 @@ msgstr "Depuis une Kobo"
 msgid "From address"
 msgstr "Adresse de l’expéditeur"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "From {device}"
+msgstr "Depuis {device}"
+
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 #: cps/templates/search_form.html
 msgid "From:"
@@ -11622,6 +11627,10 @@ msgstr "Ouvrir le lecteur classique"
 #: cps/spa_strings.py
 msgid "Open cover editor"
 msgstr "Ouvrir l'éditeur de couverture"
+
+#: cps/spa_strings.py
+msgid "Open in book"
+msgstr "Ouvrir dans le livre"
 
 #: cps/spa_strings.py
 msgid "Open navigation"
@@ -27152,11 +27161,3 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
-
-#: cps/spa_strings.py
-msgid "Open in book"
-msgstr "Ouvrir dans le livre"
-
-#: cps/spa_strings.py
-msgid "From {device}"
-msgstr "Depuis {device}"

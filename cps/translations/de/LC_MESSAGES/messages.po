@@ -9353,6 +9353,11 @@ msgstr ""
 msgid "From address"
 msgstr "Absenderadresse"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "From {device}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 #: cps/templates/search_form.html
 msgid "From:"
@@ -11412,6 +11417,10 @@ msgstr "Klassischen Reader öffnen"
 #: cps/spa_strings.py
 msgid "Open cover editor"
 msgstr "Cover-Editor öffnen"
+
+#: cps/spa_strings.py
+msgid "Open in book"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Open navigation"

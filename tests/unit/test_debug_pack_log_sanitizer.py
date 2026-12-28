@@ -196,3 +196,44 @@ class TestSanitizerRedactsInstallPaths:
         out = debug_info._sanitize_log_bytes(raw, debug_info._LogScrubber())
         assert b"jane" not in out
         assert out == b"Opening <config>/app.db\nScanning <library>/A/b.epub\n"
+
+
+@pytest.mark.unit
+class TestSanitizerStripsSqlParameters:
+    """#2728: bound values in a SQLAlchemy error are private."""
+
+    @staticmethod
+    def _real_error_text():
+        from sqlalchemy import create_engine, exc, text
+
+        engine = create_engine("sqlite://")
+        with engine.connect() as conn:
+            conn.execute(text("CREATE TABLE shelf (name TEXT UNIQUE)"))
+            insert = text("INSERT INTO shelf (name) VALUES (:name)")
+            conn.execute(insert, {"name": "Divorce\nreading"})
+            with pytest.raises(exc.IntegrityError) as raised:
+                conn.execute(insert, {"name": "Divorce\nreading"})
+        return str(raised.value)
+
+    def test_real_error_loses_values_and_keeps_the_rest(self):
+        from cps.debug_info import _sanitize_log_bytes
+
+        raw = ("[2026-12-28 12:00:00,000] ERROR {cps.shelf:1} Save failed: "
+               + self._real_error_text() + "\n").encode()
+        out = _sanitize_log_bytes(raw).decode()
+
+        assert "Divorce" not in out and "reading" not in out, out
+        assert "[parameters: <redacted>]\n" in out
+        assert "UNIQUE constraint failed: shelf.name" in out
+        assert "[SQL: INSERT INTO shelf (name) VALUES (?)]" in out
+
+    @pytest.mark.parametrize("line", [
+        "[parameters: ('a]b', 2)]\n",
+        "[parameters: [('one',), ('two',)]]\r\n",
+        "boom [parameters: ('secret ... (90 characters truncated) ... tail',)]",
+    ])
+    def test_variants(self, line):
+        out = _sanitizer()(line)
+        ending = line[len(line.rstrip("\r\n")):]
+        assert out.endswith("[parameters: <redacted>]" + ending), out
+        assert _sanitizer()(out) == out

@@ -174,6 +174,7 @@ _SAFE_SETTINGS = frozenset({
     "config_remote_login",
     "config_restricted_column",
     "config_reverse_proxy_auto_create_users",
+    "config_reverse_proxy_header_for_devices",
     "config_session",
     "config_theme",
     "config_unicode_filename",
@@ -537,6 +538,13 @@ _KOSYNC_PAYLOAD_LOG = re.compile(
 )
 
 
+# Versions before v4.1.113 logged what AUTH LOGIN sends to the mail server: the
+# user name and password, each alone on a line and only base64 encoded.
+_MAIL_SIGN_IN_LOG = re.compile(
+    r"^(\[[^\]\r\n]+\] +DEBUG \{[^}]*\} send: )(?!(?:STARTTLS|DATA|QUIT|RSET|NOOP)\s*$)[A-Za-z0-9+/]+={0,2}\s*$"
+)
+
+
 # Sync failures and pairing records can carry private device or account details.
 # Keep the record's source and severity and allow-list messages without arguments.
 _KOREADER_PRIVATE_LOG = re.compile(
@@ -750,6 +758,8 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
             line = f"{header}{summary} {REDACTED_PLACEHOLDER}\n"
         elif payload:
             line = payload.group(1) + REDACTED_PLACEHOLDER + "\n"
+        elif mail_sign_in := _MAIL_SIGN_IN_LOG.match(record):
+            line = mail_sign_in.group(1) + REDACTED_PLACEHOLDER + "\n"
         if _is_routine_scheduler_line(line):
             omitted += 1
             stamp = _LOG_TIMESTAMP_PATTERN.match(line)

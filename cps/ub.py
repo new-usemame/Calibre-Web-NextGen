@@ -6743,6 +6743,7 @@ def password_change(user_credentials=None):
             except Exception:
                 print("Password doesn't comply with password validation rules")
                 sys.exit(4)
+            session.query(User_Sessions).filter(User_Sessions.user_id == user.id).delete(synchronize_session=False)
             # #1318: this used to read `session_commit() == ""`, which was
             # unconditionally true, so the failure branch below was dead and an
             # admin whose write rolled back was told the password changed and

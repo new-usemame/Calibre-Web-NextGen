@@ -452,14 +452,16 @@ def register_user_from_generic_oauth(token=None):
     admin_group = generic.get('oauth_admin_group', 'admin')
     should_be_admin = bool(admin_group and _oauth_claim_contains_any(user_groups, [admin_group]))
 
-    if (user and not is_linked and should_be_admin and not user.role_admin()
-            and config.config_enable_oauth_group_admin_management):
-        # Only the name or email matches. Linking would make this account an
-        # administrator, so its owner has to link it from their profile first.
+    made_admin = should_be_admin and config.config_enable_oauth_group_admin_management
+    if user and not is_linked and bool(made_admin) != bool(user.role_admin()):
+        # Only the name or email matches, and people can often choose those at the
+        # provider. Linking would hand over an administrator's account, or make
+        # this account one, so its owner has to link it from their profile first.
         log.warning(
             "OAuth login rejected for '%s': account '%s' has the same name or email but is "
-            "not linked, and group '%s' would make it an administrator. Sign in to that "
-            "account and link it from the profile page, or make it an administrator first.",
+            "not linked, and one of the two is an administrator. Sign in to that account with its "
+            "password and link it from the profile page, or put the person in group '%s' and let "
+            "that group manage administrators.",
             provider_username, user.name, admin_group,
         )
         flash(_("Login failed: No user account is linked to your %(provider)s account. "

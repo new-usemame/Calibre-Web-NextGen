@@ -124,6 +124,12 @@ def verified_email(req, team_domain, audience):
     return email
 
 
+def verifies_header(config):
+    """True when a header login only works with a signed Access token."""
+    return bool(normalize_team_domain(getattr(config, "config_reverse_proxy_access_team_domain", None))
+                and (getattr(config, "config_reverse_proxy_access_aud", None) or "").strip())
+
+
 def header_login_permitted(req, header_value, config):
     """Decide whether a reverse-proxy header value may be used to log in.
 

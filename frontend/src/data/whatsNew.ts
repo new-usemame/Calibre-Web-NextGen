@@ -56,6 +56,17 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.113',
+    date: '2026-12-28',
+    items: [
+      {
+        title: 'Safer sign-in behind a proxy or single sign-on',
+        body: 'If a proxy or an identity provider signs people in here, e-reader addresses now ask for a password, and an administrator has to link their account before using it that way. Other servers notice nothing.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
     version: 'v4.1.112',
     date: '2026-12-28',
     items: [

@@ -16,6 +16,15 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.113] - 2026-12-28
+
+### Security
+
+- **OPDS and KOReader sync no longer accept a reverse proxy's sign-in header by itself.** Many proxies let these addresses through unchecked, because e-readers can't use a sign-in page. Anyone who could reach them could then send the header and be let in as any user. They now ask for the account's password or an app password. This only concerns servers with "Allow Reverse Proxy Authentication" on. If your proxy does check who is calling there, switch on "Accept the header for OPDS and KOReader too" in the classic Basic Configuration. With Cloudflare Access set up there, nothing changes.
+- **Signing in through an OpenID Connect provider no longer opens an administrator's account just because the name or email is the same.** An administrator who has not signed in this way before signs in with their password once and links the provider on the profile page, or belongs to the provider's admin group. Accounts that are already linked work as before.
+- **The mail server's password no longer appears in debug logs.** With servers that use the LOGIN sign-in method, such as Microsoft 365, it was written there in an easily readable form when the log level was DEBUG. If you shared such a log, change that password. The support pack now also removes it from older logs.
+- Setting a password from the command line signs that account out everywhere, as changing it in the app already did.
+
 ## [v4.1.112] - 2026-12-28
 
 ### Added

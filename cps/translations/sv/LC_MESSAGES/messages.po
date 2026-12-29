@@ -732,6 +732,10 @@ msgstr "Konfigurera SMTP-inställningarna för e-post."
 msgid "Logfile viewer"
 msgstr "Visaren för loggfil"
 
+#: cps/admin.py cps/api/admin_logs.py cps/spa_strings.py
+msgid "The log level is already DEBUG."
+msgstr ""
+
 #: cps/admin.py
 msgid "Requesting update package"
 msgstr "Begär uppdateringspaketet"
@@ -8328,10 +8332,6 @@ msgid "Download the NextGen Sync plugin."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Download the support pack"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Download your highlights and notes from all your books in one file."
 msgstr ""
 
@@ -9984,6 +9984,13 @@ msgstr "Logga in med"
 #: cps/api/admin_server.py cps/spa_strings.py
 msgid "Logs"
 msgstr "Loggar"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Logs at DEBUG for {minutes} minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Long lists"
@@ -11820,8 +11827,25 @@ msgid "Report Issue on GitHub"
 msgstr "Rapportera problem på GitHub"
 
 #: cps/spa_strings.py
+msgid "Report a problem"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Report this problem"
 msgstr "Rapportera det här problemet"
+
+#: cps/spa_strings.py
+msgid "Reproduce mode"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/layout.html
+msgid "Reproduce mode enabled"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Reproduce mode is on: logging at DEBUG until {time}."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Request approved."
@@ -13013,10 +13037,6 @@ msgid "Something is already there. Move it first."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Something is wrong and you want to report it?"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Something went wrong"
 msgstr "Något gick fel"
 
@@ -13133,6 +13153,10 @@ msgstr "Ämne"
 #: cps/spa_strings.py
 msgid "Subtitle"
 msgstr "Undertitel"
+
+#: cps/spa_strings.py
+msgid "Support pack"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13324,7 +13348,7 @@ msgstr ""
 msgid "That choice expired. Refresh the page and pick the file again."
 msgstr ""
 
-#: cps/spa_strings.py
+#: cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr ""
 
@@ -18872,6 +18896,26 @@ msgstr ""
 #: cps/templates/admin.html
 msgid "View Logs"
 msgstr "Visa loggfiler"
+
+#: cps/templates/admin.html
+#, python-format
+msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
+msgstr ""
+
+#: cps/templates/admin.html
+msgid "Stop reproduce mode"
+msgstr ""
+
+#: cps/templates/admin.html
+msgid "Start reproduce mode"
+msgstr ""
+
+#: cps/templates/admin.html
+#, python-format
+msgid ""
+"Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"

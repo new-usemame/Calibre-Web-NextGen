@@ -806,6 +806,10 @@ msgstr "Oups ! Veuillez configurer les paramètres de messagerie SMTP."
 msgid "Logfile viewer"
 msgstr "Visualiseur de fichier journal"
 
+#: cps/admin.py cps/api/admin_logs.py cps/spa_strings.py
+msgid "The log level is already DEBUG."
+msgstr "Le niveau de journalisation est déjà DEBUG."
+
 #: cps/admin.py
 msgid "Requesting update package"
 msgstr "Demande de mise à jour"
@@ -8754,10 +8758,6 @@ msgid "Download the NextGen Sync plugin."
 msgstr "Télécharger le plugin NextGen Sync."
 
 #: cps/spa_strings.py
-msgid "Download the support pack"
-msgstr "Télécharger le dossier d’assistance"
-
-#: cps/spa_strings.py
 msgid "Download your highlights and notes from all your books in one file."
 msgstr ""
 "Téléchargez dans un seul fichier les surlignages et les notes de tous vos "
@@ -10526,6 +10526,16 @@ msgstr "Se connecter avec"
 #: cps/api/admin_server.py cps/spa_strings.py
 msgid "Logs"
 msgstr "Journaux"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Logs at DEBUG for {minutes} minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
+"Journalise au niveau DEBUG pendant {minutes} minutes, puis revient à votre "
+"niveau de journalisation. Reproduisez le problème, puis récupérez le pack "
+"d’assistance."
 
 #: cps/spa_strings.py
 msgid "Long lists"
@@ -12470,8 +12480,27 @@ msgid "Report Issue on GitHub"
 msgstr "Signaler un problème sur GitHub"
 
 #: cps/spa_strings.py
+msgid "Report a problem"
+msgstr "Signaler un problème"
+
+#: cps/spa_strings.py
 msgid "Report this problem"
 msgstr "Signaler ce problème"
+
+#: cps/spa_strings.py
+msgid "Reproduce mode"
+msgstr "Mode de reproduction"
+
+#: cps/spa_strings.py cps/templates/layout.html
+msgid "Reproduce mode enabled"
+msgstr "Mode de reproduction activé"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Reproduce mode is on: logging at DEBUG until {time}."
+msgstr ""
+"Le mode de reproduction est activé : journalisation au niveau DEBUG jusqu’à "
+"{time}."
 
 #: cps/spa_strings.py
 msgid "Request approved."
@@ -13710,10 +13739,6 @@ msgid "Something is already there. Move it first."
 msgstr "Une valeur se trouve déjà à cet emplacement. Déplacez-la d’abord."
 
 #: cps/spa_strings.py
-msgid "Something is wrong and you want to report it?"
-msgstr "Quelque chose ne va pas et vous voulez le signaler ?"
-
-#: cps/spa_strings.py
 msgid "Something went wrong"
 msgstr "Une erreur s’est produite"
 
@@ -13830,6 +13855,10 @@ msgstr "Objet"
 #: cps/spa_strings.py
 msgid "Subtitle"
 msgstr "Sous-titre"
+
+#: cps/spa_strings.py
+msgid "Support pack"
+msgstr "Pack d’assistance"
 
 #: cps/spa_strings.py
 msgid ""
@@ -14039,7 +14068,7 @@ msgid "That choice expired. Refresh the page and pick the file again."
 msgstr ""
 "Ce choix a expiré. Actualisez la page et sélectionnez à nouveau le fichier."
 
-#: cps/spa_strings.py
+#: cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr "Cela n’a pas fonctionné. Consultez le journal."
 
@@ -20075,6 +20104,31 @@ msgid "View Logs"
 msgstr "Afficher les fichiers journaux"
 
 #: cps/templates/admin.html
+#, python-format
+msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
+msgstr ""
+"Le mode de reproduction est activé : journalisation au niveau DEBUG jusqu’à "
+"%(time)s."
+
+#: cps/templates/admin.html
+msgid "Stop reproduce mode"
+msgstr "Arrêter le mode de reproduction"
+
+#: cps/templates/admin.html
+msgid "Start reproduce mode"
+msgstr "Activer le mode de reproduction"
+
+#: cps/templates/admin.html
+#, python-format
+msgid ""
+"Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
+"Journalise au niveau DEBUG pendant %(minutes)s minutes, puis revient à votre "
+"niveau de journalisation. Reproduisez le problème, puis récupérez le pack "
+"d’assistance."
+
+#: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "Télécharger le package de débogage"
 
@@ -25753,6 +25807,12 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+#~ msgid "Download the support pack"
+#~ msgstr "Télécharger le dossier d’assistance"
+
+#~ msgid "Something is wrong and you want to report it?"
+#~ msgstr "Quelque chose ne va pas et vous voulez le signaler ?"
 
 # Devices and browsers: one Browser reading source per account
 #~ msgid "1 annotation assigned to this source"

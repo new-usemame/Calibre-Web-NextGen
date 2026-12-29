@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleAlert, CircleCheck, LifeBuoy, Play, Power, RotateCcw, Square, Unplug, Wrench } from 'lucide-react';
+import { CircleAlert, CircleCheck, Play, Power, RotateCcw, Square, Unplug, Wrench } from 'lucide-react';
 import { Link } from 'wouter';
 import { Button } from '../components/Button';
 import { PageLayout } from '../components/PageLayout';
+import { ReproduceMode } from '../components/ReproduceMode';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
 import { apiGet, apiPost, apiUrl, ApiError } from '../lib/api';
@@ -173,10 +174,15 @@ export function AdminTools() {
         </div>
         {note('server')}
         <p className={styles.note}>{t('Reconnect when the library was changed or replaced from outside and the change does not show here.')}</p>
-        <p className={styles.support}><LifeBuoy size={16} aria-hidden="true" focusable={false} /> <span>
-          {t('Something is wrong and you want to report it?')}{' '}
-          <a href={apiUrl('/admin/debug/support-pack')} download>{t('Download the support pack')}</a>.{' '}
-          {t('It holds the log and the settings without passwords, names and addresses. Making it can take a minute.')}</span></p>
+      </section>
+
+      <section className={styles.section} aria-labelledby="tools-report">
+        <h2 id="tools-report">{t('Report a problem')}</h2>
+        <ReproduceMode />
+        <Tool title={t('Support pack')}
+          about={t('It holds the log and the settings without passwords, names and addresses. Making it can take a minute.')}
+          button={<a className={styles.open} href={apiUrl('/admin/debug/support-pack')} download
+            aria-label={`${t('Download')}: ${t('Support pack')}`}>{t('Download')}</a>} />
       </section>
     </PageLayout>
   );

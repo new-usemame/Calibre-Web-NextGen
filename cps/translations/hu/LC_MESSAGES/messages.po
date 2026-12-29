@@ -756,6 +756,10 @@ msgstr "Hoppá! Kérlek, állítsd be az SMTP levelezési beállításokat."
 msgid "Logfile viewer"
 msgstr "Naplófájl-megtekintő"
 
+#: cps/admin.py cps/api/admin_logs.py cps/spa_strings.py
+msgid "The log level is already DEBUG."
+msgstr ""
+
 #: cps/admin.py
 msgid "Requesting update package"
 msgstr "Frissítési csomag kérése"
@@ -8487,10 +8491,6 @@ msgid "Download the NextGen Sync plugin."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid "Download the support pack"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Download your highlights and notes from all your books in one file."
 msgstr ""
 
@@ -10198,6 +10198,13 @@ msgstr "Bejelentkezés ezzel:"
 #: cps/api/admin_server.py cps/spa_strings.py
 msgid "Logs"
 msgstr "Naplók"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Logs at DEBUG for {minutes} minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Long lists"
@@ -12082,8 +12089,25 @@ msgid "Report Issue on GitHub"
 msgstr "Probléma jelentése a GitHubon"
 
 #: cps/spa_strings.py
+msgid "Report a problem"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Report this problem"
 msgstr "Probléma jelentése"
+
+#: cps/spa_strings.py
+msgid "Reproduce mode"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/layout.html
+msgid "Reproduce mode enabled"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Reproduce mode is on: logging at DEBUG until {time}."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Request approved."
@@ -13295,10 +13319,6 @@ msgid "Something is already there. Move it first."
 msgstr "Már van valami a helyen. Először mozgasd el."
 
 #: cps/spa_strings.py
-msgid "Something is wrong and you want to report it?"
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Something went wrong"
 msgstr "Valami hiba történt"
 
@@ -13415,6 +13435,10 @@ msgstr "Tárgy"
 #: cps/spa_strings.py
 msgid "Subtitle"
 msgstr "Alcím"
+
+#: cps/spa_strings.py
+msgid "Support pack"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13619,7 +13643,7 @@ msgstr "Az a katalógus többé nem létezik."
 msgid "That choice expired. Refresh the page and pick the file again."
 msgstr "A választás lejárt. Frissítsd az oldalt, és válaszd ki újra a fájlt."
 
-#: cps/spa_strings.py
+#: cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr ""
 
@@ -19376,6 +19400,26 @@ msgstr ""
 #: cps/templates/admin.html
 msgid "View Logs"
 msgstr "Logok megjelenítése"
+
+#: cps/templates/admin.html
+#, python-format
+msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
+msgstr ""
+
+#: cps/templates/admin.html
+msgid "Stop reproduce mode"
+msgstr ""
+
+#: cps/templates/admin.html
+msgid "Start reproduce mode"
+msgstr ""
+
+#: cps/templates/admin.html
+#, python-format
+msgid ""
+"Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"

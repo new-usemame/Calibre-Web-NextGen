@@ -4719,6 +4719,8 @@ def sync_shelves(sync_token, sync_results, only_kobo_shelves=False, resend_all=F
             ub.Shelf.user_id == current_user.id,
             ub.Shelf.kobo_sync == False  # noqa: E712 -- SQLAlchemy column comparison
         ):
+            # Without this the same removal goes out again on every sync.
+            new_tags_last_modified = max(books_cursor_datetime(shelf.last_modified), new_tags_last_modified)
             sync_results.append({
                 "DeletedTag": {
                     "Tag": {

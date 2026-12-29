@@ -16,6 +16,14 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.118] - 2026-12-29
+
+### Added
+
+- **Delete highlights from the Highlights page.** Each highlight has a delete button, and **Select** lets you pick several, or a whole book's, and delete them together. A book's own highlights page can do it too. A highlight made on an e-reader can stay on that e-reader until you delete it there too. (#3438)
+
+- **Password sign-in can be turned off when your reverse proxy signs people in.** The setting is under Admin → Authentication & security, with the header login. It can only be switched on from a browser your proxy signs in as an admin, and `CWNG_ALLOW_PASSWORD_SIGN_IN=1` brings the form back if the proxy ever breaks. E-readers and apps keep their passwords. Nothing changes until you switch it on. (#3451)
+
 ## [v4.1.117] - 2026-12-29
 
 ### Added

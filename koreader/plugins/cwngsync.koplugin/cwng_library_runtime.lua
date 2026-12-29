@@ -699,7 +699,9 @@ function Runtime:finishInterruptedUpdate()
     if digest == update.to then
         -- KOReader is opening this very book: it has read the sidecar already
         -- and would write what it read over ours.
-        local open = self.ui and self.ui.document and self.ui.document.file == update.path and self.ui.doc_settings
+        -- Started with a file, KOReader calls it "///folder/book.epub".
+        local file = self.ui and self.ui.document and self.ui.document.file
+        local open = type(file) == "string" and file:gsub("//+", "/") == update.path and self.ui.doc_settings
         if open then carryOver(open.data, update) end
         if not carrySidecarOver(update) then return false end
         logger.info("CWNGSync: finished an interrupted update of", update.path)

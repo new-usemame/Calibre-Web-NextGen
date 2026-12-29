@@ -20,8 +20,45 @@ local function nameInArchive(package_path, href)
     return table.concat(parts, "/")
 end
 
+-- Characters older books name and KOReader's own decoder doesn't know.
+local NAMED = { hellip = "…", ndash = "–", shy = "\194\173", bull = "•", trade = "™", oelig = "œ", OElig = "Œ", euro = "€",
+    sbquo = "‚", bdquo = "„", ensp = "\226\128\130", emsp = "\226\128\131", thinsp = "\226\128\137" }
+do  -- the Latin-1 ones, from U+00A1 on
+    local code = 0xA1
+    for name in ([[iexcl cent pound curren yen brvbar sect uml copy ordf laquo not - reg macr deg plusmn sup2 sup3 acute
+        micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig
+        Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash
+        Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute
+        ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc
+        uuml yacute thorn yuml]]):gmatch("%S+") do
+        if name ~= "-" then
+            NAMED[name] = string.char(0xC0 + math.floor(code / 64), 0x80 + code % 64)
+        end
+        code = code + 1
+    end
+end
+
+-- What a position counts in a document: the elements of its body and the text
+-- between them. The server writes a book's files anew when it changes the
+-- details in one, with another header, other quotes and entities spelled out,
+-- so two copies are rarely the same byte for byte.
+function BookUpdate.outline(text, decode)
+    text = text:match("<[bB][oO][dD][yY][%s>].*") or text
+    text = text:gsub("[\1\2]", ""):gsub("<!%-%-.-%-%->", "\1!\2"):gsub("<%?.-%?>", "\1?\2")
+    text = text:gsub("<!%[CDATA%[(.-)%]%]>", function(raw)
+        return (raw:gsub("&", "&amp;"):gsub("<", "&lt;"))
+    end)
+    text = text:gsub("<(/?)([^%s/>]+)([^>]*)>", function(closing, name, rest)
+        name = name:lower()
+        if closing == "" and rest:sub(-1) == "/" then return "\1" .. name .. "\2\1/" .. name .. "\2" end
+        return "\1" .. closing .. name .. "\2"
+    end)
+    text = text:gsub("&(%w+);", NAMED)
+    return (decode(text):gsub("%s+", " "))
+end
+
 -- The documents of an EPUB in reading order, each as its file name and a sum
--- of what is in it, or nil for any other file or one that can't be read whole.
+-- of its outline, or nil for any other file or one that can't be read whole.
 function BookUpdate.contentsOf(path)
     local ok_require, Archiver = pcall(require, "ffi/archiver")
     if not ok_require then return nil end
@@ -29,6 +66,7 @@ function BookUpdate.contentsOf(path)
     if not arc:open(path) then return nil end
     local ok, contents = pcall(function()
         local md5 = require("ffi/sha2").md5
+        local decode = require("util").htmlEntitiesToUtf8
         -- The reader only finds an entry by name once it has walked past it.
         for _ in arc:iterate() do end -- luacheck: ignore
         local container = arc:extractToMemory("META-INF/container.xml")
@@ -40,7 +78,7 @@ function BookUpdate.contentsOf(path)
         for i, name in ipairs(spine) do
             local text = arc:extractToMemory(nameInArchive(package_path, name))
             if not text then return nil end
-            out[i] = { name = name, sum = md5(text) }
+            out[i] = { name = name, sum = md5(BookUpdate.outline(text, decode)) }
         end
         return out
     end)
@@ -67,7 +105,7 @@ function BookUpdate.parseSpine(package)
 end
 
 -- How much higher the documents of `old` count in `new`, or nil unless they
--- are the same documents, letter for letter, in the same order. Only the first
+-- are the same documents, word for word, in the same order. Only the first
 -- one may differ: it is the cover page, which the server adds, replaces or
 -- removes. The second value says that `old` had a first one that is gone.
 function BookUpdate.shift(old, new)

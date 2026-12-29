@@ -182,6 +182,7 @@ stub("logger", { warn = function() end, info = function() end, dbg = function() 
 -- like /mnt/us that must look present without existing).
 local real_folders = false
 stub("util", {
+    htmlEntitiesToUtf8 = function(text) return (text:gsub("&#160;", "\194\160"):gsub("&amp;", "&")) end,
     directoryExists = function(path)
         if not real_folders then return true end
         local d = io.open(path .. "/.", "rb")
@@ -1608,6 +1609,19 @@ local function testAnAutomaticSyncUpdatesAFewBooksAtATime()
     d.close()
 end
 
+-- calibre writes every document anew when it changes a book's details.
+local function testTheSameTextWrittenAnotherWayIsTheSame()
+    local BookUpdate, util = require("cwng_book_update"), require("util")
+    local function outline(text) return BookUpdate.outline(text, util.htmlEntitiesToUtf8) end
+    local before = outline('<html><head><title>1</title></head><body class="x">\n<p>caf&eacute;&#160;&amp; <a id="n"/>one<br/></p></body></html>')
+    assertEqual(outline("<?xml version='1.0'?>\n<html lang='en'>\n <head><meta/></head>\n <body class='x'>\n\n"
+        .. "<p>café\194\160&amp; <a id='n'></a>one<br></br></p></body></html>"), before, "another header, quotes and entities")
+    for _, other in ipairs({ "<p>café\194\160&amp; one<br/></p>", "<p>café\194\160&amp; <a/>two<br/></p>" }) do
+        assertEqual(outline("<body>\n" .. other .. "</body></html>") ~= before, true, "an element or a word less is not")
+    end
+end
+
+testTheSameTextWrittenAnotherWayIsTheSame()
 -- The file is the new one, and KOReader stopped before the place was moved.
 local function testAnUpdateCutShortIsFinishedBeforeTheBookIsOpened()
     for _, open_already in ipairs({ false, true }) do

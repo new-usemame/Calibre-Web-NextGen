@@ -16,6 +16,27 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.114] - 2026-12-29
+
+### Added
+
+- **Book details from the French national library (BnF).** It knows nearly every book published in France, with summary, publisher, page count, series and often the cover, and needs no key. Turn it on when you fetch metadata for a book, or add it to the provider order for new books. Asked for by @raphaelbahat. (#3427)
+- **Reproduce mode: DEBUG logging that ends by itself.** Start it from the Admin pages, repeat the problem and get the support pack. It lasts 15 minutes and never changes your saved log level. Thanks to @sgreadly. (#3429)
+
+### Changed
+
+- **The devices on your Account page open their own page**, and show when each one was last seen.
+- **The classic KOReader page is short and in your language.** It now gives the same setup steps as the new interface. The introductions of the classic EPUB Fixer and Convert Library pages are shorter too. (#3386)
+
+### Fixed
+
+- **The rest of the classic interface's help text can be translated.** The KOReader sync page, the introductions of the EPUB Fixer and Convert Library pages, and the book labels on the duplicates page were always shown in English. Reported by @iroQuai, fixed by @drdixit. (#3386)
+
+### Security
+
+- **Support packs hide sign-in and store tokens in DEBUG logs.** The Kobo store sync token, session identifiers and JWTs are redacted from the shareable pack and the public log copy; the private debug download keeps them. Thanks to @sgreadly. (#3429)
+- **DEBUG logs no longer copy the Kobo store's answers.** Only the size is logged, so a shared support pack cannot list the books someone bought. Thanks to @sgreadly. (#3429)
+
 ## [v4.1.113] - 2026-12-28
 
 ### Security

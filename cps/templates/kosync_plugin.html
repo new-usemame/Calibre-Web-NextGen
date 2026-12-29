@@ -46,7 +46,7 @@
   <p>{{_("KOReader's own progress sync, and e-readers with KOReader sync built in such as CrossPoint, can share your reading place through CWNG too. On one e-reader, use either this or the plugin.")}}</p>
   <ol>
     <li>{{_('Open the sync settings. In KOReader, open a book and choose Tools ▸ Progress sync. In CrossPoint, choose Settings ▸ Connectivity ▸ CrossPoint Sync, with KoSync as the server type.')}}</li>
-    <li>{{_('Enter this as the sync server:')}} <code>{{ request.url_root }}kosync</code></li>
+    <li>{{_('Enter this as the sync server:')}} <code>{{ request.url_root ~ 'kosync' }}</code></li>
     <li>{{_('Sign in with your CWNG username and an app password.')}} <a href="{{ url_for('web.profile') }}">{{_('Make one on your account page.')}}</a></li>
   </ol>
   {% endif %}

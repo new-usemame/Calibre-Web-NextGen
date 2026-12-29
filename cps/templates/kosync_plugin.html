@@ -1,322 +1,44 @@
 {% extends "layout.html" %}
 
+{# The setup steps are the new interface's own texts (KoreaderSetup.tsx), so they are translated already. #}
 {% block header %}
 <style>
-  .kosync-container {
-      max-width: 100rem;
-      margin-top: 3rem;
-      padding-left: 20px;
-      background: #1f2c3554;
-      padding-right: 10px;
-      padding-bottom: 4rem;
-      margin-bottom: 3rem;
-      align-content: center;
-      justify-self: anchor-center;
-      width: -webkit-fill-available;
-  }
-
-  .kosync-heading {
-      margin-bottom: 3rem;
-      margin-left: -10px;
-      font-weight: bold;
-  }
-
-  .kosync-section {
-      padding-left: 20px;
-      background-color: var(--color-bg-light);
-      border-radius: 8px;
-      border: 1px solid var(--color-border);
-      padding-right: 20px;
-      padding-top: 2rem;
-  }
-
-  .kosync-download-btn {
-    display: inline-block;
-    padding: 12px 24px;
-    background-color: var(--color-secondary);
-    color: white;
-    text-decoration: none;
-    border-radius: 6px;
-    font-weight: bold;
-    font-size: 16px;
-    text-align: center;
-    margin-bottom: 10px;
-    transition: background-color 0.3s;
-    margin-top: 3rem;
-  }
-
-  .kosync-download-btn:hover {
-    background-color: var(--color-secondary-hover);
-    color: white;
-    text-decoration: none;
-  }
-
-  .kosync-step {
-    margin-bottom: 15px;
-    background-color: var(--color-bg);
-    border-left: 4px solid var(--color-secondary);
-    border-radius: 4px;
-  }
-
-  .kosync-step-number {
-      font-weight: bold;
-      color: var(--color-secondary);
-      margin-right: 10px;
-      margin-left: 20px;
-      vertical-align: baseline;
-      padding-left: 16px;
-  }
-
-
-  .kosync-warning {
-      background-color: #fff3cd;
-      color: #856404;
-      padding: 2rem;
-      border-radius: 4px;
-      border: 1px solid #ffeaa7;
-      margin-top: 2rem;
-  }
-
-  .kosync-info {
-      background-color: #d1ecf1;
-      color: #0c5460;
-      padding: 2rem;
-      border-radius: 4px;
-      border: 1px solid #b8daff;
-      margin-top: 3rem;
-  }
-
-  /* .kosync-info and .kosync-warning hardcode a light background with dark text,
-     so they do not follow the active theme. A link inside them keeps the theme's
-     link colour, and caliBlur's is translucent white — measured at 1.24:1 against
-     the info background, i.e. present but unreadable. Inheriting the block's own
-     text colour keeps any link in them legible under either theme (6.92:1), and
-     the underline carries the affordance that colour alone no longer can. */
-  .kosync-info a,
-  .kosync-info a:hover,
-  .kosync-info a:focus,
-  .kosync-warning a,
-  .kosync-warning a:hover,
-  .kosync-warning a:focus {
-      color: inherit;
-      text-decoration: underline;
-      font-weight: 600;
-  }
-
-  .kosync-table {
-    width: 100%;
-    border-left: 4px solid var(--color-secondary);
-    border-radius: 4px;
-  }
-
-  .kosync-issue {
-      color: var(--color-secondary);
-      margin-right: 10px;
-      margin-left: 20px;
-      vertical-align: baseline;
-      padding-left: 16px;
-  }
-
+  .kosync-page { max-width: 80rem; }
+  .kosync-page h3 { margin-top: 3rem; }
+  .kosync-page li { margin-bottom: 1rem; }
+  .kosync-page code { overflow-wrap: anywhere; }
+  .kosync-notice { padding: 1.5rem; margin: 2rem 0; border-left: 4px solid var(--color-secondary); }
 </style>
 {% endblock %}
 
 {% block body %}
-<div class="discover">
+<div class="discover kosync-page">
   <h2>{{title}}</h2>
 
   {% if not kosync_enabled %}
-  <div class="kosync-warning" style="margin-top: 2rem; max-width: 100rem; margin-inline: auto;">
-    <strong>{{_('KOReader Sync is disabled.')}}</strong>
-    {{_('Enable it in NextGen Settings to activate the /kosync endpoints and checksum generation.')}}
-    <div style="margin-top: 1rem;">
-      <a class="btn btn-default" href="{{ url_for('cwa_settings.set_cwa_settings') }}">{{_('Open NextGen Settings')}}</a>
-    </div>
+  <div class="kosync-notice">
+    <p><strong>{{_('KOReader Sync is disabled.')}}</strong>
+    {{_('Enable it in NextGen Settings to activate the /kosync endpoints and checksum generation.')}}</p>
+    <p>{{_('Download is available after enabling KOReader Sync in NextGen Settings.')}}</p>
+    <a class="btn btn-default" href="{{ url_for('cwa_settings.set_cwa_settings') }}">{{_('Open NextGen Settings')}}</a>
   </div>
+  {% else %}
+  <p>{{_('Your e-reader will connect to')}} <code>{{ request.url_root }}</code></p>
+  <p><a class="btn btn-default" href="{{ url_for('static', filename='koplugin.zip') }}">{{_('Download the NextGen Sync plugin.')}}</a></p>
   {% endif %}
 
-  <div class="kosync-container">
-    <div class="kosync-section">
-      <h3 class="kosync-heading">📱&nbsp;&nbsp;&nbsp;{{_('Get the NextGen KOReader Sync Plugin')}}</h3>
-      <p>
-        {{_('This plugin allows you to synchronize your reading progress across multiple devices using KOReader. Your progress will be automatically saved and synced with this Calibre-Web NextGen server.')}}
-      </p>
+  <h3>{{_('Set up by hand')}}</h3>
+  <ol>
+    <li>{{_('Unzip the download and copy the cwngsync.koplugin folder into koreader/plugins on the e-reader (on a Kobo, .adds/koreader/plugins).')}}</li>
+    <li>{{_('Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears in a moment.')}}</li>
+    <li>{{_('On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose Sign in with username and password.')}}</li>
+    <li>{{_("Type the address above, then this account's username and its password or one of its app passwords.")}}</li>
+  </ol>
+  <p>{{_('Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ More tools ▸ Plugin management, then restart KOReader.')}}</p>
 
-      <div class="kosync-info">
-        {{_('<strong>Compatible with:</strong> KOReader on Android, Kindle, Kobo, and other supported devices')}}
-      </div>
-
-      <div class="text-center">
-        {% if kosync_enabled %}
-        <a href="{{ url_for('static', filename='koplugin.zip') }}" class="kosync-download-btn">
-          📥 {{_('Download NextGen Sync Plugin')}}
-        </a>
-        {% else %}
-        <div class="kosync-warning" style="margin-top: 1rem;">
-          {{_('Download is available after enabling KOReader Sync in NextGen Settings.')}}
-        </div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-
-  <div class="kosync-container">
-    <div class="kosync-section">
-      <h3 class="kosync-heading">🔧&nbsp;&nbsp;&nbsp;{{_('Installation Instructions')}}</h3>
-
-      <table class="kosync-table">
-        <tbody>
-          <tr>
-            <td class="kosync-step-number" style="width: 16%;">{{_('Step %(number)s', number=1)}}</td>
-            <td>{{_('Download the plugin file <code>koplugin.zip</code> using the button above.')}}</td>
-          </tr>
-          <tr>
-              <td class="kosync-step-number">{{_('Step %(number)s', number=2)}}</td>
-              <td>{{_('Extract <code>koplugin.zip</code> to a temporary location. This will create a <code>cwngsync.koplugin</code> folder containing all the plugin files.')}}</td>
-          </tr>
-          <tr>
-            <td class="kosync-step-number">{{_('Step %(number)s', number=3)}}</td>
-            <td>{{_("Move the <code>cwngsync.koplugin</code> folder into your device's <code>/koreader/plugins/</code> directory.")}}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div style="margin-top: 4rem;" class="kosync-warning">
-        <strong>{{_('Important:')}}</strong> {{_('Extract the zip file directly to the <code>/koreader/plugins/</code> directory. The extraction will automatically create the <code>cwngsync.koplugin</code> folder with the correct structure.')}}
-      </div>
-    </div>
-  </div>
-
-  <div class="kosync-container">
-    <div class="kosync-section">
-      <h3 class="kosync-heading">🔄&nbsp;&nbsp;&nbsp;{{_('Keeping the Plugin Up to Date')}}</h3>
-      <p>
-        {{_("KOReader can update this plugin for you. Both <a href=\"https://github.com/advokatb/updatesmanager.koplugin\" target=\"_blank\" rel=\"noopener noreferrer\">Updates&nbsp;Manager</a> and <a href=\"https://github.com/omer-faruq/appstore.koplugin\" target=\"_blank\" rel=\"noopener noreferrer\">appstore.koplugin</a> work — point either one at the plugin's own repository:")}}
-      </p>
-
-      <div class="kosync-info">
-        <strong>{{_('Repository:')}}</strong>
-        <code>new-usemame/cwngsync.koplugin</code>
-        &nbsp;(<a href="https://github.com/new-usemame/cwngsync.koplugin/releases" target="_blank" rel="noopener noreferrer">{{_('releases')}}</a>)
-      </div>
-
-      <table class="kosync-table">
-        <tbody>
-          <tr>
-            <td class="kosync-step-number" style="width: 16%;">{{_('Note')}}</td>
-            <td>{{_('The plugin has its own release stream, so it only publishes a release when the plugin itself changes. A server update does not always mean a plugin update.')}}</td>
-          </tr>
-          <tr>
-            <td class="kosync-step-number">{{_('Versions')}}</td>
-            <td>{{_("The plugin's version is the server version it last changed in, so it can sit legitimately behind your server version — that on its own is not a sign anything is wrong.")}}</td>
-          </tr>
-          <tr>
-            <td class="kosync-step-number">{{_('Pointed<br>elsewhere?')}}</td>
-            <td>{{_('If your update manager is set to the main <code>Calibre-Web-NextGen</code> repository, switch it to the one above. That older setup still receives the plugin, but it only appears on server releases that changed the plugin, so it is easy to misread as "no update". Once you are on the repository above, a check that completes and reports nothing newer means that plugin stream has nothing newer.')}}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div style="margin-top: 2rem;" class="kosync-info">
-        {{_('Prefer not to use an update manager? The download button above always serves the plugin that ships with this server, so re-downloading and replacing the folder also works.')}}
-      </div>
-    </div>
-  </div>
-
-  <div class="kosync-container">
-    <div class="kosync-section">
-      <h3 class="kosync-heading">🔌&nbsp;&nbsp;&nbsp;{{_('Accessing the Plugin')}}</h3>
-
-      <div class="kosync-info" style="margin-top: 3rem; margin-bottom: 3rem;">
-        {% set navigation_icon %}<svg xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:svg="http://www.w3.org/2000/svg" xmlns="http://www.w3.org/2000/svg" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" version="1.1" width="48" height="48" viewBox="0 0 48 48" enable-background="new 0 0 24.00 24.00" xml:space="preserve" id="svg4" sodipodi:docname="appbar.page.corner.bookmark.svg" inkscape:version="1.0.1 (3bc2e813f5, 2020-09-07)" inkscape:export-xdpi="96" inkscape:export-ydpi="96"><sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" objecttolerance="10" gridtolerance="10" guidetolerance="10" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:window-width="1914" inkscape:window-height="968" id="namedview7" showgrid="true" inkscape:zoom="1" inkscape:cx="24" inkscape:cy="24" inkscape:window-x="0" inkscape:window-y="90" inkscape:window-maximized="0" inkscape:current-layer="svg4" inkscape:document-rotation="0"><inkscape:grid type="xygrid" id="grid893" originx="0" originy="0"/></sodipodi:namedview><metadata id="metadata10"><rdf:RDF><cc:Work rdf:about=""><dc:format>image/svg+xml</dc:format><dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/><dc:title/></cc:Work></rdf:RDF></metadata><defs id="defs8"/>
-
-<rect style="fill:none;stroke:#000000;stroke-width:2;stroke-linejoin:round" id="rect1443" width="26" height="36" x="11" y="6" ry="3.0857143"/><path id="path895" style="fill:none;stroke:#000000;stroke-width:2;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="M 23,6 V 18.333333 L 28,15 33,18.333333 V 6" sodipodi:nodetypes="ccccc"/></svg>{% endset %}
-        {{_('<strong>Where to find it:</strong> After installation and restarting KOReader, tap the <strong>Navigation menu icon (%(icon)s)</strong> at the top of the screen to open the <strong>Navigation</strong> menu. Look for <strong>"NextGen Progress Sync"</strong> in the menu list. If you have many plugins installed, you may need to scroll down or check the second page of menu items.', icon=navigation_icon)}}
-      </div>      <div class="kosync-warning">
-        <strong>{{_('Note:')}}</strong> {{_("If the plugin doesn't appear after restarting, follow these steps to manually enable it:")}}
-      </div>
-
-      <table class="kosync-table">
-        <tbody>
-          <tr>
-            <td class="kosync-step-number" style="width: 16%;">{{_('Step %(number)s', number=1)}}</td>
-            <td>{{_('Open KOReader on your device.')}}</td>
-          </tr>
-          <tr>
-              <td class="kosync-step-number">{{_('Step %(number)s', number=2)}}</td>
-              <td>{{_('Tap the top menu area to bring up the navigation bar.')}}</td>
-          </tr>
-          <tr>
-            <td class="kosync-step-number">{{_('Step %(number)s', number=3)}}</td>
-            <td>{{_('Navigate to: <strong>Settings</strong> → <strong>Tools</strong> → <strong>Plugin management</strong>')}}</td>
-          </tr>
-          <tr>
-            <td class="kosync-step-number">{{_('Step %(number)s', number=4)}}</td>
-            <td>{{_("Find \"NextGen Progress Sync\" in the plugin list and enable it if it's not already enabled.")}}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="kosync-container">
-    <div class="kosync-section">
-      <h3 class="kosync-heading">⚙️&nbsp;&nbsp;&nbsp;{{_('Plugin Configuration')}}</h3>
-
-      <div class="kosync-step">
-      <ul style="margin-top: 10px;">
-        <li><strong>{{_('Server URL:')}}</strong>&nbsp;&nbsp;&nbsp;<code>{{ request.url_root }}</code></li>
-        <li><strong>{{_('Username:')}}</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{_('Your Calibre-Web NextGen username')}}</li>
-        <li><strong>{{_('Password:')}}</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{_('Your Calibre-Web NextGen password')}}</li>
-      </ul>
-      </div>
-    </div>
-  </div>
-
-  <div class="kosync-container">
-    <div class="kosync-section">
-      <h3 class="kosync-heading">🔄&nbsp;&nbsp;&nbsp;{{_('Using the Sync Feature')}}</h3>
-
-      <div class="kosync-info">
-        {{_('Once configured, the plugin will automatically sync your reading progress in the background.')}}
-        <br><br>
-        <span style="font-weight: bold;">{{_('Your progress will be saved when you:')}}</span>
-        <ul style="margin-top: 10px;">
-          <li>{{_('Turn pages')}}</li>
-          <li>{{_('Close a book')}}</li>
-          <li>{{_('Switch between books')}}</li>
-          <li>{{_('Exit KOReader')}}</li>
-        </ul>
-        <div class="kosync-warning">
-          <strong>{{_('Note:')}}</strong> {{_('Make sure you have an internet connection for the sync to work. The plugin will automatically retry failed sync attempts when connectivity is restored.')}}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="kosync-container">
-    <div class="kosync-section">
-      <h3 class="kosync-heading">❓&nbsp;&nbsp;&nbsp;{{_('Troubleshooting')}}</h3>
-
-      <table class="kosync-table">
-        <tr>
-          <th style="width: 30%; padding-left: 16px;">{{_('Issue')}}</th>
-          <th style="color: var(--color-secondary);">{{_('Solution')}}</th>
-        </tr>
-        <tr>
-          <td class="kosync-issue">{{_('Plugin not appearing in KOReader')}}</td>
-          <td>{{_('Ensure the folder structure is correct and restart KOReader completely.')}}</td>
-        </tr>
-        <tr>
-          <td class="kosync-issue">{{_('Authentication failed')}}</td>
-          <td>{{_("Double-check your username and password. Make sure you're using your correct credentials.")}}</td>
-        </tr>
-        <tr>
-          <td class="kosync-issue">{{_('Sync not working')}}</td>
-          <td>{{_('Check your internet connection and verify the server URL is correct.')}}</td>
-        </tr>
-      </table>
-
-    </div>
-  </div>
+  <h3>{{_('Keep the plugin up to date')}}</h3>
+  <p>{{_('Updates Manager and AppStore, two other KOReader plugins, can update this one. Give them this address:')}}
+    <a href="https://github.com/new-usemame/cwngsync.koplugin/releases" target="_blank" rel="noopener noreferrer"><code>new-usemame/cwngsync.koplugin</code></a></p>
+  <p>{{_('The plugin gets a new version only when it changes, so its number can be lower than the one of your server.')}}</p>
 </div>
 {% endblock %}

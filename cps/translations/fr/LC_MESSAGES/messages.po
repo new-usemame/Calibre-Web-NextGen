@@ -1574,8 +1574,8 @@ msgstr "Paramètres utilisateur de Calibre-Web NextGen"
 msgid "Timestamp"
 msgstr "Horodatage"
 
-#: cps/cwa_functions.py cps/spa_strings.py cps/templates/tasks.html
-#: cps/templates/user_edit.html
+#: cps/cwa_functions.py cps/spa_strings.py cps/templates/duplicates.html
+#: cps/templates/tasks.html cps/templates/user_edit.html
 msgid "Book ID"
 msgstr "Identifiant du livre"
 
@@ -2733,7 +2733,8 @@ msgstr "Livres non lus"
 
 #: cps/api/admin_automation.py cps/opds.py cps/render_template.py
 #: cps/spa_strings.py cps/templates/book_table.html
-#: cps/templates/cwa_settings.html cps/templates/hardcover_missing_ids.html
+#: cps/templates/cwa_settings.html cps/templates/duplicates.html
+#: cps/templates/hardcover_missing_ids.html
 #: cps/templates/hardcover_review_matches.html
 msgid "Authors"
 msgstr "Auteurs"
@@ -2765,8 +2766,8 @@ msgstr "Livres regroupés par étiquettes"
 #: cps/api/admin_automation.py cps/opds.py cps/render_template.py
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/book_table.html cps/templates/cwa_settings.html
-#: cps/templates/hardcover_review_matches.html cps/templates/search_form.html
-#: cps/web.py
+#: cps/templates/duplicates.html cps/templates/hardcover_review_matches.html
+#: cps/templates/search_form.html cps/web.py
 msgid "Series"
 msgstr "Séries"
 
@@ -6193,15 +6194,6 @@ msgstr "(remplacer la couverture)"
 msgid ", search supported"
 msgstr ", recherche prise en charge"
 
-# Devices and browsers: one Browser reading source per account
-#: cps/spa_strings.py
-msgid "1 annotation assigned to this source"
-msgstr "1 annotation attribuée à cette source"
-
-#: cps/spa_strings.py
-msgid "1 annotation from this source"
-msgstr "1 annotation provenant de cette source"
-
 #: cps/spa_strings.py
 msgid "1 book matches."
 msgstr "1 livre correspond."
@@ -6536,7 +6528,7 @@ msgstr "Après la liste"
 msgid "Alignment"
 msgstr "Alignement"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/cwa_epub_fixer.html
 msgid "All books"
 msgstr "Tous les livres"
 
@@ -8757,7 +8749,7 @@ msgstr "Télécharger le module prêt à l’emploi"
 msgid "Download release"
 msgstr "Télécharger la version"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Download the NextGen Sync plugin."
 msgstr "Télécharger le plugin NextGen Sync."
 
@@ -8985,7 +8977,7 @@ msgstr "Modifier {name}"
 msgid "Eject"
 msgstr "Éjecter"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears "
 "in a moment."
@@ -9491,7 +9483,7 @@ msgstr "Mot de passe oublié ?"
 msgid "Format queued — it will appear once processed."
 msgstr "Format mis en file d’attente — il apparaîtra une fois traité."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/duplicates.html
 msgid "Formats"
 msgstr "Formats"
 
@@ -11382,7 +11374,7 @@ msgstr "Pas encore configuré"
 msgid "Not tested in this session."
 msgstr "Non testé durant cette session."
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html cps/templates/read.html
+#: cps/spa_strings.py cps/templates/read.html
 msgid "Note"
 msgstr "Note"
 
@@ -11563,7 +11555,7 @@ msgstr ""
 "Sur la liseuse, ouvrez le menu à l’icône de clé ▸ CWNG library ▸ Connect "
 "this device, puis choisissez « Connect with a code »."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose "
 "Sign in with username and password."
@@ -13293,7 +13285,7 @@ msgstr ""
 "Configurez d'abord la synchronisation Kobo — cette préférence devient alors "
 "disponible."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Set up by hand"
 msgstr "Configurer manuellement"
 
@@ -15221,7 +15213,7 @@ msgstr ""
 "Désactiver la règle ? Les livres qu’elle a ajoutés restent dans la "
 "bibliothèque."
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html
+#: cps/spa_strings.py
 msgid "Turn pages"
 msgstr "Tourner les pages"
 
@@ -15253,7 +15245,7 @@ msgstr ""
 "Deux façons de se connecter. Chacune donne à la liseuse son propre mot de "
 "passe d’application, que vous pouvez révoquer sur la page de votre compte."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "Type the address above, then this account's username and its password or one "
 "of its app passwords."
@@ -15364,7 +15356,7 @@ msgstr "Catalogue sans titre"
 msgid "Untitled link"
 msgstr "Lien sans titre"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "Unzip the download and copy the cwngsync.koplugin folder into koreader/"
 "plugins on the e-reader (on a Kobo, .adds/koreader/plugins)."
@@ -15542,7 +15534,7 @@ msgstr "Valeur introuvable"
 msgid "Values in your library"
 msgstr "Valeurs de votre bibliothèque"
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html
+#: cps/spa_strings.py
 msgid "Versions"
 msgstr "Versions"
 
@@ -15878,7 +15870,7 @@ msgstr ""
 msgid "Your cover was updated."
 msgstr "Votre couverture a été mise à jour."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Your e-reader will connect to"
 msgstr "Votre liseuse se connectera à"
 
@@ -16465,20 +16457,10 @@ msgstr "{name}, {n} surlignages et notes"
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "{n} annotations assigned to this source"
-msgstr "{n} annotations attribuées à cette source"
-
-#: cps/spa_strings.py
-#, python-brace-format
 msgid "{n} annotations assigned to this source will become Unknown device."
 msgstr ""
 "{n} annotations attribuées à cette source seront associées à Appareil "
 "inconnu."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{n} annotations from this source"
-msgstr "{n} annotations provenant de cette source"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -20285,7 +20267,6 @@ msgid "%(count)d highlights"
 msgstr "%(count)d surlignages"
 
 #: cps/templates/annotations_view.html cps/templates/cwa_settings.html
-#: cps/templates/kosync_plugin.html
 msgid "Note:"
 msgstr "Note :"
 
@@ -21405,7 +21386,7 @@ msgstr "Filtre personnalisé"
 msgid "LDAP Member User Filter"
 msgstr "Filtre utilisateur des membres LDAP"
 
-#: cps/templates/config_edit.html cps/templates/kosync_plugin.html
+#: cps/templates/config_edit.html
 msgid "Important:"
 msgstr "Important :"
 
@@ -22002,8 +21983,8 @@ msgstr "Afficher les données réelles"
 
 #: cps/templates/cwa_convert_library.html
 #, python-format
-msgid "NextGen Library Convertor - Current Target Format - %(format)s"
-msgstr ""
+msgid "Target format: %(format)s"
+msgstr "Format cible : %(format)s"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -22015,17 +21996,13 @@ msgstr "Lancer l’archivage"
 msgid "Download Log"
 msgstr "Télécharger le journal"
 
-#: cps/templates/cwa_convert_library.html
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid ""
-"Upon loading this page, if you have previously started a run of the NextGen "
-"Convert Library service either here in the Web UI or through the CLI, you "
-"will see the output of the most recent previous run below. Once you start a "
-"run, you are free to leave the page and return whenever you want to check on "
-"the run's progress. If you wish to cancel a run that is still in progress, "
-"simply press the Cancel button above and the run will terminate ASAP. If you "
-"wish to change the service's target format, please change your target format "
-"in the NextGen Settings panel as desired."
+"Below is the log of the run in progress, or of the last one. You can leave "
+"this page while a run goes on."
 msgstr ""
+"Voici le journal de l'exécution en cours, ou de la dernière. Vous pouvez "
+"quitter cette page pendant une exécution."
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid "Schedule 5m"
@@ -22035,14 +22012,9 @@ msgstr "Planifier 5 min"
 msgid "Schedule 15m"
 msgstr "Planifier 15 min"
 
-#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
-#: cps/templates/cwa_epub_fixer.html
-msgid ""
-"No current or previous run to display. Press the Start button above to "
-"initiate a run."
-msgstr ""
-"Aucune exécution actuelle ou précédente à afficher. Appuyez sur le bouton "
-"Démarrer ci-dessus pour lancer une exécution."
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
+msgid "Nothing has run yet."
+msgstr "Rien n'a encore été lancé."
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -22096,9 +22068,17 @@ msgstr ""
 "cours, appuyez simplement sur le bouton Annuler ci-dessus ; elle s’arrêtera "
 "dès que possible."
 
-#: cps/templates/cwa_cover_enforcer.html cps/templates/cwa_epub_fixer.html
+#: cps/templates/cwa_cover_enforcer.html
 msgid "Bulk Processing"
 msgstr "Traitement groupé"
+
+#: cps/templates/cwa_cover_enforcer.html
+msgid ""
+"No current or previous run to display. Press the Start button above to "
+"initiate a run."
+msgstr ""
+"Aucune exécution actuelle ou précédente à afficher. Appuyez sur le bouton "
+"Démarrer ci-dessus pour lancer une exécution."
 
 #: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
@@ -22109,18 +22089,8 @@ msgid "Cancelling..."
 msgstr "Annulation..."
 
 #: cps/templates/cwa_epub_fixer.html
-msgid ""
-"Upon loading this page, if you have previously started a run of the NextGen "
-"EPUB Fixer service either here in the Web UI or through the CLI, you will "
-"see the output of the most recent previous run below. Once you start a run, "
-"you are free to leave the page and return whenever you want to check on the "
-"run's progress. If you wish to cancel a run that is still in progress, "
-"simply press the Cancel button above and the run will terminate ASAP. This "
-"tool is based on the <a href=\"https://kindle-epub-fix.netlify.app/\" "
-"class=\"external\" target=\"_blank\">Amazon Kindle EPUB Fix</a> tool by <a "
-"href=\"https://github.com/innocenat/kindle-epub-fix\" class=\"external\" "
-"target=\"_blank\">innocenat</a>"
-msgstr ""
+msgid "Based on:"
+msgstr "Basé sur :"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "Run on a single book"
@@ -23156,7 +23126,7 @@ msgstr "Taux de réussite"
 msgid "Views"
 msgstr "Vues"
 
-#: cps/templates/cwa_user_activity.html
+#: cps/templates/cwa_user_activity.html cps/templates/duplicates.html
 msgid "Added"
 msgstr "Ajoutés"
 
@@ -23548,14 +23518,14 @@ msgstr ""
 #: cps/templates/duplicates.html
 #, python-format
 msgid "by %(author)s"
-msgstr ""
+msgstr "de %(author)s"
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "%(num)d duplicate found"
 msgid_plural "%(num)d duplicates found"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%(num)d doublon trouvé"
+msgstr[1] "%(num)d doublons trouvés"
 
 #: cps/templates/duplicates.html
 msgid "Merge Selected"
@@ -23572,27 +23542,7 @@ msgstr "Voir les détails du livre"
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Cover for %(title)s"
-msgstr ""
-
-#: cps/templates/duplicates.html
-msgid "Authors:"
-msgstr ""
-
-#: cps/templates/duplicates.html
-msgid "Added:"
-msgstr ""
-
-#: cps/templates/duplicates.html
-msgid "Book ID:"
-msgstr ""
-
-#: cps/templates/duplicates.html
-msgid "Series:"
-msgstr ""
-
-#: cps/templates/duplicates.html cps/templates/layout.html
-msgid "Formats:"
-msgstr "Formats :"
+msgstr "Couverture de %(title)s"
 
 #: cps/templates/duplicates.html
 msgid "Edit book metadata"
@@ -24236,260 +24186,42 @@ msgstr ""
 "terminaison /kosync et la génération des sommes de contrôle."
 
 #: cps/templates/kosync_plugin.html
-msgid "Open NextGen Settings"
-msgstr "Ouvrir les paramètres NextGen"
-
-#: cps/templates/kosync_plugin.html
-msgid "Get the NextGen KOReader Sync Plugin"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"This plugin allows you to synchronize your reading progress across multiple "
-"devices using KOReader. Your progress will be automatically saved and synced "
-"with this Calibre-Web NextGen server."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"<strong>Compatible with:</strong> KOReader on Android, Kindle, Kobo, and "
-"other supported devices"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Download NextGen Sync Plugin"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
 msgid "Download is available after enabling KOReader Sync in NextGen Settings."
 msgstr ""
 "Le téléchargement est disponible après activation de la synchronisation "
 "KOReader dans les paramètres NextGen."
 
 #: cps/templates/kosync_plugin.html
-msgid "Installation Instructions"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-#, python-format
-msgid "Step %(number)s"
-msgstr ""
+msgid "Open NextGen Settings"
+msgstr "Ouvrir les paramètres NextGen"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
-"Download the plugin file <code>koplugin.zip</code> using the button above."
+"Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ "
+"More tools ▸ Plugin management, then restart KOReader."
 msgstr ""
+"CWNG library n'apparaît pas dans le menu ? Activez le plugin dans Outils ▸ "
+"Plus d'outils ▸ Gestion des plugins, puis redémarrez KOReader."
+
+#: cps/templates/kosync_plugin.html
+msgid "Keep the plugin up to date"
+msgstr "Garder le plugin à jour"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
-"Extract <code>koplugin.zip</code> to a temporary location. This will create "
-"a <code>cwngsync.koplugin</code> folder containing all the plugin files."
+"Updates Manager and AppStore, two other KOReader plugins, can update this "
+"one. Give them this address:"
 msgstr ""
+"Updates Manager et AppStore, deux autres plugins de KOReader, peuvent mettre "
+"celui-ci à jour. Donnez-leur cette adresse :"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
-"Move the <code>cwngsync.koplugin</code> folder into your device's <code>/"
-"koreader/plugins/</code> directory."
+"The plugin gets a new version only when it changes, so its number can be "
+"lower than the one of your server."
 msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"Extract the zip file directly to the <code>/koreader/plugins/</code> "
-"directory. The extraction will automatically create the "
-"<code>cwngsync.koplugin</code> folder with the correct structure."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Keeping the Plugin Up to Date"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"KOReader can update this plugin for you. Both <a href=\"https://github.com/"
-"advokatb/updatesmanager.koplugin\" target=\"_blank\" rel=\"noopener "
-"noreferrer\">Updates&nbsp;Manager</a> and <a href=\"https://github.com/omer-"
-"faruq/appstore.koplugin\" target=\"_blank\" rel=\"noopener "
-"noreferrer\">appstore.koplugin</a> work — point either one at the plugin's "
-"own repository:"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Repository:"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "releases"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"The plugin has its own release stream, so it only publishes a release when "
-"the plugin itself changes. A server update does not always mean a plugin "
-"update."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"The plugin's version is the server version it last changed in, so it can sit "
-"legitimately behind your server version — that on its own is not a sign "
-"anything is wrong."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Pointed<br>elsewhere?"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"If your update manager is set to the main <code>Calibre-Web-NextGen</code> "
-"repository, switch it to the one above. That older setup still receives the "
-"plugin, but it only appears on server releases that changed the plugin, so "
-"it is easy to misread as \"no update\". Once you are on the repository "
-"above, a check that completes and reports nothing newer means that plugin "
-"stream has nothing newer."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"Prefer not to use an update manager? The download button above always serves "
-"the plugin that ships with this server, so re-downloading and replacing the "
-"folder also works."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Accessing the Plugin"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-#, python-format
-msgid ""
-"<strong>Where to find it:</strong> After installation and restarting "
-"KOReader, tap the <strong>Navigation menu icon (%(icon)s)</strong> at the "
-"top of the screen to open the <strong>Navigation</strong> menu. Look for "
-"<strong>\"NextGen Progress Sync\"</strong> in the menu list. If you have "
-"many plugins installed, you may need to scroll down or check the second page "
-"of menu items."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"If the plugin doesn't appear after restarting, follow these steps to "
-"manually enable it:"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Open KOReader on your device."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Tap the top menu area to bring up the navigation bar."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"Navigate to: <strong>Settings</strong> → <strong>Tools</strong> → "
-"<strong>Plugin management</strong>"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"Find \"NextGen Progress Sync\" in the plugin list and enable it if it's not "
-"already enabled."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Plugin Configuration"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Server URL:"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Username:"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Your Calibre-Web NextGen username"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Password:"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Your Calibre-Web NextGen password"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Using the Sync Feature"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"Once configured, the plugin will automatically sync your reading progress in "
-"the background."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Your progress will be saved when you:"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Close a book"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Switch between books"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Exit KOReader"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"Make sure you have an internet connection for the sync to work. The plugin "
-"will automatically retry failed sync attempts when connectivity is restored."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Troubleshooting"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Issue"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Solution"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Plugin not appearing in KOReader"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Ensure the folder structure is correct and restart KOReader completely."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Authentication failed"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid ""
-"Double-check your username and password. Make sure you're using your correct "
-"credentials."
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Sync not working"
-msgstr ""
-
-#: cps/templates/kosync_plugin.html
-msgid "Check your internet connection and verify the server URL is correct."
-msgstr ""
+"Le plugin ne reçoit une nouvelle version que lorsqu'il change ; son numéro "
+"peut donc être inférieur à celui de votre serveur."
 
 #: cps/templates/layout.html cps/templates/login.html
 msgid "Home"
@@ -24546,6 +24278,10 @@ msgstr "Cette action est irréversible."
 #: cps/templates/layout.html
 msgid "Will be deleted"
 msgstr "À supprimer"
+
+#: cps/templates/layout.html
+msgid "Formats:"
+msgstr "Formats :"
 
 #: cps/templates/layout.html
 msgid "Will be kept"
@@ -26018,12 +25754,31 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+# Devices and browsers: one Browser reading source per account
+#~ msgid "1 annotation assigned to this source"
+#~ msgstr "1 annotation attribuée à cette source"
+
+#~ msgid "1 annotation from this source"
+#~ msgstr "1 annotation provenant de cette source"
+
+#, python-brace-format
+#~ msgid "{n} annotations assigned to this source"
+#~ msgstr "{n} annotations attribuées à cette source"
+
+#, python-brace-format
+#~ msgid "{n} annotations from this source"
+#~ msgstr "{n} annotations provenant de cette source"
+
 #~ msgid ""
 #~ "This goes through every book in the library and can take hours. Start it "
 #~ "now?"
 #~ msgstr ""
 #~ "Cela passe en revue tous les livres de la bibliothèque et peut prendre "
 #~ "des heures. Lancer maintenant ?"
+
+#, python-format
+#~ msgid "Copies: %(count)s"
+#~ msgstr "Exemplaires : %(count)s"
 
 #~ msgid "All annotations"
 #~ msgstr "Toutes les annotations"

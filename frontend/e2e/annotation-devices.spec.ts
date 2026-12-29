@@ -245,11 +245,9 @@ test('account summary makes the e-reader manager discoverable', async ({ page })
   } }));
   await page.goto('/app/account');
   const card = page.getByRole('region', { name: 'Devices and browsers' });
-  const physical = card.getByRole('listitem').filter({ hasText: 'Libra Colour' });
-  await expect(physical).toContainText('1 annotation assigned to this source');
   const browser = card.getByRole('listitem').filter({ hasText: 'Browser' });
-  await expect(browser).toContainText('1 annotation from this source');
-  await expect(card.getByRole('link')).toHaveCount(2);
+  await expect(browser.getByRole('link', { name: 'Browser' })).toHaveAttribute('href', '/app/account/devices/browser-1');
+  await expect(card.getByRole('link', { name: 'Libra Colour' })).toBeVisible();
   await card.getByRole('link', { name: 'Manage devices and browsers' }).click();
   await expect(page).toHaveURL(/\/app\/account\/devices$/);
   await expect(page.getByRole('heading', { name: 'Devices and browsers', exact: true })).toBeVisible();

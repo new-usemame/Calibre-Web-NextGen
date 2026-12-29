@@ -33,8 +33,9 @@
 }
 
 .sourceRow {
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   background: var(--surface-2, var(--bg));
@@ -42,7 +43,10 @@
   border-radius: var(--r-md);
 }
 
-.sourceIcon { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+.sourceRow:hover { border-color: var(--accent); }
+
+.sourceIcon { color: var(--accent); flex-shrink: 0; }
+.sourceMore { color: var(--text-muted); flex-shrink: 0; margin-left: auto; }
 
 .sourceLine {
   margin: 0;
@@ -50,7 +54,12 @@
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
-.sourceLine strong { color: var(--text); font-weight: var(--fw-medium); }
+.sourceLine span { display: block; }
+.sourceLink { color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-medium); text-decoration: none; }
+/* The whole row opens the device. */
+.sourceLink::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.sourceLink:focus-visible { outline: none; }
+.sourceLink:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-md); }
 
 /* Actions: one filled primary destination (manage), one quiet secondary
    (pairing) — the two intents read as different weights at a glance. */

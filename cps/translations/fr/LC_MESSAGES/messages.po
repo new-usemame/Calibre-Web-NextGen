@@ -27350,3 +27350,40 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+#, python-brace-format
+msgid "Logs at DEBUG for {minutes} minutes, then goes back to your log level. Repeat the problem, then get the support pack."
+msgstr "Journalise au niveau DEBUG pendant {minutes} minutes, puis revient à votre niveau de journalisation. Reproduisez le problème, puis récupérez le pack d’assistance."
+
+#, python-brace-format
+msgid "Reproduce mode is on: logging at DEBUG until {time}."
+msgstr "Le mode de reproduction est activé : journalisation au niveau DEBUG jusqu’à {time}."
+
+msgid "Start reproduce mode"
+msgstr "Activer le mode de reproduction"
+
+msgid "Stop reproduce mode"
+msgstr "Arrêter le mode de reproduction"
+
+#, python-format
+msgid "Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. Repeat the problem, then get the support pack."
+msgstr "Journalise au niveau DEBUG pendant %(minutes)s minutes, puis revient à votre niveau de journalisation. Reproduisez le problème, puis récupérez le pack d’assistance."
+
+#, python-format
+msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
+msgstr "Le mode de reproduction est activé : journalisation au niveau DEBUG jusqu’à %(time)s."
+
+msgid "The log level is already DEBUG."
+msgstr "Le niveau de journalisation est déjà DEBUG."
+
+msgid "Reproduce mode"
+msgstr "Mode de reproduction"
+
+msgid "Report a problem"
+msgstr "Signaler un problème"
+
+msgid "Support pack"
+msgstr "Pack d’assistance"
+
+msgid "Reproduce mode enabled"
+msgstr "Mode de reproduction activé"

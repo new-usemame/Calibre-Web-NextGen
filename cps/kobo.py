@@ -1877,7 +1877,8 @@ def make_request_to_kobo_store(sync_token=None, log_content=True):
         timeout=(2, 10)
     ))
     if log_content:
-        log.debug("Content: " + str(store_response.content))
+        # The size only: the body can list the books someone bought (#3429).
+        log.debug("Content: %d bytes", len(store_response.content))
     log.debug("StatusCode: " + str(store_response.status_code))
     return store_response
 

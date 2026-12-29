@@ -153,7 +153,7 @@ def _safe_env_values(env) -> dict:
 def collect_runtime(environ=None) -> dict:
     """Build and runtime facts. Versions of Calibre, Kepubify and the Python
     packages are already in ``libs.txt`` and are not repeated here."""
-    from . import constants
+    from . import constants, logger
 
     env = os.environ if environ is None else environ
     values = _safe_env_values(env)
@@ -178,6 +178,10 @@ def collect_runtime(environ=None) -> dict:
         "process": process,
         "env_values": values,
         "env_names_set": names_only,
+        "reproduce_mode": {
+            key: value for key, value in logger.reproduce_status().items()
+            if key not in {"available", "minutes"}
+        },
     }
 
 

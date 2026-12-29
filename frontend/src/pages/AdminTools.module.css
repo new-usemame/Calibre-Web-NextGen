@@ -32,7 +32,6 @@
 .note:empty { display: none; }
 
 .health { margin: 0 0 var(--sp-3); padding: 0; list-style: none; font-size: var(--fs-sm); }
-.health li, .support { display: flex; align-items: flex-start; gap: var(--sp-2); }
-.health svg, .support svg { flex: none; margin-top: 2px; }
+.health li { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.health svg { flex: none; margin-top: 2px; }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.support { margin: var(--sp-4) 0 0; color: var(--text-muted); font-size: var(--fs-sm); }

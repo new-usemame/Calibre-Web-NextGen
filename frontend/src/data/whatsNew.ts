@@ -73,12 +73,12 @@ export const WHATS_NEW: WhatsNewRelease[] = [
       },
       {
         title: 'Author names open the author',
-        body: 'Under a cover, only the series was a link. Now the author is one too, and each author of a book has their own.',
+        body: 'Under a cover, only the series was a link. Now the author is one too. In the Global Library it lists every book of theirs on the server, so you can add the ones you miss.',
         category: 'Library',
       },
       {
-        title: 'The next number in a series',
-        body: 'Every book you added to a series started at number 1. On the edit page it now gets the number after the last one, and you can still change it.',
+        title: 'Number a whole series at once',
+        body: 'The books of a series had to be numbered one by one. Select them, choose Edit metadata, and drag them into order. A single book you add to a series now gets the next number by itself.',
         category: 'Library',
       },
     ],

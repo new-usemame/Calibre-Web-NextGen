@@ -533,3 +533,8 @@
     font-size: var(--fs-xs); font-weight: var(--fw-semi); line-height: 1;
   }
 }
+
+/* Beside the card's link, not inside it: each author opens their own page.
+   Without its flex the link would push them to the bottom of a taller row. */
+.wrap > .card { flex: none; }
+.card + .info { gap: 0; }

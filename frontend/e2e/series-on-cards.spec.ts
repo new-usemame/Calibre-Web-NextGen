@@ -123,9 +123,13 @@ test.describe('#657 series on book cards', () => {
     expect(box!.width, 'series target is at least 24 CSS pixels wide on a phone').toBeGreaterThanOrEqual(24);
     expect(box!.height, 'series target is at least 24 CSS pixels tall on a phone').toBeGreaterThanOrEqual(24);
 
-    // The book detail link stays first; the independent series destination is
-    // the next tab stop and Enter activates the advertised series URL.
+    // The book detail link stays first, then the authors; the independent series
+    // destination is the next tab stop and Enter activates the advertised series URL.
     await bookLink.focus();
+    for (const author of await card.locator('a[href*="/authors/"]').all()) {
+      await page.keyboard.press('Tab');
+      await expect(author).toBeFocused();
+    }
     await page.keyboard.press('Tab');
     await expect(seriesLink).toBeFocused();
 

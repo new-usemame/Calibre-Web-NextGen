@@ -56,6 +56,24 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.118',
+    date: '2026-12-29',
+    items: [
+      {
+        title: 'Clear out highlights you no longer want',
+        body: 'Every highlight on the Highlights page has a delete button now. To remove many, press Select and pick them one by one or a whole book at a time. One made on an e-reader can stay on that e-reader until you delete it there too.',
+        category: 'Library',
+        link: { to: '/highlights', label: 'Open Highlights' },
+      },
+      {
+        title: 'Let only your proxy sign people in',
+        body: 'If a reverse proxy signs people in to your library, you can now turn off the password form. The setting is with the header login under Authentication & security, and it only switches on when your proxy signs you in as an admin, so a typo can’t lock you out. If the proxy breaks later, starting the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 brings the form back.',
+        category: 'Admin',
+        link: { to: '/admin', label: 'Open Admin' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.117',
     date: '2026-12-29',
     items: [
